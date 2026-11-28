@@ -61,3 +61,18 @@ Preserve auth/session, module registry and stable IDs, snapshot/cache/offline co
 
 ## Verification discipline
 Distinguish source inspection, automated CI, browser emulation, physical-device acceptance, owner approval, merge and deployment. Evidence for one gate does not imply completion of another.
+
+
+## JRN-05B closeout — 2026-11-29
+
+**JRN-05B — Source Audit & Lifecycle Contract: complete (documentation-only)** on main baseline `63c6b8f43616ae1f477e4307cec84f914ac3bcf1`, pending merge of its documentation PR.
+
+- Audited actual Home Library launch, Feature Page return, Shell Library push, Mobile popToHome, Unavailable Page fallback and App-owned Logout callbacks.
+- Confirmed ActivePageHost currently renders one active Page and unmounts/replaces it on destination change; no coordinated overlap/readiness/completion protocol exists.
+- Confirmed JourneyController currently commits the stack after guard approval, records direction, and uses one Exit Guard registration slot.
+- Identified that a two-Page overlap requires transaction-scoped guard ownership; otherwise the incoming Page could overwrite the outgoing Page's guard during the overlap.
+- Corrected Logout scope: Home currently has no registered Exit Guard and Feature Pages do not render Logout. The direct App callback is a latent cross-owner gap if Logout is surfaced globally, not proof that the visible Home action currently bypasses a registered Feature guard.
+- Defined the controller/host transaction, overlap, abort/recovery, resource safety, Reduced Motion and App external-exit contracts in `JRN_05B_PAGE_TRANSITION_LIFECYCLE_CONTRACT.md`.
+- No runtime source, business logic, persistence, router, backend or motion values changed.
+
+**Next: JRN-05C — runtime lifecycle implementation**, starting with tests for transaction state, guard ownership and Page overlap. Physical-device acceptance remains separate.
