@@ -536,3 +536,25 @@ This workstream does not activate placeholder modules, select/migrate backend or
 ## 14. Audit limitations
 
 This is a remote static source/document/test-contract review at the baseline SHA above. It did not run a local production build, Playwright, real browser profiling or physical iOS/Android devices. Motion smoothness, frame pacing, camera teardown under navigation and low-end performance remain implementation QA gates, not established facts.
+
+
+---
+
+## 15. JRN-05A source audit result
+
+JRN-05A is complete as a documentation-only, source-backed audit at main baseline `6f3ee077e4a4b45af47b4490aa32a93ef639c59f`. The detailed journey graph, source inventory, observed timing, lifecycle boundaries, guard map and findings are maintained in [JRN_05A_APPLICATION_JOURNEY_AUDIT.md](./JRN_05A_APPLICATION_JOURNEY_AUDIT.md).
+
+**Confirmed as-is architecture**
+- App owns the authentication/session journey `login → identity → home`, existing-session restoration, logout, boot health and app-level PWA update safety.
+- JourneyController owns only the authenticated Page stack, typed push/pop/replace, direction and active Page Exit Guard coordination.
+- Authenticated Shell persists during Page navigation; ActivePageHost mounts only the current Page.
+- Home return context remains ephemeral section/search/scroll/focus navigation state. Feature business state and persistence remain feature-owned.
+
+**Key audit findings**
+1. Home Logout calls App `handleLogout` directly and currently bypasses the active Page Exit Guard. JRN-05B must define an App-to-active-Page guard handshake without transferring auth/logout ownership into JourneyController.
+2. JourneyController records semantic direction, but ActivePageHost does not coordinate Page Exit/Enter animation. Current Suspense loading is a loading state, not a Page transition.
+3. Logout choreography spans App state/timer, Shell Page wrapper and CSS split between `theme.css` and `native-experience.css`. Current source uses 360 ms CSS exit and 420 ms App delay before session/cache cleanup; these are observations, not approved design tokens.
+4. Login success, Identity recognition, existing-session boot and Logout are distinct journey families with different lifecycle and timing. Do not normalize them to one animation.
+5. Existing-session boot enters Home directly and skips Identity recognition.
+
+**Status:** JRN-05A complete; JRN-05B Global Entry/Exit Contract is next. No runtime implementation or universal motion duration/easing was approved by this audit.
