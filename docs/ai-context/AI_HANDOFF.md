@@ -58,3 +58,29 @@ No runtime code changed in JRN-05A. Next: define the global Entry/Exit contract 
 - `INDEX.md`: selective documentation entry point.
 
 Merge, deployment and production transfer remain separate approval gates.
+
+
+## Latest handoff — JRN-05B (2026-11-29)
+
+**Verified main baseline:** `63c6b8f43616ae1f477e4307cec84f914ac3bcf1` (PR #230 merge).  
+**Canonical contract:** `JRN_05B_PAGE_TRANSITION_LIFECYCLE_CONTRACT.md`.  
+**Current phase:** Source Audit & Lifecycle Contract complete; runtime implementation not started.
+
+Key source facts:
+- Home Library launches Stocktake/Import through JourneyController push; Feature Page back/Home and Mobile popToHome dispatch through the controller; Shell Library dispatches Feature → Feature push.
+- Stocktake and Stocktake Import register feature-owned Exit Guards. Home currently registers none.
+- ActivePageHost renders one active lazy Page; destination-key changes replace/unmount the previous Page. Suspense is loading, not Page overlap.
+- JourneyController validates, serializes, evaluates one current guard slot, commits the stack and records direction; it has no transition transaction or host completion acknowledgement.
+- Home Logout calls App directly. Home has no guard and Feature Pages do not currently expose Logout; retain an App-owned external-exit guard handshake for any global/future Logout path.
+- Logout's 360 ms CSS exit and 420 ms App delay are split; Reduced Motion suppresses CSS animation but does not currently remove the App delay.
+
+Implementation contract:
+- JourneyController owns transaction/guard/commit semantics.
+- ActivePageHost owns bounded outgoing/incoming overlap and completion/abort.
+- Guard registration becomes destination + instance scoped before overlapping Page mounts.
+- App remains sole owner of authentication/session/logout; Shell remains presentation-only.
+- Feature coordinators retain business state, guard prompts, persistence, camera and PWA blocker ownership.
+- Reduced Motion retains perceptible non-spatial Page-change feedback.
+- No Page Snapshot/Restore, keep-alive, router, backend or global business state.
+
+Next: JRN-05C runtime implementation with tests-first coverage. Do not start by adding CSS to ActivePageHost; implement the transaction and guard ownership contract first.
