@@ -28,6 +28,14 @@ Discover the workflow, user context, environment and constraints; explore materi
 
 ## Experience system and Journey workstream
 
+**JRN-05A — Application Journey source audit: complete (documentation-only).**
+- Source-backed journey map covers Login → Identity → Home, existing-session boot → Home, Home → Logout → Login, Home ↔ Stocktake, Home ↔ Stocktake Import, Feature Page ↔ Feature Page, and Page loading/error.
+- App auth/session/logout and authenticated JourneyController/Page stack remain separate ownership layers.
+- Findings: Logout currently bypasses active Page Exit Guard; Page direction exists but Page Host has no coordinated Exit/Enter choreography; logout timing/visual ownership is split across App, Shell and stylesheets.
+- No runtime code changed. Canonical evidence: `JRN_05A_APPLICATION_JOURNEY_AUDIT.md`.
+- **Next: JRN-05B — Global Entry/Exit Contract**, including the App ↔ active Page guard handshake and transition lifecycle semantics.
+
+
 The canonical Journey/Shell/Page contract is `EXPERIENCE_SYSTEM_SPEC.md`; ADRs remain in `ARCHITECTURE.md`. The implemented pattern is **Single-App, Multi-Page, Persistent Shell**.
 
 **JRN-01 → JRN-03D core ownership/lifecycle — complete on main**
