@@ -87,3 +87,23 @@ Preserve auth/session and employee identity, stable module/workflow IDs, snapsho
 - Exact PR #199 head CI #1985 passed preflight, TypeScript, production/Pages build, PR-base bundle comparison and Playwright responsive/runtime evidence.
 - Exact PR #201 head CI #1990 passed; no merge/deployment or physical-device acceptance is inferred from this result.
 - Post-merge Pages deployment is confirmed: deployment #204 followed JRN-02 and deployment #205 followed the documentation closeout; both succeeded. Physical-device QA remains unclaimed and PW-01 remains deferred.
+
+
+## JRN-05B — Source Audit & Lifecycle Contract (2026-11-29)
+
+**Status:** Documentation contract complete; runtime not implemented.  
+**Baseline:** `main` `63c6b8f43616ae1f477e4307cec84f914ac3bcf1`.  
+**Canonical report:** `JRN_05B_PAGE_TRANSITION_LIFECYCLE_CONTRACT.md`.
+
+Verified:
+- PR #230 is merged; current main baseline is its merge commit `63c6b8f43616ae1f477e4307cec84f914ac3bcf1`.
+- PR #229 remains open on the pre-PR-230 baseline and is not the source baseline for JRN-05B.
+- Navigation triggers and callbacks are mapped for Home → Feature, Feature → Home, Feature → Feature, Mobile popToHome, Unavailable Page fallback and Logout.
+- ActivePageHost currently renders one Page; JourneyController has no transition transaction and a single Exit Guard registration.
+- Stocktake and Stocktake Import own their guards and feature resource/persistence behavior.
+- Home currently has no registered Exit Guard. The Home Logout callback is App-direct; Feature Pages do not currently expose Logout. The external-exit handshake is a future-proof ownership requirement.
+- A bounded Page overlap requires destination/instance-scoped guard ownership, host readiness/completion signals, and abort/recovery handling.
+
+**Not delivered in JRN-05B:** runtime transition, CSS/motion changes, guard registry changes, Logout runtime change, automated transition tests, deployment or physical-device QA.
+
+**Next gate:** JRN-05C runtime implementation under the contract. Preserve App auth ownership, feature-owned business rules, persistent Shell, Page registry, HomeReturnContext and the explicit D4 Page Snapshot/Restore deferral.

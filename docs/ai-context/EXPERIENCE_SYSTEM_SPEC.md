@@ -558,3 +558,18 @@ JRN-05A is complete as a documentation-only, source-backed audit at main baselin
 5. Existing-session boot enters Home directly and skips Identity recognition.
 
 **Status:** JRN-05A complete; JRN-05B Global Entry/Exit Contract is next. No runtime implementation or universal motion duration/easing was approved by this audit.
+
+
+## JRN-05B — Page Transition Lifecycle Contract
+
+The canonical source-backed contract is `JRN_05B_PAGE_TRANSITION_LIFECYCLE_CONTRACT.md` (audited against main `63c6b8f43616ae1f477e4307cec84f914ac3bcf1`).
+
+- `JourneyController` owns typed navigation, guard evaluation, serialization, direction and transition transaction state.
+- `ActivePageHost` owns outgoing/incoming Page retention, lazy readiness, bounded visual overlap, Enter/Exit presentation and completion/abort acknowledgement.
+- The outgoing Page remains authoritative until its Exit Guard allows and the host acknowledges the coordinated transition. The incoming Page is staged during overlap; its guard must not replace the outgoing guard before commit.
+- Guard registrations must be destination- and instance-scoped before two Page instances can coexist.
+- App retains Login/Identity/Logout ownership. Logout uses a non-navigating external-exit guard handshake; it does not become a Journey stack command.
+- Reduced Motion preserves the lifecycle/guard/commit protocol and gives perceptible non-spatial feedback.
+- No Page Snapshot/Restore, keep-alive, router, global business state, Shell-owned business rules or fixed global motion values are introduced by this contract.
+
+Runtime implementation is deferred to JRN-05C. JRN-05B changes no runtime source.
