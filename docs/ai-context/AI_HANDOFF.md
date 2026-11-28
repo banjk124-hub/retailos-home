@@ -25,6 +25,18 @@ Current ownership:
 - Stocktake and Import Pages: mount existing feature coordinators; feature state, persistence, resource lifecycle, PWA blockers and Exit Guards remain feature-owned.
 - Module registry/readiness remains the single source of truth. Desktop Library opens as a compact flyout attached to the left Dock: groups first, then each group's function tree. Mobile keeps its separate full-height library workspace.
 
+## JRN-05A source audit — complete
+
+Source-backed audit: `JRN_05A_APPLICATION_JOURNEY_AUDIT.md`. The current implementation has two separate state machines: App auth journey (`login → identity → home`) and authenticated Page stack (Home/Feature Pages). Shell persists across Page navigation; only active Page mounts. Home/Stocktake/Import journeys and guards are mapped.
+
+Important findings for JRN-05B:
+- Home Logout calls App directly and bypasses the active Page Exit Guard.
+- JourneyController records forward/back/none direction, but ActivePageHost does not coordinate outgoing/incoming Page animation.
+- Logout exit is currently split across App timer, Shell wrapper and CSS declarations in `theme.css` + `native-experience.css`.
+- Existing-session boot skips Identity; preserve as a distinct journey unless owner changes it.
+
+No runtime code changed in JRN-05A. Next: define the global Entry/Exit contract and resolve logout guard ownership before implementation.
+
 ## Explicit deferrals
 
 - **D4 Page Snapshot/Restore postponed.** No capture/restore, keep-alive, snapshot store or generic Page-state persistence exists. Revisit only after source-of-truth, freshness/version, invalidation and reconciliation semantics can be tested against upstream data changes.
