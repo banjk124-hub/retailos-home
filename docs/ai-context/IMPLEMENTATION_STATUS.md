@@ -57,6 +57,9 @@ UI-04A–F are merged. The canonical phase record is `UI_UX_PHASE_04_FEATURE_PRE
 
 ## Experience and Journey workstream
 
+**JRN-05A — Application Journey source audit: complete (documentation-only).** Source audit at main baseline `6f3ee077e4a4b45af47b4490aa32a93ef639c59f`; specialist report: `JRN_05A_APPLICATION_JOURNEY_AUDIT.md`. Confirmed App auth journey and authenticated Page stack are separate; Shell persists across Page changes; Home/Stocktake/Import paths and their guards are mapped. Key findings: Logout bypasses the active Journey Exit Guard; Page direction is recorded but ActivePageHost has no coordinated Page Exit/Enter choreography; Logout timing/CSS ownership is split across App, Shell, `theme.css` and `native-experience.css`. No runtime source changed. Next: JRN-05B global Entry/Exit contract.
+
+
 **JRN-01 through JRN-03D core ownership/lifecycle scope — complete on main.** The authenticated Shell persists across Page changes; JourneyController owns typed destination navigation and active Exit Guard coordination; ActivePageHost mounts the active lazy Page. Home remains a Page and only launches ready Feature Pages. Stocktake and Stocktake Import are separate Feature Pages; their coordinators retain business state, persistence, resource lifecycle, PWA update blockers and Exit Guards. Shell owns active navigation rendering, Feature Page shortcuts and Module Library. Desktop opens the Library as a Dock-connected group/tree flyout; Mobile retains its full-height group/module workspace.
 
 - JRN-01 PR #211; JRN-02 PR #212; JRN-03A PR #215; JRN-03B PR #216; JRN-03C PR #217.
