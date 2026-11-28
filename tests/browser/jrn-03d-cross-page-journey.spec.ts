@@ -8,6 +8,11 @@ const auditSession = {
   signedInAt: '2026-01-01T00:00:00.000Z',
 };
 
+async function expectTransitionSettled(page: import('@playwright/test').Page) {
+  await expect(page.locator('.journey-page-host')).toHaveAttribute('data-journey-phase', 'idle');
+  await expect(page.locator('.journey-page-surface--incoming, .journey-page-surface--outgoing')).toHaveCount(0);
+}
+
 async function expectFeatureLibraryShortcut(page: import('@playwright/test').Page) {
   const trigger = page.getByRole('button', { name: 'Mở thư viện nghiệp vụ' });
   await expect(trigger).toBeVisible();
@@ -31,6 +36,8 @@ async function openStocktakeFromHome(page: import('@playwright/test').Page) {
   await expect(page.locator('.stocktake-page-shell')).toBeVisible();
   const navigation = page.getByRole('navigation', { name: 'Điều hướng kiểm kê' });
   await expect(navigation).toBeVisible();
+  await expectTransitionSettled(page);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await expectFeatureLibraryShortcut(page);
   return { navigation, homeScrollY };
 }
@@ -47,15 +54,19 @@ async function openImportFromHome(page: import('@playwright/test').Page) {
   await expect(page.locator('.stocktake-import-page-shell')).toBeVisible();
   const navigation = page.getByRole('navigation', { name: 'Điều hướng xuất file kiểm kê' });
   await expect(navigation).toBeVisible();
+  await expectTransitionSettled(page);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await expectFeatureLibraryShortcut(page);
   return { navigation, homeScrollY };
 }
 
-async function expectHomeRestored(page: import('@playwright/test').Page, expectedScrollY: number) {
+async function expectHomeRestored(page: import('@playwright/test').Page, expectedScrollY: number, expectedSearch?: string) {
   await expect(page.locator('.stocktake-page-shell, .stocktake-import-page-shell')).toHaveCount(0);
   await expect(page.locator('.home-main')).toBeVisible();
   await expect(page.getByRole('button', { name: /^thư viện$/i }).first()).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Tìm công cụ' })).toHaveValue('Kiểm kê');
+  if (expectedSearch !== undefined) {
+    await expect(page.getByRole('textbox', { name: 'Tìm công cụ' })).toHaveValue(expectedSearch);
+  }
   await expect.poll(async () => Math.abs(await page.evaluate(() => window.scrollY) - expectedScrollY)).toBeLessThanOrEqual(3);
 }
 
@@ -95,7 +106,7 @@ test('JRN-03D-C integrates Home, Stocktake, Import, Shell owner handoff and pers
   await expect(page.locator('.stocktake-recent-entry')).toContainText('8936000000777');
 
   await firstStocktake.navigation.getByRole('button', { name: 'Trang chủ' }).click();
-  await expectHomeRestored(page, firstStocktake.homeScrollY);
+  await expectHomeRestored(page, firstStocktake.homeScrollY, 'Kiểm kê');
   await expect(page.getByRole('navigation', { name: 'Điều hướng kiểm kê' })).toHaveCount(0);
 
   // Re-enter Stocktake: the Page remount must recover the zone and row from its own store.
@@ -108,7 +119,7 @@ test('JRN-03D-C integrates Home, Stocktake, Import, Shell owner handoff and pers
 
   // Stocktake -> Home -> Import. The Shell must replace, not retain, Page-owned navigation.
   await secondStocktake.navigation.getByRole('button', { name: 'Trang chủ' }).click();
-  await expectHomeRestored(page, secondStocktake.homeScrollY);
+  await expectHomeRestored(page, secondStocktake.homeScrollY, 'Kiểm kê');
   const importPage = await openImportFromHome(page);
   await expect(page.getByRole('navigation', { name: 'Điều hướng kiểm kê' })).toHaveCount(0);
   await expect(importPage.navigation.getByRole('button', { name: 'Xuất file' })).toBeVisible();
@@ -116,7 +127,7 @@ test('JRN-03D-C integrates Home, Stocktake, Import, Shell owner handoff and pers
 
   // Import -> Home: the final owner cleanup must restore Home navigation without stale callbacks.
   await importPage.navigation.getByRole('button', { name: 'Trang chủ' }).click();
-  await expectHomeRestored(page, importPage.homeScrollY);
+  await expectHomeRestored(page, importPage.homeScrollY, 'Kiểm kê');
   await expect(page.getByRole('navigation', { name: 'Điều hướng xuất file kiểm kê' })).toHaveCount(0);
   await expect(page.locator('.desktop-shell-navigation')).toBeVisible();
 
@@ -147,4 +158,149 @@ test('Desktop Home Library anchor keeps Home scroll behavior; feature Pages reta
   await moduleButton.click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
   await expect(page.locator('#modules')).toBeVisible();
+});
+
+
+test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motion handoff', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.addInitScript((session) => {
+    localStorage.setItem('retailos.session.v2', JSON.stringify(session));
+  }, auditSession);
+  await page.addInitScript(() => {
+    const target = window as Window & { __journeyAnimations?: Array<{ name: string; duration: string }> };
+    target.__journeyAnimations = [];
+    document.addEventListener('animationstart', (event) => {
+      if (!event.animationName.startsWith('journey-page-')) return;
+      const element = event.target;
+      if (!(element instanceof HTMLElement)) return;
+      target.__journeyAnimations?.push({
+        name: event.animationName,
+        duration: getComputedStyle(element).animationDuration,
+      });
+    });
+  });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+
+  const opened = await openStocktakeFromHome(page);
+  await expectTransitionSettled(page);
+  await expect(page.locator('.stocktake-page-shell')).toBeVisible();
+  await opened.navigation.getByRole('button', { name: 'Trang chủ' }).click();
+  await expectHomeRestored(page, opened.homeScrollY);
+  await expectTransitionSettled(page);
+
+  const fullMotion = await page.evaluate(() => (window as Window & {
+    __journeyAnimations?: Array<{ name: string; duration: string }>;
+  }).__journeyAnimations ?? []);
+  expect(fullMotion.map((entry) => entry.name)).toContain('journey-page-enter-forward');
+  expect(fullMotion.map((entry) => entry.name)).toContain('journey-page-exit-forward');
+  expect(fullMotion.map((entry) => entry.name)).toContain('journey-page-enter-back');
+  expect(fullMotion.map((entry) => entry.name)).toContain('journey-page-exit-back');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('button', { name: /^thư viện$/i }).first().click();
+  const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
+  await expect(library).toBeVisible();
+  await library.click({ force: true });
+  const launch = page.getByRole('button', { name: /^kiểm kê/i }).first();
+  await expect(launch).toBeVisible();
+  await launch.click();
+  await expect(page.locator('.stocktake-page-shell')).toBeVisible();
+  await expectTransitionSettled(page);
+
+  const allMotion = await page.evaluate(() => (window as Window & {
+    __journeyAnimations?: Array<{ name: string; duration: string }>;
+  }).__journeyAnimations ?? []);
+  const reducedMotion = allMotion.filter((entry) => entry.name === 'journey-page-enter-none' || entry.name === 'journey-page-exit-none');
+  expect(reducedMotion.map((entry) => entry.name)).toContain('journey-page-enter-none');
+  expect(reducedMotion.map((entry) => entry.name)).toContain('journey-page-exit-none');
+  expect(reducedMotion.every((entry) => Number.parseFloat(entry.duration) > 0
+    && Number.parseFloat(entry.duration) <= 0.2)).toBeTruthy();
+  expect(pageErrors, 'Page lifecycle transitions must not throw browser errors').toEqual([]);
+});
+
+
+test('JRN-05C aborts a failed lazy Page load and keeps the source Page usable', async ({ browser }) => {
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  const page = await context.newPage();
+  try {
+    const pageErrors: string[] = [];
+    let stocktakeChunkAborted = false;
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    await page.setViewportSize({ width: 1440, height: 700 });
+    await page.addInitScript((session) => {
+      localStorage.setItem('retailos.session.v2', JSON.stringify(session));
+    }, auditSession);
+    await page.route('**/assets/StocktakePage-*.js', async (route) => {
+      stocktakeChunkAborted = true;
+      await route.abort('failed');
+    });
+    await page.goto('./', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.home-main')).toBeVisible();
+
+    await page.getByRole('button', { name: /^thư viện$/i }).first().click();
+    const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
+    await expect(library).toBeVisible();
+    await library.click({ force: true });
+    const launch = page.getByRole('button', { name: /^kiểm kê/i }).first();
+    await expect(launch).toBeVisible();
+    await launch.click();
+
+    await expect.poll(() => stocktakeChunkAborted).toBe(true);
+    await expect(page.locator('.journey-page-transition-error')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('.journey-page-host')).toHaveAttribute('data-journey-phase', 'idle');
+    await expect(page.locator('.home-main')).toBeVisible();
+    await expect(page.locator('.stocktake-page-shell')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^thư viện$/i }).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Đóng thông báo' }).click();
+    await expect(page.locator('.home-main')).toBeVisible();
+    expect(pageErrors, 'lazy Page failure must be handled by the Page boundary').toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+test('JRN-05C Feature-to-Feature push stages Shell navigation and starts each Feature at the top', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.addInitScript((session) => {
+    localStorage.setItem('retailos.session.v2', JSON.stringify(session));
+  }, auditSession);
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+
+  const stocktake = await openStocktakeFromHome(page);
+  await page.locator('#stocktake-zone').fill('AT08');
+  await page.getByRole('button', { name: 'Bắt đầu vùng' }).click();
+  await expect(page.getByRole('heading', { name: 'Quét hàng hóa' })).toBeVisible();
+  await page.locator('#stocktake-barcode').fill('8936000000505');
+  await page.locator('#stocktake-quantity').fill('3');
+  await page.getByRole('button', { name: 'Lưu số lượng' }).click();
+  await expect(page.locator('.stocktake-recent-entry')).toContainText('8936000000505');
+
+  await page.evaluate(() => window.scrollTo({ top: 320, behavior: 'auto' }));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Mở thư viện nghiệp vụ' }).click();
+  const featureLibrary = page.getByRole('dialog', { name: 'Thư viện nghiệp vụ' });
+  await expect(featureLibrary).toBeVisible();
+  await featureLibrary.getByRole('button', { name: /Xuất file/ }).click();
+
+  await expect(page.locator('.stocktake-import-page-shell')).toBeVisible();
+  const importNavigation = page.getByRole('navigation', { name: 'Điều hướng xuất file kiểm kê' });
+  await expect(importNavigation).toBeVisible();
+  await expectTransitionSettled(page);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+
+  await importNavigation.getByRole('button', { name: 'Trang chủ' }).click();
+  await expect(page.locator('.stocktake-page-shell')).toBeVisible();
+  await expectTransitionSettled(page);
+  await expect(page.getByRole('button', { name: /^AT08\b/ })).toBeVisible();
+  await page.getByRole('button', { name: /^AT08\b/ }).click();
+  await expect(page.locator('.stocktake-recent-entry')).toContainText('8936000000505');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(stocktake.navigation).toBeVisible();
+  expect(pageErrors, 'Feature-to-Feature lifecycle must not throw browser errors').toEqual([]);
 });

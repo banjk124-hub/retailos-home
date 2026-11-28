@@ -84,3 +84,27 @@ Implementation contract:
 - No Page Snapshot/Restore, keep-alive, router, backend or global business state.
 
 Next: JRN-05C runtime implementation with tests-first coverage. Do not start by adding CSS to ActivePageHost; implement the transaction and guard ownership contract first.
+
+
+## Latest handoff — JRN-05C Runtime Lifecycle
+
+**Branch:** `feat/jrn-05c-runtime-page-lifecycle`  
+**Baseline:** JRN-05B merge `bcd375dbf7988a7ddebeb23fe631a3f41dba153e`.  
+**Report:** `JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md`.
+
+Implementation now separates navigation acceptance from host completion:
+- JourneyController validates, guards and creates the transaction; the committed stack remains unchanged until host completion.
+- ActivePageHost prepares the lazy target while retaining the outgoing Page, coordinates direction-aware Enter/Exit and commits or aborts through transaction-ID acknowledgements.
+- Page surfaces are keyed by instance ID so the incoming Page is promoted without a second mount.
+- Exit Guards and Shell navigation registrations are Page-instance scoped. Incoming registrations do not overwrite outgoing ownership; promotion occurs only after commit, and abort cleanup cannot clear the source Page's navigation model.
+- Home scroll/active-section restoration and state persistence are deferred until `isPageActive` becomes true.
+- Target load failure or 20-second preparation timeout aborts and preserves the source.
+- Shared AppErrorBoundary still reports pre-boot service-worker failure.
+- Full motion: 260 ms. Reduced Motion: 180 ms opacity-only.
+- Logout remains Home-only/App-owned with no Exit Guard by product decision; its CSS/App timing is aligned to 360/180 ms.
+
+Existing Feature business state, guard decisions, scanner/camera ownership, PWA update blockers, Shell and HomeReturnContext are preserved. No keep-alive, Page Snapshot/Restore, router, backend or second motion framework is introduced.
+
+- The overlap uses a shared grid cell to preserve source/target content height. After commit, Feature Pages reset to scroll origin; Home restores its saved HomeReturnContext scroll position, including zero.
+
+**Next validation:** run full CI/preflight and browser suite, inspect bundle comparison, fix all regressions, then conduct physical iOS Safari and Android Chrome acceptance. Do not deploy until these gates pass.

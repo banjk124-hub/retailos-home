@@ -107,3 +107,25 @@ Verified:
 **Not delivered in JRN-05B:** runtime transition, CSS/motion changes, guard registry changes, Logout runtime change, automated transition tests, deployment or physical-device QA.
 
 **Next gate:** JRN-05C runtime implementation under the contract. Preserve App auth ownership, feature-owned business rules, persistent Shell, Page registry, HomeReturnContext and the explicit D4 Page Snapshot/Restore deferral.
+
+
+## JRN-05C — Runtime Lifecycle Implementation
+
+**Status:** Runtime implementation and automated coverage added; PR/CI validation pending.  
+**Branch:** `feat/jrn-05c-runtime-page-lifecycle`.  
+**Baseline:** `bcd375dbf7988a7ddebeb23fe631a3f41dba153e`.  
+**Report:** `JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md`.
+
+- Replaced immediate destination commit and single-slot Exit Guard with transaction phases and Page-instance-scoped guard registrations.
+- Replaced the single Shell navigation registration with a Page-instance map; incoming navigation intent is staged and only the committed Page's model is rendered.
+- ActivePageHost now stages and retains incoming/outgoing Pages, uses keyed instance promotion, and acknowledges completion/abort.
+- Target lazy failure and 20-second readiness timeout abort without destroying the source Page.
+- Home scroll/section/state restore is deferred until the Home Page is promoted.
+- Full-motion Page transition is 260 ms; Reduced Motion is 180 ms opacity-only.
+- Logout stays Home-only with no Journey Exit Guard; App/CSS timing is aligned to 360/180 ms.
+- Existing feature-owned guards, scanner/camera lifecycle, IndexedDB/local persistence, PWA update blockers, Shell navigation, HomeReturnContext and shared AppErrorBoundary boot reporting are preserved.
+
+- Feature destinations reset window scroll to the top after commit; Home restoration remains driven by HomeReturnContext, including a saved zero position.
+- During overlap, outgoing/incoming surfaces share a grid cell that retains the maximum Page content height; horizontal transform overflow is clipped. This avoids scroll clamping and horizontal page overflow before commit.
+
+**Not yet accepted:** CI/preflight, browser suite, bundle comparison and physical iOS/Android validation. No deployment is claimed.

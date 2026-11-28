@@ -76,3 +76,24 @@ Distinguish source inspection, automated CI, browser emulation, physical-device 
 - No runtime source, business logic, persistence, router, backend or motion values changed.
 
 **Next: JRN-05C — runtime lifecycle implementation**, starting with tests for transaction state, guard ownership and Page overlap. Physical-device acceptance remains separate.
+
+
+## JRN-05C — Runtime Lifecycle Implementation (2026-11-29)
+
+**Implementation branch:** `feat/jrn-05c-runtime-page-lifecycle`  
+**Baseline:** JRN-05B merge `bcd375dbf7988a7ddebeb23fe631a3f41dba153e`.  
+**Canonical report:** `JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md`.
+
+Implemented:
+- JourneyController prepare/transition/complete/abort transaction with committed stack held until host acknowledgement.
+- Page-instance-scoped Exit Guard and Shell navigation registries; outgoing guard/navigation remain authoritative during overlap and target registrations are promoted only after commit.
+- ActivePageHost outgoing/incoming retention, lazy readiness, directional Enter/Exit, inert handoff, bounded completion fallback and target failure/timeout recovery.
+- Keyed Page instance promotion to avoid remounting the incoming Page after animation.
+- Home activation gate to defer scroll restoration and Home state persistence until commit.
+- Reduced Motion opacity-only Page handoff (180 ms); full-motion Page handoff (260 ms).
+- Logout remains Home-only and has no Exit Guard by product decision; matched 360/180 ms App/CSS exit timing replaces the old 420 ms delay.
+- Existing shared AppErrorBoundary boot-failure reporting is retained.
+
+- Added max-height-preserving grid overlap and post-commit Feature scroll reset; Home retains its saved scroll position on return.
+
+Automated coverage added/updated for controller transactions, guard staging, host lifecycle, Home restoration, full/reduced motion and lazy target failure. PR/CI validation, bundle comparison and physical-device acceptance remain required before marking the phase fully accepted.

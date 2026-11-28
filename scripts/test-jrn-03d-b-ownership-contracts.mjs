@@ -52,10 +52,11 @@ assert.notEqual(
 );
 
 // Owner-scoped cleanup must not clear a newer Page registration after handoff.
-assert.match(shellContext, /setRegistration\(\{ owner, config \}\)/);
-assert.match(shellContext, /current\?\.owner === owner \? null : current/);
-assert.match(shellContext, /useEffect\(\(\) => \(\) => unregister\?\.\(owner\)/);
-assert.match(shellContext, /context\.registration\.config/);
+assert.match(shellContext, /new Map\(current\)\.set\(identity\.instanceId, \{ owner, config, identity \}\)/);
+assert.match(shellContext, /registration\?\.owner !== owner/);
+assert.match(shellContext, /unregister\?\.\(owner, identity\.instanceId\)/);
+assert.match(shellContext, /context\?\.registrations\.get\(activePageInstanceId\)/);
+assert.match(shellContext, /registration\.config/);
 
 // Persistent navigation is a Shell sibling of ActivePageHost, not a child of a Page.
 const hostIndex = authenticatedShell.indexOf('<ActivePageHost');
@@ -64,7 +65,9 @@ assert.ok(hostIndex >= 0 && navigationIndex > hostIndex, 'Persistent navigation 
 assert.match(authenticatedShell, /<ShellNavigationProvider>[\s\S]*<JourneyControllerProvider>/);
 assert.match(authenticatedShell, /<ActivePageHost[\s\S]*?\/>/);
 assert.match(authenticatedShell, /<PersistentShellNavigation platform=\{platform\} \/>/);
-assert.match(activePageHost, /<Page \{\.\.\.props\} homeReturnContext=\{homeReturnContext\} \/>/);
+assert.match(activePageHost, /<ResolvedPage Page=\{Page\} pageProps=\{pageProps\} onReady=\{onReady\} \/>/);
+assert.match(activePageHost, /key=\{activePage\.instanceId\}/);
+assert.match(activePageHost, /key=\{incomingPage\.instanceId\}/);
 assert.match(preflight, /test-jrn-03d-b-ownership-contracts\.mjs/);
 
 console.log('JRN-03D-B Home launcher, Page ownership, Home return context and Shell handoff contracts passed.');

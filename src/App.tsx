@@ -74,8 +74,8 @@ export default function App() {
         console.error('Không thể xóa cache dữ liệu module khi đăng xuất:', error);
         finishLogout();
       });
-    }, 420);
-  }, []);
+    }, prefersReducedMotion ? MOTION_CONFIG.journey.logoutReducedExitMs : MOTION_CONFIG.journey.logoutExitMs);
+  }, [prefersReducedMotion]);
 
   const handleInstall = useCallback(async () => {
     if (!deferredPromptRef.current) return;

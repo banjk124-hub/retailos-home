@@ -18,10 +18,14 @@ assert.doesNotMatch(shell, /<HomeScreen/);
 assert.doesNotMatch(shell, /<ShellNavigation\s/);
 
 assert.match(context, /createContext<ContextValue \| null>/);
-assert.match(context, /register: \(owner: string, config: NavigationConfig\)/);
-assert.match(context, /current\?\.owner === owner \? null : current/);
+assert.match(context, /register: \(owner: string, config: NavigationConfig, identity: JourneyPageIdentity\)/);
+assert.match(context, /new Map\(current\)\.set\(identity\.instanceId, \{ owner, config, identity \}\)/);
+assert.match(context, /current\.get\(instanceId\)/);
+assert.match(context, /registration\?\.owner !== owner/);
+assert.match(context, /useJourneyPageIdentity\(\)/);
 assert.match(context, /export function PersistentShellNavigation/);
-assert.match(context, /<ShellNavigation \{\.\.\.context\.registration\.config\} platform=\{platform\} \/>/);
+assert.match(context, /context\?\.registrations\.get\(activePageInstanceId\)/);
+assert.match(context, /<ShellNavigation \{\.\.\.registration\.config\} platform=\{platform\} \/>/);
 
 assert.match(home, /useShellNavigationRegistration\('home'/);
 assert.doesNotMatch(home, /<ShellNavigation\s/);

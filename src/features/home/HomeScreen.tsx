@@ -63,6 +63,7 @@ type Props = {
   onInstall: () => Promise<void> | void;
   onBootReady: () => void;
   platform: RetailPlatform;
+  isPageActive?: boolean;
   homeReturnContext?: HomeReturnContext;
 };
 function ModuleLoadingSurface({ title, onClose }: { title: string; onClose: () => void }) {
@@ -95,7 +96,7 @@ const HOME_DOCK_ITEMS = navItems.map((item) => ({
 }));
 
 export default function HomeScreen({
-  employee, department, onLogout, isEnteringHome, isOffline, canInstall, onInstall, onBootReady, platform, homeReturnContext,
+  employee, department, onLogout, isEnteringHome, isOffline, canInstall, onInstall, onBootReady, platform, isPageActive = true, homeReturnContext,
 }: Props) {
   useEffect(() => {
     onBootReady();
@@ -120,6 +121,7 @@ export default function HomeScreen({
   const openSettingsFromNavigation = useCallback(() => setShowSettings(true), []);
   const [activeNav, setActiveNav, handleNav, handleSearchChange, captureHomeUiState] = useHomeNavigation({
     initialState: initialUiState,
+    isPageActive,
     prefersReducedMotion,
     onOpenSettings: openSettingsFromNavigation,
   });
