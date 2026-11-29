@@ -13,6 +13,12 @@ async function expectTransitionSettled(page: import('@playwright/test').Page) {
   await expect(page.locator('.journey-page-surface--incoming, .journey-page-surface--outgoing')).toHaveCount(0);
 }
 
+function cssTimeToMilliseconds(value: string) {
+  const first = value.split(',')[0].trim();
+  const amount = Number.parseFloat(first);
+  return first.endsWith('ms') ? amount : amount * 1000;
+}
+
 async function waitForStableWindowScroll(page: import('@playwright/test').Page) {
   return page.evaluate(() => new Promise<number>((resolve) => {
     let previous = window.scrollY;
@@ -417,12 +423,13 @@ test('Desktop Shell navigation stays fixed and cross-fades its Page-owned model 
   const incomingLayer = page.locator('[data-shell-navigation-role="enter"]');
   await expect(incomingLayer).toHaveCount(1);
   const enterDelay = await incomingLayer.evaluate((element) => getComputedStyle(element).animationDelay);
-  expect(enterDelay).toBe('87ms');
+  expect(cssTimeToMilliseconds(enterDelay)).toBeCloseTo(87, 1);
   const desktopPageTiming = await page.locator('.journey-page-surface--incoming').evaluate((element) => ({
     duration: getComputedStyle(element).animationDuration,
     delay: getComputedStyle(element).animationDelay,
   }));
-  expect(desktopPageTiming).toEqual({ duration: '283ms', delay: '87ms' });
+  expect(cssTimeToMilliseconds(desktopPageTiming.duration)).toBeCloseTo(283, 1);
+  expect(cssTimeToMilliseconds(desktopPageTiming.delay)).toBeCloseTo(87, 1);
 
   const incomingNavigation = incomingLayer.locator('.desktop-shell-navigation');
   await expect(incomingNavigation).toBeVisible();
