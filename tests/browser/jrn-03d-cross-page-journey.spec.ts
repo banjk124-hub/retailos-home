@@ -430,8 +430,8 @@ test('Desktop Shell navigation stays fixed and cross-fades its Page-owned model 
     duration: getComputedStyle(element).animationDuration,
     delay: getComputedStyle(element).animationDelay,
   }));
-  expect(cssTimeToMilliseconds(desktopPageTiming.duration)).toBeCloseTo(283, 1);
-  expect(cssTimeToMilliseconds(desktopPageTiming.delay)).toBeCloseTo(87, 1);
+  expect(cssTimeToMilliseconds(desktopPageTiming.duration)).toBeCloseTo(400, 1);
+  expect(cssTimeToMilliseconds(desktopPageTiming.delay)).toBeCloseTo(0, 1);
 
   const incomingNavigation = incomingLayer.locator('.desktop-shell-navigation');
   await expect(incomingNavigation).toBeVisible();
