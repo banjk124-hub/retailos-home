@@ -241,9 +241,10 @@ test('JRN-05C aborts a failed lazy Page load and keeps the source Page usable', 
     await expect(page.locator('.home-main')).toBeVisible();
     await page.evaluate(() => window.scrollTo({ top: 420, behavior: 'auto' }));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-    const sourceHomeScrollY = await page.evaluate(() => window.scrollY);
 
     await page.getByRole('button', { name: /^thư viện$/i }).first().click();
+    const sourceHomeScrollY = await page.evaluate(() => window.scrollY);
+    expect(sourceHomeScrollY).toBeGreaterThan(0);
     const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
     await expect(library).toBeVisible();
     await library.click({ force: true });
