@@ -48,6 +48,9 @@ assert.match(registry, /Boolean\(FEATURE_PAGES\[destination\.moduleId\]\)/);
 
 assert.match(host, /journey-page-surface--enter-/);
 assert.match(host, /journey-page-surface--exit-/);
+assert.match(host, /journey-page-surface--back-source-layer/);
+assert.match(host, /journey-page-surface--back-target-layer/);
+assert.match(host, /data-transition-direction=\{transition\?\.direction \?\? 'none'\}/);
 assert.match(host, /<JourneyPageIdentityProvider identity=\{identity\}>/);
 assert.match(host, /<Suspense fallback=\{<PageLoadingSurface overlay=\{role !== 'active'\} \/>\}>/);
 assert.match(host, /controller\.markTransitionReady/);
@@ -109,6 +112,10 @@ assert.match(hostStyles, /grid-area: 1 \/ 1/);
 assert.match(hostStyles, /overflow-x: clip/);
 assert.match(hostStyles, /journey-page-surface--enter-forward/);
 assert.match(hostStyles, /journey-page-surface--exit-back/);
+assert.match(hostStyles, /journey-page-surface--back-source-layer \{ z-index: 2; \}/);
+assert.match(hostStyles, /journey-page-surface--back-target-layer \{ z-index: 1; \}/);
+assert.match(hostStyles, /filter: blur\(\.65px\)/);
+assert.match(hostStyles, /filter: blur\(\.55px\)/);
 assert.match(hostStyles, /@media \(prefers-reduced-motion: reduce\)/);
 assert.doesNotMatch(hostStyles, /journey-page-surface[^}]*animation: none/, 'Reduced Motion must retain a perceptible Page handoff');
 
