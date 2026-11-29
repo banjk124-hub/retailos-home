@@ -98,7 +98,7 @@ export function PersistentShellNavigation({ platform }: { platform: RetailPlatfo
     // Feature → Feature keeps the two global shortcuts mounted as one stable
     // Shell component; only the Page content changes underneath them.
     if (platform === 'mobile' && transition.source.kind === 'feature' && transition.target.kind === 'feature') {
-      return renderLayer(transition.target, targetRegistration, 'mobile-feature-shortcuts', 'stable', false);
+      return renderLayer(transition.target, targetRegistration, 'mobile-feature-shortcuts', 'stable', true);
     }
 
     return <>
