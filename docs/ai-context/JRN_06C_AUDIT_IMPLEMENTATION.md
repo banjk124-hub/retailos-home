@@ -50,14 +50,14 @@ The implementation preserves the existing architecture:
 - Incoming Page is the top layer (`z-index: 2`); outgoing source remains underneath (`z-index: 1`).
 - Incoming Page travels from the right edge (`+100%`) to its resting position.
 - Outgoing source travels from its resting position fully beyond the left edge (`-100%`).
-- Both surfaces use the same responsive timing: 340ms on mobile/tablet and 370ms on desktop, and combine bounded full-page motion blur with fade. Page scale remains unchanged.
+- Both surfaces start on the same frame and use one CSS timeline: 370ms on mobile/tablet and 400ms on desktop. The incoming and outgoing edges remain contiguous throughout the pan. No full-surface blur or opacity fade is applied; Page scale remains unchanged.
 
 ### Back Pop
 
 - Outgoing source is promoted to the top layer (`z-index: 2`); incoming destination is beneath it (`z-index: 1`).
 - Incoming destination travels from the left edge (`-100%`) to its resting position.
 - Outgoing source travels fully beyond the right edge (`+100%`).
-- Back mirrors Forward spatially. Both surfaces use the same responsive timing: 340ms on mobile/tablet and 370ms on desktop, with the same bounded blur/fade treatment. Page scale remains unchanged.
+- Back mirrors Forward spatially on the same frame and shared CSS timeline: 370ms on mobile/tablet and 400ms on desktop. No full-surface blur or opacity fade is applied; Page scale remains unchanged.
 - Scale choreography was removed after motion review: incoming and outgoing Page surfaces retain their native dimensions throughout the pan.
 
 ### Neutral Replace
@@ -67,17 +67,16 @@ The implementation preserves the existing architecture:
 
 ## 4. Final motion treatment and performance boundary
 
-The owner-approved refinement restores a short full-surface CSS `filter: blur()` during directional Page handoff:
+Directional Page handoff uses only compositor-friendly `transform`:
 
-- Forward incoming/outgoing peaks: `1.8px` / `1.35px`.
-- Back outgoing/incoming peaks: `1.8px` / `1.4px`.
-- Blur and opacity animate together on the entire Page surface, not only an edge; all surfaces resolve to `blur(0)` at completion.
-- Directional Page timing is synchronized at `340ms` on mobile/tablet and `370ms` on desktop; neutral Replace uses `310ms` on mobile/tablet and `340ms` on desktop.
-- `will-change: transform, opacity, filter` is scoped to those active transition classes only.
+- Both Page surfaces begin together, share identical duration/easing and use inverse translations, so the outgoing and incoming edges remain joined throughout the movement.
+- Directional timing is `370ms` on mobile/tablet and `400ms` on desktop. Neutral Replace uses `340ms` on mobile/tablet and `370ms` on desktop.
+- Full-surface `filter: blur()` and opacity animation are removed from directional movement to reduce paint/compositing work on low-end devices.
+- `will-change: transform` is scoped to active directional transition classes only.
 - No `backdrop-filter`, persistent blur, animated layout geometry or app-wide interaction lock is introduced.
-- Reduced Motion substitutes neutral opacity handoff keyframes and removes spatial travel/blur.
+- Reduced Motion substitutes neutral opacity handoff keyframes and removes spatial travel.
 
-The full Page blur is a deliberate, bounded motion treatment—not a background glass layer. Camera, workers, file processing and feature services are not paused. The outgoing/incoming Page surfaces retain their existing short-lived inert behavior during transaction commit; this is not an app-wide lock. Actual frame-time and GPU profiling on low-end physical devices remains a separate acceptance gate.
+Camera, workers, file processing and feature services are not paused. The outgoing/incoming Page surfaces retain their existing short-lived inert behavior during transaction commit; this is not an app-wide lock. Actual frame-time and GPU profiling on low-end physical devices remains a separate acceptance gate.
 
 ## 5. Runtime files changed
 
@@ -112,9 +111,9 @@ Updated `scripts/test-jrn-03a-controller-page-host.mjs` to enforce:
 
 - Direction-specific layer classes.
 - Back source/target z-index order.
-- Forward and Back full-width paired pans in opposite directions, synchronized Incoming/Outgoing timing, shared blur/fade treatment and absence of scale.
+- Forward and Back full-width paired pans in opposite directions, same-frame start, identical Incoming/Outgoing duration/easing, no full-surface filter/opacity animation and absence of scale.
 - Direction-specific Push/Pop movement with no Page scale transform.
-- Full-page blur peaks, simultaneous opacity reduction and responsive 340ms / 370ms directional timing.
+- Shared directional timing of 370ms mobile/tablet and 400ms desktop; neutral timing of 340ms / 370ms; reduced timing of 240ms.
 - No edge-smear pseudo-element or `backdrop-filter`.
 - Reduced Motion preserves Page handoff while removing spatial blur.
 
@@ -138,4 +137,4 @@ The initial JRN-06C direction/layer PR #239 also passed CI 24/24. The follow-up 
 - Post-merge GitHub Pages deployment is not independently verified by this closeout.
 - JRN-06D remains responsible for broader Back/keyboard/shortcut/push/pop/replace/external-exit/abort/confirm/stay integration regression.
 
-**Next:** JRN-06D — Integration & Regression.
+**Follow-up:** validate physical iOS Safari, Android Chrome and low-end frame pacing after this synchronized timeline change.
