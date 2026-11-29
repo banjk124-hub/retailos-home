@@ -121,10 +121,10 @@ assert.match(hostStyles, /journey-page-enter-forward \{[\s\S]*?translate3d\(100%
 assert.match(hostStyles, /journey-page-exit-forward \{[\s\S]*?translate3d\(-100%, 0, 0\)/, 'Forward source exits fully through the left edge');
 assert.match(hostStyles, /journey-page-enter-back \{[\s\S]*?translate3d\(-100%, 0, 0\)/, 'Back destination enters from the left edge');
 assert.match(hostStyles, /journey-page-exit-back \{[\s\S]*?translate3d\(100%, 0, 0\)/, 'Back source exits fully through the right edge');
-assert.match(hostStyles, /journey-page-surface--enter-forward \{ animation: journey-page-enter-forward var\(--journey-page-transition-duration, 275ms\)/);
-assert.match(hostStyles, /journey-page-surface--exit-forward \{ animation: journey-page-exit-forward var\(--journey-page-transition-duration, 275ms\)/);
-assert.match(hostStyles, /journey-page-surface--enter-back \{ animation: journey-page-enter-back var\(--journey-page-transition-duration, 275ms\)/);
-assert.match(hostStyles, /journey-page-surface--exit-back \{ animation: journey-page-exit-back var\(--journey-page-transition-duration, 275ms\)/);
+assert.match(hostStyles, /journey-page-surface--enter-forward \\{ animation: journey-page-enter-forward var\\(--journey-page-transition-duration, 340ms\\)/);
+assert.match(hostStyles, /journey-page-surface--exit-forward \\{ animation: journey-page-exit-forward var\\(--journey-page-transition-duration, 340ms\\)/);
+assert.match(hostStyles, /journey-page-surface--enter-back \\{ animation: journey-page-enter-back var\\(--journey-page-transition-duration, 340ms\\)/);
+assert.match(hostStyles, /journey-page-surface--exit-back \\{ animation: journey-page-exit-back var\\(--journey-page-transition-duration, 340ms\\)/);
 assert.match(hostStyles, /journey-page-enter-back \{[\s\S]*?filter: blur\(1\.8px\)/, 'Back incoming uses bounded motion blur');
 assert.match(hostStyles, /journey-page-exit-back \{[\s\S]*?filter: blur\(1\.35px\)/, 'Back outgoing uses bounded motion blur');
 assert.match(hostStyles, /journey-page-exit-forward \\{[\\s\\S]*?scale\\(\\.90\\)/, 'outgoing Page scales down through the pan');
