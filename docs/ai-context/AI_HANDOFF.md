@@ -4,7 +4,7 @@
 **Verified main baseline:** `a7d59a00d7560f0cec40055e4e670c0283561430`  
 **Latest merged runtime work:** JRN-05C, PR #232.  
 **Exact-head verification:** CI #2267 / run `46214500289` passed on PR head `1ad5895b76bcf6485601c48471c14447da080bc2`; Playwright 24/24.  
-**Next phase:** JRN-06A — source-backed audit only.  
+**Next phase:** JRN-06B — Unified Exit Confirmation (JRN-06A audit complete).  
 **Current documentation branch:** `docs/jrn-06-journey-roadmap` (documentation-only).
 
 ## Owner direction and architecture invariants
@@ -33,13 +33,13 @@ JRN-05C implemented:
 
 Canonical implementation report: [JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md](./JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md). The JRN-05B contract remains historical design evidence, with implementation outcomes recorded in its findings and JRN-05C report.
 
-## Next work — JRN-06A through JRN-06E
+## Next work — JRN-06B through JRN-06E
 
 Canonical scope: [JRN_06_SYSTEM_JOURNEY_ROADMAP.md](./JRN_06_SYSTEM_JOURNEY_ROADMAP.md).
 
 | Phase | Work | Gate |
 |---|---|---|
-| JRN-06A | Audit JRN-03C, JRN-05B, JRN-05C and Overlay | Existing/Missing/Duplicate/Conflict/Unverified inventory; no runtime changes |
+| JRN-06A | Source audit of JRN-03C, JRN-05B, JRN-05C and Overlay | **Complete**; report: `JRN_06A_SOURCE_AUDIT.md` |
 | JRN-06B | Unified Exit Confirmation | One System overlay; immediate no-dirty path; Stay preserves source; Confirm resumes original transaction |
 | JRN-06C | Journey Direction & Motion | Correct source/destination and Enter/Exit choreography, including Motion Blur |
 | JRN-06D | Integration & Regression | Back, shortcut, push, pop, replace, abort, confirm and stay verified |
@@ -65,3 +65,8 @@ Classify findings Existing / Missing / Duplicate / Conflict / Unverified. Cite e
 - `INDEX.md`: selective documentation entry point.
 
 Merge, deployment and production transfer remain separate approval gates. Browser CI does not certify physical devices.
+
+
+### JRN-06A audit result
+
+Read [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md) before JRN-06B implementation. The existing Journey transaction and Page-instance Guard registry are retained. The missing seam is System-owned confirmation continuation: current Guard confirm results are rejected by the controller, while Stocktake and Import call separate native window.confirm() prompts. Keep feature dirty-state ownership, operation waiters, business confirmations, PWA blockers and the shared body-scroll-lock service. App-owned Logout must enter through an external-exit handshake without moving auth/session ownership out of App. Page transition lifecycle already exists; Page-level Motion Blur does not. No runtime changes were made in JRN-06A.
