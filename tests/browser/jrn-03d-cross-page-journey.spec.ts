@@ -265,6 +265,8 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   expect(backOutgoing?.role).toBe('outgoing');
   expect(backIncoming?.direction).toBe('back');
   expect(backOutgoing?.direction).toBe('back');
+  expect(forwardIncoming?.duration).toBe(forwardOutgoing?.duration);
+  expect(backIncoming?.duration).toBe(backOutgoing?.duration);
   expect(forwardIncoming?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
   expect(forwardOutgoing?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
   // Both directions are full-width paired pans and exact spatial inverses.
@@ -276,8 +278,8 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   for (const surface of [forwardIncoming, forwardOutgoing, backIncoming, backOutgoing]) {
     expect(surface?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
     expect(surface?.opacitySamples.some((value) => value < 0.99)).toBeTruthy();
-    const expectedDuration = surface?.role === 'incoming' ? 0.283 : 0.37;
-    expect(Number.parseFloat(surface?.duration ?? '0')).toBeCloseTo(expectedDuration, 2);
+    expect(Number.parseFloat(surface?.duration ?? '0')).toBeCloseTo(0.4, 2);
+    expect(surface?.filterSamples, 'Page surfaces must not animate full-surface blur').toHaveLength(0);
   }
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
