@@ -39,7 +39,7 @@ RetailOS should have one coherent experience system, not one giant screen and no
 
 Current ownership:
 - App owns authentication, employee session and authenticated handoff.
-- AuthenticatedAppShell owns persistent Shell composition and renders active Shell navigation outside ActivePageHost.
+- AuthenticatedAppShell owns persistent Shell composition and renders Shell navigation outside ActivePageHost; during a Page transaction the Shell retains source/target navigation registrations and cross-fades them in place.
 - JourneyController owns typed destination stack, push/pop/replace and active Exit Guard coordination.
 - ActivePageHost resolves the lazy Page registry and mounts the active Page; inactive Pages unmount.
 - Home owns Home workspace state and typed Module Library launch; it does not mount Stocktake or Stocktake Import.
@@ -590,7 +590,7 @@ Canonical implementation report: `JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md`.
 - Logout remains Home-only/App-owned and does not use an Exit Guard. Its App/CSS exit timing is aligned at 360 ms full motion / 180 ms reduced motion.
 - Existing Feature coordinator ownership, persistent Shell, lazy registry, HomeReturnContext, camera and PWA update blockers remain in place.
 
-- Persistent Shell navigation intent is registered per Page instance. The Shell reads the committed Page's registration; staging or aborting an incoming Page cannot overwrite or clear the source Page's navigation model.
+- Persistent Shell navigation intent is registered per Page instance. Outside a transition, the Shell reads the committed Page's registration; during a transition it stages the source and target registrations together without allowing the incoming Page to overwrite the source Page's active model. Aborting or unmounting either Page cannot clear the other registration.
 
 
 ## 16. JRN-06 — Unified System Journey, Exit Confirmation & Motion
@@ -621,10 +621,10 @@ Top-level Page transitions use one shared semantic contract. Direction is derive
 | `replace` | Neutral | Uses the neutral non-spatial handoff | Uses the neutral non-spatial handoff |
 
 Directional transitions are paired and synchronized:
-- Incoming and Outgoing surfaces use the same responsive duration (`340ms` mobile/tablet; `370ms` desktop) and the same spatial easing.
+- Outgoing surfaces retain the full responsive duration (`340ms` mobile/tablet; `370ms` desktop). Incoming surfaces begin only after the outgoing Page has travelled 50%, then complete over the remaining half; total transition duration is unchanged. Forward and Back use mirrored timing.
 - Both directions combine full-surface motion blur (peak 2.5px incoming / 2px outgoing) and a stronger opacity fade; blur clears at the final frame.
 - Page surfaces remain at native `scale(1)` throughout the transition; only horizontal pan, opacity and bounded blur are animated. Mobile clips overlapping Page surfaces on both axes while preserving full content height.
-- Forward and Back are exact spatial inverses; do not implement one side as a stationary reveal.
+- Forward and Back are exact spatial inverses; do not implement one side as a stationary reveal. The delayed incoming Page creates a deliberate visible gap between the two surfaces.
 - Incoming Feature Pages normalize document scroll during `preparing`, before the first animation frame. Never defer this reset until after transition commit, which causes a visible end-of-motion snap. Desktop uses a slightly longer duration than mobile/tablet. Reduced Motion continues to use the neutral short handoff and must not retain spatial blur.
 
 ### Navigation trigger ownership audit
@@ -638,3 +638,13 @@ The following app-level entry points dispatch through the same JourneyController
 - Feature Page-owned close/Home actions.
 
 Home sections, Settings, Scanner, Calendar, notifications and other Home-local surfaces are intra-Page navigation or overlays; they are not separate top-level Page destinations in the current registry. Login, Identity and Logout remain App-owned authentication lifecycle transitions outside the authenticated Page stack. New top-level Pages must be registered in the Page registry and use the shared JourneyController rather than introducing local Page transition state.
+
+
+## JRN-06G — Page spacing and persistent Shell choreography
+
+- Directional Forward/Back Page transitions preserve their existing total duration. The outgoing Page travels for the first half alone; the incoming Page starts at the 50% point and completes during the second half. Desktop uses the same 50/50 split at its 370ms total; Mobile/Tablet use it at 340ms. Reduced Motion removes the stagger and retains the short non-spatial handoff.
+- The persistent Shell remains outside the Page pan. Mobile Home Dock and Feature shortcuts are retained as source/target layers and cross-fade in the same two-half timeline. Feature-to-Feature navigation keeps the global shortcuts mounted as one stable component.
+- Desktop/Tablet navigation stays fixed in its rail. When the Page-owned navigation model changes, the old and new models cross-fade in place; neither rail is translated with the Page.
+- Shell navigation layers are inert during the bounded transition so no duplicate navigation action can be dispatched. The JourneyController remains the only navigation authority.
+- The Mobile shortcut component no longer runs an independent mount animation; its entrance is owned by the shared Shell/Page transition timeline.
+- Automated browser evidence and physical-device frame pacing remain separate acceptance gates. Do not infer real-device smoothness from CI alone.
