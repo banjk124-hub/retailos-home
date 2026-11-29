@@ -35,7 +35,6 @@ export default function StocktakeModule({ employee, onClose, platform }: Props) 
   const journeyController = useJourneyController();
   const journeyPageIdentity = useJourneyPageIdentity();
   const [scannerOpen, setScannerOpen] = useState(false);
-  useShellNavigationOverlay(scannerOpen && screen === 'scan');
   const scannerCapabilityAvailable = CAMERA_SCANNER_PLATFORM_AVAILABILITY[platform] === 'available' && isScannerSupportedDevice();
   const scannerViewportStyle = useScannerViewportStyle();
   const [session, setSession] = useState<StocktakeSession | null>(null);
@@ -44,6 +43,7 @@ export default function StocktakeModule({ employee, onClose, platform }: Props) 
   const [logs, setLogs] = useState<Awaited<ReturnType<typeof stocktakeStore.getLogs>>>([]);
   const [exports, setExports] = useState<StocktakeExport[]>([]);
   const [screen, setScreen] = useState<StocktakeScreen>('home');
+  useShellNavigationOverlay(scannerOpen && screen === 'scan');
   const [scannerMotionOrigin, setScannerMotionOrigin] = useState<MotionOrigin | null>(null);
   const cameraLeaseRequestRef = useRef<CameraLeaseRequest | null>(null);
   const busyExitWaitersRef = useRef(new Set<() => void>());
