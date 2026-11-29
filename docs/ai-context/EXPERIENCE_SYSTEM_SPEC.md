@@ -621,11 +621,11 @@ Top-level Page transitions use one shared semantic contract. Direction is derive
 | `replace` | Neutral | Uses the neutral non-spatial handoff | Uses the neutral non-spatial handoff |
 
 Directional transitions are paired and synchronized:
-- Incoming and Outgoing surfaces use the same `275ms` duration and the same spatial easing.
+- Incoming and Outgoing surfaces use the same responsive duration (`340ms` mobile/tablet; `370ms` desktop) and the same spatial easing.
 - Both directions combine bounded full-surface motion blur and fade.
-- Scale is prohibited in top-level Page travel.
+- Outgoing Pages progressively scale down to `0.90`; Incoming Pages start at `0.92`, peak at `1.045` near mid-travel, then settle at `1.0`.
 - Forward and Back are exact spatial inverses; do not implement one side as a stationary reveal.
-- Reduced Motion continues to use the neutral short handoff and must not retain spatial blur.
+- Desktop uses a slightly longer duration than mobile/tablet. Reduced Motion continues to use the neutral short handoff and must not retain spatial blur.
 
 ### Navigation trigger ownership audit
 
