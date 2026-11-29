@@ -390,3 +390,41 @@ test('JRN-05C Feature-to-Feature push stages Shell navigation and starts each Fe
   await expect(returnedStocktake.navigation).toBeVisible();
   expect(pageErrors, 'Feature-to-Feature lifecycle must not throw browser errors').toEqual([]);
 });
+
+test('Desktop Shell navigation stays fixed and cross-fades its Page-owned model without joining Page pan', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript((session) => {
+    localStorage.setItem('retailos.session.v2', JSON.stringify(session));
+  }, auditSession);
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  const homeNavigation = page.locator('.desktop-shell-navigation');
+  await expect(homeNavigation).toBeVisible();
+  const initialBounds = await homeNavigation.boundingBox();
+  expect(initialBounds?.x).toBe(0);
+
+  await page.getByRole('button', { name: /^thư viện$/i }).first().click();
+  const launch = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
+  await expect(launch).toBeVisible();
+  await launch.click({ force: true });
+
+  await expect.poll(() => page.locator('[data-shell-navigation-role="exit"]').count()).toBe(1);
+  const incomingLayer = page.locator('[data-shell-navigation-role="enter"]');
+  await expect(incomingLayer).toHaveCount(1);
+  const enterDelay = await incomingLayer.evaluate((element) => getComputedStyle(element).animationDelay);
+  expect(enterDelay).toBe('185ms');
+
+  const incomingNavigation = incomingLayer.locator('.desktop-shell-navigation');
+  await expect(incomingNavigation).toBeVisible();
+  const incomingBounds = await incomingNavigation.boundingBox();
+  expect(incomingBounds?.x).toBe(initialBounds?.x);
+  expect(incomingBounds?.y).toBe(initialBounds?.y);
+  await expect(page.locator('.journey-page-host')).toHaveAttribute('data-journey-phase', 'idle');
+  await expect(page.locator('[data-shell-navigation-role="stable"] .desktop-shell-navigation')).toBeVisible();
+  const finalBounds = await page.locator('.desktop-shell-navigation').boundingBox();
+  expect(finalBounds?.x).toBe(initialBounds?.x);
+  expect(finalBounds?.y).toBe(initialBounds?.y);
+  expect(errors).toEqual([]);
+});
+
