@@ -50,14 +50,14 @@ The implementation preserves the existing architecture:
 - Incoming Page is the top layer (`z-index: 2`); outgoing source remains underneath (`z-index: 1`).
 - Incoming Page travels from the right edge (`+100%`) to its resting position.
 - Outgoing source travels from its resting position fully beyond the left edge (`-100%`).
-- Both surfaces use the same responsive timing: 340ms on mobile/tablet and 370ms on desktop and combine bounded full-page motion blur with fade.
+- Both surfaces use the same responsive timing: 340ms on mobile/tablet and 370ms on desktop, and combine bounded full-page motion blur with fade.
 
 ### Back Pop
 
 - Outgoing source is promoted to the top layer (`z-index: 2`); incoming destination is beneath it (`z-index: 1`).
 - Incoming destination travels from the left edge (`-100%`) to its resting position.
 - Outgoing source travels fully beyond the right edge (`+100%`).
-- Back is the exact spatial inverse of Forward. Both surfaces use the same 275ms timing and the same bounded blur/fade treatment.
+- Back mirrors Forward spatially. Both surfaces use the same responsive timing: 340ms on mobile/tablet and 370ms on desktop, with the same bounded blur/fade treatment.
 - Both directions use matched scale choreography: outgoing surfaces shrink early and progressively through the pan; incoming surfaces grow from 0.92, peak at 1.045 near mid-travel, then settle at 1.0.
 
 ### Neutral Replace
