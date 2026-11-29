@@ -50,15 +50,15 @@ The implementation preserves the existing architecture:
 - Incoming Page is the top layer (`z-index: 2`); outgoing source remains underneath (`z-index: 1`).
 - Incoming Page travels from the right edge (`+100%`) to its resting position.
 - Outgoing source travels from its resting position fully beyond the left edge (`-100%`).
-- Both surfaces use the same responsive timing: 340ms on mobile/tablet and 370ms on desktop, and combine bounded full-page motion blur with fade.
+- Both surfaces use the same responsive timing: 340ms on mobile/tablet and 370ms on desktop, and combine bounded full-page motion blur with fade. Page scale remains unchanged.
 
 ### Back Pop
 
 - Outgoing source is promoted to the top layer (`z-index: 2`); incoming destination is beneath it (`z-index: 1`).
 - Incoming destination travels from the left edge (`-100%`) to its resting position.
 - Outgoing source travels fully beyond the right edge (`+100%`).
-- Back mirrors Forward spatially. Both surfaces use the same responsive timing: 340ms on mobile/tablet and 370ms on desktop, with the same bounded blur/fade treatment.
-- Both directions use matched scale choreography: outgoing surfaces shrink early and progressively through the pan; incoming surfaces grow from 0.92, peak at 1.045 near mid-travel, then settle at 1.0.
+- Back mirrors Forward spatially. Both surfaces use the same responsive timing: 340ms on mobile/tablet and 370ms on desktop, with the same bounded blur/fade treatment. Page scale remains unchanged.
+- Scale choreography was removed after motion review: incoming and outgoing Page surfaces retain their native dimensions throughout the pan.
 
 ### Neutral Replace
 
@@ -113,8 +113,8 @@ Updated `scripts/test-jrn-03a-controller-page-host.mjs` to enforce:
 - Direction-specific layer classes.
 - Back source/target z-index order.
 - Forward and Back full-width paired pans in opposite directions, synchronized Incoming/Outgoing timing, shared blur/fade treatment and absence of scale.
-- Direction-specific Push/Pop movement and reveal scale.
-- Full-page blur peaks, simultaneous opacity reduction and 235ms directional timing.
+- Direction-specific Push/Pop movement with no Page scale transform.
+- Full-page blur peaks, simultaneous opacity reduction and responsive 340ms / 370ms directional timing.
 - No edge-smear pseudo-element or `backdrop-filter`.
 - Reduced Motion preserves Page handoff while removing spatial blur.
 
