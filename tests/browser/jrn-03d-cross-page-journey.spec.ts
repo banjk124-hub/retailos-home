@@ -97,7 +97,10 @@ test('JRN-03D-C integrates Home, Stocktake, Import, Shell owner handoff and pers
 
   // Short desktop height creates a real document scroll range so the test can
   // exercise HomeReturnContext restoration instead of assuming a 900px viewport scrolls.
+  // Reduced Motion makes the Library anchor immediate; full-motion scroll behavior is
+  // covered independently by the Desktop Library anchor test.
   await page.setViewportSize({ width: 1440, height: 700 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript((session) => {
     localStorage.setItem('retailos.session.v2', JSON.stringify(session));
   }, auditSession);
@@ -247,6 +250,7 @@ test('JRN-05C aborts a failed lazy Page load and keeps the source Page usable', 
     let stocktakeChunkAborted = false;
     page.on('pageerror', (error) => pageErrors.push(error.message));
     await page.setViewportSize({ width: 1440, height: 700 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.addInitScript((session) => {
       localStorage.setItem('retailos.session.v2', JSON.stringify(session));
     }, auditSession);
