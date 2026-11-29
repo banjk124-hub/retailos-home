@@ -1,6 +1,6 @@
 # JRN-06C — Journey Direction & Motion Audit / Implementation
 
-**Status:** Complete; runtime changes merged to `main`  
+**Status:** Original direction/layer work complete; owner-requested full-page blur refinement in progress  
 **Audit baseline:** JRN-06B merge `8ee8d4962e6d66ce1deaabfc87d9a03b09d6b71c`  
 **Direction/layer PR:** #239 — merged at `17036f3794b331b9c829cd65346cfcc39b53d9d4`  
 **Low-cost motion correction PR:** #240 — merged at `cc0b4dcfc44db44084ea06d85238f67fabdda1f2`  
@@ -39,7 +39,7 @@ The implementation preserves the existing architecture:
 | Existing | ActivePageHost mounts source and incoming target concurrently and waits for both Page surfaces to complete before committing | `PageSurface`, `markTransitionReady`, `handleAnimationEnd`, `completeTransition` in `ActivePageHost.tsx` |
 | Conflict | Forward and Back used the same z-index order: incoming always above outgoing. This is correct for Push but wrong for Pop, because the outgoing Page must move away above the destination to reveal it underneath | `journey-page-surface--outgoing/incoming` in the pre-JRN-06C `ActivePageHost.css` |
 | Missing | No Motion Blur or motion-smear treatment existed; Page motion was opacity + translate only | Existing `journey-page-enter/exit-*` keyframes |
-| Conflict | The first implementation used a full-surface CSS blur filter. It passed CI but conflicted with the canonical performance rule to avoid blur/full-screen filters on low-end devices | Corrected by PR #240 before final closeout |
+| Trade-off revised | The first full-surface blur implementation was removed in PR #240 to honor a blanket low-end performance rule. The product owner has now approved a bounded, transition-only full-surface blur after prioritizing motion continuity; actual device profiling remains a validation gate | Current follow-up PR |
 | Existing | Replace was already semantically neutral and should not be forced into Back or Forward | `getJourneyTransitionDirection(replace) === 'none'` |
 | Existing | Reduced Motion already substitutes neutral, short Page handoff animations | `@media (prefers-reduced-motion: reduce)` in `ActivePageHost.css`; MotionProvider tokens |
 
@@ -66,22 +66,21 @@ The implementation preserves the existing architecture:
 
 ## 4. Final motion treatment and performance boundary
 
-The final implementation does **not** use pixel blur, `filter: blur()`, `backdrop-filter`, a full-screen filter or animated layout geometry.
+The owner-approved refinement restores a short full-surface CSS `filter: blur()` during directional Page handoff:
 
-Instead, a directional edge-smear cue is rendered using a CSS `::after` pseudo-element:
+- Forward incoming peak: `1.6px`; forward outgoing peak: `1.2px`.
+- Back outgoing peak: `1.6px`; retained destination begins at `1.1px` and settles to clear.
+- Blur is animated only on the Page surfaces already participating in the 260ms handoff; it returns to `blur(0)` at completion.
+- `will-change: transform, opacity, filter` is scoped to those active transition classes only.
+- No `backdrop-filter`, persistent blur, animated layout geometry or app-wide interaction lock is introduced.
+- Reduced Motion substitutes neutral opacity handoff keyframes and removes spatial travel/blur.
 
-- Width is bounded to `clamp(24px, 4vw, 52px)`.
-- Uses a directional linear gradient and opacity-only animation.
-- Forward motion places the streak at the right edge; Back source exit places it at the left edge.
-- The pseudo-element has `pointer-events: none` and does not alter Page layout.
-- Reduced Motion removes the decorative smear entirely while preserving the existing short neutral Page handoff.
-
-This is a lightweight Motion Blur-inspired visual treatment, not a pixel-level blur filter. It honors the Experience System rule to avoid full-page blur/filter work on low-end devices. Actual frame-time and GPU profiling on low-end physical devices remains a separate acceptance gate.
+The full Page blur is a deliberate, bounded motion treatment—not a background glass layer. Camera, workers, file processing and feature services are not paused. The outgoing/incoming Page surfaces retain their existing short-lived inert behavior during transaction commit; this is not an app-wide lock. Actual frame-time and GPU profiling on low-end physical devices remains a separate acceptance gate.
 
 ## 5. Runtime files changed
 
 - `src/platform/journey/ActivePageHost.tsx`: applies Back-specific source/target layer classes and exposes `data-journey-role` / `data-transition-direction` for diagnostics.
-- `src/platform/journey/ActivePageHost.css`: corrects Back layer order; keeps target as a stationary reveal; adds bounded edge-smear pseudo-element; removes all full-surface blur filters; disables smear under Reduced Motion.
+- `src/platform/journey/ActivePageHost.css`: corrects Back layer order; keeps target as a stationary reveal; applies transition-only full-surface blur to directional Page motion; Reduced Motion substitutes neutral handoff keyframes.
 
 No JourneyController or destination model change was needed. The existing command-derived direction and transaction lifecycle were already sufficient.
 
@@ -95,15 +94,15 @@ Updated `tests/browser/jrn-03d-cross-page-journey.spec.ts` to capture:
 - Page role (`incoming` / `outgoing`).
 - Semantic direction (`forward` / `back`).
 - Computed z-index at animation start.
-- Pseudo-element identity for directional smear animations.
+- Sampled computed filter values during active Page animations.
 
 Assertions verify:
 
 - Forward: incoming above outgoing.
 - Back: outgoing above incoming.
 - Back incoming target remains the lower reveal layer.
-- Forward and Back edge-smear animations originate from `::after`.
-- Reduced Motion still completes the Page handoff without decorative smear.
+- Forward and Back Page surfaces produce non-zero blur samples during full-motion handoff.
+- Reduced Motion still completes the Page handoff without spatial blur.
 
 ### Source/contract coverage
 

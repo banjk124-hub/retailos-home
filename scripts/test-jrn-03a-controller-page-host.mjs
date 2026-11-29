@@ -116,18 +116,16 @@ assert.match(hostStyles, /journey-page-surface--back-source-layer \{ z-index: 2;
 assert.match(hostStyles, /journey-page-surface--back-target-layer \{ z-index: 1; \}/);
 assert.match(hostStyles, /journey-page-enter-back \{[\s\S]*?transform: scale\(\.99\)/);
 assert.match(hostStyles, /journey-page-exit-back \{[\s\S]*?translate3d\(22px, 0, 0\)/);
-assert.match(hostStyles, /journey-page-surface--enter-forward::after/);
-assert.match(hostStyles, /journey-page-surface--exit-back::after/);
-assert.match(hostStyles, /journey-smear-forward/);
-assert.match(hostStyles, /journey-smear-back/);
-assert.match(hostStyles, /width: clamp\(24px, 4vw, 52px\)/);
-assert.doesNotMatch(hostStyles, /filter:\s*blur\(/, 'Page transition must not blur/rasterize the full Page');
-assert.doesNotMatch(hostStyles, /backdrop-filter/);
+assert.match(hostStyles, /filter: blur\(1\.6px\)/, 'full-surface blur is part of the short Page transition');
+assert.match(hostStyles, /filter: blur\(1\.2px\)/, 'forward exit uses a lighter blur peak');
+assert.match(hostStyles, /will-change: transform, opacity, filter/);
+assert.doesNotMatch(hostStyles, /backdrop-filter/, 'Page motion must not blur content behind the Page');
 assert.match(hostStyles, /@media \(prefers-reduced-motion: reduce\)/);
 assert.doesNotMatch(hostStyles, /\.journey-page-surface--(?:enter|exit)-(?:forward|back|none)\s*\{[^}]*animation:\s*none/,
   'Reduced Motion must retain a perceptible Page handoff');
-assert.match(hostStyles, /journey-page-surface--enter-forward::after,[\s\S]*?display: none;[\s\S]*?animation: none;/,
-  'Reduced Motion must remove the decorative edge smear only');
+assert.match(hostStyles, /journey-page-surface--enter-forward \{ animation-name: journey-page-enter-none; \}/);
+assert.match(hostStyles, /journey-page-surface--exit-back \{ animation-name: journey-page-exit-none; \}/);
+assert.match(hostStyles, /will-change: auto/, 'Reduced Motion must release transition compositing hints');
 
 assert.match(shell, /<ActivePageHost/);
 assert.match(shell, /<PersistentShellNavigation platform=\{platform\} \/>/);
