@@ -180,7 +180,7 @@ export class JourneyController {
    * without inventing a Login destination or transferring session ownership.
    */
   async requestExternalExit(onConfirm: () => void): Promise<boolean> {
-    if (this.dispatchInFlight || this.snapshot.isNavigating || this.pendingTransition || this.pendingExit) return false;
+    if (this.dispatchInFlight || this.externalExitInFlight || this.snapshot.isNavigating || this.pendingTransition || this.pendingExit) return false;
     const currentEntry = this.snapshot.stack[this.snapshot.stack.length - 1];
     if (!currentEntry) return false;
     const sourcePageInstanceId = this.snapshot.activePageInstanceId;
