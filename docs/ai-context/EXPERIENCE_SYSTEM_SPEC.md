@@ -604,6 +604,6 @@ The owner-approved phase scope and detailed acceptance criteria are canonical in
 - BLOCK retains the source Page and communicates the actual safety constraint; it is not a discard confirmation.
 - Future Pages inherit the system behavior through the shared Page/Journey contract. Page code must not implement a competing global navigation, confirmation or transition framework.
 - Replacement rule: migrate every consumer to the canonical mechanism, remove the superseded active path, and retain one authoritative owner. No duplicate mechanisms or speculative compatibility layer.
-- App retains authentication/session ownership. Logout/external-exit integration is an explicit JRN-06A audit target because JRN-05C currently keeps Logout Home-only and outside Journey Exit Guard.
+- App retains authentication/session ownership. JRN-06A confirmed that Logout currently bypasses Journey; JRN-06B must integrate it through an external-exit handshake without making Login/Identity fake Journey destinations.
 
 JRN-06A source audit is complete; see [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). It confirmed that the unified exit overlay/continuation is not implemented. JRN-06B is the next phase. This contract does not claim any JRN-06 runtime work has been implemented.
