@@ -5,6 +5,8 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const home = read('../src/features/home/HomeScreen.tsx');
 const homeNavigation = read('../src/features/home/hooks/useHomeNavigation.ts');
 const host = read('../src/platform/journey/ActivePageHost.tsx');
+const exitOverlay = read('../src/platform/journey/JourneyExitConfirmation.tsx');
+const exitController = read('../src/platform/journey/journeyController.ts');
 const registry = read('../src/platform/journey/journeyPageRegistry.tsx');
 const page = read('../src/features/stocktake/StocktakePage.tsx');
 const moduleSource = read('../src/features/stocktake/components/StocktakeModule.tsx');
