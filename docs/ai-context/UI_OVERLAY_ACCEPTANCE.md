@@ -42,3 +42,16 @@ For each device/browser, record:
 7. Any focus, backdrop, z-index, clipping or tap-target issue.
 
 Do not mark a row passed from CI alone. Attach a short screen recording or reproducible steps for any failure. No merge/deploy readiness claim until the required device rows are accepted.
+
+
+## Journey Exit Confirmation acceptance (planned — JRN-06B)
+
+These are implementation gates, not yet passed:
+- Clean Page exit with no dirty data: no confirmation, no visible intermediate loading/disabled frame, and no stale modal/body lock.
+- Dirty Stocktake input: shared bright confirmation panel over dimmed Page; Stay preserves the exact input; Confirm closes the panel before target preparation.
+- Dirty Stocktake Import zones or unpersisted result: same shared confirmation contract; Stay preserves all edits/result; Confirm discards only after explicit consent and continues the original navigation exactly once.
+- Busy parse/save/history/export: wait for completion and re-evaluate; do not prompt to discard while the operation is still active.
+- Scanner open or unresolved in-feature confirmation: remain on the source Page under the current feature safety policy.
+- Focus entry/return, keyboard operation, Escape policy, nested overlay ownership and body-scroll lock are verified; existing shared body-lock service remains the only implementation.
+- Back, Mobile popToHome, Shell shortcut, Home Library and Feature-to-Feature navigation all use the same confirmation contract.
+- Physical iOS Safari and Android installed-PWA behavior remains pending until tested on devices.
