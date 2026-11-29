@@ -45,6 +45,7 @@ async function waitForActivePage(page: import('@playwright/test').Page, selector
 
 async function openStocktakeFromHome(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: /^module$/i }).first().click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first().click({ force: true });
   await page.getByRole('button', { name: /^kiểm kê/i }).first().click();
   await expect(page.locator('.stocktake-page-shell')).toBeVisible();
@@ -59,10 +60,57 @@ test('JRN-03D-D2 provides independent global shortcuts on Mobile Feature Pages a
   await page.addInitScript((session) => {
     localStorage.setItem('retailos.session.v2', JSON.stringify(session));
   }, auditSession);
+  await page.addInitScript(() => {
+    type Sample = {
+      phase: 'start' | 'end';
+      name: string;
+      role: string | null;
+      scrollY: number;
+      surfaceRight: number;
+      hostLeft: number;
+      overflow: string;
+    };
+    (window as Window & { __journeyTransitionSamples?: Sample[] }).__journeyTransitionSamples = [];
+    const record = (event: Event, phase: Sample['phase']) => {
+      if (!(event instanceof AnimationEvent) || !event.animationName.startsWith('journey-page-')) return;
+      const surface = event.target;
+      if (!(surface instanceof HTMLElement)) return;
+      const host = surface.closest('.journey-page-host');
+      if (!(host instanceof HTMLElement)) return;
+      const surfaceRect = surface.getBoundingClientRect();
+      const hostRect = host.getBoundingClientRect();
+      const sample: Sample = {
+        phase,
+        name: event.animationName,
+        role: surface.dataset.journeyRole ?? null,
+        scrollY: window.scrollY,
+        surfaceRight: surfaceRect.right,
+        hostLeft: hostRect.left,
+        overflow: getComputedStyle(host).overflow,
+      };
+      (window as Window & { __journeyTransitionSamples?: Sample[] }).__journeyTransitionSamples?.push(sample);
+    };
+    document.addEventListener('animationstart', (event) => record(event, 'start'));
+    document.addEventListener('animationend', (event) => record(event, 'end'));
+  });
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.home-main')).toBeVisible();
 
   await openStocktakeFromHome(page);
+  const transitionSamples = await page.evaluate(() => (window as Window & {
+    __journeyTransitionSamples?: Array<{
+      phase: 'start' | 'end'; name: string; role: string | null; scrollY: number;
+      surfaceRight: number; hostLeft: number; overflow: string;
+    }>;
+  }).__journeyTransitionSamples ?? []);
+  const incomingForwardStart = transitionSamples.find((sample) =>
+    sample.phase === 'start' && sample.name === 'journey-page-enter-forward');
+  const outgoingForwardEnd = transitionSamples.find((sample) =>
+    sample.phase === 'end' && sample.name === 'journey-page-exit-forward');
+  expect(incomingForwardStart?.scrollY, 'Feature Page must start its pan after viewport normalization').toBe(0);
+  expect(outgoingForwardEnd?.role).toBe('outgoing');
+  expect(outgoingForwardEnd!.surfaceRight).toBeLessThanOrEqual(outgoingForwardEnd!.hostLeft + 1);
+  expect(incomingForwardStart?.overflow).toBe('clip');
   const shortcuts = page.getByRole('navigation', { name: 'Lối tắt chức năng' });
   await expect(shortcuts).toBeVisible();
   await expect(shortcuts.getByRole('button', { name: 'Về trang chủ' })).toBeVisible();
