@@ -6,6 +6,12 @@
   overflow-x: clip;
 }
 
+/* Mobile browsers clip both axes during the paired Page overlap.
+   The host still grows to the taller Page, so document content is not truncated. */
+@media (max-width: 767px) {
+  .journey-page-host { overflow: clip; }
+}
+
 .journey-page-surface {
   position: relative;
   width: 100%;
@@ -60,29 +66,29 @@
 
 /* Forward: destination enters from the right while source clears left. */
 @keyframes journey-page-enter-forward {
-  0% { opacity: .78; transform: translate3d(100%, 0, 0); filter: blur(0); }
-  42% { opacity: .92; transform: translate3d(34%, 0, 0); filter: blur(1.8px); }
-  76% { opacity: .98; transform: translate3d(7%, 0, 0); filter: blur(.65px); }
+  0% { opacity: .68; transform: translate3d(100%, 0, 0); filter: blur(0); }
+  42% { opacity: .89; transform: translate3d(34%, 0, 0); filter: blur(2.5px); }
+  76% { opacity: .98; transform: translate3d(7%, 0, 0); filter: blur(.85px); }
   100% { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
 }
 @keyframes journey-page-exit-forward {
   0% { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
-  16% { opacity: .96; transform: translate3d(-16%, 0, 0); filter: blur(1.35px); }
-  68% { opacity: .82; transform: translate3d(-70%, 0, 0); filter: blur(.75px); }
-  100% { opacity: .72; transform: translate3d(-100%, 0, 0); filter: blur(0); }
+  16% { opacity: .92; transform: translate3d(-16%, 0, 0); filter: blur(2px); }
+  68% { opacity: .72; transform: translate3d(-70%, 0, 0); filter: blur(.9px); }
+  100% { opacity: .62; transform: translate3d(-100%, 0, 0); filter: blur(0); }
 }
 /* Back mirrors the same pan and fade/blur treatment in the opposite direction. */
 @keyframes journey-page-enter-back {
-  0% { opacity: .78; transform: translate3d(-100%, 0, 0); filter: blur(0); }
-  42% { opacity: .92; transform: translate3d(-34%, 0, 0); filter: blur(1.8px); }
-  76% { opacity: .98; transform: translate3d(-7%, 0, 0); filter: blur(.65px); }
+  0% { opacity: .68; transform: translate3d(-100%, 0, 0); filter: blur(0); }
+  42% { opacity: .89; transform: translate3d(-34%, 0, 0); filter: blur(2.5px); }
+  76% { opacity: .98; transform: translate3d(-7%, 0, 0); filter: blur(.85px); }
   100% { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
 }
 @keyframes journey-page-exit-back {
   0% { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
-  16% { opacity: .96; transform: translate3d(16%, 0, 0); filter: blur(1.35px); }
-  68% { opacity: .82; transform: translate3d(70%, 0, 0); filter: blur(.75px); }
-  100% { opacity: .72; transform: translate3d(100%, 0, 0); filter: blur(0); }
+  16% { opacity: .92; transform: translate3d(16%, 0, 0); filter: blur(2px); }
+  68% { opacity: .72; transform: translate3d(70%, 0, 0); filter: blur(.9px); }
+  100% { opacity: .62; transform: translate3d(100%, 0, 0); filter: blur(0); }
 }
 @keyframes journey-page-enter-none {
   from { opacity: .82; }
