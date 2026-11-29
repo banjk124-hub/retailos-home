@@ -621,7 +621,7 @@ Top-level Page transitions use one shared semantic contract. Direction is derive
 | `replace` | Neutral | Uses the neutral non-spatial handoff | Uses the neutral non-spatial handoff |
 
 Directional transitions are paired and synchronized:
-- Outgoing surfaces retain the full responsive duration (`340ms` mobile/tablet; `370ms` desktop). Incoming surfaces begin only after the outgoing Page has travelled 50%, then complete over the remaining half; total transition duration is unchanged. Forward and Back use mirrored timing.
+- Outgoing surfaces retain the full responsive duration (`340ms` mobile/tablet; `370ms` desktop). Incoming surfaces begin when the outgoing Page has travelled 50% of its width (not at 50% elapsed time), then complete over the remaining interval; total transition duration is unchanged. Forward and Back use mirrored timing.
 - Both directions combine full-surface motion blur (peak 2.5px incoming / 2px outgoing) and a stronger opacity fade; blur clears at the final frame.
 - Page surfaces remain at native `scale(1)` throughout the transition; only horizontal pan, opacity and bounded blur are animated. Mobile clips overlapping Page surfaces on both axes while preserving full content height.
 - Forward and Back are exact spatial inverses; do not implement one side as a stationary reveal. The delayed incoming Page creates a deliberate visible gap between the two surfaces.
@@ -642,8 +642,9 @@ Home sections, Settings, Scanner, Calendar, notifications and other Home-local s
 
 ## JRN-06G — Page spacing and persistent Shell choreography
 
-- Directional Forward/Back Page transitions preserve their existing total duration. The outgoing Page travels for the first half alone; the incoming Page starts at the 50% point and completes during the second half. Desktop uses the same 50/50 split at its 370ms total; Mobile/Tablet use it at 340ms. Reduced Motion removes the stagger and retains the short non-spatial handoff.
+- Directional Forward/Back Page transitions preserve their existing total duration. The outgoing Page travels alone until it has cleared 50% of its width; the incoming Page then enters during the remaining interval. Desktop uses the same 50/50 split at its 370ms total; Mobile/Tablet use it at 340ms. Reduced Motion removes the stagger and retains the short non-spatial handoff.
 - The persistent Shell remains outside the Page pan. Mobile Home Dock and Feature shortcuts are retained as source/target layers and cross-fade in the same two-half timeline. Feature-to-Feature navigation keeps the global shortcuts mounted as one stable component.
+- The current ease-out curve reaches 50% horizontal travel at approximately 23.5% elapsed time (80ms of 340ms Mobile/Tablet; 87ms of 370ms Desktop). Incoming Page motion and Shell handoff use this spatially aligned point, then finish within the original total duration.
 - Desktop/Tablet navigation stays fixed in its rail. When the Page-owned navigation model changes, the old and new models cross-fade in place; neither rail is translated with the Page.
 - Shell navigation layers are inert during the bounded transition so no duplicate navigation action can be dispatched. The JourneyController remains the only navigation authority.
 - The Mobile shortcut component no longer runs an independent mount animation; its entrance is owned by the shared Shell/Page transition timeline.
