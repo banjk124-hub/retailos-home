@@ -193,10 +193,10 @@
 /* Desktop gets a slightly longer travel window for its larger visual field. */
 @media (min-width: 1024px) {
   .journey-page-host { --journey-page-transition-half-duration: 185ms; }
-  .journey-page-surface--enter-forward,
   .journey-page-surface--exit-forward,
-  .journey-page-surface--enter-back,
   .journey-page-surface--exit-back { animation-duration: 370ms; }
+  .journey-page-surface--enter-forward,
+  .journey-page-surface--enter-back { animation-duration: 185ms; }
   .journey-page-surface--enter-none,
   .journey-page-surface--exit-none { animation-duration: 340ms; }
 }
