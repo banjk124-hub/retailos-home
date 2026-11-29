@@ -33,7 +33,7 @@ import { useHomeUpdateNoticeCount } from './hooks/useHomeUpdateNoticeCount';
 import { useHomeSpotlightViewport } from './hooks/useHomeSpotlightViewport';
 import { isPushConfigured } from '../notifications/integration';
 import { PLATFORM_CAPABILITY_POLICY, type RetailPlatform } from '../../shared/platform/platformCapabilities';
-import { useShellNavigationRegistration } from '../../platform/shell/shellNavigationContext';
+import { useShellNavigationOverlay, useShellNavigationRegistration } from '../../platform/shell/shellNavigationContext';
 import { useJourneyController } from '../../platform/journey/JourneyControllerProvider';
 import type { HomeReturnContext } from '../../platform/journey/journey.types';
 
@@ -115,6 +115,7 @@ export default function HomeScreen({
   });
   const journeyController = useJourneyController();
   const [isBarcodeScannerOpen, setIsBarcodeScannerOpen] = useState(false);
+  useShellNavigationOverlay(isBarcodeScannerOpen);
   const [scannerMotionOrigin, setScannerMotionOrigin] = useState<MotionOrigin | null>(null);
   const cameraLeaseRequestRef = useRef<CameraLeaseRequest | null>(null);
   const [showSettings, setShowSettings] = useState(false);
