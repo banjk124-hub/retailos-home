@@ -200,7 +200,7 @@
   .journey-page-surface--exit-forward,
   .journey-page-surface--exit-back { animation-duration: 370ms; }
   .journey-page-surface--enter-forward,
-  .journey-page-surface--enter-back { animation-duration: 185ms; }
+  .journey-page-surface--enter-back { animation-duration: 283ms; }
   .journey-page-surface--enter-none,
   .journey-page-surface--exit-none { animation-duration: 340ms; }
 }
