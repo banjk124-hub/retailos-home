@@ -50,21 +50,6 @@
 .journey-page-surface--enter-none { animation: journey-page-enter-none var(--journey-page-transition-neutral-duration, 220ms) ease-out both; }
 .journey-page-surface--exit-none { animation: journey-page-exit-none var(--journey-page-transition-neutral-duration, 220ms) ease-out both; }
 
-@keyframes journey-page-enter-forward {
-  from { opacity: .88; transform: translate3d(14px, 0, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-@keyframes journey-page-exit-forward {
-  to { opacity: .72; transform: translate3d(-9px, 0, 0); }
-}
-@keyframes journey-page-enter-back {
-  from { opacity: .94; transform: scale(.99); }
-  to { opacity: 1; transform: scale(1); }
-}
-@keyframes journey-page-exit-back {
-  from { opacity: 1; transform: translate3d(0, 0, 0); }
-  to { opacity: .78; transform: translate3d(22px, 0, 0); }
-}
 /* Full-surface motion blur is limited to the short Page handoff window. */
 .journey-page-surface--enter-forward,
 .journey-page-surface--exit-forward,
