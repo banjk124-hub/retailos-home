@@ -1,6 +1,6 @@
 # JRN-06C — Journey Direction & Motion Audit / Implementation
 
-**Status:** Original direction/layer work complete; owner-requested full-page blur refinement in progress  
+**Status:** JRN-06D bidirectional Page motion and trigger audit in progress  
 **Audit baseline:** JRN-06B merge `8ee8d4962e6d66ce1deaabfc87d9a03b09d6b71c`  
 **Direction/layer PR:** #239 — merged at `17036f3794b331b9c829cd65346cfcc39b53d9d4`  
 **Low-cost motion correction PR:** #240 — merged at `cc0b4dcfc44db44084ea06d85238f67fabdda1f2`  
@@ -48,16 +48,17 @@ The implementation preserves the existing architecture:
 ### Forward Push
 
 - Incoming Page is the top layer (`z-index: 2`); outgoing source remains underneath (`z-index: 1`).
-- Incoming Page enters from the right with a short transform/opacity transition.
-- Outgoing Page shifts slightly left and dims.
-- Full-page blur and opacity resolve together at the moving edge.
+- Incoming Page travels from the right edge (`+100%`) to its resting position.
+- Outgoing source travels from its resting position fully beyond the left edge (`-100%`).
+- Both surfaces use the same 245ms timing and combine bounded full-page motion blur with fade.
 
 ### Back Pop
 
 - Outgoing source is promoted to the top layer (`z-index: 2`); incoming destination is beneath it (`z-index: 1`).
-- Source exits decisively to the right (`30px`) while scaling down slightly and dimming, revealing the destination below.
-- Back uses a paired horizontal pan: the retained destination enters from the left while the outgoing source moves right. Both surfaces move in the same 245ms handoff; the source remains above the destination during the overlap.
-- Back has no scale, opacity choreography or blur. Forward retains its existing blur/opacity treatment. Incoming Page timing is 10ms longer than the 235ms outgoing baseline.
+- Incoming destination travels from the left edge (`-100%`) to its resting position.
+- Outgoing source travels fully beyond the right edge (`+100%`).
+- Back is the exact spatial inverse of Forward. Both surfaces use the same 245ms timing and the same bounded blur/fade treatment.
+- Neither direction uses scale choreography.
 
 ### Neutral Replace
 
@@ -71,7 +72,7 @@ The owner-approved refinement restores a short full-surface CSS `filter: blur()`
 - Forward incoming/outgoing peaks: `1.8px` / `1.35px`.
 - Back outgoing/incoming peaks: `1.8px` / `1.4px`.
 - Blur and opacity animate together on the entire Page surface, not only an edge; all surfaces resolve to `blur(0)` at completion.
-- Directional Page timing is `235ms` (25ms shorter than the previous 260ms); neutral Replace remains `220ms`.
+- Directional Page timing is synchronized at `245ms` for both Incoming and Outgoing surfaces; neutral Replace remains `220ms`.
 - `will-change: transform, opacity, filter` is scoped to those active transition classes only.
 - No `backdrop-filter`, persistent blur, animated layout geometry or app-wide interaction lock is introduced.
 - Reduced Motion substitutes neutral opacity handoff keyframes and removes spatial travel/blur.
@@ -99,10 +100,10 @@ Updated `tests/browser/jrn-03d-cross-page-journey.spec.ts` to capture:
 
 Assertions verify:
 
-- Forward: incoming above outgoing.
-- Back: outgoing above incoming.
+- Forward: incoming above outgoing; destination enters from right while source exits fully left.
+- Back: outgoing above incoming; destination enters from left while source exits fully right.
 - Back incoming target remains the lower reveal layer.
-- Forward and Back Page surfaces produce non-zero blur samples during full-motion handoff.
+- Forward and Back Page surfaces produce non-zero blur and fade samples while translating across the viewport.
 - Reduced Motion still completes the Page handoff without spatial blur.
 
 ### Source/contract coverage
@@ -111,7 +112,7 @@ Updated `scripts/test-jrn-03a-controller-page-host.mjs` to enforce:
 
 - Direction-specific layer classes.
 - Back source/target z-index order.
-- Back destination/source paired horizontal pan and absence of legacy scale/blur/opacity choreography.
+- Forward and Back full-width paired pans in opposite directions, synchronized Incoming/Outgoing timing, shared blur/fade treatment and absence of scale.
 - Direction-specific Push/Pop movement and reveal scale.
 - Full-page blur peaks, simultaneous opacity reduction and 235ms directional timing.
 - No edge-smear pseudo-element or `backdrop-filter`.

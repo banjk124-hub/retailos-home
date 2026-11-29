@@ -608,3 +608,33 @@ The owner-approved phase scope and detailed acceptance criteria are canonical in
 - App retains authentication/session ownership. JRN-06B integrates App-owned Logout through a non-navigating external-exit handshake without making Login/Identity fake Journey destinations.
 
 JRN-06A source audit: [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). JRN-06B implementation: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). JRN-06C direction/motion audit and implementation: [JRN_06C_AUDIT_IMPLEMENTATION.md](./JRN_06C_AUDIT_IMPLEMENTATION.md), merged through PRs #239 and #240. Final exact-head CI run `46226135480` passed with Playwright 24/24. The Back stack order reveals the retained destination beneath the outgoing source. Back now uses a paired horizontal pan: the retained destination enters from the left while the outgoing source moves right. The incoming Page receives a 10ms timing extension over the 235ms outgoing baseline. Back has no scale, blur or opacity choreography; Forward retains its separate blur/opacity motion. JRN-06D — Integration & Regression — is next. Physical-device and low-end frame-time acceptance remain unverified.
+
+
+## 8. Canonical Page Transition contract (JRN-06D)
+
+Top-level Page transitions use one shared semantic contract. Direction is derived only from the Journey command; individual Page components and platform navigation renderers do not invent local direction rules.
+
+| Journey command | Semantic direction | Incoming Page | Outgoing Page |
+|---|---|---|---|
+| `push` | Forward | Enters from the right edge and settles at center | Exits fully through the left edge |
+| `pop` / `popToHome` | Back | Enters from the left edge and settles at center | Exits fully through the right edge |
+| `replace` | Neutral | Uses the neutral non-spatial handoff | Uses the neutral non-spatial handoff |
+
+Directional transitions are paired and synchronized:
+- Incoming and Outgoing surfaces use the same `245ms` duration and the same spatial easing.
+- Both directions combine bounded full-surface motion blur and fade.
+- Scale is prohibited in top-level Page travel.
+- Forward and Back are exact spatial inverses; do not implement one side as a stationary reveal.
+- Reduced Motion continues to use the neutral short handoff and must not retain spatial blur.
+
+### Navigation trigger ownership audit
+
+The following app-level entry points dispatch through the same JourneyController:
+- Home module launch.
+- Desktop Shell Module Library.
+- Mobile Shell Module Library.
+- Desktop/Tablet Feature Page Shell navigation back-to-Home.
+- Mobile Feature shortcuts back-to-Home and module switching.
+- Feature Page-owned close/Home actions.
+
+Home sections, Settings, Scanner, Calendar, notifications and other Home-local surfaces are intra-Page navigation or overlays; they are not separate top-level Page destinations in the current registry. Login, Identity and Logout remain App-owned authentication lifecycle transitions outside the authenticated Page stack. New top-level Pages must be registered in the Page registry and use the shared JourneyController rather than introducing local Page transition state.
