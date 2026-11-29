@@ -131,3 +131,8 @@ Physical iOS Safari and Android Chrome acceptance remains a separate release gat
 - Logout remains Home-only and has no Page Exit Guard.
 - Feature Page business state, camera and PWA safety remain feature-owned.
 - Future global/Feature Logout or additional registered Pages require their own source/guard lifecycle audit before being added to this contract.
+
+
+## Successor audit — JRN-06A (2026-11-29)
+
+JRN-06A source audit is complete; see [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). The audit confirms the JRN-05C transaction and Page-instance Guard registry are the correct foundation. The unified System exit-confirmation continuation is not implemented; Stocktake and Import currently own separate native discard prompts. No JRN-05C runtime changes are implied by the successor audit.

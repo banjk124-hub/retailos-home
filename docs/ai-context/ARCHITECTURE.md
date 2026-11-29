@@ -460,7 +460,7 @@ New system mechanisms replace superseded mechanisms. All consumers must be migra
 
 ### Implementation boundary
 
-JRN-06A must audit the JRN-03C feature guard/confirmation implementation, JRN-05B lifecycle contract, JRN-05C runtime transaction/guard ownership, existing Overlay architecture and all relevant navigation paths before JRN-06B runtime changes. This ADR does not assert that a unified exit-confirmation overlay already exists. App authentication/session ownership remains separate and any Logout/external-exit guard behavior must be explicitly reconciled.
+JRN-06A completed this source audit; findings and the JRN-06B replacement plan are recorded in [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). It confirmed that the unified exit-confirmation surface/continuation does not yet exist. This ADR does not assert that any JRN-06 runtime implementation has started. App authentication/session ownership remains separate and any Logout/external-exit guard behavior must be explicitly reconciled.
 
 ### Acceptance
 

@@ -137,6 +137,22 @@ Verified:
 
 JRN-05C implementation ownership now includes JourneyController prepare/transition/complete/abort transactions, Page-instance Exit Guard registrations, ActivePageHost outgoing/incoming lifecycle, bounded target preparation and abort recovery, and Page-instance Shell navigation registrations. Existing feature-owned guard decisions, business state, persistence, camera/resource lifecycle and PWA blockers remain feature-owned. Logout remains Home-only and App-owned under the JRN-05C product decision; its current no-Exit-Guard boundary must be explicitly reviewed in JRN-06A rather than silently changed.
 
-**Next owner-approved workstream: JRN-06A — audit only.** The complete JRN-06A–06E scope and acceptance rules are canonical in `JRN_06_SYSTEM_JOURNEY_ROADMAP.md`. No JRN-06 runtime implementation is authorized by this status update.
+**JRN-06A source audit is complete; next owner-approved workstream: JRN-06B — Unified Exit Confirmation.** The complete JRN-06A–06E scope and acceptance rules are canonical in `JRN_06_SYSTEM_JOURNEY_ROADMAP.md`; source findings and the JRN-06B replacement plan are in `JRN_06A_SOURCE_AUDIT.md`. JRN-06A was audit-only; no JRN-06 runtime implementation has started.
 
 Owner-approved architecture principle: **Pages own data and business logic; System owns navigation, exit-confirmation orchestration and transition motion.** Reuse existing Journey/Guard/Overlay foundations where valid; replace superseded mechanisms instead of layering duplicates. The ALLOW path must proceed immediately without overlay, artificial loading or an avoidable async pause; CONFIRM and BLOCK remain distinct outcomes.
+
+
+## JRN-06A source audit — complete (2026-11-29)
+
+**Report:** [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). **Next:** JRN-06B Unified Exit Confirmation.
+
+Key verified findings:
+- JRN-05C transaction lifecycle and Page-instance Exit Guard registry are already implemented and must be reused.
+- The current Guard type contains allow or block with wait/confirm/stay resolution, but JourneyController handles only allow and wait; confirm/stay return false. The runtime test explicitly expects block/confirm to remain blocked.
+- Stocktake and Stocktake Import each call browser-native window.confirm() from their own Exit Guard for discard-risk state. These are the two Page-exit prompts to replace with one System confirmation; their feature-owned dirty-state evaluation remains local.
+- Workflow confirmations (zone replacement, clear data, pending import review, new session, clear history, row delete/export) remain feature-owned. PWA update blockers remain separate.
+- Shared bodyScrollLock exists; a reusable overlay stack/focus-trap manager and shared exit-confirmation surface do not.
+- App-owned Logout bypasses Journey; reconcile through an external-exit handshake while App retains auth/session ownership.
+- Page direction/overlap lifecycle exists; Page CSS currently uses opacity/translate only, without Motion Blur. No external isNavigating UI consumer was found; no-dirty frame-time profiling remains open.
+
+Audit-only. No source, tests, dependencies, build configuration or deployment workflow changed. Physical-device and frame-time acceptance remain unverified.

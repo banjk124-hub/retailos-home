@@ -78,3 +78,13 @@ Use append-only entries. Each entry must say what was actually changed and teste
 - Checks run: documentation content/links and changed-path scope reviewed. No application runtime, tests, dependencies, build configuration or deployment workflow changed. No application build is claimed for this documentation-only update.
 - Unverified: physical iOS Safari and Android Chrome acceptance; post-merge Pages deployment was not independently re-verified in this update. JRN-06A source audit has not started.
 - Risks / rollback: revert this documentation-only branch/PR if it conflicts with owner direction or source evidence; no runtime rollback is required.
+
+
+### 2026-11-29 — JRN-06A source audit
+
+- Intent: verify JRN-03C, JRN-05B, JRN-05C and current Overlay implementation before runtime work.
+- Added `JRN_06A_SOURCE_AUDIT.md`; synchronized JRN-06 roadmap, implementation status, handoff, index, Experience System spec, ADR-044, overlay architecture and predecessor implementation records.
+- Findings: existing Journey transaction/Page-instance Guard registry retained; no System confirmation continuation/surface; Stocktake and Import use duplicate native exit-discard prompts; App Logout bypasses Journey; existing body lock/PWA blockers/feature business confirmations remain separate; Page motion has no blur.
+- Checks: GitHub source and test inspection, targeted code search, line-level source tracing and cross-check against JRN-03C/JRN-05B/JRN-05C records. No runtime test/build run because the phase is audit-only and no source changed.
+- Unverified: physical-device confirmation behavior, no-dirty frame-time trace, and exact target visual/motion parameters. No runtime behavior is claimed changed.
+- Next: JRN-06B Unified Exit Confirmation.

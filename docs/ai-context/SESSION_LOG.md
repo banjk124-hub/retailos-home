@@ -91,3 +91,14 @@ This file records concise cross-project session milestones only. Scanner-specifi
 - Recorded the architecture boundary: Pages own business data/logic; System owns navigation, confirmation orchestration and transition motion. ALLOW, CONFIRM and BLOCK are distinct; no-dirty navigation must not introduce overlay/loading/async hitch.
 - Reconciled roadmap, implementation status, experience spec, handoff, index and JRN-05B successor notes. Documentation-only; no runtime or test behavior changed.
 - Physical iOS Safari and Android Chrome acceptance remains unverified. Post-merge Pages deployment was not independently re-verified in this documentation update.
+
+
+### 2026-11-29 — JRN-06A source audit complete
+
+- Audited source and tests on main after documentation PR #234 merge, baseline `97065541f040fd3dfc61470dce862bb5db8cf2bd`.
+- Added `JRN_06A_SOURCE_AUDIT.md` with Existing / Missing / Duplicate / Conflict / Unverified classifications and the JRN-06B replacement plan.
+- Confirmed JRN-05C transaction/Page-instance Guard foundations exist; System confirmation continuation and shared exit-confirmation surface are missing; Stocktake and Import use separate native discard prompts.
+- Confirmed workflow-specific confirmations and PWA update blockers must remain feature-owned/separate; bodyScrollLock remains the single shared lock service.
+- Identified App-owned Logout as an external-exit integration conflict with the new owner direction; App retains auth/session ownership.
+- Confirmed Page transitions are centralized and directional but do not currently apply Motion Blur. No external isNavigating UI consumer was found; frame-time/device QA remains open.
+- Audit-only; no runtime or test changes. **Next: JRN-06B Unified Exit Confirmation.**
