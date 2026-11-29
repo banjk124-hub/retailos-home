@@ -36,7 +36,7 @@ export function ShellNavigationProvider({ children }: { children: ReactNode }) {
   return <ShellNavigationContext.Provider value={value}>{children}</ShellNavigationContext.Provider>;
 }
 
-/** Each mounted Page stages its own navigation intent; the Shell renders only the committed Page's registration. */
+/** Each mounted Page stages its own navigation intent; the Shell renders the committed Page's registration. */
 export function useShellNavigationRegistration(owner: string, config: NavigationConfig) {
   const context = useContext(ShellNavigationContext);
   const identity = useJourneyPageIdentity();
@@ -48,22 +48,77 @@ export function useShellNavigationRegistration(owner: string, config: Navigation
   useEffect(() => () => unregister?.(owner, identity.instanceId), [unregister, owner, identity.instanceId]);
 }
 
+/**
+ * Navigation is a persistent Shell surface. During a Page transaction, keep
+ * both Page-owned navigation models mounted and cross-fade them in place.
+ * The Shell never participates in the Page's horizontal pan.
+ */
 export function PersistentShellNavigation({ platform }: { platform: RetailPlatform }) {
   const context = useContext(ShellNavigationContext);
   const journey = useJourneySnapshot();
   const destination = getActiveJourneyDestination(journey);
   const activePageInstanceId = journey.activePageInstanceId;
-  const registration = activePageInstanceId
+  const activeRegistration = activePageInstanceId
     ? context?.registrations.get(activePageInstanceId) ?? null
     : null;
+  const transition = journey.transition;
 
-  // Feature Pages use two independent global shortcuts on Mobile.
-  // Home keeps its existing navigation/dock unchanged; Desktop and Tablet
-  // retain the committed Page's Shell navigation presentation.
-  if (platform === 'mobile' && destination.kind === 'feature') {
-    return <FeatureMobileShortcuts />;
+  const renderLayer = (
+    layerDestination: typeof destination,
+    registration: Registration | null,
+    key: string,
+    role: 'stable' | 'exit' | 'enter',
+    inert: boolean,
+  ) => {
+    const isMobileFeature = platform === 'mobile' && layerDestination.kind === 'feature';
+    const layerKey = isMobileFeature ? 'mobile-feature-shortcuts' : key;
+    return (
+      <div
+        key={layerKey}
+        className={`shell-navigation-transition-layer shell-navigation-transition-layer--${platform} shell-navigation-transition-layer--${role}`}
+        data-shell-navigation-role={role}
+        aria-hidden={inert || undefined}
+        inert={inert}
+      >
+        {isMobileFeature
+          ? <FeatureMobileShortcuts key="mobile-feature-shortcuts-content" />
+          : registration
+            ? <ShellNavigation {...registration.config} platform={platform} />
+            : null}
+      </div>
+    );
+  };
+
+  if (transition?.phase === 'transitioning') {
+    const sourceRegistration = transition.sourcePageInstanceId
+      ? context?.registrations.get(transition.sourcePageInstanceId) ?? null
+      : activeRegistration;
+    const targetRegistration = context?.registrations.get(transition.targetPageInstanceId) ?? null;
+
+    // Feature → Feature keeps the two global shortcuts mounted as one stable
+    // Shell component; only the Page content changes underneath them.
+    if (platform === 'mobile' && transition.source.kind === 'feature' && transition.target.kind === 'feature') {
+      return renderLayer(transition.target, targetRegistration, 'mobile-feature-shortcuts', 'stable', false);
+    }
+
+    return <>
+      {renderLayer(transition.source, sourceRegistration, transition.sourcePageInstanceId ?? 'source', 'exit', true)}
+      {renderLayer(transition.target, targetRegistration, transition.targetPageInstanceId, 'enter', true)}
+    </>;
   }
 
-  if (!registration) return null;
-  return <ShellNavigation {...registration.config} platform={platform} />;
+  if (transition?.phase === 'preparing') {
+    const sourceRegistration = transition.sourcePageInstanceId
+      ? context?.registrations.get(transition.sourcePageInstanceId) ?? null
+      : activeRegistration;
+    return renderLayer(transition.source, sourceRegistration, transition.sourcePageInstanceId ?? 'source', 'stable', false);
+  }
+
+  return renderLayer(
+    destination,
+    activeRegistration,
+    activePageInstanceId ?? 'active-shell-navigation',
+    'stable',
+    false,
+  );
 }
