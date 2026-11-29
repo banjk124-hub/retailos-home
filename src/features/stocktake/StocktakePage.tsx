@@ -13,7 +13,7 @@ const STOCKTAKE_NAV_ITEMS = [
 export default function StocktakePage({ employee, platform }: JourneyPageProps) {
   const journey = useJourneyController();
   const returnHome = useCallback(() => {
-    void journey.dispatch({ kind: 'pop' });
+    void journey.dispatch({ kind: 'popToHome' });
   }, [journey]);
   const handleShellSelect = useCallback((id: string) => {
     if (id === 'home') returnHome();
