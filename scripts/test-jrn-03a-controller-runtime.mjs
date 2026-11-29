@@ -151,9 +151,6 @@ const confirmHost = confirmationController.subscribe(() => {
 assert.equal(confirmationController.resolveExitConfirmation(confirmationTransactionId, true), true);
 confirmHost();
 assert.equal(confirmationController.getSnapshot().stack.length, 2);
-assert.equal(confirmationController.getSnapshot().activePageInstanceId, confirmationController.getSnapshot().lastTransition === null
-  ? confirmationController.getSnapshot().activePageInstanceId
-  : confirmationController.getSnapshot().activePageInstanceId);
 assert.equal(confirmationController.getSnapshot().lastTransition.id, confirmationTransactionId,
   'Confirm must resume the original navigation transaction ID');
 assert.equal(confirmationController.getSnapshot().exitConfirmation, null);
