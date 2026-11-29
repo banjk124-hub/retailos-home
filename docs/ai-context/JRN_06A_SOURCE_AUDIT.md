@@ -153,3 +153,25 @@ The app does not currently use popstate, history.pushState or browser Back/Forwa
 ## 9. Phase result
 
 **JRN-06A is complete.** The primary missing seam is the System-owned confirmation continuation between feature Guard decision and the existing Journey transaction. The replacement plan is defined above. Proceed to JRN-06B only after reviewing this audit; JRN-06A itself makes no runtime changes.
+
+
+## 10. Direct source and test references
+
+- [Journey Guard result contract](https://github.com/banjk124-hub/retailos-home/blob/main/src/platform/journey/journey.types.ts#L50-L61)
+- [JourneyController Page-instance Guard registration and dispatch](https://github.com/banjk124-hub/retailos-home/blob/main/src/platform/journey/journeyController.ts#L88-L132)
+- [JourneyController Guard evaluation / wait handling](https://github.com/banjk124-hub/retailos-home/blob/main/src/platform/journey/journeyController.ts#L232-L248)
+- [Stocktake Exit Guard](https://github.com/banjk124-hub/retailos-home/blob/main/src/features/stocktake/components/StocktakeModule.tsx#L87-L122)
+- [Stocktake Import Exit Guard](https://github.com/banjk124-hub/retailos-home/blob/main/src/features/stocktake-import/components/StocktakeImportModule.tsx#L171-L220)
+- [ActivePageHost source/target surfaces and Suspense loading fallback](https://github.com/banjk124-hub/retailos-home/blob/main/src/platform/journey/ActivePageHost.tsx#L85-L105)
+- [ActivePageHost directional Page transition keyframes](https://github.com/banjk124-hub/retailos-home/blob/main/src/platform/journey/ActivePageHost.css#L42-L64)
+- [App-owned Logout](https://github.com/banjk124-hub/retailos-home/blob/main/src/App.tsx#L60-L78)
+- [Home Logout action](https://github.com/banjk124-hub/retailos-home/blob/main/src/features/home/HomeScreen.tsx#L461)
+- [Mobile Feature shortcut popToHome](https://github.com/banjk124-hub/retailos-home/blob/main/src/platform/shell/FeatureMobileShortcuts.tsx#L20)
+- [Stocktake workflow confirmation surfaces](https://github.com/banjk124-hub/retailos-home/blob/main/src/features/stocktake/components/StocktakePresentation.tsx#L340-L368)
+- [Stocktake Import review and nested confirmation surfaces](https://github.com/banjk124-hub/retailos-home/blob/main/src/features/stocktake-import/components/StocktakeImportPresentation.tsx#L136-L173)
+- [Shared body-scroll-lock service](https://github.com/banjk124-hub/retailos-home/blob/main/src/shared/services/bodyScrollLock.js)
+- [Existing MotionSheet primitive](https://github.com/banjk124-hub/retailos-home/blob/main/src/shared/motion/MotionSheet.tsx)
+- [Controller runtime test for confirm/stay behavior](https://github.com/banjk124-hub/retailos-home/blob/main/scripts/test-jrn-03a-controller-runtime.mjs#L108-L118)
+- [Stocktake Page guard and feature confirmation contract tests](https://github.com/banjk124-hub/retailos-home/blob/main/scripts/test-jrn-03b-stocktake-page.mjs)
+- [Stocktake Import guard and nested confirmation contract tests](https://github.com/banjk124-hub/retailos-home/blob/main/scripts/test-jrn-03c-stocktake-import-page.mjs)
+- [Existing Overlay ownership and accessibility boundaries](https://github.com/banjk124-hub/retailos-home/blob/main/docs/ai-context/UI_OVERLAY_ARCHITECTURE.md)
