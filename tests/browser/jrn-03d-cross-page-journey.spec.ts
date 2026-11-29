@@ -219,11 +219,9 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
         if (filter !== 'none' && filter !== 'blur(0px)') record.filterSamples.push(filter);
         const opacity = Number.parseFloat(style.opacity);
         if (opacity < 0.99) record.opacitySamples.push(opacity);
-        const transform = style.transform;
-        const scale = transform === 'none'
-          ? 1
-          : Number(transform.slice(transform.indexOf('(') + 1).split(',')[0]);
-        record.scaleSamples.push(scale);
+        // Read the independent CSS scale property directly; do not infer scale from a transform matrix.
+        const scale = style.scale;
+        record.scaleSamples.push(scale === 'none' ? 1 : Number.parseFloat(scale));
         // Do not gate sampling on playState at animationstart: CSS animations can still be pending
         // when the event fires. Keep sampling through the declared duration and its final settle frame.
         if (performance.now() < sampleDeadline) requestAnimationFrame(sampleFilter);
