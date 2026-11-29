@@ -267,7 +267,7 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   for (const surface of [forwardIncoming, forwardOutgoing, backIncoming, backOutgoing]) {
     expect(surface?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
     expect(surface?.opacitySamples.some((value) => value < 0.99)).toBeTruthy();
-    expect(Number.parseFloat(surface?.duration ?? '0')).toBeCloseTo(0.245, 2);
+    expect(Number.parseFloat(surface?.duration ?? '0')).toBeCloseTo(0.275, 2);
   }
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -288,7 +288,7 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   expect(reducedMotion.map((entry) => entry.name)).toContain('journey-page-enter-none');
   expect(reducedMotion.map((entry) => entry.name)).toContain('journey-page-exit-none');
   expect(reducedMotion.every((entry) => Number.parseFloat(entry.duration) > 0
-    && Number.parseFloat(entry.duration) <= 0.2)).toBeTruthy();
+    && Number.parseFloat(entry.duration) <= 0.23)).toBeTruthy();
   expect(reducedMotion.every((entry) => !('filterSamples' in entry)
     || !(entry as { filterSamples: string[] }).filterSamples.some((value) => value.includes('blur(')))).toBeTruthy();
   expect(pageErrors, 'Page lifecycle transitions must not throw browser errors').toEqual([]);

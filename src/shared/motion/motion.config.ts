@@ -12,9 +12,9 @@ export const MOTION_CONFIG = {
   journey: {
     identityHoldMs: 1350,
     homeArrivalMs: 1100,
-    pageTransitionMs: 245,
-    pageTransitionNeutralMs: 220,
-    pageTransitionReducedMs: 180,
+    pageTransitionMs: 275,
+    pageTransitionNeutralMs: 250,
+    pageTransitionReducedMs: 210,
     pageTransitionFallbackMs: 520,
     pageTransitionReducedFallbackMs: 280,
     pagePrepareTimeoutMs: 20000,
