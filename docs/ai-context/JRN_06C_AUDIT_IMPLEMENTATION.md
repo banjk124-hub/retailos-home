@@ -48,16 +48,14 @@ The implementation preserves the existing architecture:
 ### Forward Push
 
 - Incoming Page is the top layer (`z-index: 2`); outgoing source remains underneath (`z-index: 1`).
-- Incoming Page enters from the right with a short transform/opacity transition.
-- Outgoing Page shifts slightly left and dims.
-- A narrow edge-only smear appears at the moving edge.
+- Incoming Page enters from the right (`18px`) with a decisive 235ms transform/opacity/full-surface-blur transition.
+- Outgoing source shifts left (`12px`) and dims; blur and opacity change together across the Page surface.
 
 ### Back Pop
 
 - Outgoing source is promoted to the top layer (`z-index: 2`); incoming destination is beneath it (`z-index: 1`).
-- Source exits to the right, revealing the destination below.
-- Destination does not slide in from the left; it remains a stable reveal with a subtle opacity/scale settle.
-- A narrow edge-only smear appears on the trailing edge of the outgoing source.
+- Source exits decisively to the right (`30px`) while scaling down slightly and dimming, revealing the destination below.
+- Destination uses a distinct reveal: starts slightly smaller (`scale(.975)`), blurred and dimmed, then sharpens, brightens and settles to full size.
 
 ### Neutral Replace
 
@@ -68,9 +66,10 @@ The implementation preserves the existing architecture:
 
 The owner-approved refinement restores a short full-surface CSS `filter: blur()` during directional Page handoff:
 
-- Forward incoming peak: `1.6px`; forward outgoing peak: `1.2px`.
-- Back outgoing peak: `1.6px`; retained destination begins at `1.1px` and settles to clear.
-- Blur is animated only on the Page surfaces already participating in the 260ms handoff; it returns to `blur(0)` at completion.
+- Forward incoming/outgoing peaks: `1.8px` / `1.35px`.
+- Back outgoing/incoming peaks: `1.8px` / `1.4px`.
+- Blur and opacity are animated together on the entire Page surface, not only an edge; all surfaces resolve to `blur(0)` at completion.
+- Directional Page timing is `235ms` (25ms shorter than the previous 260ms), while neutral Replace remains `220ms`.
 - `will-change: transform, opacity, filter` is scoped to those active transition classes only.
 - No `backdrop-filter`, persistent blur, animated layout geometry or app-wide interaction lock is introduced.
 - Reduced Motion substitutes neutral opacity handoff keyframes and removes spatial travel/blur.
@@ -111,9 +110,10 @@ Updated `scripts/test-jrn-03a-controller-page-host.mjs` to enforce:
 - Direction-specific layer classes.
 - Back source/target z-index order.
 - Back target settle and source exit direction.
-- Bounded edge-smear width.
-- No `filter: blur()` or `backdrop-filter` in Page transition styles.
-- Reduced Motion preserves Page handoff while disabling only the decorative smear.
+- Direction-specific Push/Pop movement and reveal scale.
+- Full-page blur peaks, simultaneous opacity reduction and 235ms directional timing.
+- No edge-smear pseudo-element or `backdrop-filter`.
+- Reduced Motion preserves Page handoff while removing spatial blur.
 
 ### Final exact-head CI
 
