@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type AnimationEvent, type ComponentType, type LazyExoticComponent } from 'react';
 import './ActivePageHost.css';
+import { JourneyExitConfirmation } from './JourneyExitConfirmation';
 import { HomePresentationRoot } from '../home/HomePresentationRoot';
 import { AppErrorBoundary } from '../../shared/components/AppErrorBoundary';
 import { getActiveJourneyDestination, getActiveJourneyKey, type JourneyTransition } from './journeyController';
@@ -218,6 +219,7 @@ export function ActivePageHost(props: JourneyPageProps) {
 
   const activePageProps = {
     ...props,
+    onLogout: () => { void controller.requestExternalExit(props.onLogout); },
     isPageActive: !transition,
     homeReturnContext: activePage.destination.kind === 'home' ? homeReturnContext : undefined,
   };
@@ -236,6 +238,7 @@ export function ActivePageHost(props: JourneyPageProps) {
   }
 
   return (
+    <>
     <div className="journey-page-host" data-journey-phase={transition?.phase ?? 'idle'}>
       <PageSurface
         key={activePage.instanceId}
@@ -265,5 +268,7 @@ export function ActivePageHost(props: JourneyPageProps) {
         </div>
       )}
     </div>
+    <JourneyExitConfirmation />
+    </>
   );
 }
