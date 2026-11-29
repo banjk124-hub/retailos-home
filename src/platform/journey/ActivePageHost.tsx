@@ -91,10 +91,20 @@ function PageSurface({
         ? ` journey-page-surface--exit-${transition.direction}`
         : ''
     : '';
+  // A Pop reveals the previous Page beneath the Page being dismissed.
+  // Push and neutral Replace keep the incoming Page above the source.
+  const backLayerClass = transition?.direction === 'back'
+    ? role === 'outgoing'
+      ? ' journey-page-surface--back-source-layer'
+      : role === 'incoming'
+        ? ' journey-page-surface--back-target-layer'
+        : ''
+    : '';
   const className = [
     'journey-page-surface',
     `journey-page-surface--${role}`,
     motionClass,
+    backLayerClass,
   ].filter(Boolean).join(' ');
 
   const content = (
@@ -113,6 +123,8 @@ function PageSurface({
       className={className}
       data-page-key={descriptor.key}
       data-page-instance={descriptor.instanceId}
+      data-journey-role={role}
+      data-transition-direction={transition?.direction ?? 'none'}
       aria-hidden={role === 'outgoing' ? true : undefined}
       onAnimationEnd={(event) => onAnimationEnd?.(event, descriptor.instanceId)}
     >
