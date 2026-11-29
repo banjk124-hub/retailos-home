@@ -132,3 +132,10 @@
     animation-duration: 1ms;
   }
 }
+
+.journey-exit-overlay[data-motion="reduced"],
+.journey-exit-overlay[data-motion="reduced"] .journey-exit-dialog,
+.journey-exit-overlay[data-motion="reduced"].journey-exit-overlay--closing,
+.journey-exit-overlay[data-motion="reduced"].journey-exit-overlay--closing .journey-exit-dialog {
+  animation-duration: 1ms;
+}
