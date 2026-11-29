@@ -42,7 +42,8 @@ export function ShellNavigationProvider({ children }: { children: ReactNode }) {
       next.delete(instanceId);
       return next;
     });
-  }, []);
+    setOverlay(instanceId, false);
+  }, [setOverlay]);
   const value = useMemo(() => ({ registrations, overlayOwners, setOverlay, register, unregister }), [registrations, overlayOwners, setOverlay, register, unregister]);
 
   return <ShellNavigationContext.Provider value={value}>{children}</ShellNavigationContext.Provider>;
