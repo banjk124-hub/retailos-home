@@ -606,4 +606,4 @@ The owner-approved phase scope and detailed acceptance criteria are canonical in
 - Replacement rule: migrate every consumer to the canonical mechanism, remove the superseded active path, and retain one authoritative owner. No duplicate mechanisms or speculative compatibility layer.
 - App retains authentication/session ownership. Logout/external-exit integration is an explicit JRN-06A audit target because JRN-05C currently keeps Logout Home-only and outside Journey Exit Guard.
 
-JRN-06A is audit-only. It must inspect JRN-03C, JRN-05B, JRN-05C, the existing Overlay architecture and source/tests before JRN-06B changes runtime behavior. This contract does not claim the unified exit overlay already exists or that any JRN-06 runtime work has been implemented.
+JRN-06A source audit is complete; see [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). It confirmed that the unified exit overlay/continuation is not implemented. JRN-06B is the next phase. This contract does not claim any JRN-06 runtime work has been implemented.
