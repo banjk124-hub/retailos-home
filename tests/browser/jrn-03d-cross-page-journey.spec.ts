@@ -216,7 +216,8 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
         const opacity = Number.parseFloat(getComputedStyle(element).opacity);
         if (opacity < 0.99) record.opacitySamples.push(opacity);
         const transform = getComputedStyle(element).transform;
-        const scale = transform === 'none' ? 1 : new DOMMatrixReadOnly(transform).a;
+        const scaleMatch = transform.match(/^matrix\\(([-+\\de.]+),|^matrix3d\\(([-+\\de.]+)/);
+        const scale = transform === 'none' ? 1 : Number(scaleMatch?.[1] ?? scaleMatch?.[2] ?? 1);
         record.scaleSamples.push(scale);
         if (element.getAnimations().some((animation) => animation.playState === 'running')) {
           requestAnimationFrame(sampleFilter);
