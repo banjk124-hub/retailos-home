@@ -622,10 +622,10 @@ Top-level Page transitions use one shared semantic contract. Direction is derive
 
 Directional transitions are paired and synchronized:
 - Incoming and Outgoing surfaces use the same responsive duration (`340ms` mobile/tablet; `370ms` desktop) and the same spatial easing.
-- Both directions combine bounded full-surface motion blur and fade.
-- Page surfaces remain at their native `scale(1)` throughout the transition; only horizontal pan, opacity and the existing bounded blur are animated.
+- Both directions combine full-surface motion blur (peak 2.5px incoming / 2px outgoing) and a stronger opacity fade; blur clears at the final frame.
+- Page surfaces remain at native `scale(1)` throughout the transition; only horizontal pan, opacity and bounded blur are animated. Mobile clips overlapping Page surfaces on both axes while preserving full content height.
 - Forward and Back are exact spatial inverses; do not implement one side as a stationary reveal.
-- Desktop uses a slightly longer duration than mobile/tablet. Reduced Motion continues to use the neutral short handoff and must not retain spatial blur.
+- Incoming Feature Pages normalize document scroll during `preparing`, before the first animation frame. Never defer this reset until after transition commit, which causes a visible end-of-motion snap. Desktop uses a slightly longer duration than mobile/tablet. Reduced Motion continues to use the neutral short handoff and must not retain spatial blur.
 
 ### Navigation trigger ownership audit
 
