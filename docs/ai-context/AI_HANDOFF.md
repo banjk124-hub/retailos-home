@@ -107,4 +107,4 @@ Existing Feature business state, guard decisions, scanner/camera ownership, PWA 
 
 - The overlap uses a shared grid cell to preserve source/target content height. After commit, Feature Pages reset to scroll origin; Home restores its saved HomeReturnContext scroll position, including zero.
 
-**Next validation:** run full CI/preflight and browser suite, inspect bundle comparison, fix all regressions, then conduct physical iOS Safari and Android Chrome acceptance. Do not deploy until these gates pass.
+**Automated validation:** PASS on PR #232 / CI #2263 (run `46214164899`): local-equivalent preflight, TypeScript, production + Pages builds, bundle comparison and Playwright 24/24. **Next:** merge PR #232, verify the post-merge Pages deployment, then complete physical iOS Safari and Android Chrome acceptance. Browser CI does not certify physical devices.
