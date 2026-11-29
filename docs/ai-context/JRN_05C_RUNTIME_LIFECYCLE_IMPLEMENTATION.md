@@ -1,6 +1,6 @@
 # JRN-05C — Runtime Lifecycle Implementation
 
-**Status:** Automated validation PASS on PR #232, CI #2263 (run `46214164899`, head `a88e63f62fb3b09d8d2dbcf106bdab209f6093da`). Physical iOS Safari and Android Chrome acceptance remains a separate release gate.  
+**Status:** Merged to main via PR #232 at `a7d59a00d7560f0cec40055e4e670c0283561430`. Latest exact-head automated validation PASS: CI #2267 (run `46214500289`, head `1ad5895b76bcf6485601c48471c14447da080bc2`). Physical iOS Safari and Android Chrome acceptance remains a separate, unverified release gate.  
 **Baseline:** JRN-05B merge `bcd375dbf7988a7ddebeb23fe631a3f41dba153e`.  
 **Branch:** `feat/jrn-05c-runtime-page-lifecycle`.  
 **Scope:** JourneyController transaction, Page-instance Exit Guard ownership, ActivePageHost outgoing/incoming lifecycle, Page error/timeout recovery, Home activation handoff, Reduced Motion and Logout timing alignment.
@@ -113,11 +113,11 @@ No duplicate router, second transition framework, new backend, Page cache, globa
 
 ## 5. Validation status and acceptance gates
 
-The automated acceptance gates passed on PR #232, CI #2263 (run `46214164899`, head `a88e63f62fb3b09d8d2dbcf106bdab209f6093da`):
+The latest exact-head automated acceptance gates passed on PR #232, CI #2267 (run `46214500289`, head `1ad5895b76bcf6485601c48471c14447da080bc2`):
 - Local-equivalent preflight passed, including Journey/feature ownership contracts, scanner/PWA regressions and static lifecycle tests.
 - TypeScript, production build and GitHub Pages build passed.
 - Chromium browser suite passed: 24/24 tests, including Home ↔ Feature, Feature → Feature, Stocktake recovery, Home scroll restoration, Reduced Motion and lazy target failure/abort.
-- Bundle comparison against the JRN-05B main baseline passed: entrypoint gzip decreased 2.3%; total gzip decreased 0.4%.
+- Bundle comparison against the JRN-05B main baseline passed: entrypoint gzip decreased 2.2%; total gzip decreased 0.4%.
 - Source review confirms the previous single-slot guard and immediate-commit path are replaced; no parallel legacy Page host/guard path is retained.
 
 A non-blocking esbuild CSS warning (`Unexpected "}"`, `<stdin>:419`) is present in both baseline and PR builds; it predates JRN-05C and is not introduced by this change.
