@@ -235,6 +235,7 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   expect(backOutgoing?.role).toBe('outgoing');
   expect(backIncoming?.direction).toBe('back');
   expect(backOutgoing?.direction).toBe('back');
+  // Back is a reveal: the target stays underneath and settles in place while source exits right.
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.getByRole('button', { name: /^thư viện$/i }).first().click();
