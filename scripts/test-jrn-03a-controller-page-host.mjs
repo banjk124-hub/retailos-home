@@ -81,8 +81,8 @@ assert.match(app, /prefersReducedMotion \? MOTION_CONFIG\.journey\.logoutReduced
 assert.doesNotMatch(app, /420\)/, 'the old fixed Logout delay must be retired');
 assert.match(motionConfig, /logoutExitMs: 360/);
 assert.match(motionConfig, /logoutReducedExitMs: 180/);
-assert.match(motionConfig, /pageTransitionMs: 275/);
-assert.match(motionConfig, /pageTransitionNeutralMs: 250/);
+assert.match(motionConfig, /pageTransitionMs: 340/);
+assert.match(motionConfig, /pageTransitionNeutralMs: 310/);
 assert.match(motionProvider, /--journey-page-transition-neutral-duration/);
 assert.match(motionConfig, /pageTransitionReducedMs: 210/);
 assert.match(motionConfig, /pageTransitionFallbackMs: 520/);
@@ -127,7 +127,11 @@ assert.match(hostStyles, /journey-page-surface--enter-back \{ animation: journey
 assert.match(hostStyles, /journey-page-surface--exit-back \{ animation: journey-page-exit-back var\(--journey-page-transition-duration, 275ms\)/);
 assert.match(hostStyles, /journey-page-enter-back \{[\s\S]*?filter: blur\(1\.8px\)/, 'Back incoming uses bounded motion blur');
 assert.match(hostStyles, /journey-page-exit-back \{[\s\S]*?filter: blur\(1\.35px\)/, 'Back outgoing uses bounded motion blur');
-assert.doesNotMatch(hostStyles, /journey-page-(?:enter|exit)-(?:forward|back) \{[^}]*?scale\(/, 'directional Page travel has no scale choreography');
+assert.match(hostStyles, /journey-page-exit-forward \\{[\\s\\S]*?scale\\(\\.90\\)/, 'outgoing Page scales down through the pan');
+assert.match(hostStyles, /journey-page-enter-forward \\{[\\s\\S]*?scale\\(1\\.045\\)/, 'incoming Page peaks near mid-travel');
+assert.match(hostStyles, /journey-page-exit-back \\{[\\s\\S]*?scale\\(\\.90\\)/);
+assert.match(hostStyles, /journey-page-enter-back \\{[\\s\\S]*?scale\\(1\\.045\\)/);
+assert.match(hostStyles, /@media \\(min-width: 1024px\\)[\\s\\S]*?animation-duration: 370ms/);
 assert.doesNotMatch(hostStyles, /journey-smear|journey-page-surface[^\n]*::after/, 'Full-page blur replaces the old edge smear');
 
 assert.doesNotMatch(hostStyles, /backdrop-filter/, 'Page motion must not blur content behind the Page');
