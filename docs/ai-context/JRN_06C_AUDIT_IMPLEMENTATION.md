@@ -56,9 +56,8 @@ The implementation preserves the existing architecture:
 
 - Outgoing source is promoted to the top layer (`z-index: 2`); incoming destination is beneath it (`z-index: 1`).
 - Source exits decisively to the right (`30px`) while scaling down slightly and dimming, revealing the destination below.
-- Destination uses a layered reveal: while the outgoing source still overlays it, the retained destination starts subtly enlarged (`scale(1.025)`), blurred (`1.6px`) and dimmed (`opacity: .82`).
-- As the source fades and moves right, the destination settles through `scale(1.012)` to `scale(1)`, while sharpening and brightening. This creates a restrained raised/pressed-through impression without adding a shadow layer or extra DOM surface.
-- Full-page blur is the only blur treatment; there is no edge-smear pseudo-element.
+- Back uses a paired horizontal pan: the retained destination enters from the left while the outgoing source moves right. Both surfaces move in the same 245ms handoff; the source remains above the destination during the overlap.
+- Back has no scale, opacity choreography or blur. Forward retains its existing blur/opacity treatment. Incoming Page timing is 10ms longer than the 235ms outgoing baseline.
 
 ### Neutral Replace
 
@@ -112,7 +111,7 @@ Updated `scripts/test-jrn-03a-controller-page-host.mjs` to enforce:
 
 - Direction-specific layer classes.
 - Back source/target z-index order.
-- Back target scale rise/settle and source exit direction.
+- Back destination/source paired horizontal pan and absence of legacy scale/blur/opacity choreography.
 - Direction-specific Push/Pop movement and reveal scale.
 - Full-page blur peaks, simultaneous opacity reduction and 235ms directional timing.
 - No edge-smear pseudo-element or `backdrop-filter`.
