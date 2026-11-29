@@ -1,6 +1,6 @@
 # JRN-06 — Unified System Journey, Exit Confirmation & Motion
 
-**Status:** Owner-approved roadmap; JRN-06A has not started.  
+**Status:** Owner-approved roadmap; JRN-06A source audit complete; JRN-06B not started.  
 **Documentation baseline:** JRN-05C merge on main, commit a7d59a00d7560f0cec40055e4e670c0283561430 (PR #232).  
 **Scope:** System-level navigation exit policy, shared exit confirmation, Page transition direction/motion, cross-entry integration, and future Page onboarding contract.  
 **Runtime changes:** None in this roadmap update.
@@ -48,6 +48,8 @@ Phases are sequential. JRN-06A is audit-only and must not modify runtime behavio
 
 ## 4. Audit requirements for JRN-06A
 
+**Result:** Complete. The source-backed findings and JRN-06B replacement plan are recorded in [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). The audit found the JRN-05C transaction/instance Guard foundation already exists, but the System confirmation continuation is missing; Stocktake and Import currently use separate native discard prompts. No runtime changes were made.
+
 Audit source, tests and current documentation—not only the written design. At minimum inspect:
 
 - JRN-03C Stocktake Import Page: feature-owned Exit Guard decisions, pending operations, dirty edits, existing confirm/review overlays, waiters, cleanup and PWA update blockers.
@@ -93,3 +95,8 @@ The earlier roadmap used the draft label “JRN-06 shared System Data” for a s
 - Physical iOS Safari and Android Chrome acceptance remains unverified.
 - Existing Overlay architecture and feature confirmations have not yet been proven to satisfy the new shared System exit-confirmation contract.
 - No JRN-06 runtime implementation is included in this document update.
+
+
+## 9. JRN-06A closeout
+
+JRN-06A completed as an audit-only phase. See [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md) for the Existing / Missing / Duplicate / Conflict / Unverified inventory and the evidence-backed JRN-06B plan. **Next: JRN-06B — Unified Exit Confirmation.**
