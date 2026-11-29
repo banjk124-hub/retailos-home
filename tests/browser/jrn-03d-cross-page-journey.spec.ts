@@ -258,16 +258,17 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   expect(backOutgoing?.direction).toBe('back');
   expect(forwardIncoming?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
   expect(forwardOutgoing?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
-  // Back is a paired pan: destination enters from the left as source exits right.
+  // Both directions are full-width paired pans and exact spatial inverses.
+  expect(forwardIncoming?.translateXSamples.some((value) => value > 1)).toBeTruthy();
+  expect(forwardOutgoing?.translateXSamples.some((value) => value < -1)).toBeTruthy();
   expect(backIncoming?.translateXSamples.some((value) => value < -1)).toBeTruthy();
   expect(backOutgoing?.translateXSamples.some((value) => value > 1)).toBeTruthy();
-  // Blur and opacity choreography remain Forward-only.
-  for (const surface of [forwardIncoming, forwardOutgoing]) {
+  // Both directions combine bounded full-page blur and fade; scale is not part of Page travel.
+  for (const surface of [forwardIncoming, forwardOutgoing, backIncoming, backOutgoing]) {
+    expect(surface?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
     expect(surface?.opacitySamples.some((value) => value < 0.99)).toBeTruthy();
+    expect(Number.parseFloat(surface?.duration ?? '0')).toBeCloseTo(0.245, 2);
   }
-  expect(Number.parseFloat(forwardIncoming?.duration ?? '0')).toBeCloseTo(0.245, 2);
-  expect(Number.parseFloat(backIncoming?.duration ?? '0')).toBeCloseTo(0.245, 2);
-  expect(Number.parseFloat(backOutgoing?.duration ?? '0')).toBeCloseTo(0.235, 2);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.getByRole('button', { name: /^thư viện$/i }).first().click();
