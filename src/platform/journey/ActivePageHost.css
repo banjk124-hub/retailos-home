@@ -43,12 +43,12 @@
 .journey-page-surface--back-source-layer { z-index: 2; }
 .journey-page-surface--back-target-layer { z-index: 1; }
 
-.journey-page-surface--enter-forward { animation: journey-page-enter-forward var(--journey-page-transition-duration, 245ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) both; }
-.journey-page-surface--exit-forward { animation: journey-page-exit-forward var(--journey-page-transition-duration, 245ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) both; }
-.journey-page-surface--enter-back { animation: journey-page-enter-back var(--journey-page-transition-duration, 245ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) both; }
-.journey-page-surface--exit-back { animation: journey-page-exit-back var(--journey-page-transition-duration, 245ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) both; }
-.journey-page-surface--enter-none { animation: journey-page-enter-none var(--journey-page-transition-neutral-duration, 220ms) ease-out both; }
-.journey-page-surface--exit-none { animation: journey-page-exit-none var(--journey-page-transition-neutral-duration, 220ms) ease-out both; }
+.journey-page-surface--enter-forward { animation: journey-page-enter-forward var(--journey-page-transition-duration, 275ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) both; }
+.journey-page-surface--exit-forward { animation: journey-page-exit-forward var(--journey-page-transition-duration, 275ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) both; }
+.journey-page-surface--enter-back { animation: journey-page-enter-back var(--journey-page-transition-duration, 275ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) both; }
+.journey-page-surface--exit-back { animation: journey-page-exit-back var(--journey-page-transition-duration, 275ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) both; }
+.journey-page-surface--enter-none { animation: journey-page-enter-none var(--journey-page-transition-neutral-duration, 250ms) ease-out both; }
+.journey-page-surface--exit-none { animation: journey-page-exit-none var(--journey-page-transition-neutral-duration, 250ms) ease-out both; }
 
 /* Full-surface motion blur is limited to the short Page handoff window. */
 .journey-page-surface--enter-forward,
@@ -187,7 +187,7 @@
   .journey-page-surface--exit-back,
   .journey-page-surface--enter-none,
   .journey-page-surface--exit-none {
-    animation-duration: var(--journey-page-transition-reduced-duration, 180ms);
+    animation-duration: var(--journey-page-transition-reduced-duration, 210ms);
   }
   .journey-page-surface--enter-forward { animation-name: journey-page-enter-none; }
   .journey-page-surface--exit-forward { animation-name: journey-page-exit-none; }
