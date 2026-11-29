@@ -1,0 +1,134 @@
+.journey-exit-overlay {
+  position: fixed;
+  z-index: 10000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(17, 14, 17, .58);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  animation: journey-exit-overlay-open 180ms ease-out both;
+}
+
+.journey-exit-dialog {
+  width: min(100%, 440px);
+  padding: clamp(22px, 4vw, 30px);
+  border: 1px solid rgba(255, 255, 255, .92);
+  border-radius: 22px;
+  background: #fff;
+  color: #262127;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .28), inset 0 1px 0 #fff;
+  transform-origin: center;
+  animation: journey-exit-dialog-open 220ms cubic-bezier(.16, 1, .3, 1) both;
+}
+
+.journey-exit-dialog__eyebrow {
+  display: block;
+  margin-bottom: 10px;
+  color: #a32631;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.journey-exit-dialog h2 {
+  margin: 0;
+  color: #211d22;
+  font-size: clamp(19px, 4vw, 23px);
+  font-weight: 760;
+  line-height: 1.25;
+}
+
+.journey-exit-dialog p {
+  margin: 12px 0 24px;
+  color: #625c64;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.journey-exit-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.journey-exit-dialog__actions button {
+  min-height: 44px;
+  padding: 0 17px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 720;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.journey-exit-dialog__actions button:focus-visible {
+  outline: 3px solid rgba(229, 31, 45, .3);
+  outline-offset: 2px;
+}
+
+.journey-exit-dialog__actions button:disabled {
+  cursor: default;
+}
+
+.journey-exit-dialog__stay {
+  border-color: #e5e0e3 !important;
+  background: #f8f6f7;
+  color: #39333a;
+}
+
+.journey-exit-dialog__confirm {
+  background: #c92735;
+  color: #fff;
+}
+
+.journey-exit-dialog__confirm:hover:not(:disabled) {
+  background: #ad1f2c;
+}
+
+.journey-exit-overlay--closing {
+  animation: journey-exit-overlay-close 150ms ease-in both;
+}
+
+.journey-exit-overlay--closing .journey-exit-dialog {
+  animation: journey-exit-dialog-close 150ms cubic-bezier(.4, 0, 1, 1) both;
+}
+
+@keyframes journey-exit-overlay-open {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes journey-exit-dialog-open {
+  from { opacity: .75; transform: translate3d(0, 9px, 0) scale(.98); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes journey-exit-overlay-close {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes journey-exit-dialog-close {
+  to { opacity: .8; transform: translate3d(0, 5px, 0) scale(.985); }
+}
+
+@media (max-width: 520px) {
+  .journey-exit-overlay { align-items: end; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); }
+  .journey-exit-dialog { border-radius: 20px; }
+  .journey-exit-dialog__actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .journey-exit-dialog__actions button { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-exit-overlay,
+  .journey-exit-dialog,
+  .journey-exit-overlay--closing,
+  .journey-exit-overlay--closing .journey-exit-dialog {
+    animation-duration: 1ms;
+  }
+}
