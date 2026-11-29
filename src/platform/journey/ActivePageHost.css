@@ -59,23 +59,24 @@
 }
 
 @keyframes journey-page-enter-forward {
-  0% { opacity: .88; transform: translate3d(14px, 0, 0); filter: blur(0); }
-  42% { filter: blur(1.6px); }
+  0% { opacity: .82; transform: translate3d(18px, 0, 0); filter: blur(0); }
+  38% { opacity: .91; filter: blur(1.8px); }
   100% { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
 }
 @keyframes journey-page-exit-forward {
-  0% { filter: blur(0); }
-  42% { filter: blur(1.2px); }
-  100% { opacity: .72; transform: translate3d(-9px, 0, 0); filter: blur(0); }
+  0% { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
+  38% { opacity: .78; filter: blur(1.35px); }
+  100% { opacity: .64; transform: translate3d(-12px, 0, 0); filter: blur(0); }
 }
 @keyframes journey-page-enter-back {
-  0% { opacity: .94; transform: scale(.99); filter: blur(1.1px); }
+  0% { opacity: .78; transform: scale(.975); filter: blur(1.4px); }
+  55% { opacity: .94; filter: blur(.45px); }
   100% { opacity: 1; transform: scale(1); filter: blur(0); }
 }
 @keyframes journey-page-exit-back {
-  0% { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
-  42% { filter: blur(1.6px); }
-  100% { opacity: .78; transform: translate3d(22px, 0, 0); filter: blur(0); }
+  0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+  34% { opacity: .76; filter: blur(1.8px); }
+  100% { opacity: .58; transform: translate3d(30px, 0, 0) scale(.985); filter: blur(0); }
 }
 @keyframes journey-page-enter-none {
   from { opacity: .82; }
