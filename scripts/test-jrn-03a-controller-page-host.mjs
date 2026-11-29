@@ -124,7 +124,10 @@ assert.match(hostStyles, /width: clamp\(24px, 4vw, 52px\)/);
 assert.doesNotMatch(hostStyles, /filter:\s*blur\(/, 'Page transition must not blur/rasterize the full Page');
 assert.doesNotMatch(hostStyles, /backdrop-filter/);
 assert.match(hostStyles, /@media \(prefers-reduced-motion: reduce\)/);
-assert.doesNotMatch(hostStyles, /journey-page-surface[^}]*animation: none/, 'Reduced Motion must retain a perceptible Page handoff');
+assert.doesNotMatch(hostStyles, /\.journey-page-surface--(?:enter|exit)-(?:forward|back|none)\s*\{[^}]*animation:\s*none/,
+  'Reduced Motion must retain a perceptible Page handoff');
+assert.match(hostStyles, /journey-page-surface--enter-forward::after,[\s\S]*?display: none;[\s\S]*?animation: none;/,
+  'Reduced Motion must remove the decorative edge smear only');
 
 assert.match(shell, /<ActivePageHost/);
 assert.match(shell, /<PersistentShellNavigation platform=\{platform\} \/>/);
