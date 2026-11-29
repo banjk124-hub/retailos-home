@@ -190,7 +190,7 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   }, auditSession);
   await page.addInitScript(() => {
     const target = window as Window & { __journeyAnimations?: Array<{
-      name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string; filterSamples: string[]; opacitySamples: number[]; translateXSamples: number[];
+      name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string; scrollY: number; filterSamples: string[]; opacitySamples: number[]; translateXSamples: number[];
     }> };
     target.__journeyAnimations = [];
     document.addEventListener('animationstart', (event) => {
@@ -204,6 +204,7 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
         direction: element.dataset.transitionDirection ?? null,
         zIndex: getComputedStyle(element).zIndex,
         pseudo: event.pseudoElement,
+        scrollY: window.scrollY,
         filterSamples: [] as string[],
         opacitySamples: [] as number[],
         translateXSamples: [] as number[],
@@ -239,7 +240,7 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   await expectTransitionSettled(page);
 
   const fullMotion = await page.evaluate(() => (window as Window & {
-    __journeyAnimations?: Array<{ name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string; filterSamples: string[]; opacitySamples: number[]; translateXSamples: number[] }>;
+    __journeyAnimations?: Array<{ name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string; scrollY: number; filterSamples: string[]; opacitySamples: number[]; translateXSamples: number[] }>
   }).__journeyAnimations ?? []);
   expect(fullMotion.map((entry) => entry.name)).toContain('journey-page-enter-forward');
   expect(fullMotion.map((entry) => entry.name)).toContain('journey-page-exit-forward');
@@ -250,6 +251,7 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   const backIncoming = fullMotion.find((entry) => entry.name === 'journey-page-enter-back');
   const backOutgoing = fullMotion.find((entry) => entry.name === 'journey-page-exit-back');
   expect(forwardIncoming?.zIndex).toBe('2');
+  expect(forwardIncoming?.scrollY, 'Home → Feature must normalize scroll before the first motion frame').toBe(0);
   expect(forwardOutgoing?.zIndex).toBe('1');
   expect(backIncoming?.zIndex).toBe('1');
   expect(backOutgoing?.zIndex).toBe('2');

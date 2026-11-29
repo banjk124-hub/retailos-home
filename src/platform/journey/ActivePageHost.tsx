@@ -150,15 +150,6 @@ export function ActivePageHost(props: JourneyPageProps) {
   };
   const [transitionError, setTransitionError] = useState<string | null>(null);
   const completedSurfacesRef = useRef(new Set<string>());
-  const previousPageKeyRef = useRef(pageKey);
-
-  useLayoutEffect(() => {
-    if (previousPageKeyRef.current === pageKey) return;
-    previousPageKeyRef.current = pageKey;
-    if (activePage.destination.kind === 'feature') {
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    }
-  }, [pageKey, activePage.destination.kind]);
   const transition = snapshot.transition;
 
   const handleActivePageMounted = useCallback((instanceId: string) => {
@@ -182,6 +173,12 @@ export function ActivePageHost(props: JourneyPageProps) {
   }, [controller]);
 
   const handleIncomingReady = useCallback((transactionId: string) => {
+    const pending = controller.getSnapshot().transition;
+    if (pending?.id === transactionId && pending.phase === 'preparing' && pending.target.kind === 'feature') {
+      // Normalize the viewport before the first motion frame. Doing this after
+      // commit moves the entire Page after its animation and creates a visible snap.
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
     controller.markTransitionReady(transactionId);
   }, [controller]);
 
