@@ -1,11 +1,11 @@
 # AI handoff — RetailOS
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Verified main baseline:** `a7d59a00d7560f0cec40055e4e670c0283561430`  
-**Latest merged runtime work:** JRN-05C, PR #232.  
-**Exact-head verification:** CI #2267 / run `46214500289` passed on PR head `1ad5895b76bcf6485601c48471c14447da080bc2`; Playwright 24/24.  
-**Next phase:** JRN-06B — Unified Exit Confirmation (JRN-06A audit complete).  
-**Current documentation branch:** `docs/jrn-06-journey-roadmap` (documentation-only).
+**Verified main baseline:** `8ee8d4962e6d66ce1deaabfc87d9a03b09d6b71c`  
+**Latest merged runtime work:** JRN-06B, PR #237.  
+**Exact-head verification:** CI run `46224153811` passed on PR head `ea9bee2aace46affb4cec2d23b6b4c403d3cfc51`; Playwright 24/24.  
+**Next phase:** JRN-06C — Journey Direction & Motion.  
+**Current documentation branch:** `docs/jrn-06b-closeout` (documentation-only).
 
 ## Owner direction and architecture invariants
 
@@ -40,8 +40,8 @@ Canonical scope: [JRN_06_SYSTEM_JOURNEY_ROADMAP.md](./JRN_06_SYSTEM_JOURNEY_ROAD
 | Phase | Work | Gate |
 |---|---|---|
 | JRN-06A | Source audit of JRN-03C, JRN-05B, JRN-05C and Overlay | **Complete**; report: `JRN_06A_SOURCE_AUDIT.md` |
-| JRN-06B | Unified Exit Confirmation | One System overlay; immediate no-dirty path; Stay preserves source; Confirm resumes original transaction |
-| JRN-06C | Journey Direction & Motion | Correct source/destination and Enter/Exit choreography, including Motion Blur |
+| JRN-06B | Unified Exit Confirmation | **Complete / merged PR #237**; System-owned dialog, same-transaction continuation, external-exit handshake; CI 24/24 |
+| JRN-06C | Journey Direction & Motion | **Next:** correct source/destination and Enter/Exit choreography, including Motion Blur |
 | JRN-06D | Integration & Regression | Back, shortcut, push, pop, replace, abort, confirm and stay verified |
 | JRN-06E | System Contract & Documentation | Future Pages inherit system behavior; docs/tests stay synchronized |
 
@@ -61,12 +61,12 @@ Classify findings Existing / Missing / Duplicate / Conflict / Unverified. Cite e
 - `ROADMAP.md`: workstream order, dependencies and completion gates.
 - `EXPERIENCE_SYSTEM_SPEC.md`: canonical Journey/Shell/Page architecture.
 - `JRN_06_SYSTEM_JOURNEY_ROADMAP.md`: owner-approved JRN-06 phase contract and acceptance criteria.
-- `UI_OVERLAY_ARCHITECTURE.md`: existing overlay/scroll-lock architecture to audit, not assumed to be the new unified exit overlay.
+- `UI_OVERLAY_ARCHITECTURE.md`: existing overlay/scroll-lock architecture plus the JRN-06B System-owned exit dialog integration.
 - `INDEX.md`: selective documentation entry point.
 
 Merge, deployment and production transfer remain separate approval gates. Browser CI does not certify physical devices.
 
 
-### JRN-06A audit result
+### JRN-06A / JRN-06B closeout
 
-Read [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md) before JRN-06B implementation. The existing Journey transaction and Page-instance Guard registry are retained. The missing seam is System-owned confirmation continuation: current Guard confirm results are rejected by the controller, while Stocktake and Import call separate native window.confirm() prompts. Keep feature dirty-state ownership, operation waiters, business confirmations, PWA blockers and the shared body-scroll-lock service. App-owned Logout must enter through an external-exit handshake without moving auth/session ownership out of App. Page transition lifecycle already exists; Page-level Motion Blur does not. No runtime changes were made in JRN-06A.
+JRN-06A source audit: [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). JRN-06B runtime implementation: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md), merged in PR #237 at `8ee8d4962e6d66ce1deaabfc87d9a03b09d6b71c`. Exact-head CI run `46224153811` passed, including Playwright 24/24. The System dialog now handles Page-exit CONFIRM; Stocktake and Import retain dirty-state ownership; App retains Logout/auth ownership through the external-exit handshake. No generic Overlay stack manager or second body-scroll-lock service was added. Page-level Motion Blur remains JRN-06C. Physical iOS Safari / Android Chrome acceptance remains unverified.
