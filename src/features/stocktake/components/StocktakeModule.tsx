@@ -101,12 +101,13 @@ export default function StocktakeModule({ employee, onClose, platform }: Props) 
         || state.quantity !== '1' || state.zoneInput.trim(),
       );
       if (hasUncommittedInput) {
-        const discard = window.confirm(
-          'Kiểm kê đang có nội dung nhập hoặc chỉnh sửa chưa lưu. Bạn có chắc muốn rời trang và bỏ nội dung này không?',
-        );
-        return discard
-          ? { status: 'allow' }
-          : { status: 'block', reason: 'Người dùng giữ lại nội dung đang nhập.', resolution: 'stay' };
+        return {
+          status: 'confirm',
+          title: 'Rời trang kiểm kê?',
+          message: 'Kiểm kê đang có nội dung nhập hoặc chỉnh sửa chưa lưu. Nếu tiếp tục, nội dung này sẽ bị bỏ.',
+          confirmLabel: 'Bỏ nội dung',
+          cancelLabel: 'Tiếp tục kiểm kê',
+        };
       }
       return { status: 'allow' };
     },
