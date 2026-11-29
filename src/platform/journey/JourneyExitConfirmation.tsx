@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type AnimationEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useBodyScrollLock } from '../../shared/hooks/useBodyScrollLock';
 import { useMotionState } from '../../shared/motion';
@@ -55,7 +55,7 @@ export function JourneyExitConfirmation() {
     closingRef.current = true;
     setClosing({ id: exitConfirmation.id, confirmed });
   };
-  const finishClose = (event: React.AnimationEvent<HTMLDivElement>) => {
+  const finishClose = (event: AnimationEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget || event.animationName !== 'journey-exit-overlay-close') return;
     if (!isClosing) return;
     controller.resolveExitConfirmation(exitConfirmation.id, closing?.confirmed === true);
