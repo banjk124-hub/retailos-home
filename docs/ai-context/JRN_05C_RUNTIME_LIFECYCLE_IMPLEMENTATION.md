@@ -113,14 +113,16 @@ No duplicate router, second transition framework, new backend, Page cache, globa
 
 ## 5. Validation status and acceptance gates
 
-The branch is based directly on the JRN-05B merge commit. The following must pass before JRN-05C is considered complete:
-- Full `npm run preflight` (all existing contracts, scanner/PWA regressions, TypeScript, production build and Pages build).
-- Full `npm run test:browser` on Chromium, including the new cross-Page lifecycle cases.
-- Bundle comparison against the current main baseline; no unexplained code-splitting or size regression.
-- Review that only the old Page host/guard path is replaced; no unused legacy transition branch remains.
-- Physical iOS Safari and Android Chrome acceptance remains a release gate; CI is not a substitute for device testing.
+The automated acceptance gates passed on PR #232, CI #2263 (run `46214164899`, head `a88e63f62fb3b09d8d2dbcf106bdab209f6093da`):
+- Local-equivalent preflight passed, including Journey/feature ownership contracts, scanner/PWA regressions and static lifecycle tests.
+- TypeScript, production build and GitHub Pages build passed.
+- Chromium browser suite passed: 24/24 tests, including Home ↔ Feature, Feature → Feature, Stocktake recovery, Home scroll restoration, Reduced Motion and lazy target failure/abort.
+- Bundle comparison against the JRN-05B main baseline passed: entrypoint gzip decreased 2.3%; total gzip decreased 0.4%.
+- Source review confirms the previous single-slot guard and immediate-commit path are replaced; no parallel legacy Page host/guard path is retained.
 
-**No deployment or physical-device acceptance is claimed by this report.**
+A non-blocking esbuild CSS warning (`Unexpected "}"`, `<stdin>:419`) is present in both baseline and PR builds; it predates JRN-05C and is not introduced by this change.
+
+Physical iOS Safari and Android Chrome acceptance remains a separate release gate; browser CI does not certify physical devices.
 
 ## 6. Deferred boundaries
 
