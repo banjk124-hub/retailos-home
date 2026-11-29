@@ -1,11 +1,11 @@
 # AI handoff — RetailOS
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Verified main baseline:** `8ee8d4962e6d66ce1deaabfc87d9a03b09d6b71c`  
-**Latest merged runtime work:** JRN-06B, PR #237.  
-**Exact-head verification:** CI run `46224153811` passed on PR head `ea9bee2aace46affb4cec2d23b6b4c403d3cfc51`; Playwright 24/24.  
-**Next phase:** JRN-06C — Journey Direction & Motion.  
-**Current documentation branch:** `docs/jrn-06b-closeout` (documentation-only).
+**Verified main baseline:** `cc0b4dcfc44db44084ea06d85238f67fabdda1f2`  
+**Latest merged runtime work:** JRN-06C, PR #240 follow-up correction; direction/layer PR #239 also merged.  
+**Exact-head verification:** CI run `46226135480` passed on PR head `f599047666f4d949482ba8d37fad53cb561acbaf`; Playwright 24/24.  
+**Next phase:** JRN-06D — Integration & Regression.  
+**Current documentation branch:** `docs/jrn-06c-closeout-final` (documentation-only).
 
 ## Owner direction and architecture invariants
 
@@ -33,7 +33,7 @@ JRN-05C implemented:
 
 Canonical implementation report: [JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md](./JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md). The JRN-05B contract remains historical design evidence, with implementation outcomes recorded in its findings and JRN-05C report.
 
-## Next work — JRN-06B through JRN-06E
+## Next work — JRN-06D through JRN-06E
 
 Canonical scope: [JRN_06_SYSTEM_JOURNEY_ROADMAP.md](./JRN_06_SYSTEM_JOURNEY_ROADMAP.md).
 
@@ -41,7 +41,7 @@ Canonical scope: [JRN_06_SYSTEM_JOURNEY_ROADMAP.md](./JRN_06_SYSTEM_JOURNEY_ROAD
 |---|---|---|
 | JRN-06A | Source audit of JRN-03C, JRN-05B, JRN-05C and Overlay | **Complete**; report: `JRN_06A_SOURCE_AUDIT.md` |
 | JRN-06B | Unified Exit Confirmation | **Complete / merged PR #237**; System-owned dialog, same-transaction continuation, external-exit handshake; CI 24/24 |
-| JRN-06C | Journey Direction & Motion | **Next:** correct source/destination and Enter/Exit choreography, including Motion Blur |
+| JRN-06C | Journey Direction & Motion | **Complete / merged PRs #239 and #240**; Back layering corrected, directional edge smear, Reduced Motion no-smear; final CI 24/24 |
 | JRN-06D | Integration & Regression | Back, shortcut, push, pop, replace, abort, confirm and stay verified |
 | JRN-06E | System Contract & Documentation | Future Pages inherit system behavior; docs/tests stay synchronized |
 
@@ -67,6 +67,6 @@ Classify findings Existing / Missing / Duplicate / Conflict / Unverified. Cite e
 Merge, deployment and production transfer remain separate approval gates. Browser CI does not certify physical devices.
 
 
-### JRN-06A / JRN-06B closeout
+### JRN-06A–JRN-06C closeout
 
-JRN-06A source audit: [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). JRN-06B runtime implementation: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md), merged in PR #237 at `8ee8d4962e6d66ce1deaabfc87d9a03b09d6b71c`. Exact-head CI run `46224153811` passed, including Playwright 24/24. The System dialog now handles Page-exit CONFIRM; Stocktake and Import retain dirty-state ownership; App retains Logout/auth ownership through the external-exit handshake. No generic Overlay stack manager or second body-scroll-lock service was added. Page-level Motion Blur remains JRN-06C. Physical iOS Safari / Android Chrome acceptance remains unverified.
+JRN-06A audit: [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). JRN-06B implementation: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). JRN-06C audit/implementation: [JRN_06C_AUDIT_IMPLEMENTATION.md](./JRN_06C_AUDIT_IMPLEMENTATION.md). Final JRN-06C code is merged via PR #239 (`17036f3794b331b9c829cd65346cfcc39b53d9d4`) plus PR #240 (`cc0b4dcfc44db44084ea06d85238f67fabdda1f2`). Exact-head CI run `46226135480` passed with Playwright 24/24. Forward Push keeps incoming above outgoing; Back Pop puts outgoing above incoming so the previous Page is revealed beneath it; Replace remains neutral. Motion smear is a narrow gradient pseudo-element, not a full-page filter; Reduced Motion removes it. Physical iOS Safari / Android Chrome and low-end frame-time acceptance remain unverified. **Next: JRN-06D — Integration & Regression.**
