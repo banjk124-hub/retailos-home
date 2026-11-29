@@ -254,3 +254,10 @@ Automated contract/runtime coverage must include:
 JRN-05B is complete when this source-backed contract is reviewed and recorded. It does not claim that runtime transitions, visual motion, automated tests or physical-device QA are implemented.
 
 **Next:** JRN-05C — implement the controller/host lifecycle transaction in a dedicated runtime branch, beginning with contract tests and without moving business state or guard decisions into Shell.
+
+
+## 11. Implementation outcome and successor workstream (2026-11-29)
+
+JRN-05C subsequently implemented the controller/host transaction and Page-instance guard ownership described by this contract. The implementation is merged via PR #232 at `a7d59a00d7560f0cec40055e4e670c0283561430`; see [JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md](./JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md) for actual behavior and validation. The original JRN-05C implementation gate in Section 10 is historical and has been completed.
+
+The next owner-approved workstream is JRN-06A–06E, defined in [JRN_06_SYSTEM_JOURNEY_ROADMAP.md](./JRN_06_SYSTEM_JOURNEY_ROADMAP.md). JRN-06A will audit the existing Page guards, feature confirmations, JRN-05C transaction lifecycle and Overlay architecture before any unified confirmation runtime change. The contract must not be interpreted as evidence that a unified System exit-confirmation overlay already exists.
