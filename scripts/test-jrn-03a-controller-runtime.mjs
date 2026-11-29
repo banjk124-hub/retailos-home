@@ -118,6 +118,88 @@ const removeConfirmedGuard = controller.registerExitGuard('confirm-accepted', co
 assert.equal(await settleWithHost(controller, { kind: 'pop' }), true, 'feature-owned confirmation may authorize exit');
 removeConfirmedGuard();
 
+// First-class System confirmation suspends the original command without committing or creating a second transaction.
+const confirmationController = new JourneyController();
+confirmationController.setActivePageInstance('confirmation-source');
+const confirmationGuard = {
+  evaluate: () => ({
+    status: 'confirm',
+    title: 'Discard changes?',
+    message: 'Unsaved work will be lost.',
+    confirmLabel: 'Discard',
+    cancelLabel: 'Stay',
+  }),
+};
+const removeConfirmationGuard = confirmationController.registerExitGuard('confirmation', confirmationGuard, {
+  destinationKey: 'home',
+  instanceId: 'confirmation-source',
+});
+assert.equal(await confirmationController.dispatch({ kind: 'push', destination: stocktake }), true);
+const pendingConfirmation = confirmationController.getSnapshot().exitConfirmation;
+assert.ok(pendingConfirmation);
+assert.equal(confirmationController.getSnapshot().stack.length, 1, 'confirmation must not commit the target stack');
+assert.equal(confirmationController.getSnapshot().transition, null, 'confirmation must not start Page motion');
+assert.equal(confirmationController.getSnapshot().isNavigating, true);
+assert.equal(await confirmationController.dispatch({ kind: 'push', destination: stocktakeImport }), false,
+  'repeated navigation is rejected while confirmation is open');
+const confirmationTransactionId = pendingConfirmation.id;
+const confirmHost = confirmationController.subscribe(() => {
+  const current = confirmationController.getSnapshot().transition;
+  if (current?.phase === 'preparing') confirmationController.markTransitionReady(current.id);
+  else if (current?.phase === 'transitioning') confirmationController.completeTransition(current.id);
+});
+assert.equal(confirmationController.resolveExitConfirmation(confirmationTransactionId, true), true);
+confirmHost();
+assert.equal(confirmationController.getSnapshot().stack.length, 2);
+assert.equal(confirmationController.getSnapshot().activePageInstanceId, confirmationController.getSnapshot().lastTransition === null
+  ? confirmationController.getSnapshot().activePageInstanceId
+  : confirmationController.getSnapshot().activePageInstanceId);
+assert.equal(confirmationController.getSnapshot().lastTransition.id, confirmationTransactionId,
+  'Confirm must resume the original navigation transaction ID');
+assert.equal(confirmationController.getSnapshot().exitConfirmation, null);
+assert.equal(confirmationController.getSnapshot().isNavigating, false);
+removeConfirmationGuard();
+
+// Stay cancels the original command and leaves the committed Page and instance untouched.
+const stayConfirmationController = new JourneyController();
+stayConfirmationController.setActivePageInstance('stay-source');
+const removeStayConfirmation = stayConfirmationController.registerExitGuard('stay-confirm', confirmationGuard, {
+  destinationKey: 'home',
+  instanceId: 'stay-source',
+});
+assert.equal(await stayConfirmationController.dispatch({ kind: 'push', destination: stocktake }), true);
+const stayConfirmationId = stayConfirmationController.getSnapshot().exitConfirmation.id;
+assert.equal(stayConfirmationController.resolveExitConfirmation(stayConfirmationId, false), true);
+assert.equal(stayConfirmationController.getSnapshot().stack.length, 1);
+assert.equal(stayConfirmationController.getSnapshot().activePageInstanceId, 'stay-source');
+assert.equal(stayConfirmationController.getSnapshot().transition, null);
+assert.equal(stayConfirmationController.getSnapshot().isNavigating, false);
+removeStayConfirmation();
+
+// App-owned external exit uses the same Guard contract but never adds a fake Login destination.
+const externalController = new JourneyController();
+externalController.setActivePageInstance('external-home');
+const removeExternalGuard = externalController.registerExitGuard('home-exit', confirmationGuard, {
+  destinationKey: 'home',
+  instanceId: 'external-home',
+});
+let externalExitCount = 0;
+assert.equal(await externalController.requestExternalExit(() => { externalExitCount += 1; }), true);
+const externalConfirmationId = externalController.getSnapshot().exitConfirmation.id;
+assert.equal(externalExitCount, 0, 'external action must wait for explicit confirmation');
+assert.equal(externalController.resolveExitConfirmation(externalConfirmationId, true), true);
+assert.equal(externalExitCount, 1, 'external action executes exactly once after confirmation');
+assert.equal(externalController.getSnapshot().stack.length, 1);
+assert.equal(externalController.getSnapshot().transition, null);
+removeExternalGuard();
+
+const immediateExternalController = new JourneyController();
+immediateExternalController.setActivePageInstance('external-home-clean');
+let immediateExternalExitCount = 0;
+assert.equal(await immediateExternalController.requestExternalExit(() => { immediateExternalExitCount += 1; }), true);
+assert.equal(immediateExternalExitCount, 1, 'external exit with no guard proceeds without a confirmation surface');
+assert.equal(immediateExternalController.getSnapshot().exitConfirmation, null);
+
 // Incoming Page guard registration is staged and becomes authoritative only after host commit.
 assert.equal(await settleWithHost(controller, { kind: 'push', destination: stocktake }), true);
 const sameIdentity = activeIdentity();
