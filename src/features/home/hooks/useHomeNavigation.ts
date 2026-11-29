@@ -24,8 +24,12 @@ export function useHomeNavigation({ initialState, isPageActive, prefersReducedMo
     saveHomeUiState({ activeNav, search: searchRef.current, scrollY: window.scrollY });
   }, [activeNav, isPageActive]);
 
+  // Restore once per mounted Home instance. If a target Page aborts, the
+  // outgoing Home becomes active again but must keep its live scroll position.
+  const hasRestoredInitialState = useRef(false);
   useLayoutEffect(() => {
-    if (!isPageActive) return;
+    if (!isPageActive || hasRestoredInitialState.current) return;
+    hasRestoredInitialState.current = true;
     window.scrollTo({ top: initialState.scrollY, behavior: 'auto' });
   }, [initialState, isPageActive]);
 
