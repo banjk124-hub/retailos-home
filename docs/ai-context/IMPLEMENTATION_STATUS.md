@@ -129,3 +129,21 @@ Verified:
 - During overlap, outgoing/incoming surfaces share a grid cell that retains the maximum Page content height; horizontal transform overflow is clipped. This avoids scroll clamping and horizontal page overflow before commit.
 
 **Automated validation:** PASS on PR #232 / CI #2263 (run `46214164899`): preflight, TypeScript, production + Pages builds, bundle comparison and Playwright 24/24. PR is ready for squash merge. Physical iOS Safari and Android Chrome acceptance remains pending; browser CI does not certify physical devices.
+
+
+## JRN-06A — Exit Guard and Overlay source audit (2026-11-29)
+
+**Status:** Source audit complete; documentation-only. No runtime source changes.  
+**Audited main:** `a7d59a00d7560f0cec40055e4e670c0283561430`.  
+**Canonical report:** `JRN_06A_EXIT_GUARD_OVERLAY_AUDIT.md`.
+
+Verified current state:
+- JourneyController owns Page navigation transactions and Page-instance-scoped Exit Guard registrations.
+- Stocktake and Stocktake Import own their respective dirty/busy state and guard evaluation.
+- Both dirty-data paths currently call browser-native `window.confirm()`; a shared Journey confirmation Overlay is not implemented.
+- `JourneyExitGuardResult` includes `resolution: 'confirm'`, but no controller-to-Overlay confirmation handshake consumes it. Feature guards currently handle confirmation internally.
+- Clean navigation still publishes `isNavigating` before awaiting the guard path; a no-guard or immediate-allow request still crosses an async boundary. This is a candidate source of transient navigation feedback and is assigned to JRN-06B.
+- Shared overlay infrastructure includes the single reference-counted body-scroll-lock service. A reusable dialog/focus stack manager is explicitly not implemented.
+- ActivePageHost's incoming Suspense/loading surface is target preparation feedback and must not be conflated with source Exit Guard confirmation.
+
+**Next:** JRN-06B Unified Exit Confirmation. Preserve feature-owned safety decisions, replace the two native prompts with one shared confirmation path, and eliminate clean-path loading/lock flicker. No second body-lock or navigation controller.

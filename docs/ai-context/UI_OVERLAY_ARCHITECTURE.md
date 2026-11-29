@@ -71,3 +71,20 @@ Run `npm run preflight`. Relevant source-level tests:
 - `scripts/test-overlay-layout-contract.mjs`: safe-area, dynamic viewport, backdrop scrolling, long content and Home scanner lock wiring.
 
 Automated source-contract tests do not prove browser rendering or device touch behavior. The device matrix lives in `UI_OVERLAY_ACCEPTANCE.md`.
+
+
+## Journey Exit Confirmation — current boundary (JRN-06A audit, 2026-11-29)
+
+The current Page Exit Guard confirmation is **not** a shared Overlay:
+- Stocktake and Stocktake Import each call browser-native `window.confirm()` from their feature-owned Exit Guard evaluation.
+- The shared layer currently supplies body-scroll locking only; it does not provide a reusable dialog stack/focus manager.
+- The native prompt does not satisfy the product requirement for a bright in-app confirmation panel over a dimmed/diffused Page.
+
+JRN-06B is expected to replace the two native prompt callsites with one Journey-owned confirmation handshake/presentation while leaving dirty-state evaluation, persistence and feature policy inside the owning Feature coordinator.
+
+Integration constraints:
+- Reuse `src/shared/services/bodyScrollLock.js` and `useBodyScrollLock`; do not add another body-lock implementation.
+- Keep nested feature confirmations owned by their Feature and avoid prematurely releasing a parent lock.
+- Do not create a generic global overlay/focus stack unless the JRN-06B accessibility and nested-overlay design proves it is required. The confirmation needs a defined accessible dialog lifecycle, focus entry/return, Escape policy and topmost ownership.
+- Confirmation is not Page loading. On clean exit, no confirmation surface is mounted. On Confirm, the confirmation must close before ActivePageHost begins target preparation/transition.
+- The Page underneath remains the source Page while confirmation is open; Stay closes the confirmation without mutating navigation or feature data.
