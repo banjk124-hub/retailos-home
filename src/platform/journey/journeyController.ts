@@ -239,7 +239,6 @@ export class JourneyController {
       pending.sourcePageInstanceId,
       pending.sourceDestination,
       targetEntry.destination,
-      null,
     );
     return true;
   }
@@ -272,7 +271,6 @@ export class JourneyController {
     sourcePageInstanceId: string | null,
     sourceDestination: ExperienceDestination,
     targetDestination: ExperienceDestination,
-    clearConfirmation: null | undefined = null,
   ): void {
     const id = `journey-${++this.transactionSequence}`;
     const transition: JourneyTransition = {
@@ -290,7 +288,7 @@ export class JourneyController {
     this.setSnapshot({
       ...this.snapshot,
       transition,
-      exitConfirmation: clearConfirmation === null ? null : this.snapshot.exitConfirmation,
+      exitConfirmation: null,
       lastTransition: null,
       isNavigating: true,
     });
