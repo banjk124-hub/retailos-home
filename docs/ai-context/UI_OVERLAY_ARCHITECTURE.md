@@ -71,3 +71,10 @@ Run `npm run preflight`. Relevant source-level tests:
 - `scripts/test-overlay-layout-contract.mjs`: safe-area, dynamic viewport, backdrop scrolling, long content and Home scanner lock wiring.
 
 Automated source-contract tests do not prove browser rendering or device touch behavior. The device matrix lives in `UI_OVERLAY_ACCEPTANCE.md`.
+
+
+## JRN-06 audit boundary — shared Page-exit confirmation
+
+This document remains authoritative for the existing modal/overlay lifecycle and shared body-scroll-lock contract. It does **not** currently define or claim implementation of the new System-owned Page-exit confirmation requested for JRN-06.
+
+JRN-06A must inspect the actual overlay components, feature-owned confirmations, focus/dismissal behavior, body-scroll-lock ownership and tests before deciding whether an existing surface can be reused or must be refactored. Do not create a parallel overlay manager or independent body-scroll-lock implementation. The target JRN-06 interaction contract is recorded in [JRN_06_SYSTEM_JOURNEY_ROADMAP.md](./JRN_06_SYSTEM_JOURNEY_ROADMAP.md): bright confirmation surface over a darkened/softened backdrop; Stay closes and preserves the source; Confirm closes before resuming the original navigation transaction; no confirmation surface on the ALLOW path.

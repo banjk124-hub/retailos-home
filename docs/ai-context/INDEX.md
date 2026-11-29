@@ -25,7 +25,8 @@
 | Cross-feature acceptance | ACCEPTANCE_CHECKLIST.md |
 | PWA release lifecycle | PWA_RUNTIME_RELEASE.md |
 | Scanner contracts/history | SCANNER_ENGINE.md / SCANNER_HISTORY.md |
-| Overlay lifecycle | UI_OVERLAY_ARCHITECTURE.md |
+| Existing Overlay architecture / scroll-lock lifecycle | UI_OVERLAY_ARCHITECTURE.md |
+| Unified System Journey / exit confirmation roadmap | JRN_06_SYSTEM_JOURNEY_ROADMAP.md |
 | Stocktake Import | STOCKTAKE_FILE_IMPORT.md |
 | Performance/bundle | PERFORMANCE_BUNDLE_PWA.md |
 
@@ -35,7 +36,8 @@
 - **AUDIT-03 CSS & Design Foundation — static audit complete:** PR #185 is merged; AUDIT-03A production CSS delivery baseline remains proposed. No source cleanup is implied.
 - **PW-01 physical PWA acceptance — deferred by owner:** no reproducible device defect observed; physical acceptance is not claimed complete and may be reopened on a reproducible issue or explicit release requirement.
 - **CSS-01 CSS ownership migration — bounded/closed with retained debt:** consult `CSS_01_CSS_OWNERSHIP_MIGRATION.md` and `AUDIT_03E_CSS_OWNERSHIP_CLOSURE.md`; no broad deletion is implied.
-- **JRN-01–JRN-03D core ownership/lifecycle — complete:** PR #211–#223; UX-01 PR #224 refined the Shell Module Library. D4 Page Snapshot/Restore is postponed; D5 overlay consistency is a separate UX follow-up. See `JRN_03D_A_HOME_OWNERSHIP_AUDIT.md`.
+- **JRN-01–JRN-03D core ownership/lifecycle — complete; JRN-05B contract and JRN-05C runtime lifecycle — complete:** JRN-05C merged via PR #232 at `a7d59a00d7560f0cec40055e4e670c0283561430`; exact-head CI #2267 passed, Playwright 24/24. Physical-device acceptance remains unverified. See `JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md`.
+- **JRN-06A–06E — owner-approved, not started:** JRN-06A audit is next. Read `JRN_06_SYSTEM_JOURNEY_ROADMAP.md` before work. Pages own data/business logic; System owns navigation, exit confirmation and transition motion.
 
 ## Experience governance
 There is no active global visual-style specification. Previous M0 art-direction requirements are superseded by owner direction recorded in DECISIONS.md and the current Product Skill. The former UI_UX_M0_GOVERNING_SPEC.md is retained as a historical record with a supersession notice; it is not an active constraint or acceptance authority.

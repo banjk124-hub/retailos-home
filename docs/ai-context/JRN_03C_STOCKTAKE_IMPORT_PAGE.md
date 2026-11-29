@@ -86,7 +86,8 @@ Automated contracts and browser coverage must verify:
 
 Physical-device QA remains a separate acceptance gate. No device certification or deployment is implied by this implementation branch.
 
-## 7. Next slices
+## 7. Completion and successor audit
 
-1. Complete JRN-03C exact-head CI and browser QA; merge only after review.
-2. JRN-03D removes any remaining Home-owned feature mounts and performs integrated Stocktake + Import cross-Page regression.
+JRN-03C was merged in PR #217. Its feature-owned Exit Guard, pending-operation waiters, dirty/unpersisted-result protection and nested review/confirmation overlays remain the source-backed feature behavior to preserve.
+
+JRN-03D subsequently completed the remaining ownership and integrated cross-Page work (PRs #218–#224). JRN-06A will re-audit this Page's current source and tests against the new System-owned exit-confirmation contract. In particular, distinguish workflow-specific confirmations (such as pending conflict review or discard of an unpersisted result) from the global decision to leave a Page; do not remove or duplicate business decisions when unifying the system-level presentation.

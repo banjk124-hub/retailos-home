@@ -82,3 +82,12 @@ This file records concise cross-project session milestones only. Scanner-specifi
 - D4 Page Snapshot/Restore remains postponed; no capture/restore, keep-alive or generic Page snapshot store was implemented.
 - D5 overlay visual consistency is a separate UX follow-up. Physical-device acceptance remains unverified and separate.
 - Documentation-only closeout; no application source, feature behavior, tests, dependencies or deployment configuration changed.
+
+
+### 2026-11-29 — JRN-06 roadmap and System ownership direction
+
+- Verified JRN-05C PR #232 merged to main at `a7d59a00d7560f0cec40055e4e670c0283561430`; exact-head CI #2267 / run `46214500289` passed on PR head `1ad5895b76bcf6485601c48471c14447da080bc2`, including Playwright 24/24.
+- Recorded the owner-approved JRN-06A–06E sequence in `JRN_06_SYSTEM_JOURNEY_ROADMAP.md`; JRN-06A is audit-only and is the next phase.
+- Recorded the architecture boundary: Pages own business data/logic; System owns navigation, confirmation orchestration and transition motion. ALLOW, CONFIRM and BLOCK are distinct; no-dirty navigation must not introduce overlay/loading/async hitch.
+- Reconciled roadmap, implementation status, experience spec, handoff, index and JRN-05B successor notes. Documentation-only; no runtime or test behavior changed.
+- Physical iOS Safari and Android Chrome acceptance remains unverified. Post-merge Pages deployment was not independently re-verified in this documentation update.

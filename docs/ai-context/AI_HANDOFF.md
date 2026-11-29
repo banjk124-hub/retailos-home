@@ -1,110 +1,67 @@
-# Current handoff — RetailOS
+# AI handoff — RetailOS
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Current main:** `f8a3c511fcc9d7575b4da4b5f839d8eeee846c99`  
-**Latest merged work:** PR #224 UX-01 — Mobile Module Library refinement.  
-**Verification:** main CI #2150 (run `46145238448`) passed; GitHub Pages Build & Deploy #216 succeeded.  
-**Documentation branch:** `docs/jrn-03d-technical-closeout` (documentation-only; pending review/merge).
+**Verified main baseline:** `a7d59a00d7560f0cec40055e4e670c0283561430`  
+**Latest merged runtime work:** JRN-05C, PR #232.  
+**Exact-head verification:** CI #2267 / run `46214500289` passed on PR head `1ad5895b76bcf6485601c48471c14447da080bc2`; Playwright 24/24.  
+**Next phase:** JRN-06A — source-backed audit only.  
+**Current documentation branch:** `docs/jrn-06-journey-roadmap` (documentation-only).
 
-## Current owner direction
+## Owner direction and architecture invariants
 
-- No global visual language is selected; creative decisions remain scoped and require explicit approval.
-- Share domain rules/data contracts where operations are equivalent; allow platform-specific presentation.
-- Preserve feature-owned persistence and lifecycle. Do not create global state or Page caching without a demonstrated contract.
+- Pages own their business data, workflow state and business logic.
+- System owns navigation policy/orchestration, shared exit-confirmation presentation and Page transition motion.
+- A Page supplies its exit-safety decision through the existing Page/Journey contract; do not create a second dirty-state registry or Page-owned global overlay/navigation mechanism.
+- New system mechanisms must replace superseded mechanisms, migrate consumers and remove duplicate active paths. One responsibility must have one authoritative owner/source of truth.
+- ALLOW means immediate navigation with no overlay, artificial loading frame or avoidable async pause. CONFIRM opens the shared System confirmation. BLOCK is a distinct safety outcome and must not be converted into a discard prompt.
+- Stay closes the confirmation and preserves the source Page/data/workflow. Confirm closes it and resumes the original navigation transaction exactly once.
+- Keep App authentication/session ownership separate from the authenticated Page stack. JRN-05C currently keeps Logout Home-only/App-owned with no Journey Exit Guard; JRN-06A must audit this boundary before any change.
+- Do not add Page Snapshot/Restore, keep-alive, router, global business store, backend or second motion framework without a separately approved contract.
 
-## Journey implementation — JRN-01 to JRN-03D core scope complete
+## Verified Journey baseline
 
-PR #211 typed Journey contract; #212 persistent Shell navigation; #215 JourneyController/ActivePageHost; #216 Stocktake Page; #217 Stocktake Import Page; #218–220 ownership audit/contracts/integrated browser QA; #221 scanner exit/camera handoff; #222 Mobile Feature shortcuts; #223 Shell Module Library; #224 UX-01 refinement.
+JRN-01 through JRN-03D core ownership/lifecycle work is merged. JRN-05B established the lifecycle contract. JRN-05C is merged in PR #232 at `a7d59a00d7560f0cec40055e4e670c0283561430`.
 
-Current ownership:
-- App: authentication, employee session and authenticated handoff.
-- Authenticated Shell: persistent application chrome, active Shell navigation, Feature shortcuts and Module Library.
-- JourneyController: typed Page stack, push/pop/replace and active Exit Guard coordination.
-- ActivePageHost: lazy Page resolution; only active Page mounts.
-- Home: Home workspace and typed feature launcher; return context is ephemeral section/search/scroll only.
-- Stocktake and Import Pages: mount existing feature coordinators; feature state, persistence, resource lifecycle, PWA blockers and Exit Guards remain feature-owned.
-- Module registry/readiness remains the single source of truth. Desktop Library opens as a compact flyout attached to the left Dock: groups first, then each group's function tree. Mobile keeps its separate full-height library workspace.
+JRN-05C implemented:
+- JourneyController prepare/transition/complete/abort transaction; committed stack remains stable until host acknowledgement.
+- Page-instance-scoped Exit Guard and Shell navigation registration; outgoing ownership remains authoritative until commit.
+- ActivePageHost source/target retention, lazy readiness, directional Enter/Exit, bounded completion and failure/timeout abort recovery.
+- Keyed Page instance promotion; Home activation/scroll restoration deferred until commit.
+- Full-motion Page handoff 260 ms; Reduced Motion opacity-only 180 ms.
+- Logout remains Home-only and App-owned; no Exit Guard was added. App/CSS timing aligned to 360/180 ms.
+- Exact-head CI #2267 passed, Playwright 24/24. Physical iOS Safari and Android Chrome acceptance remains unverified.
 
-## JRN-05A source audit — complete
+Canonical implementation report: [JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md](./JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md). The JRN-05B contract remains historical design evidence, with implementation outcomes recorded in its findings and JRN-05C report.
 
-Source-backed audit: `JRN_05A_APPLICATION_JOURNEY_AUDIT.md`. The current implementation has two separate state machines: App auth journey (`login → identity → home`) and authenticated Page stack (Home/Feature Pages). Shell persists across Page navigation; only active Page mounts. Home/Stocktake/Import journeys and guards are mapped.
+## Next work — JRN-06A through JRN-06E
 
-Important findings for JRN-05B:
-- Home Logout calls App directly and bypasses the active Page Exit Guard.
-- JourneyController records forward/back/none direction, but ActivePageHost does not coordinate outgoing/incoming Page animation.
-- Logout exit is currently split across App timer, Shell wrapper and CSS declarations in `theme.css` + `native-experience.css`.
-- Existing-session boot skips Identity; preserve as a distinct journey unless owner changes it.
+Canonical scope: [JRN_06_SYSTEM_JOURNEY_ROADMAP.md](./JRN_06_SYSTEM_JOURNEY_ROADMAP.md).
 
-No runtime code changed in JRN-05A. Next: define the global Entry/Exit contract and resolve logout guard ownership before implementation.
+| Phase | Work | Gate |
+|---|---|---|
+| JRN-06A | Audit JRN-03C, JRN-05B, JRN-05C and Overlay | Existing/Missing/Duplicate/Conflict/Unverified inventory; no runtime changes |
+| JRN-06B | Unified Exit Confirmation | One System overlay; immediate no-dirty path; Stay preserves source; Confirm resumes original transaction |
+| JRN-06C | Journey Direction & Motion | Correct source/destination and Enter/Exit choreography, including Motion Blur |
+| JRN-06D | Integration & Regression | Back, shortcut, push, pop, replace, abort, confirm and stay verified |
+| JRN-06E | System Contract & Documentation | Future Pages inherit system behavior; docs/tests stay synchronized |
 
-## Explicit deferrals
+### JRN-06A audit targets
 
-- **D4 Page Snapshot/Restore postponed.** No capture/restore, keep-alive, snapshot store or generic Page-state persistence exists. Revisit only after source-of-truth, freshness/version, invalidation and reconciliation semantics can be tested against upstream data changes.
-- **D5 overlay visual consistency** is a separate UX follow-up, not part of this closeout.
-- Physical iOS/iPadOS and Android PWA acceptance remains unverified; browser tests do not replace device testing.
+1. `JRN_03C_STOCKTAKE_IMPORT_PAGE.md` and its actual coordinator/guard/confirmation source.
+2. `JRN_05B_PAGE_TRANSITION_LIFECYCLE_CONTRACT.md` and its findings superseded/resolved by JRN-05C.
+3. `JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md`, JourneyController, ActivePageHost and Shell registration code.
+4. `UI_OVERLAY_ARCHITECTURE.md` plus actual shared/feature overlay implementations and tests.
+5. All navigation entry/exit paths and existing feature confirmation prompts that may duplicate the future global exit confirmation.
 
-## Other open gates
-
-- PW-01 physical-device acceptance remains deferred.
-- CSS-01 retained cleanup debt is documented in `CSS_01_CSS_OWNERSHIP_MIGRATION.md` and `AUDIT_03E_CSS_OWNERSHIP_CLOSURE.md`.
-- JRN-04 Global Quick Actions, JRN-06 shared System Data and JRN-07 Experience System remain separate proposed work.
+Classify findings Existing / Missing / Duplicate / Conflict / Unverified. Cite exact files, symbols and tests. Do not infer runtime behavior from documentation alone. Do not implement during JRN-06A.
 
 ## Documentation authority
 
-- `IMPLEMENTATION_STATUS.md`: verified implementation state.
-- `ROADMAP.md`: future work and deferrals.
-- `EXPERIENCE_SYSTEM_SPEC.md`: Journey/Shell/Page contract.
-- `JRN_03D_A_HOME_OWNERSHIP_AUDIT.md`: closeout evidence.
+- `IMPLEMENTATION_STATUS.md`: verified repository/implementation state.
+- `ROADMAP.md`: workstream order, dependencies and completion gates.
+- `EXPERIENCE_SYSTEM_SPEC.md`: canonical Journey/Shell/Page architecture.
+- `JRN_06_SYSTEM_JOURNEY_ROADMAP.md`: owner-approved JRN-06 phase contract and acceptance criteria.
+- `UI_OVERLAY_ARCHITECTURE.md`: existing overlay/scroll-lock architecture to audit, not assumed to be the new unified exit overlay.
 - `INDEX.md`: selective documentation entry point.
 
-Merge, deployment and production transfer remain separate approval gates.
-
-
-## Latest handoff — JRN-05B (2026-11-29)
-
-**Verified main baseline:** `63c6b8f43616ae1f477e4307cec84f914ac3bcf1` (PR #230 merge).  
-**Canonical contract:** `JRN_05B_PAGE_TRANSITION_LIFECYCLE_CONTRACT.md`.  
-**Current phase:** Source Audit & Lifecycle Contract complete; runtime implementation not started.
-
-Key source facts:
-- Home Library launches Stocktake/Import through JourneyController push; Feature Page back/Home and Mobile popToHome dispatch through the controller; Shell Library dispatches Feature → Feature push.
-- Stocktake and Stocktake Import register feature-owned Exit Guards. Home currently registers none.
-- ActivePageHost renders one active lazy Page; destination-key changes replace/unmount the previous Page. Suspense is loading, not Page overlap.
-- JourneyController validates, serializes, evaluates one current guard slot, commits the stack and records direction; it has no transition transaction or host completion acknowledgement.
-- Home Logout calls App directly. Home has no guard and Feature Pages do not currently expose Logout; retain an App-owned external-exit guard handshake for any global/future Logout path.
-- Logout's 360 ms CSS exit and 420 ms App delay are split; Reduced Motion suppresses CSS animation but does not currently remove the App delay.
-
-Implementation contract:
-- JourneyController owns transaction/guard/commit semantics.
-- ActivePageHost owns bounded outgoing/incoming overlap and completion/abort.
-- Guard registration becomes destination + instance scoped before overlapping Page mounts.
-- App remains sole owner of authentication/session/logout; Shell remains presentation-only.
-- Feature coordinators retain business state, guard prompts, persistence, camera and PWA blocker ownership.
-- Reduced Motion retains perceptible non-spatial Page-change feedback.
-- No Page Snapshot/Restore, keep-alive, router, backend or global business state.
-
-Next: JRN-05C runtime implementation with tests-first coverage. Do not start by adding CSS to ActivePageHost; implement the transaction and guard ownership contract first.
-
-
-## Latest handoff — JRN-05C Runtime Lifecycle
-
-**Branch:** `feat/jrn-05c-runtime-page-lifecycle`  
-**Baseline:** JRN-05B merge `bcd375dbf7988a7ddebeb23fe631a3f41dba153e`.  
-**Report:** `JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md`.
-
-Implementation now separates navigation acceptance from host completion:
-- JourneyController validates, guards and creates the transaction; the committed stack remains unchanged until host completion.
-- ActivePageHost prepares the lazy target while retaining the outgoing Page, coordinates direction-aware Enter/Exit and commits or aborts through transaction-ID acknowledgements.
-- Page surfaces are keyed by instance ID so the incoming Page is promoted without a second mount.
-- Exit Guards and Shell navigation registrations are Page-instance scoped. Incoming registrations do not overwrite outgoing ownership; promotion occurs only after commit, and abort cleanup cannot clear the source Page's navigation model.
-- Home scroll/active-section restoration and state persistence are deferred until `isPageActive` becomes true.
-- Target load failure or 20-second preparation timeout aborts and preserves the source.
-- Shared AppErrorBoundary still reports pre-boot service-worker failure.
-- Full motion: 260 ms. Reduced Motion: 180 ms opacity-only.
-- Logout remains Home-only/App-owned with no Exit Guard by product decision; its CSS/App timing is aligned to 360/180 ms.
-
-Existing Feature business state, guard decisions, scanner/camera ownership, PWA update blockers, Shell and HomeReturnContext are preserved. No keep-alive, Page Snapshot/Restore, router, backend or second motion framework is introduced.
-
-- The overlap uses a shared grid cell to preserve source/target content height. After commit, Feature Pages reset to scroll origin; Home restores its saved HomeReturnContext scroll position, including zero.
-
-**Automated validation:** PASS on PR #232 / CI #2263 (run `46214164899`): local-equivalent preflight, TypeScript, production + Pages builds, bundle comparison and Playwright 24/24. **Next:** merge PR #232, verify the post-merge Pages deployment, then complete physical iOS Safari and Android Chrome acceptance. Browser CI does not certify physical devices.
+Merge, deployment and production transfer remain separate approval gates. Browser CI does not certify physical devices.

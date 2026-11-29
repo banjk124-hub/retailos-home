@@ -444,3 +444,28 @@ The contract is defined in `src/platform/journey/journey.types.ts`, stable workf
 - App retains auth/session ownership.
 - Contract test is included in preflight and TypeScript build.
 - No business workflow, persistence schema, PWA update behavior, route library or production deployment changes.
+
+
+## ADR-044 — System-owned Journey exit confirmation and transition orchestration (2026-11-29)
+
+**Status:** Owner-confirmed direction; detailed contract and staged delivery are recorded in [JRN_06_SYSTEM_JOURNEY_ROADMAP.md](./JRN_06_SYSTEM_JOURNEY_ROADMAP.md). Runtime implementation is not started.
+
+### Decision
+
+Pages/Features own business data, workflow state, domain rules, persistence and the knowledge needed to determine whether their work is safe to leave. The System owns navigation transactions, shared exit-confirmation orchestration, and Page Enter/Exit transition presentation.
+
+The System must distinguish ALLOW (continue immediately without overlay or artificial loading), CONFIRM (suspend the original navigation intent and show one shared System-owned confirmation), and BLOCK (retain the source Page and communicate the actual safety constraint). Stay cancels the intent and preserves source state; Confirm closes the overlay and resumes the same navigation transaction exactly once.
+
+New system mechanisms replace superseded mechanisms. All consumers must be migrated and the obsolete active path removed; parallel dirty-state registries, overlay managers, navigation orchestrators or motion frameworks are not permitted without a separately demonstrated requirement. Future Pages inherit the contract through shared Page/Journey integration rather than implementing system responsibilities themselves.
+
+### Implementation boundary
+
+JRN-06A must audit the JRN-03C feature guard/confirmation implementation, JRN-05B lifecycle contract, JRN-05C runtime transaction/guard ownership, existing Overlay architecture and all relevant navigation paths before JRN-06B runtime changes. This ADR does not assert that a unified exit-confirmation overlay already exists. App authentication/session ownership remains separate and any Logout/external-exit guard behavior must be explicitly reconciled.
+
+### Acceptance
+
+- No-dirty navigation has no overlay flash, intermediate loading frame or avoidable async delay.
+- Stay preserves source Page and feature data; Confirm resumes exactly one original navigation transaction.
+- BLOCK is not represented as a discard confirmation.
+- One authoritative owner and mechanism exist for each system responsibility; superseded paths are removed.
+- New Page integration automatically receives the shared contract and regression coverage.
