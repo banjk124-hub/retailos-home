@@ -190,7 +190,7 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   }, auditSession);
   await page.addInitScript(() => {
     const target = window as Window & { __journeyAnimations?: Array<{
-      name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string; filterSamples: string[]; opacitySamples: number[];
+      name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string; filterSamples: string[]; opacitySamples: number[]; scaleSamples: number[];
     }> };
     target.__journeyAnimations = [];
     document.addEventListener('animationstart', (event) => {
@@ -206,6 +206,7 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
         pseudo: event.pseudoElement,
         filterSamples: [] as string[],
         opacitySamples: [] as number[],
+        scaleSamples: [] as number[],
       };
       target.__journeyAnimations?.push(record);
       const sampleFilter = () => {
@@ -214,6 +215,9 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
         if (filter !== 'none' && filter !== 'blur(0px)') record.filterSamples.push(filter);
         const opacity = Number.parseFloat(getComputedStyle(element).opacity);
         if (opacity < 0.99) record.opacitySamples.push(opacity);
+        const transform = getComputedStyle(element).transform;
+        const scale = transform === 'none' ? 1 : new DOMMatrixReadOnly(transform).a;
+        record.scaleSamples.push(scale);
         if (element.getAnimations().some((animation) => animation.playState === 'running')) {
           requestAnimationFrame(sampleFilter);
         }
@@ -232,7 +236,7 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   await expectTransitionSettled(page);
 
   const fullMotion = await page.evaluate(() => (window as Window & {
-    __journeyAnimations?: Array<{ name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string; filterSamples: string[]; opacitySamples: number[] }>;
+    __journeyAnimations?: Array<{ name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string; filterSamples: string[]; opacitySamples: number[]; scaleSamples: number[] }>;
   }).__journeyAnimations ?? []);
   expect(fullMotion.map((entry) => entry.name)).toContain('journey-page-enter-forward');
   expect(fullMotion.map((entry) => entry.name)).toContain('journey-page-exit-forward');
@@ -253,6 +257,9 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   expect(forwardIncoming?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
   expect(forwardOutgoing?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
   expect(backIncoming?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
+  // The retained destination rises slightly above 1x while the blurred source still overlays it, then settles to 1x.
+  expect(backIncoming?.scaleSamples.some((value) => value > 1.015)).toBeTruthy();
+  expect(backIncoming?.scaleSamples.some((value) => value <= 1.005)).toBeTruthy();
   expect(backOutgoing?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
   // Full Page blur and opacity reduction must occur together on all four directional surfaces.
   for (const surface of [forwardIncoming, forwardOutgoing, backIncoming, backOutgoing]) {
