@@ -16,6 +16,12 @@ export function JourneyExitConfirmation() {
 
   useBodyScrollLock(Boolean(exitConfirmation));
 
+  const beginClose = (confirmed: boolean) => {
+    if (!exitConfirmation || closingRef.current) return;
+    closingRef.current = true;
+    setClosing({ id: exitConfirmation.id, confirmed });
+  };
+
   useEffect(() => {
     if (!exitConfirmation) return;
     closingRef.current = false;
@@ -50,11 +56,6 @@ export function JourneyExitConfirmation() {
   if (!exitConfirmation) return null;
 
   const isClosing = closing?.id === exitConfirmation.id;
-  const beginClose = (confirmed: boolean) => {
-    if (closingRef.current) return;
-    closingRef.current = true;
-    setClosing({ id: exitConfirmation.id, confirmed });
-  };
   const finishClose = (event: AnimationEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget || event.animationName !== 'journey-exit-overlay-close') return;
     if (!isClosing) return;
