@@ -241,7 +241,7 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   await expectTransitionSettled(page);
 
   const fullMotion = await page.evaluate(() => (window as Window & {
-    __journeyAnimations?: Array<{ name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string; filterSamples: string[]; opacitySamples: number[]; translateXSamples: number[] }>;
+    __journeyAnimations?: Array<{ name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string; filterSamples: string[]; opacitySamples: number[]; translateXSamples: number[]; scaleSamples: number[] }>;
   }).__journeyAnimations ?? []);
   expect(fullMotion.map((entry) => entry.name)).toContain('journey-page-enter-forward');
   expect(fullMotion.map((entry) => entry.name)).toContain('journey-page-exit-forward');
