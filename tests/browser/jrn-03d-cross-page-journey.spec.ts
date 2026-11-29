@@ -224,7 +224,8 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
           requestAnimationFrame(sampleFilter);
         }
       };
-      requestAnimationFrame(sampleFilter);
+      // Capture the animation's initial computed frame synchronously; the first RAF can already be past the scale peak.
+      sampleFilter();
     });
   });
   await page.goto('./', { waitUntil: 'domcontentloaded' });
