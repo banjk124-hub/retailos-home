@@ -90,8 +90,8 @@ test('JRN-03D-D2 provides independent global shortcuts on Mobile Feature Pages a
       };
       (window as Window & { __journeyTransitionSamples?: Sample[] }).__journeyTransitionSamples?.push(sample);
     };
-    document.addEventListener('animationstart', (event) => record(event, 'start'));
-    document.addEventListener('animationend', (event) => record(event, 'end'));
+    document.addEventListener('animationstart', (event) => record(event, 'start'), true);
+    document.addEventListener('animationend', (event) => record(event, 'end'), true);
   });
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.home-main')).toBeVisible();
