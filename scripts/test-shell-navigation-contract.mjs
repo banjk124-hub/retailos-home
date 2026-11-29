@@ -53,7 +53,7 @@ assert.match(shellNavigationContext, /<ShellNavigation \{\.\.\.registration\.con
 const shellRootStyles = read('../src/platform/shell/AuthenticatedShellPresentationRoot.css');
 assert.match(shellRootStyles, /shell-navigation-transition-layer--exit/);
 assert.match(shellRootStyles, /shell-navigation-transition-layer--enter/);
-assert.match(shellRootStyles, /shell-navigation-enter var\(--shell-navigation-half-duration\) ease var\(--shell-navigation-half-duration\) both/);
+assert.match(shellRootStyles, /shell-navigation-enter var\(--shell-navigation-enter-duration\) ease var\(--shell-navigation-handoff-delay\) both/);
 assert.match(shellRootStyles, /pointer-events: none/);
 const shortcutStyles = read('../src/platform/shell/FeatureMobileShortcuts.css');
 assert.doesNotMatch(shortcutStyles, /animation: feature-shortcut-enter/, 'Mobile shortcuts must be driven by the shared Shell transition, not mount timing');
