@@ -1,10 +1,10 @@
 # JRN-06 — Unified System Journey, Exit Confirmation & Motion
 
-**Status:** JRN-06A source audit complete; **JRN-06B implementation merged**; JRN-06C is next.  
-**Verified main baseline:** JRN-06B merge commit `8ee8d4962e6d66ce1deaabfc87d9a03b09d6b71c` (PR #237).  
-**Exact-head CI:** run `46224153811` passed on PR head `ea9bee2aace46affb4cec2d23b6b4c403d3cfc51`, including Preflight, production build, bundle comparison and Playwright 24/24.  
+**Status:** JRN-06A audit, JRN-06B Unified Exit Confirmation and JRN-06C Journey Direction & Motion are implemented and merged. JRN-06D is next.  
+**Verified main baseline:** JRN-06C final low-cost motion correction merge `cc0b4dcfc44db44084ea06d85238f67fabdda1f2` (PR #240); initial direction/layer correction PR #239 merged at `17036f3794b331b9c829cd65346cfcc39b53d9d4`.  
+**Exact-head CI:** run `46226135480` passed on PR head `f599047666f4d949482ba8d37fad53cb561acbaf`, including Preflight, production/Pages builds, bundle comparison and Playwright 24/24.  
 **Scope:** System-level navigation exit policy, shared exit confirmation, Page transition direction/motion, cross-entry integration, and future Page onboarding contract.  
-**Runtime implementation:** JRN-06B is merged; physical iOS Safari / Android Chrome acceptance remains unverified.
+**Remaining acceptance:** physical iOS Safari / Android Chrome and low-end device frame-time profiling remain unverified.
 
 ## 1. Owner-approved architecture principle
 
@@ -41,7 +41,7 @@ JRN-06A completed the source audit. JRN-06B implemented this contract using the 
 |---|---|---|
 | **JRN-06A** | Audit JRN-03C, JRN-05B, JRN-05C and existing Overlay implementation | Evidence-backed inventory of existing, missing, duplicated and conflicting mechanisms; exact migration/replacement plan |
 | **JRN-06B** | Unified Exit Confirmation | **Complete:** one System-owned confirmation dialog; immediate ALLOW path; Stay preserves source state; Confirm resumes the original transaction; App external-exit handshake |
-| **JRN-06C** | Journey Direction & Motion | Correct source/destination identity and direction; coherent Enter/Exit choreography, including the requested Motion Blur treatment, without unnecessary motion cost |
+| **JRN-06C** | Journey Direction & Motion | **Complete:** direction-aware source/target stacking; Push enters from right; Pop reveals the destination beneath the outgoing source; neutral Replace cross-fades; bounded edge-only motion smear; Reduced Motion omits smear |
 | **JRN-06D** | Integration & Regression | Back, keyboard/shortcut, push, pop, replace, external exit, abort, confirm and stay follow the same applicable contract |
 | **JRN-06E** | System Contract & Documentation | New Pages automatically inherit the system behavior; canonical contracts, onboarding rules, tests and status records stay synchronized |
 
@@ -96,9 +96,11 @@ The earlier roadmap used the draft label “JRN-06 shared System Data” for a s
 - Stocktake and Stocktake Import Page-exit native prompts are replaced. Workflow-specific business confirmations and PWA update blockers remain feature-owned/separate.
 - App authentication/session/logout ownership remains in App; Logout now enters the active Page Guard through the external-exit handshake.
 - No generic Overlay stack manager or second body-scroll-lock service was added. The JRN-06 dialog uses the existing reference-counted lock service and its own focus trap.
-- Physical iOS Safari and Android Chrome acceptance remains unverified. JRN-06C Motion Blur is not implemented; backdrop blur is intentionally absent.
+- JRN-06C is now implemented: `ActivePageHost` applies Back-specific z-index layering; the outgoing source moves right to reveal the destination below; Forward keeps the incoming Page above the source; Replace remains neutral. The final motion treatment uses a narrow 24–52px gradient edge smear animated by opacity, not full-surface blur/filter. Reduced Motion suppresses the smear and retains a short neutral handoff.
+- No controller/router/animation-framework/lifecycle-manager changes were needed for JRN-06C; existing Journey transaction and Page overlap are reused.
+- Physical iOS Safari, Android Chrome and low-end frame-time acceptance remain unverified.
 
 
 ## 9. JRN-06A closeout
 
-JRN-06A completed as an audit-only phase. See [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md) for the evidence-backed inventory. JRN-06B is now implemented and merged; see [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). **Next: JRN-06C — Journey Direction & Motion.**
+JRN-06A audit, JRN-06B and JRN-06C are complete. See [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md), [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md) and [JRN_06C_AUDIT_IMPLEMENTATION.md](./JRN_06C_AUDIT_IMPLEMENTATION.md). **Next: JRN-06D — Integration & Regression.**

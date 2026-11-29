@@ -29,6 +29,7 @@
 | Unified System Journey / exit confirmation roadmap | JRN_06_SYSTEM_JOURNEY_ROADMAP.md |
 | JRN-06A source audit | JRN_06A_SOURCE_AUDIT.md |
 | JRN-06B unified exit confirmation implementation | JRN_06B_IMPLEMENTATION.md |
+| JRN-06C direction and motion audit/implementation | JRN_06C_AUDIT_IMPLEMENTATION.md |
 | Stocktake Import | STOCKTAKE_FILE_IMPORT.md |
 | Performance/bundle | PERFORMANCE_BUNDLE_PWA.md |
 
@@ -39,7 +40,7 @@
 - **PW-01 physical PWA acceptance — deferred by owner:** no reproducible device defect observed; physical acceptance is not claimed complete and may be reopened on a reproducible issue or explicit release requirement.
 - **CSS-01 CSS ownership migration — bounded/closed with retained debt:** consult `CSS_01_CSS_OWNERSHIP_MIGRATION.md` and `AUDIT_03E_CSS_OWNERSHIP_CLOSURE.md`; no broad deletion is implied.
 - **JRN-01–JRN-03D core ownership/lifecycle — complete; JRN-05B contract and JRN-05C runtime lifecycle — complete:** JRN-05C merged via PR #232 at `a7d59a00d7560f0cec40055e4e670c0283561430`; exact-head CI #2267 passed, Playwright 24/24. Physical-device acceptance remains unverified. See `JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md`.
-- **JRN-06A–06E — owner-approved:** JRN-06A audit and JRN-06B runtime implementation are complete; JRN-06B merged in PR #237 with exact-head CI PASS / Playwright 24/24. JRN-06C is next. Read `JRN_06_SYSTEM_JOURNEY_ROADMAP.md`, `JRN_06A_SOURCE_AUDIT.md` and `JRN_06B_IMPLEMENTATION.md`. Pages own data/business logic; System owns navigation, exit confirmation and transition motion.
+- **JRN-06A–06E — owner-approved:** JRN-06A audit, JRN-06B exit confirmation and JRN-06C direction/motion are complete; JRN-06C PRs #239/#240 merged with final exact-head CI PASS / Playwright 24/24. JRN-06D is next. Read `JRN_06_SYSTEM_JOURNEY_ROADMAP.md`, `JRN_06A_SOURCE_AUDIT.md`, `JRN_06B_IMPLEMENTATION.md` and `JRN_06C_AUDIT_IMPLEMENTATION.md`. Pages own data/business logic; System owns navigation, exit confirmation and transition motion.
 
 ## Experience governance
 There is no active global visual-style specification. Previous M0 art-direction requirements are superseded by owner direction recorded in DECISIONS.md and the current Product Skill. The former UI_UX_M0_GOVERNING_SPEC.md is retained as a historical record with a supersession notice; it is not an active constraint or acceptance authority.

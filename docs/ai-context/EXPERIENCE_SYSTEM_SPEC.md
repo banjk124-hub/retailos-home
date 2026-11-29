@@ -368,7 +368,7 @@ A component becomes SHARED only after at least two real consumers demonstrate eq
 The shared motion layer owns:
 - Reduced-motion preference and runtime changes.
 - Semantic motion intents and approved timing/easing/distance tokens.
-- Route direction conventions (forward/back).
+- Route direction conventions (forward/back), source/destination layering and shared Page Enter/Exit choreography.
 - Shared press/active/loading/success/error semantics.
 - Overlay enter/exit lifecycle contract.
 - Performance and accessibility constraints.
@@ -387,9 +387,9 @@ Existing motion wrappers and local CSS must be inventoried before consolidation.
 | Login first reveal | Reveal | Fade + slight vertical settle | No large parallax; reduced-motion respected |
 | Login to Identity | Recognition | Fade/scale or origin reveal from submit point | Identity readable; no false success |
 | Identity to Home | Arrival | Backdrop reveal + Home settle | Bounded hold; do not delay usable Home |
-| Home to Feature | Forward | New page enters from right with fade | Transform/opacity; do not animate data tables |
-| Feature to Home | Backward | Return direction from left with fade | Restore Home context |
-| Feature to Feature | Directional navigation | Forward/back based on intent | Safe exit and cleanup first |
+| Home to Feature | Forward Push | Incoming Page enters from right above the source; source shifts left and settles | Short transform/opacity; edge-only smear; do not animate data tables |
+| Feature to Home | Back Pop | Outgoing source remains above the destination and exits right, revealing the destination beneath | Destination remains a stable reveal; restore Home context |
+| Feature to Feature | Directional navigation | Push uses forward stacking; Pop reveals the prior Page; Replace remains neutral cross-fade | Preserve safe exit, resource cleanup and transaction ownership |
 | Home to Settings/Quick Search | Overlay | Sheet/dialog/popover suited to task | Focus, Escape and scroll-lock contract |
 | Home to Quick Scanner | Camera surface | Fast reveal with clear close affordance | Camera acquisition tied to user gesture; release on exit |
 | Toast | Feedback | Short fade/slide | Non-blocking; live region |
@@ -404,7 +404,7 @@ Current code has tokens at 140ms, 200ms, 360ms and 420ms, plus a 1350ms identity
 
 - Micro feedback should feel immediate; never delay action execution for animation.
 - Route transitions should be short enough for operational flow; prototype and measure rather than copying 420ms everywhere.
-- Prefer transform and opacity; avoid animating layout dimensions, large shadows, blur or full-screen filters on low-end devices.
+- Prefer transform and opacity; avoid animating layout dimensions, large shadows, blur or full-screen filters on low-end devices. If a motion-blur cue is required, use a narrow opacity-only edge smear rather than filtering the full Page.
 - Limit stagger to small meaningful groups; no page-wide cascade on every navigation.
 - Avoid competing transitions (page + every card + every icon + background).
 - Reduced motion removes spatial travel and nonessential animation while preserving state clarity and focus.
@@ -493,7 +493,7 @@ Do not create detailed specifications for placeholder modules until a real workf
 | JRN-03 | Page Host and independent workspaces | Stocktake and Stocktake Import become independent lazy Pages; Home remains an entry Page | Proposed |
 | JRN-04 | Global Quick Actions | Quick Search, Scanner, Settings, Calendar and Notifications are Shell-level and usable from every Page | Proposed |
 | JRN-05 | Journey restoration, safe exit and lifecycle | Return context, dirty-work protection, deterministic cleanup and PWA blocker coordination | Proposed |
-| JRN-06 | Unified System Journey / Exit Confirmation / Motion | System-owned exit decision, shared confirmation and Page transition choreography | Owner-approved; JRN-06B complete |
+| JRN-06 | Unified System Journey / Exit Confirmation / Motion | System-owned exit decision, shared confirmation and Page transition choreography | Owner-approved; JRN-06A–06C complete |
 | JRN-07 | Experience System implementation | Shared typography, color, components, icons, motion and feedback with Page-level expression freedom | Proposed |
 | JRN-08 | Cross-Page and cross-platform QA | Desktop Dock, Mobile reachability, quick-action return, data consistency and performance validated | Proposed |
 
@@ -607,4 +607,4 @@ The owner-approved phase scope and detailed acceptance criteria are canonical in
 - Replacement rule: migrate every consumer to the canonical mechanism, remove the superseded active path, and retain one authoritative owner. No duplicate mechanisms or speculative compatibility layer.
 - App retains authentication/session ownership. JRN-06B integrates App-owned Logout through a non-navigating external-exit handshake without making Login/Identity fake Journey destinations.
 
-JRN-06A source audit is complete; see [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). JRN-06B is implemented and merged in PR #237; see [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). Exact-head CI run `46224153811` passed with Playwright 24/24. JRN-06C — Journey Direction & Motion — is next. Physical-device acceptance remains unverified.
+JRN-06A source audit: [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). JRN-06B implementation: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). JRN-06C direction/motion audit and implementation: [JRN_06C_AUDIT_IMPLEMENTATION.md](./JRN_06C_AUDIT_IMPLEMENTATION.md), merged through PRs #239 and #240. Final exact-head CI run `46226135480` passed with Playwright 24/24. The Back stack order now reveals the destination beneath the outgoing source; motion blur is represented by a narrow opacity-only edge smear, with no full-page filter and no smear under Reduced Motion. JRN-06D — Integration & Regression — is next. Physical-device and low-end frame-time acceptance remain unverified.

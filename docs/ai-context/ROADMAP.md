@@ -101,13 +101,13 @@ Automated coverage added/updated for controller transactions, guard staging, hos
 
 ## JRN-06 — Unified System Journey, Exit Confirmation & Motion
 
-Owner-approved roadmap: [JRN_06_SYSTEM_JOURNEY_ROADMAP.md](./JRN_06_SYSTEM_JOURNEY_ROADMAP.md). JRN-06A–06E are sequential. JRN-06A audit and JRN-06B runtime implementation are complete; JRN-06C is next. See [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md).
+Owner-approved roadmap: [JRN_06_SYSTEM_JOURNEY_ROADMAP.md](./JRN_06_SYSTEM_JOURNEY_ROADMAP.md). JRN-06A audit, JRN-06B exit confirmation and JRN-06C direction/motion are complete; JRN-06D integration/regression is next. See [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md) and [JRN_06C_AUDIT_IMPLEMENTATION.md](./JRN_06C_AUDIT_IMPLEMENTATION.md).
 
 | Phase | Scope | Outcome |
 |---|---|---|
 | JRN-06A | Audit JRN-03C, JRN-05B, JRN-05C and Overlay | Existing / Missing / Duplicate / Conflict / Unverified inventory and replacement plan |
 | JRN-06B | Unified Exit Confirmation | **Complete:** System-owned dialog; immediate ALLOW path; Stay preserves source; Confirm resumes original transaction; App external-exit handshake |
-| JRN-06C | Journey Direction & Motion | Source/destination-aware Enter/Exit, including Motion Blur treatment |
+| JRN-06C | Journey Direction & Motion | **Complete:** direction-aware source/destination layers, Push/Pop/Replace choreography, low-cost edge smear and Reduced Motion behavior |
 | JRN-06D | Integration & Regression | Back, shortcut, push, pop, replace, abort, confirm and stay share the applicable contract |
 | JRN-06E | System Contract & Documentation | Future Pages inherit the system contract; tests and technical documents remain synchronized |
 
@@ -116,6 +116,6 @@ Architecture principle: Pages own data and business logic; System owns navigatio
 JRN-05C is merged via PR #232 at `a7d59a00d7560f0cec40055e4e670c0283561430`; exact-head CI #2267 passed on PR head `1ad5895b76bcf6485601c48471c14447da080bc2` (24/24 Playwright). Physical iOS Safari and Android Chrome acceptance remains unverified.
 
 
-### JRN-06A / JRN-06B closeout — 2026-11-29
+### JRN-06A–JRN-06C closeout — 2026-11-29
 
-JRN-06A source audit: [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). JRN-06B implementation: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md), merged via PR #237 at `8ee8d4962e6d66ce1deaabfc87d9a03b09d6b71c`. Exact-head CI run `46224153811` passed on `ea9bee2aace46affb4cec2d23b6b4c403d3cfc51`, Playwright 24/24. **Next: JRN-06C Journey Direction & Motion.** Physical iOS Safari and Android Chrome acceptance remains unverified.
+JRN-06A source audit: [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). JRN-06B implementation: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). JRN-06C audit and implementation: [JRN_06C_AUDIT_IMPLEMENTATION.md](./JRN_06C_AUDIT_IMPLEMENTATION.md). Direction/layer fix PR #239 merged at `17036f3794b331b9c829cd65346cfcc39b53d9d4`; low-cost smear correction PR #240 merged at `cc0b4dcfc44db44084ea06d85238f67fabdda1f2`. Final exact-head CI run `46226135480` passed on `f599047666f4d949482ba8d37fad53cb561acbaf`, Playwright 24/24. **Next: JRN-06D Integration & Regression.** Physical-device and low-end frame-time acceptance remain unverified.
