@@ -56,7 +56,16 @@ assert.match(moduleSource, /await logStocktakeAction\([\s\S]*?action: 'ZONE_PAUS
 assert.match(moduleSource, /if \(state\.scannerOpen\)[\s\S]*resolution: 'stay'/);
 assert.match(moduleSource, /if \(state\.pendingZone \|\| state\.showClearConfirm\)[\s\S]*resolution: 'stay'/);
 assert.match(moduleSource, /state\.editingEntry \|\| state\.manualEntry \|\| state\.barcode\.trim\(\)/);
-assert.match(moduleSource, /window\.confirm\([\s\S]*nội dung nhập hoặc chỉnh sửa chưa lưu/);
+assert.match(moduleSource, /status: 'confirm'[\\s\\S]*title: 'Rời trang kiểm kê\\?'/);
+assert.doesNotMatch(moduleSource, /window\\.confirm/);
+assert.match(exitController, /resolveExitConfirmation/);
+assert.match(exitController, /pending\\.id,[\\s\\S]*targetEntry\\.destination/);
+assert.match(host, /requestExternalExit\\(props\\.onLogout\\)/);
+assert.match(host, /<JourneyExitConfirmation \\/>/);
+assert.match(exitOverlay, /role="alertdialog"/);
+assert.match(exitOverlay, /aria-modal="true"/);
+assert.match(exitOverlay, /event\\.key === 'Escape'/);
+assert.match(exitOverlay, /useBodyScrollLock\\(Boolean\\(exitConfirmation\\)\\)/);
 assert.match(moduleSource, /registerPwaUpdateBlocker\('stocktake'/);
 assert.match(moduleSource, /useBodyScrollLock\(scannerOpen \|\| Boolean\(pendingZone\) \|\| showClearConfirm\)/);
 assert.doesNotMatch(moduleSource, /useBodyScrollLock\(true\)/);
