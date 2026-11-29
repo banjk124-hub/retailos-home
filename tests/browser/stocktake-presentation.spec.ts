@@ -119,27 +119,17 @@ test('Stocktake Page exit guard protects unfinished input and restores Home retu
   await page.locator('#stocktake-zone').fill('AT01');
   const homeDock = page.getByRole('button', { name: 'Trang chủ' }).first();
 
-  const dismissed = new Promise<void>((resolve) => {
-    page.once('dialog', async (dialog) => {
-      expect(dialog.type()).toBe('confirm');
-      await dialog.dismiss();
-      resolve();
-    });
-  });
   await homeDock.click();
-  await dismissed;
+  const exitDialog = page.getByRole('alertdialog', { name: 'Rời trang kiểm kê?' });
+  await expect(exitDialog).toBeVisible();
+  await exitDialog.getByRole('button', { name: 'Tiếp tục kiểm kê' }).click();
+  await expect(exitDialog).toHaveCount(0);
   await expect(page.locator('.stocktake-page-shell')).toBeVisible();
   await expect(page.locator('#stocktake-zone')).toHaveValue('AT01');
 
-  const accepted = new Promise<void>((resolve) => {
-    page.once('dialog', async (dialog) => {
-      expect(dialog.type()).toBe('confirm');
-      await dialog.accept();
-      resolve();
-    });
-  });
   await homeDock.click();
-  await accepted;
+  await expect(exitDialog).toBeVisible();
+  await exitDialog.getByRole('button', { name: 'Bỏ nội dung' }).click();
 
   await expect(page.locator('.stocktake-page-shell')).toHaveCount(0);
   await expect(page.getByRole('textbox', { name: 'Tìm công cụ' })).toHaveValue('Kiểm kê');
