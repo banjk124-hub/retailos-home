@@ -19,6 +19,7 @@ import { AppErrorBoundary } from '../../../shared/components/AppErrorBoundary';
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
 import { notifyPwaUpdateSafetyChanged, registerPwaUpdateBlocker } from '../../../shared/pwa/updateSafety';
 import { useJourneyController, useJourneyPageIdentity } from '../../../platform/journey/JourneyControllerProvider';
+import { useShellNavigationOverlay } from '../../../platform/shell/shellNavigationContext';
 import type { JourneyExitGuard } from '../../../platform/journey/journeyController';
 
 type Props = { employee: EmployeeSession; onClose: () => void; platform: RetailPlatform };
@@ -42,6 +43,7 @@ export default function StocktakeModule({ employee, onClose, platform }: Props) 
   const [logs, setLogs] = useState<Awaited<ReturnType<typeof stocktakeStore.getLogs>>>([]);
   const [exports, setExports] = useState<StocktakeExport[]>([]);
   const [screen, setScreen] = useState<StocktakeScreen>('home');
+  useShellNavigationOverlay(scannerOpen && screen === 'scan');
   const [scannerMotionOrigin, setScannerMotionOrigin] = useState<MotionOrigin | null>(null);
   const cameraLeaseRequestRef = useRef<CameraLeaseRequest | null>(null);
   const busyExitWaitersRef = useRef(new Set<() => void>());

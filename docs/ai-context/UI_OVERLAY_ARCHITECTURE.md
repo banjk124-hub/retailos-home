@@ -86,3 +86,13 @@ JRN-06B implements one System-owned Page-exit confirmation surface while retaini
 - Presentation: fixed dark translucent backdrop and a prominent dialog. Backdrop blur/Glass is intentionally absent; JRN-06C Motion Blur is a separate phase.
 
 See [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md) for exact behavior and CI evidence. Physical iOS Safari and Android Chrome scroll/focus acceptance remains unverified.
+
+
+## Shell navigation suppression for full-screen Page overlays
+
+- `ShellNavigationProvider` tracks active full-screen overlays by Journey Page instance ID; `PersistentShellNavigation` renders no navigation surface while any registered Page overlay is active.
+- Page features report only their own presentation state through `useShellNavigationOverlay(active)` in `shellNavigationContext.tsx`. The hook releases ownership when the overlay closes or its Page unmounts; Page registration cleanup is also defensive.
+- Home binds the signal to `isBarcodeScannerOpen`; this remains active until the Home scanner close lifecycle calls its existing `onClose` callback.
+- Stocktake binds the signal to `scannerOpen && screen === 'scan'`; the existing scanner exit gate still determines when close is complete and when the camera lease/session is released.
+- This is a Shell presentation visibility contract only. It does not change Journey stack/guards, scanner runtime, camera lease ownership, body-scroll locking or overlay z-index.
+- Regression source contracts live in `scripts/test-shell-navigation-contract.mjs`. Physical device/browser camera testing remains required.
