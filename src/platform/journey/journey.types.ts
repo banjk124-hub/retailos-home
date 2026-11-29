@@ -64,7 +64,7 @@ export type JourneyExitGuardResult =
   | {
       status: 'block';
       reason: string;
-      resolution: 'wait' | 'confirm' | 'stay';
+      resolution: 'wait' | 'stay';
     };
 
 export function getJourneyDestinationKey(destination: ExperienceDestination): JourneyDestinationKey {
