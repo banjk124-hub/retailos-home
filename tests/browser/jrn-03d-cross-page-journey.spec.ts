@@ -17,11 +17,13 @@ async function waitForStableWindowScroll(page: import('@playwright/test').Page) 
   return page.evaluate(() => new Promise<number>((resolve) => {
     let previous = window.scrollY;
     let stableFrames = 0;
+    let samples = 0;
     const sample = () => {
       const current = window.scrollY;
+      samples += 1;
       stableFrames = Math.abs(current - previous) <= 0.5 ? stableFrames + 1 : 0;
       previous = current;
-      if (stableFrames >= 3) resolve(current);
+      if (stableFrames >= 3 || samples >= 180) resolve(current);
       else window.requestAnimationFrame(sample);
     };
     window.requestAnimationFrame(sample);
