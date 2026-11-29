@@ -271,6 +271,8 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   expect(reducedMotion.map((entry) => entry.name)).toContain('journey-page-exit-none');
   expect(reducedMotion.every((entry) => Number.parseFloat(entry.duration) > 0
     && Number.parseFloat(entry.duration) <= 0.2)).toBeTruthy();
+  expect(reducedMotion.every((entry) => !('filterSamples' in entry)
+    || !(entry as { filterSamples: string[] }).filterSamples.some((value) => value.includes('blur(')))).toBeTruthy();
   expect(pageErrors, 'Page lifecycle transitions must not throw browser errors').toEqual([]);
 });
 
