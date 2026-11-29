@@ -50,14 +50,14 @@ The implementation preserves the existing architecture:
 - Incoming Page is the top layer (`z-index: 2`); outgoing source remains underneath (`z-index: 1`).
 - Incoming Page travels from the right edge (`+100%`) to its resting position.
 - Outgoing source travels from its resting position fully beyond the left edge (`-100%`).
-- Both surfaces use the same 245ms timing and combine bounded full-page motion blur with fade.
+- Both surfaces use the same 275ms timing and combine bounded full-page motion blur with fade.
 
 ### Back Pop
 
 - Outgoing source is promoted to the top layer (`z-index: 2`); incoming destination is beneath it (`z-index: 1`).
 - Incoming destination travels from the left edge (`-100%`) to its resting position.
 - Outgoing source travels fully beyond the right edge (`+100%`).
-- Back is the exact spatial inverse of Forward. Both surfaces use the same 245ms timing and the same bounded blur/fade treatment.
+- Back is the exact spatial inverse of Forward. Both surfaces use the same 275ms timing and the same bounded blur/fade treatment.
 - Neither direction uses scale choreography.
 
 ### Neutral Replace
@@ -72,7 +72,7 @@ The owner-approved refinement restores a short full-surface CSS `filter: blur()`
 - Forward incoming/outgoing peaks: `1.8px` / `1.35px`.
 - Back outgoing/incoming peaks: `1.8px` / `1.4px`.
 - Blur and opacity animate together on the entire Page surface, not only an edge; all surfaces resolve to `blur(0)` at completion.
-- Directional Page timing is synchronized at `245ms` for both Incoming and Outgoing surfaces; neutral Replace remains `220ms`.
+- Directional Page timing is synchronized at `275ms` for both Incoming and Outgoing surfaces; neutral Replace remains `250ms`.
 - `will-change: transform, opacity, filter` is scoped to those active transition classes only.
 - No `backdrop-filter`, persistent blur, animated layout geometry or app-wide interaction lock is introduced.
 - Reduced Motion substitutes neutral opacity handoff keyframes and removes spatial travel/blur.
