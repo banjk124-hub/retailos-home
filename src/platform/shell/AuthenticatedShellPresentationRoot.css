@@ -1,1 +1,44 @@
 .authenticated-shell-root { display: contents; }
+
+/* Persistent Shell navigation handoff: fixed in place, never part of Page pan. */
+.shell-navigation-transition-layer {
+  --shell-navigation-half-duration: 170ms;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.shell-navigation-transition-layer--mobile { z-index: 90; }
+.shell-navigation-transition-layer--desktop,
+.shell-navigation-transition-layer--tablet { z-index: 60; }
+.shell-navigation-transition-layer--stable { pointer-events: auto; }
+.shell-navigation-transition-layer--exit {
+  animation: shell-navigation-exit var(--shell-navigation-half-duration) ease both;
+}
+.shell-navigation-transition-layer--enter {
+  animation: shell-navigation-enter var(--shell-navigation-half-duration) ease var(--shell-navigation-half-duration) both;
+}
+@keyframes shell-navigation-exit {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes shell-navigation-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (min-width: 1024px) {
+  .shell-navigation-transition-layer { --shell-navigation-half-duration: 185ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell-navigation-transition-layer--exit,
+  .shell-navigation-transition-layer--enter {
+    animation-duration: var(--journey-page-transition-reduced-duration, 210ms);
+    animation-delay: 0ms;
+  }
+}
+:root[data-motion-preference="reduced"] .shell-navigation-transition-layer--exit,
+:root[data-motion-preference="reduced"] .shell-navigation-transition-layer--enter,
+:root[data-power-mode="conserve"] .shell-navigation-transition-layer--exit,
+:root[data-power-mode="conserve"] .shell-navigation-transition-layer--enter {
+  animation-duration: 1ms;
+  animation-delay: 0ms;
+}
