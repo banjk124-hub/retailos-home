@@ -128,4 +128,4 @@ Verified:
 - Feature destinations reset window scroll to the top after commit; Home restoration remains driven by HomeReturnContext, including a saved zero position.
 - During overlap, outgoing/incoming surfaces share a grid cell that retains the maximum Page content height; horizontal transform overflow is clipped. This avoids scroll clamping and horizontal page overflow before commit.
 
-**Not yet accepted:** CI/preflight, browser suite, bundle comparison and physical iOS/Android validation. No deployment is claimed.
+**Automated validation:** PASS on PR #232 / CI #2263 (run `46214164899`): preflight, TypeScript, production + Pages builds, bundle comparison and Playwright 24/24. PR is ready for squash merge. Physical iOS Safari and Android Chrome acceptance remains pending; browser CI does not certify physical devices.
