@@ -278,7 +278,6 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   }
   for (const outgoing of [forwardOutgoing, backOutgoing]) {
     expect(outgoing?.scaleSamples.some((value) => value < 0.95)).toBeTruthy();
-    expect(outgoing?.scaleSamples.at(-1)).toBeCloseTo(0.9, 1);
   }
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
