@@ -387,8 +387,8 @@ Existing motion wrappers and local CSS must be inventoried before consolidation.
 | Login first reveal | Reveal | Fade + slight vertical settle | No large parallax; reduced-motion respected |
 | Login to Identity | Recognition | Fade/scale or origin reveal from submit point | Identity readable; no false success |
 | Identity to Home | Arrival | Backdrop reveal + Home settle | Bounded hold; do not delay usable Home |
-| Home to Feature | Forward Push | Incoming Page enters from right above the source; source shifts left and settles | Short transform/opacity; edge-only smear; do not animate data tables |
-| Feature to Home | Back Pop | Outgoing source remains above the destination and exits right, revealing the destination beneath | Destination remains a stable reveal; restore Home context |
+| Home to Feature | Forward Push | Incoming Page enters from right above the source; source shifts left and settles | 235ms transform + full-Page blur + opacity motion; no edge-only smear; do not animate data tables independently |
+| Feature to Home | Back Pop | Outgoing source remains above the destination and exits right, revealing the destination beneath | Distinct destination scale/opacity/blur settle; restore Home context |
 | Feature to Feature | Directional navigation | Push uses forward stacking; Pop reveals the prior Page; Replace remains neutral cross-fade | Preserve safe exit, resource cleanup and transaction ownership |
 | Home to Settings/Quick Search | Overlay | Sheet/dialog/popover suited to task | Focus, Escape and scroll-lock contract |
 | Home to Quick Scanner | Camera surface | Fast reveal with clear close affordance | Camera acquisition tied to user gesture; release on exit |
