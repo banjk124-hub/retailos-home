@@ -239,6 +239,9 @@ test('JRN-05C aborts a failed lazy Page load and keeps the source Page usable', 
     });
     await page.goto('./', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.home-main')).toBeVisible();
+    await page.evaluate(() => window.scrollTo({ top: 420, behavior: 'auto' }));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    const sourceHomeScrollY = await page.evaluate(() => window.scrollY);
 
     await page.getByRole('button', { name: /^thư viện$/i }).first().click();
     const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
@@ -253,6 +256,7 @@ test('JRN-05C aborts a failed lazy Page load and keeps the source Page usable', 
     await expect(page.locator('.journey-page-host')).toHaveAttribute('data-journey-phase', 'idle');
     await expect(page.locator('.home-main')).toBeVisible();
     await expect(page.locator('.stocktake-page-shell')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(sourceHomeScrollY);
     await expect(page.getByRole('button', { name: /^thư viện$/i }).first()).toBeVisible();
     await page.getByRole('button', { name: 'Đóng thông báo' }).click();
     await expect(page.locator('.home-main')).toBeVisible();
