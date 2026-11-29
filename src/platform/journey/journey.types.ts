@@ -55,6 +55,13 @@ export type JourneyTransitionDirection = 'forward' | 'back' | 'none';
 export type JourneyExitGuardResult =
   | { status: 'allow' }
   | {
+      status: 'confirm';
+      title: string;
+      message: string;
+      confirmLabel?: string;
+      cancelLabel?: string;
+    }
+  | {
       status: 'block';
       reason: string;
       resolution: 'wait' | 'confirm' | 'stay';
