@@ -123,7 +123,7 @@ assert.match(hostStyles, /journey-page-surface--back-source-layer \{ z-index: 2;
 assert.match(hostStyles, /journey-page-surface--back-target-layer \{ z-index: 1; \}/);
 assert.match(hostStyles, /will-change: transform/);
 assert.doesNotMatch(hostStyles, /filter: blur\(/, 'paired Page pan avoids full-surface filter animation to protect low-end frame pacing');
-assert.match(hostStyles, /journey-page-enter-forward \{[\s\S]*?100% \{ transform: translate3d\(0, 0, 0\); \}/);
+assert.match(hostStyles, /journey-page-enter-forward \{[\s\S]*?to \{ transform: translate3d\(0, 0, 0\); \}/);
 assert.match(hostStyles, /journey-page-exit-forward \{[\s\S]*?translate3d\(-100%, 0, 0\)/);
 assert.match(hostStyles, /journey-page-enter-back \{[\s\S]*?translate3d\(-100%, 0, 0\)/);
 assert.match(hostStyles, /journey-page-exit-back \{[\s\S]*?translate3d\(100%, 0, 0\)/);
