@@ -120,8 +120,8 @@ assert.match(hostStyles, /journey-page-surface--enter-forward/);
 assert.match(hostStyles, /journey-page-surface--exit-back/);
 assert.match(hostStyles, /journey-page-surface--back-source-layer \{ z-index: 2; \}/);
 assert.match(hostStyles, /journey-page-surface--back-target-layer \{ z-index: 1; \}/);
-assert.match(hostStyles, /filter: blur\(2\.5px\)/, 'full-surface motion blur is strengthened for Page movement');
-assert.match(hostStyles, /filter: blur\(2px\)/, 'outgoing Page uses a velocity-aligned blur peak');
+assert.match(hostStyles, /filter: blur\(1\.25px\)/, 'full-surface motion blur is reduced but retained for Page movement');
+assert.match(hostStyles, /filter: blur\(1px\)/, 'outgoing Page uses a velocity-aligned blur peak');
 assert.match(hostStyles, /will-change: transform, opacity, filter/);
 assert.ok(hostStyles.includes('42% { opacity: .89; transform: translate3d(34%, 0, 0); filter: blur(2.5px); }'), 'Forward incoming keeps its paired horizontal pan');
 assert.ok(hostStyles.includes('100% { opacity: .62; transform: translate3d(-100%, 0, 0); filter: blur(0); }'), 'Forward outgoing clears fully beyond the left edge');
@@ -134,8 +134,8 @@ assert.ok(hostStyles.includes('.journey-page-surface--enter-forward { animation:
 assert.ok(hostStyles.includes('.journey-page-surface--exit-forward { animation: journey-page-exit-forward var(--journey-page-transition-duration, 340ms)'), 'Forward outgoing uses the mobile/tablet duration token');
 assert.ok(hostStyles.includes('.journey-page-surface--enter-back { animation: journey-page-enter-back var(--journey-page-transition-enter-duration, 260ms)'), 'Back incoming starts after the outgoing Page clears half its travel');
 assert.ok(hostStyles.includes('.journey-page-surface--exit-back { animation: journey-page-exit-back var(--journey-page-transition-duration, 340ms)'), 'Back outgoing uses the mobile/tablet duration token');
-assert.match(hostStyles, /journey-page-enter-back \{[\s\S]*?filter: blur\(2\.5px\)/, 'Back incoming uses strengthened bounded motion blur');
-assert.match(hostStyles, /journey-page-exit-back \{[\s\S]*?filter: blur\(2px\)/, 'Back outgoing uses strengthened bounded motion blur');
+assert.match(hostStyles, /journey-page-enter-back \{[\s\S]*?filter: blur\(1\.25px\)/, 'Back incoming uses reduced bounded motion blur');
+assert.match(hostStyles, /journey-page-exit-back \{[\s\S]*?filter: blur\(1px\)/, 'Back outgoing uses reduced bounded motion blur');
 assert.doesNotMatch(hostStyles, /journey-smear|journey-page-surface[^\n]*::after/, 'Full-page blur replaces the old edge smear');
 
 assert.doesNotMatch(hostStyles, /backdrop-filter/, 'Page motion must not blur content behind the Page');
