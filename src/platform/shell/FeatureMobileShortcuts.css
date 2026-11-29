@@ -29,10 +29,8 @@
   pointer-events: auto;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  animation: feature-shortcut-enter 380ms cubic-bezier(.2,.8,.2,1) both;
   transition: transform 180ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms ease, background-color 180ms ease;
 }
-.feature-mobile-shortcut--library { animation-delay: 45ms; }
 .feature-mobile-shortcut__icon { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border-radius: 10px; background: linear-gradient(145deg,#fff0f2,#fce2e6); color: #a92334; }
 .feature-mobile-shortcut:active { transform: translateY(1px) scale(.96); box-shadow: 0 3px 10px rgba(48,24,29,.14); }
 .feature-mobile-shortcut:focus-visible { outline: 3px solid rgba(189,38,53,.42); outline-offset: 3px; }
