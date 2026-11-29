@@ -38,9 +38,9 @@ assert.match(moduleSource, /state\.pendingImport \|\| state\.showClearConfirm \|
 assert.match(moduleSource, /resolution: 'stay'/);
 assert.match(moduleSource, /state\.hasDirtyZones \|\| \(state\.result && !state\.historyPersisted\)/);
 assert.match(moduleSource, /status: 'confirm'[\\s\\S]*title: 'Rời Stocktake Import\\?'/);
-assert.doesNotMatch(moduleSource, /window\\.confirm/);
-assert.match(exitController, /requestExternalExit/);
-assert.match(exitController, /exitConfirmation: null/);
+assert.ok(!moduleSource.includes("window.confirm"));
+assert.ok(exitController.includes("requestExternalExit"));
+assert.ok(exitController.includes("exitConfirmation: null"));
 assert.match(moduleSource, /useBodyScrollLock\(Boolean\(pendingImport\) \|\| showClearConfirm \|\| showNewSessionConfirm\)/);
 
 // The Page workspace is non-modal; only pending review and destructive confirmation remain overlays.
