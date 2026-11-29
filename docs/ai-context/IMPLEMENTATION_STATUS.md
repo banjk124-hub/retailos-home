@@ -1,9 +1,9 @@
-# Current verified implementation status — 2026-11-28
+# Current verified implementation status — 2026-11-29
 
 **Repository:** banjk124-hub/retailos-home  
-**Documentation baseline:** `f8a3c511fcc9d7575b4da4b5f839d8eeee846c99`  
-**Latest runtime merge:** PR #224 UX-01, merge commit `f8a3c511fcc9d7575b4da4b5f839d8eeee846c99`  
-**Closeout verification:** main CI #2150 (run `46145238448`) passed; GitHub Pages Build & Deploy #216 succeeded on the current main baseline.
+**Documentation baseline:** `a7d59a00d7560f0cec40055e4e670c0283561430`  
+**Latest runtime merge:** PR #232 JRN-05C, merge commit `a7d59a00d7560f0cec40055e4e670c0283561430`  
+**Latest exact-head verification:** PR #232 CI #2267 (run `46214500289`) passed on head `1ad5895b76bcf6485601c48471c14447da080bc2`; post-merge Pages deployment is not independently re-verified in this documentation update.
 
 This file records verified repository state. It does not authorize deployment or production-account transfer.
 
@@ -128,4 +128,15 @@ Verified:
 - Feature destinations reset window scroll to the top after commit; Home restoration remains driven by HomeReturnContext, including a saved zero position.
 - During overlap, outgoing/incoming surfaces share a grid cell that retains the maximum Page content height; horizontal transform overflow is clipped. This avoids scroll clamping and horizontal page overflow before commit.
 
-**Automated validation:** PASS on PR #232 / CI #2263 (run `46214164899`): preflight, TypeScript, production + Pages builds, bundle comparison and Playwright 24/24. PR is ready for squash merge. Physical iOS Safari and Android Chrome acceptance remains pending; browser CI does not certify physical devices.
+**Automated validation:** PASS on PR #232 / CI #2263 (run `46214164899`): preflight, TypeScript, production + Pages builds, bundle comparison and Playwright 24/24. PR #232 is merged to main. Physical iOS Safari and Android Chrome acceptance remains pending; browser CI does not certify physical devices.
+
+
+## Latest Journey status — 2026-11-29
+
+**JRN-05C is merged and automated validation passed.** PR #232 merged to main at `a7d59a00d7560f0cec40055e4e670c0283561430`. Exact-head CI #2267 / run `46214500289` passed on PR head `1ad5895b76bcf6485601c48471c14447da080bc2`, including preflight, TypeScript, production and Pages builds, bundle comparison and Playwright 24/24. Physical iOS Safari and Android Chrome acceptance remains a separate, unverified gate. The non-blocking esbuild CSS warning was present in both baseline and PR builds.
+
+JRN-05C implementation ownership now includes JourneyController prepare/transition/complete/abort transactions, Page-instance Exit Guard registrations, ActivePageHost outgoing/incoming lifecycle, bounded target preparation and abort recovery, and Page-instance Shell navigation registrations. Existing feature-owned guard decisions, business state, persistence, camera/resource lifecycle and PWA blockers remain feature-owned. Logout remains Home-only and App-owned under the JRN-05C product decision; its current no-Exit-Guard boundary must be explicitly reviewed in JRN-06A rather than silently changed.
+
+**Next owner-approved workstream: JRN-06A — audit only.** The complete JRN-06A–06E scope and acceptance rules are canonical in `JRN_06_SYSTEM_JOURNEY_ROADMAP.md`. No JRN-06 runtime implementation is authorized by this status update.
+
+Owner-approved architecture principle: **Pages own data and business logic; System owns navigation, exit-confirmation orchestration and transition motion.** Reuse existing Journey/Guard/Overlay foundations where valid; replace superseded mechanisms instead of layering duplicates. The ALLOW path must proceed immediately without overlay, artificial loading or an avoidable async pause; CONFIRM and BLOCK remain distinct outcomes.
