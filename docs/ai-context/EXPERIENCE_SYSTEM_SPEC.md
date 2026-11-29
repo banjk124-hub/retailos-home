@@ -404,11 +404,11 @@ Current code has tokens at 140ms, 200ms, 360ms and 420ms, plus a 1350ms identity
 
 - Micro feedback should feel immediate; never delay action execution for animation.
 - Route transitions should be short enough for operational flow; prototype and measure rather than copying 420ms everywhere.
-- Prefer transform and opacity; avoid animating layout dimensions, large shadows, blur or full-screen filters on low-end devices. If a motion-blur cue is required, use a narrow opacity-only edge smear rather than filtering the full Page.
+- Prefer transform and opacity for continuous UI motion. For the short, infrequent Page handoff only, full-surface `filter: blur()` is an approved motion treatment: peak 1.1–1.6px, applied only to the moving Page surfaces and cleared by transition completion. Do not use `backdrop-filter`, persistent blur, or blur on data tables/scrolling content outside the handoff. Validate frame pacing on representative low-end devices rather than banning the effect pre-emptively.
 - Limit stagger to small meaningful groups; no page-wide cascade on every navigation.
 - Avoid competing transitions (page + every card + every icon + background).
 - Reduced motion removes spatial travel and nonessential animation while preserving state clarity and focus.
-- Animation must not hold camera, worker, file processing or business state hostage.
+- Page handoff must not pause camera, worker, file processing or business services. The transition may temporarily make only the staged source/target Page surfaces inert to protect single-owner commit semantics; it must not introduce an app-wide interaction lock. Persistent Shell ownership and feature services remain outside the visual effect.
 - Use will-change sparingly and only during active transition.
 
 ### 7.4 Motion state vocabulary
