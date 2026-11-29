@@ -78,7 +78,7 @@ export function PersistentShellNavigation({ platform }: { platform: RetailPlatfo
         className={`shell-navigation-transition-layer shell-navigation-transition-layer--${platform} shell-navigation-transition-layer--${role}`}
         data-shell-navigation-role={role}
         aria-hidden={inert || undefined}
-        inert={inert}
+        ref={(element) => { if (element) element.inert = inert; }}
       >
         {isMobileFeature
           ? <FeatureMobileShortcuts key="mobile-feature-shortcuts-content" />
