@@ -33,7 +33,7 @@ Discover the workflow, user context, environment and constraints; explore materi
 - App auth/session/logout and authenticated JourneyController/Page stack remain separate ownership layers.
 - Findings: Logout currently bypasses active Page Exit Guard; Page direction exists but Page Host has no coordinated Exit/Enter choreography; logout timing/visual ownership is split across App, Shell and stylesheets.
 - No runtime code changed. Canonical evidence: `JRN_05A_APPLICATION_JOURNEY_AUDIT.md`.
-- **Next: JRN-05B — Global Entry/Exit Contract**, including the App ↔ active Page guard handshake and transition lifecycle semantics.
+- JRN-05B and JRN-05C subsequently completed; the verified runtime outcome and remaining acceptance gates are recorded below and in `JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md`.
 
 
 The canonical Journey/Shell/Page contract is `EXPERIENCE_SYSTEM_SPEC.md`; ADRs remain in `ARCHITECTURE.md`. The implemented pattern is **Single-App, Multi-Page, Persistent Shell**.
@@ -52,7 +52,7 @@ The canonical Journey/Shell/Page contract is `EXPERIENCE_SYSTEM_SPEC.md`; ADRs r
 
 **Remaining roadmap**
 - JRN-04 Global Quick Actions: proposed; no extraction of Quick Search, Scanner, Settings, Calendar or Notifications is implied.
-- JRN-06 shared System Data: audit source contracts first; no backend/realtime/global-store decision.
+- Shared System Data remains a separate deferred proposal; the JRN-06 identifier is now reserved for the owner-approved System Journey / Exit Confirmation / Motion workstream. See `JRN_06_SYSTEM_JOURNEY_ROADMAP.md`.
 - JRN-07 Experience System: proposed; visual direction remains open and owner-approved per scope.
 - JRN-08 broader cross-platform/device QA remains separate from completed browser integration coverage.
 
@@ -97,3 +97,20 @@ Implemented:
 - Added max-height-preserving grid overlap and post-commit Feature scroll reset; Home retains its saved scroll position on return.
 
 Automated coverage added/updated for controller transactions, guard staging, host lifecycle, Home restoration, full/reduced motion and lazy target failure. PR/CI validation, bundle comparison and physical-device acceptance remain required before marking the phase fully accepted.
+
+
+## JRN-06 — Unified System Journey, Exit Confirmation & Motion
+
+Owner-approved roadmap: [JRN_06_SYSTEM_JOURNEY_ROADMAP.md](./JRN_06_SYSTEM_JOURNEY_ROADMAP.md). JRN-06A–06E are sequential; JRN-06A is audit-only and is the next phase. No JRN-06 runtime work has started.
+
+| Phase | Scope | Outcome |
+|---|---|---|
+| JRN-06A | Audit JRN-03C, JRN-05B, JRN-05C and Overlay | Existing / Missing / Duplicate / Conflict / Unverified inventory and replacement plan |
+| JRN-06B | Unified Exit Confirmation | One System-owned overlay; immediate ALLOW path; Stay preserves source; Confirm resumes original transaction |
+| JRN-06C | Journey Direction & Motion | Source/destination-aware Enter/Exit, including Motion Blur treatment |
+| JRN-06D | Integration & Regression | Back, shortcut, push, pop, replace, abort, confirm and stay share the applicable contract |
+| JRN-06E | System Contract & Documentation | Future Pages inherit the system contract; tests and technical documents remain synchronized |
+
+Architecture principle: Pages own data and business logic; System owns navigation, confirmation orchestration and transition motion. New mechanisms must replace superseded mechanisms, preserve one authoritative owner and avoid duplicate active paths. The no-confirm path must not introduce an overlay, intermediate loading frame or artificial asynchronous pause.
+
+JRN-05C is merged via PR #232 at `a7d59a00d7560f0cec40055e4e670c0283561430`; exact-head CI #2267 passed on PR head `1ad5895b76bcf6485601c48471c14447da080bc2` (24/24 Playwright). Physical iOS Safari and Android Chrome acceptance remains unverified.
