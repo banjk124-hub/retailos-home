@@ -189,7 +189,9 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
     localStorage.setItem('retailos.session.v2', JSON.stringify(session));
   }, auditSession);
   await page.addInitScript(() => {
-    const target = window as Window & { __journeyAnimations?: Array<{ name: string; duration: string }> };
+    const target = window as Window & { __journeyAnimations?: Array<{
+      name: string; duration: string; role: string | null; direction: string | null; zIndex: string;
+    }> };
     target.__journeyAnimations = [];
     document.addEventListener('animationstart', (event) => {
       if (!event.animationName.startsWith('journey-page-')) return;
@@ -198,6 +200,9 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
       target.__journeyAnimations?.push({
         name: event.animationName,
         duration: getComputedStyle(element).animationDuration,
+        role: element.dataset.journeyRole ?? null,
+        direction: element.dataset.transitionDirection ?? null,
+        zIndex: getComputedStyle(element).zIndex,
       });
     });
   });
@@ -212,12 +217,25 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   await expectTransitionSettled(page);
 
   const fullMotion = await page.evaluate(() => (window as Window & {
-    __journeyAnimations?: Array<{ name: string; duration: string }>;
+    __journeyAnimations?: Array<{ name: string; duration: string; role: string | null; direction: string | null; zIndex: string }>;
   }).__journeyAnimations ?? []);
   expect(fullMotion.map((entry) => entry.name)).toContain('journey-page-enter-forward');
   expect(fullMotion.map((entry) => entry.name)).toContain('journey-page-exit-forward');
   expect(fullMotion.map((entry) => entry.name)).toContain('journey-page-enter-back');
   expect(fullMotion.map((entry) => entry.name)).toContain('journey-page-exit-back');
+  const forwardIncoming = fullMotion.find((entry) => entry.name === 'journey-page-enter-forward');
+  const forwardOutgoing = fullMotion.find((entry) => entry.name === 'journey-page-exit-forward');
+  const backIncoming = fullMotion.find((entry) => entry.name === 'journey-page-enter-back');
+  const backOutgoing = fullMotion.find((entry) => entry.name === 'journey-page-exit-back');
+  expect(forwardIncoming?.zIndex).toBe('2');
+  expect(forwardOutgoing?.zIndex).toBe('1');
+  expect(backIncoming?.zIndex).toBe('1');
+  expect(backOutgoing?.zIndex).toBe('2');
+  expect(backIncoming?.role).toBe('incoming');
+  expect(backOutgoing?.role).toBe('outgoing');
+  expect(backIncoming?.direction).toBe('back');
+  expect(backOutgoing?.direction).toBe('back');
+  // Back is a reveal: the target stays underneath and settles in place while source exits right.
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.getByRole('button', { name: /^thư viện$/i }).first().click();
