@@ -130,10 +130,10 @@ assert.match(hostStyles, /journey-page-exit-back \{[\s\S]*?translate3d\(100%, 0,
 const directionalPageKeyframes = hostStyles.match(/@keyframes journey-page-(?:enter|exit)-(?:forward|back) \{[\s\S]*?\n\}/g) ?? [];
 assert.equal(directionalPageKeyframes.length, 4, 'all four directional Page keyframes must be present');
 assert.ok(directionalPageKeyframes.every((keyframe) => !keyframe.includes('scale(')), 'directional Page transitions must not apply scale');
-for (const direction of ['forward', 'back']) {
-  assert.match(hostStyles, new RegExp('journey-page-surface--enter-' + direction + ' \\{ animation: journey-page-enter-' + direction + ' var\\(--journey-page-transition-duration, 370ms\\) var\\(--motion-ease-spatial'));
-  assert.match(hostStyles, new RegExp('journey-page-surface--exit-' + direction + ' \\{ animation: journey-page-exit-' + direction + ' var\\(--journey-page-transition-duration, 370ms\\) var\\(--motion-ease-spatial'));
-}
+assert.ok(hostStyles.includes('.journey-page-surface--enter-forward { animation: journey-page-enter-forward var(--journey-page-transition-duration, 370ms) var(--motion-ease-spatial'));
+assert.ok(hostStyles.includes('.journey-page-surface--exit-forward { animation: journey-page-exit-forward var(--journey-page-transition-duration, 370ms) var(--motion-ease-spatial'));
+assert.ok(hostStyles.includes('.journey-page-surface--enter-back { animation: journey-page-enter-back var(--journey-page-transition-duration, 370ms) var(--motion-ease-spatial'));
+assert.ok(hostStyles.includes('.journey-page-surface--exit-back { animation: journey-page-exit-back var(--journey-page-transition-duration, 370ms) var(--motion-ease-spatial'));
 assert.match(hostStyles, /will-change: transform/);
 assert.doesNotMatch(hostStyles, /journey-smear|journey-page-surface[^\n]*::after/, 'Full-page blur replaces the old edge smear');
 
