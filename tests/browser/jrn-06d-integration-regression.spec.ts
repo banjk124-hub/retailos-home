@@ -29,7 +29,7 @@ test('JRN-06D shared exit confirmation supports Escape, focus wrapping and keybo
 
   await openStocktake(page);
   const zoneInput = page.locator('#stocktake-zone');
-  await zoneInput.fill('JRN06D-KEEP');
+  await zoneInput.fill('JRN06DKEEP');
   const homeAction = page.getByRole('navigation', { name: 'Điều hướng kiểm kê' })
     .getByRole('button', { name: 'Trang chủ' });
 
@@ -44,7 +44,7 @@ test('JRN-06D shared exit confirmation supports Escape, focus wrapping and keybo
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(page.locator('.stocktake-page-shell')).toBeVisible();
-  await expect(zoneInput).toHaveValue('JRN06D-KEEP');
+  await expect(zoneInput).toHaveValue('JRN06DKEEP');
 
   await homeAction.click();
   await expect(dialog).toBeVisible();
