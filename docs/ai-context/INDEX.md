@@ -58,3 +58,6 @@ Historical audits, retired proposals, phase records and session logs preserve ev
 - Check DECISIONS, ARCHITECTURE, DEPRECATION and TECHNOLOGY_RADAR before material changes.
 - Load only the context needed for the current task; do not bulk-load the archive.
 - Keep one current status and one current handoff.
+
+
+- **JRN-06A Exit Guard & Overlay source audit — complete (documentation-only):** `JRN_06A_EXIT_GUARD_OVERLAY_AUDIT.md`. Establishes current feature guard, native confirmation, clean-navigation async path, shared body-lock and missing shared confirmation contract. Next: JRN-06B.
