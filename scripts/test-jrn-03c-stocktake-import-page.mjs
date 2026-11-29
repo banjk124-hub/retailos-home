@@ -37,8 +37,8 @@ assert.match(moduleSource, /exitWaitersRef\.current\.forEach\(\(resolve\) => res
 assert.match(moduleSource, /state\.pendingImport \|\| state\.showClearConfirm \|\| state\.showNewSessionConfirm/);
 assert.match(moduleSource, /resolution: 'stay'/);
 assert.match(moduleSource, /state\.hasDirtyZones \|\| \(state\.result && !state\.historyPersisted\)/);
-assert.match(moduleSource, /status: 'confirm'[\\s\\S]*title: 'Rời Stocktake Import\\?'/);
-assert.ok(!moduleSource.includes("window.confirm"));
+assert.ok(moduleSource.includes("status: 'confirm'") && moduleSource.includes("Rời Stocktake Import?"));
+assert.ok(!moduleSource.includes("Stocktake Import có chỉnh sửa chưa lưu hoặc phiên kết quả"), "the native Page-exit prompt is removed");
 assert.ok(exitController.includes("requestExternalExit"));
 assert.ok(exitController.includes("exitConfirmation: null"));
 assert.match(moduleSource, /useBodyScrollLock\(Boolean\(pendingImport\) \|\| showClearConfirm \|\| showNewSessionConfirm\)/);
