@@ -1,6 +1,6 @@
 # JRN-06 — Unified System Journey, Exit Confirmation & Motion
 
-**Status:** JRN-06A audit, JRN-06B Unified Exit Confirmation and JRN-06C Journey Direction & Motion are implemented and merged. JRN-06D is next.  
+**Status:** JRN-06A audit, JRN-06B Unified Exit Confirmation and JRN-06C direction/layer foundation are merged. Owner-requested full-page blur refinement is being validated before JRN-06D.  
 **Verified main baseline:** JRN-06C final low-cost motion correction merge `cc0b4dcfc44db44084ea06d85238f67fabdda1f2` (PR #240); initial direction/layer correction PR #239 merged at `17036f3794b331b9c829cd65346cfcc39b53d9d4`.  
 **Exact-head CI:** run `46226135480` passed on PR head `f599047666f4d949482ba8d37fad53cb561acbaf`, including Preflight, production/Pages builds, bundle comparison and Playwright 24/24.  
 **Scope:** System-level navigation exit policy, shared exit confirmation, Page transition direction/motion, cross-entry integration, and future Page onboarding contract.  
@@ -41,7 +41,7 @@ JRN-06A completed the source audit. JRN-06B implemented this contract using the 
 |---|---|---|
 | **JRN-06A** | Audit JRN-03C, JRN-05B, JRN-05C and existing Overlay implementation | Evidence-backed inventory of existing, missing, duplicated and conflicting mechanisms; exact migration/replacement plan |
 | **JRN-06B** | Unified Exit Confirmation | **Complete:** one System-owned confirmation dialog; immediate ALLOW path; Stay preserves source state; Confirm resumes the original transaction; App external-exit handshake |
-| **JRN-06C** | Journey Direction & Motion | **Complete:** direction-aware source/target stacking; Push enters from right; Pop reveals the destination beneath the outgoing source; neutral Replace cross-fades; bounded edge-only motion smear; Reduced Motion omits smear |
+| **JRN-06C** | Journey Direction & Motion | Direction-aware source/target stacking; Push enters from right; Pop reveals the destination beneath the outgoing source; neutral Replace cross-fades; short transition-only full-page blur; Reduced Motion removes spatial blur |
 | **JRN-06D** | Integration & Regression | Back, keyboard/shortcut, push, pop, replace, external exit, abort, confirm and stay follow the same applicable contract |
 | **JRN-06E** | System Contract & Documentation | New Pages automatically inherit the system behavior; canonical contracts, onboarding rules, tests and status records stay synchronized |
 
@@ -96,7 +96,7 @@ The earlier roadmap used the draft label “JRN-06 shared System Data” for a s
 - Stocktake and Stocktake Import Page-exit native prompts are replaced. Workflow-specific business confirmations and PWA update blockers remain feature-owned/separate.
 - App authentication/session/logout ownership remains in App; Logout now enters the active Page Guard through the external-exit handshake.
 - No generic Overlay stack manager or second body-scroll-lock service was added. The JRN-06 dialog uses the existing reference-counted lock service and its own focus trap.
-- JRN-06C is now implemented: `ActivePageHost` applies Back-specific z-index layering; the outgoing source moves right to reveal the destination below; Forward keeps the incoming Page above the source; Replace remains neutral. The final motion treatment uses a narrow 24–52px gradient edge smear animated by opacity, not full-surface blur/filter. Reduced Motion suppresses the smear and retains a short neutral handoff.
+- JRN-06C direction/layer behavior is implemented: `ActivePageHost` applies Back-specific z-index layering; the outgoing source moves right to reveal the destination below; Forward keeps the incoming Page above the source; Replace remains neutral. The owner has approved restoring full-surface blur only during the short directional Page handoff (peak 1.1–1.6px); this follow-up validates the effect and updates the motion contract. Reduced Motion removes spatial blur and retains a short neutral handoff.
 - No controller/router/animation-framework/lifecycle-manager changes were needed for JRN-06C; existing Journey transaction and Page overlap are reused.
 - Physical iOS Safari, Android Chrome and low-end frame-time acceptance remain unverified.
 
