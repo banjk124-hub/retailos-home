@@ -108,3 +108,21 @@ Existing Feature business state, guard decisions, scanner/camera ownership, PWA 
 - The overlap uses a shared grid cell to preserve source/target content height. After commit, Feature Pages reset to scroll origin; Home restores its saved HomeReturnContext scroll position, including zero.
 
 **Automated validation:** PASS on PR #232 / CI #2263 (run `46214164899`): local-equivalent preflight, TypeScript, production + Pages builds, bundle comparison and Playwright 24/24. **Next:** merge PR #232, verify the post-merge Pages deployment, then complete physical iOS Safari and Android Chrome acceptance. Browser CI does not certify physical devices.
+
+
+## Latest handoff — JRN-06A Exit Guard & Overlay audit (2026-11-29)
+
+**Branch:** `docs/jrn-06a-exit-guard-overlay-audit`  
+**Audited main:** `a7d59a00d7560f0cec40055e4e670c0283561430`  
+**Report:** `JRN_06A_EXIT_GUARD_OVERLAY_AUDIT.md`  
+**Phase:** JRN-06A source audit complete; documentation-only.
+
+Source-backed findings:
+- Stocktake and Stocktake Import already register Page-instance Exit Guards; feature coordinators remain the source of truth for dirty/busy/resource state.
+- Both dirty-data prompts use feature-local `window.confirm()`. No shared Journey confirmation Overlay exists.
+- The `confirm` guard resolution is declared but not consumed by a controller/Overlay handshake.
+- `JourneyController.dispatch()` sets `isNavigating` before awaiting guard evaluation, even for no-guard/immediate-allow cases. JRN-06B must provide a clean fast path while retaining async wait/re-evaluation and stale-instance checks.
+- Existing Overlay infrastructure has one shared reference-counted body-scroll-lock service, but no reusable modal stack/focus manager.
+- ActivePageHost's incoming Suspense surface is target-preparation feedback, not an Exit Guard prompt.
+
+Next: JRN-06B. Keep feature-owned dirty-state evaluation; replace only the duplicated native prompt presentation/handshake. Confirmation Stay must preserve source state; Confirm must close the Overlay before preparing the target and resume the original navigation intent exactly once. Clean exits must not show a visible loading/lock frame. Do not add a second body lock, duplicate dirty-state store, router or competing transition owner.
