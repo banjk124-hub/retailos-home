@@ -414,6 +414,11 @@ test('Desktop Shell navigation stays fixed and cross-fades its Page-owned model 
   await expect(incomingLayer).toHaveCount(1);
   const enterDelay = await incomingLayer.evaluate((element) => getComputedStyle(element).animationDelay);
   expect(enterDelay).toBe('185ms');
+  const desktopPageTiming = await page.locator('.journey-page-surface--incoming').evaluate((element) => ({
+    duration: getComputedStyle(element).animationDuration,
+    delay: getComputedStyle(element).animationDelay,
+  }));
+  expect(desktopPageTiming).toEqual({ duration: '185ms', delay: '185ms' });
 
   const incomingNavigation = incomingLayer.locator('.desktop-shell-navigation');
   await expect(incomingNavigation).toBeVisible();
