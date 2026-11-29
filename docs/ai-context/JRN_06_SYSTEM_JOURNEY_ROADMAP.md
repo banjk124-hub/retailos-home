@@ -41,7 +41,7 @@ JRN-06A completed the source audit. JRN-06B implemented this contract using the 
 |---|---|---|
 | **JRN-06A** | Audit JRN-03C, JRN-05B, JRN-05C and existing Overlay implementation | Evidence-backed inventory of existing, missing, duplicated and conflicting mechanisms; exact migration/replacement plan |
 | **JRN-06B** | Unified Exit Confirmation | **Complete:** one System-owned confirmation dialog; immediate ALLOW path; Stay preserves source state; Confirm resumes the original transaction; App external-exit handshake |
-| **JRN-06C** | Journey Direction & Motion | Direction-aware source/target stacking; Push enters from right; Pop reveals the destination beneath the outgoing source; neutral Replace cross-fades; short transition-only full-page blur; Reduced Motion removes spatial blur |
+| **JRN-06C** | Journey Direction & Motion | Direction-aware source/target stacking; Push enters from right; Pop reveals the destination beneath the outgoing source; neutral Replace cross-fades; distinct Push/Pop choreography; 235ms directional timing; full-Page blur and simultaneous opacity; no edge smear; Reduced Motion removes spatial blur |
 | **JRN-06D** | Integration & Regression | Back, keyboard/shortcut, push, pop, replace, external exit, abort, confirm and stay follow the same applicable contract |
 | **JRN-06E** | System Contract & Documentation | New Pages automatically inherit the system behavior; canonical contracts, onboarding rules, tests and status records stay synchronized |
 
