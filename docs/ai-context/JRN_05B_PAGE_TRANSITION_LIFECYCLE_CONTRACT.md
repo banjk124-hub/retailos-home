@@ -253,7 +253,7 @@ Automated contract/runtime coverage must include:
 
 JRN-05B is complete when this source-backed contract is reviewed and recorded. It does not claim that runtime transitions, visual motion, automated tests or physical-device QA are implemented.
 
-**Next:** JRN-05C — implement the controller/host lifecycle transaction in a dedicated runtime branch, beginning with contract tests and without moving business state or guard decisions into Shell.
+**Successor:** JRN-05C implemented this controller/host lifecycle transaction and is merged via PR #232. See the implementation outcome addendum and `JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md`.
 
 
 ## 11. Implementation outcome and successor workstream (2026-11-29)
