@@ -590,3 +590,20 @@ Canonical implementation report: `JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md`.
 - Existing Feature coordinator ownership, persistent Shell, lazy registry, HomeReturnContext, camera and PWA update blockers remain in place.
 
 - Persistent Shell navigation intent is registered per Page instance. The Shell reads the committed Page's registration; staging or aborting an incoming Page cannot overwrite or clear the source Page's navigation model.
+
+
+## 16. JRN-06 — Unified System Journey, Exit Confirmation & Motion
+
+The owner-approved phase scope and detailed acceptance criteria are canonical in [JRN_06_SYSTEM_JOURNEY_ROADMAP.md](./JRN_06_SYSTEM_JOURNEY_ROADMAP.md). This section records the durable architecture boundary:
+
+- **Page/Feature ownership:** business data, workflow state, domain rules, persistence and workflow-specific safety knowledge.
+- **System ownership:** navigation transaction, shared exit decision orchestration, confirmation presentation and Page Enter/Exit motion.
+- The Page reports whether its current workflow can ALLOW exit, requires CONFIRM, or must BLOCK. These are distinct outcomes. JRN-06A must map them onto the existing JRN-05C Page-instance Exit Guard contract rather than introducing a parallel dirty-state registry.
+- ALLOW must continue the same navigation request immediately, without an overlay flash, intermediate loading state or artificial asynchronous delay.
+- CONFIRM suspends the original navigation intent and presents one shared System-owned overlay. Stay cancels the intent and preserves the source Page; Confirm closes the overlay and resumes the original transaction exactly once.
+- BLOCK retains the source Page and communicates the actual safety constraint; it is not a discard confirmation.
+- Future Pages inherit the system behavior through the shared Page/Journey contract. Page code must not implement a competing global navigation, confirmation or transition framework.
+- Replacement rule: migrate every consumer to the canonical mechanism, remove the superseded active path, and retain one authoritative owner. No duplicate mechanisms or speculative compatibility layer.
+- App retains authentication/session ownership. Logout/external-exit integration is an explicit JRN-06A audit target because JRN-05C currently keeps Logout Home-only and outside Journey Exit Guard.
+
+JRN-06A is audit-only. It must inspect JRN-03C, JRN-05B, JRN-05C, the existing Overlay architecture and source/tests before JRN-06B changes runtime behavior. This contract does not claim the unified exit overlay already exists or that any JRN-06 runtime work has been implemented.
