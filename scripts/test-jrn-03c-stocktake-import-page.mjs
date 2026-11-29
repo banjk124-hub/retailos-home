@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const home = read('../src/features/home/HomeScreen.tsx');
 const registry = read('../src/platform/journey/journeyPageRegistry.tsx');
+const exitController = read('../src/platform/journey/journeyController.ts');
 const page = read('../src/features/stocktake-import/StocktakeImportPage.tsx');
 const moduleSource = read('../src/features/stocktake-import/components/StocktakeImportModule.tsx');
 const presentation = read('../src/features/stocktake-import/components/StocktakeImportPresentation.tsx');
@@ -36,7 +37,10 @@ assert.match(moduleSource, /exitWaitersRef\.current\.forEach\(\(resolve\) => res
 assert.match(moduleSource, /state\.pendingImport \|\| state\.showClearConfirm \|\| state\.showNewSessionConfirm/);
 assert.match(moduleSource, /resolution: 'stay'/);
 assert.match(moduleSource, /state\.hasDirtyZones \|\| \(state\.result && !state\.historyPersisted\)/);
-assert.match(moduleSource, /window\.confirm\([\s\S]*phiên kết quả chưa được lưu vào lịch sử/);
+assert.ok(moduleSource.includes("status: 'confirm'") && moduleSource.includes("Rời Stocktake Import?"));
+assert.doesNotMatch(moduleSource, /window\.confirm\(\s*'Stocktake Import có chỉnh sửa chưa lưu hoặc phiên kết quả/, "the native Page-exit prompt is removed");
+assert.ok(exitController.includes("requestExternalExit"));
+assert.ok(exitController.includes("exitConfirmation: null"));
 assert.match(moduleSource, /useBodyScrollLock\(Boolean\(pendingImport\) \|\| showClearConfirm \|\| showNewSessionConfirm\)/);
 
 // The Page workspace is non-modal; only pending review and destructive confirmation remain overlays.

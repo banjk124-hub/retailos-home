@@ -36,6 +36,15 @@ export type JourneySnapshot = {
   isNavigating: boolean;
   transition: JourneyTransition | null;
   lastTransition: { id: string; status: 'completed' | 'aborted' } | null;
+  exitConfirmation: JourneyExitConfirmation | null;
+};
+
+export type JourneyExitConfirmation = {
+  id: string;
+  title: string;
+  message: string;
+  confirmLabel: string;
+  cancelLabel: string;
 };
 
 export type JourneyExitGuard = {
@@ -55,6 +64,17 @@ type PendingTransition = {
   targetStack: readonly JourneyStackEntry[];
 };
 
+type PendingExit = {
+  id: string;
+  sourcePageInstanceId: string | null;
+  sourceDestination: ExperienceDestination;
+  registration: GuardRegistration | null;
+  confirmation: JourneyExitConfirmation;
+} & (
+  | { kind: 'navigation'; command: JourneyNavigationCommand; targetStack: readonly JourneyStackEntry[] }
+  | { kind: 'external'; onConfirm: () => void }
+);
+
 const INITIAL_STACK: readonly JourneyStackEntry[] = [{ destination: { kind: 'home' } }];
 
 export class JourneyController {
@@ -66,11 +86,15 @@ export class JourneyController {
     isNavigating: false,
     transition: null,
     lastTransition: null,
+    exitConfirmation: null,
   };
   private listeners = new Set<Listener>();
   private guards = new Map<string, GuardRegistration>();
   private transactionSequence = 0;
   private pendingTransition: PendingTransition | null = null;
+  private pendingExit: PendingExit | null = null;
+  private dispatchInFlight = false;
+  private externalExitInFlight = false;
   private pageSequence = 0;
 
   getSnapshot = (): JourneySnapshot => this.snapshot;
@@ -96,7 +120,7 @@ export class JourneyController {
   }
 
   async dispatch(command: JourneyNavigationCommand): Promise<boolean> {
-    if (this.snapshot.isNavigating || this.pendingTransition) return false;
+    if (this.dispatchInFlight || this.externalExitInFlight || this.snapshot.isNavigating || this.pendingTransition || this.pendingExit) return false;
 
     const currentEntry = this.snapshot.stack[this.snapshot.stack.length - 1];
     if (!currentEntry) return false;
@@ -120,47 +144,170 @@ export class JourneyController {
     const targetEntry = targetStack[targetStack.length - 1];
     if (!targetEntry || !isJourneyDestinationResolvable(targetEntry.destination)) return false;
 
-    this.setSnapshot({ ...this.snapshot, isNavigating: true });
-
+    const transactionId = `journey-${++this.transactionSequence}`;
+    this.dispatchInFlight = true;
     try {
-      if (!(await this.canExitPage(sourcePageInstanceId, getJourneyDestinationKey(sourceDestination)))) {
-        this.setSnapshot({ ...this.snapshot, isNavigating: false });
-        return false;
+      const result = await this.evaluateExitPage(sourcePageInstanceId, getJourneyDestinationKey(sourceDestination));
+      if (!this.isSourceCurrent(sourcePageInstanceId, sourceDestination)) return false;
+
+      if (result.status === 'confirm') {
+        this.openExitConfirmation({
+          kind: 'navigation',
+          command,
+          targetStack,
+          sourcePageInstanceId,
+          sourceDestination,
+          registration: sourcePageInstanceId ? this.guards.get(sourcePageInstanceId) ?? null : null,
+          confirmation: this.createConfirmation(result),
+          id: transactionId,
+        });
+        return true;
       }
+      if (result.status !== 'allow') return false;
 
-      // Guard evaluation may await. Reject if the source changed while it was pending.
-      if (this.snapshot.activePageInstanceId !== sourcePageInstanceId
-        || getJourneyDestinationKey(this.snapshot.stack[this.snapshot.stack.length - 1]?.destination ?? sourceDestination)
-          !== getJourneyDestinationKey(sourceDestination)) {
-        this.setSnapshot({ ...this.snapshot, isNavigating: false });
-        return false;
-      }
-
-      const id = `journey-${++this.transactionSequence}`;
-      const transition: JourneyTransition = {
-        id,
-        source: sourceDestination,
-        target: targetEntry.destination,
-        sourceKey: getJourneyDestinationKey(sourceDestination),
-        targetKey: getJourneyDestinationKey(targetEntry.destination),
-        sourcePageInstanceId,
-        targetPageInstanceId: `journey-page-${++this.pageSequence}`,
-        direction: getJourneyTransitionDirection(command),
-        phase: 'preparing',
-      };
-
-      // Dispatch resolves when the transaction is accepted, not when its visual
-      // handoff finishes. Shell launchers can close immediately; the host owns commit/abort.
-      this.pendingTransition = { id, targetStack };
-      this.setSnapshot({ ...this.snapshot, transition, lastTransition: null, isNavigating: true });
+      this.startTransition(command, targetStack, sourcePageInstanceId, sourceDestination, targetEntry.destination, transactionId);
       return true;
     } catch {
-      // A guard failure must fail closed; the committed Page remains mounted.
-      if (!this.pendingTransition) {
-        this.setSnapshot({ ...this.snapshot, isNavigating: false });
+      // Guard failures fail closed; no intermediate loading state was published.
+      return false;
+    } finally {
+      this.dispatchInFlight = false;
+    }
+  }
+
+  /**
+   * App-owned exits (for example Logout) use the same active-Page Guard policy
+   * without inventing a Login destination or transferring session ownership.
+   */
+  async requestExternalExit(onConfirm: () => void): Promise<boolean> {
+    if (this.dispatchInFlight || this.externalExitInFlight || this.snapshot.isNavigating || this.pendingTransition || this.pendingExit) return false;
+    const currentEntry = this.snapshot.stack[this.snapshot.stack.length - 1];
+    if (!currentEntry) return false;
+    const sourcePageInstanceId = this.snapshot.activePageInstanceId;
+    const sourceDestination = currentEntry.destination;
+    this.dispatchInFlight = true;
+    try {
+      const result = await this.evaluateExitPage(sourcePageInstanceId, getJourneyDestinationKey(sourceDestination));
+      if (!this.isSourceCurrent(sourcePageInstanceId, sourceDestination)) return false;
+      if (result.status === 'confirm') {
+        this.openExitConfirmation({
+          kind: 'external',
+          onConfirm,
+          sourcePageInstanceId,
+          sourceDestination,
+          registration: sourcePageInstanceId ? this.guards.get(sourcePageInstanceId) ?? null : null,
+          confirmation: this.createConfirmation(result),
+          id: `journey-external-exit-${++this.transactionSequence}`,
+        });
+        return true;
       }
+      if (result.status !== 'allow') return false;
+      this.externalExitInFlight = true;
+      try {
+        onConfirm();
+        return true;
+      } catch {
+        this.externalExitInFlight = false;
+        return false;
+      }
+    } catch {
+      return false;
+    } finally {
+      this.dispatchInFlight = false;
+    }
+  }
+
+  /** Resolve only after the shared confirmation surface has completed its exit motion. */
+  resolveExitConfirmation(confirmationId: string, confirmed: boolean): boolean {
+    const pending = this.pendingExit;
+    if (!pending || pending.id !== confirmationId
+      || this.snapshot.exitConfirmation?.id !== confirmationId) return false;
+    this.pendingExit = null;
+
+    if (!confirmed || !this.isSourceCurrent(pending.sourcePageInstanceId, pending.sourceDestination)
+      || (pending.sourcePageInstanceId && this.guards.get(pending.sourcePageInstanceId) !== pending.registration)) {
+      this.setSnapshot({ ...this.snapshot, isNavigating: false, exitConfirmation: null });
+      return true;
+    }
+
+    if (pending.kind === 'external') {
+      this.externalExitInFlight = true;
+      this.setSnapshot({ ...this.snapshot, isNavigating: false, exitConfirmation: null });
+      try {
+        pending.onConfirm();
+        return true;
+      } catch {
+        this.externalExitInFlight = false;
+        return false;
+      }
+    }
+
+    const targetEntry = pending.targetStack[pending.targetStack.length - 1];
+    if (!targetEntry) {
+      this.setSnapshot({ ...this.snapshot, isNavigating: false, exitConfirmation: null });
       return false;
     }
+    this.startTransition(
+      pending.command,
+      pending.targetStack,
+      pending.sourcePageInstanceId,
+      pending.sourceDestination,
+      targetEntry.destination,
+      pending.id,
+    );
+    return true;
+  }
+
+  private createConfirmation(result: Extract<JourneyExitGuardResult, { status: 'confirm' }>): JourneyExitConfirmation {
+    return {
+      id: '',
+      title: result.title,
+      message: result.message,
+      confirmLabel: result.confirmLabel ?? 'Rời trang',
+      cancelLabel: result.cancelLabel ?? 'Ở lại',
+    };
+  }
+
+  private openExitConfirmation(pending: PendingExit): void {
+    const confirmation = { ...pending.confirmation, id: pending.id };
+    this.pendingExit = { ...pending, confirmation };
+    this.setSnapshot({ ...this.snapshot, isNavigating: true, exitConfirmation: confirmation });
+  }
+
+  private isSourceCurrent(instanceId: string | null, destination: ExperienceDestination): boolean {
+    return this.snapshot.activePageInstanceId === instanceId
+      && getJourneyDestinationKey(this.snapshot.stack[this.snapshot.stack.length - 1]?.destination ?? destination)
+        === getJourneyDestinationKey(destination);
+  }
+
+  private startTransition(
+    command: JourneyNavigationCommand,
+    targetStack: readonly JourneyStackEntry[],
+    sourcePageInstanceId: string | null,
+    sourceDestination: ExperienceDestination,
+    targetDestination: ExperienceDestination,
+    transactionId?: string,
+  ): void {
+    const id = transactionId ?? `journey-${++this.transactionSequence}`;
+    const transition: JourneyTransition = {
+      id,
+      source: sourceDestination,
+      target: targetDestination,
+      sourceKey: getJourneyDestinationKey(sourceDestination),
+      targetKey: getJourneyDestinationKey(targetDestination),
+      sourcePageInstanceId,
+      targetPageInstanceId: `journey-page-${++this.pageSequence}`,
+      direction: getJourneyTransitionDirection(command),
+      phase: 'preparing',
+    };
+    this.pendingTransition = { id, targetStack };
+    this.setSnapshot({
+      ...this.snapshot,
+      transition,
+      exitConfirmation: null,
+      lastTransition: null,
+      isNavigating: true,
+    });
   }
 
   markTransitionReady(transactionId: string): boolean {
@@ -190,6 +337,7 @@ export class JourneyController {
       isNavigating: false,
       transition: null,
       lastTransition: { id: transactionId, status: 'completed' },
+      exitConfirmation: null,
     });
     return true;
   }
@@ -229,23 +377,32 @@ export class JourneyController {
     return stack;
   }
 
-  private async canExitPage(instanceId: string | null, expectedDestinationKey: string): Promise<boolean> {
-    if (!instanceId) return true;
+  private async evaluateExitPage(
+    instanceId: string | null,
+    expectedDestinationKey: string,
+  ): Promise<JourneyExitGuardResult> {
+    if (!instanceId) return { status: 'allow' };
     const registration = this.guards.get(instanceId);
-    if (!registration) return true;
-    if (registration.identity.destinationKey !== expectedDestinationKey) return false;
+    if (!registration) return { status: 'allow' };
+    if (registration.identity.destinationKey !== expectedDestinationKey) {
+      return { status: 'block', reason: 'Page identity changed.', resolution: 'stay' };
+    }
 
     for (let attempt = 0; attempt < 8; attempt += 1) {
       if (this.guards.get(instanceId) !== registration || this.snapshot.activePageInstanceId !== instanceId
-        || registration.identity.destinationKey !== expectedDestinationKey) return false;
+        || registration.identity.destinationKey !== expectedDestinationKey) {
+        return { status: 'block', reason: 'Page identity changed.', resolution: 'stay' };
+      }
       const result = await registration.guard.evaluate();
       if (this.guards.get(instanceId) !== registration || this.snapshot.activePageInstanceId !== instanceId
-        || registration.identity.destinationKey !== expectedDestinationKey) return false;
-      if (result.status === 'allow') return true;
-      if (result.resolution !== 'wait' || !registration.guard.waitForSafeExit) return false;
+        || registration.identity.destinationKey !== expectedDestinationKey) {
+        return { status: 'block', reason: 'Page identity changed.', resolution: 'stay' };
+      }
+      if (result.status === 'allow' || result.status === 'confirm') return result;
+      if (result.resolution !== 'wait' || !registration.guard.waitForSafeExit) return result;
       await registration.guard.waitForSafeExit();
     }
-    return false;
+    return { status: 'block', reason: 'The Page did not become safe to leave.', resolution: 'stay' };
   }
 
   private setSnapshot(snapshot: JourneySnapshot) {

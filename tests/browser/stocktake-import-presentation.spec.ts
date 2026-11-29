@@ -144,13 +144,17 @@ test('Stocktake Import Page exit guard preserves dirty edits and pending conflic
 
   await page.getByRole('button', { name: 'Chỉnh sửa' }).click();
   await page.getByLabel('Kết quả thực tế dòng 2').fill('2.750');
-  page.once('dialog', (dialog) => dialog.dismiss());
   await page.getByRole('button', { name: 'Về trang chủ' }).click();
+  const exitDialog = page.getByRole('alertdialog', { name: 'Rời Stocktake Import?' });
+  await expect(exitDialog).toBeVisible();
+  await exitDialog.getByRole('button', { name: 'Tiếp tục xử lý' }).click();
+  await expect(exitDialog).toHaveCount(0);
   await expect(pageSurface).toBeVisible();
   await expect(page.getByLabel('Kết quả thực tế dòng 2')).toHaveValue('2.750');
 
-  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Về trang chủ' }).click();
+  await expect(exitDialog).toBeVisible();
+  await exitDialog.getByRole('button', { name: 'Bỏ dữ liệu' }).click();
   await expect(page.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
   await expect(pageSurface).toBeHidden();
 

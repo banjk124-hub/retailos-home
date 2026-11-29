@@ -186,12 +186,13 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
         };
       }
       if (state.hasDirtyZones || (state.result && !state.historyPersisted)) {
-        const discard = window.confirm(
-          'Stocktake Import có chỉnh sửa chưa lưu hoặc phiên kết quả chưa được lưu vào lịch sử trên thiết bị. Bạn có chắc muốn rời trang và bỏ dữ liệu trong phiên hiện tại không?',
-        );
-        return discard
-          ? { status: 'allow' }
-          : { status: 'block', reason: 'Người dùng giữ lại dữ liệu Stocktake Import chưa lưu.', resolution: 'stay' };
+        return {
+          status: 'confirm',
+          title: 'Rời Stocktake Import?',
+          message: 'Stocktake Import có chỉnh sửa chưa lưu hoặc kết quả chưa được lưu vào lịch sử trên thiết bị. Nếu tiếp tục, dữ liệu trong phiên hiện tại sẽ bị bỏ.',
+          confirmLabel: 'Bỏ dữ liệu',
+          cancelLabel: 'Tiếp tục xử lý',
+        };
       }
       return { status: 'allow' };
     },
