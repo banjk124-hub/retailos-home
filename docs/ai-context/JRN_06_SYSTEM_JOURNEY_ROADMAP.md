@@ -1,9 +1,10 @@
 # JRN-06 — Unified System Journey, Exit Confirmation & Motion
 
-**Status:** Owner-approved roadmap; JRN-06A source audit complete; JRN-06B not started.  
-**Documentation baseline:** JRN-05C merge on main, commit a7d59a00d7560f0cec40055e4e670c0283561430 (PR #232).  
+**Status:** JRN-06A source audit complete; **JRN-06B implementation merged**; JRN-06C is next.  
+**Verified main baseline:** JRN-06B merge commit `8ee8d4962e6d66ce1deaabfc87d9a03b09d6b71c` (PR #237).  
+**Exact-head CI:** run `46224153811` passed on PR head `ea9bee2aace46affb4cec2d23b6b4c403d3cfc51`, including Preflight, production build, bundle comparison and Playwright 24/24.  
 **Scope:** System-level navigation exit policy, shared exit confirmation, Page transition direction/motion, cross-entry integration, and future Page onboarding contract.  
-**Runtime changes:** None in this roadmap update.
+**Runtime implementation:** JRN-06B is merged; physical iOS Safari / Android Chrome acceptance remains unverified.
 
 ## 1. Owner-approved architecture principle
 
@@ -26,20 +27,20 @@ The system must distinguish three outcomes; they are not interchangeable:
 | BLOCK | A workflow condition makes exit unsafe or disallowed | Keep the source Page active and report the blocking condition; do not misrepresent it as a discard confirmation. |
 
 For CONFIRM:
-- The overlay is a shared System surface, visually bright and prominent; the surrounding application is darkened and softened by a backdrop.
+- The overlay is a shared System surface, visually prominent; the surrounding application is darkened by a fixed backdrop. Do not add backdrop blur/Glass effects; the JRN-06B implementation intentionally uses a solid translucent dim layer.
 - **Stay/Cancel:** close the overlay with its exit/collapse motion, remain on the source Page, and preserve its data and in-progress workflow unchanged. The navigation transaction is cancelled.
 - **Confirm/Leave:** close/collapse the overlay first, then continue the original navigation intent through the normal Journey transaction. Do not construct a second navigation request or lose the original target, action, or direction.
 - One navigation transaction can own at most one active confirmation. Repeated taps/shortcuts must not create duplicate overlays or duplicate transactions.
 - Confirmation must not create a visible loading pause when the decision is ALLOW.
 
-This contract defines the target behavior; JRN-06A must first locate and assess the existing feature confirmations and overlay implementation before JRN-06B changes runtime behavior.
+JRN-06A completed the source audit. JRN-06B implemented this contract using the existing JourneyController, Page-instance Guard registry, ActivePageHost and reference-counted body-scroll-lock service; see [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md) for source ownership, behavior and verification.
 
 ## 3. Roadmap
 
 | Phase | Scope | Expected result |
 |---|---|---|
 | **JRN-06A** | Audit JRN-03C, JRN-05B, JRN-05C and existing Overlay implementation | Evidence-backed inventory of existing, missing, duplicated and conflicting mechanisms; exact migration/replacement plan |
-| **JRN-06B** | Unified Exit Confirmation | One System-owned confirmation overlay; immediate navigation when no dirty/pending work exists; Stay preserves source state; Confirm resumes the original transaction |
+| **JRN-06B** | Unified Exit Confirmation | **Complete:** one System-owned confirmation dialog; immediate ALLOW path; Stay preserves source state; Confirm resumes the original transaction; App external-exit handshake |
 | **JRN-06C** | Journey Direction & Motion | Correct source/destination identity and direction; coherent Enter/Exit choreography, including the requested Motion Blur treatment, without unnecessary motion cost |
 | **JRN-06D** | Integration & Regression | Back, keyboard/shortcut, push, pop, replace, external exit, abort, confirm and stay follow the same applicable contract |
 | **JRN-06E** | System Contract & Documentation | New Pages automatically inherit the system behavior; canonical contracts, onboarding rules, tests and status records stay synchronized |
@@ -90,13 +91,14 @@ The earlier roadmap used the draft label “JRN-06 shared System Data” for a s
 
 ## 8. Current baseline and explicit non-claims
 
-- JRN-05C is merged in PR #232 at a7d59a00d7560f0cec40055e4e670c0283561430.
-- Exact-head CI #2267 (run 46214500289) passed on PR head 1ad5895b76bcf6485601c48471c14447da080bc2, including Playwright 24/24.
-- Physical iOS Safari and Android Chrome acceptance remains unverified.
-- JRN-06A confirmed that existing Overlay architecture does not provide shared System exit confirmation; feature confirmations remain local workflow dialogs and must not be mistaken for Page-exit confirmation.
-- No JRN-06 runtime implementation is included in this document update.
+- JRN-06B merged via PR #237 at `8ee8d4962e6d66ce1deaabfc87d9a03b09d6b71c`; exact-head CI run `46224153811` passed on PR head `ea9bee2aace46affb4cec2d23b6b4c403d3cfc51`, including Playwright 24/24.
+- The shared dialog is implemented in `src/platform/journey/JourneyExitConfirmation.tsx`; the controller retains the original navigation command, target stack, source Page identity and transaction ID until resolution.
+- Stocktake and Stocktake Import Page-exit native prompts are replaced. Workflow-specific business confirmations and PWA update blockers remain feature-owned/separate.
+- App authentication/session/logout ownership remains in App; Logout now enters the active Page Guard through the external-exit handshake.
+- No generic Overlay stack manager or second body-scroll-lock service was added. The JRN-06 dialog uses the existing reference-counted lock service and its own focus trap.
+- Physical iOS Safari and Android Chrome acceptance remains unverified. JRN-06C Motion Blur is not implemented; backdrop blur is intentionally absent.
 
 
 ## 9. JRN-06A closeout
 
-JRN-06A completed as an audit-only phase. See [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md) for the Existing / Missing / Duplicate / Conflict / Unverified inventory and the evidence-backed JRN-06B plan. **Next: JRN-06B — Unified Exit Confirmation.**
+JRN-06A completed as an audit-only phase. See [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md) for the evidence-backed inventory. JRN-06B is now implemented and merged; see [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). **Next: JRN-06C — Journey Direction & Motion.**

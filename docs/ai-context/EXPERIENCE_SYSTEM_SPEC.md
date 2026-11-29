@@ -234,10 +234,11 @@ The authenticated navigation model is defined in `src/platform/journey/journey.t
 - If a reload removes in-memory navigation history, use the existing persisted Home UI state and return to Home; do not attempt to reconstruct a Feature Page from an unvalidated stale stack.
 
 **Safe-exit contract**
-- A destination may register an exit guard that returns `allow` or `block` with a user-facing reason and resolution `wait | confirm | stay`.
-- `wait`: a critical async operation must finish before leaving.
-- `confirm`: user must explicitly confirm discard/abandon or complete a save action.
-- `stay`: navigation is not permitted in the current state.
+- A Page instance may register an Exit Guard that returns one of three distinct outcomes: `allow`, `confirm`, or `block`.
+- `allow`: continue the accepted navigation request immediately; do not publish a preliminary loading state or show a confirmation surface.
+- `confirm`: the Page supplies the user-facing title/message/action labels; the System suspends the original navigation transaction and opens the shared exit-confirmation dialog. Confirm resumes that same transaction after the dialog closes; Stay cancels it and preserves the source Page.
+- `block` carries a resolution of `wait | stay`. `wait` means a critical async operation must finish before the guard is re-evaluated; `stay` means navigation is not permitted in the current state.
+- Workflow-specific business confirmations remain feature-owned and are not replaced by the Page-exit dialog.
 - PWA update blockers remain a separate but coordinated safety channel. A navigation guard must not silently unregister or bypass a feature's PWA update blocker.
 - Camera lease release, worker/listener cleanup and feature persistence are lifecycle responsibilities of the feature/page; animation completion is not a cleanup guarantee.
 
@@ -492,7 +493,7 @@ Do not create detailed specifications for placeholder modules until a real workf
 | JRN-03 | Page Host and independent workspaces | Stocktake and Stocktake Import become independent lazy Pages; Home remains an entry Page | Proposed |
 | JRN-04 | Global Quick Actions | Quick Search, Scanner, Settings, Calendar and Notifications are Shell-level and usable from every Page | Proposed |
 | JRN-05 | Journey restoration, safe exit and lifecycle | Return context, dirty-work protection, deterministic cleanup and PWA blocker coordination | Proposed |
-| JRN-06 | Shared System Data contracts | Canonical system data access/change signals without global mega-store or backend commitment | Proposed |
+| JRN-06 | Unified System Journey / Exit Confirmation / Motion | System-owned exit decision, shared confirmation and Page transition choreography | Owner-approved; JRN-06B complete |
 | JRN-07 | Experience System implementation | Shared typography, color, components, icons, motion and feedback with Page-level expression freedom | Proposed |
 | JRN-08 | Cross-Page and cross-platform QA | Desktop Dock, Mobile reachability, quick-action return, data consistency and performance validated | Proposed |
 
@@ -604,6 +605,6 @@ The owner-approved phase scope and detailed acceptance criteria are canonical in
 - BLOCK retains the source Page and communicates the actual safety constraint; it is not a discard confirmation.
 - Future Pages inherit the system behavior through the shared Page/Journey contract. Page code must not implement a competing global navigation, confirmation or transition framework.
 - Replacement rule: migrate every consumer to the canonical mechanism, remove the superseded active path, and retain one authoritative owner. No duplicate mechanisms or speculative compatibility layer.
-- App retains authentication/session ownership. JRN-06A confirmed that Logout currently bypasses Journey; JRN-06B must integrate it through an external-exit handshake without making Login/Identity fake Journey destinations.
+- App retains authentication/session ownership. JRN-06B integrates App-owned Logout through a non-navigating external-exit handshake without making Login/Identity fake Journey destinations.
 
-JRN-06A source audit is complete; see [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). It confirmed that the unified exit overlay/continuation is not implemented. JRN-06B is the next phase. This contract does not claim any JRN-06 runtime work has been implemented.
+JRN-06A source audit is complete; see [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). JRN-06B is implemented and merged in PR #237; see [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). Exact-head CI run `46224153811` passed with Playwright 24/24. JRN-06C — Journey Direction & Motion — is next. Physical-device acceptance remains unverified.
