@@ -123,8 +123,9 @@ assert.doesNotMatch(hostStyles, /backdrop-filter/, 'Page motion must not blur co
 assert.match(hostStyles, /@media \(prefers-reduced-motion: reduce\)/);
 assert.doesNotMatch(hostStyles, /\.journey-page-surface--(?:enter|exit)-(?:forward|back|none)\s*\{[^}]*animation:\s*none/,
   'Reduced Motion must retain a perceptible Page handoff');
-assert.match(hostStyles, /journey-page-surface--enter-forward::after,[\s\S]*?display: none;[\s\S]*?animation: none;/,
-  'Reduced Motion must remove the decorative edge smear only');
+assert.match(hostStyles, /journey-page-surface--enter-forward \{ animation-name: journey-page-enter-none; \}/);
+assert.match(hostStyles, /journey-page-surface--exit-back \{ animation-name: journey-page-exit-none; \}/);
+assert.match(hostStyles, /will-change: auto/, 'Reduced Motion must release transition compositing hints');
 
 assert.match(shell, /<ActivePageHost/);
 assert.match(shell, /<PersistentShellNavigation platform=\{platform\} \/>/);
