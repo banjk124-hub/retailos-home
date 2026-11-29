@@ -67,3 +67,14 @@ Use append-only entries. Each entry must say what was actually changed and teste
 - Verification evidence: main `f8a3c511fcc9d7575b4da4b5f839d8eeee846c99`; main CI #2150 passed; Pages Build & Deploy #216 succeeded.
 - Unverified: physical iOS/iPadOS and Android PWA acceptance remains separate; documentation CI on this branch is pending.
 - Risks / rollback: revert this documentation-only change if any statement conflicts with source or owner direction; no application runtime rollback is required.
+
+
+### 2026-11-29 — JRN-06 System Journey roadmap and documentation alignment
+
+- Intent: record the owner-approved JRN-06A–06E roadmap and the system/page ownership principle before beginning JRN-06A.
+- Files: added `JRN_06_SYSTEM_JOURNEY_ROADMAP.md`; updated `ROADMAP.md`, `IMPLEMENTATION_STATUS.md`, `AI_HANDOFF.md`, `INDEX.md`, `EXPERIENCE_SYSTEM_SPEC.md`, `JRN_05B_PAGE_TRANSITION_LIFECYCLE_CONTRACT.md`, `SESSION_LOG.md` and this log.
+- Behavior: documentation-only. Pages remain owners of business data and logic; System owns navigation, exit-confirmation orchestration and transition motion. ALLOW/CONFIRM/BLOCK semantics, Stay/Confirm behavior, no-dirty fast path, replacement/no-duplicate rules and JRN-06A audit scope are recorded. The prior draft label “JRN-06 shared System Data” is explicitly deferred for future renumbering.
+- Baseline evidence: JRN-05C PR #232 merged at `a7d59a00d7560f0cec40055e4e670c0283561430`; exact-head CI #2267 / run `46214500289` passed on head `1ad5895b76bcf6485601c48471c14447da080bc2`; Playwright 24/24.
+- Checks run: documentation content/links and changed-path scope reviewed. No application runtime, tests, dependencies, build configuration or deployment workflow changed. No application build is claimed for this documentation-only update.
+- Unverified: physical iOS Safari and Android Chrome acceptance; post-merge Pages deployment was not independently re-verified in this update. JRN-06A source audit has not started.
+- Risks / rollback: revert this documentation-only branch/PR if it conflicts with owner direction or source evidence; no runtime rollback is required.
