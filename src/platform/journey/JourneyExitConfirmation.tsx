@@ -13,18 +13,21 @@ export function JourneyExitConfirmation() {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
   const closingRef = useRef(false);
+  const decisionRef = useRef<boolean | null>(null);
 
   useBodyScrollLock(Boolean(exitConfirmation));
 
   const beginClose = (confirmed: boolean) => {
     if (!exitConfirmation || closingRef.current) return;
     closingRef.current = true;
+    decisionRef.current = confirmed;
     setClosing({ id: exitConfirmation.id, confirmed });
   };
 
   useEffect(() => {
     if (!exitConfirmation) return;
     closingRef.current = false;
+    decisionRef.current = null;
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     cancelRef.current?.focus();
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -49,7 +52,7 @@ export function JourneyExitConfirmation() {
     document.addEventListener('keydown', handleKeyDown, true);
     return () => {
       document.removeEventListener('keydown', handleKeyDown, true);
-      if (previouslyFocused?.isConnected) previouslyFocused.focus();
+      if (decisionRef.current !== true && previouslyFocused?.isConnected) previouslyFocused.focus();
     };
   }, [exitConfirmation?.id]);
 
