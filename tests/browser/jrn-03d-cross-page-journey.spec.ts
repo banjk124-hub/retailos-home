@@ -190,7 +190,7 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   }, auditSession);
   await page.addInitScript(() => {
     const target = window as Window & { __journeyAnimations?: Array<{
-      name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string; filterSamples: string[]; opacitySamples: number[]; scaleSamples: number[];
+      name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string; filterSamples: string[]; opacitySamples: number[]; translateXSamples: number[];
     }> };
     target.__journeyAnimations = [];
     document.addEventListener('animationstart', (event) => {
@@ -206,7 +206,7 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
         pseudo: event.pseudoElement,
         filterSamples: [] as string[],
         opacitySamples: [] as number[],
-        scaleSamples: [] as number[],
+        translateXSamples: [] as number[],
       };
       target.__journeyAnimations?.push(record);
       const sampleDeadline = performance.now()
@@ -219,9 +219,7 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
         if (filter !== 'none' && filter !== 'blur(0px)') record.filterSamples.push(filter);
         const opacity = Number.parseFloat(style.opacity);
         if (opacity < 0.99) record.opacitySamples.push(opacity);
-        // Read the independent CSS scale property directly; do not infer scale from a transform matrix.
-        const scale = style.scale;
-        record.scaleSamples.push(scale === 'none' ? 1 : Number.parseFloat(scale));
+        record.translateXSamples.push(new DOMMatrixReadOnly(style.transform).m41);
         // Do not gate sampling on playState at animationstart: CSS animations can still be pending
         // when the event fires. Keep sampling through the declared duration and its final settle frame.
         if (performance.now() < sampleDeadline) requestAnimationFrame(sampleFilter);
@@ -240,7 +238,7 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   await expectTransitionSettled(page);
 
   const fullMotion = await page.evaluate(() => (window as Window & {
-    __journeyAnimations?: Array<{ name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string; filterSamples: string[]; opacitySamples: number[]; scaleSamples: number[] }>;
+    __journeyAnimations?: Array<{ name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string; filterSamples: string[]; opacitySamples: number[]; translateXSamples: number[] }>;
   }).__journeyAnimations ?? []);
   expect(fullMotion.map((entry) => entry.name)).toContain('journey-page-enter-forward');
   expect(fullMotion.map((entry) => entry.name)).toContain('journey-page-exit-forward');
@@ -260,18 +258,16 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   expect(backOutgoing?.direction).toBe('back');
   expect(forwardIncoming?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
   expect(forwardOutgoing?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
-  expect(backIncoming?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
-  // The retained destination rises slightly above 1x while the blurred source still overlays it, then settles to 1x.
-  expect(backIncoming?.scaleSamples.some((value) => value > 1.015)).toBeTruthy();
-  expect(backIncoming?.scaleSamples.some((value) => value <= 1.005)).toBeTruthy();
-  expect(backOutgoing?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
-  // Full Page blur and opacity reduction must occur together on all four directional surfaces.
-  for (const surface of [forwardIncoming, forwardOutgoing, backIncoming, backOutgoing]) {
+  // Back is a paired pan: destination enters from the left as source exits right.
+  expect(backIncoming?.translateXSamples.some((value) => value < -1)).toBeTruthy();
+  expect(backOutgoing?.translateXSamples.some((value) => value > 1)).toBeTruthy();
+  // Blur and opacity choreography remain Forward-only.
+  for (const surface of [forwardIncoming, forwardOutgoing]) {
     expect(surface?.opacitySamples.some((value) => value < 0.99)).toBeTruthy();
   }
-  expect(Number.parseFloat(forwardIncoming?.duration ?? '0')).toBeCloseTo(0.235, 2);
+  expect(Number.parseFloat(forwardIncoming?.duration ?? '0')).toBeCloseTo(0.245, 2);
+  expect(Number.parseFloat(backIncoming?.duration ?? '0')).toBeCloseTo(0.245, 2);
   expect(Number.parseFloat(backOutgoing?.duration ?? '0')).toBeCloseTo(0.235, 2);
-  // Back is a reveal: the target stays underneath and settles in place while source exits right.
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.getByRole('button', { name: /^thư viện$/i }).first().click();
