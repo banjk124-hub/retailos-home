@@ -48,6 +48,7 @@ assert.match(shellNavigationContext, /context\?\.registrations\.get\(activePageI
 assert.match(shellNavigationContext, /transition\.sourcePageInstanceId/);
 assert.match(shellNavigationContext, /transition\.targetPageInstanceId/);
 assert.match(shellNavigationContext, /shell-navigation-transition-layer--\$\{platform\}/);
+assert.match(shellNavigationContext, /element\.inert = inert/);
 assert.match(shellNavigationContext, /transition\.source\.kind === 'feature' && transition\.target\.kind === 'feature'/);
 assert.match(shellNavigationContext, /<ShellNavigation \{\.\.\.registration\.config\} platform=\{platform\} \/>/);
 const shellRootStyles = read('../src/platform/shell/AuthenticatedShellPresentationRoot.css');
