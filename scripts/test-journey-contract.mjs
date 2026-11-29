@@ -27,7 +27,7 @@ assert.match(journey, /kind: 'pop'/);
 assert.match(journey, /kind: 'popToHome'/);
 assert.match(journey, /kind: 'replace'/);
 assert.match(journey, /export type JourneyExitGuardResult =/);
-assert.match(journey, /resolution: 'wait' \| 'confirm' \| 'stay'/);
+assert.match(journey, /resolution: 'wait' \\| 'stay'/);\nassert.match(journey, /status: 'confirm'/);\nassert.match(journey, /confirmLabel\\?: string/);
 assert.match(journey, /getJourneyDestinationKey/);
 assert.match(journey, /isSameJourneyDestination/);
 assert.match(journey, /getJourneyTransitionDirection/);
