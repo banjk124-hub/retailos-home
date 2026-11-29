@@ -37,9 +37,9 @@ Current `JourneyController.dispatch()`:
 3. awaits the guard result even when no guard is registered or the guard immediately returns `allow`;
 4. only after that creates the Page transition transaction.
 
-The no-dirty-data case does not open a confirmation, but it still passes through the same asynchronous boundary and publishes an intermediate navigation-lock snapshot. This is a credible source of a transient disabled/loading frame or perceived one-beat pause. Exact user-visible manifestation depends on which consumers render `isNavigating`; the audit does not claim every route visibly displays a spinner.
+The no-dirty-data case does not open a confirmation, but it still passes through the same asynchronous boundary and publishes an intermediate navigation-lock snapshot. A repository-wide source search found no runtime UI consumer of `isNavigating` outside JourneyController; therefore this intermediate snapshot alone does not prove that a visible loading indicator is rendered. It is nevertheless an unnecessary state publication/microtask boundary and should be removed from the synchronous clean path. The observed shortcut pause may also come from an actual `wait` guard or the later target Suspense preparation surface; those are separate lifecycle phases and must be measured independently.
 
-The clean path must be optimized in JRN-06B without weakening async wait/re-evaluation, stale-instance protection, serialization or fail-closed behavior.
+JRN-06B must optimize the clean path without weakening async wait/re-evaluation, stale-instance protection, serialization or fail-closed behavior.
 
 ### 2.3 Feature guards currently have distinct safety rules that must be preserved
 
@@ -146,7 +146,7 @@ Known boundaries:
 |---|---|---|---|
 | G-01 | Native confirmation in each feature | Two feature-specific `window.confirm()` implementations; inconsistent with requested Overlay experience | Replace these prompt calls with one shared Journey confirmation handshake; keep each Feature's dirty-state evaluation |
 | G-02 | `confirm` guard resolution has no controller handshake | Type advertises a resolution the controller does not orchestrate | Give it one defined meaning and one response path in JRN-06B; remove dead/ambiguous branches |
-| G-03 | Clean navigation awaits guard pipeline | Lock snapshot is published before an async boundary even for immediate allow/no guard | Add a genuinely synchronous fast path for synchronous clean guards; preserve async path only when required |
+| G-03 | Clean navigation awaits guard pipeline | Lock snapshot is published before an async boundary even for immediate allow/no guard; no current runtime UI consumer of `isNavigating` was found, so visible flicker is not yet proven to originate from this state alone | Add a genuinely synchronous fast path for synchronous clean guards; instrument/measure guard wait and target preparation separately |
 | G-04 | Confirmation and target preparation are separate but not visibly specified | Risk of loading appearing before confirmation, or confirmation appearing after Page preparation | Required order: guard evaluation → optional confirmation → target preparation → synchronized Page transition → commit |
 | G-05 | Home has no Journey Exit Guard | Current Home overlays/scanner remain Home-owned; no unified policy for any Home state that must block Page exit | Audit Home's actual state and define only the minimum exit-safety conditions; do not indiscriminately block for every open overlay |
 | G-06 | Overlay stack/focus manager absent | Existing body lock is not a dialog manager | Do not build a broad manager without evidence; define the minimum accessible confirmation ownership and lifecycle |
