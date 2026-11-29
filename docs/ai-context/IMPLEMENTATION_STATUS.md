@@ -1,9 +1,9 @@
 # Current verified implementation status — 2026-11-29
 
 **Repository:** banjk124-hub/retailos-home  
-**Documentation baseline:** `a7d59a00d7560f0cec40055e4e670c0283561430`  
-**Latest runtime merge:** PR #232 JRN-05C, merge commit `a7d59a00d7560f0cec40055e4e670c0283561430`  
-**Latest exact-head verification:** PR #232 CI #2267 (run `46214500289`) passed on head `1ad5895b76bcf6485601c48471c14447da080bc2`; post-merge Pages deployment is not independently re-verified in this documentation update.
+**Verified main baseline:** `8ee8d4962e6d66ce1deaabfc87d9a03b09d6b71c`  
+**Latest runtime merge:** PR #237 JRN-06B, merge commit `8ee8d4962e6d66ce1deaabfc87d9a03b09d6b71c`  
+**Latest exact-head verification:** PR #237 CI run `46224153811` passed on head `ea9bee2aace46affb4cec2d23b6b4c403d3cfc51`; Preflight, production build, bundle comparison and Playwright 24/24 passed. Post-merge Pages deployment is not independently re-verified.
 
 This file records verified repository state. It does not authorize deployment or production-account transfer.
 
@@ -137,14 +137,14 @@ Verified:
 
 JRN-05C implementation ownership now includes JourneyController prepare/transition/complete/abort transactions, Page-instance Exit Guard registrations, ActivePageHost outgoing/incoming lifecycle, bounded target preparation and abort recovery, and Page-instance Shell navigation registrations. Existing feature-owned guard decisions, business state, persistence, camera/resource lifecycle and PWA blockers remain feature-owned. JRN-06A confirmed that Logout remains App-owned and currently bypasses Journey; JRN-06B must add an external-exit handshake while keeping authentication/session ownership in App.
 
-**JRN-06A source audit is complete; next owner-approved workstream: JRN-06B — Unified Exit Confirmation.** The complete JRN-06A–06E scope and acceptance rules are canonical in `JRN_06_SYSTEM_JOURNEY_ROADMAP.md`; source findings and the JRN-06B replacement plan are in `JRN_06A_SOURCE_AUDIT.md`. JRN-06A was audit-only; no JRN-06 runtime implementation has started.
+**JRN-06A source audit and JRN-06B Unified Exit Confirmation are complete.** PR #237 merged at `8ee8d4962e6d66ce1deaabfc87d9a03b09d6b71c`; exact-head CI run `46224153811` passed on `ea9bee2aace46affb4cec2d23b6b4c403d3cfc51`, including Playwright 24/24. Implementation details: `JRN_06B_IMPLEMENTATION.md`. **Next: JRN-06C — Journey Direction & Motion.**
 
 Owner-approved architecture principle: **Pages own data and business logic; System owns navigation, exit-confirmation orchestration and transition motion.** Reuse existing Journey/Guard/Overlay foundations where valid; replace superseded mechanisms instead of layering duplicates. The ALLOW path must proceed immediately without overlay, artificial loading or an avoidable async pause; CONFIRM and BLOCK remain distinct outcomes.
 
 
 ## JRN-06A source audit — complete (2026-11-29)
 
-**Report:** [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). **Next:** JRN-06B Unified Exit Confirmation.
+**Report:** [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md).
 
 Key verified findings:
 - JRN-05C transaction lifecycle and Page-instance Exit Guard registry are already implemented and must be reused.
@@ -155,4 +155,20 @@ Key verified findings:
 - App-owned Logout bypasses Journey; reconcile through an external-exit handshake while App retains auth/session ownership.
 - Page direction/overlap lifecycle exists; Page CSS currently uses opacity/translate only, without Motion Blur. No external isNavigating UI consumer was found; no-dirty frame-time profiling remains open.
 
-Audit-only. No source, tests, dependencies, build configuration or deployment workflow changed. Physical-device and frame-time acceptance remain unverified.
+Audit-only phase. Runtime implementation followed in JRN-06B; see the implementation closeout below. Physical-device and frame-time acceptance remain unverified.
+
+## JRN-06B — Unified Exit Confirmation — complete (2026-11-29)
+
+**PR:** #237 — [feat(jrn): implement JRN-06B unified exit confirmation](https://github.com/banjk124-hub/retailos-home/pull/237)  
+**Merge commit:** `8ee8d4962e6d66ce1deaabfc87d9a03b09d6b71c`  
+**Exact-head CI:** run `46224153811` on `ea9bee2aace46affb4cec2d23b6b4c403d3cfc51` — PASS; Playwright 24/24.
+
+- Added first-class Exit Guard outcome `confirm`; `block` now represents only `wait | stay`.
+- JourneyController retains the original navigation command, target stack, source Page instance and transaction ID while confirmation is open. Confirm resumes the same transaction; Stay preserves the source Page.
+- Added System-owned `JourneyExitConfirmation` via ActivePageHost, with accessible alertdialog semantics, local focus trap, Escape/backdrop-to-Stay, reduced-motion behavior and existing reference-counted body-scroll lock.
+- Replaced only the Stocktake and Stocktake Import Page-exit native prompts. Feature-owned workflow confirmations and PWA update blockers remain unchanged.
+- Added App external-exit handshake for Logout without moving auth/session ownership out of App.
+- No generic Overlay stack manager, second body-scroll-lock service, router, global dirty-state store or backend was added.
+- Physical iOS Safari / Android Chrome acceptance and post-merge deployment verification remain separate, unverified gates.
+
+Canonical report: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). **Next: JRN-06C — Journey Direction & Motion.**
