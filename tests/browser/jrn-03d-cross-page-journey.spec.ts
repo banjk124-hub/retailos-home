@@ -209,22 +209,25 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
         scaleSamples: [] as number[],
       };
       target.__journeyAnimations?.push(record);
+      const sampleDeadline = performance.now()
+        + Number.parseFloat(record.duration) * (record.duration.includes('ms') ? 1 : 1000)
+        + 80;
       const sampleFilter = () => {
         if (!element.isConnected) return;
-        const filter = getComputedStyle(element).filter;
+        const style = getComputedStyle(element);
+        const filter = style.filter;
         if (filter !== 'none' && filter !== 'blur(0px)') record.filterSamples.push(filter);
-        const opacity = Number.parseFloat(getComputedStyle(element).opacity);
+        const opacity = Number.parseFloat(style.opacity);
         if (opacity < 0.99) record.opacitySamples.push(opacity);
-        const transform = getComputedStyle(element).transform;
+        const transform = style.transform;
         const scale = transform === 'none'
           ? 1
           : Number(transform.slice(transform.indexOf('(') + 1).split(',')[0]);
         record.scaleSamples.push(scale);
-        if (element.getAnimations().some((animation) => animation.playState === 'running')) {
-          requestAnimationFrame(sampleFilter);
-        }
+        // Do not gate sampling on playState at animationstart: CSS animations can still be pending
+        // when the event fires. Keep sampling through the declared duration and its final settle frame.
+        if (performance.now() < sampleDeadline) requestAnimationFrame(sampleFilter);
       };
-      // Capture the animation's initial computed frame synchronously; the first RAF can already be past the scale peak.
       sampleFilter();
     });
   });
