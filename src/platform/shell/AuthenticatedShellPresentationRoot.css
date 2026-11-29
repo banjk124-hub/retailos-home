@@ -43,10 +43,10 @@
     animation-delay: 0ms;
   }
 }
+/* Power-conserve keeps the lightweight opacity handoff synchronized with Page motion.
+   Only an explicit Reduced Motion preference removes the transition. */
 :root[data-motion-preference="reduced"] .shell-navigation-transition-layer--exit,
-:root[data-motion-preference="reduced"] .shell-navigation-transition-layer--enter,
-:root[data-power-mode="conserve"] .shell-navigation-transition-layer--exit,
-:root[data-power-mode="conserve"] .shell-navigation-transition-layer--enter {
+:root[data-motion-preference="reduced"] .shell-navigation-transition-layer--enter {
   animation-duration: 1ms;
   animation-delay: 0ms;
 }
