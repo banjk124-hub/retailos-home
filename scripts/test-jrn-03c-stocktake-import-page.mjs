@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const home = read('../src/features/home/HomeScreen.tsx');
 const registry = read('../src/platform/journey/journeyPageRegistry.tsx');
+const exitController = read('../src/platform/journey/journeyController.ts');
 const page = read('../src/features/stocktake-import/StocktakeImportPage.tsx');
 const moduleSource = read('../src/features/stocktake-import/components/StocktakeImportModule.tsx');
 const presentation = read('../src/features/stocktake-import/components/StocktakeImportPresentation.tsx');
