@@ -143,6 +143,7 @@ export class JourneyController {
     const targetEntry = targetStack[targetStack.length - 1];
     if (!targetEntry || !isJourneyDestinationResolvable(targetEntry.destination)) return false;
 
+    const transactionId = `journey-${++this.transactionSequence}`;
     this.dispatchInFlight = true;
     try {
       const result = await this.evaluateExitPage(sourcePageInstanceId, getJourneyDestinationKey(sourceDestination));
@@ -157,13 +158,13 @@ export class JourneyController {
           sourceDestination,
           registration: sourcePageInstanceId ? this.guards.get(sourcePageInstanceId) ?? null : null,
           confirmation: this.createConfirmation(result),
-          id: `journey-exit-${++this.transactionSequence}`,
+          id: transactionId,
         });
         return true;
       }
       if (result.status !== 'allow') return false;
 
-      this.startTransition(command, targetStack, sourcePageInstanceId, sourceDestination, targetEntry.destination);
+      this.startTransition(command, targetStack, sourcePageInstanceId, sourceDestination, targetEntry.destination, transactionId);
       return true;
     } catch {
       // Guard failures fail closed; no intermediate loading state was published.
@@ -195,7 +196,7 @@ export class JourneyController {
           sourceDestination,
           registration: sourcePageInstanceId ? this.guards.get(sourcePageInstanceId) ?? null : null,
           confirmation: this.createConfirmation(result),
-          id: `journey-exit-${++this.transactionSequence}`,
+          id: `journey-external-exit-${++this.transactionSequence}`,
         });
         return true;
       }
@@ -239,6 +240,7 @@ export class JourneyController {
       pending.sourcePageInstanceId,
       pending.sourceDestination,
       targetEntry.destination,
+      pending.id,
     );
     return true;
   }
@@ -271,8 +273,9 @@ export class JourneyController {
     sourcePageInstanceId: string | null,
     sourceDestination: ExperienceDestination,
     targetDestination: ExperienceDestination,
+    transactionId?: string,
   ): void {
-    const id = `journey-${++this.transactionSequence}`;
+    const id = transactionId ?? `journey-${++this.transactionSequence}`;
     const transition: JourneyTransition = {
       id,
       source: sourceDestination,
@@ -321,6 +324,7 @@ export class JourneyController {
       isNavigating: false,
       transition: null,
       lastTransition: { id: transactionId, status: 'completed' },
+      exitConfirmation: null,
     });
     return true;
   }
