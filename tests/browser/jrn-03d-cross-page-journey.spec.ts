@@ -190,7 +190,7 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   }, auditSession);
   await page.addInitScript(() => {
     const target = window as Window & { __journeyAnimations?: Array<{
-      name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string; filterSamples: string[]; opacitySamples: number[]; translateXSamples: number[]; scaleSamples: number[];
+      name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string; filterSamples: string[]; opacitySamples: number[]; translateXSamples: number[];
     }> };
     target.__journeyAnimations = [];
     document.addEventListener('animationstart', (event) => {
@@ -207,7 +207,6 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
         filterSamples: [] as string[],
         opacitySamples: [] as number[],
         translateXSamples: [] as number[],
-        scaleSamples: [] as number[],
       };
       target.__journeyAnimations?.push(record);
       const sampleDeadline = performance.now()
@@ -222,7 +221,6 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
         if (opacity < 0.99) record.opacitySamples.push(opacity);
         const matrix = new DOMMatrixReadOnly(style.transform);
         record.translateXSamples.push(matrix.m41);
-        record.scaleSamples.push(matrix.a);
         // Do not gate sampling on playState at animationstart: CSS animations can still be pending
         // when the event fires. Keep sampling through the declared duration and its final settle frame.
         if (performance.now() < sampleDeadline) requestAnimationFrame(sampleFilter);
@@ -241,7 +239,7 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   await expectTransitionSettled(page);
 
   const fullMotion = await page.evaluate(() => (window as Window & {
-    __journeyAnimations?: Array<{ name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string; filterSamples: string[]; opacitySamples: number[]; translateXSamples: number[]; scaleSamples: number[] }>;
+    __journeyAnimations?: Array<{ name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string; filterSamples: string[]; opacitySamples: number[]; translateXSamples: number[] }>;
   }).__journeyAnimations ?? []);
   expect(fullMotion.map((entry) => entry.name)).toContain('journey-page-enter-forward');
   expect(fullMotion.map((entry) => entry.name)).toContain('journey-page-exit-forward');
@@ -266,18 +264,11 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   expect(forwardOutgoing?.translateXSamples.some((value) => value < -1)).toBeTruthy();
   expect(backIncoming?.translateXSamples.some((value) => value < -1)).toBeTruthy();
   expect(backOutgoing?.translateXSamples.some((value) => value > 1)).toBeTruthy();
-  // Both directions combine blur/fade with paired scale choreography: outgoing shrinks; incoming overshoots then settles.
+  // Both directions keep the existing paired pan with bounded blur/fade; Page geometry remains unscaled.
   for (const surface of [forwardIncoming, forwardOutgoing, backIncoming, backOutgoing]) {
     expect(surface?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
     expect(surface?.opacitySamples.some((value) => value < 0.99)).toBeTruthy();
     expect(Number.parseFloat(surface?.duration ?? '0')).toBeCloseTo(0.37, 2);
-  }
-  for (const incoming of [forwardIncoming, backIncoming]) {
-    expect(incoming?.scaleSamples.some((value) => value > 1.02)).toBeTruthy();
-    expect(incoming?.scaleSamples.at(-1)).toBeCloseTo(1, 1);
-  }
-  for (const outgoing of [forwardOutgoing, backOutgoing]) {
-    expect(outgoing?.scaleSamples.some((value) => value < 0.95)).toBeTruthy();
   }
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
