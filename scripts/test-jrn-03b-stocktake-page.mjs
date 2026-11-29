@@ -57,7 +57,7 @@ assert.match(moduleSource, /if \(state\.scannerOpen\)[\s\S]*resolution: 'stay'/)
 assert.match(moduleSource, /if \(state\.pendingZone \|\| state\.showClearConfirm\)[\s\S]*resolution: 'stay'/);
 assert.match(moduleSource, /state\.editingEntry \|\| state\.manualEntry \|\| state\.barcode\.trim\(\)/);
 assert.ok(moduleSource.includes("status: 'confirm'") && moduleSource.includes("Rời trang kiểm kê?"));
-assert.ok(!moduleSource.includes("Kiểm kê đang có nội dung nhập hoặc chỉnh sửa chưa lưu"), "the native Page-exit prompt is removed; feature-owned row confirmations remain");
+assert.doesNotMatch(moduleSource, /window\.confirm\(\s*'Kiểm kê đang có nội dung nhập hoặc chỉnh sửa chưa lưu/, "the native Page-exit prompt is removed; feature-owned row confirmations remain");
 assert.ok(exitController.includes("resolveExitConfirmation"));
 assert.ok(exitController.includes("pending.id") && exitController.includes("targetEntry.destination"));
 assert.ok(host.includes("requestExternalExit(props.onLogout)"));
