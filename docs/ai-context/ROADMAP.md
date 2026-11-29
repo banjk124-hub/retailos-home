@@ -101,12 +101,12 @@ Automated coverage added/updated for controller transactions, guard staging, hos
 
 ## JRN-06 — Unified System Journey, Exit Confirmation & Motion
 
-Owner-approved roadmap: [JRN_06_SYSTEM_JOURNEY_ROADMAP.md](./JRN_06_SYSTEM_JOURNEY_ROADMAP.md). JRN-06A–06E are sequential. JRN-06A audit is complete; JRN-06B is next. No JRN-06 runtime implementation has started.
+Owner-approved roadmap: [JRN_06_SYSTEM_JOURNEY_ROADMAP.md](./JRN_06_SYSTEM_JOURNEY_ROADMAP.md). JRN-06A–06E are sequential. JRN-06A audit and JRN-06B runtime implementation are complete; JRN-06C is next. See [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md).
 
 | Phase | Scope | Outcome |
 |---|---|---|
 | JRN-06A | Audit JRN-03C, JRN-05B, JRN-05C and Overlay | Existing / Missing / Duplicate / Conflict / Unverified inventory and replacement plan |
-| JRN-06B | Unified Exit Confirmation | One System-owned overlay; immediate ALLOW path; Stay preserves source; Confirm resumes original transaction |
+| JRN-06B | Unified Exit Confirmation | **Complete:** System-owned dialog; immediate ALLOW path; Stay preserves source; Confirm resumes original transaction; App external-exit handshake |
 | JRN-06C | Journey Direction & Motion | Source/destination-aware Enter/Exit, including Motion Blur treatment |
 | JRN-06D | Integration & Regression | Back, shortcut, push, pop, replace, abort, confirm and stay share the applicable contract |
 | JRN-06E | System Contract & Documentation | Future Pages inherit the system contract; tests and technical documents remain synchronized |
@@ -116,6 +116,6 @@ Architecture principle: Pages own data and business logic; System owns navigatio
 JRN-05C is merged via PR #232 at `a7d59a00d7560f0cec40055e4e670c0283561430`; exact-head CI #2267 passed on PR head `1ad5895b76bcf6485601c48471c14447da080bc2` (24/24 Playwright). Physical iOS Safari and Android Chrome acceptance remains unverified.
 
 
-### JRN-06A closeout — 2026-11-29
+### JRN-06A / JRN-06B closeout — 2026-11-29
 
-JRN-06A source audit is complete. Canonical report: [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). Findings: JRN-05C transaction/instance Guard foundation exists; System confirmation continuation and shared exit-confirmation surface are missing; Stocktake and Import duplicate native discard prompts; App-owned Logout bypasses Journey and conflicts with the new owner direction; existing body-scroll lock and feature business confirmations must be preserved. No runtime changes were made. **Next: JRN-06B Unified Exit Confirmation.**
+JRN-06A source audit: [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). JRN-06B implementation: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md), merged via PR #237 at `8ee8d4962e6d66ce1deaabfc87d9a03b09d6b71c`. Exact-head CI run `46224153811` passed on `ea9bee2aace46affb4cec2d23b6b4c403d3cfc51`, Playwright 24/24. **Next: JRN-06C Journey Direction & Motion.** Physical iOS Safari and Android Chrome acceptance remains unverified.
