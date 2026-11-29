@@ -1,9 +1,9 @@
 # Current verified implementation status — 2026-11-29
 
 **Repository:** banjk124-hub/retailos-home  
-**Verified main baseline:** `8ee8d4962e6d66ce1deaabfc87d9a03b09d6b71c`  
-**Latest runtime merge:** PR #237 JRN-06B, merge commit `8ee8d4962e6d66ce1deaabfc87d9a03b09d6b71c`  
-**Latest exact-head verification:** PR #237 CI run `46224153811` passed on head `ea9bee2aace46affb4cec2d23b6b4c403d3cfc51`; Preflight, production build, bundle comparison and Playwright 24/24 passed. Post-merge Pages deployment is not independently re-verified.
+**Verified main baseline:** `cc0b4dcfc44db44084ea06d85238f67fabdda1f2`  
+**Latest runtime merge:** PR #240 JRN-06C low-cost motion correction, merge commit `cc0b4dcfc44db44084ea06d85238f67fabdda1f2` (direction/layer correction PR #239 merged at `17036f3794b331b9c829cd65346cfcc39b53d9d4`).  
+**Latest exact-head verification:** PR #240 CI run `46226135480` passed on head `f599047666f4d949482ba8d37fad53cb561acbaf`; Preflight, production/Pages builds, bundle comparison and Playwright 24/24 passed. Post-merge Pages deployment is not independently re-verified.
 
 This file records verified repository state. It does not authorize deployment or production-account transfer.
 
@@ -137,7 +137,7 @@ Verified:
 
 JRN-05C implementation ownership now includes JourneyController prepare/transition/complete/abort transactions, Page-instance Exit Guard registrations, ActivePageHost outgoing/incoming lifecycle, bounded target preparation and abort recovery, and Page-instance Shell navigation registrations. Existing feature-owned guard decisions, business state, persistence, camera/resource lifecycle and PWA blockers remain feature-owned. JRN-06A confirmed that Logout remains App-owned and currently bypasses Journey; JRN-06B must add an external-exit handshake while keeping authentication/session ownership in App.
 
-**JRN-06A source audit and JRN-06B Unified Exit Confirmation are complete.** PR #237 merged at `8ee8d4962e6d66ce1deaabfc87d9a03b09d6b71c`; exact-head CI run `46224153811` passed on `ea9bee2aace46affb4cec2d23b6b4c403d3cfc51`, including Playwright 24/24. Implementation details: `JRN_06B_IMPLEMENTATION.md`. **Next: JRN-06C — Journey Direction & Motion.**
+**JRN-06A, JRN-06B and JRN-06C are complete.** JRN-06C direction/layer PR #239 merged at `17036f3794b331b9c829cd65346cfcc39b53d9d4`; low-cost motion correction PR #240 merged at `cc0b4dcfc44db44084ea06d85238f67fabdda1f2`. Final exact-head CI run `46226135480` passed on `f599047666f4d949482ba8d37fad53cb561acbaf`, including Playwright 24/24. Details: `JRN_06C_AUDIT_IMPLEMENTATION.md`. **Next: JRN-06D — Integration & Regression.**
 
 Owner-approved architecture principle: **Pages own data and business logic; System owns navigation, exit-confirmation orchestration and transition motion.** Reuse existing Journey/Guard/Overlay foundations where valid; replace superseded mechanisms instead of layering duplicates. The ALLOW path must proceed immediately without overlay, artificial loading or an avoidable async pause; CONFIRM and BLOCK remain distinct outcomes.
 
