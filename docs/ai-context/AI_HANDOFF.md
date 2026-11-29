@@ -15,7 +15,7 @@
 - New system mechanisms must replace superseded mechanisms, migrate consumers and remove duplicate active paths. One responsibility must have one authoritative owner/source of truth.
 - ALLOW means immediate navigation with no overlay, artificial loading frame or avoidable async pause. CONFIRM opens the shared System confirmation. BLOCK is a distinct safety outcome and must not be converted into a discard prompt.
 - Stay closes the confirmation and preserves the source Page/data/workflow. Confirm closes it and resumes the original navigation transaction exactly once.
-- Keep App authentication/session ownership separate from the authenticated Page stack. JRN-05C currently keeps Logout Home-only/App-owned with no Journey Exit Guard; JRN-06A must audit this boundary before any change.
+- Keep App authentication/session ownership separate from the authenticated Page stack. JRN-06A confirmed that App-owned Logout currently bypasses Journey; JRN-06B must add the external-exit handshake while App retains session/logout ownership.
 - Do not add Page Snapshot/Restore, keep-alive, router, global business store, backend or second motion framework without a separately approved contract.
 
 ## Verified Journey baseline

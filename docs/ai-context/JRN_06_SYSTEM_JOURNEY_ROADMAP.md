@@ -93,7 +93,7 @@ The earlier roadmap used the draft label “JRN-06 shared System Data” for a s
 - JRN-05C is merged in PR #232 at a7d59a00d7560f0cec40055e4e670c0283561430.
 - Exact-head CI #2267 (run 46214500289) passed on PR head 1ad5895b76bcf6485601c48471c14447da080bc2, including Playwright 24/24.
 - Physical iOS Safari and Android Chrome acceptance remains unverified.
-- Existing Overlay architecture and feature confirmations have not yet been proven to satisfy the new shared System exit-confirmation contract.
+- JRN-06A confirmed that existing Overlay architecture does not provide shared System exit confirmation; feature confirmations remain local workflow dialogs and must not be mistaken for Page-exit confirmation.
 - No JRN-06 runtime implementation is included in this document update.
 
 
