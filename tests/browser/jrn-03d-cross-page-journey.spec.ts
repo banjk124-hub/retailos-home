@@ -374,13 +374,17 @@ test('JRN-05C Feature-to-Feature push stages Shell navigation and starts each Fe
   await expectTransitionSettled(page);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 
+  // "Trang chủ" has the same destination contract on Desktop and Mobile: return to Home.
   await importNavigation.getByRole('button', { name: 'Trang chủ' }).click();
-  await expect(page.locator('.stocktake-page-shell')).toBeVisible();
+  await expectHomeRestored(page, stocktake.homeScrollY);
   await expectTransitionSettled(page);
+
+  // Reopening Stocktake remounts its Page; feature-owned data must remain recoverable.
+  const returnedStocktake = await openStocktakeFromHome(page);
   await expect(page.getByRole('button', { name: /^AT08\b/ })).toBeVisible();
   await page.getByRole('button', { name: /^AT08\b/ }).click();
   await expect(page.locator('.stocktake-recent-entry')).toContainText('8936000000505');
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-  await expect(stocktake.navigation).toBeVisible();
+  await expect(returnedStocktake.navigation).toBeVisible();
   expect(pageErrors, 'Feature-to-Feature lifecycle must not throw browser errors').toEqual([]);
 });
