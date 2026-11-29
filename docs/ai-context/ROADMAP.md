@@ -43,7 +43,7 @@ The canonical Journey/Shell/Page contract is `EXPERIENCE_SYSTEM_SPEC.md`; ADRs r
 - JRN-03D-A/B/C audit, ownership contracts and integrated browser QA (#218–220).
 - JRN-03D-D1 scanner exit/camera handoff (#221), D2 Mobile Feature shortcuts (#222), D3 Shell-owned Module Library (#223).
 - UX-01 Module Library refinement (#224); Desktop Dock-connected Library tree is being completed in PR #225 while preserving the Mobile presentation.
-- Current main: `f8a3c511fcc9d7575b4da4b5f839d8eeee846c99`; main CI #2150 and Pages Build & Deploy #216 passed.
+- Historical JRN-03D closeout baseline: `f8a3c511fcc9d7575b4da4b5f839d8eeee846c99`. Current main after JRN-05C: `a7d59a00d7560f0cec40055e4e670c0283561430`.
 
 **Explicitly deferred**
 - **D4 Page Snapshot/Restore:** postponed. Do not add Page capture/restore, keep-alive, generic snapshot persistence or global state to preserve UI state. First define source-of-truth, freshness/version, invalidation and reconciliation rules, with fixtures for data changes while a Page is inactive.
@@ -96,7 +96,7 @@ Implemented:
 
 - Added max-height-preserving grid overlap and post-commit Feature scroll reset; Home retains its saved scroll position on return.
 
-Automated coverage added/updated for controller transactions, guard staging, host lifecycle, Home restoration, full/reduced motion and lazy target failure. PR/CI validation, bundle comparison and physical-device acceptance remain required before marking the phase fully accepted.
+Automated coverage added/updated for controller transactions, guard staging, host lifecycle, Home restoration, full/reduced motion and lazy target failure. Exact-head PR #232 CI #2267 / run `46214500289` passed, including Playwright 24/24 and bundle comparison. Physical iOS Safari and Android Chrome acceptance remains a separate, unverified gate.
 
 
 ## JRN-06 — Unified System Journey, Exit Confirmation & Motion
