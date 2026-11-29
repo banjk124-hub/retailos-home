@@ -267,19 +267,18 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   expect(backOutgoing?.direction).toBe('back');
   expect(forwardIncoming?.duration).toBe(forwardOutgoing?.duration);
   expect(backIncoming?.duration).toBe(backOutgoing?.duration);
-  expect(forwardIncoming?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
-  expect(forwardOutgoing?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
+  expect(forwardIncoming?.filterSamples).toHaveLength(0);
+  expect(forwardOutgoing?.filterSamples).toHaveLength(0);
   // Both directions are full-width paired pans and exact spatial inverses.
   expect(forwardIncoming?.translateXSamples.some((value) => value > 1)).toBeTruthy();
   expect(forwardOutgoing?.translateXSamples.some((value) => value < -1)).toBeTruthy();
   expect(backIncoming?.translateXSamples.some((value) => value < -1)).toBeTruthy();
   expect(backOutgoing?.translateXSamples.some((value) => value > 1)).toBeTruthy();
-  // Both directions keep the existing paired pan with bounded blur/fade; Page geometry remains unscaled.
+  // Both surfaces run transform-only movement on the same desktop timeline.
   for (const surface of [forwardIncoming, forwardOutgoing, backIncoming, backOutgoing]) {
-    expect(surface?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
-    expect(surface?.opacitySamples.some((value) => value < 0.99)).toBeTruthy();
     expect(Number.parseFloat(surface?.duration ?? '0')).toBeCloseTo(0.4, 2);
     expect(surface?.filterSamples, 'Page surfaces must not animate full-surface blur').toHaveLength(0);
+    expect(surface?.opacitySamples).toHaveLength(0);
   }
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
