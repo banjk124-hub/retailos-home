@@ -24,7 +24,7 @@ assert.match(registry, /module\?\.availability === 'ready' && Boolean\(FEATURE_P
 // Import Page owns only composition and Shell navigation; coordinator retains feature behavior.
 assert.match(page, /useShellNavigationRegistration\('stocktake-import'/);
 assert.match(page, /activeId: 'stocktake-import'/);
-assert.match(page, /journey\.dispatch\(\{ kind: 'pop' \}\)/);
+assert.match(page, /journey\.dispatch\(\{ kind: 'popToHome' \}\)/);
 assert.match(page, /<StocktakeImportModule employee=\{employee\} onClose=\{returnHome\}/);
 assert.match(moduleSource, /registerExitGuard\('stocktake-import'/);
 assert.match(moduleSource, /registerPwaUpdateBlocker\('stocktake-import'/);
