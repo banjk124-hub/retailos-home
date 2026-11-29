@@ -121,7 +121,9 @@ assert.ok(hostStyles.includes('42% { opacity: .92; transform: translate3d(34%, 0
 assert.ok(hostStyles.includes('100% { opacity: .72; transform: translate3d(-100%, 0, 0); filter: blur(0); }'), 'Forward outgoing clears fully beyond the left edge');
 assert.ok(hostStyles.includes('42% { opacity: .92; transform: translate3d(-34%, 0, 0); filter: blur(1.8px); }'), 'Back incoming keeps its paired horizontal pan');
 assert.ok(hostStyles.includes('100% { opacity: .72; transform: translate3d(100%, 0, 0); filter: blur(0); }'), 'Back outgoing clears fully beyond the right edge');
-assert.doesNotMatch(hostStyles, /@keyframes journey-page-(?:enter|exit)-(?:forward|back)[\\s\\S]*?scale\\(/, 'directional Page transitions must not apply scale');
+const directionalPageKeyframes = hostStyles.match(/@keyframes journey-page-(?:enter|exit)-(?:forward|back) \{[\s\S]*?\n\}/g) ?? [];
+assert.equal(directionalPageKeyframes.length, 4, 'all four directional Page keyframes must be present');
+assert.ok(directionalPageKeyframes.every((keyframe) => !keyframe.includes('scale(')), 'directional Page transitions must not apply scale');
 assert.ok(hostStyles.includes('.journey-page-surface--enter-forward { animation: journey-page-enter-forward var(--journey-page-transition-duration, 340ms)'), 'Forward incoming uses the mobile/tablet duration token');
 assert.ok(hostStyles.includes('.journey-page-surface--exit-forward { animation: journey-page-exit-forward var(--journey-page-transition-duration, 340ms)'), 'Forward outgoing uses the mobile/tablet duration token');
 assert.ok(hostStyles.includes('.journey-page-surface--enter-back { animation: journey-page-enter-back var(--journey-page-transition-duration, 340ms)'), 'Back incoming uses the mobile/tablet duration token');
