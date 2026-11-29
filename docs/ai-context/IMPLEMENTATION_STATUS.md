@@ -111,7 +111,7 @@ Verified:
 
 ## JRN-05C — Runtime Lifecycle Implementation
 
-**Status:** Runtime implementation and automated coverage added; PR/CI validation pending.  
+**Status:** Automated validation PASS on PR #232 / CI #2263 (run `46214164899`); PR ready for squash merge. Physical iOS Safari and Android Chrome acceptance remains pending.  
 **Branch:** `feat/jrn-05c-runtime-page-lifecycle`.  
 **Baseline:** `bcd375dbf7988a7ddebeb23fe631a3f41dba153e`.  
 **Report:** `JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md`.
