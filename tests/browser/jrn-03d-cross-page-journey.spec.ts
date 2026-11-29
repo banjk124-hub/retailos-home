@@ -13,6 +13,21 @@ async function expectTransitionSettled(page: import('@playwright/test').Page) {
   await expect(page.locator('.journey-page-surface--incoming, .journey-page-surface--outgoing')).toHaveCount(0);
 }
 
+async function waitForStableWindowScroll(page: import('@playwright/test').Page) {
+  return page.evaluate(() => new Promise<number>((resolve) => {
+    let previous = window.scrollY;
+    let stableFrames = 0;
+    const sample = () => {
+      const current = window.scrollY;
+      stableFrames = Math.abs(current - previous) <= 0.5 ? stableFrames + 1 : 0;
+      previous = current;
+      if (stableFrames >= 3) resolve(current);
+      else window.requestAnimationFrame(sample);
+    };
+    window.requestAnimationFrame(sample);
+  }));
+}
+
 async function expectFeatureLibraryShortcut(page: import('@playwright/test').Page) {
   const trigger = page.getByRole('button', { name: 'Mở thư viện nghiệp vụ' });
   await expect(trigger).toBeVisible();
@@ -31,7 +46,7 @@ async function openStocktakeFromHome(page: import('@playwright/test').Page) {
   await expect(launch).toBeVisible();
   // The launcher captures HomeReturnContext at dispatch time. Read the actual
   // scroll position immediately before that action, not before Home navigation.
-  const homeScrollY = await page.evaluate(() => window.scrollY);
+  const homeScrollY = await waitForStableWindowScroll(page);
   await launch.click();
   await expect(page.locator('.stocktake-page-shell')).toBeVisible();
   const navigation = page.getByRole('navigation', { name: 'Điều hướng kiểm kê' });
@@ -248,7 +263,7 @@ test('JRN-05C aborts a failed lazy Page load and keeps the source Page usable', 
     await library.click({ force: true });
     const launch = page.getByRole('button', { name: /^kiểm kê/i }).first();
     await expect(launch).toBeVisible();
-    const sourceHomeScrollY = await page.evaluate(() => window.scrollY);
+    const sourceHomeScrollY = await waitForStableWindowScroll(page);
     expect(sourceHomeScrollY).toBeGreaterThan(0);
     await launch.click();
 
