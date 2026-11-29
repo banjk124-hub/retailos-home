@@ -190,21 +190,32 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   }, auditSession);
   await page.addInitScript(() => {
     const target = window as Window & { __journeyAnimations?: Array<{
-      name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string;
+      name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string; filterSamples: string[];
     }> };
     target.__journeyAnimations = [];
     document.addEventListener('animationstart', (event) => {
-      if (!event.animationName.startsWith('journey-page-') && !event.animationName.startsWith('journey-smear-')) return;
+      if (!event.animationName.startsWith('journey-page-')) return;
       const element = event.target;
       if (!(element instanceof HTMLElement)) return;
-      target.__journeyAnimations?.push({
+      const record = {
         name: event.animationName,
         duration: getComputedStyle(element).animationDuration,
         role: element.dataset.journeyRole ?? null,
         direction: element.dataset.transitionDirection ?? null,
         zIndex: getComputedStyle(element).zIndex,
         pseudo: event.pseudoElement,
-      });
+        filterSamples: [] as string[],
+      };
+      target.__journeyAnimations?.push(record);
+      const sampleFilter = () => {
+        if (!element.isConnected) return;
+        const filter = getComputedStyle(element).filter;
+        if (filter !== 'none' && filter !== 'blur(0px)') record.filterSamples.push(filter);
+        if (element.getAnimations().some((animation) => animation.playState === 'running')) {
+          requestAnimationFrame(sampleFilter);
+        }
+      };
+      requestAnimationFrame(sampleFilter);
     });
   });
   await page.goto('./', { waitUntil: 'domcontentloaded' });
@@ -218,7 +229,7 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   await expectTransitionSettled(page);
 
   const fullMotion = await page.evaluate(() => (window as Window & {
-    __journeyAnimations?: Array<{ name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string }>;
+    __journeyAnimations?: Array<{ name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string; filterSamples: string[] }>;
   }).__journeyAnimations ?? []);
   expect(fullMotion.map((entry) => entry.name)).toContain('journey-page-enter-forward');
   expect(fullMotion.map((entry) => entry.name)).toContain('journey-page-exit-forward');
@@ -236,10 +247,9 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   expect(backOutgoing?.role).toBe('outgoing');
   expect(backIncoming?.direction).toBe('back');
   expect(backOutgoing?.direction).toBe('back');
-  const smearAnimations = fullMotion.filter((entry) => entry.name.startsWith('journey-smear-'));
-  expect(smearAnimations.map((entry) => entry.name)).toContain('journey-smear-forward');
-  expect(smearAnimations.map((entry) => entry.name)).toContain('journey-smear-back');
-  expect(smearAnimations.every((entry) => entry.pseudo === '::after')).toBeTruthy();
+  expect(forwardIncoming?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
+  expect(forwardOutgoing?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
+  expect(backOutgoing?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
   // Back is a reveal: the target stays underneath and settles in place while source exits right.
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
