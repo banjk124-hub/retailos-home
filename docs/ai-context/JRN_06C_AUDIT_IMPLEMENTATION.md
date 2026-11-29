@@ -56,8 +56,9 @@ The implementation preserves the existing architecture:
 
 - Outgoing source is promoted to the top layer (`z-index: 2`); incoming destination is beneath it (`z-index: 1`).
 - Source exits decisively to the right (`30px`) while scaling down slightly and dimming, revealing the destination below.
-- Destination uses a distinct reveal: starts smaller (`scale(.975)`), blurred and dimmed, then sharpens, brightens and settles to full size.
-- A narrow edge-only smear appears on the trailing edge of the outgoing source.
+- Destination uses a layered reveal: while the outgoing source still overlays it, the retained destination starts subtly enlarged (`scale(1.025)`), blurred (`1.6px`) and dimmed (`opacity: .82`).
+- As the source fades and moves right, the destination settles through `scale(1.012)` to `scale(1)`, while sharpening and brightening. This creates a restrained raised/pressed-through impression without adding a shadow layer or extra DOM surface.
+- Full-page blur is the only blur treatment; there is no edge-smear pseudo-element.
 
 ### Neutral Replace
 
@@ -111,7 +112,7 @@ Updated `scripts/test-jrn-03a-controller-page-host.mjs` to enforce:
 
 - Direction-specific layer classes.
 - Back source/target z-index order.
-- Back target settle and source exit direction.
+- Back target scale rise/settle and source exit direction.
 - Direction-specific Push/Pop movement and reveal scale.
 - Full-page blur peaks, simultaneous opacity reduction and 235ms directional timing.
 - No edge-smear pseudo-element or `backdrop-filter`.

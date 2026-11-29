@@ -69,9 +69,10 @@
   100% { opacity: .64; transform: translate3d(-12px, 0, 0); filter: blur(0); }
 }
 @keyframes journey-page-enter-back {
-  0% { opacity: .78; transform: scale(.975); filter: blur(1.4px); }
-  55% { opacity: .94; filter: blur(.45px); }
-  100% { opacity: 1; transform: scale(1); filter: blur(0); }
+  /* The retained destination sits just above its resting scale, visible through the fading source layer. */
+  0% { opacity: .82; scale: 1.025; filter: blur(1.6px); }
+  42% { opacity: .94; scale: 1.012; filter: blur(.55px); }
+  100% { opacity: 1; scale: 1; filter: blur(0); }
 }
 @keyframes journey-page-exit-back {
   0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }

@@ -114,14 +114,13 @@ assert.match(hostStyles, /journey-page-surface--enter-forward/);
 assert.match(hostStyles, /journey-page-surface--exit-back/);
 assert.match(hostStyles, /journey-page-surface--back-source-layer \{ z-index: 2; \}/);
 assert.match(hostStyles, /journey-page-surface--back-target-layer \{ z-index: 1; \}/);
-assert.match(hostStyles, /journey-page-enter-back \{[\s\S]*?transform: scale\(\.975\)/);
 assert.match(hostStyles, /journey-page-exit-back \{[\s\S]*?translate3d\(30px, 0, 0\)/);
 assert.match(hostStyles, /filter: blur\(1\.8px\)/, 'full-surface blur is part of the short Page transition');
 assert.match(hostStyles, /filter: blur\(1\.35px\)/, 'forward exit uses a lighter blur peak');
 assert.match(hostStyles, /will-change: transform, opacity, filter/);
 assert.match(hostStyles, /translate3d\(18px, 0, 0\)/, 'Forward Push enters from the right');
 assert.match(hostStyles, /translate3d\(30px, 0, 0\)/, 'Back Pop exits decisively to the right');
-assert.match(hostStyles, /scale\(\.975\)/, 'Back destination uses a distinct reveal settle');
+assert.match(hostStyles, /journey-page-enter-back \{[\s\S]*?scale: 1\.025[\s\S]*?scale: 1\.012[\s\S]*?scale: 1[; ]/, 'Back destination subtly rises through the outgoing blurred layer and settles');
 assert.doesNotMatch(hostStyles, /journey-smear|journey-page-surface[^\n]*::after/, 'Full-page blur replaces the old edge smear');
 
 assert.doesNotMatch(hostStyles, /backdrop-filter/, 'Page motion must not blur content behind the Page');
