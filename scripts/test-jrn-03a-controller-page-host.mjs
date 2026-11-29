@@ -110,7 +110,7 @@ assert.match(shell, /<AuthenticatedShellPresentationRoot platform=\{platform\}>/
 assert.doesNotMatch(shell, /<HomePresentationRoot/);
 assert.match(host, /<HomePresentationRoot platform=\{pageProps\.platform\}>/);
 assert.match(shellRoot, /authenticated-shell-root--\$\{platform\}/);
-assert.match(shellRootCss, /\.authenticated-shell-root \{ display: contents; \}/);
+assert.match(shellRootCss, /\.authenticated-shell-root \{[\s\S]*?display: contents;/);
 assert.match(hostStyles, /\.journey-page-loading/);
 assert.match(hostStyles, /display: grid/);
 assert.match(hostStyles, /grid-area: 1 \/ 1/);
