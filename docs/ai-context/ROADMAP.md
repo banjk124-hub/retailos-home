@@ -97,3 +97,27 @@ Implemented:
 - Added max-height-preserving grid overlap and post-commit Feature scroll reset; Home retains its saved scroll position on return.
 
 Automated coverage added/updated for controller transactions, guard staging, host lifecycle, Home restoration, full/reduced motion and lazy target failure. PR/CI validation, bundle comparison and physical-device acceptance remain required before marking the phase fully accepted.
+
+
+## JRN-06 — Unified Exit Confirmation and Page Journey Motion (2026-11-29)
+
+**JRN-06A — Source audit: complete (documentation-only).**  
+Canonical report: `JRN_06A_EXIT_GUARD_OVERLAY_AUDIT.md`. Audited current main `a7d59a00d7560f0cec40055e4e670c0283561430`.
+
+Confirmed findings:
+- Stocktake and Stocktake Import already own Page-instance Exit Guards and their feature-specific dirty/busy safety rules.
+- Dirty-data confirmation is currently implemented with feature-local browser-native `window.confirm()`; there is no shared Journey confirmation Overlay.
+- The guard result type advertises `resolution: 'confirm'`, but JourneyController does not orchestrate that response. Feature guards currently prompt internally and return allow/stay.
+- `dispatch()` publishes `isNavigating` before awaiting the guard path, including clean allow/no-guard cases. JRN-06B must remove the unnecessary visible intermediate state without weakening serialization or async wait/re-evaluation.
+- Existing shared overlay infrastructure provides reference-counted body-scroll locking, not a reusable dialog/focus stack manager. Do not create a second body lock or an unnecessary generic overlay framework.
+- ActivePageHost's translucent loading surface is target preparation feedback, not an Exit Guard confirmation. Target preparation must remain after the source safety decision.
+
+**JRN-06B — Unified Exit Confirmation (next).** Replace both native browser prompts with one shared confirmation handshake and presentation. Clean exits proceed without confirmation/loading flicker; dirty exits show the bright foreground panel over a dimmed background. Stay preserves the source Page; Confirm closes the Overlay before continuing the original navigation intent.
+
+**JRN-06C — Journey Direction & Motion.** Normalize source Exit and target Enter roles across push/pop/popToHome/replace and align motion choreography, including motion blur, without Page-local motion implementations.
+
+**JRN-06D — Integration & Regression.** Verify shortcuts, Back, Home, Feature-to-Feature, replace, wait, stay, confirm, abort and reduced-motion paths through the same contract.
+
+**JRN-06E — System Contract & Documentation.** Make new Pages inherit system guard/navigation/motion behavior through the existing Page registration and lifecycle boundaries. Remove superseded paths rather than retaining parallel mechanisms.
+
+No JRN-06 runtime implementation is included in JRN-06A. Physical iOS/Android acceptance remains separate.
