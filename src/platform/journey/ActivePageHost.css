@@ -43,12 +43,12 @@
 .journey-page-surface--back-source-layer { z-index: 2; }
 .journey-page-surface--back-target-layer { z-index: 1; }
 
-.journey-page-surface--enter-forward { animation: journey-page-enter-forward var(--journey-page-transition-duration, 275ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) both; }
-.journey-page-surface--exit-forward { animation: journey-page-exit-forward var(--journey-page-transition-duration, 275ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) both; }
-.journey-page-surface--enter-back { animation: journey-page-enter-back var(--journey-page-transition-duration, 275ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) both; }
-.journey-page-surface--exit-back { animation: journey-page-exit-back var(--journey-page-transition-duration, 275ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) both; }
-.journey-page-surface--enter-none { animation: journey-page-enter-none var(--journey-page-transition-neutral-duration, 250ms) ease-out both; }
-.journey-page-surface--exit-none { animation: journey-page-exit-none var(--journey-page-transition-neutral-duration, 250ms) ease-out both; }
+.journey-page-surface--enter-forward { animation: journey-page-enter-forward var(--journey-page-transition-duration, 340ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) both; }
+.journey-page-surface--exit-forward { animation: journey-page-exit-forward var(--journey-page-transition-duration, 340ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) both; }
+.journey-page-surface--enter-back { animation: journey-page-enter-back var(--journey-page-transition-duration, 340ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) both; }
+.journey-page-surface--exit-back { animation: journey-page-exit-back var(--journey-page-transition-duration, 340ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) both; }
+.journey-page-surface--enter-none { animation: journey-page-enter-none var(--journey-page-transition-neutral-duration, 310ms) ease-out both; }
+.journey-page-surface--exit-none { animation: journey-page-exit-none var(--journey-page-transition-neutral-duration, 310ms) ease-out both; }
 
 /* Full-surface motion blur is limited to the short Page handoff window. */
 .journey-page-surface--enter-forward,
@@ -60,26 +60,29 @@
 
 /* Forward: destination enters from the right while source clears left. */
 @keyframes journey-page-enter-forward {
-  0% { opacity: .78; transform: translate3d(100%, 0, 0); filter: blur(0); }
-  38% { opacity: .9; filter: blur(1.8px); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
+  0% { opacity: .78; transform: translate3d(100%, 0, 0) scale(.92); filter: blur(0); }
+  42% { opacity: .92; transform: translate3d(34%, 0, 0) scale(1.045); filter: blur(1.8px); }
+  76% { opacity: .98; transform: translate3d(7%, 0, 0) scale(1.018); filter: blur(.65px); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
 }
 @keyframes journey-page-exit-forward {
-  0% { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
-  38% { opacity: .82; filter: blur(1.35px); }
-  100% { opacity: .72; transform: translate3d(-100%, 0, 0); filter: blur(0); }
+  0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+  16% { opacity: .96; transform: translate3d(-16%, 0, 0) scale(.94); filter: blur(1.35px); }
+  68% { opacity: .82; transform: translate3d(-70%, 0, 0) scale(.91); filter: blur(.75px); }
+  100% { opacity: .72; transform: translate3d(-100%, 0, 0) scale(.90); filter: blur(0); }
 }
-
-/* Back is the exact spatial inverse of Forward. */
+/* Back mirrors the same scale choreography while reversing the pan direction. */
 @keyframes journey-page-enter-back {
-  0% { opacity: .78; transform: translate3d(-100%, 0, 0); filter: blur(0); }
-  38% { opacity: .9; filter: blur(1.8px); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
+  0% { opacity: .78; transform: translate3d(-100%, 0, 0) scale(.92); filter: blur(0); }
+  42% { opacity: .92; transform: translate3d(-34%, 0, 0) scale(1.045); filter: blur(1.8px); }
+  76% { opacity: .98; transform: translate3d(-7%, 0, 0) scale(1.018); filter: blur(.65px); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
 }
 @keyframes journey-page-exit-back {
-  0% { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
-  38% { opacity: .82; filter: blur(1.35px); }
-  100% { opacity: .72; transform: translate3d(100%, 0, 0); filter: blur(0); }
+  0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+  16% { opacity: .96; transform: translate3d(16%, 0, 0) scale(.94); filter: blur(1.35px); }
+  68% { opacity: .82; transform: translate3d(70%, 0, 0) scale(.91); filter: blur(.75px); }
+  100% { opacity: .72; transform: translate3d(100%, 0, 0) scale(.90); filter: blur(0); }
 }
 @keyframes journey-page-enter-none {
   from { opacity: .82; }
@@ -178,6 +181,16 @@
   color: var(--color-text-primary, #302a30);
   font-size: 13px;
   line-height: 1.45;
+}
+
+/* Desktop gets a slightly longer travel window for its larger visual field. */
+@media (min-width: 1024px) {
+  .journey-page-surface--enter-forward,
+  .journey-page-surface--exit-forward,
+  .journey-page-surface--enter-back,
+  .journey-page-surface--exit-back { animation-duration: 370ms; }
+  .journey-page-surface--enter-none,
+  .journey-page-surface--exit-none { animation-duration: 340ms; }
 }
 
 @media (prefers-reduced-motion: reduce) {
