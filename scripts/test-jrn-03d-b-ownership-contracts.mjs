@@ -38,11 +38,11 @@ assert.doesNotMatch(launcher, /session|zones|entries|barcode|parser|history|busi
 assert.match(journeyTypes, /export type HomeReturnContext =/);
 assert.match(journeyTypes, /activeSection: HomeSectionId;[\s\S]*searchQuery: string;[\s\S]*scrollY: number/);
 
-// Each Page has a unique owner, returns through Journey pop, and owns its feature root.
+// Each Page has a unique owner, returns to Home through Journey popToHome, and owns its feature root.
 assert.match(stocktakePage, /useShellNavigationRegistration\('stocktake', navigationConfig\)/);
 assert.match(importPage, /useShellNavigationRegistration\('stocktake-import', navigationConfig\)/);
-assert.match(stocktakePage, /journey\.dispatch\(\{ kind: 'pop' \}\)/);
-assert.match(importPage, /journey\.dispatch\(\{ kind: 'pop' \}\)/);
+assert.match(stocktakePage, /journey\.dispatch\(\{ kind: 'popToHome' \}\)/);
+assert.match(importPage, /journey\.dispatch\(\{ kind: 'popToHome' \}\)/);
 assert.match(stocktakePage, /<StocktakeModule employee=\{employee\}/);
 assert.match(importPage, /<StocktakeImportModule employee=\{employee\}/);
 assert.notEqual(
