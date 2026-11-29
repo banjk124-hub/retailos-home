@@ -94,6 +94,7 @@ export class JourneyController {
   private pendingTransition: PendingTransition | null = null;
   private pendingExit: PendingExit | null = null;
   private dispatchInFlight = false;
+  private externalExitInFlight = false;
   private pageSequence = 0;
 
   getSnapshot = (): JourneySnapshot => this.snapshot;
@@ -119,7 +120,7 @@ export class JourneyController {
   }
 
   async dispatch(command: JourneyNavigationCommand): Promise<boolean> {
-    if (this.dispatchInFlight || this.snapshot.isNavigating || this.pendingTransition || this.pendingExit) return false;
+    if (this.dispatchInFlight || this.externalExitInFlight || this.snapshot.isNavigating || this.pendingTransition || this.pendingExit) return false;
 
     const currentEntry = this.snapshot.stack[this.snapshot.stack.length - 1];
     if (!currentEntry) return false;
@@ -201,8 +202,14 @@ export class JourneyController {
         return true;
       }
       if (result.status !== 'allow') return false;
-      onConfirm();
-      return true;
+      this.externalExitInFlight = true;
+      try {
+        onConfirm();
+        return true;
+      } catch {
+        this.externalExitInFlight = false;
+        return false;
+      }
     } catch {
       return false;
     } finally {
@@ -224,9 +231,15 @@ export class JourneyController {
     }
 
     if (pending.kind === 'external') {
+      this.externalExitInFlight = true;
       this.setSnapshot({ ...this.snapshot, isNavigating: false, exitConfirmation: null });
-      pending.onConfirm();
-      return true;
+      try {
+        pending.onConfirm();
+        return true;
+      } catch {
+        this.externalExitInFlight = false;
+        return false;
+      }
     }
 
     const targetEntry = pending.targetStack[pending.targetStack.length - 1];
