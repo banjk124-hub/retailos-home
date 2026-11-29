@@ -1,1 +1,52 @@
-.authenticated-shell-root { display: contents; }
+.authenticated-shell-root {
+  --shell-navigation-handoff-delay: 80ms;
+  --shell-navigation-enter-duration: 260ms;
+  display: contents;
+}
+
+/* Persistent Shell navigation handoff: fixed in place, never part of Page pan. */
+.shell-navigation-transition-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+/* Only the actual navigation surface receives pointer events. The fixed full-screen
+   wrapper must never become an invisible hit target over the Page content. */
+.shell-navigation-transition-layer > * { pointer-events: auto; }
+.shell-navigation-transition-layer--mobile { z-index: 90; }
+.shell-navigation-transition-layer--desktop,
+.shell-navigation-transition-layer--tablet { z-index: 60; }
+.shell-navigation-transition-layer--exit {
+  animation: shell-navigation-exit var(--shell-navigation-handoff-delay) ease both;
+}
+.shell-navigation-transition-layer--enter {
+  animation: shell-navigation-enter var(--shell-navigation-enter-duration) ease var(--shell-navigation-handoff-delay) both;
+}
+@keyframes shell-navigation-exit {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes shell-navigation-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (min-width: 1024px) {
+  .authenticated-shell-root {
+    --shell-navigation-handoff-delay: 87ms;
+    --shell-navigation-enter-duration: 283ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell-navigation-transition-layer--exit,
+  .shell-navigation-transition-layer--enter {
+    animation-duration: var(--journey-page-transition-reduced-duration, 210ms);
+    animation-delay: 0ms;
+  }
+}
+/* Power-conserve keeps the lightweight opacity handoff synchronized with Page motion.
+   Only an explicit Reduced Motion preference removes the transition. */
+:root[data-motion-preference="reduced"] .shell-navigation-transition-layer--exit,
+:root[data-motion-preference="reduced"] .shell-navigation-transition-layer--enter {
+  animation-duration: 1ms;
+  animation-delay: 0ms;
+}

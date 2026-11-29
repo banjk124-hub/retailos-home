@@ -113,6 +113,7 @@ test('JRN-03D-D2 provides independent global shortcuts on Mobile Feature Pages a
   expect(incomingForwardStart?.overflow).toBe('clip');
   const shortcuts = page.getByRole('navigation', { name: 'Lối tắt chức năng' });
   await expect(shortcuts).toBeVisible();
+  const shortcutsNode = await shortcuts.elementHandle();
   await expect(shortcuts.getByRole('button', { name: 'Về trang chủ' })).toBeVisible();
   await expect(shortcuts.getByRole('button', { name: 'Mở thư viện nghiệp vụ' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Điều hướng kiểm kê' })).toHaveCount(0);
@@ -125,7 +126,10 @@ test('JRN-03D-D2 provides independent global shortcuts on Mobile Feature Pages a
   await library.getByRole('button', { name: /kiểm kê/i }).first().click();
   await library.getByRole('button', { name: /^02 Xuất file/i }).click();
   await expect(page.locator('.stocktake-import-page-shell')).toBeVisible();
+  await expect(page.locator('[data-shell-navigation-role="stable"]')).toHaveCount(1);
   await waitForActivePage(page, '.stocktake-import-page-shell');
+  const shortcutsStayedMounted = await page.locator('.feature-mobile-shortcuts').evaluate((element, original) => element === original, shortcutsNode);
+  expect(shortcutsStayedMounted, 'Feature-to-Feature navigation must retain the same Shell shortcut DOM node').toBe(true);
   await expect(page.getByRole('navigation', { name: 'Lối tắt chức năng' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Điều hướng xuất file kiểm kê' })).toHaveCount(0);
 
@@ -137,6 +141,8 @@ test('JRN-03D-D2 provides independent global shortcuts on Mobile Feature Pages a
   // Home shortcut must respect the Journey controller and restore Home's own dock.
   await page.getByRole('navigation', { name: 'Lối tắt chức năng' })
     .getByRole('button', { name: 'Về trang chủ' }).click();
+  await expect.poll(() => page.locator('[data-shell-navigation-role="exit"]').count()).toBe(1);
+  await expect(page.locator('[data-shell-navigation-role="enter"]')).toHaveCount(1);
   await expect(page.locator('.home-main')).toBeVisible();
   await waitForActivePage(page, '.home-main');
   await expect(page.getByRole('navigation', { name: 'Điều hướng chính' })).toBeVisible();

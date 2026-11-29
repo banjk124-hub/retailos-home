@@ -1,4 +1,6 @@
 .journey-page-host {
+  --journey-page-transition-handoff-delay: 80ms;
+  --journey-page-transition-enter-duration: 260ms;
   position: relative;
   min-height: 100vh;
   min-height: 100svh;
@@ -49,9 +51,9 @@
 .journey-page-surface--back-source-layer { z-index: 2; }
 .journey-page-surface--back-target-layer { z-index: 1; }
 
-.journey-page-surface--enter-forward { animation: journey-page-enter-forward var(--journey-page-transition-duration, 340ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) both; }
+.journey-page-surface--enter-forward { animation: journey-page-enter-forward var(--journey-page-transition-enter-duration, 260ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) var(--journey-page-transition-handoff-delay, 80ms) both; }
 .journey-page-surface--exit-forward { animation: journey-page-exit-forward var(--journey-page-transition-duration, 340ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) both; }
-.journey-page-surface--enter-back { animation: journey-page-enter-back var(--journey-page-transition-duration, 340ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) both; }
+.journey-page-surface--enter-back { animation: journey-page-enter-back var(--journey-page-transition-enter-duration, 260ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) var(--journey-page-transition-handoff-delay, 80ms) both; }
 .journey-page-surface--exit-back { animation: journey-page-exit-back var(--journey-page-transition-duration, 340ms) var(--motion-ease-spatial, cubic-bezier(.16, 1, .3, 1)) both; }
 .journey-page-surface--enter-none { animation: journey-page-enter-none var(--journey-page-transition-neutral-duration, 310ms) ease-out both; }
 .journey-page-surface--exit-none { animation: journey-page-exit-none var(--journey-page-transition-neutral-duration, 310ms) ease-out both; }
@@ -191,10 +193,14 @@
 
 /* Desktop gets a slightly longer travel window for its larger visual field. */
 @media (min-width: 1024px) {
-  .journey-page-surface--enter-forward,
+  .journey-page-host {
+    --journey-page-transition-handoff-delay: 87ms;
+    --journey-page-transition-enter-duration: 283ms;
+  }
   .journey-page-surface--exit-forward,
-  .journey-page-surface--enter-back,
   .journey-page-surface--exit-back { animation-duration: 370ms; }
+  .journey-page-surface--enter-forward,
+  .journey-page-surface--enter-back { animation-duration: 283ms; }
   .journey-page-surface--enter-none,
   .journey-page-surface--exit-none { animation-duration: 340ms; }
 }
@@ -207,6 +213,7 @@
   .journey-page-surface--enter-none,
   .journey-page-surface--exit-none {
     animation-duration: var(--journey-page-transition-reduced-duration, 210ms);
+    animation-delay: 0ms;
   }
   .journey-page-surface--enter-forward { animation-name: journey-page-enter-none; }
   .journey-page-surface--exit-forward { animation-name: journey-page-exit-none; }

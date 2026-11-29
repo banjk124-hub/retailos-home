@@ -109,6 +109,8 @@ async function openStocktake(page: Page) {
   const pageSurface = page.locator('.stocktake-page-shell');
   await expect(pageSurface).toBeVisible();
   await expect(pageSurface.getByRole('heading', { name: 'Kiểm kê' })).toBeVisible();
+  // Incoming Page surfaces remain inert until the coordinated Page/Shell transition settles.
+  await expect(page.locator('.journey-page-host')).toHaveAttribute('data-journey-phase', 'idle');
   return pageSurface;
 }
 
@@ -121,6 +123,7 @@ async function openStocktakeImport(page: Page) {
   const pageSurface = page.locator('.stocktake-import-page-shell');
   await expect(pageSurface).toBeVisible();
   await expect(pageSurface.getByRole('heading', { name: 'Xuất file' })).toBeVisible();
+  await expect(page.locator('.journey-page-host')).toHaveAttribute('data-journey-phase', 'idle');
   return pageSurface;
 }
 
