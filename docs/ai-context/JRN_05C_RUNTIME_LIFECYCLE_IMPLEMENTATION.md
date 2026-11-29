@@ -1,6 +1,6 @@
 # JRN-05C — Runtime Lifecycle Implementation
 
-**Status:** Runtime implementation and automated coverage added; PR/CI validation pending.  
+**Status:** Automated validation PASS on PR #232, CI #2263 (run `46214164899`, head `a88e63f62fb3b09d8d2dbcf106bdab209f6093da`). Physical iOS Safari and Android Chrome acceptance remains a separate release gate.  
 **Baseline:** JRN-05B merge `bcd375dbf7988a7ddebeb23fe631a3f41dba153e`.  
 **Branch:** `feat/jrn-05c-runtime-page-lifecycle`.  
 **Scope:** JourneyController transaction, Page-instance Exit Guard ownership, ActivePageHost outgoing/incoming lifecycle, Page error/timeout recovery, Home activation handoff, Reduced Motion and Logout timing alignment.
