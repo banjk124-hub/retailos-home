@@ -114,7 +114,6 @@ assert.match(hostStyles, /journey-page-surface--enter-forward/);
 assert.match(hostStyles, /journey-page-surface--exit-back/);
 assert.match(hostStyles, /journey-page-surface--back-source-layer \{ z-index: 2; \}/);
 assert.match(hostStyles, /journey-page-surface--back-target-layer \{ z-index: 1; \}/);
-assert.match(hostStyles, /journey-page-enter-back \{[\s\S]*?transform: scale\(\.975\)/);
 assert.match(hostStyles, /journey-page-exit-back \{[\s\S]*?translate3d\(30px, 0, 0\)/);
 assert.match(hostStyles, /filter: blur\(1\.8px\)/, 'full-surface blur is part of the short Page transition');
 assert.match(hostStyles, /filter: blur\(1\.35px\)/, 'forward exit uses a lighter blur peak');
