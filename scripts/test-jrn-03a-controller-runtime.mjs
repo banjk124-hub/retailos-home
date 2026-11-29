@@ -108,10 +108,10 @@ assert.equal(releaseCount, 1);
 removeWaitGuard();
 
 assert.equal(await settleWithHost(controller, { kind: 'push', destination: stocktake }), true);
-const confirmGuard = { evaluate: () => ({ status: 'block', reason: 'confirmation required', resolution: 'confirm' }) };
-const removeConfirmGuard = controller.registerExitGuard('confirm', confirmGuard, activeIdentity());
-assert.equal(await controller.dispatch({ kind: 'pop' }), false, 'unconfirmed exit must remain blocked');
-removeConfirmGuard();
+const stayGuardAfterWait = { evaluate: () => ({ status: 'block', reason: 'user must remain on this Page', resolution: 'stay' }) };
+const removeStayGuardAfterWait = controller.registerExitGuard('stay-after-wait', stayGuardAfterWait, activeIdentity());
+assert.equal(await controller.dispatch({ kind: 'pop' }), false, 'stay must keep the source Page active');
+removeStayGuardAfterWait();
 
 const confirmedGuard = { evaluate: async () => ({ status: 'allow' }) };
 const removeConfirmedGuard = controller.registerExitGuard('confirm-accepted', confirmedGuard, activeIdentity());
