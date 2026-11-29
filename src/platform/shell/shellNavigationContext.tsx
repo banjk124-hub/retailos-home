@@ -11,6 +11,8 @@ type NavigationConfig = Omit<ShellNavigationProps, 'platform'>;
 type Registration = { owner: string; config: NavigationConfig; identity: JourneyPageIdentity };
 type ContextValue = {
   registrations: ReadonlyMap<string, Registration>;
+  overlayOwners: ReadonlySet<string>;
+  setOverlay: (instanceId: string, active: boolean) => void;
   register: (owner: string, config: NavigationConfig, identity: JourneyPageIdentity) => void;
   unregister: (owner: string, instanceId: string) => void;
 };
@@ -19,6 +21,16 @@ const ShellNavigationContext = createContext<ContextValue | null>(null);
 
 export function ShellNavigationProvider({ children }: { children: ReactNode }) {
   const [registrations, setRegistrations] = useState<Map<string, Registration>>(() => new Map());
+  const [overlayOwners, setOverlayOwners] = useState<Set<string>>(() => new Set());
+  const setOverlay = useCallback((instanceId: string, active: boolean) => {
+    setOverlayOwners((current) => {
+      if (current.has(instanceId) === active) return current;
+      const next = new Set(current);
+      if (active) next.add(instanceId);
+      else next.delete(instanceId);
+      return next;
+    });
+  }, []);
   const register = useCallback((owner: string, config: NavigationConfig, identity: JourneyPageIdentity) => {
     setRegistrations((current) => new Map(current).set(identity.instanceId, { owner, config, identity }));
   }, []);
@@ -31,7 +43,7 @@ export function ShellNavigationProvider({ children }: { children: ReactNode }) {
       return next;
     });
   }, []);
-  const value = useMemo(() => ({ registrations, register, unregister }), [registrations, register, unregister]);
+  const value = useMemo(() => ({ registrations, overlayOwners, setOverlay, register, unregister }), [registrations, overlayOwners, setOverlay, register, unregister]);
 
   return <ShellNavigationContext.Provider value={value}>{children}</ShellNavigationContext.Provider>;
 }
@@ -48,6 +60,17 @@ export function useShellNavigationRegistration(owner: string, config: Navigation
   useEffect(() => () => unregister?.(owner, identity.instanceId), [unregister, owner, identity.instanceId]);
 }
 
+/** A Page-owned full-screen overlay temporarily suppresses persistent Shell navigation. */
+export function useShellNavigationOverlay(active: boolean) {
+  const context = useContext(ShellNavigationContext);
+  const identity = useJourneyPageIdentity();
+  const setOverlay = context?.setOverlay;
+  useLayoutEffect(() => {
+    setOverlay?.(identity.instanceId, active);
+    return () => setOverlay?.(identity.instanceId, false);
+  }, [setOverlay, identity.instanceId, active]);
+}
+
 /**
  * Navigation is a persistent Shell surface. During a Page transaction, keep
  * both Page-owned navigation models mounted and cross-fade them in place.
@@ -62,6 +85,10 @@ export function PersistentShellNavigation({ platform }: { platform: RetailPlatfo
     ? context?.registrations.get(activePageInstanceId) ?? null
     : null;
   const transition = journey.transition;
+
+  // Full-screen Page overlays (for example, camera scanners) own the visible
+  // surface while open; keep the persistent Shell mounted but out of view.
+  if (context?.overlayOwners.size) return null;
 
   const renderLayer = (
     layerDestination: typeof destination,
