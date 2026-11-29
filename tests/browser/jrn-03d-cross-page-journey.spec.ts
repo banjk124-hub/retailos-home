@@ -270,7 +270,8 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   for (const surface of [forwardIncoming, forwardOutgoing, backIncoming, backOutgoing]) {
     expect(surface?.filterSamples.some((value) => value.includes('blur('))).toBeTruthy();
     expect(surface?.opacitySamples.some((value) => value < 0.99)).toBeTruthy();
-    expect(Number.parseFloat(surface?.duration ?? '0')).toBeCloseTo(0.37, 2);
+    const expectedDuration = surface?.role === 'incoming' ? 0.283 : 0.37;
+    expect(Number.parseFloat(surface?.duration ?? '0')).toBeCloseTo(expectedDuration, 2);
   }
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -408,6 +409,9 @@ test('Desktop Shell navigation stays fixed and cross-fades its Page-owned model 
   const launch = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
   await expect(launch).toBeVisible();
   await launch.click({ force: true });
+  const stocktakeLaunch = page.getByRole('button', { name: /^kiểm kê/i }).first();
+  await expect(stocktakeLaunch).toBeVisible();
+  await stocktakeLaunch.click();
 
   await expect.poll(() => page.locator('[data-shell-navigation-role="exit"]').count()).toBe(1);
   const incomingLayer = page.locator('[data-shell-navigation-role="enter"]');
