@@ -42,7 +42,7 @@ assert.match(registry, /module\?\.availability === 'ready' && Boolean\(FEATURE_P
 // Stocktake is a real Page; the persistent Shell navigation remains registered by the active Page.
 assert.match(page, /useShellNavigationRegistration\('stocktake'/);
 assert.match(page, /activeId: 'stocktake'/);
-assert.match(page, /journey\.dispatch\(\{ kind: 'pop' \}\)/);
+assert.match(page, /journey\.dispatch\(\{ kind: 'popToHome' \}\)/);
 assert.match(page, /<main className="app-shell has-shell-navigation stocktake-page-shell">/);
 assert.match(page, /<StocktakeModule employee=\{employee\} onClose=\{returnHome\} platform=\{platform\}/);
 
