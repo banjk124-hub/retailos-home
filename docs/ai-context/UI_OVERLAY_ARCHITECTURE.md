@@ -59,7 +59,7 @@ This document is the source of truth for modal/overlay lifecycle, page scroll lo
 - Dialogs retain semantic `role="dialog"`, `aria-modal="true"` and a valid accessible label.
 - Close actions must be keyboard reachable; Escape closes the active dialog where implemented.
 - Focus moves to a close/action control on open in the Home, Settings, Scanner Settings and QA flows.
-- A reusable focus-trap/stack manager is not implemented. Do not claim complete WCAG modal focus containment until it is added and tested.
+- A reusable global focus-trap/overlay-stack manager is not implemented. The JRN-06B exit dialog has a local two-action focus trap; this does not establish a generic nested-overlay manager or complete WCAG modal conformance.
 - The shared body lock coordinates inline body overflow; it does not replace physical iOS Safari scroll testing. Verify touch scroll containment and page position restoration on real devices.
 - Nested confirmation/review surfaces are owned by their parent feature overlay and must not independently unlock the page when dismissed.
 
@@ -73,8 +73,16 @@ Run `npm run preflight`. Relevant source-level tests:
 Automated source-contract tests do not prove browser rendering or device touch behavior. The device matrix lives in `UI_OVERLAY_ACCEPTANCE.md`.
 
 
-## JRN-06 audit boundary — shared Page-exit confirmation
+## JRN-06B — System-owned Page-exit confirmation
 
-This document remains authoritative for the existing modal/overlay lifecycle and shared body-scroll-lock contract. It does **not** currently define or claim implementation of the new System-owned Page-exit confirmation requested for JRN-06.
+JRN-06B implements one System-owned Page-exit confirmation surface while retaining this document's existing body-scroll-lock and feature-overlay ownership rules.
 
-JRN-06A inspected the actual overlay components, feature-owned confirmations, focus/dismissal behavior, body-scroll-lock ownership and tests. The audit found a shared body-scroll-lock service but no reusable System exit-confirmation component or overlay stack/focus-trap manager. See [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). JRN-06B must decide the smallest reusable surface/coordinator that meets the contract. Do not create a parallel overlay manager or independent body-scroll-lock implementation. The target JRN-06 interaction contract is recorded in [JRN_06_SYSTEM_JOURNEY_ROADMAP.md](./JRN_06_SYSTEM_JOURNEY_ROADMAP.md): bright confirmation surface over a darkened/softened backdrop; Stay closes and preserves the source; Confirm closes before resuming the original navigation transaction; no confirmation surface on the ALLOW path.
+- Runtime surface: `src/platform/journey/JourneyExitConfirmation.tsx`, mounted by `ActivePageHost` and portaled to `document.body`.
+- Controller: `JourneyController` publishes the pending confirmation and holds the original navigation command, target stack, source Page identity and transaction ID. Confirm resumes that same transaction after the dialog exit animation; Stay cancels it without changing the source Page.
+- Semantics: `role="alertdialog"`, `aria-modal="true"`, labelled title/message, initial focus, local two-button focus trap, Escape/backdrop → Stay, focus restoration on Stay, and reduced-motion handling.
+- Scroll lock: uses the existing `useBodyScrollLock` / reference-counted `bodyScrollLock` service. No second lock manager or generic Overlay stack manager was introduced.
+- Feature integration: Stocktake and Stocktake Import still own dirty-state evaluation but return the first-class Guard outcome `status: 'confirm'`; their native Page-exit `window.confirm()` prompts are removed. Feature workflow confirmations remain local.
+- App integration: Logout is routed through `requestExternalExit`; App still owns authentication/session cleanup and Login/Identity are not added to the authenticated Journey stack.
+- Presentation: fixed dark translucent backdrop and a prominent dialog. Backdrop blur/Glass is intentionally absent; JRN-06C Motion Blur is a separate phase.
+
+See [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md) for exact behavior and CI evidence. Physical iOS Safari and Android Chrome scroll/focus acceptance remains unverified.
