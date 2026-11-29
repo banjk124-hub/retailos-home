@@ -157,6 +157,21 @@ assert.equal(confirmationController.getSnapshot().exitConfirmation, null);
 assert.equal(confirmationController.getSnapshot().isNavigating, false);
 removeConfirmationGuard();
 
+// Clean ALLOW path publishes no intermediate navigating/loading snapshot before the Page transition is accepted.
+const fastPathController = new JourneyController();
+fastPathController.setActivePageInstance('fast-path-source');
+fastPathController.registerExitGuard('fast-allow', { evaluate: () => ({ status: 'allow' }) }, {
+  destinationKey: 'home',
+  instanceId: 'fast-path-source',
+});
+const fastPathSnapshots = [];
+const unsubscribeFastPath = fastPathController.subscribe(() => fastPathSnapshots.push(fastPathController.getSnapshot()));
+assert.equal(await fastPathController.dispatch({ kind: 'push', destination: stocktake }), true);
+unsubscribeFastPath();
+assert.equal(fastPathSnapshots.length, 1, 'ALLOW must not publish a preliminary loading snapshot');
+assert.equal(fastPathSnapshots[0].exitConfirmation, null);
+assert.equal(fastPathSnapshots[0].transition.phase, 'preparing');
+
 // Stay cancels the original command and leaves the committed Page and instance untouched.
 const stayConfirmationController = new JourneyController();
 stayConfirmationController.setActivePageInstance('stay-source');
