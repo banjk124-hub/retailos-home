@@ -9,7 +9,7 @@ assert.doesNotMatch(home, /activeNavRef|scrollSaveTimer|syncActiveSection|saveHo
 assert.match(hook, /addEventListener\('scroll'/);
 assert.match(hook, /addEventListener\('pagehide'/);
 assert.match(hook, /removeEventListener\('scroll'/);
-assert.match(hook, /useLayoutEffect\(\(\) => \{[\s\S]*?if \(!isPageActive\) return;[\s\S]*?window\.scrollTo\(\{ top: initialState\.scrollY, behavior: 'auto' \}\);[\s\S]*?\}, \[initialState, isPageActive\]\)/);
+assert.match(hook, /useLayoutEffect\(\(\) => \{[\s\S]*?if \(!isPageActive \|\| hasRestoredInitialState\.current\) return;[\s\S]*?hasRestoredInitialState\.current = true;[\s\S]*?window\.scrollTo\(\{ top: initialState\.scrollY, behavior: 'auto' \}\);[\s\S]*?\}, \[initialState, isPageActive\]\)/);
 assert.doesNotMatch(hook, /if \(initialState\.scrollY > 0\)/, 'Home activation must also reset scroll when the saved position is zero');
 assert.match(hook, /setTimeout\([\s\S]*?140\)/);
 assert.match(hook, /prefersReducedMotion \? 'auto' : 'smooth'/);
