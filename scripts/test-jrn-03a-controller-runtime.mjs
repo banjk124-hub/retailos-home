@@ -201,6 +201,9 @@ const externalConfirmationId = externalController.getSnapshot().exitConfirmation
 assert.equal(externalExitCount, 0, 'external action must wait for explicit confirmation');
 assert.equal(externalController.resolveExitConfirmation(externalConfirmationId, true), true);
 assert.equal(externalExitCount, 1, 'external action executes exactly once after confirmation');
+assert.equal(await externalController.requestExternalExit(() => { externalExitCount += 1; }), false,
+  'duplicate external exit is rejected after the first request is accepted');
+assert.equal(externalExitCount, 1);
 assert.equal(externalController.getSnapshot().stack.length, 1);
 assert.equal(externalController.getSnapshot().transition, null);
 removeExternalGuard();
@@ -210,6 +213,8 @@ immediateExternalController.setActivePageInstance('external-home-clean');
 let immediateExternalExitCount = 0;
 assert.equal(await immediateExternalController.requestExternalExit(() => { immediateExternalExitCount += 1; }), true);
 assert.equal(immediateExternalExitCount, 1, 'external exit with no guard proceeds without a confirmation surface');
+assert.equal(await immediateExternalController.requestExternalExit(() => { immediateExternalExitCount += 1; }), false);
+assert.equal(immediateExternalExitCount, 1);
 assert.equal(immediateExternalController.getSnapshot().exitConfirmation, null);
 
 // Incoming Page guard registration is staged and becomes authoritative only after host commit.
