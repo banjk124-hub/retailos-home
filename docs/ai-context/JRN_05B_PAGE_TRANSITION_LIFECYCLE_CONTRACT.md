@@ -188,22 +188,22 @@ Visual policy:
 - Keep a perceptible indication that the destination changed; do not make the interaction appear unresponsive.
 - Do not bypass guards, skip resource cleanup, or change stack semantics.
 - Ensure the completion fallback works when CSS animation is suppressed or reduced to near-zero duration.
-- Avoid an App timer that waits for an animation that CSS has removed. Logout's current 420 ms timer/reduced-motion mismatch is recorded for the Logout-specific implementation slice.
+- Keep Logout's App-owned timing aligned with its CSS exit. JRN-05C resolves the audited 420 ms mismatch with matched 360 ms full-motion and 180 ms opacity-only Reduced Motion exits; no Logout Exit Guard is introduced.
 
 No numeric Reduced Motion duration is selected here.
 
-## 6. App-owned Logout handshake
+## 6. App-owned Logout boundary — product decision
 
-Logout remains an App authentication action:
-- It does not push, pop or replace a Journey destination.
-- Before App starts session teardown, the active Page must be given an external-exit request through a narrow JourneyController guard API/bridge.
-- The controller evaluates the current Page's Exit Guard using the same owner-scoped semantics as navigation, but does not mutate the Page stack.
-- A blocked/stay/confirm outcome prevents App from starting Logout; wait is resolved by the feature-owned waiter and re-evaluated.
-- Once approved, App owns camera/session/name/cache cleanup and the auth-state switch to Login.
-- App must not import feature coordinators or duplicate feature business rules.
-- The bridge may be wired through ActivePageHost/AuthenticatedAppShell composition, but Shell must not decide whether a business operation is safe to discard.
+Logout remains an App authentication action, not an authenticated Page navigation command.
 
-Current Home Logout remains valid because Home has no registered guard today. This contract prevents future global Logout controls from bypassing a Feature Page's guard.
+- The only current Logout entry point is the Home Logout control.
+- App remains the sole owner of session/name/cache cleanup and the auth-state switch to Login.
+- Logout does not push, pop or replace the Journey stack.
+- **No Journey Exit Guard is required for the current Logout flow.** The product owner explicitly confirmed that Logout is Home-only and there is no business input/state on that path that needs an additional exit confirmation.
+- Do not add a generic external-exit guard bridge or duplicate feature guard policy for Logout.
+- If Logout is later exposed from a Feature Page or globally from Shell, re-audit that new entry point as a separate scope before changing this decision.
+
+The existing Logout visual/timing split (CSS exit and App delay) remains a separate cleanup consideration. It must not be used as a reason to introduce a Page Exit Guard.
 
 ## 7. Protected invariants
 
@@ -222,14 +222,14 @@ Current Home Logout remains valid because Home has no registered guard today. Th
 
 | ID | Finding | Severity | Implementation response |
 |---|---|---|---|
-| J05B-F01 | ActivePageHost renders one active Page and immediately replaces it on destination-key change | High | Add outgoing/incoming lifecycle retention and host acknowledgement |
-| J05B-F02 | JourneyController commits stack immediately after guard and has no transition transaction | High | Add typed transaction phases, commit/abort and stale-ack protection |
-| J05B-F03 | Exit Guard registry is single-slot and cannot safely model two mounted Page owners | High | Key guard registrations by destination + instance; preserve source authority until commit |
-| J05B-F04 | Home has no Exit Guard although it owns transient overlays and scanner presentation | Medium | Audit Home-owned transient/resource exit behavior; add only a narrowly justified guard/hook if needed |
-| J05B-F05 | Logout callback is App-direct with no external active-Page guard handshake | Medium | Add controller external-exit request without converting Logout into Page navigation |
-| J05B-F06 | Logout CSS ownership is split and its fixed 420 ms App delay persists when CSS animation is suppressed for Reduced Motion | Medium | In Logout-specific implementation, use lifecycle completion rather than a blind timer; preserve cleanup ordering |
-| J05B-F07 | Current Page transitions have no coordinated Reduced Motion behavior because no Page transition exists | Medium | Implement reduced-motion presentation under the same lifecycle transaction |
-| J05B-F08 | Lazy-load failure currently replaces the current Page with the loading/error surface after destination commit | Medium | Keep source Page available until target preparation succeeds; abort safely on target error |
+| J05B-F01 | ActivePageHost rendered one active Page and immediately replaced it on destination-key change | Resolved in JRN-05C: keyed outgoing/incoming surfaces with host acknowledgement and bounded completion |
+| J05B-F02 | JourneyController committed stack immediately after guard and had no transition transaction | Resolved in JRN-05C: prepare/transition/complete/abort transaction and stale-ack protection |
+| J05B-F03 | Exit Guard registry was single-slot and could not safely model two mounted Page owners | Resolved in JRN-05C: Page-instance registry, destination identity validation and exact-owner cleanup |
+| J05B-F04 | Home has transient overlays and scanner presentation but no Exit Guard | Resolved for current flows: overlays remain Home-owned and unmount with Home; scanner lease cancellation remains Home-owned. No dirty business state requires a Home Exit Guard today |
+| J05B-F05 | Logout is App-direct and Home-only; no guard is needed for the current flow by product decision | Resolved by preserving App ownership and keeping Logout Home-only; re-audit only if exposed elsewhere |
+| J05B-F06 | Logout CSS exit and fixed App delay were mismatched under Reduced Motion | Resolved in JRN-05C: 360 ms full-motion / 180 ms opacity-only reduced exit, matched App teardown timing |
+| J05B-F07 | Page transitions had no coordinated Reduced Motion behavior | Resolved in JRN-05C: opacity-only 180 ms handoff under the same transaction and completion fallback |
+| J05B-F08 | Lazy-load failure replaced the current Page after destination commit | Resolved in JRN-05C: retain source until target readiness; abort on error or 20-second preparation timeout |
 
 ## 9. Validation required for JRN-05C implementation
 
@@ -244,7 +244,7 @@ Automated contract/runtime coverage must include:
 - Outgoing cleanup does not unregister the incoming guard or PWA blocker.
 - Navigation lock releases on every success, abort and exception path.
 - Home ↔ Stocktake ↔ Stocktake Import, including Feature → Feature via Shell Library.
-- App Logout remains outside the Page stack and consults the current Page guard through the external-exit bridge.
+- App Logout remains Home-only and outside the Page stack; do not introduce an Exit Guard for the current flow. Verify both full-motion and Reduced Motion teardown timing.
 - Reduced Motion retains perceptible Page-change feedback and never hangs when CSS animation is disabled.
 - Existing Login success, Identity recognition, existing-session boot and Logout behavior remain regression-covered.
 - Desktop, Tablet and Mobile browser QA; physical iOS/Android acceptance remains a separate release gate.

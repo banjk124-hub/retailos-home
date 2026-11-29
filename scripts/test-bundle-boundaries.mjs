@@ -20,7 +20,7 @@ assert.match(authenticatedShell, /<ActivePageHost/);
 assert.match(pageRegistry, /lazy\(\(\) => import\('\.\.\/\.\.\/features\/home\/HomeScreen'\)\)/);
 assert.match(pageRegistry, /lazy\(\(\) => import\('\.\.\/\.\.\/features\/stocktake\/StocktakePage'\)\)/);
 assert.match(pageRegistry, /lazy\(\(\) => import\('\.\.\/\.\.\/features\/stocktake-import\/StocktakeImportPage'\)\)/);
-assert.match(pageHost, /<Suspense fallback=\{<PageLoadingSurface \/>\}>/);
+assert.match(pageHost, /<Suspense fallback=\{<PageLoadingSurface overlay=\{role !== 'active'\} \/>\}>/);
 assert.doesNotMatch(app, /import HomeScreen from/);
 for (const component of [
   'BarcodeScanner', 'SettingsHub', 'ScannerSettingsPanel'

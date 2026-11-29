@@ -30,8 +30,10 @@ assert.match(home, /homeReturnContext\.activeSection/);
 assert.doesNotMatch(home, /isStocktakeOpen|MemoizedStocktakeModule|lazy\(\(\) => import\('\.\.\/stocktake\/components\/StocktakeModule'\)\)/);
 assert.doesNotMatch(home, /StocktakeImportModule|isStocktakeImportOpen/, 'JRN-03C removes the remaining Home-owned Import mount.');
 assert.match(registry, /'stocktake-import': StocktakeImportPage/);
-assert.match(host, /homeReturnContext = destination\.kind === 'home'/);
-assert.match(host, /<Page \{\.\.\.props\} homeReturnContext=\{homeReturnContext\} \/>/);
+assert.match(host, /snapshot\.stack\.find\(\(entry\) => entry\.destination\.kind === 'home'\)\?\.homeReturnContext/);
+assert.match(host, /homeReturnContext: incomingPage\.destination\.kind === 'home' \? homeReturnContext : undefined/);
+assert.match(host, /<JourneyPageIdentityProvider identity=\{identity\}>/);
+assert.match(host, /isPageActive: !transition/);
 assert.match(registry, /stocktake: StocktakePage/);
 assert.match(registry, /module\?\.availability === 'ready' && Boolean\(FEATURE_PAGES\[destination\.moduleId\]\)/);
 
@@ -43,7 +45,7 @@ assert.match(page, /<main className="app-shell has-shell-navigation stocktake-pa
 assert.match(page, /<StocktakeModule employee=\{employee\} onClose=\{returnHome\} platform=\{platform\}/);
 
 // Exit guard covers the existing PWA safety state and preserves the camera shutdown gate.
-assert.match(moduleSource, /registerExitGuard\('stocktake', exitGuard\)/);
+assert.match(moduleSource, /registerExitGuard\('stocktake', exitGuard, journeyPageIdentity\)/);
 assert.match(moduleSource, /if \(state\.busy\)[\s\S]*resolution: 'wait'/);
 assert.match(moduleSource, /waitForSafeExit/);
 assert.match(moduleSource, /busyExitWaitersRef\.current\.forEach\(\(resolve\) => resolve\(\)\)/);

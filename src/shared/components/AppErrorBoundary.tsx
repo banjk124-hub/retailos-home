@@ -5,6 +5,7 @@ declare const __RETAILOS_BUILD_ID__: string;
 type Props = {
   children: ReactNode;
   fallback?: ReactNode;
+  onError?: (error: Error) => void;
 };
 
 type State = { hasError: boolean };
@@ -18,6 +19,7 @@ export class AppErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('[RetailOS] React render failure:', error, info.componentStack);
+    this.props.onError?.(error);
     if (document.documentElement.dataset.retailosBootHealthy !== 'true' && 'serviceWorker' in navigator) {
       navigator.serviceWorker.controller?.postMessage({
         type: 'APP_BOOT_FAILED',

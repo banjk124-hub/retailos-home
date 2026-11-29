@@ -19,7 +19,7 @@ import {
   type StocktakeImportHistoryItem,
 } from '../services/stocktakeImportStore';
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
-import { useJourneyController } from '../../../platform/journey/JourneyControllerProvider';
+import { useJourneyController, useJourneyPageIdentity } from '../../../platform/journey/JourneyControllerProvider';
 import type { JourneyExitGuard } from '../../../platform/journey/journeyController';
 import { downloadFile } from '../../../shared/downloadFile';
 import { notifyPwaUpdateSafetyChanged, registerPwaUpdateBlocker } from '../../../shared/pwa/updateSafety';
@@ -93,6 +93,7 @@ function rowsFromLegacyContent(content: string): ImportedStocktakeRow[] {
 
 export default function StocktakeImportModule({ employee, onClose }: Props) {
   const journeyController = useJourneyController();
+  const journeyPageIdentity = useJourneyPageIdentity();
   const inputRef = useRef<HTMLInputElement>(null);
   const outputTextareaRef = useRef<HTMLTextAreaElement>(null);
   const [view, setView] = useState<View>('import');
@@ -202,7 +203,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
   }), []);
 
   useLayoutEffect(
-    () => journeyController.registerExitGuard('stocktake-import', exitGuard),
+    () => journeyController.registerExitGuard('stocktake-import', exitGuard, journeyPageIdentity),
     [journeyController, exitGuard],
   );
 

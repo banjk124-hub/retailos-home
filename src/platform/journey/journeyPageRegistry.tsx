@@ -16,6 +16,8 @@ export type JourneyPageProps = {
   onInstall: () => Promise<void> | void;
   onBootReady: () => void;
   platform: RetailPlatform;
+  /** False while a Page is staged/outgoing; true only after the host promotes it. */
+  isPageActive?: boolean;
   /** Ephemeral context attached to the Home stack entry when returning from a Feature Page. */
   homeReturnContext?: HomeReturnContext;
 };

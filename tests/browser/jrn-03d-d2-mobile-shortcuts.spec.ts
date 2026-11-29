@@ -37,11 +37,18 @@ async function emulateMobilePlatform(page: import('@playwright/test').Page) {
   });
 }
 
+async function waitForActivePage(page: import('@playwright/test').Page, selector: string) {
+  const host = page.locator('.journey-page-host');
+  await expect(page.locator('.journey-page-surface--active').locator(selector)).toBeVisible();
+  await expect(host).toHaveAttribute('data-journey-phase', 'idle');
+}
+
 async function openStocktakeFromHome(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: /^module$/i }).first().click();
   await page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first().click({ force: true });
   await page.getByRole('button', { name: /^kiểm kê/i }).first().click();
   await expect(page.locator('.stocktake-page-shell')).toBeVisible();
+  await waitForActivePage(page, '.stocktake-page-shell');
 }
 
 test('JRN-03D-D2 provides independent global shortcuts on Mobile Feature Pages and preserves Home navigation', async ({ page }) => {
@@ -70,13 +77,20 @@ test('JRN-03D-D2 provides independent global shortcuts on Mobile Feature Pages a
   await library.getByRole('button', { name: /kiểm kê/i }).first().click();
   await library.getByRole('button', { name: /^02 Xuất file/i }).click();
   await expect(page.locator('.stocktake-import-page-shell')).toBeVisible();
+  await waitForActivePage(page, '.stocktake-import-page-shell');
   await expect(page.getByRole('navigation', { name: 'Lối tắt chức năng' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Điều hướng xuất file kiểm kê' })).toHaveCount(0);
+
+  // Wait for the Import coordinator to finish its initial history read before requesting exit.
+  await page.getByRole('button', { name: 'Lịch sử' }).click();
+  await expect(page.getByText('Chưa có lịch sử xuất file.')).toBeVisible();
+  await page.getByRole('button', { name: 'Quay lại' }).click();
 
   // Home shortcut must respect the Journey controller and restore Home's own dock.
   await page.getByRole('navigation', { name: 'Lối tắt chức năng' })
     .getByRole('button', { name: 'Về trang chủ' }).click();
   await expect(page.locator('.home-main')).toBeVisible();
+  await waitForActivePage(page, '.home-main');
   await expect(page.getByRole('navigation', { name: 'Điều hướng chính' })).toBeVisible();
   await expect(page.locator('.feature-mobile-shortcuts')).toHaveCount(0);
 

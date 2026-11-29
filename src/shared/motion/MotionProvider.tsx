@@ -1,4 +1,5 @@
 import { createContext, useContext, useLayoutEffect, type ReactNode } from 'react';
+import { MOTION_CONFIG } from './motion.config';
 import { useMotionPreferences } from './hooks/useMotionPreferences';
 
 type MotionPreferences = ReturnType<typeof useMotionPreferences>;
@@ -13,9 +14,11 @@ export function MotionProvider({ children }: Props) {
   const preferences = useMotionPreferences();
 
   useLayoutEffect(() => {
-    document.documentElement.dataset.motionPreference = preferences.prefersReducedMotion
-      ? 'reduced'
-      : 'full';
+    const root = document.documentElement;
+    root.dataset.motionPreference = preferences.prefersReducedMotion ? 'reduced' : 'full';
+    root.style.setProperty('--journey-page-transition-duration', `${MOTION_CONFIG.journey.pageTransitionMs}ms`);
+    root.style.setProperty('--journey-page-transition-neutral-duration', `${MOTION_CONFIG.journey.pageTransitionNeutralMs}ms`);
+    root.style.setProperty('--journey-page-transition-reduced-duration', `${MOTION_CONFIG.journey.pageTransitionReducedMs}ms`);
   }, [preferences.prefersReducedMotion]);
 
   return (

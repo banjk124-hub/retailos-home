@@ -573,3 +573,20 @@ The canonical source-backed contract is `JRN_05B_PAGE_TRANSITION_LIFECYCLE_CONTR
 - No Page Snapshot/Restore, keep-alive, router, global business state, Shell-owned business rules or fixed global motion values are introduced by this contract.
 
 Runtime implementation is deferred to JRN-05C. JRN-05B changes no runtime source.
+
+
+## JRN-05C — Runtime Page lifecycle
+
+Canonical implementation report: `JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md`.
+
+- JourneyController now keeps the committed destination stack stable until ActivePageHost acknowledges completion. Dispatch acceptance and visual completion are separate outcomes.
+- Exit Guards are keyed by mounted Page instance. Incoming Page guards are staged; outgoing Page guard remains authoritative until commit.
+- ActivePageHost retains the source while preparing the lazy target, coordinates bounded Enter/Exit, and aborts safely on target error or readiness timeout.
+- Page surfaces are keyed by instance ID so the incoming Page is promoted without a remount.
+- Staged surfaces remain inert; the target becomes interactive only after commit.
+- Home defers scroll restore, section sync and Home UI persistence until `isPageActive` is true, preventing an incoming Home from moving the outgoing Feature viewport or overwriting saved Home state.
+- Reduced Motion retains an opacity-only 180 ms Page handoff; full-motion Page handoff is 260 ms.
+- Logout remains Home-only/App-owned and does not use an Exit Guard. Its App/CSS exit timing is aligned at 360 ms full motion / 180 ms reduced motion.
+- Existing Feature coordinator ownership, persistent Shell, lazy registry, HomeReturnContext, camera and PWA update blockers remain in place.
+
+- Persistent Shell navigation intent is registered per Page instance. The Shell reads the committed Page's registration; staging or aborting an incoming Page cannot overwrite or clear the source Page's navigation model.

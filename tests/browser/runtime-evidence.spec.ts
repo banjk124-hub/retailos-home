@@ -53,6 +53,12 @@ async function seedSession(page: Page) {
   await page.addInitScript((session) => localStorage.setItem('retailos.session.v2', JSON.stringify(session)), auditSession);
 }
 
+async function waitForActivePage(page: Page, selector: string) {
+  const host = page.locator('.journey-page-host');
+  await expect(page.locator('.journey-page-surface--active').locator(selector)).toBeVisible();
+  await expect(host).toHaveAttribute('data-journey-phase', 'idle');
+}
+
 async function capture(page: Page, info: TestInfo, label: string) {
   const data = await page.evaluate(() => {
     const props = ['display','position','width','height','min-width','max-width','padding','margin','gap','font-family','font-size','font-weight','line-height','letter-spacing','color','background-color','border-color','border-radius','box-shadow','backdrop-filter','filter','opacity','transform','animation-name','animation-duration','transition-duration','overflow','z-index'];
@@ -292,6 +298,7 @@ test('RetailOS runtime evidence capture', async ({ page }, info) => {
   await expect(stocktake, 'Stocktake workflow entry must be reachable').toBeVisible();
   await stocktake.click();
   await expect(page.getByRole('heading', { name: 'Kiểm kê' })).toBeVisible();
+  await waitForActivePage(page, '.stocktake-page-shell');
   await capture(page, info, 'stocktake-390x844');
   await page.locator('#stocktake-zone').fill('AT01');
   await page.getByRole('button', { name: 'Bắt đầu vùng' }).click();
@@ -301,6 +308,7 @@ test('RetailOS runtime evidence capture', async ({ page }, info) => {
   await expect(page.getByRole('heading', { name: 'Kiểm kê' })).toBeVisible();
   await page.locator('.stocktake-page-shell').getByRole('button', { name: 'Về trang chủ' }).click();
   await expect(page.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
+  await waitForActivePage(page, '.home-main');
   await page.waitForTimeout(350);
   const importNav = page.getByRole('button', { name: /^module$/i }).first();
   await expect(importNav).toBeVisible();
@@ -313,6 +321,7 @@ test('RetailOS runtime evidence capture', async ({ page }, info) => {
   await exportModule.click();
   await expect(page.locator('.stocktake-import-page-shell'), 'Stocktake Import must resolve through the authenticated Page Host').toBeVisible();
   await expect(page.getByRole('heading', { name: 'Xuất file' })).toBeVisible();
+  await waitForActivePage(page, '.stocktake-import-page-shell');
   await capture(page, info, 'import-390x844');
   await writeFile(info.outputPath('runtime-evidence/health-summary.json'), JSON.stringify({
     capturedAt: new Date().toISOString(), errors, failedRequests, viewportResults,
@@ -351,6 +360,7 @@ test('Tablet remains review-required and does not inherit camera scanner capabil
   const stocktake = page.getByRole('button', { name: /^kiểm kê/i }).first();
   await stocktake.click();
   await expect(page.getByRole('heading', { name: 'Kiểm kê' })).toBeVisible();
+  await waitForActivePage(page, '.stocktake-page-shell');
   await page.locator('#stocktake-zone').fill('AT01');
   await page.getByRole('button', { name: 'Bắt đầu vùng' }).click();
   await expect(page.getByRole('heading', { name: 'Quét hàng hóa' })).toBeVisible();

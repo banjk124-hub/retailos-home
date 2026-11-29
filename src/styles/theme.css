@@ -258,6 +258,7 @@ button:focus-visible,input:focus-visible,select:focus-visible {
 @keyframes dept-slide { 0%,100%{translate:-3px 0} 50%{translate:7px 0} }
 .app-transition-leave { animation: app-leave .36s ease both; }
 @keyframes app-leave { to { opacity:0; transform:scale(.985); filter:blur(6px); } }
+@keyframes app-leave-reduced { to { opacity:0; } }
 .login-progress { min-height:36px; display:flex; align-items:center; gap:8px; margin-top:18px; padding:9px 11px; border:1px solid #f0e3e4; border-radius:11px; background:rgba(255,255,255,.62); color:#8c8184; font-size:10px; line-height:1.45; }
 .login-progress.is-ready { color:#b41f2d; background:#fff4f5; border-color:#f4d4d8; }
 .progress-dot { width:7px; height:7px; border-radius:50%; background:#d4a2a7; box-shadow:0 0 0 4px #d927360d; }
