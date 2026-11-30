@@ -5,6 +5,20 @@ This document contains cross-feature and cross-system architecture decisions. Sc
 Scanner-specific ADRs were moved to the Scanner archive to keep this register focused and avoid maintaining a second Scanner specification. Current project-wide ADRs remain here.
 
 
+## Open architecture research directions — not ADRs (2026-11-30)
+
+The owner has confirmed a long-term direction for a single-store RetailOS: Free-first and cost-conscious; local-first and offline-capable; most business logic and computation should remain at the frontend/device where practical; not every dataset requires a database; Cloud should be selective and may distribute data or support only cross-device/realtime workflows that need it. App startup should not be gated on full synchronization, and data refresh/recomputation should be selective. Future features may be local-only, eventual-sync or hybrid/realtime. Prototype and supermarket Production environments/accounts must remain separate, with a reproducible promotion path for any backend-backed feature. Cloudflare Pages and Supabase are candidates, not selected mandatory technologies.
+
+**Status:** Owner-confirmed direction; technical architecture deliberately unresolved. This section is a discussion index, not an accepted ADR, database decision, synchronization contract, provider selection or implementation authorization.
+
+**Explicitly deferred questions:** local persistence versus disposable cache; data classification and ownership; snapshot versus record-level distribution; one-way versus two-way synchronization; multi-device conflict resolution; freshness/versioning and selective invalidation; authentication/authorization; backup/recovery; free-tier quotas and provider portability; schema migration and Prototype-to-Production promotion.
+
+- Direction and research register: [IDEA_REGISTER.md](./IDEA_REGISTER.md) (IDEA-ARCH-001–005, IDEA-RD-005–007).
+- Dedicated future workstream: Local-first Data Architecture, after the current AI Harness and SRC-A discussion sequence.
+- Source audit findings remain separately recorded in [SRC_A_SOURCE_ARCHITECTURE_RECONCILIATION.md](./SRC_A_SOURCE_ARCHITECTURE_RECONCILIATION.md); no SRC-A remediation is implied here.
+
+Do not force Stocktake Import into this model: it is a device-local offline workflow and has no database synchronization. See ADR-028 and the SRC-A record for its current boundaries.
+
 ## ADR-030 — Shared business core with platform-specific capability and presentation (2026-11-27)
 
 **Status:** Owner-confirmed; PA-02 capability matrix, SH-01B/C/D and the follow-up camera-capability enforcement are merged to `main`. SH-01 merged via PR #193 at `58d478cf6e8d6e5277c7ca2b60b274731670dfd0`; exact-head CI #1948 passed on `3381cdf9c79521f29641ab41ef95b60033d9169a` with 10 Playwright tests. The Stocktake camera entry-point policy gap was closed by PR #195 at `a64a49fe516b03cc7c8641a6e23c54a3391a6887`; exact PR-head CI #1968 passed on `ed466383ceaad2d619fd7e99932e65ebf23e311c`, including preflight, TypeScript, production/Pages builds, bundle comparison and Playwright responsive/runtime evidence. Physical-device acceptance remains PW-01.
