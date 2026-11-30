@@ -9,7 +9,7 @@
 **Pages deployment:** Build and deploy PWA #248 / run `46273811445` succeeded on the same main HEAD.  
 **Repository governance observation:** GitHub branch metadata reports `main` as unprotected (`protected: false`). Repository ruleset enforcement was not independently verified through the available repository interface; treat branch governance as a review item rather than claiming no required checks exist. DOC-A does not change branch protection or rulesets.
 
-**Open documentation change:** PR #257 (branch `docs/doc-a-knowledge-integrity`) contains DOC-A1–DOC-A5; GitHub CI #2362 is running on head `6796e7afaedb1251cb817fab9e8e6050a5b6dc85`. It is not merged.
+**Open documentation change:** PR #257 (branch `docs/doc-a-knowledge-integrity`) contains DOC-A1–DOC-A5 and is not merged. Check the PR's latest GitHub Actions status for the exact current head and validation result; intermediate runs may be cancelled when the documentation branch advances.
 
 This is the current verified repository snapshot. Older dated phase sections below preserve their original evidence and must be interpreted as historical checkpoints, not as a competing current status. Physical iOS/Android and low-end-device acceptance remains unverified wherever the relevant acceptance records say so. Merge, deployment and production transfer remain separate approval gates.
 
