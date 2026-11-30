@@ -5,7 +5,7 @@
 **Latest merged documentation work:** DOC-A, PR #257, merged. Current audit baseline is `b1cfa808a8c67d479d4a2227b9024cc3a6f340df`; main CI #2365 failed in `jrn-03d-d2-mobile-shortcuts.spec.ts`, while Pages deployment #249 succeeded. These are separate workflow results.  
 **Current workstream:** HARNESS-A — Harness Engineering architecture, with SRC-A findings preserved as open follow-up work.  
 **Current documentation PR:** [PR #258](https://github.com/banjk124-hub/retailos-home/pull/258) is open as a draft for review.  
-**Application source/dependencies/tests:** unchanged by DOC-A.
+**Application source/dependencies/tests:** unchanged by this documentation-only continuation.
 
 ## Owner direction and architecture invariants
 
