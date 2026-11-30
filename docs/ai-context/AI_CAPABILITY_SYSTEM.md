@@ -9,6 +9,29 @@
 
 Turn the repository's existing AI instructions, project knowledge and implementation workflow into a coherent, reusable engineering capability. The goal is not to maximize prompt count or document volume. The goal is to improve the quality and repeatability of audits, technical research, architecture decisions, implementation and validation while reducing context waste and regression risk.
 
+
+
+## 2A. Harness Engineering — design boundary and owner direction
+
+Harness Engineering is the environment/capability layer around the Foundation Model. Its purpose is to make the model effective in RetailOS work by supplying relevant project awareness, trustworthy knowledge retrieval, available tools, execution orchestration, observability, verification and human-governed boundaries.
+
+**The Harness is not the intelligence itself and must not become a restrictive reasoning cage.** It must not force every task through an inflexible script, suppress exploration because a Skill did not anticipate an approach, or treat current Skills/conventions as unquestionable truth. The Foundation Model must retain room to reason, research, compare alternatives, identify missing assumptions, challenge old decisions and propose new directions.
+
+### Design principles for HARNESS-A
+
+1. **Context on demand, not context saturation:** discover the task-relevant source of truth progressively; preserve provenance and freshness; do not load the entire repository by default.
+2. **Capability discovery, not hard-coded tunnel vision:** expose available Skills, MCP/Plugins, repository tools and research paths according to task needs. A missing predefined Skill must not prevent a valid approach.
+3. **Orchestration without prescribing thought:** coordinate tool use, multi-step execution, state and handoffs; do not dictate hidden reasoning or prohibit alternative hypotheses.
+4. **Evidence and observability:** make tool actions, repository state, test results, assumptions, failures and confidence visible in the work record. Never convert an unverified inference into a fact.
+5. **Human governance at consequential boundaries:** distinguish proposing, editing, committing, merging, deploying, production promotion and irreversible data operations. Require approval at the appropriate boundary.
+6. **Skills as reusable methods:** Skills should accelerate repeatable business capabilities and engineering workflows. They must not duplicate project facts or become immutable policy merely because they are installed.
+7. **Knowledge and History as source-backed assets:** durable facts and decisions belong in canonical project documents/source/evidence; historical experiments and rejected options remain traceable.
+8. **Proactive intelligence:** the Harness should make it possible for the model to surface opportunities and research alternatives beyond the literal implementation request when materially useful, while clearly separating proposals from accepted decisions.
+9. **Evaluation before claims:** validate Harness behavior on real representative tasks, including ambiguous requirements, conflicting sources, new capabilities, failed tools, partial execution and recovery.
+10. **Evolvable architecture:** keep orchestration modular and replaceable; do not bind the system to one model, tool vendor, Skill taxonomy or rigid workflow when a more effective approach is evidenced.
+
+These principles are owner-confirmed design direction, not a completed Harness implementation. HARNESS-A must research and propose the concrete architecture, trade-offs and evaluation plan before changing agent instructions or Skills at scale.
+
 ## 2. Three connected layers
 
 ### Layer A — AI Working Protocol
