@@ -119,3 +119,16 @@ JRN-05C is merged via PR #232 at `a7d59a00d7560f0cec40055e4e670c0283561430`; exa
 ### JRN-06A–JRN-06D closeout — 2026-11-30
 
 JRN-06A source audit: [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). JRN-06B implementation: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). JRN-06C audit and implementation: [JRN_06C_AUDIT_IMPLEMENTATION.md](./JRN_06C_AUDIT_IMPLEMENTATION.md). Direction/layer fix PR #239 merged at `17036f3794b331b9c829cd65346cfcc39b53d9d4`; low-cost smear correction PR #240 merged at `cc0b4dcfc44db44084ea06d85238f67fabdda1f2`. Final exact-head CI run `46226135480` passed on `f599047666f4d949482ba8d37fad53cb561acbaf`, Playwright 24/24. PR #256 completed JRN-06D integration regression and merged at `7e4e0d11fc3abdb5995fdde050eb407e95031197`. Exact-head CI #2359 passed on `c865ef60c587acf7caadc929081901efe1fcb09a`; post-merge main CI #2360 and Pages deployment #248 passed. **Next: JRN-06E System Contract & Documentation.** Physical-device and low-end frame-time acceptance remain unverified.
+
+## AI Engineering System — continuation after DOC-A
+
+DOC-A is merged. SRC-A has a completed source-level audit record, but its findings remain open and are not implementation authorization. Continue the AI capability architecture in the following order:
+
+1. **HARNESS-A — Harness Engineering architecture (primary focus):** define context discovery/retrieval, state awareness, tool selection and orchestration, execution boundaries, observability, verification, human governance, continuity and learning loops. Preserve Foundation Model reasoning, research, creativity and the ability to challenge prior Skills/conventions. Harness should expose relevant context and capabilities, not impose a narrow reasoning script.
+2. **CAPABILITY-A — Business capability and Skill taxonomy:** map recurring RetailOS business/engineering capabilities; define reusable Skills that orchestrate Knowledge and tools without copying project facts or creating one Skill per file/module.
+3. **EVALUATION-A — Scenario-based capability evaluation:** exercise audits, research, architecture proposals, implementation and recovery using observable acceptance criteria. Do not claim effectiveness until real tasks have exercised the workflow.
+4. **EVOLUTION-A — Knowledge/Skill learning loop:** preserve evidence, failed approaches, decisions and useful corrections with provenance; update Skills only when a repeatable method or evaluation gap justifies it.
+5. **SRC-A follow-through:** return to the open findings in [SRC_A_SOURCE_ARCHITECTURE_RECONCILIATION.md](./SRC_A_SOURCE_ARCHITECTURE_RECONCILIATION.md) for owner discussion and bounded plans. No finding is silently closed by this AI-system work.
+6. **Local-first Data Architecture:** separately research the owner-confirmed directions in [IDEA_REGISTER.md](./IDEA_REGISTER.md). This is deliberately deferred; do not select Supabase schemas, synchronization models or Cloud architecture during HARNESS-A.
+
+The ordering is a planning baseline, not a restriction on Foundation Model exploration. New evidence may justify proposing a different sequence; changes to accepted scope require owner agreement.
