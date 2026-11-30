@@ -4,7 +4,7 @@
 **Verified main baseline:** `b1cfa808a8c67d479d4a2227b9024cc3a6f340df`  
 **Latest merged documentation work:** DOC-A, PR #257, merged. Current audit baseline is `b1cfa808a8c67d479d4a2227b9024cc3a6f340df`; main CI #2365 failed in `jrn-03d-d2-mobile-shortcuts.spec.ts`, while Pages deployment #249 succeeded. These are separate workflow results.  
 **Current workstream:** HARNESS-A — Harness Engineering architecture, with SRC-A findings preserved as open follow-up work.  
-**Latest documentation PR:** [PR #257](https://github.com/banjk124-hub/retailos-home/pull/257) merged. A new documentation-only continuation branch is being prepared for review.  
+**Current documentation PR:** [PR #258](https://github.com/banjk124-hub/retailos-home/pull/258) is open as a draft for review.  
 **Application source/dependencies/tests:** unchanged by DOC-A.
 
 ## Owner direction and architecture invariants
@@ -19,10 +19,10 @@
 
 ## Current verified application state
 
-- `main` is at `7e4e0d11fc3abdb5995fdde050eb407e95031197`.
-- PR #256 is merged; exact-head CI #2359 passed on `c865ef60c587acf7caadc929081901efe1fcb09a`.
-- Main CI #2360 and Pages deployment #248 passed on the current main SHA.
-- GitHub branch metadata reports `main` as `protected: false`; repository ruleset enforcement was not independently verified. Record the governance question for separate review; do not change it in DOC-A.
+- Verified main baseline: `b1cfa808a8c67d479d4a2227b9024cc3a6f340df`.
+- DOC-A PR #257 is merged.
+- Post-merge main CI #2365 failed in `jrn-03d-d2-mobile-shortcuts.spec.ts`; Pages deployment #249 succeeded independently. The test failure remains open; the audit did not conclusively prove its root cause or implement a fix.
+- Branch metadata reported `protected:false`; repository ruleset enforcement was not independently verified.
 - Physical iOS Safari / Android Chrome / low-end device acceptance remains separate and is not certified by Chromium CI.
 
 ## DOC-A closeout state
