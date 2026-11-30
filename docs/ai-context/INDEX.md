@@ -39,6 +39,7 @@
 | JRN-06C direction and motion audit/implementation | JRN_06C_AUDIT_IMPLEMENTATION.md |
 | Stocktake Import | STOCKTAKE_FILE_IMPORT.md |
 | Performance/bundle | PERFORMANCE_BUNDLE_PWA.md |
+| SRC-A source/architecture audit findings and open questions | SRC_A_SOURCE_ARCHITECTURE_RECONCILIATION.md |
 
 ## Current technical workstreams
 
@@ -72,3 +73,10 @@ Historical audits, retired proposals, phase records and session logs preserve ev
 - Check DECISIONS, ARCHITECTURE, DEPRECATION and TECHNOLOGY_RADAR before material changes.
 - Load only the context needed for the current task; do not bulk-load the archive.
 - Keep one current status and one current handoff.
+
+
+## Deferred architecture and reconciliation work
+
+- Owner-confirmed but technically unresolved Local-first / Free-first / offline-capable / selective Cloud / Prototype-to-Production directions are recorded in [IDEA_REGISTER.md](./IDEA_REGISTER.md). They are not approved database, provider, schema or sync decisions. Revisit in a dedicated Local-first Data Architecture workstream after the current source reconciliation.
+- SRC-A source findings and unresolved questions are recorded in [SRC_A_SOURCE_ARCHITECTURE_RECONCILIATION.md](./SRC_A_SOURCE_ARCHITECTURE_RECONCILIATION.md). Do not treat them as implementation authorization or close them without owner review and evidence.
+- The next AI capability focus is HARNESS-A: design Harness Engineering to provide context, tools, orchestration, observability and verification while preserving Foundation Model intellectual freedom. Skills remain reusable business-capability methods; project facts remain in canonical Knowledge/History documents.
