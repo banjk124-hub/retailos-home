@@ -4,7 +4,7 @@
 **Verified main baseline:** `7e4e0d11fc3abdb5995fdde050eb407e95031197`  
 **Latest merged application work:** JRN-06D integration regression, PR #256. Exact-head CI #2359 passed; main CI #2360 and Pages deployment #248 passed.  
 **Current documentation workstream:** DOC-A — Documentation Integrity, Integration & Authority.  
-**Working branch / PR:** `docs/doc-a-knowledge-integrity`, [PR #257](https://github.com/banjk124-hub/retailos-home/pull/257) open; CI #2361 is running on head `6796e7afaedb1251cb817fab9e8e6050a5b6dc85`.  
+**Working branch / PR:** `docs/doc-a-knowledge-integrity`, [PR #257](https://github.com/banjk124-hub/retailos-home/pull/257) open; CI #2362 is running on head `6796e7afaedb1251cb817fab9e8e6050a5b6dc85`.  
 **Application source/dependencies/tests:** unchanged by DOC-A.
 
 ## Owner direction and architecture invariants
