@@ -1,6 +1,6 @@
 # JRN-06C — Journey Direction & Motion Audit / Implementation
 
-**Status:** JRN-06D bidirectional Page motion and trigger audit in progress  
+**Status:** JRN-06C direction/motion implementation record; PRs #239/#240 merged. The subsequent JRN-06D integration-regression workstream is complete via PR #256. Motion behavior in this record requires reconciliation against current source during SRC-A; physical-device acceptance remains unverified.  
 **Audit baseline:** JRN-06B merge `8ee8d4962e6d66ce1deaabfc87d9a03b09d6b71c`  
 **Direction/layer PR:** #239 — merged at `17036f3794b331b9c829cd65346cfcc39b53d9d4`  
 **Low-cost motion correction PR:** #240 — merged at `cc0b4dcfc44db44084ea06d85238f67fabdda1f2`  

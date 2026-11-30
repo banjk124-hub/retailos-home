@@ -12,7 +12,7 @@ Use for audit, review, diagnosis, architecture inspection, regression investigat
 Resolve the target repository, branch/commit/PR, feature or symptom, expected behavior, and audit boundary. If a detail is unavailable, record it as unknown rather than inventing it.
 
 ## Workflow
-1. Read `AGENTS.md`, `docs/ai-context/INDEX.md`, `PROJECT_CONTEXT.md`, `IMPLEMENTATION_STATUS.md`, this skill and `retailos-core`. Select only relevant canonical domain documents.
+1. Read `AGENTS.md`, `docs/ai-context/INDEX.md`, `docs/ai-context/PROJECT_CONTEXT.md`, `docs/ai-context/IMPLEMENTATION_STATUS.md`, this skill and `retailos-core`. Select only relevant canonical domain documents.
 2. Verify live GitHub state and inspect the exact commit/PR diff. Never assume a branch, PR, CI result or deployment state from old notes.
 3. Establish the expected behavior from accepted requirements and contracts.
 4. Trace the real execution path through entry points, state, services, APIs, persistence, workers and UI feedback. Follow both success and failure paths.

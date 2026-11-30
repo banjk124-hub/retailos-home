@@ -1,7 +1,10 @@
 # JRN-06D — Integration & Regression
 
-**Status:** Implementation added; exact-head CI pending  
-**Audit baseline:** `main` at `9e4f3ebdcce618845556ee7de890c54387fb1a3f`  
+**Status:** Complete; PR #256 merged to `main` on 2026-11-29  
+**Merge commit / current main baseline:** `7e4e0d11fc3abdb5995fdde050eb407e95031197`  
+**PR head:** `c865ef60c587acf7caadc929081901efe1fcb09a`  
+**Exact-head CI:** RetailOS CI #2359 / run `46273329925` — SUCCESS  
+**Post-merge verification:** main CI #2360 / run `46273811366` — SUCCESS; Pages deployment #248 / run `46273811445` — SUCCESS  
 **Work PR:** #256 — [test(jrn): complete JRN-06D integration regression coverage](https://github.com/banjk124-hub/retailos-home/pull/256)  
 **Scope:** Validate the integrated Journey contract across navigation entry points, Page lifecycle, exit confirmation and App-owned exit. No runtime navigation or motion behavior is changed in this slice.
 

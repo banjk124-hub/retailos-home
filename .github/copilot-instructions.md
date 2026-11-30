@@ -1,6 +1,6 @@
 # Copilot instructions for RetailOS
 
-Before editing, read `AGENTS.md`, `docs/ai-context/INDEX.md`, `PROJECT_CONTEXT.md` and `IMPLEMENTATION_STATUS.md`. Use INDEX to load only the canonical topic document and skill relevant to the task; inspect current source and GitHub state. Do not bulk-read historical context or trust an old assistant summary over the repository.
+Before editing, read `AGENTS.md`, `docs/ai-context/INDEX.md`, `docs/ai-context/PROJECT_CONTEXT.md` and `docs/ai-context/IMPLEMENTATION_STATUS.md`. Use INDEX to load only the canonical topic document and skill relevant to the task; inspect current source and GitHub state. Do not bulk-read historical context or trust an old assistant summary over the repository.
 
 ## Rules
 - Preserve production behavior and public contracts unless the user explicitly approves a migration.
@@ -15,6 +15,8 @@ Before editing, read `AGENTS.md`, `docs/ai-context/INDEX.md`, `PROJECT_CONTEXT.m
 
 
 ## Skill selection
+
+Harness and Skills must improve context, method and verification without restricting Foundation Model reasoning. Research and propose new technologies, libraries, APIs, UX/UI and architecture when relevant; distinguish proposals from accepted decisions and preserve useful historical knowledge.
 - Use `.github/skills/retailos-core/SKILL.md` as the shared reasoning and safety layer.
 - Select only the task skill needed: `retailos-audit`, `retailos-technical-research`, or `retailos-implementation`.
 - Use `docs/ai-context/INDEX.md` to load the canonical domain contract; do not duplicate its contents in prompts or skills.

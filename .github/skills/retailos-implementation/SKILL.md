@@ -18,7 +18,7 @@ Load `.github/skills/retailos-core/SKILL.md` as the shared engineering reasoning
 Load only the domain contract/source files selected through `docs/ai-context/INDEX.md`. Do not load every skill or every domain document by default.
 
 ## Phase A — Orient
-1. Read root `AGENTS.md`, `docs/ai-context/INDEX.md`, `PROJECT_CONTEXT.md` and `IMPLEMENTATION_STATUS.md`; use INDEX to select only the relevant canonical topic document and skill. Do not bulk-read historical logs.
+1. Read root `AGENTS.md`, `docs/ai-context/INDEX.md`, `docs/ai-context/PROJECT_CONTEXT.md` and `docs/ai-context/IMPLEMENTATION_STATUS.md`; use INDEX to select only the relevant canonical topic document and skill. Do not bulk-read historical logs.
 2. Inspect `git status --short`, branch, recent changes, package scripts, Vite config, routes, and related components.
 3. Trace the feature end-to-end: UI entry point → state/action → service/data contract → persistence/network → error/empty/offline states.
 4. Verify current branch, commit, PR, CI and deployment state from GitHub; do not infer current state from stale documentation.

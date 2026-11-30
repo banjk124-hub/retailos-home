@@ -52,3 +52,13 @@ Start with [docs/ai-context/INDEX.md](docs/ai-context/INDEX.md). It defines cano
 - Real business-data synchronization requires an authenticated backend endpoint; never put shared secrets or private keys in `VITE_*` variables.
 - Camera and notification permissions are controlled by the browser/OS and require user interaction.
 - Physical iOS/Android, installed-PWA and lower-end device acceptance must be recorded separately from CI or emulated browser tests.
+
+
+## Documentation and AI engineering context
+
+- [Documentation Index](docs/ai-context/INDEX.md) — selective context entry point.
+- [Documentation Catalog](docs/ai-context/DOCUMENTATION_CATALOG.md) — inventory and role of all tracked Markdown documentation.
+- [Documentation Authority](docs/ai-context/DOCUMENTATION_AUTHORITY.md) — source-of-truth and conflict-resolution rules.
+- [Knowledge Preservation Map](docs/ai-context/KNOWLEDGE_PRESERVATION_MAP.md) — project Knowledge, History and continuity model.
+- [Idea Register](docs/ai-context/IDEA_REGISTER.md) — durable directions and open opportunities.
+- [DOC-A Closeout](docs/ai-context/DOC_A_CLOSEOUT.md) — documentation integrity audit and validation record.

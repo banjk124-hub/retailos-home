@@ -7,6 +7,9 @@
 4. `IMPLEMENTATION_STATUS.md` — verified implementation state and open gates.
 5. `AI_HANDOFF.md` — current continuation point.
 6. Load only task-specific domain contracts and relevant decision history.
+7. Use [DOCUMENTATION_CATALOG.md](./DOCUMENTATION_CATALOG.md) for the complete repository documentation inventory and [DOCUMENTATION_AUTHORITY.md](./DOCUMENTATION_AUTHORITY.md) for authority/conflict resolution.
+8. Use [KNOWLEDGE_PRESERVATION_MAP.md](./KNOWLEDGE_PRESERVATION_MAP.md) to distinguish current Knowledge, History, proposals and continuity records.
+9. Use [IDEA_REGISTER.md](./IDEA_REGISTER.md) to recover owner-confirmed directions and open research opportunities.
 
 ## Canonical ownership
 | Concern | Owner |
@@ -14,6 +17,10 @@
 | Product principles and experience/creative workflow | RETAILOS_PRODUCT_SKILL.md |
 | Cross-platform capability/presentation policy | DECISIONS.md (PD-007/PD-008), ARCHITECTURE.md (ADR-030), PLATFORM_CAPABILITY_MATRIX.md |
 | Shell & presentation ownership | SH-01_SHELL_PRESENTATION_OWNERSHIP.md |
+| Documentation inventory and role classification | DOCUMENTATION_CATALOG.md |
+| Documentation authority and conflict resolution | DOCUMENTATION_AUTHORITY.md |
+| Knowledge/history provenance and continuity | KNOWLEDGE_PRESERVATION_MAP.md |
+| Owner-confirmed directions and open ideas | IDEA_REGISTER.md |
 | Architecture ADRs and technical invariants | ARCHITECTURE.md |
 | Product/cross-domain decisions and superseded direction | DECISIONS.md |
 | Shared components, patterns and feature ownership | COMPONENT_AND_PATTERN_GOVERNANCE.md |
@@ -34,6 +41,8 @@
 | Performance/bundle | PERFORMANCE_BUNDLE_PWA.md |
 
 ## Current technical workstreams
+
+**Current repository state:** `main` at `7e4e0d11fc3abdb5995fdde050eb407e95031197` (2026-11-29). The live GitHub state was rechecked on 2026-11-30. `IMPLEMENTATION_STATUS.md` and `AI_HANDOFF.md` are the volatile status/continuation authorities; historical phase records retain their original baselines.
 - **SH-01 and camera capability enforcement — merged:** SH-01 PR #193 merged at `58d478cf6e8d6e5277c7ca2b60b274731670dfd0`; follow-up PR #195 closed the Stocktake Mobile-only camera policy gap at `a64a49fe516b03cc7c8641a6e23c54a3391a6887`. Exact-head CI #1948 and #1968 passed on their respective PR heads. Physical-device acceptance remains PW-01; CSS ownership migration remains CSS-01. See [SH-01_SHELL_PRESENTATION_OWNERSHIP.md](./SH-01_SHELL_PRESENTATION_OWNERSHIP.md) and [PLATFORM_CAPABILITY_MATRIX.md](./PLATFORM_CAPABILITY_MATRIX.md).
 - **UI-04 feature presentation migration — complete:** UI-04A–F are merged. UI-04F closure is PR #191; exact-head CI #1909 passed with 9 browser tests. See [UI_UX_PHASE_04_FEATURE_PRESENTATION.md](./UI_UX_PHASE_04_FEATURE_PRESENTATION.md).
 - **AUDIT-03 CSS & Design Foundation — static audit complete:** PR #185 is merged; AUDIT-03A production CSS delivery baseline remains proposed. No source cleanup is implied.

@@ -101,7 +101,7 @@ Automated coverage added/updated for controller transactions, guard staging, hos
 
 ## JRN-06 — Unified System Journey, Exit Confirmation & Motion
 
-Owner-approved roadmap: [JRN_06_SYSTEM_JOURNEY_ROADMAP.md](./JRN_06_SYSTEM_JOURNEY_ROADMAP.md). JRN-06A audit, JRN-06B exit confirmation and JRN-06C direction/motion are complete; JRN-06D integration/regression is next. See [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md) and [JRN_06C_AUDIT_IMPLEMENTATION.md](./JRN_06C_AUDIT_IMPLEMENTATION.md).
+Owner-approved roadmap: [JRN_06_SYSTEM_JOURNEY_ROADMAP.md](./JRN_06_SYSTEM_JOURNEY_ROADMAP.md). JRN-06A–06D are complete; PR #256 merged at `7e4e0d11fc3abdb5995fdde050eb407e95031197`, exact-head CI #2359 passed, and post-merge main CI #2360 / Pages deployment #248 passed. JRN-06E System Contract & Documentation is next. See [JRN_06D_INTEGRATION_REGRESSION.md](./JRN_06D_INTEGRATION_REGRESSION.md) for the integration closeout.
 
 | Phase | Scope | Outcome |
 |---|---|---|
@@ -116,6 +116,6 @@ Architecture principle: Pages own data and business logic; System owns navigatio
 JRN-05C is merged via PR #232 at `a7d59a00d7560f0cec40055e4e670c0283561430`; exact-head CI #2267 passed on PR head `1ad5895b76bcf6485601c48471c14447da080bc2` (24/24 Playwright). Physical iOS Safari and Android Chrome acceptance remains unverified.
 
 
-### JRN-06A–JRN-06C closeout — 2026-11-29
+### JRN-06A–JRN-06D closeout — 2026-11-30
 
-JRN-06A source audit: [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). JRN-06B implementation: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). JRN-06C audit and implementation: [JRN_06C_AUDIT_IMPLEMENTATION.md](./JRN_06C_AUDIT_IMPLEMENTATION.md). Direction/layer fix PR #239 merged at `17036f3794b331b9c829cd65346cfcc39b53d9d4`; low-cost smear correction PR #240 merged at `cc0b4dcfc44db44084ea06d85238f67fabdda1f2`. Final exact-head CI run `46226135480` passed on `f599047666f4d949482ba8d37fad53cb561acbaf`, Playwright 24/24. **Next: JRN-06D Integration & Regression.** Physical-device and low-end frame-time acceptance remain unverified.
+JRN-06A source audit: [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). JRN-06B implementation: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). JRN-06C audit and implementation: [JRN_06C_AUDIT_IMPLEMENTATION.md](./JRN_06C_AUDIT_IMPLEMENTATION.md). Direction/layer fix PR #239 merged at `17036f3794b331b9c829cd65346cfcc39b53d9d4`; low-cost smear correction PR #240 merged at `cc0b4dcfc44db44084ea06d85238f67fabdda1f2`. Final exact-head CI run `46226135480` passed on `f599047666f4d949482ba8d37fad53cb561acbaf`, Playwright 24/24. PR #256 completed JRN-06D integration regression and merged at `7e4e0d11fc3abdb5995fdde050eb407e95031197`. Exact-head CI #2359 passed on `c865ef60c587acf7caadc929081901efe1fcb09a`; post-merge main CI #2360 and Pages deployment #248 passed. **Next: JRN-06E System Contract & Documentation.** Physical-device and low-end frame-time acceptance remain unverified.

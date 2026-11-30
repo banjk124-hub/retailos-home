@@ -5,8 +5,7 @@
 **Library:** Kiểm kê  
 **Implementation directory:** `src/features/stocktake-import/`  
 **Dedicated IndexedDB:** `retailos-stocktake-import`  
-**Verified main baseline:** `38192b2ce1c426edd6285594a57a2c2970bc14ee`  
-**Current status:** UI-04E presentation ownership refactor merged in [PR #190](https://github.com/banjk124-hub/retailos-home/pull/190). Final PR-head CI #1902 passed on `62a33ef4c06d5bf45a56d86f17ec34c73dc98198`; main CI and Build and deploy PWA workflows succeeded on merge commit `38192b2ce1c426edd6285594a57a2c2970bc14ee`. Physical iOS/Android acceptance remains pending.  
+**Last verified status snapshot (2026-11-30):** UI-04E presentation ownership refactor is merged in [PR #190](https://github.com/banjk124-hub/retailos-home/pull/190), merge commit `38192b2ce1c426edd6285594a57a2c2970bc14ee`; it is not an active PR. Current repository main is `7e4e0d11fc3abdb5995fdde050eb407e95031197`. This file owns module status and resume instructions; the canonical behavior/technical contract is [STOCKTAKE_FILE_IMPORT.md](../STOCKTAKE_FILE_IMPORT.md). Verify live GitHub state before resuming any future module work. Physical iOS/Android acceptance remains separate.  
 **Historical workspace v2:** PR #74 merged at `6ac1eefad1c47d87d2c83f9002050c8a7d7802fe`. Earlier PR #70–#73 implementation and CI milestones remain recorded below as history.  
 **Canonical functional contract:** `docs/ai-context/STOCKTAKE_FILE_IMPORT.md`
 
@@ -45,7 +44,7 @@ The registry's `availability` answers whether an employee can open the workflow.
 - Presentation receives a typed model and action callbacks. It must not import or call parser/session/store runtime services, clipboard, file download or PWA update-safety services.
 - The existing `stocktake-import.css` remains unchanged and is imported by the presentation owner. Do not split or redesign it as part of UI-04E.
 - Preserve decimal precision, BARCODE/CODE/GOLDCODE/TILLCODE precedence, SHA-256 source identity, conflict review/merge/skip, dirty-edit protection, IndexedDB history, TXT/ZIP output and local-only/offline behavior.
-- PR #190 is the implementation branch for this boundary; its final CI/browser evidence must be checked before merge.
+- PR #190 implemented and merged this boundary. Its exact-head CI is historical evidence; any new change requires a fresh branch/diff/CI audit.
 
 ## 3. Isolation contract — do not cross
 
@@ -101,8 +100,8 @@ Do not rename the stable module ID, database name, IndexedDB schema, or output r
 
 When the user says “tiếp tục Xuất file” or asks to resume this module:
 
-1. Read this document first, then `STOCKTAKE_FILE_IMPORT.md`, ADR-029/ADR-030/ADR-033 and the current top of `AI_HANDOFF.md`.
-2. Query GitHub for the active PR #190 and branch `refactor/ui-04e-stocktake-import-presentation`; verify actual state, base SHA, head SHA, changed files and CI. Treat recorded SHAs as historical checkpoints, not assumed current state.
+1. Read this document first, then `STOCKTAKE_FILE_IMPORT.md`, ADR-029-SI / ADR-030-MW / ADR-033 (see the full decision titles in `ARCHITECTURE.md`) and the current top of `AI_HANDOFF.md`.
+2. PR #190 is merged and its branch is historical. Verify the live `main` baseline and any newly active PR/branch before resuming; treat all recorded SHAs below as historical checkpoints, not assumed current state.
 3. Audit current `main` and PR diff. Confirm no unexpected changes to scanner, Stocktake core, snapshot/cache, auth or deployment.
 4. Inspect the actual parser, store, module component, registry entry and regression tests. Do not rely solely on this summary.
 5. Reconcile user-reported changes or newly merged PRs before editing. Do not overwrite newer work with this document.

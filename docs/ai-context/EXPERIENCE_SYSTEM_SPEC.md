@@ -1,5 +1,7 @@
 # RetailOS Experience System Specification
 
+> **Reconciliation note (2026-11-30):** This document retains the experience/domain contract and source-grounded history. Its transition/motion statements are not a substitute for checking the current implementation. Reconcile them against current source during SRC-A. The JRN-06D phase is Integration & Regression (completed in PR #256); the transition-contract section below is a behavior specification, not the JRN-06D workstream status.
+
 **Status:** Architecture contract with implemented Journey/Shell foundations; broader Experience System and visual-system decisions remain proposed.  
 **Current implementation baseline:** main at `f8a3c511fcc9d7575b4da4b5f839d8eeee846c99` (2026-11-28).  
 **Journey closeout:** JRN-01–JRN-03D core ownership/lifecycle scope merged; see `JRN_03D_A_HOME_OWNERSHIP_AUDIT.md`.  
@@ -607,10 +609,10 @@ The owner-approved phase scope and detailed acceptance criteria are canonical in
 - Replacement rule: migrate every consumer to the canonical mechanism, remove the superseded active path, and retain one authoritative owner. No duplicate mechanisms or speculative compatibility layer.
 - App retains authentication/session ownership. JRN-06B integrates App-owned Logout through a non-navigating external-exit handshake without making Login/Identity fake Journey destinations.
 
-JRN-06A source audit: [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). JRN-06B implementation: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). JRN-06C direction/motion audit and implementation: [JRN_06C_AUDIT_IMPLEMENTATION.md](./JRN_06C_AUDIT_IMPLEMENTATION.md), merged through PRs #239 and #240. Final exact-head CI run `46226135480` passed with Playwright 24/24. The Back stack order reveals the retained destination beneath the outgoing source. Back now uses a paired horizontal pan: the retained destination enters from the left while the outgoing source moves right. The incoming Page receives a 10ms timing extension over the 235ms outgoing baseline. Back has no scale, blur or opacity choreography; Forward retains its separate blur/opacity motion. JRN-06D — Integration & Regression — is next. Physical-device and low-end frame-time acceptance remain unverified.
+JRN-06A source audit: [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). JRN-06B implementation: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). JRN-06C direction/motion audit and implementation: [JRN_06C_AUDIT_IMPLEMENTATION.md](./JRN_06C_AUDIT_IMPLEMENTATION.md), merged through PRs #239 and #240. Final exact-head CI run `46226135480` passed with Playwright 24/24. The Back stack order reveals the retained destination beneath the outgoing source. Back now uses a paired horizontal pan: the retained destination enters from the left while the outgoing source moves right. The incoming Page receives a 10ms timing extension over the 235ms outgoing baseline. Back has no scale, blur or opacity choreography; Forward retains its separate blur/opacity motion. JRN-06D Integration & Regression is complete via PR #256; see `JRN_06D_INTEGRATION_REGRESSION.md`. JRN-06E System Contract & Documentation is next. Physical-device and low-end frame-time acceptance remain unverified.
 
 
-## 8. Canonical Page Transition contract (JRN-06D)
+## 8. Canonical Page Transition contract — behavior specification
 
 Top-level Page transitions use one shared semantic contract. Direction is derived only from the Journey command; individual Page components and platform navigation renderers do not invent local direction rules.
 
