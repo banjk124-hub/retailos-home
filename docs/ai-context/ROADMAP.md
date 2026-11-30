@@ -108,7 +108,7 @@ Owner-approved roadmap: [JRN_06_SYSTEM_JOURNEY_ROADMAP.md](./JRN_06_SYSTEM_JOURN
 | JRN-06A | Audit JRN-03C, JRN-05B, JRN-05C and Overlay | Existing / Missing / Duplicate / Conflict / Unverified inventory and replacement plan |
 | JRN-06B | Unified Exit Confirmation | **Complete:** System-owned dialog; immediate ALLOW path; Stay preserves source; Confirm resumes original transaction; App external-exit handshake |
 | JRN-06C | Journey Direction & Motion | **Complete:** direction-aware source/destination layers, Push/Pop/Replace choreography, low-cost edge smear and Reduced Motion behavior |
-| JRN-06D | Integration & Regression | Back, shortcut, push, pop, replace, abort, confirm and stay share the applicable contract |
+| JRN-06D | Integration & Regression | **Complete:** PR #256 merged; exact-head CI #2359 and post-merge main CI #2360 passed; Pages deployment #248 succeeded |
 | JRN-06E | System Contract & Documentation | Future Pages inherit the system contract; tests and technical documents remain synchronized |
 
 Architecture principle: Pages own data and business logic; System owns navigation, confirmation orchestration and transition motion. New mechanisms must replace superseded mechanisms, preserve one authoritative owner and avoid duplicate active paths. The no-confirm path must not introduce an overlay, intermediate loading frame or artificial asynchronous pause.

@@ -70,6 +70,6 @@ No production runtime files are modified.
 
 ## 5. Validation
 
-**Pending exact-head CI for PR #256.** The closeout must record the exact PR head, CI run, preflight/build/bundle results and Playwright test count after GitHub Actions completes.
+**Closeout:** PR #256 exact-head CI #2359 passed on `c865ef60c587acf7caadc929081901efe1fcb09a`; post-merge main CI #2360 and Pages deployment #248 passed on `7e4e0d11fc3abdb5995fdde050eb407e95031197`. The CI result confirms only the automated checks that ran; physical-device and low-end frame-time acceptance remain separate.
 
 Physical iOS Safari, Android Chrome, low-end device frame pacing and GPU profiling remain separate acceptance gates. Browser CI does not certify physical-device behavior.
