@@ -11,7 +11,7 @@ Turn the repository's existing AI instructions, project knowledge and implementa
 
 
 
-## 2A. Harness Engineering — design boundary and owner direction
+## Harness Engineering — design boundary and owner direction
 
 Harness Engineering is the environment/capability layer around the Foundation Model. Its purpose is to make the model effective in RetailOS work by supplying relevant project awareness, trustworthy knowledge retrieval, available tools, execution orchestration, observability, verification and human-governed boundaries.
 
