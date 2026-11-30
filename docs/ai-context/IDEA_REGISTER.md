@@ -50,17 +50,7 @@ These are research prompts, not accepted requirements:
 | IDEA-RD-007 | Define a reproducible Prototype-to-Production promotion process for source, schema migrations, configuration, secrets and data onboarding. | Open research | Before first real backend-backed feature is promoted |
 
 
-
-These are research prompts, not accepted requirements:
-
-| ID | Opportunity | State | Revisit trigger |
-|---|---|---|---|
-| IDEA-RD-001 | Evaluate context retrieval strategies that preserve continuity while avoiding loading the entire repository on every task. | Open research | HARNESS-A architecture design |
-| IDEA-RD-002 | Evaluate a durable idea-capture and retrieval workflow that links conversation-originated ideas to repository decisions and workstreams. | Open research | HARNESS-A / EVOLUTION-A |
-| IDEA-RD-003 | Evaluate how Skills, Knowledge and MCP/Plugins combine into reusable capability packages without duplicating project facts. | Open research | CAPABILITY-A |
-| IDEA-RD-004 | Evaluate proactive research/evaluation loops for new frontend libraries, browser APIs, interaction patterns and performance techniques. | Open research | HARNESS-A / CAPABILITY-A |
-
-## 4. Entry lifecycle
+## 5. Entry lifecycle
 
 `Captured → Classified → Researched → Proposed → Accepted / Deferred / Rejected → Implemented (if approved) → Evaluated`
 
