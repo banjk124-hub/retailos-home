@@ -3,13 +3,15 @@
 ## Start every session — selective context protocol
 
 1. Read `AGENTS.md` and `docs/ai-context/INDEX.md`.
-2. Read `PROJECT_CONTEXT.md` and `IMPLEMENTATION_STATUS.md` for current product constraints and verified state.
+2. Read `docs/ai-context/PROJECT_CONTEXT.md` and `docs/ai-context/IMPLEMENTATION_STATUS.md` for current product constraints and verified state.
 3. Use INDEX to select only the canonical topic document(s) and relevant skill. Read historical records only when tracing a specific decision or regression.
 4. Verify the actual GitHub default branch, current commit, working branch, PR, CI and deployment state. Never infer current status from a prior chat or stale handoff.
 5. Inspect relevant source and the focused diff. Establish what is confirmed, what is unknown, affected contracts, risks and rollback before editing.
 6. Make one coherent, reviewable change on an isolated branch. Run only checks appropriate to the change; report exact commit/run and distinguish CI, local execution and physical-device QA.
 
 Do not bulk-read all of `docs/ai-context/`, do not create duplicate context documents, and do not claim local/browser/device tests unless they were actually executed.
+
+Before choosing a workflow, distinguish verified constraints from conventions and preferences. Use Skills as reusable methods, not as limits on research or creativity. Preserve useful ideas and historical evidence; do not treat old records as current implementation truth.
 
 ## Select the task workflow
 

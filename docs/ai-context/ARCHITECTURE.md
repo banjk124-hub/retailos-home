@@ -159,7 +159,9 @@ No changes to Scanner Engine, camera/session/lifecycle contracts, Stocktake scan
 See `docs/ai-context/STOCKTAKE_FILE_IMPORT.md`. Required checks include full `npm run preflight`, both supplied workbook fixtures, multi-sheet/multi-zone coverage, iOS Safari/PWA and Android Chrome/PWA file-picker/download QA, and confirmation that the downstream system accepts numeric-only zone and percentage representations.
 
 
-## ADR-029 — Stocktake import accuracy, layout tolerance and editable zone review (2026-11-10)
+## ADR-029-SI — Stocktake import accuracy, layout tolerance and editable zone review (2026-11-10)
+
+**Former identifier:** ADR-029 (2026-11-10). This identifier is disambiguated because ADR-029 is also used by the 2026-11-14 cross-feature Overlay contract. Use the full title/date or ADR-029-SI when referencing this Stocktake Import decision.
 
 **Status:** PR #70 (`feat/stocktake-import-desktop-editor`) merged and accepted. See `docs/ai-context/modules/EXPORT_FILE.md` for current follow-up status.
 
@@ -182,7 +184,9 @@ After PR #69 was merged and deployed, practical use exposed four correctness/usa
 Validate Excel display parity for integer, fixed-decimal, General and percent formats; GOLDCODE fallback; missing-code correction; multiple layouts/tables in one workbook; aggregation of same-zone tables; save/restore; and file downloads on desktop, iOS and Android. Confirm whether the date/time content record remains required.
 
 
-## ADR-030 — Independent module work lifecycle and handoff (2026-11-10)
+## ADR-030-MW — Independent module work lifecycle and handoff (2026-11-10)
+
+**Former identifier:** ADR-030 (2026-11-10). This identifier is disambiguated because ADR-030 is also used by the 2026-11-27 shared business-core/platform-presentation decision. Use the full title/date or ADR-030-MW when referencing this module lifecycle decision.
 
 **Status:** Implemented and merged in PR #70.
 

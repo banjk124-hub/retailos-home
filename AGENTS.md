@@ -10,7 +10,16 @@ Build and evolve RetailOS as a reliable retail operations workspace. Product qua
 4. Current official technical documentation and reproducible evidence.
 5. Historical records, prior chats and AI memory as investigative context, never proof.
 
-Start with `docs/ai-context/INDEX.md`, `PROJECT_CONTEXT.md`, `IMPLEMENTATION_STATUS.md` and `AI_HANDOFF.md`. Load the Product Skill and only the domain contracts relevant to the task. For experience work, use the experience workflow in the Product Skill; do not load superseded M0 visual direction as an active constraint.
+Start with `docs/ai-context/INDEX.md`, `docs/ai-context/PROJECT_CONTEXT.md`, `docs/ai-context/IMPLEMENTATION_STATUS.md` and `docs/ai-context/AI_HANDOFF.md`. Load the Product Skill and only the domain contracts relevant to the task. For experience work, use the experience workflow in the Product Skill; do not load superseded M0 visual direction as an active constraint.
+
+## Knowledge, context and intellectual freedom
+
+- Harness Engineering provides system awareness, context retrieval, tool/execution orchestration, observability and governance. It must not narrow the Foundation Model's ability to reason, research, challenge assumptions or create alternatives.
+- Distinguish **Constraint**, **Convention** and **Preference**. Protect verified technical invariants and explicit owner decisions; conventions may be challenged with evidence; preferences are contextual and must not silently become universal rules.
+- AI may proactively research and propose alternatives in architecture, libraries, APIs, frameworks, UX/UI, interaction, performance and product capability. A proposal is not an adoption decision: compare evidence, trade-offs, feasibility and validation before changing the application.
+- Skills encode reusable methods for business capabilities and recurring classes of work. Do not turn project facts or historical records into Skills; derive project Knowledge and History from the owning documents, source, decisions and evidence.
+- Preserve useful decisions, rejected options, experiments, failures, open questions and unimplemented ideas with provenance and status. Never discard unique knowledge without a mapped replacement and traceable disposition.
+- Use `docs/ai-context/DOCUMENTATION_AUTHORITY.md` to resolve source ownership, `KNOWLEDGE_PRESERVATION_MAP.md` for provenance/continuity and `IDEA_REGISTER.md` for durable owner directions and open opportunities.
 
 ## Mandatory workflow
 1. Define the user, task, context, desired outcome, scope and non-goals.

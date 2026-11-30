@@ -88,3 +88,12 @@ Use append-only entries. Each entry must say what was actually changed and teste
 - Checks: GitHub source and test inspection, targeted code search, line-level source tracing and cross-check against JRN-03C/JRN-05B/JRN-05C records. No runtime test/build run because the phase is audit-only and no source changed.
 - Unverified: physical-device confirmation behavior, no-dirty frame-time trace, and exact target visual/motion parameters. No runtime behavior is claimed changed.
 - Next: JRN-06B Unified Exit Confirmation.
+
+
+## 2026-11-30 — DOC-A documentation integrity and knowledge foundation
+
+- Intent: complete DOC-A1–DOC-A5 by inventorying the repository documentation, clarifying authority, preserving knowledge/history, repairing context routing and reconciling stale status records.
+- Verified repository baseline: `main` at `7e4e0d11fc3abdb5995fdde050eb407e95031197`; PR #256 merged; exact-head CI #2359, main CI #2360 and Pages deployment #248 succeeded.
+- Scope: documentation and agent instructions only. No application source, tests, dependencies, build configuration or deployment workflow changed.
+- Knowledge policy: Harness provides system awareness and orchestration without limiting Foundation Model reasoning; Skills are business-capability methods; Knowledge and History are sourced from owning documents, source and evidence.
+- Validation: full 82-file Markdown inventory; path/authority/status audit; JRN-06D and PR #225 state reconciliation; ADR identifier collision resolution; final changed-path and link/reference checks recorded in `DOC_A_CLOSEOUT.md`.

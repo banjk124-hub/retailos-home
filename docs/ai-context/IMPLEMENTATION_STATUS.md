@@ -1,11 +1,17 @@
-# Current verified implementation status — 2026-11-29
+# Current verified implementation status — 2026-11-30
 
-**Repository:** banjk124-hub/retailos-home  
-**Verified main baseline:** `cc0b4dcfc44db44084ea06d85238f67fabdda1f2`  
-**Latest runtime merge:** PR #240 JRN-06C low-cost motion correction, merge commit `cc0b4dcfc44db44084ea06d85238f67fabdda1f2` (direction/layer correction PR #239 merged at `17036f3794b331b9c829cd65346cfcc39b53d9d4`).  
-**Latest exact-head verification:** PR #240 CI run `46226135480` passed on head `f599047666f4d949482ba8d37fad53cb561acbaf`; Preflight, production/Pages builds, bundle comparison and Playwright 24/24 passed. Post-merge Pages deployment is not independently re-verified.
+**Repository:** `banjk124-hub/retailos-home`  
+**Verified branch:** `main`  
+**Verified main baseline:** `7e4e0d11fc3abdb5995fdde050eb407e95031197`  
+**Latest merged Journey integration:** PR #256, merge commit `7e4e0d11fc3abdb5995fdde050eb407e95031197`.  
+**Exact-head CI:** RetailOS CI #2359 / run `46273329925` passed on PR head `c865ef60c587acf7caadc929081901efe1fcb09a`.  
+**Post-merge main CI:** RetailOS CI #2360 / run `46273811366` passed on the verified main HEAD.  
+**Pages deployment:** Build and deploy PWA #248 / run `46273811445` succeeded on the same main HEAD.  
+**Repository governance observation:** GitHub branch metadata reports `main` as unprotected (`protected: false`). Repository ruleset enforcement was not independently verified through the available repository interface; treat branch governance as a review item rather than claiming no required checks exist. DOC-A does not change branch protection or rulesets.
 
-This file records verified repository state. It does not authorize deployment or production-account transfer.
+**Open documentation change:** PR #257 (branch `docs/doc-a-knowledge-integrity`) contains DOC-A1–DOC-A5 and is not merged. Check the PR's latest GitHub Actions status for the exact current head and validation result; intermediate runs may be cancelled when the documentation branch advances.
+
+This is the current verified repository snapshot. Older dated phase sections below preserve their original evidence and must be interpreted as historical checkpoints, not as a competing current status. Physical iOS/Android and low-end-device acceptance remains unverified wherever the relevant acceptance records say so. Merge, deployment and production transfer remain separate approval gates.
 
 ## Owner direction and governance
 
@@ -42,7 +48,7 @@ This file records verified repository state. It does not authorize deployment or
 | JRN-03D-D2 Mobile shortcuts | PR #222 merged | Merge `8247f76a98d4977bcca7489b7e0fa344a0012ad5`; Shell-owned Home/Module Library shortcuts |
 | JRN-03D-D3 Module Library | PR #223 merged | Merge `fa85395acfb9c949771114cb9106bd0d827623fe`; Shell-owned grouped/searchable Library |
 | UX-01 Module Library refinement | PR #224 merged | Merge `f8a3c511fcc9d7575b4da4b5f839d8eeee846c99`; Mobile layout refinement, Journey contracts preserved |
-| Desktop Module Library tree | PR #225 in progress | Adds a Dock-connected grouped flyout for Desktop; Mobile full-height Library remains unchanged. CI/browser validation pending |
+| Desktop Module Library tree | PR #225 merged | Merge commit `bb38e04d3cfe106cb6ddf1f7774a772596ce62ac`; current behavior must be verified from main source for follow-up changes |
 
 ## Open work and acceptance gates
 
@@ -137,7 +143,7 @@ Verified:
 
 JRN-05C implementation ownership now includes JourneyController prepare/transition/complete/abort transactions, Page-instance Exit Guard registrations, ActivePageHost outgoing/incoming lifecycle, bounded target preparation and abort recovery, and Page-instance Shell navigation registrations. Existing feature-owned guard decisions, business state, persistence, camera/resource lifecycle and PWA blockers remain feature-owned. JRN-06A confirmed that Logout remains App-owned and currently bypasses Journey; JRN-06B must add an external-exit handshake while keeping authentication/session ownership in App.
 
-**JRN-06A, JRN-06B and JRN-06C are complete.** JRN-06C direction/layer PR #239 merged at `17036f3794b331b9c829cd65346cfcc39b53d9d4`; low-cost motion correction PR #240 merged at `cc0b4dcfc44db44084ea06d85238f67fabdda1f2`. Final exact-head CI run `46226135480` passed on `f599047666f4d949482ba8d37fad53cb561acbaf`, including Playwright 24/24. Details: `JRN_06C_AUDIT_IMPLEMENTATION.md`. **Next: JRN-06D — Integration & Regression.**
+**JRN-06A–JRN-06D are complete on main.** PR #256 adds integration regression coverage and merged at `7e4e0d11fc3abdb5995fdde050eb407e95031197`. Exact-head CI #2359 / run `46273329925` passed on `c865ef60c587acf7caadc929081901efe1fcb09a`; post-merge main CI #2360 and Pages deployment #248 also passed. See `JRN_06D_INTEGRATION_REGRESSION.md`. **Next Journey phase: JRN-06E — System Contract & Documentation.** Physical-device and low-end frame-time acceptance remain unverified.
 
 Owner-approved architecture principle: **Pages own data and business logic; System owns navigation, exit-confirmation orchestration and transition motion.** Reuse existing Journey/Guard/Overlay foundations where valid; replace superseded mechanisms instead of layering duplicates. The ALLOW path must proceed immediately without overlay, artificial loading or an avoidable async pause; CONFIRM and BLOCK remain distinct outcomes.
 

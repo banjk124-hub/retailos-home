@@ -1,9 +1,11 @@
 # RetailOS AI Capability System
 
-**Status:** Phase 2.1 implementation baseline  
+**Status:** Existing Phase 2.1 capability baseline; scheduled for architecture reassessment in HARNESS-A / CAPABILITY-A.  
 **Scope:** AI working method, project intelligence and execution/validation. This document does not define or change application runtime behavior.
 
 ## 1. Purpose
+
+> **Owner direction (2026-11-30):** This document is a starting baseline, not a ceiling on model intelligence. Harness Engineering must provide RetailOS context, tools, execution orchestration, observability and verification without restricting Foundation Model reasoning, research, critique or creativity. Project Knowledge and History are derived from the repository's owning documents, source and evidence. Skills are designed from the overall business capability needs of RetailOS—not generated one-to-one from files or treated as the source of project facts. The detailed architecture is intentionally deferred to HARNESS-A and CAPABILITY-A.
 
 Turn the repository's existing AI instructions, project knowledge and implementation workflow into a coherent, reusable engineering capability. The goal is not to maximize prompt count or document volume. The goal is to improve the quality and repeatability of audits, technical research, architecture decisions, implementation and validation while reducing context waste and regression risk.
 
@@ -24,9 +26,9 @@ This layer answers: **How should the AI think and work safely?**
 Provides the authoritative knowledge needed to reason about this specific system:
 - `docs/ai-context/INDEX.md`: navigation and progressive-disclosure router.
 - `docs/ai-context/PROJECT_MAP.md`: verified directory-level source/test map; it guides inspection but never substitutes for import tracing or canonical contracts.
-- `PROJECT_CONTEXT.md`: durable product goals, stack and constraints.
+- `docs/ai-context/PROJECT_CONTEXT.md`: durable product goals, stack and constraints.
 - `ARCHITECTURE.md` and `DECISIONS.md`: accepted invariants, boundaries and decisions.
-- `IMPLEMENTATION_STATUS.md`: verified current state and acceptance gaps.
+- `docs/ai-context/IMPLEMENTATION_STATUS.md`: verified current state and acceptance gaps.
 - Canonical domain contracts, e.g. `PWA_RUNTIME_RELEASE.md`, `SCANNER_ENGINE.md`, `UI_OVERLAY_ARCHITECTURE.md`, `STOCKTAKE_FILE_IMPORT.md`.
 - Actual source, tests and package/configuration remain authoritative for implemented behavior; GitHub branch/PR/Actions/deployment records establish repository workflow state; observed runtime/device evidence establishes what is actually running.
 

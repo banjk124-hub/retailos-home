@@ -1,5 +1,7 @@
 # Xuất file — implementation contract
 
+> **Documentation ownership:** This is the canonical Stocktake Import behavior and technical contract. `modules/EXPORT_FILE.md` owns the module's operational status, PR/branch checkpoints and resume procedure; it does not replace the business/technical contract here. Baselines and historical PR states in this file are evidence checkpoints, not live repository status. Verify current source and GitHub before implementation.
+
 **Display name:** Xuất file.
 **Stable module ID:** `stocktake-import` (do not rename without a data migration plan).
 **Current main baseline:** `38192b2ce1c426edd6285594a57a2c2970bc14ee`.

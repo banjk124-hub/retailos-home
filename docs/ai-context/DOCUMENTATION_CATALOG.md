@@ -1,0 +1,121 @@
+# RetailOS Documentation Catalog
+
+**Inventory baseline:** `main` at `7e4e0d11fc3abdb5995fdde050eb407e95031197`  
+**Inventory date:** 2026-11-30  
+**Existing tracked Markdown files:** 82  
+**Scope:** All tracked `.md` files in the repository at the baseline above. New DOC-A governance files are listed separately at the end.
+
+## Purpose and use
+
+This catalog records each document's primary responsibility and operational classification. It is an inventory, not a replacement for the owning document. Use [DOCUMENTATION_AUTHORITY.md](./DOCUMENTATION_AUTHORITY.md) to resolve authority and [INDEX.md](./INDEX.md) to route into the relevant context. A historical file may contain valuable technical facts; its classification prevents old status or proposals from silently becoming current instructions.
+
+## Full inventory
+
+| Path | Primary responsibility | Classification / disposition |
+|---|---|---|
+| `.github/copilot-instructions.md` | Editor/agent-specific entry instructions | Current adapter; routes to AGENTS and canonical context |
+| `.github/skills/retailos-audit/SKILL.md` | Read-only, source-grounded audit method | Active task Skill; workflow, not project facts |
+| `.github/skills/retailos-core/SKILL.md` | Shared engineering reasoning, safety and evidence method | Active CORE Skill; workflow, not project facts |
+| `.github/skills/retailos-implementation/SKILL.md` | Approved implementation and validation workflow | Active task Skill; workflow, not project facts |
+| `.github/skills/retailos-technical-research/SKILL.md` | External technical research and option evaluation | Active task Skill; workflow, not project facts |
+| `AGENTS.md` | Repository mission, authority, safety and mandatory operating contract | Primary always-on repository instruction |
+| `README.md` | Public/project entry, setup and important limits | Project entry; not technical authority |
+| `docs/ai-context/ACCEPTANCE_CHECKLIST.md` | Cross-feature implementation/release checklist | Operational checklist; verify task applicability |
+| `docs/ai-context/AI_CAPABILITY_EVALUATION.md` | Existing scenario-based AI workflow evaluation | Baseline; expand in EVALUATION-A |
+| `docs/ai-context/AI_CAPABILITY_SYSTEM.md` | Existing AI workflow/project intelligence/execution model | Baseline; reassess in HARNESS-A/CAPABILITY-A |
+| `docs/ai-context/AI_HANDOFF.md` | Current continuation point and active workstream context | Volatile handoff; update at each workstream boundary |
+| `docs/ai-context/ARCHITECTURE.md` | Architecture Decision Records and technical invariants | Technical architecture authority; ADR identifiers are unique after DOC-A |
+| `docs/ai-context/AUDIT_01_RUNTIME_OWNERSHIP.md` | Runtime ownership and source architecture audit | Historical/source evidence; revalidate before reuse |
+| `docs/ai-context/AUDIT_02_IMPLEMENTATION.md` | Ownership implementation and follow-up evidence | Historical implementation evidence |
+| `docs/ai-context/AUDIT_02_SHARED_FEATURE_OWNERSHIP.md` | Shared/feature ownership audit | Historical source evidence; current contracts take precedence |
+| `docs/ai-context/AUDIT_03B_CSS_CASCADE_OWNERSHIP.md` | CSS cascade ownership audit | Historical/source evidence; retain evidence limits |
+| `docs/ai-context/AUDIT_03C_BROWSER_ACCEPTANCE_FOLLOWUP.md` | Browser acceptance evidence and CI failure triage | Historical validation evidence; device acceptance remains distinct |
+| `docs/ai-context/AUDIT_03C_CSS_FOUNDATION_OWNERSHIP_POLICY.md` | CSS foundation ownership policy and source audit | Policy/evidence; reconcile with current source when changing CSS |
+| `docs/ai-context/AUDIT_03E_CSS_OWNERSHIP_CLOSURE.md` | CSS ownership closure and physical-device boundary | Closure evidence; physical-device gates remain separate |
+| `docs/ai-context/AUDIT_03_CSS_DESIGN_FOUNDATION.md` | CSS/design foundation audit | Historical audit evidence; not a visual-style authority |
+| `docs/ai-context/AUDIT_JRN_03_PAGE_HOST.md` | Page Host and independent workspace source audit | Historical source evidence; JRN-05/JRN-06 records supersede earlier lifecycle observations |
+| `docs/ai-context/CHANGELOG_AI.md` | Chronological AI engineering and repository change log | Append-only implementation history; not current status |
+| `docs/ai-context/COMPONENT_AND_PATTERN_GOVERNANCE.md` | Shared component/pattern ownership and promotion rules | Current governance contract for reuse; no implementation authorization by itself |
+| `docs/ai-context/CSS_01_CSS_OWNERSHIP_MIGRATION.md` | CSS ownership migration audit and bounded implementation evidence | Historical/current migration record; inspect latest closure and source |
+| `docs/ai-context/DECISIONS.md` | Owner-confirmed product and cross-domain decisions | Product/cross-domain decision authority |
+| `docs/ai-context/DEPRECATION_REGISTER.md` | Deprecation lifecycle, evidence and removal records | Removal governance authority; not blanket deletion permission |
+| `docs/ai-context/EXPERIENCE_SYSTEM_SPEC.md` | Experience, Journey, Shell, Page and interaction contracts | Experience/domain contract; transition details require SRC-A source reconciliation |
+| `docs/ai-context/HOME_PERFORMANCE_RECONCILIATION.md` | Home performance branch reconciliation | Historical evidence; no current performance claim without fresh measurement |
+| `docs/ai-context/IMPLEMENTATION_STATUS.md` | Current verified implementation, CI and acceptance state | Volatile status authority; GitHub/source must be rechecked |
+| `docs/ai-context/INDEX.md` | Canonical documentation navigation and selective context router | Navigation authority; does not replace owning documents |
+| `docs/ai-context/JRN_03B_STOCKTAKE_PAGE.md` | Stocktake Page extraction and ownership record | Completed implementation evidence; retain feature boundaries |
+| `docs/ai-context/JRN_03C_STOCKTAKE_IMPORT_PAGE.md` | Stocktake Import Page extraction and ownership record | Completed implementation evidence; retain parser/session boundaries |
+| `docs/ai-context/JRN_03D_A_HOME_OWNERSHIP_AUDIT.md` | Home ownership and Journey lifecycle closeout | Completed workstream evidence; source baseline is historical |
+| `docs/ai-context/JRN_05A_APPLICATION_JOURNEY_AUDIT.md` | Application Journey source audit | Historical source audit; implementation outcomes in JRN-05C and later |
+| `docs/ai-context/JRN_05B_PAGE_TRANSITION_LIFECYCLE_CONTRACT.md` | Page transition lifecycle contract | Design contract with implementation outcome recorded in JRN-05C; revalidate before reuse |
+| `docs/ai-context/JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md` | Journey runtime lifecycle implementation evidence | Implementation authority for its recorded baseline; later Journey work extends it |
+| `docs/ai-context/JRN_06A_SOURCE_AUDIT.md` | System Journey/exit confirmation/Overlay source audit | Completed audit evidence |
+| `docs/ai-context/JRN_06B_IMPLEMENTATION.md` | System-owned exit confirmation implementation | Completed implementation evidence |
+| `docs/ai-context/JRN_06C_AUDIT_IMPLEMENTATION.md` | Journey direction and motion audit/implementation | Historical phase evidence; motion contract must be reconciled against current source in SRC-A |
+| `docs/ai-context/JRN_06D_INTEGRATION_REGRESSION.md` | Journey integration regression and validation | Current completed phase record; PR #256 merged |
+| `docs/ai-context/JRN_06_SYSTEM_JOURNEY_ROADMAP.md` | Owner-approved JRN-06 phase sequence and acceptance contract | Current Journey roadmap; JRN-06A–06D complete, JRN-06E next |
+| `docs/ai-context/PERFORMANCE_BUNDLE_PWA.md` | Bundle, code-splitting and PWA cache architecture | Technical guidance; historical P3–P4 cache policy explicitly superseded by PWA_RUNTIME_RELEASE |
+| `docs/ai-context/PLATFORM_CAPABILITY_MATRIX.md` | Owner-confirmed Desktop/Tablet/Mobile capability policy | Current product capability policy; implementation state is separate |
+| `docs/ai-context/PLATFORM_EXPERIENCE_ARCHITECTURE_AUDIT.md` | Pre-SH-01 platform/shell/PWA/CSS source audit | Historical audit; SH-01 and current matrix supersede old state claims |
+| `docs/ai-context/PROJECT_CONTEXT.md` | Durable project facts, owner direction and product constraints | Durable context; avoid volatile PR/status duplication |
+| `docs/ai-context/PROJECT_MAP.md` | Source/test directory map and inspection hints | Navigation aid only; must be verified against current tree/imports |
+| `docs/ai-context/PWA_RUNTIME_RELEASE.md` | PWA update, release staging, activation and rollback contract | Canonical PWA release contract; 2026-11-16 status snapshot is historical and SRC-A must reconcile runtime |
+| `docs/ai-context/RETAILOS_GOVERNANCE_INVENTORY_AUDIT.md` | BATCH 00 governance inventory and audit findings | Historical audit; not current authority or current status |
+| `docs/ai-context/RETAILOS_PRODUCT_SKILL.md` | Product, experience, creative exploration and engineering workflow | Product-wide workflow authority; does not replace domain contracts or owner approval |
+| `docs/ai-context/ROADMAP.md` | Project workstream sequence, dependencies and future scope | Planning authority; not implementation status |
+| `docs/ai-context/SCANNER_ENGINE.md` | Canonical production Scanner specification | Scanner domain contract; last reconciled 2026-11-24, revalidate in SRC-A |
+| `docs/ai-context/SCANNER_HISTORY.md` | Scanner investigations, decisions, retired prototypes and phase evidence | Historical archive; not current production instructions |
+| `docs/ai-context/SESSION_LOG.md` | Chronological project/session continuity log | History only; AI_HANDOFF owns the current continuation point |
+| `docs/ai-context/SH-01_SHELL_PRESENTATION_OWNERSHIP.md` | Authenticated Shell and platform presentation ownership | Completed implementation/domain evidence; physical-device acceptance remains separate |
+| `docs/ai-context/STOCKTAKE_FILE_IMPORT.md` | Stocktake Import business and technical implementation contract | Canonical behavior/technical contract for the module |
+| `docs/ai-context/TECHNOLOGY_RADAR.md` | Technology options, evaluation evidence and adoption status | Research/evaluation register; entries do not authorize adoption |
+| `docs/ai-context/TERMINOLOGY_GLOSSARY.md` | Project terminology and status vocabulary | Terminology authority |
+| `docs/ai-context/UI_COMPONENT_SPEC_TEMPLATE.md` | UI component specification template and historical design reference | Reference/template only; not an independent governing standard |
+| `docs/ai-context/UI_INTERACTION_RESPONSIVENESS_AUDIT.md` | Interaction immediacy and responsiveness audit | Implementation evidence; validate baseline and physical-device gates |
+| `docs/ai-context/UI_OVERLAY_ACCEPTANCE.md` | Cross-platform overlay acceptance matrix | Acceptance checklist; physical-device rows remain unverified until performed |
+| `docs/ai-context/UI_OVERLAY_ARCHITECTURE.md` | Overlay, viewport, scroll-lock and exit-confirmation architecture | Current Overlay domain contract; verify source before changes |
+| `docs/ai-context/UI_UX_COMPONENT_AUDIT.md` | UI/UX component inventory and ownership audit | Historical source audit; authority notice applies |
+| `docs/ai-context/UI_UX_DOCUMENT_CONSOLIDATION.md` | Prior UI/UX document consolidation record | Historical change record; useful for traceability |
+| `docs/ai-context/UI_UX_M0_A1_ARCHITECTURE_AUDIT.md` | M0-A1 source architecture audit | Historical source evidence; not current visual authority |
+| `docs/ai-context/UI_UX_M0_A1_SCREEN_BLUEPRINTS.md` | M0-A1 screen structural blueprints | Historical design proposal; not owner-approved final visual direction |
+| `docs/ai-context/UI_UX_M0_A2_DESIGN_SYSTEM_CSS_AUDIT.md` | M0-A2 design-system/CSS audit and CI evidence | Historical audit; revalidate source and do not infer current aesthetic authority |
+| `docs/ai-context/UI_UX_M0_A_EXECUTION_RECORD.md` | M0-A execution and Login implementation history | Historical execution record; Figma exploration is not an acceptance gate |
+| `docs/ai-context/UI_UX_M0_A_SOURCE_BASELINE_AUDIT.md` | M0-A source baseline audit | Historical source evidence; current state must be rechecked |
+| `docs/ai-context/UI_UX_M0_A_STRUCTURAL_BLUEPRINT.md` | M0-A product-wide structural blueprint | Historical proposal; not a mandatory layout or visual system |
+| `docs/ai-context/UI_UX_M0_GOVERNING_SPEC.md` | Withdrawn global visual direction | Superseded 2026-11-26; retained as historical evidence only |
+| `docs/ai-context/UI_UX_PHASE_00_AUDIT.md` | UI/UX Phase 00 repository audit and decision closure | Historical audit; authority notice applies |
+| `docs/ai-context/UI_UX_PHASE_01B_SHELL_NAVIGATION.md` | UI-01B Shell/navigation implementation record | Completed phase evidence; verify current source before reuse |
+| `docs/ai-context/UI_UX_PHASE_01_FOUNDATION.md` | UI-01 design foundation implementation record | Completed/partial phase evidence; no global style authority |
+| `docs/ai-context/UI_UX_PHASE_02_HOME_OWNERSHIP.md` | UI-02 Home ownership implementation record | Completed implementation evidence |
+| `docs/ai-context/UI_UX_PHASE_03_CSS_CONSOLIDATION.md` | UI-03 CSS consolidation implementation record | Completed implementation evidence; not authorization for further broad cleanup |
+| `docs/ai-context/UI_UX_PHASE_04_FEATURE_PRESENTATION.md` | UI-04 feature presentation migration record | Completed implementation evidence; physical-device acceptance remains separate |
+| `docs/ai-context/UI_UX_SCREEN_BLUEPRINTS.md` | Detailed screen-level blueprints | Historical proposal/reference; not a global visual constraint |
+| `docs/ai-context/UI_UX_SCREEN_MAP.md` | AS-IS screen/interaction map and TO-BE IA proposals | Historical source map and proposal; revalidate current screen behavior |
+| `docs/ai-context/UI_UX_TECHNOLOGY_AUDIT.md` | Browser-native and UI technology research | Historical research; current compatibility and browser support must be rechecked |
+| `docs/ai-context/modules/EXPORT_FILE.md` | Stocktake Import module status, PR history and resume procedure | Operational status/handoff only; STOCKTAKE_FILE_IMPORT.md owns the detailed contract |
+| `docs/implementation/LOGIN_PHASE2_HISTORY.md` | Consolidated Login Phase 2 history snapshots | Historical archive; snapshots intentionally remain distinct |
+| `prompts/START_HERE.md` | Session-start and task-entry prompt templates | Session routing; not a substitute for AGENTS or INDEX |
+
+## Newly added by DOC-A
+
+| Path | Responsibility |
+|---|---|
+| `DOCUMENTATION_CATALOG.md` | Complete 82-file inventory at the verified baseline and role classification |
+| `DOCUMENTATION_AUTHORITY.md` | Concern-scoped authority, conflict resolution and status vocabulary |
+| `KNOWLEDGE_PRESERVATION_MAP.md` | Knowledge/History provenance, preservation and continuity model |
+| `IDEA_REGISTER.md` | Durable capture of owner-confirmed directions and high-value open ideas |
+| `DOC_A_CLOSEOUT.md` | DOC-A1–DOC-A5 method, changes, validation and limitations |
+
+## Classification rules
+
+- **Current authority:** owns a clearly defined concern and can guide work within that scope.
+- **Current status:** volatile state; must be reconciled against live GitHub/source before action.
+- **Contract:** defines intended domain behavior or technical invariants; source/test reconciliation is required for implementation claims.
+- **Workflow / Skill:** defines how to perform work; does not own project facts or restrict model intelligence.
+- **Audit / evidence:** records what was observed at a specific baseline; never assume it describes current source.
+- **Historical / archive:** preserves decisions, experiments and context; consult when relevant, do not treat as current instructions.
+- **Proposal / research:** informs exploration; not an accepted decision or adoption authorization.
+
+## Inventory limitations
+
+The inventory covers tracked Markdown files at the recorded Git tree. It does not claim to inventory every non-Markdown artifact, external Figma/Canva asset, GitHub discussion, connected app record or local uncommitted file. Those sources require their own retrieval and provenance when a task depends on them.

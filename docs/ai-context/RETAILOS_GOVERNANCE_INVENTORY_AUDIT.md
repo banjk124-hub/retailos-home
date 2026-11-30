@@ -1,5 +1,7 @@
 # RetailOS — BATCH 00 Governance Inventory & Source Lock
 
+> **Historical audit record — not current authority.** This document preserves its original repository inventory, findings and proposed governance baseline. Its volatile status and authority observations were made at the recorded baseline and are superseded by the current `INDEX.md`, `DOCUMENTATION_AUTHORITY.md`, `IMPLEMENTATION_STATUS.md` and owner-confirmed decisions. Use it as historical evidence only; do not apply its old M0 authority or PR status as current instructions.
+
 **Status:** Audit record / proposed governance baseline; not yet owner-approved as a new standard  
 **Repository:** `banjk124-hub/retailos-home`  
 **Audited branch:** `main`  

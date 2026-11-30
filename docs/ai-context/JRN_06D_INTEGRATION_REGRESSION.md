@@ -1,7 +1,10 @@
 # JRN-06D — Integration & Regression
 
-**Status:** Implementation added; exact-head CI pending  
-**Audit baseline:** `main` at `9e4f3ebdcce618845556ee7de890c54387fb1a3f`  
+**Status:** Complete; PR #256 merged to `main` on 2026-11-29  
+**Merge commit / current main baseline:** `7e4e0d11fc3abdb5995fdde050eb407e95031197`  
+**PR head:** `c865ef60c587acf7caadc929081901efe1fcb09a`  
+**Exact-head CI:** RetailOS CI #2359 / run `46273329925` — SUCCESS  
+**Post-merge verification:** main CI #2360 / run `46273811366` — SUCCESS; Pages deployment #248 / run `46273811445` — SUCCESS  
 **Work PR:** #256 — [test(jrn): complete JRN-06D integration regression coverage](https://github.com/banjk124-hub/retailos-home/pull/256)  
 **Scope:** Validate the integrated Journey contract across navigation entry points, Page lifecycle, exit confirmation and App-owned exit. No runtime navigation or motion behavior is changed in this slice.
 
@@ -67,6 +70,6 @@ No production runtime files are modified.
 
 ## 5. Validation
 
-**Pending exact-head CI for PR #256.** The closeout must record the exact PR head, CI run, preflight/build/bundle results and Playwright test count after GitHub Actions completes.
+**Closeout:** PR #256 exact-head CI #2359 passed on `c865ef60c587acf7caadc929081901efe1fcb09a`; post-merge main CI #2360 and Pages deployment #248 passed on `7e4e0d11fc3abdb5995fdde050eb407e95031197`. The CI result confirms only the automated checks that ran; physical-device and low-end frame-time acceptance remain separate.
 
 Physical iOS Safari, Android Chrome, low-end device frame pacing and GPU profiling remain separate acceptance gates. Browser CI does not certify physical-device behavior.

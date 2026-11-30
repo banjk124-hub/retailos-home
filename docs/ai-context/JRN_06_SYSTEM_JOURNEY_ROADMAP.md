@@ -1,6 +1,6 @@
 # JRN-06 — Unified System Journey, Exit Confirmation & Motion
 
-**Status:** JRN-06A audit, JRN-06B Unified Exit Confirmation and JRN-06C direction/layer foundation are merged. Owner-requested full-page blur refinement is being validated before JRN-06D.  
+**Status:** JRN-06A–JRN-06D are complete on `main`. JRN-06D integration regression merged via PR #256 at `7e4e0d11fc3abdb5995fdde050eb407e95031197`; exact-head CI #2359 passed on `c865ef60c587acf7caadc929081901efe1fcb09a`, followed by main CI #2360 and Pages deployment #248 success. **Next: JRN-06E — System Contract & Documentation.**  
 **Verified main baseline:** JRN-06C final low-cost motion correction merge `cc0b4dcfc44db44084ea06d85238f67fabdda1f2` (PR #240); initial direction/layer correction PR #239 merged at `17036f3794b331b9c829cd65346cfcc39b53d9d4`.  
 **Exact-head CI:** run `46226135480` passed on PR head `f599047666f4d949482ba8d37fad53cb561acbaf`, including Preflight, production/Pages builds, bundle comparison and Playwright 24/24.  
 **Scope:** System-level navigation exit policy, shared exit confirmation, Page transition direction/motion, cross-entry integration, and future Page onboarding contract.  
@@ -103,4 +103,4 @@ The earlier roadmap used the draft label “JRN-06 shared System Data” for a s
 
 ## 9. JRN-06A closeout
 
-JRN-06A audit, JRN-06B and JRN-06C are complete. See [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md), [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md) and [JRN_06C_AUDIT_IMPLEMENTATION.md](./JRN_06C_AUDIT_IMPLEMENTATION.md). **Next: JRN-06D — Integration & Regression.**
+JRN-06A–JRN-06D are complete. JRN-06D integration regression is recorded in [JRN_06D_INTEGRATION_REGRESSION.md](./JRN_06D_INTEGRATION_REGRESSION.md). See [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md), [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md) and [JRN_06C_AUDIT_IMPLEMENTATION.md](./JRN_06C_AUDIT_IMPLEMENTATION.md). **Next: JRN-06E — System Contract & Documentation.**

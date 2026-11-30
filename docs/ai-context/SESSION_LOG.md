@@ -102,3 +102,12 @@ This file records concise cross-project session milestones only. Scanner-specifi
 - Identified App-owned Logout as an external-exit integration conflict with the new owner direction; App retains auth/session ownership.
 - Confirmed Page transitions are centralized and directional but do not currently apply Motion Blur. No external isNavigating UI consumer was found; frame-time/device QA remains open.
 - Audit-only; no runtime or test changes. **Next: JRN-06B Unified Exit Confirmation.**
+
+
+### 2026-11-30 — DOC-A documentation integrity and knowledge foundation
+
+- Verified `main` at `7e4e0d11fc3abdb5995fdde050eb407e95031197`; PR #256 merged; exact-head CI #2359, main CI #2360 and Pages deployment #248 passed.
+- Inventoried all 82 tracked Markdown documents and classified each by responsibility and current/historical role.
+- Established documentation authority, Knowledge/History provenance and Idea Preservation records; added `DOCUMENTATION_CATALOG.md`, `DOCUMENTATION_AUTHORITY.md`, `KNOWLEDGE_PRESERVATION_MAP.md`, `IDEA_REGISTER.md` and `DOC_A_CLOSEOUT.md`.
+- Repaired root-relative context paths and stale JRN-06D / PR #225 / PR #190 status references; disambiguated duplicate ADR-029/ADR-030 identifiers without deleting the original decisions.
+- DOC-A is documentation-only. No application source, dependencies, tests, deployment workflows or repository settings changed. SRC-A remains the next technical workstream after DOC-A review/merge.
