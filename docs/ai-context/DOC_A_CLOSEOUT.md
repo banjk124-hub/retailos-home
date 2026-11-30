@@ -59,7 +59,7 @@ Reorganize the existing documentation system without discarding valuable knowled
 - Pages deployment #248 success.
 - PR #225 merged at `bb38e04d3cfe106cb6ddf1f7774a772596ce62ac`.
 - PR #190 merged at `38192b2ce1c426edd6285594a57a2c2970bc14ee`.
-- GitHub branch metadata reports `main` unprotected with no required status checks. This is recorded as a repository governance risk; no protection setting was changed.
+- GitHub branch metadata reports `main` as `protected: false`. Repository ruleset enforcement was not independently verified through the available interface; record branch governance for separate review without claiming that no required checks exist. No protection setting or ruleset was changed.
 
 **Validation performed**
 - Recursive tree inventory and count of 82 Markdown files.
@@ -85,4 +85,4 @@ Reorganize the existing documentation system without discarding valuable knowled
 
 ## 8. Exit assessment
 
-DOC-A1–DOC-A5 are complete as a documentation-integrity and knowledge-preservation workstream. The documentation changes are ready for PR review. They are not merged until the user reviews and approves the PR. SRC-A begins only after the DOC-A change set is accepted/merged.
+DOC-A1–DOC-A5 are complete as a documentation-integrity and knowledge-preservation workstream. The documentation changes are submitted in PR #257 and await its CI result and user review/approval. They are not merged. SRC-A begins only after the DOC-A change set is accepted/merged.

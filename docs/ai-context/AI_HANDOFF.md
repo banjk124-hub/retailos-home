@@ -4,7 +4,7 @@
 **Verified main baseline:** `7e4e0d11fc3abdb5995fdde050eb407e95031197`  
 **Latest merged application work:** JRN-06D integration regression, PR #256. Exact-head CI #2359 passed; main CI #2360 and Pages deployment #248 passed.  
 **Current documentation workstream:** DOC-A — Documentation Integrity, Integration & Authority.  
-**Working branch:** `docs/doc-a-knowledge-integrity` (documentation-only; PR preparation in progress).  
+**Working branch / PR:** `docs/doc-a-knowledge-integrity`, [PR #257](https://github.com/banjk124-hub/retailos-home/pull/257) open; CI #2361 is running on head `6796e7afaedb1251cb817fab9e8e6050a5b6dc85`.  
 **Application source/dependencies/tests:** unchanged by DOC-A.
 
 ## Owner direction and architecture invariants
@@ -22,7 +22,7 @@
 - `main` is at `7e4e0d11fc3abdb5995fdde050eb407e95031197`.
 - PR #256 is merged; exact-head CI #2359 passed on `c865ef60c587acf7caadc929081901efe1fcb09a`.
 - Main CI #2360 and Pages deployment #248 passed on the current main SHA.
-- GitHub reports `main` unprotected with no required status checks; record as a governance risk, do not change it in DOC-A.
+- GitHub branch metadata reports `main` as `protected: false`; repository ruleset enforcement was not independently verified. Record the governance question for separate review; do not change it in DOC-A.
 - Physical iOS Safari / Android Chrome / low-end device acceptance remains separate and is not certified by Chromium CI.
 
 ## DOC-A execution state

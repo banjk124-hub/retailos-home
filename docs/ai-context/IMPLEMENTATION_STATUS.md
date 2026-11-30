@@ -7,7 +7,9 @@
 **Exact-head CI:** RetailOS CI #2359 / run `46273329925` passed on PR head `c865ef60c587acf7caadc929081901efe1fcb09a`.  
 **Post-merge main CI:** RetailOS CI #2360 / run `46273811366` passed on the verified main HEAD.  
 **Pages deployment:** Build and deploy PWA #248 / run `46273811445` succeeded on the same main HEAD.  
-**Repository governance observation:** GitHub reports `main` as unprotected (`protected: false`) with no required status checks. DOC-A records this risk; it does not change branch protection.
+**Repository governance observation:** GitHub branch metadata reports `main` as unprotected (`protected: false`). Repository ruleset enforcement was not independently verified through the available repository interface; treat branch governance as a review item rather than claiming no required checks exist. DOC-A does not change branch protection or rulesets.
+
+**Open documentation change:** PR #257 (branch `docs/doc-a-knowledge-integrity`) contains DOC-A1–DOC-A5; GitHub CI #2361 is running on head `6796e7afaedb1251cb817fab9e8e6050a5b6dc85`. It is not merged.
 
 This is the current verified repository snapshot. Older dated phase sections below preserve their original evidence and must be interpreted as historical checkpoints, not as a competing current status. Physical iOS/Android and low-end-device acceptance remains unverified wherever the relevant acceptance records say so. Merge, deployment and production transfer remain separate approval gates.
 
