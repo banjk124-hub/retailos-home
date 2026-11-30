@@ -1,5 +1,8 @@
 # Current verified implementation status — 2026-11-30
 
+> **Post-DOC-A / SRC-A continuation addendum — 2026-11-30:** DOC-A PR #257 is merged. Verified main baseline for this continuation is `b1cfa808a8c67d479d4a2227b9024cc3a6f340df`. Post-merge main CI #2365 failed in `jrn-03d-d2-mobile-shortcuts.spec.ts`; Pages deployment #249 succeeded independently. The failure remains open and its root cause was not conclusively proven. SRC-A is a completed read-only audit, not remediation; findings SRC-01–SRC-10 and open questions are recorded in `SRC_A_SOURCE_ARCHITECTURE_RECONCILIATION.md`. Owner-confirmed Local-first / Free-first / offline-capable / selective-Cloud directions are recorded in `IDEA_REGISTER.md` as directions for future research, not approved technical decisions. HARNESS-A is the next primary AI capability workstream. This addendum supersedes stale status statements below where they conflict; historical phase records retain their original evidence.
+
+
 **Repository:** `banjk124-hub/retailos-home`  
 **Verified branch:** `main`  
 **Verified main baseline:** `7e4e0d11fc3abdb5995fdde050eb407e95031197`  
