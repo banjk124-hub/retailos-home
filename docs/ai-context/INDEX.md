@@ -43,7 +43,7 @@
 
 ## Current technical workstreams
 
-**Current repository state:** `main` at `7e4e0d11fc3abdb5995fdde050eb407e95031197` (2026-11-29). The live GitHub state was rechecked on 2026-11-30. `IMPLEMENTATION_STATUS.md` and `AI_HANDOFF.md` are the volatile status/continuation authorities; historical phase records retain their original baselines.
+**Current repository state:** `main` at `b1cfa808a8c67d479d4a2227b9024cc3a6f340df` (2026-11-30). DOC-A PR #257 is merged; post-merge main CI #2365 failed while Pages deployment #249 succeeded. See `IMPLEMENTATION_STATUS.md` for the current verified snapshot. `IMPLEMENTATION_STATUS.md` and `AI_HANDOFF.md` are the volatile status/continuation authorities; historical phase records retain their original baselines.
 - **SH-01 and camera capability enforcement — merged:** SH-01 PR #193 merged at `58d478cf6e8d6e5277c7ca2b60b274731670dfd0`; follow-up PR #195 closed the Stocktake Mobile-only camera policy gap at `a64a49fe516b03cc7c8641a6e23c54a3391a6887`. Exact-head CI #1948 and #1968 passed on their respective PR heads. Physical-device acceptance remains PW-01; CSS ownership migration remains CSS-01. See [SH-01_SHELL_PRESENTATION_OWNERSHIP.md](./SH-01_SHELL_PRESENTATION_OWNERSHIP.md) and [PLATFORM_CAPABILITY_MATRIX.md](./PLATFORM_CAPABILITY_MATRIX.md).
 - **UI-04 feature presentation migration — complete:** UI-04A–F are merged. UI-04F closure is PR #191; exact-head CI #1909 passed with 9 browser tests. See [UI_UX_PHASE_04_FEATURE_PRESENTATION.md](./UI_UX_PHASE_04_FEATURE_PRESENTATION.md).
 - **AUDIT-03 CSS & Design Foundation — static audit complete:** PR #185 is merged; AUDIT-03A production CSS delivery baseline remains proposed. No source cleanup is implied.
