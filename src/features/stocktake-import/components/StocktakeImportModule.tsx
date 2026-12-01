@@ -112,10 +112,11 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
   const [showNewSessionConfirm, setShowNewSessionConfirm] = useState(false);
   const [pendingImport, setPendingImport] = useState<PendingImportReview | null>(null);
   const [editingZone, setEditingZone] = useState(false);
-  const [editBaseline, setEditBaseline] = useState<ImportedStocktakeRow[] | null>(null);
+  const [editBaseline, setEditBaseline] = useState<{ rows: ImportedStocktakeRow[]; excludedRows: ImportedStocktakeRow[]; wasDirty: boolean } | null>(null);
   const [dirtyZones, setDirtyZones] = useState<string[]>([]);
   const [page, setPage] = useState(0);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [showExcludedRows, setShowExcludedRows] = useState(false);
   const [zoneActionStates, setZoneActionStates] = useState<Record<string, ZoneActionState>>({});
 
   const employeeCode = employee.employeeCode.trim() ||
@@ -127,8 +128,12 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     () => result?.zones.reduce((total, zone) => total + zone.rows.length, 0) ?? 0,
     [result],
   );
+  const totalExcludedRows = useMemo(
+    () => result?.zones.reduce((total, zone) => total + (zone.excludedRows?.length ?? 0), 0) ?? 0,
+    [result],
+  );
   const totalUniqueProducts = useMemo(
-    () => countUniqueProductCodes(result?.zones.flatMap((zone) => zone.rows) ?? []),
+    () => countUniqueProductCodes(result?.zones.flatMap((zone) => [...zone.rows, ...(zone.excludedRows ?? [])]) ?? []),
     [result],
   );
   const activeZoneUniqueProducts = useMemo(
@@ -136,17 +141,20 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     [activeZone],
   );
   const activeZoneHasProductNames = useMemo(
-    () => Boolean(activeZone?.rows.some((row) => row.productName?.trim())),
+    () => Boolean([...activeZone?.rows ?? [], ...(activeZone?.excludedRows ?? [])].some((row) => row.productName?.trim())),
     [activeZone],
   );
   const invalidCount = useMemo(
     () => activeZone?.rows.reduce((count, row) => count + (getRowIssues(row).length > 0 ? 1 : 0), 0) ?? 0,
     [activeZone],
   );
-  const outputReady = Boolean(activeZone && result && invalidCount === 0 &&
+  const outputReady = Boolean(activeZone && result && activeZone.rows.length > 0 && invalidCount === 0 &&
     !editingZone && !dirtyZones.includes(activeZone.zoneCode) && result.blockingIssues.length === 0);
   const visibleRows = activeZone?.rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE) ?? [];
-  const pageCount = Math.max(1, Math.ceil((activeZone?.rows.length ?? 0) / PAGE_SIZE));
+  const excludedRows = activeZone?.excludedRows ?? [];
+  const visibleExcludedRows = excludedRows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const excludedPageCount = Math.max(1, Math.ceil(excludedRows.length / PAGE_SIZE));
+  const pageCount = showExcludedRows ? excludedPageCount : Math.max(1, Math.ceil((activeZone?.rows.length ?? 0) / PAGE_SIZE));
   const hasDirtyZones = dirtyZones.length > 0;
   useBodyScrollLock(Boolean(pendingImport) || showClearConfirm || showNewSessionConfirm);
   const noticeTone: 'warning' | 'info' | 'success' = /không|chưa|lỗi|cần xác nhận|cần bổ sung|bị bỏ qua|không được/i.test(notice)
@@ -156,7 +164,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     () => result?.zones.filter((zone) => zone.rows.some((row) => getRowIssues(row).length > 0)) ?? [],
     [result],
   );
-  const canExportAll = Boolean(result && !hasDirtyZones && invalidZones.length === 0 && result.blockingIssues.length === 0 && !busy && !editingZone);
+  const canExportAll = Boolean(result && result.zones.some((zone) => zone.rows.length > 0) && !hasDirtyZones && invalidZones.length === 0 && result.blockingIssues.length === 0 && !busy && !editingZone);
 
   const pwaUpdateStateRef = useRef({
     busy, historyBusy, historyExportingId, editingZone, hasDirtyZones, pendingImport,
@@ -254,10 +262,10 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
   }, [busy, historyBusy, historyExportingId, editingZone, hasDirtyZones, pendingImport, result, historyPersisted, showClearConfirm, showNewSessionConfirm]);
 
   useEffect(() => {
-    if (!notice) return undefined;
+    if (!notice || noticeTone === 'warning') return undefined;
     const timeoutId = window.setTimeout(() => setNotice(''), 2600);
     return () => window.clearTimeout(timeoutId);
-  }, [notice]);
+  }, [notice, noticeTone]);
 
   const commitIncoming = async (
     incoming: StocktakeImportResult[],
@@ -275,6 +283,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     setDirtyZones([]);
     setZoneActionStates(Object.fromEntries(nextResult.zones.map((zone) => [zone.zoneCode, 'ready'])));
     setPreviewOpen(false);
+    setShowExcludedRows(false);
     setPage(0);
     try {
       const id = await stocktakeImportStore.saveResult(nextResult, historyId);
@@ -377,6 +386,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     setDirtyZones([]);
     setZoneActionStates({});
     setPreviewOpen(false);
+    setShowExcludedRows(false);
     setPage(0);
     setPendingImport(null);
     setShowNewSessionConfirm(false);
@@ -391,6 +401,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     }
     setSelectedZone(index);
     setPreviewOpen(false);
+    setShowExcludedRows(false);
     setPage(0);
     setEditingZone(false);
     setEditBaseline(null);
@@ -399,7 +410,12 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
 
   const beginEdit = () => {
     if (!activeZone) return;
-    setEditBaseline(activeZone.rows.map((row) => ({ ...row, issues: [...row.issues] })));
+    setEditBaseline({
+      rows: activeZone.rows.map((row) => ({ ...row, issues: [...row.issues] })),
+      excludedRows: (activeZone.excludedRows ?? []).map((row) => ({ ...row, issues: [...row.issues] })),
+      wasDirty: dirtyZones.includes(activeZone.zoneCode),
+    });
+    setShowExcludedRows(false);
     setEditingZone(true);
     setNotice('Đang chỉnh sửa vùng ' + activeZone.zoneCode + '. Các thay đổi cần được lưu trước khi xuất.');
   };
@@ -431,6 +447,112 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     setZoneActionStates((current) => ({ ...current, [activeZone.zoneCode]: 'dirty' }));
   };
 
+  const commitActiveRows = (rows: ImportedStocktakeRow[]) => {
+    if (!result || !activeZone) return;
+    const updatedZones = result.zones.map((zone, index) => index === selectedZone
+      ? { ...zone, rows, content: buildStocktakeOutput(employeeCode, zone.zoneCode,
+          rows.map((row) => ({ ...row, quantity: normalizeEditableQuantity(row.quantity) })),
+          new Date(result.importedAt)) }
+      : zone);
+    setResult({ ...result, zones: updatedZones });
+    setDirtyZones((current) => current.includes(activeZone.zoneCode) ? current : [...current, activeZone.zoneCode]);
+    setZoneActionStates((current) => ({ ...current, [activeZone.zoneCode]: 'dirty' }));
+  };
+
+  const nextManualSourceRow = () => Math.max(
+    0,
+    ...(activeZone?.rows ?? []).map((row) => row.sourceRow),
+    ...(activeZone?.excludedRows ?? []).map((row) => row.sourceRow),
+  ) + 1;
+
+  const addRow = () => {
+    if (!activeZone || !editingZone || busy) return;
+    const row: ImportedStocktakeRow = {
+      barcode: '', productName: '', quantity: '', sourceRow: nextManualSourceRow(),
+      sourceSheet: activeZone.sheetName, sourceFileName: 'Thủ công',
+      barcodeSource: 'manual', issues: validateRow({ barcode: '', quantity: '' }),
+    };
+    commitActiveRows([...activeZone.rows, row]);
+    setShowExcludedRows(false);
+    setPage(Math.floor(activeZone.rows.length / PAGE_SIZE));
+    setNotice('Đã thêm dòng mới. Nhập mã hàng và kết quả thực tế trước khi lưu.');
+  };
+
+  const duplicateRow = (rowIndex: number) => {
+    if (!activeZone || !editingZone || busy) return;
+    const source = activeZone.rows[rowIndex];
+    if (!source) return;
+    const copy: ImportedStocktakeRow = {
+      ...source,
+      sourceRow: nextManualSourceRow(),
+      sourceSheet: activeZone.sheetName,
+      sourceFileName: 'Bản sao thủ công',
+      sourceFileId: undefined,
+      barcodeSource: 'manual',
+      issues: validateRow(source),
+    };
+    commitActiveRows([...activeZone.rows.slice(0, rowIndex + 1), copy, ...activeZone.rows.slice(rowIndex + 1)]);
+    setShowExcludedRows(false);
+    setPage(Math.floor(rowIndex / PAGE_SIZE));
+    setNotice('Đã nhân bản dòng ' + source.sourceRow + '. Điều chỉnh số lượng của dòng mới rồi lưu vùng.');
+  };
+
+  const deleteRow = (rowIndex: number) => {
+    if (!activeZone || !editingZone || busy) return;
+    const row = activeZone.rows[rowIndex];
+    if (!row) return;
+    commitActiveRows(activeZone.rows.filter((_, index) => index !== rowIndex));
+    setPage(Math.min(page, Math.max(0, Math.ceil((activeZone.rows.length - 1) / PAGE_SIZE) - 1)));
+    setNotice('Đã xóa dòng ' + row.sourceRow + ' khỏi vùng làm việc. Có thể Hủy chỉnh sửa để khôi phục.');
+  };
+
+  const restoreExcludedRow = (rowIndex: number) => {
+    if (!result || !activeZone || busy) return;
+    const row = excludedRows[rowIndex];
+    if (!row) return;
+    setEditBaseline({
+      rows: activeZone.rows.map((item) => ({ ...item, issues: [...item.issues] })),
+      excludedRows: excludedRows.map((item) => ({ ...item, issues: [...item.issues] })),
+      wasDirty: dirtyZones.includes(activeZone.zoneCode),
+    });
+    setEditingZone(true);
+    const nextExcluded = excludedRows.filter((_, index) => index !== rowIndex);
+    const nextRows = [...activeZone.rows, { ...row, issues: [...new Set([...(row.issues ?? []), ...validateRow(row)])] }];
+    const updatedZones = result.zones.map((zone, index) => index === selectedZone
+      ? { ...zone, rows: nextRows, excludedRows: nextExcluded,
+          content: buildStocktakeOutput(employeeCode, zone.zoneCode, nextRows, new Date(result.importedAt)) }
+      : zone);
+    setResult({ ...result, zones: updatedZones });
+    setDirtyZones((current) => current.includes(activeZone.zoneCode) ? current : [...current, activeZone.zoneCode]);
+    setZoneActionStates((current) => ({ ...current, [activeZone.zoneCode]: 'dirty' }));
+    setShowExcludedRows(false);
+    setPage(Math.floor(activeZone.rows.length / PAGE_SIZE));
+    setNotice('Đã phục hồi dòng ' + row.sourceRow + ' về vùng làm việc. Bổ sung kết quả thực tế trước khi lưu.');
+  };
+
+  const restoreAllExcludedRows = () => {
+    if (!result || !activeZone || busy || excludedRows.length === 0) return;
+    setEditBaseline({
+      rows: activeZone.rows.map((item) => ({ ...item, issues: [...item.issues] })),
+      excludedRows: excludedRows.map((item) => ({ ...item, issues: [...item.issues] })),
+      wasDirty: dirtyZones.includes(activeZone.zoneCode),
+    });
+    setEditingZone(true);
+    const nextRows = [...activeZone.rows, ...excludedRows.map((row) => ({
+      ...row, issues: [...new Set([...(row.issues ?? []), ...validateRow(row)])],
+    }))];
+    const updatedZones = result.zones.map((zone, index) => index === selectedZone
+      ? { ...zone, rows: nextRows, excludedRows: [],
+          content: buildStocktakeOutput(employeeCode, zone.zoneCode, nextRows, new Date(result.importedAt)) }
+      : zone);
+    setResult({ ...result, zones: updatedZones });
+    setDirtyZones((current) => current.includes(activeZone.zoneCode) ? current : [...current, activeZone.zoneCode]);
+    setZoneActionStates((current) => ({ ...current, [activeZone.zoneCode]: 'dirty' }));
+    setShowExcludedRows(false);
+    setPage(Math.floor(activeZone.rows.length / PAGE_SIZE));
+    setNotice('Đã phục hồi ' + excludedRows.length + ' dòng. Bổ sung kết quả thực tế trước khi lưu.');
+  };
+
   const cancelEdit = () => {
     if (!result || !activeZone || !editBaseline) {
       setEditingZone(false);
@@ -439,16 +561,15 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     const zones = result.zones.map((zone, index) => index === selectedZone
       ? {
           ...zone,
-          rows: editBaseline,
-          content: buildStocktakeOutput(employeeCode, zone.zoneCode, editBaseline, new Date(result.importedAt)),
+          rows: editBaseline.rows,
+          excludedRows: editBaseline.excludedRows,
+          content: buildStocktakeOutput(employeeCode, zone.zoneCode, editBaseline.rows, new Date(result.importedAt)),
         }
       : zone);
     setResult({ ...result, zones });
-    const hadUnsavedChanges = dirtyZones.includes(activeZone.zoneCode);
-    setDirtyZones((current) => current.filter((code) => code !== activeZone.zoneCode));
-    if (hadUnsavedChanges) {
-      setZoneActionStates((current) => ({ ...current, [activeZone.zoneCode]: 'ready' }));
-    }
+    const hadUnsavedChanges = editBaseline.wasDirty;
+    if (!hadUnsavedChanges) setDirtyZones((current) => current.filter((code) => code !== activeZone.zoneCode));
+    setZoneActionStates((current) => ({ ...current, [activeZone.zoneCode]: hadUnsavedChanges ? 'dirty' : 'ready' }));
     setEditingZone(false);
     setEditBaseline(null);
     setNotice('Đã hủy các chỉnh sửa chưa lưu của vùng ' + activeZone.zoneCode + '.');
@@ -529,7 +650,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
       setError('Workbook còn sheet chưa được nhận diện. Hãy xem hướng dẫn lỗi trước khi xuất để tránh bỏ sót dữ liệu.');
       return;
     }
-    if (dirtyZones.includes(zone.zoneCode) || zone.rows.some((row) => getRowIssues(row).length > 0)) {
+    if (zone.rows.length === 0 || dirtyZones.includes(zone.zoneCode) || zone.rows.some((row) => getRowIssues(row).length > 0)) {
       setError('Vùng ' + zone.zoneCode + ' còn chỉnh sửa chưa lưu hoặc dữ liệu chưa hợp lệ.');
       return;
     }
@@ -539,7 +660,10 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
   };
 
   const exportAll = async () => {
-    if (!result || result.zones.length === 0) return;
+    if (!result || result.zones.every((zone) => zone.rows.length === 0)) {
+      setError('Không có dòng hợp lệ để đóng gói ZIP. Hãy phục hồi dòng bị loại hoặc kiểm tra dữ liệu nguồn.');
+      return;
+    }
     if (editingZone || hasDirtyZones || invalidZones.length > 0) {
       setError('Chưa thể xuất ZIP. Hãy xử lý lỗi và lưu chỉnh sửa cho tất cả vùng trước.');
       return;
@@ -550,13 +674,15 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     try {
       await yieldToNextPaint();
       const zip = await createZipArchive();
-      result.zones.forEach((zone) => zip.file(zone.fileName, zone.content));
+      const exportableZones = result.zones.filter((zone) => zone.rows.length > 0);
+      exportableZones.forEach((zone) => zip.file(zone.fileName, zone.content));
       const blob = await zip.generateAsync({
         type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 },
       });
       downloadBlob('KIEM_KE_IMPORT.zip', blob);
-      setZoneActionStates(Object.fromEntries(result.zones.map((zone) => [zone.zoneCode, 'zipped'])));
-      setNotice('Đã tạo ZIP gồm ' + result.zones.length + ' file TXT, mỗi file tương ứng một vùng.');
+      setZoneActionStates(Object.fromEntries(exportableZones.map((zone) => [zone.zoneCode, 'zipped'])));
+      const skippedZones = result.zones.length - exportableZones.length;
+      setNotice('Đã tạo ZIP gồm ' + exportableZones.length + ' file TXT.' + (skippedZones ? ' Bỏ qua ' + skippedZones + ' vùng không còn dòng hợp lệ.' : ''));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Không thể đóng gói file kết quả.');
     } finally {
@@ -576,6 +702,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
       setHistoryId(undefined);
       setDirtyZones([]);
       setEditingZone(false);
+      setShowExcludedRows(false);
       setShowClearConfirm(false);
       setNotice('Đã xóa lịch sử và bộ nhớ đệm riêng của Xuất file.');
     } catch (cause) {
@@ -596,12 +723,14 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
       zones: item.files.map((file) => {
         const match = file.zoneCode.match(/^([A-Z]*)(\d+)$/);
         const rows = file.rows?.map((row) => ({ ...row, issues: [...row.issues] })) ?? rowsFromLegacyContent(file.content);
+        const excludedRows = (file.excludedRows ?? []).map((row) => ({ ...row, issues: [...row.issues] }));
         return {
           zoneCode: file.zoneCode,
           prefix: match?.[1] ?? '',
           number: match?.[2] ?? file.zoneCode,
           sheetName: file.zoneCode,
           rows,
+          excludedRows,
           content: file.content,
           fileName: buildZoneFileName(file.zoneCode),
         };
@@ -612,6 +741,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     setDirtyZones([]);
     setZoneActionStates(Object.fromEntries(item.files.map((file) => [file.zoneCode, 'saved'])));
     setPreviewOpen(false);
+    setShowExcludedRows(false);
     setEditingZone(false);
     setEditBaseline(null);
     setSelectedZone(0);
@@ -631,9 +761,14 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
       downloaded: 'Đã tải TXT', zipped: 'Đã xuất ZIP', dirty: 'Chưa lưu',
       invalid: rowErrors ? rowErrors + ' lỗi' : 'File lỗi',
     };
-    return { zone, index, uniqueProductCount: countUniqueProductCodes(zone.rows), actionState, actionLabel: actionLabel[actionState] };
+    return { zone, index, uniqueProductCount: countUniqueProductCodes([...zone.rows, ...(zone.excludedRows ?? [])]), actionState, actionLabel: actionLabel[actionState] };
   });
   const presentationVisibleRows = visibleRows.map((row, visibleIndex) => ({
+    row,
+    issues: getRowIssues(row),
+    rowIndex: page * PAGE_SIZE + visibleIndex,
+  }));
+  const presentationVisibleExcludedRows = visibleExcludedRows.map((row, visibleIndex) => ({
     row,
     issues: getRowIssues(row),
     rowIndex: page * PAGE_SIZE + visibleIndex,
@@ -656,12 +791,17 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     inputRef.current?.click();
   };
   const onDownloadHistoryZip = async (item: StocktakeImportHistoryItem) => {
+    const exportableFiles = item.files.filter((file) => file.rowCount > 0);
+    if (exportableFiles.length === 0) {
+      setError('Phiên lịch sử này không có dòng hợp lệ để xuất. Các dòng bị loại vẫn có thể phục hồi khi mở phiên.');
+      return;
+    }
     setHistoryExportingId(item.id);
     setError('');
     try {
       await yieldToNextPaint();
       const zip = await createZipArchive();
-      item.files.forEach((file) => zip.file(buildZoneFileName(file.zoneCode), file.content));
+      exportableFiles.forEach((file) => zip.file(buildZoneFileName(file.zoneCode), file.content));
       const blob = await zip.generateAsync({ type: 'blob' });
       downloadBlob('KIEM_KE_IMPORT.zip', blob);
       setNotice('Đã tải lại ZIP của phiên ' + item.sourceFileName + '.');
@@ -677,6 +817,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     noticeTone, showClearConfirm, showNewSessionConfirm, pendingImport, selectedZone, activeZone, dirtyZones,
     editingZone, page, pageCount, visibleRows: presentationVisibleRows, totalRows, totalUniqueProducts, activeZoneUniqueProducts,
     activeZoneHasProductNames, invalidCount, outputReady, canExportAll, zoneItems, previewOpen,
+    showExcludedRows, visibleExcludedRows: presentationVisibleExcludedRows, excludedPageCount, totalExcludedRows,
     fileInputRef: inputRef, outputTextareaRef,
   };
 
@@ -704,6 +845,16 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     onCancelEdit: cancelEdit,
     onSaveActiveZone: () => { void saveActiveZone(); },
     onUpdateRow: updateRow,
+    onAddRow: addRow,
+    onDeleteRow: deleteRow,
+    onDuplicateRow: duplicateRow,
+    onOpenExcludedRows: () => {
+      if (editingZone) { setNotice('Hãy lưu hoặc hủy chỉnh sửa trước khi mở danh sách dòng bị loại.'); return; }
+      setShowExcludedRows(true); setPage(0);
+    },
+    onCloseExcludedRows: () => { setShowExcludedRows(false); setPage(0); },
+    onRestoreExcludedRow: restoreExcludedRow,
+    onRestoreAllExcludedRows: restoreAllExcludedRows,
     onSetPage: setPage,
     onRequestClear: () => setShowClearConfirm(true),
     onCancelClear: () => setShowClearConfirm(false),
