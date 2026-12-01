@@ -255,7 +255,7 @@ function findHeaders(rows: Map<number, Map<number, CellValue>>): HeaderScan {
       ? ' Header chưa đủ cột tại: ' + unsupportedRows.map((item) => 'dòng ' + item.rowNumber + ' (' + item.headers.join(' | ') + ')').join('; ') + '.'
       : diagnosticRows.length ? ' Các dòng gần nhất: ' + diagnosticRows.join(' / ') + '.' : '';
     throw new Error(
-      'Không nhận diện được cặp cột mã hàng (BARCODE/CODE/GOLDCODE/TILLCODE) và kết quả thực tế (SỐ LƯỢNG/QUANTITY/KHỐI LƯỢNG...).' +
+      'Không nhận diện được cặp cột mã hàng (BARCODE/CODE/GOLDCODE/TILLCODE) và kết quả thực tế (SỐ LƯỢNG/QUANTITY/KHỐI LƯỢNG/TỔNG/QUẦY/KHO...).' +
       details + ' Hãy kiểm tra hoặc đổi tên header tương ứng rồi nạp lại. Mỗi bảng trong workbook có thể dùng thứ tự cột và cấu trúc riêng.',
     );
   }
@@ -519,7 +519,7 @@ export async function parseStocktakeWorkbook(
     scan.unsupportedRows.forEach((item) => {
       blockingIssues.push(
         'Sheet "' + sheet.name + '", dòng header ' + item.rowNumber + ' chưa được hỗ trợ (' +
-        item.headers.join(' | ') + '). Hãy đổi tên cột mã hàng thành BARCODE/CODE/GOLDCODE/TILLCODE và cột số liệu thành SỐ LƯỢNG/KẾT QUẢ THỰC TẾ, hoặc bỏ bảng không dùng.',
+        item.headers.join(' | ') + '). Hãy đổi tên cột mã hàng thành BARCODE/CODE/GOLDCODE/TILLCODE và cột số liệu thành SỐ LƯỢNG/KẾT QUẢ THỰC TẾ/TỔNG/QUẦY/KHO, hoặc bỏ bảng không dùng.',
       );
     });
 
