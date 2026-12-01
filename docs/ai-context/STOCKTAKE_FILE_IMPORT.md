@@ -247,9 +247,24 @@ The reader additionally supports this eight-column table layout:
 - Numeric worksheet names such as `520`, `510`, `530`, `540`, and `550` continue to resolve as zone codes.
 - `DESCRIPTION` is recognized as the optional product-name field.
 - `BARCODE` remains the preferred row code; `CODE` remains the same-row fallback under the existing code-source precedence.
-- When the conventional quantity headers are absent, the parser recognizes the location quantity group and selects the first non-empty value per row in this order: `TỔNG` → `QUẦY` → `KHO`. This is a fallback precedence, not an arithmetic sum. It supports workbooks where one sheet records quantities in `QUẦY` while other sheets use `TỔNG`.
-- Existing explicit quantity headers retain precedence over the location quantity group.
+- Quantity resolution is additive and semantic: when a `TỔNG` column exists, use it directly because it already represents `KHO + QUẦY`; never add either detail column to it, including when the row's TỔNG cell is blank.
+- If `TỔNG` is absent, use a recognized standalone quantity header such as `SỐ LƯỢNG` or `KẾT QUẢ THỰC TẾ` to preserve legacy layouts. If no standalone quantity header exists but both `KHO` and `QUẦY` exist, sum those two values using decimal-string arithmetic (no JavaScript floating-point conversion); a blank detail cell contributes zero, while two blank detail cells remain a missing quantity.
+- If only `KHO` or only `QUẦY` exists, use that single column. Existing legacy quantity aliases and column-resolution behavior remain supported.
+- Header detection uses combined structural evidence instead of treating any isolated cell matching a quantity alias as a header. This prevents data values such as `SỐ LƯỢNG` in the `ĐƠN VỊ` column from being reported as a malformed header.
 - Missing quantities continue through the existing row-validation path. No source row is silently removed, and duplicate rows remain preserved.
 - The downstream `NHAN VIEN` / `ADRESSE` / `ARTICLE` TXT contract, employee/date/time metadata, per-zone TXT naming, ZIP behavior, history, manual correction and offline-only processing remain unchanged.
 
 Regression coverage verifies header recognition, BARCODE-over-CODE precedence, optional DESCRIPTION, `TỔNG` priority, row-level fallback to `QUẦY` and `KHO`, and the no-sum behavior.
+
+
+## 11. Follow-up — additive quantity resolution and header tolerance (2026-12-01)
+
+**Implementation branch:** `fix/stocktake-import-flexible-quantity-resolution`.
+
+- Preserve all previously supported legacy `.xlsx` layouts and aliases; this change adds support and does not narrow accepted formats.
+- `TỔNG` is authoritative whenever its column is present because it already represents `KHO + QUẦY`. Do not add the detail columns to it.
+- If `TỔNG` is absent, preserve standalone quantity headers (`SỐ LƯỢNG`, `KẾT QUẢ THỰC TẾ` and existing aliases). If no standalone quantity header exists and both `KHO` and `QUẦY` exist, sum them using exact decimal-string arithmetic. A blank member of this pair contributes zero; both blank means missing quantity.
+- If only one of `KHO` or `QUẦY` exists, use that column.
+- A row containing a data value such as `SỐ LƯỢNG` under `ĐƠN VỊ` must not be misclassified as an unsupported header. Unsupported-block diagnostics require structural header evidence.
+- Preserve barcode precedence, leading zeroes, decimal formatting, duplicate source rows, row provenance, zone resolution, manual correction, history, TXT/ZIP byte contract, offline processing and all existing import/export guards.
+- Regression tests cover legacy standalone quantity headers, TỔNG authority, KHO+QUẦY addition, single-column location quantity, blank handling, exact decimal precision, and the Fresh Food row-2 false-positive case.
