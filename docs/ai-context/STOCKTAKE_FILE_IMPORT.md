@@ -234,3 +234,22 @@ CI is not a substitute for physical-device file-picker/download QA or downstream
 - [ ] Validate global unique count across zones, including repeated BARCODE/CODE/GOLDCODE/TILLCODE values and leading-zero identifiers.
 - [ ] Desktop Chrome/Edge viewport and nested-scroll QA; iOS Safari/PWA and Android Chrome/PWA compact layout, touch and download QA.
 - [ ] Confirm TXT payload remains byte-compatible and product names are not emitted in `ARTICLE` rows.
+
+
+## 10. Follow-up — Fresh Food workbook compatibility (2026-12-01)
+
+**Reference workbook:** `DANH SACH KIEM KE FRESH FOOD T111.2026.xlsx`.
+
+The reader additionally supports this eight-column table layout:
+
+`STT | CODE | BARCODE | DESCRIPTION | ĐƠN VỊ | KHO | QUẦY | TỔNG`
+
+- Numeric worksheet names such as `520`, `510`, `530`, `540`, and `550` continue to resolve as zone codes.
+- `DESCRIPTION` is recognized as the optional product-name field.
+- `BARCODE` remains the preferred row code; `CODE` remains the same-row fallback under the existing code-source precedence.
+- When the conventional quantity headers are absent, the parser recognizes the location quantity group and selects the first non-empty value per row in this order: `TỔNG` → `QUẦY` → `KHO`. This is a fallback precedence, not an arithmetic sum. It supports workbooks where one sheet records quantities in `QUẦY` while other sheets use `TỔNG`.
+- Existing explicit quantity headers retain precedence over the location quantity group.
+- Missing quantities continue through the existing row-validation path. No source row is silently removed, and duplicate rows remain preserved.
+- The downstream `NHAN VIEN` / `ADRESSE` / `ARTICLE` TXT contract, employee/date/time metadata, per-zone TXT naming, ZIP behavior, history, manual correction and offline-only processing remain unchanged.
+
+Regression coverage verifies header recognition, BARCODE-over-CODE precedence, optional DESCRIPTION, `TỔNG` priority, row-level fallback to `QUẦY` and `KHO`, and the no-sum behavior.

@@ -41,6 +41,7 @@ type StyleMetadata = {
 type HeaderMapping = {
   rowNumber: number;
   quantityColumn: number;
+  quantityFallbackColumns?: number[];
   barcodeColumn?: number;
   codeColumn?: number;
   goldCodeColumn?: number;
@@ -64,6 +65,9 @@ const QUANTITY_HEADERS = [
   'KET QUA THUC TE', 'KET QUA KIEM KE', 'THUC TE', 'ACTUAL QTY', 'ACTUAL QUANTITY',
   'COUNTED QTY', 'COUNTED QUANTITY', 'COUNTED', 'COUNT', 'RESULT', 'KET QUA', 'ACTUAL', 'WEIGHT', 'NET WEIGHT', 'MASS', 'KHOI LUONG', 'TRONG LUONG', 'SO CAN', 'KL', 'THUC DEM',
 ];
+// Alternate stocktake template fields. TỔNG is the preferred value; QUẦY and KHO
+// are fallbacks when the preferred field is blank for a row.
+const LOCATION_QUANTITY_HEADERS = ['TONG', 'QUAY', 'KHO'];
 const ZONE_HEADERS = ['VUNG', 'ZONE', 'MA VUNG', 'ZONE CODE', 'KHU VUC'];
 
 function parseXml(source: string, label: string): Document {
@@ -209,6 +213,9 @@ function findHeaders(rows: Map<number, Map<number, CellValue>>): HeaderScan {
   for (const [rowNumber, cells] of candidates) {
     const headers = new Map([...cells.entries()].map(([column, cell]) => [column, normalizeHeader(cell.value)]));
     const quantity = [...headers.entries()].find(([, value]) => matchesHeader(value, QUANTITY_HEADERS));
+    const locationQuantities = LOCATION_QUANTITY_HEADERS
+      .map((alias) => [...headers.entries()].find(([, value]) => value === alias))
+      .filter((entry): entry is [number, string] => Boolean(entry));
     const barcode = [...headers.entries()].find(([, value]) => matchesHeader(value, BARCODE_HEADERS));
     const code = [...headers.entries()].find(([, value]) => matchesHeader(value, CODE_HEADERS));
     const goldCode = [...headers.entries()].find(([, value]) => matchesHeader(value, GOLD_CODE_HEADERS));
@@ -216,18 +223,20 @@ function findHeaders(rows: Map<number, Map<number, CellValue>>): HeaderScan {
     const productName = [...headers.entries()].find(([, value]) => PRODUCT_NAME_HEADERS.some((alias) => alias === 'TEN' ? value === alias : matchesHeader(value, [alias])));
     const fallback = [...headers.entries()].find(([, value]) => matchesHeader(value, FALLBACK_BARCODE_HEADERS));
     const zone = [...headers.entries()].find(([, value]) => matchesHeader(value, ZONE_HEADERS));
-    const looksLikeHeader = Boolean(quantity || barcode || code || goldCode || tillCode || fallback);
+    const looksLikeHeader = Boolean(quantity || locationQuantities.length || barcode || code || goldCode || tillCode || fallback);
     if (!looksLikeHeader) {
       if (diagnosticRows.length < 3 && [...headers.values()].filter(Boolean).length >= 2) {
         diagnosticRows.push('Dòng ' + rowNumber + ': ' + [...headers.values()].filter(Boolean).join(' | '));
       }
       continue;
     }
-    if (quantity && (barcode || code || goldCode || tillCode || fallback)) {
+    if ((quantity || locationQuantities.length) && (barcode || code || goldCode || tillCode || fallback)) {
       const chosen = barcode ?? code ?? goldCode ?? tillCode ?? fallback!;
+      const orderedLocationColumns = locationQuantities.map(([column]) => column);
       mappings.push({
         rowNumber,
-        quantityColumn: quantity[0],
+        quantityColumn: quantity?.[0] ?? orderedLocationColumns[0],
+        ...(!quantity && orderedLocationColumns.length > 0 ? { quantityFallbackColumns: orderedLocationColumns } : {}),
         ...(barcode ? { barcodeColumn: barcode[0] } : {}),
         ...(code ? { codeColumn: code[0] } : {}),
         ...(goldCode ? { goldCodeColumn: goldCode[0] } : {}),
@@ -246,12 +255,22 @@ function findHeaders(rows: Map<number, Map<number, CellValue>>): HeaderScan {
       ? ' Header chưa đủ cột tại: ' + unsupportedRows.map((item) => 'dòng ' + item.rowNumber + ' (' + item.headers.join(' | ') + ')').join('; ') + '.'
       : diagnosticRows.length ? ' Các dòng gần nhất: ' + diagnosticRows.join(' / ') + '.' : '';
     throw new Error(
-      'Không nhận diện được cặp cột mã hàng (BARCODE/CODE/GOLDCODE/TILLCODE) và kết quả thực tế (SỐ LƯỢNG/QUANTITY/KHỐI LƯỢNG...).' +
+      'Không nhận diện được cặp cột mã hàng (BARCODE/CODE/GOLDCODE/TILLCODE) và kết quả thực tế (SỐ LƯỢNG/QUANTITY/KHỐI LƯỢNG/TỔNG/QUẦY/KHO...).' +
       details + ' Hãy kiểm tra hoặc đổi tên header tương ứng rồi nạp lại. Mỗi bảng trong workbook có thể dùng thứ tự cột và cấu trúc riêng.',
     );
   }
   return { mappings, unsupportedRows };
 }
+
+function resolveQuantityCell(cells: Map<number, CellValue>, mapping: HeaderMapping): CellValue | undefined {
+  const candidateColumns = mapping.quantityFallbackColumns ?? [mapping.quantityColumn];
+  for (const column of candidateColumns) {
+    const cell = cells.get(column);
+    if (cell?.value.trim()) return cell;
+  }
+  return cells.get(mapping.quantityColumn);
+}
+
 function expandDecimal(value: string): { sign: string; integer: string; fraction: string } {
   const match = value.trim().match(/^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/);
   if (!match) throw new Error('Giá trị số không hợp lệ: ' + value);
@@ -500,7 +519,7 @@ export async function parseStocktakeWorkbook(
     scan.unsupportedRows.forEach((item) => {
       blockingIssues.push(
         'Sheet "' + sheet.name + '", dòng header ' + item.rowNumber + ' chưa được hỗ trợ (' +
-        item.headers.join(' | ') + '). Hãy đổi tên cột mã hàng thành BARCODE/CODE/GOLDCODE/TILLCODE và cột số liệu thành SỐ LƯỢNG/KẾT QUẢ THỰC TẾ, hoặc bỏ bảng không dùng.',
+        item.headers.join(' | ') + '). Hãy đổi tên cột mã hàng thành BARCODE/CODE/GOLDCODE/TILLCODE và cột số liệu thành SỐ LƯỢNG/KẾT QUẢ THỰC TẾ/TỔNG/QUẦY/KHO, hoặc bỏ bảng không dùng.',
       );
     });
 
@@ -536,7 +555,7 @@ export async function parseStocktakeWorkbook(
         const explicitCode = codeCell ? formatBarcode(codeCell, styleMetadata.zeroPaddingWidths) : '';
         const goldCode = goldCodeCell ? formatBarcode(goldCodeCell, styleMetadata.zeroPaddingWidths) : '';
         const productName = mapping.productNameColumn !== undefined ? (cells.get(mapping.productNameColumn)?.value.trim() ?? '') : '';
-        const actualQuantityCell = cells.get(mapping.quantityColumn);
+        const actualQuantityCell = resolveQuantityCell(cells, mapping);
         const quantityRaw = actualQuantityCell?.value.trim() ?? '';
         if (!barcode && !quantityRaw) continue;
 

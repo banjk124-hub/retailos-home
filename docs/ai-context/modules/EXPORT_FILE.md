@@ -140,3 +140,14 @@ When the user says “tiếp tục Xuất file” or asks to resume this module:
 - [ ] Final PR review and explicit user approval before merge/deploy.
 
 Do not merge/deploy until the user explicitly approves.
+
+
+## 8. Follow-up — Fresh Food workbook compatibility (2026-12-01)
+
+**Branch:** `fix/stocktake-import-fresh-food-workbook`; **draft PR:** [#259](https://github.com/banjk124-hub/retailos-home/pull/259).
+
+- Extend only the local workbook parser to recognize `STT / CODE / BARCODE / DESCRIPTION / ĐƠN VỊ / KHO / QUẦY / TỔNG`.
+- Resolve the quantity per row using `TỔNG → QUẦY → KHO` fallback precedence; do not sum the columns.
+- Preserve existing barcode precedence, numeric precision, row/duplicate retention, zone mapping, manual correction, history, TXT/ZIP payloads and offline behavior.
+- Add regression cases for the supplied Fresh Food structure.
+- Required release gates: run `npm run preflight`, TypeScript/build/Pages build through CI; verify the actual workbook end-to-end and inspect the PR diff. Do not merge or deploy without explicit user approval.
