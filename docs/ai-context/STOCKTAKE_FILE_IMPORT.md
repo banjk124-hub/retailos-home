@@ -279,7 +279,7 @@ Regression coverage verifies header recognition, BARCODE-over-CODE precedence, o
 - A source row with a recognized item code but a blank actual-quantity/result field is moved into `zone.excludedRows`. It is not part of `zone.rows`, so it cannot leak into TXT/ZIP output.
 - The excluded record retains source file, sheet, source row, item code, product name, source code type and validation reason.
 - The dedicated **Dòng bị loại** view supports restoring one row or all rows. Restoring returns rows to the active workspace and enters edit mode so the missing quantity can be supplied.
-- Excluded rows are included in session merge, IndexedDB history save/restore and zone conflict counts. Existing history records without this field remain compatible.
+- Excluded rows are included in session merge, IndexedDB history save/restore and zone conflict counts. Existing history records without this field remain compatible; on restore, legacy rows with a blank quantity are migrated into the recoverable excluded collection and the TXT payload is rebuilt from active rows only.
 - Other errors are not automatically excluded: missing item codes and malformed non-empty quantities remain active validation errors.
 
 ### Workspace row operations
