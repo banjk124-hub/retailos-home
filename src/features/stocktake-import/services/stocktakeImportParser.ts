@@ -18,6 +18,7 @@ export type ImportedStocktakeZone = {
   number: string;
   sheetName: string;
   rows: ImportedStocktakeRow[];
+  excludedRows?: ImportedStocktakeRow[];
   content: string;
   fileName: string;
 };
@@ -541,6 +542,19 @@ function rowIssues(barcode: string, quantity: string): string[] {
   return issues;
 }
 
+function partitionRowsByQuantity(rows: ImportedStocktakeRow[]): {
+  rows: ImportedStocktakeRow[];
+  excludedRows: ImportedStocktakeRow[];
+} {
+  const included: ImportedStocktakeRow[] = [];
+  const excluded: ImportedStocktakeRow[] = [];
+  for (const row of rows) {
+    if (row.quantity.trim()) included.push(row);
+    else excluded.push({ ...row, issues: [...new Set([...(row.issues ?? []), 'Thiếu kết quả thực tế.'])] });
+  }
+  return { rows: included, excludedRows: excluded };
+}
+
 export async function parseStocktakeWorkbook(
   file: File,
   employeeCode: string,
@@ -663,6 +677,7 @@ export async function parseStocktakeWorkbook(
         warnings.push('Sheet "' + sheet.name + '" tại dòng ' + mapping.rowNumber + ' không có dòng dữ liệu.');
         continue;
       }
+      const { rows: exportRows, excludedRows } = partitionRowsByQuantity(dataRows);
 
       const match = zoneCode.match(/^([A-Z]*)(\d+)$/);
       if (!match) {
@@ -671,12 +686,14 @@ export async function parseStocktakeWorkbook(
       }
       const existing = zonesByCode.get(zoneCode);
       if (existing) {
-        existing.rows.push(...dataRows);
+        existing.rows.push(...exportRows);
+        existing.excludedRows = [...(existing.excludedRows ?? []), ...excludedRows];
         existing.content = buildStocktakeOutput(employeeCode, zoneCode, existing.rows, importedAt);
       } else {
         zonesByCode.set(zoneCode, {
-          zoneCode, prefix: match[1], number: match[2], sheetName: sheet.name, rows: dataRows,
-          content: buildStocktakeOutput(employeeCode, zoneCode, dataRows, importedAt),
+          zoneCode, prefix: match[1], number: match[2], sheetName: sheet.name,
+          rows: exportRows, excludedRows,
+          content: buildStocktakeOutput(employeeCode, zoneCode, exportRows, importedAt),
           fileName: buildZoneFileName(zoneCode),
         });
       }
