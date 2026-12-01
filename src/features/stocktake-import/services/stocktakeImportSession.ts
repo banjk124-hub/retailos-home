@@ -78,7 +78,7 @@ export function mergeStocktakeImportSession(
           const incomingRowCount = incomingZone.rows.length + (incomingZone.excludedRows?.length ?? 0);
           const sourceNames = [...new Set([...incomingZone.rows, ...(incomingZone.excludedRows ?? [])].map((row) => row.sourceFileName).filter(Boolean))];
           mergedZoneWarnings.push(
-            'Đã gộp ' + incomingRowCount + ' dòng bổ sung vào vùng '
+            'Đã gộp ' + incomingRowCount + ' dòng bổ sung vào vùng ' +
             incomingZone.zoneCode + (sourceNames.length ? ' từ ' + sourceNames.join(', ') : '') + ' sau xác nhận.',
           );
           for (const row of incomingZone.rows) zones[existingIndex].rows.push(row);
@@ -87,7 +87,7 @@ export function mergeStocktakeImportSession(
           const incomingRowCount = incomingZone.rows.length + (incomingZone.excludedRows?.length ?? 0);
           const sourceNames = [...new Set([...incomingZone.rows, ...(incomingZone.excludedRows ?? [])].map((row) => row.sourceFileName).filter(Boolean))];
           skippedZoneWarnings.push(
-            'Đã bỏ qua ' + incomingRowCount + ' dòng bổ sung của vùng '
+            'Đã bỏ qua ' + incomingRowCount + ' dòng bổ sung của vùng ' +
             incomingZone.zoneCode + (sourceNames.length ? ' từ ' + sourceNames.join(', ') : '') + '.',
           );
         }
