@@ -291,7 +291,7 @@ export default function StocktakeImportPresentation({
                         <div className="stocktake-import-row-tabs">
                           <button type="button" className={!showExcludedRows ? 'is-active' : ''} disabled={busy}
                             onClick={actions.onCloseExcludedRows}>Dữ liệu xuất · {activeZone.rows.length}</button>
-                          <button type="button" className={showExcludedRows ? 'is-active' : ''} disabled={busy || excludedRowCount === 0}
+                          <button type="button" className={showExcludedRows ? 'is-active' : ''} disabled={busy || editingZone || excludedRowCount === 0}
                             onClick={actions.onOpenExcludedRows}>Dòng bị loại · {excludedRowCount}</button>
                         </div>
                         {showExcludedRows
