@@ -254,7 +254,7 @@ The reader additionally supports this eight-column table layout:
 - Missing quantities continue through the existing row-validation path. No source row is silently removed, and duplicate rows remain preserved.
 - The downstream `NHAN VIEN` / `ADRESSE` / `ARTICLE` TXT contract, employee/date/time metadata, per-zone TXT naming, ZIP behavior, history, manual correction and offline-only processing remain unchanged.
 
-Regression coverage verifies header recognition, BARCODE-over-CODE precedence, optional DESCRIPTION, `TỔNG` priority, row-level fallback to `QUẦY` and `KHO`, and the no-sum behavior.
+Regression coverage verifies header recognition, BARCODE-over-CODE precedence, optional DESCRIPTION, populated `TỔNG` priority, fallback from blank `TỔNG` to available location quantities, and exact `KHO + QUẦY` addition when no populated total is available.
 
 
 ## 11. Follow-up — additive quantity resolution and header tolerance (2026-12-01)
