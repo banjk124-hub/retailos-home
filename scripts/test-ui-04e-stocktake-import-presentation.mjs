@@ -44,6 +44,8 @@ assert.match(coordinator, /onDeleteRow: deleteRow/);
 assert.match(coordinator, /onDuplicateRow: duplicateRow/);
 assert.match(coordinator, /onRestoreExcludedRow: restoreExcludedRow/);
 assert.match(coordinator, /onRestoreAllExcludedRows: restoreAllExcludedRows/);
+assert.match(coordinator, /legacyMissingQuantityRows/);
+assert.match(coordinator, /content: buildStocktakeOutput\(employeeCode, file\.zoneCode, rows/);
 assert.match(coordinator, /excludedRows/);
 assert.match(coordinator, /file\.excludedRows \?\? \[\]/);
 assert.match(presentation, /Dòng bị loại/);
