@@ -46,6 +46,7 @@ const runtimeSource =
   extractFunction("formatExcelNumber", "shiftDecimal") +
   extractFunction("shiftDecimal", "parseTextQuantity") +
   extractFunction("parseTextQuantity", "parseQuantityCell") +
+  extractFunction("parseQuantityCell", "formatBarcode") +
   extractFunction("formatBarcode", "resolveBarcode") +
   extractFunction("resolveBarcode", "resolveZoneCode") +
   extractFunction("resolveZoneCode", "buildStocktakeOutput") +
@@ -53,7 +54,7 @@ const runtimeSource =
   extractFunction("safeFilePart", "buildZoneFileName") +
   extractFunction("buildZoneFileName", "rowIssues") +
   extractFunction("rowIssues", "parseStocktakeWorkbook") +
-  "return { normalizeHeader, matchesHeader, findHeaders, resolveQuantityCell, expandDecimal, roundDecimal, generalPrecision, numberFormatPrecision, formatExcelNumber, parseTextQuantity, formatBarcode, resolveBarcode, resolveZoneCode, buildStocktakeOutput, buildZoneFileName, rowIssues };";
+  "return { normalizeHeader, matchesHeader, findHeaders, resolveQuantityCell, addDecimalStrings, expandDecimal, roundDecimal, generalPrecision, numberFormatPrecision, formatExcelNumber, parseTextQuantity, parseQuantityCell, formatBarcode, resolveBarcode, resolveZoneCode, buildStocktakeOutput, buildZoneFileName, rowIssues };";
 const runtime = new Function(ts.transpile(runtimeSource, { target: ts.ScriptTarget.ES2022 }))();
 
 const sessionModule = { exports: {} };
@@ -110,38 +111,77 @@ assert.deepEqual(scanned.mappings[1], {
 assert.equal(scanned.unsupportedRows.length, 0);
 
 // Fresh Food workbook: CODE + BARCODE + DESCRIPTION and KHO / QUẦY / TỔNG.
-// TỔNG has priority; a blank TỔNG falls back to QUẦY, then KHO, without summing.
-const freshFoodScan = runtime.findHeaders(new Map([[1, new Map([
-  [0, { value: "STT", type: "s", styleIndex: 0 }],
-  [1, { value: "CODE", type: "s", styleIndex: 0 }],
-  [2, { value: "BARCODE", type: "s", styleIndex: 0 }],
-  [3, { value: "DESCRIPTION", type: "s", styleIndex: 0 }],
-  [4, { value: "ĐƠN VỊ", type: "s", styleIndex: 0 }],
-  [5, { value: "KHO", type: "s", styleIndex: 0 }],
-  [6, { value: "QUẦY", type: "s", styleIndex: 0 }],
-  [7, { value: "TỔNG", type: "s", styleIndex: 0 }],
-])]]));
-assert.equal(freshFoodScan.mappings.length, 1);
+// A populated TỔNG is authoritative; a blank TỔNG falls back to KHO + QUẦY without floating-point arithmetic.
+const cell = (value, type = "s", styleIndex = 0) => ({ value, type, styleIndex });
+const freshFoodHeader = new Map([
+  [0, cell("STT")], [1, cell("CODE")], [2, cell("BARCODE")], [3, cell("DESCRIPTION")],
+  [4, cell("ĐƠN VỊ")], [5, cell("KHO")], [6, cell("QUẦY")], [7, cell("TỔNG")],
+]);
+const freshFoodData = new Map([
+  [0, cell("1", "n")], [1, cell("02043921")], [2, cell("2632269")],
+  [3, cell("BACH TUOC DONG LANH 400G")], [4, cell("SỐ LƯỢNG")],
+  [5, cell("")], [6, cell("12", "n")], [7, cell("")],
+]);
+const freshFoodScan = runtime.findHeaders(new Map([[1, freshFoodHeader], [2, freshFoodData]]));
+assert.equal(freshFoodScan.mappings.length, 1, "A data cell labelled SỐ LƯỢNG under ĐƠN VỊ must not be mistaken for another header.");
+assert.equal(freshFoodScan.unsupportedRows.length, 0, "Ordinary product rows must not become unsupported header diagnostics.");
 assert.equal(freshFoodScan.mappings[0].barcodeColumn, 2, "BARCODE remains preferred over CODE.");
 assert.equal(freshFoodScan.mappings[0].codeColumn, 1);
 assert.equal(freshFoodScan.mappings[0].productNameColumn, 3);
 assert.equal(freshFoodScan.mappings[0].quantityColumn, 7, "TỔNG is the primary quantity field.");
-assert.deepEqual(freshFoodScan.mappings[0].quantityFallbackColumns, [7, 6, 5]);
+assert.deepEqual(freshFoodScan.mappings[0].quantitySumColumns, [5, 6], "Detail columns are fallback-only when TỔNG is blank.");
+const generalStyles = { numberFormats: new Map([[0, "General"], [1, "0.00"]]) };
 assert.equal(runtime.resolveQuantityCell(new Map([
-  [7, { value: "", type: "n", styleIndex: 0 }],
-  [6, { value: "12", type: "n", styleIndex: 0 }],
-  [5, { value: "", type: "n", styleIndex: 0 }],
-]), freshFoodScan.mappings[0]).value, "12", "QUẦY is used when TỔNG is blank.");
+  [7, cell("", "n")], [6, cell("12", "n")], [5, cell("", "n")],
+]), freshFoodScan.mappings[0], generalStyles).value, "12", "A blank TỔNG falls back to the available location quantity.");
 assert.equal(runtime.resolveQuantityCell(new Map([
-  [7, { value: "54", type: "n", styleIndex: 0 }],
-  [6, { value: "12", type: "n", styleIndex: 0 }],
-]), freshFoodScan.mappings[0]).value, "54", "TỔNG wins when both total and detail values exist.");
+  [7, cell("", "n")], [6, cell("10.5", "n")], [5, cell("2.25", "n")],
+]), freshFoodScan.mappings[0], generalStyles).value, "12.75", "A blank TỔNG falls back to KHO + QUẦY.");
 assert.equal(runtime.resolveQuantityCell(new Map([
-  [7, { value: "", type: "n", styleIndex: 0 }],
-  [6, { value: "", type: "n", styleIndex: 0 }],
-  [5, { value: "3", type: "n", styleIndex: 0 }],
-]), freshFoodScan.mappings[0]).value, "3", "KHO is the final quantity fallback.");
+  [7, cell("54", "n")], [6, cell("12", "n")], [5, cell("42", "n")],
+]), freshFoodScan.mappings[0], generalStyles).value, "54", "TỔNG wins when detail values are also populated.");
 
+// A legacy standalone quantity column remains the last fallback when TỔNG and location details are blank.
+const totalWithLegacyScan = runtime.findHeaders(new Map([[1, new Map([
+  [0, cell("BARCODE")], [1, cell("SỐ LƯỢNG")], [2, cell("KHO")], [3, cell("QUẦY")], [4, cell("TỔNG")],
+])]]));
+assert.equal(runtime.resolveQuantityCell(new Map([
+  [0, cell("SKU-01")], [1, cell("17", "n")], [2, cell("", "n")], [3, cell("", "n")], [4, cell("", "n")],
+]), totalWithLegacyScan.mappings[0], generalStyles).value, "17", "Legacy quantity remains available if all newer total/detail fields are blank.");
+
+// Without TỔNG, both location columns are summed; one blank detail is treated as zero.
+const locationOnlyScan = runtime.findHeaders(new Map([[1, new Map([
+  [0, cell("STT")], [1, cell("CODE")], [2, cell("DESCRIPTION")],
+  [3, cell("KHO")], [4, cell("QUẦY")],
+])]]));
+assert.deepEqual(locationOnlyScan.mappings[0].quantitySumColumns, [3, 4]);
+assert.equal(runtime.resolveQuantityCell(new Map([
+  [3, cell("2.25", "n")], [4, cell("10.5", "n")],
+]), locationOnlyScan.mappings[0], generalStyles).value, "12.75");
+assert.equal(runtime.resolveQuantityCell(new Map([
+  [3, cell("", "n")], [4, cell("10.5", "n")],
+]), locationOnlyScan.mappings[0], generalStyles).value, "10.5");
+assert.equal(runtime.resolveQuantityCell(new Map([
+  [3, cell("", "n")], [4, cell("", "n")],
+]), locationOnlyScan.mappings[0], generalStyles), undefined, "Both blank detail cells remain a missing quantity.");
+assert.equal(runtime.resolveQuantityCell(new Map([
+  [3, cell("1.20", "n", 1)], [4, cell("2.30", "n", 1)],
+]), locationOnlyScan.mappings[0], generalStyles).value, "3.50", "Addition preserves the Excel 0.00 display precision.");
+assert.equal(runtime.addDecimalStrings("999999999999999.99", "0.02"), "1000000000000000.01", "Addition must not use floating-point arithmetic.");
+
+// One location column remains valid on its own.
+const shelfOnlyScan = runtime.findHeaders(new Map([[1, new Map([[0, cell("CODE")], [1, cell("QUẦY")]])]]));
+assert.equal(shelfOnlyScan.mappings[0].quantityColumn, 1);
+assert.equal(shelfOnlyScan.mappings[0].quantitySumColumns, undefined);
+const warehouseOnlyScan = runtime.findHeaders(new Map([[1, new Map([[0, cell("CODE")], [1, cell("KHO")]])]]));
+assert.equal(warehouseOnlyScan.mappings[0].quantityColumn, 1);
+
+// Legacy standalone quantity headers remain supported and keep their prior priority.
+const legacyQuantityScan = runtime.findHeaders(new Map([[1, new Map([
+  [0, cell("BARCODE")], [1, cell("SỐ LƯỢNG")],
+])]]));
+assert.equal(legacyQuantityScan.mappings[0].quantityColumn, 1);
+assert.equal(legacyQuantityScan.mappings[0].quantitySumColumns, undefined);
 const codeAndTillScan = runtime.findHeaders(new Map([[22, new Map([
   [1, { value: "CODE", type: "s", styleIndex: 0 }],
   [2, { value: "TILLCODE", type: "s", styleIndex: 0 }],
@@ -166,7 +206,6 @@ assert.throws(() => runtime.findHeaders(new Map([[8, new Map([
 // BARCODE wins when present; GOLDCODE is the row-level fallback for materials without a sales barcode.
 const widths = new Map();
 // Barcode source precedence: BARCODE -> CODE -> GOLDCODE -> TILLCODE -> legacy MÃ VẠCH.
-const cell = (value) => ({ value, type: "s", styleIndex: 0 });
 assert.deepEqual(runtime.resolveBarcode(cell("8936000829285"), cell("CODE1"), cell("GOLD1"), cell("TILL1"), undefined, widths),
   { barcode: "8936000829285", source: "BARCODE" });
 assert.deepEqual(runtime.resolveBarcode(cell(""), cell("CODE1"), cell("GOLD1"), cell("TILL1"), undefined, widths),

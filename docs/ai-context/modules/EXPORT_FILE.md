@@ -144,10 +144,32 @@ Do not merge/deploy until the user explicitly approves.
 
 ## 8. Follow-up — Fresh Food workbook compatibility (2026-12-01)
 
-**Branch:** `fix/stocktake-import-fresh-food-workbook`; **draft PR:** [#259](https://github.com/banjk124-hub/retailos-home/pull/259).
+**Branch:** `fix/stocktake-import-fresh-food-workbook`; **PR #259:** merged into main at `8f452015d9ac821dc9dca7b76a2842cece62466a`.
 
 - Extend only the local workbook parser to recognize `STT / CODE / BARCODE / DESCRIPTION / ĐƠN VỊ / KHO / QUẦY / TỔNG`.
 - Resolve the quantity per row using `TỔNG → QUẦY → KHO` fallback precedence; do not sum the columns.
 - Preserve existing barcode precedence, numeric precision, row/duplicate retention, zone mapping, manual correction, history, TXT/ZIP payloads and offline behavior.
 - Add regression cases for the supplied Fresh Food structure.
 - Required release gates: run `npm run preflight`, TypeScript/build/Pages build through CI; verify the actual workbook end-to-end and inspect the PR diff. Do not merge or deploy without explicit user approval.
+
+
+## 9. Follow-up — flexible quantity resolution (2026-12-01)
+
+**Branch:** `fix/stocktake-import-flexible-quantity-resolution`  
+**PR:** [#260](https://github.com/banjk124-hub/retailos-home/pull/260) (open; validation in progress).  
+**Base:** `8f452015d9ac821dc9dca7b76a2842cece62466a` (Fresh Food compatibility PR #259 merged).
+
+Scope:
+- Preserve all legacy workbook formats and aliases; add the Fresh Food and location-quantity behaviors without replacing existing parser paths.
+- Use a populated `TỔNG` directly; if its row value is blank, fall back to `KHO + QUẦY` (or the single populated detail column), then to a populated legacy standalone quantity field. Without `TỔNG`, preserve standalone legacy quantity aliases, then sum `KHO + QUẦY` when both exist, or use the single available location column.
+- Use exact decimal-string arithmetic for KHO/QUẦY addition.
+- Prevent data cells such as `ĐƠN VỊ = SỐ LƯỢNG` from being treated as unsupported header rows.
+- Keep TXT/ZIP output, history, edit, duplicate handling, row order, source provenance and offline behavior unchanged.
+
+Acceptance:
+- [ ] Existing Stocktake Import regression suite passes unchanged except for explicitly updated Fresh Food expectations.
+- [ ] Fresh Food sample workbook imports all five sheets (520, 510, 530, 540, 550) without false unsupported-header diagnostics.
+- [ ] Quantity policy cases pass: TỔNG only/with detail values, KHO+QUẦY, one-column location, standalone legacy quantity aliases, blank values and decimal precision.
+- [ ] TypeScript, production build, Pages build and full preflight pass on this exact head.
+- [ ] Inspect diff and confirm no changes outside the Xuất file module and its owned documentation/tests.
+- [ ] Do not merge or deploy without explicit user approval.
