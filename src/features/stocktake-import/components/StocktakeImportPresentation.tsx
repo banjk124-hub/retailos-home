@@ -1,6 +1,6 @@
 import {
-  AlertTriangle, ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Copy, Download, FileSpreadsheet, FileText,
-  History, Info, LoaderCircle, Pencil, Plus, RotateCcw, Save, Trash2, Upload, X,
+  ArrowLeft, ChevronLeft, ChevronRight, Copy, Download, FileSpreadsheet, FileText,
+  History, LoaderCircle, Pencil, Plus, RotateCcw, Save, Trash2, Upload, X,
 } from 'lucide-react';
 import type { RefObject } from 'react';
 import type {
@@ -119,7 +119,7 @@ export default function StocktakeImportPresentation({
     noticeTone, showClearConfirm, showNewSessionConfirm, pendingImport, selectedZone, activeZone, dirtyZones,
     editingZone, page, pageCount, visibleRows, totalRows, totalUniqueProducts, activeZoneUniqueProducts,
     activeZoneHasProductNames, invalidCount, outputReady, canExportAll, zoneItems, previewOpen,
-    showExcludedRows, visibleExcludedRows, excludedPageCount, totalExcludedRows,
+    showExcludedRows, visibleExcludedRows, totalExcludedRows,
     fileInputRef, outputTextareaRef,
   } = model;
   const hasDirtyZones = dirtyZones.length > 0;
