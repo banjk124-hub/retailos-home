@@ -178,7 +178,7 @@ Acceptance:
 ## 10. Follow-up — excluded rows, workspace editing and feedback (2026-12-01)
 
 **Branch:** `fix/stocktake-import-flexible-quantity-resolution`  
-**PR:** [#260](https://github.com/banjk124-hub/retailos-home/pull/260) (validation in progress).
+**PR:** [#261](https://github.com/banjk124-hub/retailos-home/pull/261) (draft; validation in progress).
 
 - Missing actual-result rows with a recognized item code are removed from the export row collection and retained in a separate per-zone excluded collection. The dedicated excluded-row view supports per-row and bulk recovery.
 - Excluded rows preserve source provenance and persist through session merges and IndexedDB history save/restore. Existing history entries remain readable because the new field is optional.
