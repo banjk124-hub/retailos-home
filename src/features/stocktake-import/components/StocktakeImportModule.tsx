@@ -91,6 +91,14 @@ function rowsFromLegacyContent(content: string): ImportedStocktakeRow[] {
   });
 }
 
+function contentWithExportableRows(content: string, rows: ImportedStocktakeRow[]): string {
+  const headers = content.split(/\\r?\\n/).slice(0, 2);
+  const articleRows = rows
+    .filter((row) => row.quantity.trim())
+    .map((row) => 'ARTICLE,' + row.barcode + ',' + row.quantity);
+  return [...headers, ...articleRows].join('\\r\\n') + '\\r\\n';
+}
+
 export default function StocktakeImportModule({ employee, onClose }: Props) {
   const journeyController = useJourneyController();
   const journeyPageIdentity = useJourneyPageIdentity();
@@ -742,7 +750,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
           sheetName: file.zoneCode,
           rows,
           excludedRows,
-          content: buildStocktakeOutput(employeeCode, file.zoneCode, rows, new Date(item.importedAt)),
+          content: contentWithExportableRows(file.content, rows),
           fileName: buildZoneFileName(file.zoneCode),
         };
       }),
@@ -802,7 +810,11 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     inputRef.current?.click();
   };
   const onDownloadHistoryZip = async (item: StocktakeImportHistoryItem) => {
-    const exportableFiles = item.files.filter((file) => file.rowCount > 0);
+    const exportableFiles = item.files.map((file) => {
+      const restoredRows = file.rows?.map((row) => ({ ...row, issues: [...row.issues] })) ?? rowsFromLegacyContent(file.content);
+      const rows = restoredRows.filter((row) => row.quantity.trim());
+      return { zoneCode: file.zoneCode, rows, content: contentWithExportableRows(file.content, rows) };
+    }).filter((file) => file.rows.length > 0);
     if (exportableFiles.length === 0) {
       setError('Phiên lịch sử này không có dòng hợp lệ để xuất. Các dòng bị loại vẫn có thể phục hồi khi mở phiên.');
       return;
