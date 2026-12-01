@@ -112,7 +112,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
   const [showNewSessionConfirm, setShowNewSessionConfirm] = useState(false);
   const [pendingImport, setPendingImport] = useState<PendingImportReview | null>(null);
   const [editingZone, setEditingZone] = useState(false);
-  const [editBaseline, setEditBaseline] = useState<ImportedStocktakeRow[] | null>(null);
+  const [editBaseline, setEditBaseline] = useState<{ rows: ImportedStocktakeRow[]; excludedRows: ImportedStocktakeRow[]; wasDirty: boolean } | null>(null);
   const [dirtyZones, setDirtyZones] = useState<string[]>([]);
   const [page, setPage] = useState(0);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -410,7 +410,11 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
 
   const beginEdit = () => {
     if (!activeZone) return;
-    setEditBaseline(activeZone.rows.map((row) => ({ ...row, issues: [...row.issues] })));
+    setEditBaseline({
+      rows: activeZone.rows.map((row) => ({ ...row, issues: [...row.issues] })),
+      excludedRows: (activeZone.excludedRows ?? []).map((row) => ({ ...row, issues: [...row.issues] })),
+      wasDirty: dirtyZones.includes(activeZone.zoneCode),
+    });
     setShowExcludedRows(false);
     setEditingZone(true);
     setNotice('Đang chỉnh sửa vùng ' + activeZone.zoneCode + '. Các thay đổi cần được lưu trước khi xuất.');
@@ -506,6 +510,12 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     if (!result || !activeZone || busy) return;
     const row = excludedRows[rowIndex];
     if (!row) return;
+    setEditBaseline({
+      rows: activeZone.rows.map((item) => ({ ...item, issues: [...item.issues] })),
+      excludedRows: excludedRows.map((item) => ({ ...item, issues: [...item.issues] })),
+      wasDirty: dirtyZones.includes(activeZone.zoneCode),
+    });
+    setEditingZone(true);
     const nextExcluded = excludedRows.filter((_, index) => index !== rowIndex);
     const nextRows = [...activeZone.rows, { ...row, issues: [...new Set([...(row.issues ?? []), ...validateRow(row)])] }];
     const updatedZones = result.zones.map((zone, index) => index === selectedZone
@@ -522,6 +532,12 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
 
   const restoreAllExcludedRows = () => {
     if (!result || !activeZone || busy || excludedRows.length === 0) return;
+    setEditBaseline({
+      rows: activeZone.rows.map((item) => ({ ...item, issues: [...item.issues] })),
+      excludedRows: excludedRows.map((item) => ({ ...item, issues: [...item.issues] })),
+      wasDirty: dirtyZones.includes(activeZone.zoneCode),
+    });
+    setEditingZone(true);
     const nextRows = [...activeZone.rows, ...excludedRows.map((row) => ({
       ...row, issues: [...new Set([...(row.issues ?? []), ...validateRow(row)])],
     }))];
@@ -545,16 +561,15 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     const zones = result.zones.map((zone, index) => index === selectedZone
       ? {
           ...zone,
-          rows: editBaseline,
-          content: buildStocktakeOutput(employeeCode, zone.zoneCode, editBaseline, new Date(result.importedAt)),
+          rows: editBaseline.rows,
+          excludedRows: editBaseline.excludedRows,
+          content: buildStocktakeOutput(employeeCode, zone.zoneCode, editBaseline.rows, new Date(result.importedAt)),
         }
       : zone);
     setResult({ ...result, zones });
-    const hadUnsavedChanges = dirtyZones.includes(activeZone.zoneCode);
-    setDirtyZones((current) => current.filter((code) => code !== activeZone.zoneCode));
-    if (hadUnsavedChanges) {
-      setZoneActionStates((current) => ({ ...current, [activeZone.zoneCode]: 'ready' }));
-    }
+    const hadUnsavedChanges = editBaseline.wasDirty;
+    if (!hadUnsavedChanges) setDirtyZones((current) => current.filter((code) => code !== activeZone.zoneCode));
+    setZoneActionStates((current) => ({ ...current, [activeZone.zoneCode]: hadUnsavedChanges ? 'dirty' : 'ready' }));
     setEditingZone(false);
     setEditBaseline(null);
     setNotice('Đã hủy các chỉnh sửa chưa lưu của vùng ' + activeZone.zoneCode + '.');
@@ -828,7 +843,10 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     onAddRow: addRow,
     onDeleteRow: deleteRow,
     onDuplicateRow: duplicateRow,
-    onOpenExcludedRows: () => { setShowExcludedRows(true); setPage(0); },
+    onOpenExcludedRows: () => {
+      if (editingZone) { setNotice('Hãy lưu hoặc hủy chỉnh sửa trước khi mở danh sách dòng bị loại.'); return; }
+      setShowExcludedRows(true); setPage(0);
+    },
     onCloseExcludedRows: () => { setShowExcludedRows(false); setPage(0); },
     onRestoreExcludedRow: restoreExcludedRow,
     onRestoreAllExcludedRows: restoreAllExcludedRows,
