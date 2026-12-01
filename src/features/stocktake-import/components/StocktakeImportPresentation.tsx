@@ -1,6 +1,6 @@
 import {
   AlertTriangle, ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Copy, Download, FileSpreadsheet, FileText,
-  History, Info, LoaderCircle, Pencil, Save, Trash2, Upload, X,
+  History, Info, LoaderCircle, Pencil, Plus, RotateCcw, Save, Trash2, Upload, X,
 } from 'lucide-react';
 import type { RefObject } from 'react';
 import type {
@@ -58,6 +58,10 @@ export type StocktakeImportPresentationModel = {
     actionLabel: string;
   }>;
   previewOpen: boolean;
+  showExcludedRows: boolean;
+  visibleExcludedRows: Array<{ row: ImportedStocktakeRow; issues: string[]; rowIndex: number }>;
+  excludedPageCount: number;
+  totalExcludedRows: number;
   fileInputRef: RefObject<HTMLInputElement>;
   outputTextareaRef: RefObject<HTMLTextAreaElement>;
 };
@@ -83,6 +87,13 @@ export type StocktakeImportPresentationActions = {
   onCancelEdit: () => void;
   onSaveActiveZone: () => void;
   onUpdateRow: (rowIndex: number, field: 'barcode' | 'quantity', value: string) => void;
+  onAddRow: () => void;
+  onDeleteRow: (rowIndex: number) => void;
+  onDuplicateRow: (rowIndex: number) => void;
+  onOpenExcludedRows: () => void;
+  onCloseExcludedRows: () => void;
+  onRestoreExcludedRow: (rowIndex: number) => void;
+  onRestoreAllExcludedRows: () => void;
   onSetPage: (page: number) => void;
   onRequestClear: () => void;
   onCancelClear: () => void;
@@ -108,6 +119,7 @@ export default function StocktakeImportPresentation({
     noticeTone, showClearConfirm, showNewSessionConfirm, pendingImport, selectedZone, activeZone, dirtyZones,
     editingZone, page, pageCount, visibleRows, totalRows, totalUniqueProducts, activeZoneUniqueProducts,
     activeZoneHasProductNames, invalidCount, outputReady, canExportAll, zoneItems, previewOpen,
+    showExcludedRows, visibleExcludedRows, excludedPageCount, totalExcludedRows,
     fileInputRef, outputTextareaRef,
   } = model;
   const hasDirtyZones = dirtyZones.length > 0;
