@@ -226,6 +226,9 @@ const partitioned = runtime.partitionRowsByQuantity([rowWithQuantity, rowWithout
 assert.deepEqual(partitioned.rows, [rowWithQuantity], "Only rows with a supplied actual quantity remain in the export dataset.");
 assert.deepEqual(partitioned.excludedRows, [rowWithoutQuantity], "Missing-result rows remain recoverable outside the export dataset.");
 assert.equal(runtime.partitionRowsByQuantity([]).excludedRows.length, 0);
+const exportWithoutMissingQuantity = runtime.buildStocktakeOutput("E001", "BT01", partitioned.rows, new Date(2026, 10, 10, 9, 8, 7));
+assert.match(exportWithoutMissingQuantity, /ARTICLE,A001,12/);
+assert.doesNotMatch(exportWithoutMissingQuantity, /A002/, "Excluded rows must not enter the generated TXT payload.");
 
 // Numeric barcode cells respect simple Excel zero-padding masks.
 assert.equal(runtime.formatBarcode({ value: "89686011036", type: "n", styleIndex: 7 }, new Map([[7, 12]])), "089686011036");
