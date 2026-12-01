@@ -51,7 +51,7 @@ Data rules:
 - Preserve raw numeric XML quantity tokens and apply Excel number-format precision using decimal-string arithmetic; do not round-trip through JavaScript floating-point numbers.
 - For General format, follow Excel's 15-significant-digit behavior. Convert unambiguous decimal-comma edits to decimal-point output on save; ambiguous or incomplete input is rejected.
 - For percentage-formatted numeric cells, convert Excel's stored fraction to its displayed percentage value and append `%` (e.g. `0.125` → `12.5%`).
-- Missing barcode/quantity and invalid quantity values are reported with source row numbers; malformed rows are never silently dropped.
+- Missing barcode and malformed non-empty quantity values remain visible as validation errors. Rows with a recognized item code but no actual quantity are automatically moved to a recoverable excluded-row collection; they are omitted from TXT/ZIP but retained in the workspace and IndexedDB history.
 
 ## 4. Zone resolution
 
@@ -69,13 +69,13 @@ Data rules:
 Output mirrors the existing Stocktake text format:
 - `NHAN VIEN,<employeeCode>,YYYY/MM/DD,HH:mm:ss`
 - `ADRESSE,<prefix>,<number>`
-- One `ARTICLE,<barcode>,<quantity>` line for every source data row.
+- One `ARTICLE,<barcode>,<quantity>` line for every included row with a usable item code and actual quantity. Rows missing actual quantity are stored separately and are not written to TXT/ZIP.
 
 Each zone becomes its own UTF-8 TXT file. Multi-zone export downloads a ZIP archive containing those independent TXT files; each zone can also be downloaded individually.
 
 ## 6. Preview, history and cache
 
-- Preview displays the generated output and extracted barcode/quantity rows before export.
+- The workspace separates export-ready rows from excluded rows. The excluded-row view retains source workbook/sheet/row, item code, product name and exclusion reason, with per-row and bulk recovery.
 - Import history stores the generated output, row-level source data, correction state and workbook diagnostics; the source workbook itself is not retained.
 - History can restore and re-download previous output.
 - Clear-history affects only `retailos-stocktake-import`.
@@ -107,7 +107,7 @@ CI is not a substitute for physical-device file-picker/download QA or downstream
 - Excel numeric cells are formatted from their exact OOXML decimal token using the cell's number format. The formatter rounds to the displayed decimal precision without converting the quantity through JavaScript `Number`; General format follows Excel's 15-significant-digit behavior.
 - `BARCODE` is preferred; if blank, the same row's `GOLDCODE` is used. If neither is present, the row is retained with an actionable validation issue so an operator can correct it.
 - Header detection recognizes more operational aliases, scans all worksheet rows, supports different layouts across sheets and multiple table blocks within one sheet, and aggregates tables for the same zone into one TXT. Unsupported header blocks are reported with sheet, row and suggested column names; partial workbook export is blocked to prevent silent omissions.
-- A per-zone edit/save workflow persists row-level changes in the module's isolated IndexedDB history. Export is blocked for unsaved or invalid rows.
+- A per-zone edit/save workflow persists active rows and excluded source rows in isolated IndexedDB history. Add, duplicate and delete are available in edit mode; cancel restores both row collections. Export is blocked for unsaved or invalid active rows, but excluded rows do not block export.
 - Workflow IDs are now defined independently of snapshot IDs. Import history remains in `retailos-stocktake-import`, isolated from the shared snapshot database and Stocktake's own local data.
 - Desktop uses a wide two-column zone/workspace layout; mobile retains a stacked layout. Lightweight transitions and `prefers-reduced-motion` support are included. The table is paginated at 100 rows per page.
 
@@ -141,7 +141,7 @@ CI is not a substitute for physical-device file-picker/download QA or downstream
 - Read-only review and edit mode share the same table. Entering edit mode changes the row controls in place; cancel restores the edit baseline; save persists the corrected zone.
 - Generated TXT is a secondary, expandable inspector (`details`) below the table. It is not a second workspace. It uses the same `activeZone.content` payload as Copy, per-zone Download and ZIP generation.
 - Keep TXT Preview as a read-only inspector. Operator Copy and per-zone Download controls are in the active zone heading beside Edit, so no scroll to the preview is required.
-- TXT preview/copy/download are unavailable while the active zone is invalid, editing, dirty/unsaved, or the workbook has blocking issues. ZIP remains guarded across all zones.
+- TXT preview/copy/download are unavailable while the active zone has invalid active rows, is editing or dirty/unsaved, has no exportable rows, or the workbook has blocking issues. Excluded rows do not block export; an all-excluded zone is omitted from ZIP and must be recovered before that zone can produce a TXT.
 - Keep the zone navigator stable while editing. A dirty zone cannot be abandoned, replaced by another import, or exported until the operator saves or cancels.
 - Keep the table paginated at 100 rows. Preserve source filename, fingerprint prefix, sheet and source-row provenance.
 
@@ -150,11 +150,11 @@ CI is not a substitute for physical-device file-picker/download QA or downstream
 - Preserve the business sequence: Import → Review → Edit (optional) → Confirm/save → Export. A preview is an inspection surface, not a separate workflow state.
 - Separate in-memory data changes from IndexedDB persistence. A failed history write must never be presented as saved; the active in-memory session may remain available but is explicitly marked as not persisted.
 - Keep action-level loading feedback for workbook import, zone save, ZIP generation, history clear and history re-export. Do not report success until the operation completes.
-- Notices use a centered, non-blocking popup and auto-dismiss after approximately 2.6 seconds. Save and Copy show success only after successful completion; errors remain visible as alert states.
+- Feedback is rendered inline in the workspace, not as a floating overlay. Only one current notice is shown; success/information notices auto-dismiss after approximately 2.6 seconds, while warnings remain until replaced. Errors remain in one persistent alert surface until explicitly cleared. Diagnostics are collapsed and bounded to the first 8 blocking issues and 8 warnings; the underlying session data is retained without rendering an unbounded log feed.
 - With an active session, Add file and New session are aligned in one compact action row. Without a session, the file-picker action occupies the available width.
 - The all-zone ZIP action is placed beside the zone-list heading and is rendered only when the active session contains more than one zone.
 - The application frame is fixed to the viewport. The main content, zone list and data table use independent bounded scrolling; the wide desktop workspace is prioritized while mobile keeps a compact stacked zone navigator and touch-friendly controls.
-- Notices have semantic success, warning and information treatments. Errors remain separate alert states. Loading, disabled, invalid, dirty, saved and completed states must not be represented by the same visual treatment.
+- Inline feedback has semantic success, warning and information treatments. Persistent errors remain separate alert states. Loading, disabled, invalid, dirty, saved and completed states must not be represented by the same visual treatment.
 - Keep `outputReady`, row validation, dirty-zone checks and workbook blocking diagnostics as the source of truth for export guards.
 - Track each zone's latest action state independently: ready, saved, copied, TXT downloaded, ZIP exported, dirty or invalid. A data edit invalidates the prior output state; a restored history session is marked saved.
 
@@ -247,7 +247,7 @@ The reader additionally supports this eight-column table layout:
 - Numeric worksheet names such as `520`, `510`, `530`, `540`, and `550` continue to resolve as zone codes.
 - `DESCRIPTION` is recognized as the optional product-name field.
 - `BARCODE` remains the preferred row code; `CODE` remains the same-row fallback under the existing code-source precedence.
-- Quantity resolution is additive and semantic: when a `TỔNG` column exists, use it directly because it already represents `KHO + QUẦY`; never add either detail column to it, including when the row's TỔNG cell is blank.
+- Quantity resolution is additive and semantic: when a row has a populated `TỔNG`, use it directly because it already represents `KHO + QUẦY`; never add either detail column to a populated total. If `TỔNG` is blank, fall back to populated detail columns.
 - If `TỔNG` is absent, use a recognized standalone quantity header such as `SỐ LƯỢNG` or `KẾT QUẢ THỰC TẾ` to preserve legacy layouts. If no standalone quantity header exists but both `KHO` and `QUẦY` exist, sum those two values using decimal-string arithmetic (no JavaScript floating-point conversion); a blank detail cell contributes zero, while two blank detail cells remain a missing quantity.
 - If only `KHO` or only `QUẦY` exists, use that single column. Existing legacy quantity aliases and column-resolution behavior remain supported.
 - Header detection uses combined structural evidence instead of treating any isolated cell matching a quantity alias as a header. This prevents data values such as `SỐ LƯỢNG` in the `ĐƠN VỊ` column from being reported as a malformed header.
@@ -262,9 +262,39 @@ Regression coverage verifies header recognition, BARCODE-over-CODE precedence, o
 **Implementation branch:** `fix/stocktake-import-flexible-quantity-resolution`.
 
 - Preserve all previously supported legacy `.xlsx` layouts and aliases; this change adds support and does not narrow accepted formats.
-- `TỔNG` is authoritative whenever its row value is populated because it already represents `KHO + QUẦY`. Do not add detail columns to a populated total. If the row's TỔNG cell is blank, fall back to KHO + QUẦY (or the single populated detail column), then to a populated legacy standalone quantity field; if all are blank, retain a missing quantity.
+- A populated `TỔNG` is authoritative because it already represents `KHO + QUẦY`. If its row value is blank, fall back to populated `KHO + QUẦY` details (or the single populated detail column), then a populated legacy standalone quantity field. If all are blank, classify the row as excluded/recoverable rather than silently deleting it.
 - If `TỔNG` is absent, preserve standalone quantity headers (`SỐ LƯỢNG`, `KẾT QUẢ THỰC TẾ` and existing aliases). If no standalone quantity header exists and both `KHO` and `QUẦY` exist, sum them using exact decimal-string arithmetic. A blank member of this pair contributes zero; both blank means missing quantity.
 - If only one of `KHO` or `QUẦY` exists, use that column.
 - A row containing a data value such as `SỐ LƯỢNG` under `ĐƠN VỊ` must not be misclassified as an unsupported header. Unsupported-block diagnostics require structural header evidence.
 - Preserve barcode precedence, leading zeroes, decimal formatting, duplicate source rows, row provenance, zone resolution, manual correction, history, TXT/ZIP byte contract, offline processing and all existing import/export guards.
 - Regression tests cover legacy standalone quantity headers, TỔNG authority, KHO+QUẦY addition, single-column location quantity, blank handling, exact decimal precision, and the Fresh Food row-2 false-positive case.
+
+
+## 12. Follow-up — excluded rows, workspace editing and bounded feedback (2026-12-01)
+
+**Branch:** `fix/stocktake-import-flexible-quantity-resolution`  
+**PR:** [#260](https://github.com/banjk124-hub/retailos-home/pull/260) (validation in progress).
+
+### Excluded-row lifecycle
+- A source row with a recognized item code but a blank actual-quantity/result field is moved into `zone.excludedRows`. It is not part of `zone.rows`, so it cannot leak into TXT/ZIP output.
+- The excluded record retains source file, sheet, source row, item code, product name, source code type and validation reason.
+- The dedicated **Dòng bị loại** view supports restoring one row or all rows. Restoring returns rows to the active workspace and enters edit mode so the missing quantity can be supplied.
+- Excluded rows are included in session merge, IndexedDB history save/restore and zone conflict counts. Existing history records without this field remain compatible.
+- Other errors are not automatically excluded: missing item codes and malformed non-empty quantities remain active validation errors.
+
+### Workspace row operations
+- Edit mode supports add row, duplicate row and delete row. A duplicate keeps item identity/product name/quantity as a starting point, receives a new manual source-row identity and can be adjusted independently.
+- Delete removes a row from the active working set. Cancel restores the pre-edit active and excluded collections; save persists the new state.
+- Manual rows carry a manual source marker and require a valid item code and actual quantity before save/export.
+- An all-excluded zone cannot produce a TXT. ZIP includes only zones with at least one exportable row and reports how many empty zones were skipped.
+
+### Feedback and diagnostics
+- No append-only activity log, global event bus or notification queue is introduced.
+- One inline current-notice surface replaces the floating toast. Success/info auto-dismiss; warnings remain until replaced; errors remain in one persistent alert surface.
+- Workbook diagnostics are collapsed and bounded in the rendered view; the complete warning/blocking arrays remain in the session data. This prevents long workbooks from creating unbounded visible log stacks.
+
+### Regression coverage
+- Parser tests verify missing-quantity rows are partitioned into recoverable excluded rows and never enter the export row set.
+- Session tests verify excluded rows survive multi-file merges.
+- UI contract tests verify the excluded-row view, restore actions, add/duplicate/delete controls and inline feedback surface.
+- Full preflight, TypeScript, production/Pages build, responsive browser tests and manual workbook verification remain required before merge.
