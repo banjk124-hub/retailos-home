@@ -380,6 +380,8 @@ assert.match(combined, /blockingIssues\.length/);
 assert.doesNotMatch(combined, /slice\(0,\s*80\)/);
 assert.match(store, /retailos-stocktake-import/);
 assert.match(store, /rows: zone\.rows/);
+assert.match(store, /excludedRowCount: result\.zones\.reduce/);
+assert.match(store, /excludedRows: \(zone\.excludedRows \?\? \[\]\)\.map/);
 assert.match(store, /sourceFiles/);
 assert.match(sessionService, /detectStocktakeImportConflicts/);
 assert.match(sessionService, /mergeStocktakeImportSession/);
