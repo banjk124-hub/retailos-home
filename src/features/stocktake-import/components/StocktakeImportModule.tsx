@@ -791,12 +791,17 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     inputRef.current?.click();
   };
   const onDownloadHistoryZip = async (item: StocktakeImportHistoryItem) => {
+    const exportableFiles = item.files.filter((file) => file.rowCount > 0);
+    if (exportableFiles.length === 0) {
+      setError('Phiên lịch sử này không có dòng hợp lệ để xuất. Các dòng bị loại vẫn có thể phục hồi khi mở phiên.');
+      return;
+    }
     setHistoryExportingId(item.id);
     setError('');
     try {
       await yieldToNextPaint();
       const zip = await createZipArchive();
-      item.files.filter((file) => file.rowCount > 0).forEach((file) => zip.file(buildZoneFileName(file.zoneCode), file.content));
+      exportableFiles.forEach((file) => zip.file(buildZoneFileName(file.zoneCode), file.content));
       const blob = await zip.generateAsync({ type: 'blob' });
       downloadBlob('KIEM_KE_IMPORT.zip', blob);
       setNotice('Đã tải lại ZIP của phiên ' + item.sourceFileName + '.');
