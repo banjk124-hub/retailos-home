@@ -116,6 +116,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
   const [dirtyZones, setDirtyZones] = useState<string[]>([]);
   const [page, setPage] = useState(0);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [showExcludedRows, setShowExcludedRows] = useState(false);
   const [zoneActionStates, setZoneActionStates] = useState<Record<string, ZoneActionState>>({});
 
   const employeeCode = employee.employeeCode.trim() ||
@@ -125,6 +126,10 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
   const activeZone = result?.zones[selectedZone] ?? null;
   const totalRows = useMemo(
     () => result?.zones.reduce((total, zone) => total + zone.rows.length, 0) ?? 0,
+    [result],
+  );
+  const totalExcludedRows = useMemo(
+    () => result?.zones.reduce((total, zone) => total + (zone.excludedRows?.length ?? 0), 0) ?? 0,
     [result],
   );
   const totalUniqueProducts = useMemo(
@@ -143,10 +148,13 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     () => activeZone?.rows.reduce((count, row) => count + (getRowIssues(row).length > 0 ? 1 : 0), 0) ?? 0,
     [activeZone],
   );
-  const outputReady = Boolean(activeZone && result && invalidCount === 0 &&
+  const outputReady = Boolean(activeZone && result && activeZone.rows.length > 0 && invalidCount === 0 &&
     !editingZone && !dirtyZones.includes(activeZone.zoneCode) && result.blockingIssues.length === 0);
   const visibleRows = activeZone?.rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE) ?? [];
-  const pageCount = Math.max(1, Math.ceil((activeZone?.rows.length ?? 0) / PAGE_SIZE));
+  const excludedRows = activeZone?.excludedRows ?? [];
+  const visibleExcludedRows = excludedRows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const excludedPageCount = Math.max(1, Math.ceil(excludedRows.length / PAGE_SIZE));
+  const pageCount = showExcludedRows ? excludedPageCount : Math.max(1, Math.ceil((activeZone?.rows.length ?? 0) / PAGE_SIZE));
   const hasDirtyZones = dirtyZones.length > 0;
   useBodyScrollLock(Boolean(pendingImport) || showClearConfirm || showNewSessionConfirm);
   const noticeTone: 'warning' | 'info' | 'success' = /không|chưa|lỗi|cần xác nhận|cần bổ sung|bị bỏ qua|không được/i.test(notice)
@@ -377,6 +385,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     setDirtyZones([]);
     setZoneActionStates({});
     setPreviewOpen(false);
+    setShowExcludedRows(false);
     setPage(0);
     setPendingImport(null);
     setShowNewSessionConfirm(false);
@@ -391,6 +400,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     }
     setSelectedZone(index);
     setPreviewOpen(false);
+    setShowExcludedRows(false);
     setPage(0);
     setEditingZone(false);
     setEditBaseline(null);
@@ -400,6 +410,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
   const beginEdit = () => {
     if (!activeZone) return;
     setEditBaseline(activeZone.rows.map((row) => ({ ...row, issues: [...row.issues] })));
+    setShowExcludedRows(false);
     setEditingZone(true);
     setNotice('Đang chỉnh sửa vùng ' + activeZone.zoneCode + '. Các thay đổi cần được lưu trước khi xuất.');
   };
@@ -596,12 +607,14 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
       zones: item.files.map((file) => {
         const match = file.zoneCode.match(/^([A-Z]*)(\d+)$/);
         const rows = file.rows?.map((row) => ({ ...row, issues: [...row.issues] })) ?? rowsFromLegacyContent(file.content);
+        const excludedRows = (file.excludedRows ?? []).map((row) => ({ ...row, issues: [...row.issues] }));
         return {
           zoneCode: file.zoneCode,
           prefix: match?.[1] ?? '',
           number: match?.[2] ?? file.zoneCode,
           sheetName: file.zoneCode,
           rows,
+          excludedRows,
           content: file.content,
           fileName: buildZoneFileName(file.zoneCode),
         };
@@ -612,6 +625,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     setDirtyZones([]);
     setZoneActionStates(Object.fromEntries(item.files.map((file) => [file.zoneCode, 'saved'])));
     setPreviewOpen(false);
+    setShowExcludedRows(false);
     setEditingZone(false);
     setEditBaseline(null);
     setSelectedZone(0);
@@ -677,6 +691,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     noticeTone, showClearConfirm, showNewSessionConfirm, pendingImport, selectedZone, activeZone, dirtyZones,
     editingZone, page, pageCount, visibleRows: presentationVisibleRows, totalRows, totalUniqueProducts, activeZoneUniqueProducts,
     activeZoneHasProductNames, invalidCount, outputReady, canExportAll, zoneItems, previewOpen,
+    showExcludedRows, visibleExcludedRows, excludedPageCount, totalExcludedRows,
     fileInputRef: inputRef, outputTextareaRef,
   };
 
