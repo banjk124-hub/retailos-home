@@ -141,6 +141,14 @@ assert.equal(runtime.resolveQuantityCell(new Map([
   [7, cell("54", "n")], [6, cell("12", "n")], [5, cell("42", "n")],
 ]), freshFoodScan.mappings[0], generalStyles).value, "54", "TỔNG wins when detail values are also populated.");
 
+// A legacy standalone quantity column remains the last fallback when TỔNG and location details are blank.
+const totalWithLegacyScan = runtime.findHeaders(new Map([[1, new Map([
+  [0, cell("BARCODE")], [1, cell("SỐ LƯỢNG")], [2, cell("KHO")], [3, cell("QUẦY")], [4, cell("TỔNG")],
+])]]));
+assert.equal(runtime.resolveQuantityCell(new Map([
+  [0, cell("SKU-01")], [1, cell("17", "n")], [2, cell("", "n")], [3, cell("", "n")], [4, cell("", "n")],
+]), totalWithLegacyScan.mappings[0], generalStyles).value, "17", "Legacy quantity remains available if all newer total/detail fields are blank.");
+
 // Without TỔNG, both location columns are summed; one blank detail is treated as zero.
 const locationOnlyScan = runtime.findHeaders(new Map([[1, new Map([
   [0, cell("STT")], [1, cell("CODE")], [2, cell("DESCRIPTION")],
