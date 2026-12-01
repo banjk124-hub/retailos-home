@@ -33,6 +33,7 @@ const runtimeSource =
   "const TILL_CODE_HEADERS = ['TILLCODE','TILL CODE','TILL_CODE'];const PRODUCT_NAME_HEADERS = ['TEN SAN PHAM','SAN PHAM','PRODUCT NAME','ITEM NAME','DESCRIPTION','TEN HANG','TEN'];" +
   "const FALLBACK_BARCODE_HEADERS = ['MA VACH','MA VACH HANG'];" +
   "const QUANTITY_HEADERS = ['SO LUONG','QUANTITY','QTY','SL','SO LUONG KIEM KE','SO LUONG THUC TE','KET QUA THUC TE','KET QUA KIEM KE','THUC TE','ACTUAL QTY','ACTUAL QUANTITY','COUNTED QTY','COUNTED QUANTITY','COUNTED','COUNT','RESULT','KET QUA','ACTUAL','WEIGHT','NET WEIGHT','MASS','KHOI LUONG','TRONG LUONG','SO CAN','KL','THUC DEM'];" +
+  "const LOCATION_QUANTITY_HEADERS = ['TONG','QUAY','KHO'];" +
   "const ZONE_HEADERS = ['VUNG','ZONE','MA VUNG','ZONE CODE','KHU VUC'];" +
   extractFunction("normalizeHeader", "decodeCell") +
   extractFunction("matchesHeader", "findHeaders") +
@@ -52,7 +53,7 @@ const runtimeSource =
   extractFunction("safeFilePart", "buildZoneFileName") +
   extractFunction("buildZoneFileName", "rowIssues") +
   extractFunction("rowIssues", "parseStocktakeWorkbook") +
-  "return { normalizeHeader, matchesHeader, findHeaders, expandDecimal, roundDecimal, generalPrecision, numberFormatPrecision, formatExcelNumber, parseTextQuantity, formatBarcode, resolveBarcode, resolveZoneCode, buildStocktakeOutput, buildZoneFileName, rowIssues };";
+  "return { normalizeHeader, matchesHeader, findHeaders, resolveQuantityCell, expandDecimal, roundDecimal, generalPrecision, numberFormatPrecision, formatExcelNumber, parseTextQuantity, formatBarcode, resolveBarcode, resolveZoneCode, buildStocktakeOutput, buildZoneFileName, rowIssues };";
 const runtime = new Function(ts.transpile(runtimeSource, { target: ts.ScriptTarget.ES2022 }))();
 
 const sessionModule = { exports: {} };
@@ -107,6 +108,39 @@ assert.deepEqual(scanned.mappings[1], {
   rowNumber: 16, quantityColumn: 4, barcodeColumn: 2, barcodeHeader: "BARCODE", zoneColumn: 6,
 });
 assert.equal(scanned.unsupportedRows.length, 0);
+
+// Fresh Food workbook: CODE + BARCODE + DESCRIPTION and KHO / QUẦY / TỔNG.
+// TỔNG has priority; a blank TỔNG falls back to QUẦY, then KHO, without summing.
+const freshFoodScan = runtime.findHeaders(new Map([[1, new Map([
+  [0, { value: "STT", type: "s", styleIndex: 0 }],
+  [1, { value: "CODE", type: "s", styleIndex: 0 }],
+  [2, { value: "BARCODE", type: "s", styleIndex: 0 }],
+  [3, { value: "DESCRIPTION", type: "s", styleIndex: 0 }],
+  [4, { value: "ĐƠN VỊ", type: "s", styleIndex: 0 }],
+  [5, { value: "KHO", type: "s", styleIndex: 0 }],
+  [6, { value: "QUẦY", type: "s", styleIndex: 0 }],
+  [7, { value: "TỔNG", type: "s", styleIndex: 0 }],
+])]]));
+assert.equal(freshFoodScan.mappings.length, 1);
+assert.equal(freshFoodScan.mappings[0].barcodeColumn, 2, "BARCODE remains preferred over CODE.");
+assert.equal(freshFoodScan.mappings[0].codeColumn, 1);
+assert.equal(freshFoodScan.mappings[0].productNameColumn, 3);
+assert.equal(freshFoodScan.mappings[0].quantityColumn, 7, "TỔNG is the primary quantity field.");
+assert.deepEqual(freshFoodScan.mappings[0].quantityFallbackColumns, [7, 6, 5]);
+assert.equal(runtime.resolveQuantityCell(new Map([
+  [7, { value: "", type: "n", styleIndex: 0 }],
+  [6, { value: "12", type: "n", styleIndex: 0 }],
+  [5, { value: "", type: "n", styleIndex: 0 }],
+]), freshFoodScan.mappings[0]).value, "12", "QUẦY is used when TỔNG is blank.");
+assert.equal(runtime.resolveQuantityCell(new Map([
+  [7, { value: "54", type: "n", styleIndex: 0 }],
+  [6, { value: "12", type: "n", styleIndex: 0 }],
+]), freshFoodScan.mappings[0]).value, "54", "TỔNG wins when both total and detail values exist.");
+assert.equal(runtime.resolveQuantityCell(new Map([
+  [7, { value: "", type: "n", styleIndex: 0 }],
+  [6, { value: "", type: "n", styleIndex: 0 }],
+  [5, { value: "3", type: "n", styleIndex: 0 }],
+]), freshFoodScan.mappings[0]).value, "3", "KHO is the final quantity fallback.");
 
 const codeAndTillScan = runtime.findHeaders(new Map([[22, new Map([
   [1, { value: "CODE", type: "s", styleIndex: 0 }],
