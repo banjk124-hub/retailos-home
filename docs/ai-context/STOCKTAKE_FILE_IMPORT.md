@@ -262,7 +262,7 @@ Regression coverage verifies header recognition, BARCODE-over-CODE precedence, o
 **Implementation branch:** `fix/stocktake-import-flexible-quantity-resolution`.
 
 - Preserve all previously supported legacy `.xlsx` layouts and aliases; this change adds support and does not narrow accepted formats.
-- `TỔNG` is authoritative whenever its row value is populated because it already represents `KHO + QUẦY`. Do not add detail columns to a populated total. If the row's TỔNG cell is blank, fall back to KHO + QUẦY (or the single populated detail column); if both details are blank, retain a missing quantity.
+- `TỔNG` is authoritative whenever its row value is populated because it already represents `KHO + QUẦY`. Do not add detail columns to a populated total. If the row's TỔNG cell is blank, fall back to KHO + QUẦY (or the single populated detail column), then to a populated legacy standalone quantity field; if all are blank, retain a missing quantity.
 - If `TỔNG` is absent, preserve standalone quantity headers (`SỐ LƯỢNG`, `KẾT QUẢ THỰC TẾ` and existing aliases). If no standalone quantity header exists and both `KHO` and `QUẦY` exist, sum them using exact decimal-string arithmetic. A blank member of this pair contributes zero; both blank means missing quantity.
 - If only one of `KHO` or `QUẦY` exists, use that column.
 - A row containing a data value such as `SỐ LƯỢNG` under `ĐƠN VỊ` must not be misclassified as an unsupported header. Unsupported-block diagnostics require structural header evidence.
