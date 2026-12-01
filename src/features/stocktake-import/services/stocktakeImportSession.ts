@@ -29,13 +29,13 @@ export function detectStocktakeImportConflicts(
   current: StocktakeImportResult | null,
   incoming: StocktakeImportResult[],
 ): ZoneConflict[] {
-  const existingRows = new Map((current?.zones ?? []).map((zone) => [zone.zoneCode, zone.rows.length]));
+  const existingRows = new Map((current?.zones ?? []).map((zone) => [zone.zoneCode, zone.rows.length + (zone.excludedRows?.length ?? 0)]));
   const incomingRows = new Map<string, number>();
   const incomingSources = new Map<string, number>();
 
   for (const result of incoming) {
     for (const zone of result.zones) {
-      incomingRows.set(zone.zoneCode, (incomingRows.get(zone.zoneCode) ?? 0) + zone.rows.length);
+      incomingRows.set(zone.zoneCode, (incomingRows.get(zone.zoneCode) ?? 0) + zone.rows.length + (zone.excludedRows?.length ?? 0));
       incomingSources.set(zone.zoneCode, (incomingSources.get(zone.zoneCode) ?? 0) + 1);
     }
   }
@@ -64,7 +64,7 @@ export function mergeStocktakeImportSession(
 
   const importedAt = current?.importedAt ?? incoming[0].importedAt;
   const zones = current
-    ? current.zones.map((zone) => ({ ...zone, rows: [...zone.rows] }))
+    ? current.zones.map((zone) => ({ ...zone, rows: [...zone.rows], excludedRows: [...(zone.excludedRows ?? [])] }))
     : [];
   const zoneIndexes = new Map(zones.map((zone, index) => [zone.zoneCode, index]));
   const skippedZoneWarnings: string[] = [];
@@ -75,23 +75,26 @@ export function mergeStocktakeImportSession(
       const existingIndex = zoneIndexes.get(incomingZone.zoneCode);
       if (existingIndex !== undefined) {
         if (mergeConflicts) {
-          const sourceNames = [...new Set(incomingZone.rows.map((row) => row.sourceFileName).filter(Boolean))];
+          const incomingRowCount = incomingZone.rows.length + (incomingZone.excludedRows?.length ?? 0);
+          const sourceNames = [...new Set([...incomingZone.rows, ...(incomingZone.excludedRows ?? [])].map((row) => row.sourceFileName).filter(Boolean))];
           mergedZoneWarnings.push(
-            'Đã gộp ' + incomingZone.rows.length + ' dòng bổ sung vào vùng ' +
+            'Đã gộp ' + incomingRowCount + ' dòng bổ sung vào vùng ' +
             incomingZone.zoneCode + (sourceNames.length ? ' từ ' + sourceNames.join(', ') : '') + ' sau xác nhận.',
           );
           for (const row of incomingZone.rows) zones[existingIndex].rows.push(row);
+          zones[existingIndex].excludedRows = [...(zones[existingIndex].excludedRows ?? []), ...(incomingZone.excludedRows ?? [])];
         } else {
-          const sourceNames = [...new Set(incomingZone.rows.map((row) => row.sourceFileName).filter(Boolean))];
+          const incomingRowCount = incomingZone.rows.length + (incomingZone.excludedRows?.length ?? 0);
+          const sourceNames = [...new Set([...incomingZone.rows, ...(incomingZone.excludedRows ?? [])].map((row) => row.sourceFileName).filter(Boolean))];
           skippedZoneWarnings.push(
-            'Đã bỏ qua ' + incomingZone.rows.length + ' dòng bổ sung của vùng ' +
+            'Đã bỏ qua ' + incomingRowCount + ' dòng bổ sung của vùng ' +
             incomingZone.zoneCode + (sourceNames.length ? ' từ ' + sourceNames.join(', ') : '') + '.',
           );
         }
         continue;
       }
       zoneIndexes.set(incomingZone.zoneCode, zones.length);
-      zones.push({ ...incomingZone, rows: [...incomingZone.rows] });
+      zones.push({ ...incomingZone, rows: [...incomingZone.rows], excludedRows: [...(incomingZone.excludedRows ?? [])] });
     }
   }
 

@@ -1,6 +1,6 @@
 import {
-  AlertTriangle, ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Copy, Download, FileSpreadsheet, FileText,
-  History, Info, LoaderCircle, Pencil, Save, Trash2, Upload, X,
+  ArrowLeft, ChevronLeft, ChevronRight, Copy, Download, FileSpreadsheet, FileText,
+  History, LoaderCircle, Pencil, Plus, RotateCcw, Save, Trash2, Upload, X,
 } from 'lucide-react';
 import type { RefObject } from 'react';
 import type {
@@ -58,6 +58,10 @@ export type StocktakeImportPresentationModel = {
     actionLabel: string;
   }>;
   previewOpen: boolean;
+  showExcludedRows: boolean;
+  visibleExcludedRows: Array<{ row: ImportedStocktakeRow; issues: string[]; rowIndex: number }>;
+  excludedPageCount: number;
+  totalExcludedRows: number;
   fileInputRef: RefObject<HTMLInputElement>;
   outputTextareaRef: RefObject<HTMLTextAreaElement>;
 };
@@ -83,6 +87,13 @@ export type StocktakeImportPresentationActions = {
   onCancelEdit: () => void;
   onSaveActiveZone: () => void;
   onUpdateRow: (rowIndex: number, field: 'barcode' | 'quantity', value: string) => void;
+  onAddRow: () => void;
+  onDeleteRow: (rowIndex: number) => void;
+  onDuplicateRow: (rowIndex: number) => void;
+  onOpenExcludedRows: () => void;
+  onCloseExcludedRows: () => void;
+  onRestoreExcludedRow: (rowIndex: number) => void;
+  onRestoreAllExcludedRows: () => void;
   onSetPage: (page: number) => void;
   onRequestClear: () => void;
   onCancelClear: () => void;
@@ -108,9 +119,13 @@ export default function StocktakeImportPresentation({
     noticeTone, showClearConfirm, showNewSessionConfirm, pendingImport, selectedZone, activeZone, dirtyZones,
     editingZone, page, pageCount, visibleRows, totalRows, totalUniqueProducts, activeZoneUniqueProducts,
     activeZoneHasProductNames, invalidCount, outputReady, canExportAll, zoneItems, previewOpen,
+    showExcludedRows, visibleExcludedRows, totalExcludedRows,
     fileInputRef, outputTextareaRef,
   } = model;
   const hasDirtyZones = dirtyZones.length > 0;
+  const displayRows = showExcludedRows ? visibleExcludedRows : visibleRows;
+  const excludedRowCount = activeZone?.excludedRows?.length ?? 0;
+  const displayRowCount = showExcludedRows ? excludedRowCount : (activeZone?.rows.length ?? 0);
 
   return (
     <div className="stocktake-import-backdrop stocktake-import-page" role="presentation">
@@ -131,6 +146,7 @@ export default function StocktakeImportPresentation({
 
         <div className="stocktake-import-content">
           {error && <p className="stocktake-import-error" role="alert">{error}</p>}
+          {notice && !error && <p className={'stocktake-import-inline-feedback is-' + noticeTone} role="status" aria-live="polite">{notice}</p>}
 
           {view === 'import' && <>
             {pendingImport && <div className="stocktake-import-review-backdrop">
@@ -195,15 +211,20 @@ export default function StocktakeImportPresentation({
               <div className="stocktake-import-summary">
                 <div className="is-source"><small>FILE NGUỒN</small><strong title={result.sourceFileName}>{result.sourceFileName}</strong></div>
                 <div><small>SỐ VÙNG</small><strong>{result.zones.length}<small className="stocktake-import-metric-unit">vùng</small></strong></div>
-                <div><small>TỔNG DÒNG</small><strong>{totalRows}<small className="stocktake-import-metric-unit">dòng</small></strong></div>
+                <div><small>DÒNG ĐƯỢC GIỮ</small><strong>{totalRows}<small className="stocktake-import-metric-unit">dòng</small></strong></div>
+                <div><small>DÒNG BỊ LOẠI</small><strong>{totalExcludedRows}<small className="stocktake-import-metric-unit">dòng</small></strong></div>
                 <div><small>MÃ HÀNG</small><strong>{totalUniqueProducts}<small className="stocktake-import-metric-unit">mã duy nhất</small></strong></div>
               </div>
               {result.sourceFiles && result.sourceFiles.length > 1 && <details className="stocktake-import-source-list">
                 <summary>{result.sourceFiles.length} file nguồn trong phiên</summary>
                 {result.sourceFiles.map((source) => <small key={source.fingerprint}>{source.name} · {source.fingerprint.slice(0, 8)}</small>)}
               </details>}
-              {result.blockingIssues.map((issue) => <p className="stocktake-import-error" role="alert" key={issue}>{issue}</p>)}
-              {result.warnings.map((warning) => <p className="stocktake-import-warning" key={warning}>{warning}</p>)}
+              {(result.blockingIssues.length > 0 || result.warnings.length > 0) && <details className="stocktake-import-diagnostics">
+                <summary>{result.blockingIssues.length} vấn đề cần kiểm tra · {result.warnings.length} ghi chú nhập file</summary>
+                {result.blockingIssues.slice(0, 8).map((issue, index) => <p className="stocktake-import-error" role="alert" key={'blocking-' + index}>{issue}</p>)}
+                {result.warnings.slice(0, 8).map((warning, index) => <p className="stocktake-import-warning" key={'warning-' + index}>{warning}</p>)}
+                {(result.blockingIssues.length + result.warnings.length) > 16 && <small>Đang hiển thị 16/ {result.blockingIssues.length + result.warnings.length} mục. Các mục còn lại được giữ trong dữ liệu phiên.</small>}
+              </details>}
 
               <div className="stocktake-import-workspace">
                 <aside className="stocktake-import-zone-nav" aria-label="Danh sách vùng">
@@ -213,7 +234,7 @@ export default function StocktakeImportPresentation({
                       className={selectedZone === index ? 'is-active' : ''}
                       aria-current={selectedZone === index ? 'true' : undefined}
                       onClick={() => actions.onSelectZone(index)}>
-                      <span><strong>{zone.zoneCode}</strong><small>{zone.rows.length} dòng · {uniqueProductCount} mã</small></span>
+                      <span><strong>{zone.zoneCode}</strong><small>{zone.rows.length} dòng xuất · {(zone.excludedRows?.length ?? 0)} dòng loại · {uniqueProductCount} mã</small></span>
                       <em className={'is-' + actionState}>{actionLabel}</em>
                     </button>
                   ))}
@@ -233,7 +254,7 @@ export default function StocktakeImportPresentation({
                   </section> : <>
                     <header className="stocktake-import-zone-heading">
                       <div><span className="stocktake-import-eyebrow">VÙNG KIỂM KÊ</span><h3>{activeZone.zoneCode}</h3>
-                        <p>{activeZone.rows.length} dòng · {activeZoneUniqueProducts} mã hàng · {invalidCount} dòng cần xử lý</p></div>
+                        <p>{activeZone.rows.length} dòng xuất · {excludedRowCount} dòng bị loại · {activeZoneUniqueProducts} mã hàng · {invalidCount} dòng lỗi cần sửa</p></div>
                       <div className="stocktake-import-zone-actions">
                         {!editingZone
                           ? <>
@@ -252,7 +273,7 @@ export default function StocktakeImportPresentation({
                     </header>
 
                     {invalidCount > 0 && <p className="stocktake-import-warning">
-                      Có {invalidCount} dòng cần bổ sung hoặc sửa. Hệ thống giữ nguyên dòng lỗi để người dùng xử lý, không tự ý loại bỏ.
+                      Có {invalidCount} dòng đang có lỗi dữ liệu và chưa thể xuất. Các dòng thiếu kết quả thực tế được chuyển riêng sang Dòng bị loại.
                     </p>}
                     {dirtyZones.includes(activeZone.zoneCode) && <p className="stocktake-import-unsaved" role="status">Có thay đổi chưa lưu. Hãy lưu vùng trước khi xuất.</p>}
 
@@ -266,11 +287,24 @@ export default function StocktakeImportPresentation({
                           {invalidCount ? invalidCount + ' dòng lỗi' : dirtyZones.includes(activeZone.zoneCode) ? 'Chưa lưu thay đổi' : historyPersisted ? 'Đã lưu trên thiết bị' : 'Chưa lưu lịch sử'}
                         </span>
                       </div>
+                      <div className="stocktake-import-row-tools">
+                        <div className="stocktake-import-row-tabs">
+                          <button type="button" className={!showExcludedRows ? 'is-active' : ''} disabled={busy}
+                            onClick={actions.onCloseExcludedRows}>Dữ liệu xuất · {activeZone.rows.length}</button>
+                          <button type="button" className={showExcludedRows ? 'is-active' : ''} disabled={busy || editingZone || excludedRowCount === 0}
+                            onClick={actions.onOpenExcludedRows}>Dòng bị loại · {excludedRowCount}</button>
+                        </div>
+                        {showExcludedRows
+                          ? <button type="button" disabled={busy || excludedRowCount === 0} onClick={actions.onRestoreAllExcludedRows}><RotateCcw size={14} /> Phục hồi tất cả</button>
+                          : editingZone && <button type="button" disabled={busy} onClick={actions.onAddRow}><Plus size={14} /> Thêm dòng</button>}
+                      </div>
                       <div className="stocktake-import-table-wrap">
                         <table className={'stocktake-import-edit-table' + (activeZoneHasProductNames ? ' has-product-name' : '')}>
-                          <thead><tr><th>DÒNG NGUỒN</th><th>BARCODE / GOLDCODE</th>{activeZoneHasProductNames && <th>TÊN SẢN PHẨM</th>}<th>KẾT QUẢ THỰC TẾ</th><th>NGUỒN MÃ</th><th>KIỂM TRA</th></tr></thead>
+                          <thead><tr><th>DÒNG NGUỒN</th><th>BARCODE / GOLDCODE</th>{activeZoneHasProductNames && <th>TÊN SẢN PHẨM</th>}<th>KẾT QUẢ THỰC TẾ</th>
+                            {showExcludedRows ? <><th>LÝ DO LOẠI</th><th>PHỤC HỒI</th></> : <><th>NGUỒN MÃ</th><th>KIỂM TRA</th>{editingZone && <th>THAO TÁC</th>}</>}
+                          </tr></thead>
                           <tbody>
-                            {visibleRows.map(({ row, issues, rowIndex }) => (
+                            {displayRows.map(({ row, issues, rowIndex }) => (
                               <tr key={(row.sourceFileName ?? '') + '-' + (row.sourceSheet ?? '') + '-' + row.sourceRow + '-' + rowIndex}
                                 className={issues.length ? 'has-error' : ''}>
                                 <td className="stocktake-import-source-row" title={[row.sourceFileName, row.sourceSheet].filter(Boolean).join(' · ')}>
@@ -286,18 +320,32 @@ export default function StocktakeImportPresentation({
                                   ? <input aria-label={'Kết quả thực tế dòng ' + row.sourceRow} disabled={busy} inputMode="decimal"
                                       value={row.quantity} onChange={(event) => actions.onUpdateRow(rowIndex, 'quantity', event.target.value)} />
                                   : <strong className="stocktake-import-cell-value">{row.quantity || '—'}</strong>}</td>
-                                <td><span className="stocktake-import-source-tag">{row.barcodeSource}</span></td>
-                                <td>{issues.length
-                                  ? <span className="stocktake-import-row-error" title={issues.join(' ')}>{issues.join(' ')}</span>
-                                  : <span className="stocktake-import-row-ok">Hợp lệ</span>}</td>
+                                {showExcludedRows
+                                  ? <>
+                                    <td><span className="stocktake-import-row-error">{issues.join(' ') || 'Thiếu kết quả thực tế.'}</span></td>
+                                    <td><button type="button" className="stocktake-import-row-action" disabled={busy}
+                                      onClick={() => actions.onRestoreExcludedRow(rowIndex)} aria-label={'Phục hồi dòng ' + row.sourceRow}><RotateCcw size={14} /> Phục hồi</button></td>
+                                  </>
+                                  : <>
+                                    <td><span className="stocktake-import-source-tag">{row.barcodeSource}</span></td>
+                                    <td>{issues.length
+                                      ? <span className="stocktake-import-row-error" title={issues.join(' ')}>{issues.join(' ')}</span>
+                                      : <span className="stocktake-import-row-ok">Hợp lệ</span>}</td>
+                                    {editingZone && <td className="stocktake-import-row-actions">
+                                      <button type="button" className="stocktake-import-row-action" disabled={busy}
+                                        onClick={() => actions.onDuplicateRow(rowIndex)} aria-label={'Nhân bản dòng ' + row.sourceRow} title="Nhân bản dòng"><Copy size={14} /></button>
+                                      <button type="button" className="stocktake-import-row-action is-delete" disabled={busy}
+                                        onClick={() => actions.onDeleteRow(rowIndex)} aria-label={'Xóa dòng ' + row.sourceRow} title="Xóa dòng"><Trash2 size={14} /></button>
+                                    </td>}
+                                  </>}
                               </tr>
                             ))}
                           </tbody>
                         </table>
-                        {activeZone.rows.length === 0 && <p className="stocktake-import-muted">Không có dòng dữ liệu.</p>}
+                        {displayRowCount === 0 && <p className="stocktake-import-muted">{showExcludedRows ? 'Không có dòng nào bị loại khỏi dữ liệu xuất.' : 'Chưa có dòng dữ liệu xuất trong vùng này.'}</p>}
                       </div>
-                      {activeZone.rows.length > 100 && <div className="stocktake-import-pagination">
-                        <span>{page * 100 + 1}–{Math.min((page + 1) * 100, activeZone.rows.length)} / {activeZone.rows.length} dòng</span>
+                      {displayRowCount > 100 && <div className="stocktake-import-pagination">
+                        <span>{page * 100 + 1}–{Math.min((page + 1) * 100, displayRowCount)} / {displayRowCount} dòng</span>
                         <div>
                           <button type="button" disabled={busy || page === 0} onClick={() => actions.onSetPage(Math.max(0, page - 1))}><ChevronLeft size={16} /> Trước</button>
                           <strong>{page + 1}/{pageCount}</strong>
@@ -321,7 +369,7 @@ export default function StocktakeImportPresentation({
                 <div className="stocktake-import-history-list">
                   {history.map((item) => <article key={item.id}>
                     <FileSpreadsheet size={19} />
-                    <div><strong>{item.sourceFileName}</strong><p>{item.zoneCount} vùng · {item.rowCount} dòng</p><small>{localDate(item.importedAt)}</small></div>
+                    <div><strong>{item.sourceFileName}</strong><p>{item.zoneCount} vùng · {item.rowCount} dòng xuất · {item.excludedRowCount ?? item.files.reduce((sum, file) => sum + (file.excludedRows?.length ?? 0), 0)} dòng bị loại</p><small>{localDate(item.importedAt)}</small></div>
                     <button type="button" disabled={busy || historyExportingId !== null} onClick={() => actions.onRestoreHistoryItem(item)}>Mở</button>
                     <button type="button" disabled={busy || historyExportingId !== null} onClick={() => actions.onDownloadHistoryZip(item)} aria-label="Tải lại kết quả">
                       {historyExportingId === item.id ? <LoaderCircle className="stocktake-import-spin" size={16} /> : <Download size={16} />}
@@ -334,12 +382,7 @@ export default function StocktakeImportPresentation({
         </div>
       </section>
 
-      {notice && <div className={'stocktake-import-feedback is-' + noticeTone} role="status" aria-live="polite">
-        <span className="stocktake-import-feedback-icon">
-          {noticeTone === 'warning' ? <AlertTriangle size={22} /> : noticeTone === 'info' ? <Info size={22} /> : <CheckCircle2 size={22} />}
-        </span>
-        <strong>{notice}</strong>
-      </div>}
+
 
       {showClearConfirm && <div className="stocktake-import-confirm-backdrop">
         <section className="stocktake-import-confirm" role="alertdialog" aria-modal="true" aria-labelledby="stocktake-import-clear-title">

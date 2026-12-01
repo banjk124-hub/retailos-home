@@ -53,8 +53,9 @@ const runtimeSource =
   extractFunction("buildStocktakeOutput", "safeFilePart") +
   extractFunction("safeFilePart", "buildZoneFileName") +
   extractFunction("buildZoneFileName", "rowIssues") +
-  extractFunction("rowIssues", "parseStocktakeWorkbook") +
-  "return { normalizeHeader, matchesHeader, findHeaders, resolveQuantityCell, addDecimalStrings, expandDecimal, roundDecimal, generalPrecision, numberFormatPrecision, formatExcelNumber, parseTextQuantity, parseQuantityCell, formatBarcode, resolveBarcode, resolveZoneCode, buildStocktakeOutput, buildZoneFileName, rowIssues };";
+  extractFunction("rowIssues", "partitionRowsByQuantity") +
+  extractFunction("partitionRowsByQuantity", "parseStocktakeWorkbook") +
+  "return { normalizeHeader, matchesHeader, findHeaders, resolveQuantityCell, addDecimalStrings, expandDecimal, roundDecimal, generalPrecision, numberFormatPrecision, formatExcelNumber, parseTextQuantity, parseQuantityCell, formatBarcode, resolveBarcode, resolveZoneCode, buildStocktakeOutput, buildZoneFileName, rowIssues, partitionRowsByQuantity };";
 const runtime = new Function(ts.transpile(runtimeSource, { target: ts.ScriptTarget.ES2022 }))();
 
 const sessionModule = { exports: {} };
@@ -219,6 +220,16 @@ assert.deepEqual(runtime.resolveBarcode(undefined, undefined, undefined, undefin
 assert.equal(runtime.rowIssues("", "19.236").length, 1);
 assert.equal(runtime.rowIssues("MAT001", "19.236").length, 0);
 
+const rowWithQuantity = { barcode: "A001", quantity: "12", issues: [], sourceRow: 2, barcodeSource: "BARCODE" };
+const rowWithoutQuantity = { barcode: "A002", quantity: "", issues: ["Thiếu kết quả thực tế."], sourceRow: 3, barcodeSource: "BARCODE" };
+const partitioned = runtime.partitionRowsByQuantity([rowWithQuantity, rowWithoutQuantity]);
+assert.deepEqual(partitioned.rows, [rowWithQuantity], "Only rows with a supplied actual quantity remain in the export dataset.");
+assert.deepEqual(partitioned.excludedRows, [rowWithoutQuantity], "Missing-result rows remain recoverable outside the export dataset.");
+assert.equal(runtime.partitionRowsByQuantity([]).excludedRows.length, 0);
+const exportWithoutMissingQuantity = runtime.buildStocktakeOutput("E001", "BT01", partitioned.rows, new Date(2026, 10, 10, 9, 8, 7));
+assert.match(exportWithoutMissingQuantity, /ARTICLE,A001,12/);
+assert.doesNotMatch(exportWithoutMissingQuantity, /A002/, "Excluded rows must not enter the generated TXT payload.");
+
 // Numeric barcode cells respect simple Excel zero-padding masks.
 assert.equal(runtime.formatBarcode({ value: "89686011036", type: "n", styleIndex: 7 }, new Map([[7, 12]])), "089686011036");
 assert.equal(runtime.formatBarcode({ value: "0089686011036", type: "s", styleIndex: 0 }, new Map()), "0089686011036");
@@ -273,6 +284,19 @@ assert.equal(mergedSession.zones[0].rows[1].sourceFileName, "a.xlsx");
 assert.equal(mergedSession.zones[0].rows[3].sourceFileName, "b.xlsx");
 assert.equal(mergedSession.zones[0].rows[1].sourceFileId, "a.xlsx".slice(0, 8));
 assert.equal(mergedSession.zones[0].rows.length, 4, "Merge must preserve every row and duplicate occurrence.");
+
+const excludedSourceRow = importedRow("MISSING-QTY", "excluded.xlsx", 7);
+excludedSourceRow.quantity = "";
+const incomingExcludedSession = {
+  ...sessionA,
+  zones: [{ ...sessionA.zones[0], excludedRows: [excludedSourceRow] }],
+};
+const mergedExcludedSession = sessionRuntime.mergeStocktakeImportSession(
+  sessionBase, [incomingExcludedSession], "E001", true,
+);
+assert.equal(mergedExcludedSession.zones[0].excludedRows.length, 1, "Appending a workbook must retain its excluded source rows.");
+assert.equal(mergedExcludedSession.zones[0].excludedRows[0].barcode, "MISSING-QTY");
+assert.equal(mergedExcludedSession.zones[0].rows.length, 3, "Excluded rows must never enter the TXT export row collection.");
 assert.equal(mergedSession.sourceFiles.length, 3);
 assert.match(mergedSession.warnings.join(" "), /Đã gộp 2 dòng bổ sung vào vùng BT01/);
 assert.match(mergedSession.warnings.join(" "), /Đã gộp 1 dòng bổ sung vào vùng BT01/);
@@ -317,7 +341,9 @@ assert.doesNotMatch(combined, /stocktake-import-output-details/, "TXT preview mu
 assert.match(combined, /stocktake-import-table-toolbar/);
 assert.match(combined, /historyPersisted/);
 assert.match(combined, /noticeTone/);
-assert.match(combined, /stocktake-import-feedback/);
+assert.match(combined, /stocktake-import-inline-feedback/);
+assert.doesNotMatch(combined, /stocktake-import-feedback is-/);
+assert.match(combined, /noticeTone === 'warning'/);
 assert.match(combined, /setTimeout\(\(\) => setNotice\(''\), 2600\)/);
 assert.match(combined, /stocktake-import-import-actions/);
 assert.match(combined, /stocktake-import-add-file/);
@@ -354,6 +380,8 @@ assert.match(combined, /blockingIssues\.length/);
 assert.doesNotMatch(combined, /slice\(0,\s*80\)/);
 assert.match(store, /retailos-stocktake-import/);
 assert.match(store, /rows: zone\.rows/);
+assert.match(store, /excludedRowCount: result\.zones\.reduce/);
+assert.match(store, /excludedRows: \(zone\.excludedRows \?\? \[\]\)\.map/);
 assert.match(store, /sourceFiles/);
 assert.match(sessionService, /detectStocktakeImportConflicts/);
 assert.match(sessionService, /mergeStocktakeImportSession/);
@@ -379,7 +407,7 @@ assert.match(styles, /height: min\(96dvh, 1120px\)/);
 assert.match(styles, /stocktake-import-workspace-enter/);
 assert.match(styles, /stocktake-import-state/);
 assert.match(styles, /stocktake-import-state\.is-invalid/);
-assert.match(styles, /stocktake-import-feedback/);
+assert.match(styles, /stocktake-import-inline-feedback/);
 assert.match(styles, /stocktake-import-export-footer/);
 assert.match(styles, /stocktake-import-import-actions/);
 assert.doesNotMatch(styles, /stocktake-import-zone-layer-panel|stocktake-import-output-layer/);
