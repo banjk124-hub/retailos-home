@@ -121,7 +121,7 @@ When the user says “tiếp tục Xuất file” or asks to resume this module:
 - Keep TXT Preview as a dedicated selected-zone view with an explicit return-to-table action. Operator Copy and per-zone Download remain beside Edit in the zone heading.
 - Keep the generated zone content as the single payload for preview, Clipboard copy, individual TXT download and ZIP.
 - Distinguish in-memory session changes from IndexedDB persistence. A failed history write must remain visibly unsaved and must not be presented as persisted.
-- Provide action-specific loading feedback for import, zone save, ZIP generation, history clear and history re-export. Use centered, non-blocking, auto-dismissing feedback for notices and separate persistent error alerts. Save/copy confirmation appears only after successful completion.
+- Provide action-specific loading feedback for import, zone save, ZIP generation, history clear and history re-export. Use one inline current-notice surface (success/info auto-dismiss; warnings remain until replaced) and one persistent error alert. Do not append unbounded log rows or use a floating toast for routine feedback. Save/copy confirmation appears only after successful completion.
 - Refine visual hierarchy, compact text containers, semantic color, responsive zone navigation and restrained motion. ZIP is a compact action beside the zone-list heading and is hidden for single-zone sessions. Respect reduced-motion and power-conserve modes; avoid expensive sticky-header blur on mobile.
 - Count unique mapped product codes by normalized barcode value, not row count. Duplicates across zones count once globally; blank codes do not count. Each zone displays its own unique-code count.
 - Parse optional product names from `TÊN SẢN PHẨM`, `SẢN PHẨM`, `TÊN` and supported English headers. Display the column between code and actual quantity only when present; do not add product names to the downstream TXT format.
@@ -147,7 +147,7 @@ Do not merge/deploy until the user explicitly approves.
 **Branch:** `fix/stocktake-import-fresh-food-workbook`; **PR #259:** merged into main at `8f452015d9ac821dc9dca7b76a2842cece62466a`.
 
 - Extend only the local workbook parser to recognize `STT / CODE / BARCODE / DESCRIPTION / ĐƠN VỊ / KHO / QUẦY / TỔNG`.
-- Resolve the quantity per row using `TỔNG → QUẦY → KHO` fallback precedence; do not sum the columns.
+- Resolve a populated `TỔNG` directly; if blank, fall back to populated `KHO + QUẦY` detail columns (or the single populated detail column), then to a populated legacy standalone quantity field. When no actual quantity exists, retain the source row as recoverable excluded data.
 - Preserve existing barcode precedence, numeric precision, row/duplicate retention, zone mapping, manual correction, history, TXT/ZIP payloads and offline behavior.
 - Add regression cases for the supplied Fresh Food structure.
 - Required release gates: run `npm run preflight`, TypeScript/build/Pages build through CI; verify the actual workbook end-to-end and inspect the PR diff. Do not merge or deploy without explicit user approval.
@@ -173,3 +173,16 @@ Acceptance:
 - [ ] TypeScript, production build, Pages build and full preflight pass on this exact head.
 - [ ] Inspect diff and confirm no changes outside the Xuất file module and its owned documentation/tests.
 - [ ] Do not merge or deploy without explicit user approval.
+
+
+## 10. Follow-up — excluded rows, workspace editing and feedback (2026-12-01)
+
+**Branch:** `fix/stocktake-import-flexible-quantity-resolution`  
+**PR:** [#260](https://github.com/banjk124-hub/retailos-home/pull/260) (validation in progress).
+
+- Missing actual-result rows with a recognized item code are removed from the export row collection and retained in a separate per-zone excluded collection. The dedicated excluded-row view supports per-row and bulk recovery.
+- Excluded rows preserve source provenance and persist through session merges and IndexedDB history save/restore. Existing history entries remain readable because the new field is optional.
+- Edit mode adds direct row creation, row duplication and row deletion. Cancel restores both active and excluded collections to the edit baseline; save persists the edited session.
+- TXT output contains active rows only. A zone with no active rows cannot produce an individual TXT; ZIP omits empty zones and reports the omission.
+- Feedback is a single inline current message plus a persistent error surface. Success/info auto-dismiss; warning remains until replaced. Workbook diagnostics are collapsed and bounded in the rendered view, with no unbounded append-only log or floating toast.
+- Automated regression checks cover partitioning, session merge retention and UI ownership contracts. CI and supplied-workbook end-to-end verification are still pending.
