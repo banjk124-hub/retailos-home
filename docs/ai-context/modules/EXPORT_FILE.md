@@ -161,7 +161,7 @@ Do not merge/deploy until the user explicitly approves.
 
 Scope:
 - Preserve all legacy workbook formats and aliases; add the Fresh Food and location-quantity behaviors without replacing existing parser paths.
-- Use a populated `TỔNG` directly; if its row value is blank, fall back to `KHO + QUẦY` (or the single populated detail column). Without `TỔNG`, preserve standalone legacy quantity aliases, then sum `KHO + QUẦY` when both exist, or use the single available location column.
+- Use a populated `TỔNG` directly; if its row value is blank, fall back to `KHO + QUẦY` (or the single populated detail column), then to a populated legacy standalone quantity field. Without `TỔNG`, preserve standalone legacy quantity aliases, then sum `KHO + QUẦY` when both exist, or use the single available location column.
 - Use exact decimal-string arithmetic for KHO/QUẦY addition.
 - Prevent data cells such as `ĐƠN VỊ = SỐ LƯỢNG` from being treated as unsupported header rows.
 - Keep TXT/ZIP output, history, edit, duplicate handling, row order, source provenance and offline behavior unchanged.
