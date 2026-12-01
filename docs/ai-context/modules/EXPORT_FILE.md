@@ -156,7 +156,7 @@ Do not merge/deploy until the user explicitly approves.
 ## 9. Follow-up — flexible quantity resolution (2026-12-01)
 
 **Branch:** `fix/stocktake-import-flexible-quantity-resolution`  
-**PR:** [#260](https://github.com/banjk124-hub/retailos-home/pull/260) (open; validation in progress).  
+**PR #260:** merged into main; Fresh Food quantity compatibility is complete.  
 **Base:** `8f452015d9ac821dc9dca7b76a2842cece62466a` (Fresh Food compatibility PR #259 merged).
 
 Scope:
