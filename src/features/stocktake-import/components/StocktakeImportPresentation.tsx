@@ -124,7 +124,8 @@ export default function StocktakeImportPresentation({
   } = model;
   const hasDirtyZones = dirtyZones.length > 0;
   const displayRows = showExcludedRows ? visibleExcludedRows : visibleRows;
-  const displayRowCount = showExcludedRows ? (activeZone?.excludedRows?.length ?? 0) : (activeZone?.rows.length ?? 0);
+  const excludedRowCount = activeZone?.excludedRows?.length ?? 0;
+  const displayRowCount = showExcludedRows ? excludedRowCount : (activeZone?.rows.length ?? 0);
 
   return (
     <div className="stocktake-import-backdrop stocktake-import-page" role="presentation">
@@ -290,11 +291,11 @@ export default function StocktakeImportPresentation({
                         <div className="stocktake-import-row-tabs">
                           <button type="button" className={!showExcludedRows ? 'is-active' : ''} disabled={busy}
                             onClick={actions.onCloseExcludedRows}>Dữ liệu xuất · {activeZone.rows.length}</button>
-                          <button type="button" className={showExcludedRows ? 'is-active' : ''} disabled={busy || excludedRows.length === 0}
-                            onClick={actions.onOpenExcludedRows}>Dòng bị loại · {excludedRows.length}</button>
+                          <button type="button" className={showExcludedRows ? 'is-active' : ''} disabled={busy || excludedRowCount === 0}
+                            onClick={actions.onOpenExcludedRows}>Dòng bị loại · {excludedRowCount}</button>
                         </div>
                         {showExcludedRows
-                          ? <button type="button" disabled={busy || excludedRows.length === 0} onClick={actions.onRestoreAllExcludedRows}><RotateCcw size={14} /> Phục hồi tất cả</button>
+                          ? <button type="button" disabled={busy || excludedRowCount === 0} onClick={actions.onRestoreAllExcludedRows}><RotateCcw size={14} /> Phục hồi tất cả</button>
                           : editingZone && <button type="button" disabled={busy} onClick={actions.onAddRow}><Plus size={14} /> Thêm dòng</button>}
                       </div>
                       <div className="stocktake-import-table-wrap">
