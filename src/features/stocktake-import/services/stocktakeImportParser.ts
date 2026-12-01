@@ -67,7 +67,6 @@ const QUANTITY_HEADERS = [
   'COUNTED QTY', 'COUNTED QUANTITY', 'COUNTED', 'COUNT', 'RESULT', 'KET QUA', 'ACTUAL', 'WEIGHT', 'NET WEIGHT', 'MASS', 'KHOI LUONG', 'TRONG LUONG', 'SO CAN', 'KL', 'THUC DEM',
 ];
 // Location quantities: TỔNG is authoritative; without TỔNG, KHO + QUẦY are summed.
-const LOCATION_QUANTITY_HEADERS = ['TONG', 'QUAY', 'KHO'];
 const ZONE_HEADERS = ['VUNG', 'ZONE', 'MA VUNG', 'ZONE CODE', 'KHU VUC'];
 
 function parseXml(source: string, label: string): Document {
