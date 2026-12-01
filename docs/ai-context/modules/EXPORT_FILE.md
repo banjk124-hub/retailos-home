@@ -144,7 +144,7 @@ Do not merge/deploy until the user explicitly approves.
 
 ## 8. Follow-up — Fresh Food workbook compatibility (2026-12-01)
 
-**Branch:** `fix/stocktake-import-fresh-food-workbook`.
+**Branch:** `fix/stocktake-import-fresh-food-workbook`; **draft PR:** [#259](https://github.com/banjk124-hub/retailos-home/pull/259).
 
 - Extend only the local workbook parser to recognize `STT / CODE / BARCODE / DESCRIPTION / ĐƠN VỊ / KHO / QUẦY / TỔNG`.
 - Resolve the quantity per row using `TỔNG → QUẦY → KHO` fallback precedence; do not sum the columns.
