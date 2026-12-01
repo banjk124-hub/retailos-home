@@ -664,6 +664,10 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
       setError('Không có dòng hợp lệ để đóng gói ZIP. Hãy phục hồi dòng bị loại hoặc kiểm tra dữ liệu nguồn.');
       return;
     }
+    if (result.blockingIssues.length > 0) {
+      setError('Workbook còn sheet chưa được nhận diện. Hãy kiểm tra chẩn đoán trước khi xuất ZIP.');
+      return;
+    }
     if (editingZone || hasDirtyZones || invalidZones.length > 0) {
       setError('Chưa thể xuất ZIP. Hãy xử lý lỗi và lưu chỉnh sửa cho tất cả vùng trước.');
       return;
