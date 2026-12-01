@@ -11,6 +11,7 @@ export type StocktakeImportHistoryItem = {
   importedAt: string;
   zoneCount: number;
   rowCount: number;
+  excludedRowCount?: number;
   warnings?: string[];
   blockingIssues?: string[];
   files: Array<{
@@ -20,7 +21,6 @@ export type StocktakeImportHistoryItem = {
     rowCount: number;
     rows?: ImportedStocktakeRow[];
     excludedRows?: ImportedStocktakeRow[];
-    excludedRowCount?: number;
   }>;
 };
 
