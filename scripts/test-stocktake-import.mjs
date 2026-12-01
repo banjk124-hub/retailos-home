@@ -54,7 +54,8 @@ const runtimeSource =
   extractFunction("safeFilePart", "buildZoneFileName") +
   extractFunction("buildZoneFileName", "rowIssues") +
   extractFunction("rowIssues", "parseStocktakeWorkbook") +
-  "return { normalizeHeader, matchesHeader, findHeaders, resolveQuantityCell, addDecimalStrings, expandDecimal, roundDecimal, generalPrecision, numberFormatPrecision, formatExcelNumber, parseTextQuantity, parseQuantityCell, formatBarcode, resolveBarcode, resolveZoneCode, buildStocktakeOutput, buildZoneFileName, rowIssues };";
+  extractFunction("partitionRowsByQuantity", "parseStocktakeWorkbook") +
+  "return { normalizeHeader, matchesHeader, findHeaders, resolveQuantityCell, addDecimalStrings, expandDecimal, roundDecimal, generalPrecision, numberFormatPrecision, formatExcelNumber, parseTextQuantity, parseQuantityCell, formatBarcode, resolveBarcode, resolveZoneCode, buildStocktakeOutput, buildZoneFileName, rowIssues, partitionRowsByQuantity };";
 const runtime = new Function(ts.transpile(runtimeSource, { target: ts.ScriptTarget.ES2022 }))();
 
 const sessionModule = { exports: {} };
@@ -218,6 +219,13 @@ assert.deepEqual(runtime.resolveBarcode(undefined, undefined, undefined, undefin
   { barcode: "*089686011036*", source: "MÃ VẠCH" });
 assert.equal(runtime.rowIssues("", "19.236").length, 1);
 assert.equal(runtime.rowIssues("MAT001", "19.236").length, 0);
+
+const rowWithQuantity = { barcode: "A001", quantity: "12", issues: [], sourceRow: 2, barcodeSource: "BARCODE" };
+const rowWithoutQuantity = { barcode: "A002", quantity: "", issues: ["Thiếu kết quả thực tế."], sourceRow: 3, barcodeSource: "BARCODE" };
+const partitioned = runtime.partitionRowsByQuantity([rowWithQuantity, rowWithoutQuantity]);
+assert.deepEqual(partitioned.rows, [rowWithQuantity], "Only rows with a supplied actual quantity remain in the export dataset.");
+assert.deepEqual(partitioned.excludedRows, [rowWithoutQuantity], "Missing-result rows remain recoverable outside the export dataset.");
+assert.equal(runtime.partitionRowsByQuantity([]).excludedRows.length, 0);
 
 // Numeric barcode cells respect simple Excel zero-padding masks.
 assert.equal(runtime.formatBarcode({ value: "89686011036", type: "n", styleIndex: 7 }, new Map([[7, 12]])), "089686011036");
