@@ -230,10 +230,13 @@ function findHeaders(rows: Map<number, Map<number, CellValue>>): HeaderScan {
       const chosen = barcode ?? code ?? goldCode ?? tillCode ?? fallback!;
       let quantityColumn: number;
       let quantitySumColumns: number[] | undefined;
+      let quantityFallbackColumns: number[] | undefined;
       // TỔNG already represents KHO + QUẦY: never add its detail columns again.
       if (total) {
         quantityColumn = total[0];
         quantitySumColumns = [warehouse?.[0], shelf?.[0]].filter((column): column is number => column !== undefined);
+        // Preserve legacy standalone quantity fields as a last fallback if TỔNG and location details are blank.
+        if (quantity) quantityFallbackColumns = [quantity[0]];
       }
       // Keep legacy standalone quantity headers ahead of a detail-column sum when TỔNG is absent.
       else if (quantity) quantityColumn = quantity[0];
@@ -246,6 +249,7 @@ function findHeaders(rows: Map<number, Map<number, CellValue>>): HeaderScan {
         quantityColumn,
         ...(total ? { quantityTotalColumn: total[0] } : {}),
         ...(quantitySumColumns?.length ? { quantitySumColumns } : {}),
+        ...(quantityFallbackColumns?.length ? { quantityFallbackColumns } : {}),
         ...(barcode ? { barcodeColumn: barcode[0] } : {}),
         ...(code ? { codeColumn: code[0] } : {}),
         ...(goldCode ? { goldCodeColumn: goldCode[0] } : {}),
@@ -312,10 +316,17 @@ function resolveQuantityCell(
     const sourceCells = mapping.quantitySumColumns
       .map((column) => cells.get(column))
       .filter((cell): cell is CellValue => Boolean(cell?.value.trim()));
-    if (sourceCells.length === 0) return totalCell;
-    const parsed = sourceCells.map((cell) => parseQuantityCell(cell, styles));
-    const total = parsed.reduce((sum, value) => addDecimalStrings(sum, value), '0');
-    return { value: total, type: 'str', styleIndex: 0 };
+    if (sourceCells.length > 0) {
+      const parsed = sourceCells.map((cell) => parseQuantityCell(cell, styles));
+      const total = parsed.reduce((sum, value) => addDecimalStrings(sum, value), '0');
+      return { value: total, type: 'str', styleIndex: 0 };
+    }
+  }
+  if (mapping.quantityFallbackColumns?.length) {
+    for (const column of mapping.quantityFallbackColumns) {
+      const fallbackCell = cells.get(column);
+      if (fallbackCell?.value.trim()) return fallbackCell;
+    }
   }
   if (totalCell) return totalCell;
   const candidateColumns = mapping.quantityFallbackColumns ?? [mapping.quantityColumn];
