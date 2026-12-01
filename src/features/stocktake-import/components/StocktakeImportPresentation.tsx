@@ -369,7 +369,7 @@ export default function StocktakeImportPresentation({
                 <div className="stocktake-import-history-list">
                   {history.map((item) => <article key={item.id}>
                     <FileSpreadsheet size={19} />
-                    <div><strong>{item.sourceFileName}</strong><p>{item.zoneCount} vùng · {item.rowCount} dòng</p><small>{localDate(item.importedAt)}</small></div>
+                    <div><strong>{item.sourceFileName}</strong><p>{item.zoneCount} vùng · {item.rowCount} dòng xuất · {item.excludedRowCount ?? item.files.reduce((sum, file) => sum + (file.excludedRows?.length ?? 0), 0)} dòng bị loại</p><small>{localDate(item.importedAt)}</small></div>
                     <button type="button" disabled={busy || historyExportingId !== null} onClick={() => actions.onRestoreHistoryItem(item)}>Mở</button>
                     <button type="button" disabled={busy || historyExportingId !== null} onClick={() => actions.onDownloadHistoryZip(item)} aria-label="Tải lại kết quả">
                       {historyExportingId === item.id ? <LoaderCircle className="stocktake-import-spin" size={16} /> : <Download size={16} />}
