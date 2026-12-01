@@ -11,6 +11,7 @@ export type StocktakeImportHistoryItem = {
   importedAt: string;
   zoneCount: number;
   rowCount: number;
+  excludedRowCount?: number;
   warnings?: string[];
   blockingIssues?: string[];
   files: Array<{
@@ -19,6 +20,7 @@ export type StocktakeImportHistoryItem = {
     content: string;
     rowCount: number;
     rows?: ImportedStocktakeRow[];
+    excludedRows?: ImportedStocktakeRow[];
   }>;
 };
 
@@ -76,6 +78,7 @@ export const stocktakeImportStore = {
       importedAt: result.importedAt,
       zoneCount: result.zones.length,
       rowCount: result.zones.reduce((total, zone) => total + zone.rows.length, 0),
+      excludedRowCount: result.zones.reduce((total, zone) => total + (zone.excludedRows?.length ?? 0), 0),
       warnings: [...result.warnings],
       blockingIssues: [...result.blockingIssues],
       files: result.zones.map((zone) => ({
@@ -84,6 +87,7 @@ export const stocktakeImportStore = {
         content: zone.content,
         rowCount: zone.rows.length,
         rows: zone.rows.map((row) => ({ ...row, issues: [...row.issues] })),
+        excludedRows: (zone.excludedRows ?? []).map((row) => ({ ...row, issues: [...row.issues] })),
       })),
     };
     await withHistoryStore<IDBValidKey>('readwrite', (store) => store.put(item));
