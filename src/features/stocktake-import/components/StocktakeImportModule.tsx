@@ -501,7 +501,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     };
     commitActiveRows([...activeZone.rows.slice(0, rowIndex + 1), copy, ...activeZone.rows.slice(rowIndex + 1)]);
     setShowExcludedRows(false);
-    setPage(Math.floor(rowIndex / PAGE_SIZE));
+    setPage(Math.floor((rowIndex + 1) / PAGE_SIZE));
     setNotice('Đã nhân bản dòng ' + source.sourceRow + '. Điều chỉnh số lượng của dòng mới rồi lưu vùng.');
   };
 
