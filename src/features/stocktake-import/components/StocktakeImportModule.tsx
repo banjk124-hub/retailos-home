@@ -141,7 +141,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     [activeZone],
   );
   const activeZoneHasProductNames = useMemo(
-    () => Boolean(activeZone?.rows.some((row) => row.productName?.trim())),
+    () => Boolean([...activeZone?.rows ?? [], ...(activeZone?.excludedRows ?? [])].some((row) => row.productName?.trim())),
     [activeZone],
   );
   const invalidCount = useMemo(
@@ -746,7 +746,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
       downloaded: 'Đã tải TXT', zipped: 'Đã xuất ZIP', dirty: 'Chưa lưu',
       invalid: rowErrors ? rowErrors + ' lỗi' : 'File lỗi',
     };
-    return { zone, index, uniqueProductCount: countUniqueProductCodes(zone.rows), actionState, actionLabel: actionLabel[actionState] };
+    return { zone, index, uniqueProductCount: countUniqueProductCodes([...zone.rows, ...(zone.excludedRows ?? [])]), actionState, actionLabel: actionLabel[actionState] };
   });
   const presentationVisibleRows = visibleRows.map((row, visibleIndex) => ({
     row,
