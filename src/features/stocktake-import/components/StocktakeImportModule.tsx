@@ -133,7 +133,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     [result],
   );
   const totalUniqueProducts = useMemo(
-    () => countUniqueProductCodes(result?.zones.flatMap((zone) => zone.rows) ?? []),
+    () => countUniqueProductCodes(result?.zones.flatMap((zone) => [...zone.rows, ...(zone.excludedRows ?? [])]) ?? []),
     [result],
   );
   const activeZoneUniqueProducts = useMemo(
@@ -164,7 +164,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     () => result?.zones.filter((zone) => zone.rows.some((row) => getRowIssues(row).length > 0)) ?? [],
     [result],
   );
-  const canExportAll = Boolean(result && !hasDirtyZones && invalidZones.length === 0 && result.blockingIssues.length === 0 && !busy && !editingZone);
+  const canExportAll = Boolean(result && result.zones.some((zone) => zone.rows.length > 0) && !hasDirtyZones && invalidZones.length === 0 && result.blockingIssues.length === 0 && !busy && !editingZone);
 
   const pwaUpdateStateRef = useRef({
     busy, historyBusy, historyExportingId, editingZone, hasDirtyZones, pendingImport,
@@ -634,7 +634,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
       setError('Workbook còn sheet chưa được nhận diện. Hãy xem hướng dẫn lỗi trước khi xuất để tránh bỏ sót dữ liệu.');
       return;
     }
-    if (dirtyZones.includes(zone.zoneCode) || zone.rows.some((row) => getRowIssues(row).length > 0)) {
+    if (zone.rows.length === 0 || dirtyZones.includes(zone.zoneCode) || zone.rows.some((row) => getRowIssues(row).length > 0)) {
       setError('Vùng ' + zone.zoneCode + ' còn chỉnh sửa chưa lưu hoặc dữ liệu chưa hợp lệ.');
       return;
     }
@@ -644,7 +644,10 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
   };
 
   const exportAll = async () => {
-    if (!result || result.zones.length === 0) return;
+    if (!result || result.zones.every((zone) => zone.rows.length === 0)) {
+      setError('Không có dòng hợp lệ để đóng gói ZIP. Hãy phục hồi dòng bị loại hoặc kiểm tra dữ liệu nguồn.');
+      return;
+    }
     if (editingZone || hasDirtyZones || invalidZones.length > 0) {
       setError('Chưa thể xuất ZIP. Hãy xử lý lỗi và lưu chỉnh sửa cho tất cả vùng trước.');
       return;
@@ -655,13 +658,15 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     try {
       await yieldToNextPaint();
       const zip = await createZipArchive();
-      result.zones.forEach((zone) => zip.file(zone.fileName, zone.content));
+      const exportableZones = result.zones.filter((zone) => zone.rows.length > 0);
+      exportableZones.forEach((zone) => zip.file(zone.fileName, zone.content));
       const blob = await zip.generateAsync({
         type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 },
       });
       downloadBlob('KIEM_KE_IMPORT.zip', blob);
-      setZoneActionStates(Object.fromEntries(result.zones.map((zone) => [zone.zoneCode, 'zipped'])));
-      setNotice('Đã tạo ZIP gồm ' + result.zones.length + ' file TXT, mỗi file tương ứng một vùng.');
+      setZoneActionStates(Object.fromEntries(exportableZones.map((zone) => [zone.zoneCode, 'zipped'])));
+      const skippedZones = result.zones.length - exportableZones.length;
+      setNotice('Đã tạo ZIP gồm ' + exportableZones.length + ' file TXT.' + (skippedZones ? ' Bỏ qua ' + skippedZones + ' vùng không còn dòng hợp lệ.' : ''));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Không thể đóng gói file kết quả.');
     } finally {
@@ -746,6 +751,11 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     issues: getRowIssues(row),
     rowIndex: page * PAGE_SIZE + visibleIndex,
   }));
+  const presentationVisibleExcludedRows = visibleExcludedRows.map((row, visibleIndex) => ({
+    row,
+    issues: getRowIssues(row),
+    rowIndex: page * PAGE_SIZE + visibleIndex,
+  }));
 
   const handleClose = () => onClose();
   const onOpenHistory = () => {
@@ -769,7 +779,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     try {
       await yieldToNextPaint();
       const zip = await createZipArchive();
-      item.files.forEach((file) => zip.file(buildZoneFileName(file.zoneCode), file.content));
+      item.files.filter((file) => file.rowCount > 0).forEach((file) => zip.file(buildZoneFileName(file.zoneCode), file.content));
       const blob = await zip.generateAsync({ type: 'blob' });
       downloadBlob('KIEM_KE_IMPORT.zip', blob);
       setNotice('Đã tải lại ZIP của phiên ' + item.sourceFileName + '.');
@@ -785,7 +795,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     noticeTone, showClearConfirm, showNewSessionConfirm, pendingImport, selectedZone, activeZone, dirtyZones,
     editingZone, page, pageCount, visibleRows: presentationVisibleRows, totalRows, totalUniqueProducts, activeZoneUniqueProducts,
     activeZoneHasProductNames, invalidCount, outputReady, canExportAll, zoneItems, previewOpen,
-    showExcludedRows, visibleExcludedRows, excludedPageCount, totalExcludedRows,
+    showExcludedRows, visibleExcludedRows: presentationVisibleExcludedRows, excludedPageCount, totalExcludedRows,
     fileInputRef: inputRef, outputTextareaRef,
   };
 
