@@ -111,7 +111,7 @@ assert.deepEqual(scanned.mappings[1], {
 assert.equal(scanned.unsupportedRows.length, 0);
 
 // Fresh Food workbook: CODE + BARCODE + DESCRIPTION and KHO / QUẦY / TỔNG.
-// TỔNG is authoritative; when absent, KHO + QUẦY are added exactly without floating-point arithmetic.
+// A populated TỔNG is authoritative; a blank TỔNG falls back to KHO + QUẦY without floating-point arithmetic.
 const cell = (value, type = "s") => ({ value, type, styleIndex: 0 });
 const freshFoodHeader = new Map([
   [0, cell("STT")], [1, cell("CODE")], [2, cell("BARCODE")], [3, cell("DESCRIPTION")],
@@ -129,11 +129,11 @@ assert.equal(freshFoodScan.mappings[0].barcodeColumn, 2, "BARCODE remains prefer
 assert.equal(freshFoodScan.mappings[0].codeColumn, 1);
 assert.equal(freshFoodScan.mappings[0].productNameColumn, 3);
 assert.equal(freshFoodScan.mappings[0].quantityColumn, 7, "TỔNG is the primary quantity field.");
-assert.equal(freshFoodScan.mappings[0].quantitySumColumns, undefined, "TỔNG is never added to its detail columns.");
+assert.deepEqual(freshFoodScan.mappings[0].quantitySumColumns, [5, 6], "Detail columns are fallback-only when TỔNG is blank.");
 const generalStyles = { numberFormats: new Map([[0, "General"]]) };
 assert.equal(runtime.resolveQuantityCell(new Map([
-  [7, cell("", "n")], [6, cell("12", "n")], [5, cell("4", "n")],
-]), freshFoodScan.mappings[0], generalStyles).value, "", "A present TỔNG column remains authoritative even when the row cell is blank.");
+  [7, cell("", "n")], [6, cell("12", "n")], [5, cell("", "n")],
+]), freshFoodScan.mappings[0], generalStyles).value, "12", "A blank TỔNG falls back to the available location quantity.");
 assert.equal(runtime.resolveQuantityCell(new Map([
   [7, cell("54", "n")], [6, cell("12", "n")], [5, cell("42", "n")],
 ]), freshFoodScan.mappings[0], generalStyles).value, "54", "TỔNG wins when detail values are also populated.");
