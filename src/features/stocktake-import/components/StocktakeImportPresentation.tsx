@@ -143,6 +143,7 @@ export default function StocktakeImportPresentation({
 
         <div className="stocktake-import-content">
           {error && <p className="stocktake-import-error" role="alert">{error}</p>}
+          {notice && <p className={'stocktake-import-inline-feedback is-' + noticeTone} role="status" aria-live="polite">{notice}</p>}
 
           {view === 'import' && <>
             {pendingImport && <div className="stocktake-import-review-backdrop">
@@ -207,15 +208,20 @@ export default function StocktakeImportPresentation({
               <div className="stocktake-import-summary">
                 <div className="is-source"><small>FILE NGUỒN</small><strong title={result.sourceFileName}>{result.sourceFileName}</strong></div>
                 <div><small>SỐ VÙNG</small><strong>{result.zones.length}<small className="stocktake-import-metric-unit">vùng</small></strong></div>
-                <div><small>TỔNG DÒNG</small><strong>{totalRows}<small className="stocktake-import-metric-unit">dòng</small></strong></div>
+                <div><small>DÒNG ĐƯỢC GIỮ</small><strong>{totalRows}<small className="stocktake-import-metric-unit">dòng</small></strong></div>
+                <div><small>DÒNG BỊ LOẠI</small><strong>{totalExcludedRows}<small className="stocktake-import-metric-unit">dòng</small></strong></div>
                 <div><small>MÃ HÀNG</small><strong>{totalUniqueProducts}<small className="stocktake-import-metric-unit">mã duy nhất</small></strong></div>
               </div>
               {result.sourceFiles && result.sourceFiles.length > 1 && <details className="stocktake-import-source-list">
                 <summary>{result.sourceFiles.length} file nguồn trong phiên</summary>
                 {result.sourceFiles.map((source) => <small key={source.fingerprint}>{source.name} · {source.fingerprint.slice(0, 8)}</small>)}
               </details>}
-              {result.blockingIssues.map((issue) => <p className="stocktake-import-error" role="alert" key={issue}>{issue}</p>)}
-              {result.warnings.map((warning) => <p className="stocktake-import-warning" key={warning}>{warning}</p>)}
+              {(result.blockingIssues.length > 0 || result.warnings.length > 0) && <details className="stocktake-import-diagnostics">
+                <summary>{result.blockingIssues.length} vấn đề cần kiểm tra · {result.warnings.length} ghi chú nhập file</summary>
+                {result.blockingIssues.slice(0, 8).map((issue, index) => <p className="stocktake-import-error" role="alert" key={'blocking-' + index}>{issue}</p>)}
+                {result.warnings.slice(0, 8).map((warning, index) => <p className="stocktake-import-warning" key={'warning-' + index}>{warning}</p>)}
+                {(result.blockingIssues.length + result.warnings.length) > 16 && <small>Đang hiển thị 16/ {result.blockingIssues.length + result.warnings.length} mục. Các mục còn lại được giữ trong dữ liệu phiên.</small>}
+              </details>}
 
               <div className="stocktake-import-workspace">
                 <aside className="stocktake-import-zone-nav" aria-label="Danh sách vùng">
@@ -225,7 +231,7 @@ export default function StocktakeImportPresentation({
                       className={selectedZone === index ? 'is-active' : ''}
                       aria-current={selectedZone === index ? 'true' : undefined}
                       onClick={() => actions.onSelectZone(index)}>
-                      <span><strong>{zone.zoneCode}</strong><small>{zone.rows.length} dòng · {uniqueProductCount} mã</small></span>
+                      <span><strong>{zone.zoneCode}</strong><small>{zone.rows.length} dòng xuất · {(zone.excludedRows?.length ?? 0)} dòng loại · {uniqueProductCount} mã</small></span>
                       <em className={'is-' + actionState}>{actionLabel}</em>
                     </button>
                   ))}
@@ -245,7 +251,7 @@ export default function StocktakeImportPresentation({
                   </section> : <>
                     <header className="stocktake-import-zone-heading">
                       <div><span className="stocktake-import-eyebrow">VÙNG KIỂM KÊ</span><h3>{activeZone.zoneCode}</h3>
-                        <p>{activeZone.rows.length} dòng · {activeZoneUniqueProducts} mã hàng · {invalidCount} dòng cần xử lý</p></div>
+                        <p>{activeZone.rows.length} dòng xuất · {excludedRows.length} dòng bị loại · {activeZoneUniqueProducts} mã hàng · {invalidCount} dòng lỗi cần sửa</p></div>
                       <div className="stocktake-import-zone-actions">
                         {!editingZone
                           ? <>
@@ -264,7 +270,7 @@ export default function StocktakeImportPresentation({
                     </header>
 
                     {invalidCount > 0 && <p className="stocktake-import-warning">
-                      Có {invalidCount} dòng cần bổ sung hoặc sửa. Hệ thống giữ nguyên dòng lỗi để người dùng xử lý, không tự ý loại bỏ.
+                      Có {invalidCount} dòng đang có lỗi dữ liệu và chưa thể xuất. Các dòng thiếu kết quả thực tế được chuyển riêng sang Dòng bị loại.
                     </p>}
                     {dirtyZones.includes(activeZone.zoneCode) && <p className="stocktake-import-unsaved" role="status">Có thay đổi chưa lưu. Hãy lưu vùng trước khi xuất.</p>}
 
@@ -346,12 +352,7 @@ export default function StocktakeImportPresentation({
         </div>
       </section>
 
-      {notice && <div className={'stocktake-import-feedback is-' + noticeTone} role="status" aria-live="polite">
-        <span className="stocktake-import-feedback-icon">
-          {noticeTone === 'warning' ? <AlertTriangle size={22} /> : noticeTone === 'info' ? <Info size={22} /> : <CheckCircle2 size={22} />}
-        </span>
-        <strong>{notice}</strong>
-      </div>}
+
 
       {showClearConfirm && <div className="stocktake-import-confirm-backdrop">
         <section className="stocktake-import-confirm" role="alertdialog" aria-modal="true" aria-labelledby="stocktake-import-clear-title">
