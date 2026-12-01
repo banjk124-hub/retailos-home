@@ -254,7 +254,7 @@ export default function StocktakeImportPresentation({
                   </section> : <>
                     <header className="stocktake-import-zone-heading">
                       <div><span className="stocktake-import-eyebrow">VÙNG KIỂM KÊ</span><h3>{activeZone.zoneCode}</h3>
-                        <p>{activeZone.rows.length} dòng xuất · {excludedRows.length} dòng bị loại · {activeZoneUniqueProducts} mã hàng · {invalidCount} dòng lỗi cần sửa</p></div>
+                        <p>{activeZone.rows.length} dòng xuất · {excludedRowCount} dòng bị loại · {activeZoneUniqueProducts} mã hàng · {invalidCount} dòng lỗi cần sửa</p></div>
                       <div className="stocktake-import-zone-actions">
                         {!editingZone
                           ? <>
