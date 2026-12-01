@@ -328,6 +328,7 @@ function resolveQuantityCell(
       if (fallbackCell?.value.trim()) return fallbackCell;
     }
   }
+  if (mapping.quantitySumColumns?.length) return totalCell;
   if (totalCell) return totalCell;
   const candidateColumns = mapping.quantityFallbackColumns ?? [mapping.quantityColumn];
   for (const column of candidateColumns) {
