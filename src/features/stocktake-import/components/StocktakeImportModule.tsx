@@ -262,10 +262,10 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
   }, [busy, historyBusy, historyExportingId, editingZone, hasDirtyZones, pendingImport, result, historyPersisted, showClearConfirm, showNewSessionConfirm]);
 
   useEffect(() => {
-    if (!notice) return undefined;
+    if (!notice || noticeTone === 'warning') return undefined;
     const timeoutId = window.setTimeout(() => setNotice(''), 2600);
     return () => window.clearTimeout(timeoutId);
-  }, [notice]);
+  }, [notice, noticeTone]);
 
   const commitIncoming = async (
     incoming: StocktakeImportResult[],
@@ -283,6 +283,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     setDirtyZones([]);
     setZoneActionStates(Object.fromEntries(nextResult.zones.map((zone) => [zone.zoneCode, 'ready'])));
     setPreviewOpen(false);
+    setShowExcludedRows(false);
     setPage(0);
     try {
       const id = await stocktakeImportStore.saveResult(nextResult, historyId);
@@ -686,6 +687,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
       setHistoryId(undefined);
       setDirtyZones([]);
       setEditingZone(false);
+      setShowExcludedRows(false);
       setShowClearConfirm(false);
       setNotice('Đã xóa lịch sử và bộ nhớ đệm riêng của Xuất file.');
     } catch (cause) {
