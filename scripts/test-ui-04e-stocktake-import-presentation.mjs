@@ -61,6 +61,8 @@ assert.match(presentation, /actions\.onExportAll/);
 assert.match(presentation, /actions\.onRestoreHistoryItem/);
 assert.match(styles, /stocktake-import-review-dialog/);
 assert.match(styles, /stocktake-import-preview-screen/);
+assert.match(styles, /stocktake-import-inline-feedback/);
+assert.doesNotMatch(styles, /stocktake-import-feedback/);
 assert.match(styles, /@media \(max-width:640px\)/);
 assert.match(styles, /JRN-03C: Stocktake Import is a Page workspace/);
 assert.match(styles, /\.stocktake-import-page \.stocktake-import-panel/);
