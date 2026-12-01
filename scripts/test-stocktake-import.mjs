@@ -53,7 +53,7 @@ const runtimeSource =
   extractFunction("buildStocktakeOutput", "safeFilePart") +
   extractFunction("safeFilePart", "buildZoneFileName") +
   extractFunction("buildZoneFileName", "rowIssues") +
-  extractFunction("rowIssues", "parseStocktakeWorkbook") +
+  extractFunction("rowIssues", "partitionRowsByQuantity") +
   extractFunction("partitionRowsByQuantity", "parseStocktakeWorkbook") +
   "return { normalizeHeader, matchesHeader, findHeaders, resolveQuantityCell, addDecimalStrings, expandDecimal, roundDecimal, generalPrecision, numberFormatPrecision, formatExcelNumber, parseTextQuantity, parseQuantityCell, formatBarcode, resolveBarcode, resolveZoneCode, buildStocktakeOutput, buildZoneFileName, rowIssues, partitionRowsByQuantity };";
 const runtime = new Function(ts.transpile(runtimeSource, { target: ts.ScriptTarget.ES2022 }))();
@@ -281,6 +281,19 @@ assert.equal(mergedSession.zones[0].rows[1].sourceFileName, "a.xlsx");
 assert.equal(mergedSession.zones[0].rows[3].sourceFileName, "b.xlsx");
 assert.equal(mergedSession.zones[0].rows[1].sourceFileId, "a.xlsx".slice(0, 8));
 assert.equal(mergedSession.zones[0].rows.length, 4, "Merge must preserve every row and duplicate occurrence.");
+
+const excludedSourceRow = importedRow("MISSING-QTY", "excluded.xlsx", 7);
+excludedSourceRow.quantity = "";
+const incomingExcludedSession = {
+  ...sessionA,
+  zones: [{ ...sessionA.zones[0], excludedRows: [excludedSourceRow] }],
+};
+const mergedExcludedSession = sessionRuntime.mergeStocktakeImportSession(
+  sessionBase, [incomingExcludedSession], "E001", true,
+);
+assert.equal(mergedExcludedSession.zones[0].excludedRows.length, 1, "Appending a workbook must retain its excluded source rows.");
+assert.equal(mergedExcludedSession.zones[0].excludedRows[0].barcode, "MISSING-QTY");
+assert.equal(mergedExcludedSession.zones[0].rows.length, 3, "Excluded rows must never enter the TXT export row collection.");
 assert.equal(mergedSession.sourceFiles.length, 3);
 assert.match(mergedSession.warnings.join(" "), /Đã gộp 2 dòng bổ sung vào vùng BT01/);
 assert.match(mergedSession.warnings.join(" "), /Đã gộp 1 dòng bổ sung vào vùng BT01/);
