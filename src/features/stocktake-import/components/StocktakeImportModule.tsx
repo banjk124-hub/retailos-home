@@ -141,7 +141,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
     [activeZone],
   );
   const activeZoneHasProductNames = useMemo(
-    () => Boolean([...activeZone?.rows ?? [], ...(activeZone?.excludedRows ?? [])].some((row) => row.productName?.trim())),
+    () => Boolean([...(activeZone?.rows ?? []), ...(activeZone?.excludedRows ?? [])].some((row) => row.productName?.trim())),
     [activeZone],
   );
   const invalidCount = useMemo(
@@ -722,8 +722,15 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
       blockingIssues: item.blockingIssues ?? [],
       zones: item.files.map((file) => {
         const match = file.zoneCode.match(/^([A-Z]*)(\d+)$/);
-        const rows = file.rows?.map((row) => ({ ...row, issues: [...row.issues] })) ?? rowsFromLegacyContent(file.content);
-        const excludedRows = (file.excludedRows ?? []).map((row) => ({ ...row, issues: [...row.issues] }));
+        const restoredRows = file.rows?.map((row) => ({ ...row, issues: [...row.issues] })) ?? rowsFromLegacyContent(file.content);
+        const legacyMissingQuantityRows = restoredRows
+          .filter((row) => !row.quantity.trim())
+          .map((row) => ({ ...row, issues: [...new Set([...(row.issues ?? []), 'Thiếu kết quả thực tế.'])] }));
+        const rows = restoredRows.filter((row) => row.quantity.trim());
+        const excludedRows = [
+          ...(file.excludedRows ?? []).map((row) => ({ ...row, issues: [...row.issues] })),
+          ...legacyMissingQuantityRows,
+        ];
         return {
           zoneCode: file.zoneCode,
           prefix: match?.[1] ?? '',
@@ -731,7 +738,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
           sheetName: file.zoneCode,
           rows,
           excludedRows,
-          content: file.content,
+          content: buildStocktakeOutput(employeeCode, file.zoneCode, rows, new Date(item.importedAt)),
           fileName: buildZoneFileName(file.zoneCode),
         };
       }),
@@ -761,7 +768,7 @@ export default function StocktakeImportModule({ employee, onClose }: Props) {
       downloaded: 'Đã tải TXT', zipped: 'Đã xuất ZIP', dirty: 'Chưa lưu',
       invalid: rowErrors ? rowErrors + ' lỗi' : 'File lỗi',
     };
-    return { zone, index, uniqueProductCount: countUniqueProductCodes([...zone.rows, ...(zone.excludedRows ?? [])]), actionState, actionLabel: actionLabel[actionState] };
+    return { zone, index, uniqueProductCount: countUniqueProductCodes([...zone.rows, ...(zone.excludedRows ?? [])]), actionState, actionLabel: zone.rows.length === 0 && (zone.excludedRows?.length ?? 0) > 0 ? 'Toàn bộ bị loại' : actionLabel[actionState] };
   });
   const presentationVisibleRows = visibleRows.map((row, visibleIndex) => ({
     row,
