@@ -43,6 +43,7 @@ type HeaderMapping = {
   quantityColumn: number;
   quantityFallbackColumns?: number[];
   quantitySumColumns?: number[];
+  quantityTotalColumn?: number;
   barcodeColumn?: number;
   codeColumn?: number;
   goldCodeColumn?: number;
@@ -230,8 +231,11 @@ function findHeaders(rows: Map<number, Map<number, CellValue>>): HeaderScan {
       let quantityColumn: number;
       let quantitySumColumns: number[] | undefined;
       // TỔNG already represents KHO + QUẦY: never add its detail columns again.
-      if (total) quantityColumn = total[0];
-      // Keep legacy standalone quantity headers ahead of a detail-column sum.
+      if (total) {
+        quantityColumn = total[0];
+        quantitySumColumns = [warehouse?.[0], shelf?.[0]].filter((column): column is number => column !== undefined);
+      }
+      // Keep legacy standalone quantity headers ahead of a detail-column sum when TỔNG is absent.
       else if (quantity) quantityColumn = quantity[0];
       else if (warehouse && shelf) {
         quantityColumn = warehouse[0];
@@ -240,7 +244,8 @@ function findHeaders(rows: Map<number, Map<number, CellValue>>): HeaderScan {
       mappings.push({
         rowNumber,
         quantityColumn,
-        ...(quantitySumColumns ? { quantitySumColumns } : {}),
+        ...(total ? { quantityTotalColumn: total[0] } : {}),
+        ...(quantitySumColumns?.length ? { quantitySumColumns } : {}),
         ...(barcode ? { barcodeColumn: barcode[0] } : {}),
         ...(code ? { codeColumn: code[0] } : {}),
         ...(goldCode ? { goldCodeColumn: goldCode[0] } : {}),
@@ -298,15 +303,21 @@ function resolveQuantityCell(
   mapping: HeaderMapping,
   styles: StyleMetadata,
 ): CellValue | undefined {
+  const totalCell = mapping.quantityTotalColumn !== undefined
+    ? cells.get(mapping.quantityTotalColumn)
+    : undefined;
+  // A populated TỔNG is already KHO + QUẦY; never add its detail columns.
+  if (totalCell?.value.trim()) return totalCell;
   if (mapping.quantitySumColumns?.length) {
     const sourceCells = mapping.quantitySumColumns
       .map((column) => cells.get(column))
       .filter((cell): cell is CellValue => Boolean(cell?.value.trim()));
-    if (sourceCells.length === 0) return undefined;
+    if (sourceCells.length === 0) return totalCell;
     const parsed = sourceCells.map((cell) => parseQuantityCell(cell, styles));
     const total = parsed.reduce((sum, value) => addDecimalStrings(sum, value), '0');
     return { value: total, type: 'str', styleIndex: 0 };
   }
+  if (totalCell) return totalCell;
   const candidateColumns = mapping.quantityFallbackColumns ?? [mapping.quantityColumn];
   for (const column of candidateColumns) {
     const cell = cells.get(column);
