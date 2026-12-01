@@ -273,7 +273,7 @@ Regression coverage verifies header recognition, BARCODE-over-CODE precedence, o
 ## 12. Follow-up — excluded rows, workspace editing and bounded feedback (2026-12-01)
 
 **Branch:** `fix/stocktake-import-flexible-quantity-resolution`  
-**PR:** [#260](https://github.com/banjk124-hub/retailos-home/pull/260) (validation in progress).
+**PR:** [#261](https://github.com/banjk124-hub/retailos-home/pull/261) (draft; validation in progress).
 
 ### Excluded-row lifecycle
 - A source row with a recognized item code but a blank actual-quantity/result field is moved into `zone.excludedRows`. It is not part of `zone.rows`, so it cannot leak into TXT/ZIP output.
