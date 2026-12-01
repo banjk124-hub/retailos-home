@@ -146,7 +146,7 @@ export default function StocktakeImportPresentation({
 
         <div className="stocktake-import-content">
           {error && <p className="stocktake-import-error" role="alert">{error}</p>}
-          {notice && <p className={'stocktake-import-inline-feedback is-' + noticeTone} role="status" aria-live="polite">{notice}</p>}
+          {notice && !error && <p className={'stocktake-import-inline-feedback is-' + noticeTone} role="status" aria-live="polite">{notice}</p>}
 
           {view === 'import' && <>
             {pendingImport && <div className="stocktake-import-review-backdrop">
