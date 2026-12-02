@@ -104,6 +104,7 @@
   --font-size-description: .875rem;
   --font-size-label: .8125rem;
   --font-size-meta: .75rem;
+  --font-size-brand-caption: 8px;
   --font-size-status: .75rem;
   --font-size-metric: clamp(1.75rem, 3vw, 2.5rem);
   --font-size-table: .875rem;
@@ -130,6 +131,7 @@
   --line-height-data: 1.35;
   --letter-spacing-display: -.035em;
   --letter-spacing-brand: -1.1px;
+  --letter-spacing-brand-caption: 1.65px;
   --font-weight-brand-caption: 700;
   --letter-spacing-heading: -.02em;
   --letter-spacing-label: .035em;
@@ -137,7 +139,6 @@
   --font-variant-data: tabular-nums;
   --font-size-2xs: .6875rem;
   --font-size-caption: .75rem;
-  --font-size-label: .8125rem;
   --font-size-body-sm: .875rem;
   --font-size-body: 1rem;
   --font-size-body-lg: 1.125rem;
@@ -152,9 +153,6 @@
   --line-height-tight: 1.2;
   --line-height-normal: 1.5;
   --line-height-relaxed: 1.65;
-  --letter-spacing-label: .045em;
-  --font-variant-data: tabular-nums;
-
   /* 4px spacing rhythm with semantic aliases. */
   --space-0: 0;
   --space-0-5: .125rem;
