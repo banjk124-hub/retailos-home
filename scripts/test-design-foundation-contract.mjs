@@ -391,7 +391,7 @@ for (const [name, surfaceToken, foregroundToken] of [
     name + " light status foreground must reach 4.5:1 on its paired surface");
   const darkSurface = darkTokenValue(surfaceToken);
   assert.ok(darkSurface.startsWith("rgba("), name + " dark status surface must retain its composited alpha surface");
-  const composite = compositeRgba(darkSurface, "#202D39");
+  const composite = compositeRgba(darkSurface, darkTokenValue("--color-surface-panel"));
   assert.ok(contrastRatio(darkTokenValue(foregroundToken), composite) >= 4.5,
     name + " dark status foreground must reach 4.5:1 on its paired surface");
 }
