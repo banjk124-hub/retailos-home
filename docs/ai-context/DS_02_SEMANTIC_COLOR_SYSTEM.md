@@ -1,4 +1,4 @@
-# DS-02 — RetailOS Semantic Color System
+| Browser computed-style/visual QA | CI #2471 captured 26 passing browser tests and one stale canvas-color assertion failure; the assertion was updated for the selected palette. CI #2478 passed on documentation head `a34bb41`; exact-head validation of subsequent Home/Shell source commits remains pending |
 
 **Status:** DS-02 is an active full color-system redesign. The selected Light/Dark/Hybrid palette is implemented in `theme.css`; Home has completed several bounded semantic-color migration slices covering workspace, Spotlight, Module Library, notifications, loading overlays, barcode lookup results, toast and interaction states. Exact-head CI for the latest source changes is pending; visual/device acceptance remains open.  
 **Repository:** `banjk124-hub/retailos-home`  
@@ -228,10 +228,10 @@ Compatibility aliases remain until every consumer is migrated and the replacemen
 |---|---|---|
 | DS02-A | Inventory token ownership and high-impact color consumers | **Substantially complete** — broader stylesheet survey; exhaustive TSX/property inventory remains open |
 | DS02-B | Select palette and define complete Light/Dark/Hybrid token contracts in `theme.css` | **Implemented foundation** — Warm Neutral / Deep Ink / Retail Red / Cool Accents; Light, Dark, Hybrid, data/status/category and overlay roles |
-| DS02-C | Migrate high-leverage shared consumers: root/base, Brand, Surface, shared controls and notifications | **Partial** — Brand, inverse notification fallbacks and shared Home surfaces consume canonical roles; broader shared controls remain |
-| DS02-D | Map category, module, status and data-visualization roles without semantic collisions | **Foundation + Home migration** — category/module roles are separate; Home availability, barcode-found and data metadata use distinct semantic families |
+| DS02-C | Migrate high-leverage shared consumers: root/base, Brand, Surface, shared controls and notifications | **Partial** — Brand, inverse notification fallbacks and shared Home/Shell surfaces consume canonical roles; broader shared controls remain |
+| DS02-D | Map category, module, status and data-visualization roles without semantic collisions | **Foundation + Home/Shell migration** — Home and Shell module identity, ready/integration status and data/info roles are separate from brand identity |
 | DS02-E | Add pair-aware Light/Dark/Hybrid contrast and source contracts | **Implemented source contracts** — solid foreground/surface pairs and Hybrid spotlight roles checked; browser-composited gradients and full visual QA remain |
-| DS02-F | Migrate Home, Shell, Login, Settings and feature-local consumers in bounded slices | **Home in progress / first migration wave** — workspace, Spotlight, Module Library, notification, loading, barcode lookup and toast surfaces migrated; Shell/Login/Settings and feature modules remain |
+| DS02-F | Migrate Home, Shell, Login, Settings and feature-local consumers in bounded slices | **Home first wave complete / Shell first wave implemented** — Desktop flyout, Mobile/Tablet library sheet and mobile shortcuts migrated; Login/Settings and feature modules remain |
 
 Implementation order may change when source tracing shows a safer dependency order. Do not broaden the phase into a global CSS cleanup.
 
@@ -287,8 +287,7 @@ Automated checks should cover:
 
 ## 10. DS-02 audit decision
 
-**DS-02 is in active redesign and is not ready to close.** The selected palette foundation is implemented and Home has been migrated in bounded slices. CI #2471 / run `46872305381` reached the responsive/runtime browser suite: 26 tests passed; one test failed because its expected Home canvas still used the pre-redesign value `rgb(246, 241, 242)` instead of `rgb(246, 245, 242)`. The expectation was updated, preserving the independent post-logout Login computed-style parity assertion. Subsequent Home migration commits are being validated on the latest head. Runtime Dark activation, other feature migration, scanner camera overlay, gradient compositing, browser visual review and physical-device QA remain open.
-
+**DS-02 is in active redesign and is not ready to close.** The selected palette foundation is implemented. Home's first source migration wave covers workspace/Spotlight, Module Library, notifications, loading overlay, barcode lookup results, toast and focus/interaction states. Shell's Desktop flyout, Mobile/Tablet library sheet and mobile shortcuts now use the same canonical surface, content, focus, module identity and status roles while preserving their separate layouts. CI #2471 / run `46872305381` reached the browser suite: 26 tests passed; one test failed because its Home canvas assertion still expected `rgb(246, 241, 242)`. That expectation was updated while retaining the post-logout Login parity assertion. CI #2478 / run `46874343340` passed on documentation head `a34bb41`; Shell changes require their own exact-head CI result. Runtime Dark activation, Login/Settings/feature migration, Scanner camera overlay, gradient compositing, browser visual review and physical-device QA remain open.
 
 ## 11. Selected RetailOS palette — Warm Neutral / Deep Ink / Retail Red / Cool Accents
 
@@ -358,9 +357,10 @@ The CSS dark token contract is defined under `:root[data-theme="dark"]`, but `us
 ## 12. Remaining work
 
 1. Finish Home source/consumer inventory, including the distinction between live Home presentation, retained legacy CSS and Scanner camera/viewfinder overlays. Intentional spotlight illustration, glint and translucency effects remain contextual decoration, not blanket tokenization targets.
-2. Continue with Shell and Module Library consumers outside the Home-owned presentation, then Login and Settings in separate bounded slices.
-3. Complete feature-level color mapping for Stocktake/Import, Scanner, Inventory, Price/Cost and other data-heavy modules. Map chart series, KPI values, numeric deltas, badges and statuses by meaning; do not invent chart roles in Home where no chart consumer exists.
-4. Complete property-level CSS and TSX inline color inventory across the 41 CSS/SCSS files and relevant component sources.
-5. Add browser computed-style and screenshot checks for representative Light, Dark and Hybrid contexts, including gradients and alpha compositing.
-6. Review Settings/runtime ownership and migrate every feature-local surface before enabling global Dark mode.
-7. Run exact-head CI and targeted responsive/device QA; do not infer physical-device acceptance from CI.
+2. Complete Shell source and consumer review, including residual Shell-owned color literals; retain separate Desktop flyout and Mobile/Tablet sheet composition.
+3. Migrate Login and Settings in separate bounded slices, preserving authentication, update and scanner-settings behavior.
+4. Complete feature-level color mapping for Stocktake/Import, Scanner, Inventory, Price/Cost and other data-heavy modules. Map chart series, KPI values, numeric deltas, badges and statuses by meaning; do not invent chart roles in Home where no chart consumer exists.
+5. Complete property-level CSS and TSX inline color inventory across the 41 CSS/SCSS files and relevant component sources.
+6. Add browser computed-style and screenshot checks for representative Light, Dark and Hybrid contexts, including gradients and alpha compositing.
+7. Review Settings/runtime ownership and migrate every feature-local surface before enabling global Dark mode.
+8. Run exact-head CI and targeted responsive/device QA; do not infer physical-device acceptance from CI.
