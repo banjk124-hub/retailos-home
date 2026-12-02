@@ -1,46 +1,64 @@
 # AI handoff — RetailOS
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Verified main baseline:** `7e4e0d11fc3abdb5995fdde050eb407e95031197`  
-**Latest merged application work:** JRN-06D integration regression, PR #256. Exact-head CI #2359 passed; main CI #2360 and Pages deployment #248 passed.  
-**Current documentation workstream:** DOC-A — Documentation Integrity, Integration & Authority.  
-**Working branch / PR:** `docs/doc-a-knowledge-integrity`, [PR #257](https://github.com/banjk124-hub/retailos-home/pull/257) open. Check its latest GitHub Actions run for the exact current head and validation result; intermediate runs may be cancelled as the branch advances.  
-**Application source/dependencies/tests:** unchanged by DOC-A.
+**Verified main baseline:** `aec4e5556c194c1fd0080ef699ef7aabeaa3de49` (2026-12-02)  
+**Latest merged application work:** PR #261; PR #260 and #259 are also merged and update the Stocktake Import parser/workspace.  
+**Current task branch:** `docs/repository-state-reconciliation-2026-12`, based on the verified main baseline.  
+**Scope of this branch:** whole-application documentation/state reconciliation only. No application source, dependencies, tests, deployment configuration or runtime behavior are changed.
 
-## Owner direction and architecture invariants
+## Current owner direction
 
-- Understand RetailOS from current repository state, domain contracts, source and evidence; do not infer implementation truth from stale summaries.
-- Harness Engineering supplies system awareness, context retrieval, tool/execution orchestration, observability and governance. It must not constrain Foundation Model reasoning, research, critique or creativity.
-- Distinguish Constraint, Convention and Preference. Protect verified invariants and explicit owner decisions; challenge conventions with evidence; treat preferences as contextual.
-- Skills are designed from RetailOS's overall business capability needs. Knowledge and History are derived from owning documents, source, decisions and evidence; Skills are reusable methods, not project fact stores.
-- Preserve historical decisions, failed experiments, rejected alternatives, open questions and unimplemented ideas with provenance and status. Never discard unique knowledge without an explicit replacement and traceable disposition.
-- Research and propose better technologies, libraries, APIs, frameworks, UX/UI patterns and architectures when relevant. A proposal is not approval to adopt or deploy.
-- No source, dependency, branch-protection, merge or deployment changes are authorized by this documentation-only workstream.
+- RetailOS is an evolving whole-store operational PWA. Plan and document the app as one connected product and architecture, not as a collection of isolated feature roadmaps.
+- Application development must continue alongside Harness Engineering. Harness is an enabling engineering system, not a gate that suspends product development until every Harness phase is complete.
+- Preserve Foundation Model intelligence, broad research, critical reasoning, creativity and proactive exploration. Harness/Skills provide context, tools, repeatable methods, verification and governance; they must not constrain model intelligence to rigid checklists.
+- Distinguish Constraint, Convention and Preference. Protect verified invariants and explicit owner decisions; challenge conventions with evidence; explore preferences in context.
+- Skills are reusable capabilities/methods shaped by RetailOS's overall business needs, not one Skill per file or module. Knowledge is derived from source, contracts, decisions and evidence.
+- The architecture remains cost-conscious and local-first by default where operationally appropriate. Do not force every workflow or dataset into a database/cloud sync model. Decide local-only, eventual-sync or realtime per business requirement.
+- The development environment and separate departmental Production environment remain distinct. Merge, deploy and Production promotion are separate approval gates.
 
-## Current verified application state
+## Verified repository state
 
-- `main` is at `7e4e0d11fc3abdb5995fdde050eb407e95031197`.
-- PR #256 is merged; exact-head CI #2359 passed on `c865ef60c587acf7caadc929081901efe1fcb09a`.
-- Main CI #2360 and Pages deployment #248 passed on the current main SHA.
-- GitHub branch metadata reports `main` as `protected: false`; repository ruleset enforcement was not independently verified. Record the governance question for separate review; do not change it in DOC-A.
-- Physical iOS Safari / Android Chrome / low-end device acceptance remains separate and is not certified by Chromium CI.
+- Current `main`: `aec4e5556c194c1fd0080ef699ef7aabeaa3de49`.
+- PR #260 and #261 are merged; current-main checks `build`, `deploy` and `TypeScript and production builds` succeeded on the current commit.
+- PR #258 remains an open Draft based on `b1cfa808a8c67d479d4a2227b9024cc3a6f340df`, before PRs #259–#261. Do not merge it without rebase/reconciliation and a fresh full diff review.
+- GitHub branch metadata reports `main` unprotected; ruleset enforcement is not independently verified.
+- Pages deploy success is not proof of departmental Production promotion or physical-device acceptance.
+- The latest application changes are scoped to Stocktake Import. They do not establish a new whole-app architecture or change Stocktake core, Scanner, auth, remote sync or PWA runtime contracts.
 
-## DOC-A execution state
+## Workstream status and continuation
 
-| Workstream | Outcome |
-|---|---|
-| DOC-A1 — Inventory | 82 tracked Markdown documents inventoried and classified |
-| DOC-A2 — Authority | Authority matrix and identifier conflict handling documented |
-| DOC-A3 — Knowledge preservation | Knowledge/history/proposal/experiment provenance model documented |
-| DOC-A4 — Integration & routing | Canonical entry paths, cross-links and stale status references reconciled |
-| DOC-A5 — Validation | Link/path, status, authority and changed-file checks recorded in DOC-A closeout |
+| Workstream | State | Continuation |
+|---|---|---|
+| Application development | Active product work should resume; no global freeze is intended | Select the next owner-prioritized app capability/defect and implement in a bounded branch |
+| Documentation integrity | Current central status/handoff had stale baselines; reconciliation is in progress on this branch | Validate all current references and merge the reconciliation PR after CI/review |
+| SRC-A | Read-only source/architecture reconciliation completed on its recorded baseline; findings remain open proposals/risks | Revalidate only findings affected by later source changes; do not silently convert recommendations into accepted architecture |
+| HARNESS-A | Read-only audit completed; current system is a documentation/policy baseline, not an operational agent runtime | HA-00: research and design host-agnostic target architecture, boundaries and phased adoption |
+| JRN-06 | JRN-06A–06D merged; current principle: Pages own business/data, System owns navigation/exit/motion | JRN-06E system contract/documentation, coordinated with whole-app docs |
+| Stocktake Import | PR #259–#261 merged; new workbook quantity compatibility, excluded-row recovery and workspace editing are in main | Complete real workbook/history/TXT/ZIP/device acceptance; do not let this module own app-wide documentation |
+| Local-first Data Architecture | Deferred research direction; no provider/schema/sync contract approved | Separate research workstream; decide by dataset and workflow |
+| Production authorization | SRC-A risk: local frontend identity is not server authorization | Design before controlled/sensitive Production data |
 
-See `DOCUMENTATION_CATALOG.md`, `DOCUMENTATION_AUTHORITY.md`, `KNOWLEDGE_PRESERVATION_MAP.md`, `IDEA_REGISTER.md` and `DOC_A_CLOSEOUT.md` for the detailed records. These documents are part of the DOC-A change set and are not merged until reviewed.
+## Whole-app architecture boundaries to preserve
 
-## Next workstream
+- Auth/session and employee identity ownership.
+- Shell, platform presentation and destination identity.
+- Journey transaction lifecycle, Page-instance guards and Page ownership.
+- Feature-owned business state, IndexedDB and data contracts.
+- Snapshot/cache/offline behavior; cloud sync is selective, not universal.
+- Scanner Engine, camera acquisition/lease/lifecycle and decoder contracts.
+- Stocktake persistence/history/export and Stocktake Import's separate local database/output contract.
+- Overlay/body-scroll-lock/focus behavior and accessibility.
+- PWA update safety, Service Worker, boot health, rollback and deployment base path.
+- Production/development account separation and approval boundaries.
 
-After DOC-A is reviewed and merged, proceed to **SRC-A — Source & Architecture Reconciliation**. Reconcile current domain contracts against the source and tests; do not treat DOC-A's catalog classifications as source verification. Prioritize Journey/motion contract discrepancies, Scanner reconciliation after 2026-11-24, PWA release contract status, Stocktake Import authority boundaries and platform/device acceptance gaps.
+Before a shared-contract change, inspect all consumers and domain contracts. Preserve backward compatibility and regression coverage for existing formats/workflows when adding new capabilities.
+
+## Harness architecture boundary
+
+The repository contains instructions, Skills, project Knowledge and evaluation specifications. It does not currently contain a complete agent orchestration runtime or automated Harness evaluation runner. Actual model/tool orchestration depends on the external host (ChatGPT, IDE agent or another supported agent environment). Repository work should define host-agnostic contracts/adapters and verifiable policies rather than embedding an agent runtime into the RetailOS PWA.
+
+HARNESS-A findings HAR-01–HAR-07 remain the audit baseline. HA-00 should explore alternatives for Control Plane, Knowledge Retrieval, Capability Discovery, Execution Orchestration, Governance, Observability and Evaluation while preserving intellectual freedom and avoiding premature vector databases, additional Skills or runtime frameworks.
 
 ## Continuity protocol
 
-At each handoff, record: verified repository/branch/SHA; current workstream and exact checkpoint; accepted decisions; open proposals and questions; files changed; evidence and checks actually run; unverified gates; risks; and the next smallest action. Do not rely on an assistant summary when the owning repository document or live GitHub state can be checked.
+At every handoff record: repository/branch/SHA; task scope and checkpoint; owner-approved decisions; open proposals/questions; changed files; tests/CI actually run; unverified device/production gates; risks; next smallest action. Recheck live GitHub state before volatile claims. Do not claim a change, merge, deployment or acceptance unless the corresponding tool/evidence confirms it.
