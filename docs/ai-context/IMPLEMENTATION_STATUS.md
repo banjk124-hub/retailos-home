@@ -20,7 +20,7 @@ The sections below are retained as historical workstream evidence. Their origina
 | Application foundation / PWA | Existing React + TypeScript + Vite PWA; Pages workflow remains active | Preserve current runtime boundaries; validate PWA behavior for relevant changes |
 | Auth, employee identity and session | Existing local/front-end identity model; SRC-A identified production authorization limitations | Treat as a production-readiness concern before sensitive/controlled data |
 | Shell, platform presentation and Module Library | SH-01 and UI-04 work merged; Desktop/Mobile capability policy is documented | Continue experience work by user workflow, not broad shell rewrite |
-| Design System | DS-00 merged; DS-01 role-based Typography System, Be Vietnam Pro self-hosted weights 400/500/600/700/800, OFL attribution and development-only specimen implemented on open PR #265 | Verify exact-head CI, generated WOFF2/release-manifest artifacts, offline cache behavior and physical-device rendering. DS-02 palette remains separate |
+| Design System | DS-00 merged; DS-01 role-based Typography System, Be Vietnam Pro self-hosted weights 400/500/600/700/800/900, OFL attribution and development-only specimen implemented on open PR #265 | Verify exact-head CI, generated WOFF2/release-manifest artifacts, offline cache behavior and physical-device rendering. DS-02 palette remains separate |
 | Journey / navigation / transition | JRN-06A–06D merged; current global contract principle: Pages own business/data logic, System owns navigation, exit orchestration and motion | JRN-06E system contract/documentation remains the next Journey closeout, coordinated with global docs |
 | Scanner / camera | SC-00–SC-05 stabilization remains closed; shared camera capability policy is documented | Reopen only for reproducible defect, measured bottleneck or new requirement |
 | Stocktake core | Existing feature and persistence boundaries remain protected | No change implied by Stocktake Import work |
@@ -48,7 +48,7 @@ The following SRC-A items are historical audit findings from their recorded sour
 ## Current workstream sequence
 
 1. Repository-wide documentation reconciliation merged in PR #263 at `13e810f`; keep status/handoff aligned with live main.
-2. DS-00 merged at `110632ce`; DS-01 implementation is in PR #265 on `feat/ds-01-typography-foundation`: role-based type family/semantic hierarchy tokens, Be Vietnam Pro self-hosted static WOFF2 weights 400/500/600/700/800, OFL license, Brand integration, tabular-number migration and development specimen. Exact-head CI, generated asset inspection, offline behavior and physical-device rendering remain open.
+2. DS-00 merged at `110632ce`; DS-01 implementation is in PR #265 on `feat/ds-01-typography-foundation`: role-based type family/semantic hierarchy tokens, Be Vietnam Pro self-hosted static WOFF2 weights 400/500/600/700/800/900, OFL license, Brand integration, tabular-number migration and development specimen. Exact-head CI, generated asset inspection, offline behavior and physical-device rendering remain open.
 3. Resume application development from the highest-value owner-approved product task; keep changes isolated and preserve existing app contracts.
 4. Continue HARNESS-A from HA-00 architecture blueprint as a parallel engineering workstream, not as a prerequisite that blocks app development.
 5. Resume JRN-06E and other domain closeouts only where they add concrete app-wide value; do not treat one module as the entire roadmap.
