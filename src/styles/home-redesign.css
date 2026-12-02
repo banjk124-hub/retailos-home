@@ -24,8 +24,8 @@
   }
 }
 :where(.home-presentation-root) :where(button, a, input, select, [role="button"]):focus-visible {
-  outline: 3px solid rgba(229,31,45,.7);
-  outline-offset: 3px;
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-outline-offset);
 }
 .retailos-scene,
 .retailos-interface {

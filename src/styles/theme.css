@@ -69,6 +69,8 @@
   --color-brand-primary: var(--brand-color-primary);
   --color-brand-strong: var(--brand-color-primary-deep);
   --color-brand-subtle: var(--brand-color-primary-soft);
+  --color-brand-ink: #252d43;
+  --color-brand-muted: #8c95a7;
   --color-text-primary: #302a30;
   --color-text-secondary: #716970;
   --color-text-muted: #6f6870;
@@ -93,6 +95,34 @@
   --color-status-danger-border: rgba(180,35,50,.22);
   --color-status-info: #356a8d;
   --color-status-neutral: #716970;
+
+  /* Domain/category identities are separate from operational status. */
+  --color-category-fmcg: #c51e30;
+  --color-category-fmcg-surface: var(--color-brand-subtle);
+  --color-category-fmcg-accent: var(--color-brand-primary);
+  --color-category-fresh: #19805c;
+  --color-category-fresh-surface: #e8f8ef;
+  --color-category-fresh-accent: #23966a;
+  --color-category-softline: #8a4b8f;
+  --color-category-softline-surface: #f7ecf9;
+  --color-category-softline-accent: #9b5ba4;
+  --color-category-homeline: #a76b25;
+  --color-category-homeline-surface: #fff3df;
+  --color-category-homeline-accent: #c18437;
+  --color-category-warehouse: #2f639d;
+  --color-category-warehouse-surface: #eaf3ff;
+  --color-category-warehouse-accent: #3f79b8;
+  /* Module-library tones identify groups, not operational outcomes. */
+  --color-module-group-blue: #5b73ce;
+  --color-module-group-blue-tint: rgba(93,119,220,.12);
+  --color-module-group-amber: #b77c24;
+  --color-module-group-amber-tint: rgba(229,164,58,.14);
+  --color-module-group-green: #258b68;
+  --color-module-group-green-tint: rgba(42,157,115,.12);
+  --color-module-group-rose: #bd3049;
+  --color-module-group-rose-tint: rgba(222,62,88,.12);
+  --color-module-group-violet: #7852bd;
+  --color-module-group-violet-tint: rgba(131,89,205,.12);
 
   /* Typography system: role-based families and semantic hierarchy. */
   --font-family-brand: "Be Vietnam Pro", Inter, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -198,6 +228,7 @@
   /* Compatibility aliases; migrate consumers before removing these names. */
   --text-primary: var(--color-text-primary);
   --text-secondary: var(--color-text-secondary);
+  /* Historical compatibility role; not equivalent to AA muted text. */
   --color-text-tertiary: #918890;
   --text-muted: var(--color-text-tertiary);
   --surface-page: var(--color-surface-canvas);
@@ -261,18 +292,18 @@ button:focus-visible,input:focus-visible,select:focus-visible {
 .toast-check { color: #fff; background: var(--color-brand-primary); }
 
 /* Department states: each department has its own icon tint and motion signature. */
-.dept-icon-fmcg { color:#c51e30!important; background:var(--color-brand-subtle)!important; }
-.dept-icon-fresh { color:#19805c!important; background:#e8f8ef!important; }
-.dept-icon-softline { color:#8a4b8f!important; background:#f7ecf9!important; }
-.dept-icon-homeline { color:#a76b25!important; background:#fff3df!important; }
-.dept-icon-warehouse { color:#2f639d!important; background:#eaf3ff!important; }
+.dept-icon-fmcg { color:var(--color-category-fmcg)!important; background:var(--color-category-fmcg-surface)!important; }
+.dept-icon-fresh { color:var(--color-category-fresh)!important; background:var(--color-category-fresh-surface)!important; }
+.dept-icon-softline { color:var(--color-category-softline)!important; background:var(--color-category-softline-surface)!important; }
+.dept-icon-homeline { color:var(--color-category-homeline)!important; background:var(--color-category-homeline-surface)!important; }
+.dept-icon-warehouse { color:var(--color-category-warehouse)!important; background:var(--color-category-warehouse-surface)!important; }
 .dept-top-avatar,.dept-profile-avatar { display:grid; place-items:center; }
 .dept-wave { display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%; font-size:19px; }
-.dept-wave-fmcg { color:var(--color-brand-primary); animation: dept-pulse 2.6s ease-in-out infinite; }
-.dept-wave-fresh { color:#23966a; animation: dept-bloom 3.2s ease-in-out infinite; }
-.dept-wave-softline { color:#9b5ba4; animation: dept-drift 3.8s ease-in-out infinite; }
-.dept-wave-homeline { color:#c18437; animation: dept-orbit 6s linear infinite; }
-.dept-wave-warehouse { color:#3f79b8; animation: dept-slide 2.8s ease-in-out infinite; }
+.dept-wave-fmcg { color:var(--color-category-fmcg-accent); animation: dept-pulse 2.6s ease-in-out infinite; }
+.dept-wave-fresh { color:var(--color-category-fresh-accent); animation: dept-bloom 3.2s ease-in-out infinite; }
+.dept-wave-softline { color:var(--color-category-softline-accent); animation: dept-drift 3.8s ease-in-out infinite; }
+.dept-wave-homeline { color:var(--color-category-homeline-accent); animation: dept-orbit 6s linear infinite; }
+.dept-wave-warehouse { color:var(--color-category-warehouse-accent); animation: dept-slide 2.8s ease-in-out infinite; }
 .dept-fmcg .hero-orb.orb-one { animation: dept-pulse 4s ease-in-out infinite; }
 .dept-fresh .hero-orb.orb-one { background:rgba(145,255,201,.15); animation: dept-bloom 4.2s ease-in-out infinite; }
 .dept-softline .hero-orb.orb-one { background:rgba(239,194,255,.16); animation: dept-drift 5.2s ease-in-out infinite; }
@@ -283,11 +314,11 @@ button:focus-visible,input:focus-visible,select:focus-visible {
 .login-dept-softline .showcase-halo { border-color:#c48acb50; }
 .login-dept-homeline .showcase-halo { border-color:#d4a35c50; }
 .login-dept-warehouse .showcase-halo { border-color:#77a7d750; }
-.dept-preview-icon { background:var(--color-brand-subtle); color:#c52635; }
-.login-dept-fresh .dept-preview-icon,.login-icon-fresh { background:#e8f8ef!important; color:#19805c!important; }
-.login-dept-softline .dept-preview-icon,.login-icon-softline { background:#f7ecf9!important; color:#8a4b8f!important; }
-.login-dept-homeline .dept-preview-icon,.login-icon-homeline { background:#fff3df!important; color:#a76b25!important; }
-.login-dept-warehouse .dept-preview-icon,.login-icon-warehouse { background:#eaf3ff!important; color:#2f639d!important; }
+.dept-preview-icon { background:var(--color-category-fmcg-surface); color:var(--color-category-fmcg); }
+.login-dept-fresh .dept-preview-icon,.login-icon-fresh { background:var(--color-category-fresh-surface)!important; color:var(--color-category-fresh)!important; }
+.login-dept-softline .dept-preview-icon,.login-icon-softline { background:var(--color-category-softline-surface)!important; color:var(--color-category-softline)!important; }
+.login-dept-homeline .dept-preview-icon,.login-icon-homeline { background:var(--color-category-homeline-surface)!important; color:var(--color-category-homeline)!important; }
+.login-dept-warehouse .dept-preview-icon,.login-icon-warehouse { background:var(--color-category-warehouse-surface)!important; color:var(--color-category-warehouse)!important; }
 .login-dept-fresh .dept-chart span:nth-child(6) { background:linear-gradient(180deg,#36a87a,#b9eed4); }
 .login-dept-softline .dept-chart span:nth-child(6) { background:linear-gradient(180deg,#a86db1,#e7c5eb); }
 .login-dept-homeline .dept-chart span:nth-child(6) { background:linear-gradient(180deg,#c78a39,#f1d5a4); }

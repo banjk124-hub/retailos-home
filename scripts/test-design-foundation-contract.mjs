@@ -7,6 +7,8 @@ const mobile = readFileSync("src/styles/mobile-tuning.css", "utf8");
 const homeRedesign = readFileSync("src/styles/home-redesign.css", "utf8");
 const motion = readFileSync("src/shared/motion/motion.css", "utf8");
 const loginStyles = readFileSync("src/styles/login-experience.css", "utf8");
+const homeEngineStyles = readFileSync("src/styles/home-engine.css", "utf8");
+const brandStyles = readFileSync("src/shared/brand/brand.css", "utf8");
 const nativeStyles = readFileSync("src/styles/native-experience.css", "utf8");
 const adaptiveStyles = readFileSync("src/styles/adaptive-appearance.css", "utf8");
 const stocktakeImportStyles = readFileSync("src/features/stocktake-import/components/stocktake-import.css", "utf8");
@@ -16,6 +18,15 @@ const requiredThemeTokens = [
   "--color-text-muted", "--color-surface-canvas", "--color-surface-panel",
   "--color-border-subtle", "--color-status-success", "--color-status-warning",
   "--color-status-danger", "--color-status-info", "--font-family-ui",
+  "--color-brand-ink", "--color-brand-muted",
+  "--color-category-fmcg", "--color-category-fmcg-surface", "--color-category-fmcg-accent",
+  "--color-category-fresh", "--color-category-fresh-surface", "--color-category-fresh-accent",
+  "--color-category-softline", "--color-category-softline-surface", "--color-category-softline-accent",
+  "--color-category-homeline", "--color-category-homeline-surface", "--color-category-homeline-accent",
+  "--color-category-warehouse", "--color-category-warehouse-surface", "--color-category-warehouse-accent",
+  "--color-module-group-blue", "--color-module-group-blue-tint", "--color-module-group-amber", "--color-module-group-amber-tint",
+  "--color-module-group-green", "--color-module-group-green-tint", "--color-module-group-rose", "--color-module-group-rose-tint",
+  "--color-module-group-violet", "--color-module-group-violet-tint",
   "--font-size-body", "--font-size-heading", "--font-variant-data",
   "--space-inset-default", "--space-section", "--radius-control",
   "--radius-panel", "--elevation-1", "--elevation-4", "--focus-outline",
@@ -100,7 +111,10 @@ assert.ok(theme.includes("outline-offset: var(--focus-outline-offset, var(--focu
 assert.ok(theme.includes("box-shadow: var(--focus-outline-shadow, var(--focus-ring-shadow));"));
 assert.ok(loginStyles.includes("var(--color-text-primary, var(--text-primary))"));
 assert.ok(loginStyles.includes("var(--color-text-secondary, var(--text-secondary))"));
-assert.ok(loginStyles.includes("var(--color-text-muted, var(--text-muted))"));
+assert.ok(loginStyles.includes("var(--color-text-muted, var(--color-text-secondary, var(--text-secondary)))"));
+assert.ok(theme.includes("--text-muted: var(--color-text-tertiary);"), "Legacy text-muted alias must remain mapped to its historical tertiary role");
+assert.ok(theme.includes("--color-text-tertiary: #918890;"), "Legacy tertiary role must preserve its historical value until all consumers are traced");
+assert.ok(contrastRatio(tokenValue("--color-text-tertiary")) < 4.5, "Tertiary role must not be treated as normal-text AA muted text");
 assert.ok(loginStyles.includes("var(--color-brand-primary)"), "Login must consume the canonical primary brand role");
 assert.ok(loginStyles.includes("font-size: var(--font-size-label, 13px)"), "Login must consume the semantic label type scale");
 assert.ok(loginStyles.includes("font-size: var(--font-size-caption, 12px)"), "Login must consume the semantic caption type scale");
@@ -128,6 +142,34 @@ assert.ok(nativeStyles.includes("var(--color-status-success, var(--color-success
 assert.ok(nativeStyles.includes("var(--color-status-danger, var(--color-error))"));
 assert.ok(adaptiveStyles.includes("var(--color-status-warning, var(--color-warning))"));
 assert.ok(adaptiveStyles.includes("var(--color-status-danger, var(--color-error))"));
+
+ // Brand, department and module identities are distinct from operational status.
+assert.ok(brandStyles.includes("var(--color-brand-ink, #252d43)"));
+assert.ok(brandStyles.includes("var(--color-brand-muted, #8c95a7)"));
+for (const name of ["fmcg", "fresh", "softline", "homeline", "warehouse"]) {
+  const foreground = tokenValue(`--color-category-${name}`);
+  const surface = tokenValue(`--color-category-${name}-surface`);
+  assert.match(foreground, /^#[0-9a-f]{6}$/i);
+  assert.match(surface, /^#[0-9a-f]{6}$/i);
+  assert.ok(contrastRatio(foreground, surface) >= 3, `Category ${name} icon contrast must reach 3:1 on its own surface`);
+  assert.ok(!theme.includes(`--color-category-${name}: var(--color-status-`), `Category ${name} must not alias an operational status role`);
+}
+for (const tone of ["blue", "amber", "green", "rose", "violet"]) {
+  const accent = tokenValue(`--color-module-group-${tone}`);
+  assert.match(accent, /^#[0-9a-f]{6}$/i);
+  assert.ok(contrastRatio(accent, "#ffffff") >= 3, `Module group ${tone} icon accent must reach 3:1 on white`);
+  assert.ok(homeEngineStyles.includes(`var(--color-module-group-${tone}-tint)`));
+  assert.ok(homeEngineStyles.includes(`var(--color-module-group-${tone})`));
+  assert.ok(!theme.includes(`--color-module-group-${tone}: var(--color-status-`), `Module group ${tone} must not alias status semantics`);
+}
+assert.ok(theme.includes(".dept-icon-fresh { color:var(--color-category-fresh)!important; background:var(--color-category-fresh-surface)!important; }"));
+assert.ok(theme.includes(".dept-wave-fresh { color:var(--color-category-fresh-accent);"));
+assert.ok(homeEngineStyles.includes("outline: var(--focus-outline); outline-offset: var(--focus-outline-offset);"));
+assert.ok(homeRedesign.includes("outline: var(--focus-outline);"));
+for (const adjacentSurface of ["#ffffff", "#fffafa", "#f6eff0"]) {
+  const composite = compositeRgba(tokenValue("--focus-outline-color"), adjacentSurface);
+  assert.ok(contrastRatio(composite, adjacentSurface) >= 3, `Canonical focus outline must reach 3:1 against ${adjacentSurface}`);
+}
 
 // Paired status roles: preserve the existing warning/danger notice colors while
 // validating the foreground against both supported light base surfaces.
