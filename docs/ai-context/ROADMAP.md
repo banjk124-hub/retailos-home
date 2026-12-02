@@ -76,7 +76,7 @@ These are prioritized concerns, not approved implementation mandates. Revalidate
 
 ### R-05 — Design System DS-00 onward
 - DS-00 source audit is complete and recorded in `DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md`.
-- DS-01: centralize existing font-family/weight ownership, migrate tabular numerals to the semantic data token, and compare candidate fonts on Vietnamese UI, dense tables and long product names. No font is selected until rendered/browser/device evidence and explicit owner approval.
+- DS-01: establish a role-based Typography System with Be Vietnam Pro as the owner-selected brand/UI anchor; distinguish display, page/section/component headings, body/description, labels/metadata/status, metrics/tables and technical identifiers. Self-host only required WOFF2 subsets after specimen, payload, license and offline validation; secondary data/mono/campaign families remain evidence-led.
 - DS-02–DS-04: establish semantic palette, typography/presentation grammar and a restrained surface/background hierarchy; retain aliases until consumers migrate safely.
 - DS-05: validate Home Library card density at 360/375/390px and wider widths on Android Chrome and iOS Safari/PWA; the current `max-width: 380px` one-column rule is a source-confirmed candidate cause, not physical-device proof.
 - DS-06: migrate shared semantics feature-by-feature; DS-07: implement Seasonal as a separate Home workspace after its entry/composition contract is ready.
