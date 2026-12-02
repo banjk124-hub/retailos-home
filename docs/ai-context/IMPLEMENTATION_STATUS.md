@@ -5,10 +5,10 @@
 **Verified main baseline:** `13e810f9908a7ebb05514e27869d3cf8e8d4dd07`  
 **Latest merged application work:** PR #261 — Stocktake Import recoverable excluded rows, editable workspace operations and bounded feedback. PR #260 added flexible quantity resolution and Fresh Food workbook compatibility.  
 **Latest verified application checks:** `build`, `deploy` and `TypeScript and production builds` completed successfully on application-code baseline `aec4e5556c194c1fd0080ef699ef7aabeaa3de49` (2026-12-01). Main then advanced through PR #263 (`13e810f`), a documentation-only reconciliation. No new build/device acceptance is inferred for the DS-00 audit branch.  
-**Pages deployment:** workflow check `deploy` succeeded on the current main commit. This confirms the repository Pages deployment job, not promotion to the separate departmental production environment.  
+**Pages deployment:** latest verified `deploy` workflow succeeded on application-code baseline `aec4e5556c194c1fd0080ef699ef7aabeaa3de49`; PR #263 advanced main with documentation-only changes. This confirms the repository Pages deployment job, not promotion to the separate departmental production environment.  
 **Branch governance:** GitHub branch metadata reports `protected: false`. Ruleset enforcement was not independently verified; do not infer stronger protections from repository instructions.
 
-**Open documentation PR:** #258 remains Draft, with base `b1cfa808a8c67d479d4a2227b9024cc3a6f340df`; it predates PRs #259–#261 and is not current-main documentation. Reconcile or supersede it before any merge.  
+**Superseded documentation PR:** #258 is closed unmerged; its stale branch predates PRs #259–#261 and was superseded by PR #263. Do not merge or revive it.  
 **Documentation reconciliation:** merged in PR #263. DS-00 is a separate documentation-only audit branch based on the resulting current main; application source, dependencies, tests and deployment configuration remain unchanged.
 
 The sections below are retained as historical workstream evidence. Their original dates, baselines and acceptance records must not be rewritten to imply they were verified on the current main commit. Use the current snapshot above for volatile repository state.
@@ -30,7 +30,7 @@ The sections below are retained as historical workstream evidence. Their origina
 | Overlay / accessibility | Existing local overlay and scroll-lock patterns; SRC-A identified inconsistent focus/overlay behavior | Targeted audit and WCAG/keyboard validation before shared framework changes |
 | Performance / bundle / device | CI/build evidence exists; physical iOS/Android and low-end acceptance is separate | Validate affected contexts; do not infer device success from Chromium CI |
 | Harness Engineering | Documentation/policy baseline and HARNESS-A read-only audit exist; no repository-owned agent runtime or automated Harness runner | Reconcile HAR findings against current app-wide docs, then design HA-00 target architecture |
-| Documentation / Knowledge | Central status and handoff had drifted behind merged application work | This reconciliation branch restores a single app-wide current-state route |
+| Documentation / Knowledge | Repository/knowledge reconciliation merged in PR #263 at `13e810f` | Keep current status, roadmap, handoff and INDEX synchronized with live main |
 
 ## Cross-app risk and acceptance register
 
