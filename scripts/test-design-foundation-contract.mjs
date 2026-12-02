@@ -428,6 +428,8 @@ assert.ok(homeStyles.includes("var(--color-status-success)"), "Home operational 
 assert.ok(mobile.includes("var(--color-on-surface-spotlight)"), "Spotlight inverse text must use the explicit inverse foreground role");
 assert.ok(mobile.includes("outline: 3px solid var(--color-on-surface-spotlight)"), "Spotlight keyboard focus must use the inverse foreground role");
 assert.ok(mobile.includes(".spotlight-notifications-heading > i") && mobile.includes("background: var(--color-status-warning)"), "Spotlight warning indicator must use the warning role");
+assert.ok(mobile.includes("background: var(--color-surface-subtle)") && mobile.includes("border: 1px solid var(--color-border-subtle)"), "Spotlight notice cards and mobile toggle must use nested light-surface roles");
+assert.ok(mobile.includes("color: var(--color-text-secondary)"), "Spotlight notice controls must use readable text on their light panel");
 assert.ok(homeUxStyles.includes(".spotlight-notification-empty") && homeUxStyles.includes("background: var(--color-surface-subtle)") && homeUxStyles.includes("color: var(--color-text-secondary)"), "Spotlight empty state must use readable neutral surface and text roles");
 assert.ok(mobile.includes("var(--color-overlay-backdrop)"), "Home modal backdrops must consume the shared overlay role");
 assert.ok(mobile.includes("var(--color-status-success-surface)"), "Home notifications must use paired success surfaces");

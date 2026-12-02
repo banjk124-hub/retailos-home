@@ -1821,18 +1821,18 @@ button:not(:disabled):active {
 .app-shell .spotlight-notification {
   position: relative;
   z-index: 1;
-  border-color: rgba(255,255,255,.48);
-  background: linear-gradient(145deg, rgba(255,255,255,.48), rgba(255,248,249,.3));
+  border-color: var(--color-border-subtle);
+  background: var(--color-surface-subtle);
   box-shadow: 0 9px 24px rgba(78,0,12,.13), inset 0 1px 0 rgba(255,255,255,.76), inset 0 -1px 0 rgba(255,255,255,.2);
   
   
 }
 .app-shell .spotlight-notification:hover {
   z-index: 2;
-  background: linear-gradient(145deg, rgba(255,255,255,.62), rgba(255,248,249,.42));
+  background: var(--color-surface-panel);
 }
 .app-shell .spotlight-notification-icon {
-  border-color: rgba(255,255,255,.7);
+  border-color: var(--color-border-subtle);
   box-shadow: 0 4px 11px rgba(87,51,18,.06), inset 0 1px 0 rgba(255,255,255,.82);
 }
 @media (max-width: 700px) {
@@ -2474,12 +2474,10 @@ button:not(:disabled):active {
   .spotlight-notifications-toggle {
     min-height: 42px;
     padding: 0 10px;
-    border: 1px solid rgba(255,255,255,.36);
+    border: 1px solid var(--color-border-subtle);
     border-radius: 13px;
-    color: var(--color-on-surface-spotlight);
-    background:
-      linear-gradient(115deg, rgba(255,255,255,.2), rgba(255,255,255,.06) 48%, rgba(255,255,255,.16)),
-      rgba(255,255,255,.08);
+    color: var(--color-text-secondary);
+    background: var(--color-surface-subtle);
     box-shadow: 0 8px 22px rgba(82,0,10,.1), inset 0 1px 0 rgba(255,255,255,.34), inset 0 -1px 0 rgba(255,255,255,.1);
     
     
@@ -2490,7 +2488,7 @@ button:not(:disabled):active {
   .spotlight-notifications-count {
     display: inline;
     margin-left: auto;
-    color: var(--color-on-surface-spotlight-muted);
+    color: var(--color-text-muted);
     font-size: 9px;
     font-weight: 600;
     letter-spacing: 0;
