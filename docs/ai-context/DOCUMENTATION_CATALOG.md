@@ -96,7 +96,7 @@ This catalog records each document's primary responsibility and operational clas
 | `docs/implementation/LOGIN_PHASE2_HISTORY.md` | Consolidated Login Phase 2 history snapshots | Historical archive; snapshots intentionally remain distinct |
 | `prompts/START_HERE.md` | Session-start and task-entry prompt templates | Session routing; not a substitute for AGENTS or INDEX |
 
-## Newly added by DOC-A
+## Newly added after the DOC-A inventory baseline
 
 | Path | Responsibility |
 |---|---|
@@ -105,6 +105,7 @@ This catalog records each document's primary responsibility and operational clas
 | `KNOWLEDGE_PRESERVATION_MAP.md` | Knowledge/History provenance, preservation and continuity model |
 | `IDEA_REGISTER.md` | Durable capture of owner-confirmed directions and high-value open ideas |
 | `DOC_A_CLOSEOUT.md` | DOC-A1–DOC-A5 method, changes, validation and limitations |
+| `DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md` | Current-main Design System source inventory, ownership findings and DS-01 onward sequence |
 
 ## Classification rules
 
