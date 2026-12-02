@@ -424,7 +424,7 @@ assert.ok(homeUxStyles.includes("color: var(--color-text-muted);"));
 assert.ok(homeUxStyles.includes("background: var(--color-surface-panel);"));
 assert.ok(homeUxStyles.includes("background: linear-gradient(110deg, var(--color-brand-primary), var(--color-brand-strong));"));
 
-console.log("Design foundation contract passed: semantic tokens, Light/Dark/Hybrid foreground-surface pairs, Brand, status, data, category, shared surfaces and accessibility contracts.");
+
 
 
 // Home interaction/notification surfaces and module fallback identities remain theme-aware.
@@ -506,3 +506,5 @@ assert.ok(updatePromptStyles.includes(".update-center-version strong { color:var
 assert.ok(updatePromptStyles.includes("background:var(--color-data-info-surface); color:var(--color-data-info);"));
 
 assert.ok(updatePromptStyles.includes(".pwa-update-prompt__error { margin: 0; color: var(--color-status-danger);"));
+
+console.log("Design foundation contract passed: semantic tokens, Light/Dark/Hybrid foreground-surface pairs, Brand, status, data, category, shared surfaces and accessibility contracts.");
