@@ -8,12 +8,12 @@
 **DS-03C validation:** CI #2527 / run `46916168045` passed on PR head with 27/27 Playwright tests; post-merge CI #2528 / run `46921210873` passed on main. Pages deployment run `46921210853` succeeded.  
 **Post-merge Pages deployment:** run `46921210853` succeeded on current main. This confirms GitHub Pages deployment, not departmental Production promotion.  
 **DS-01 exact-head CI:** RetailOS CI #2455 / run `46825076976` completed with conclusion `success` on `fb8a21a4f6a9dcd960507f23b311dcff934e7bfa`.  
-**Latest verified application checks:** the DS-02 merge commit passed the exact push CI workflow (27/27 browser tests); see run above. Bundle artifact reporting ran, but baseline comparison steps were skipped in the push workflow. Physical-device visual acceptance remains unverified.  
-**Pages deployment:** latest verified deployment is Build and deploy PWA #256 / run `46887774905` after PR #266. This confirms GitHub Pages only, not promotion to the separate departmental production environment.  
+**Latest verified application checks:** DS-03C PR-head CI #2527 passed 27/27 browser tests; post-merge CI #2528 passed on current main. The source baseline and test evidence are recorded above. Bundle artifact reporting ran, but baseline comparison steps were skipped in the push workflow. Physical-device visual acceptance remains unverified.  
+**Pages deployment:** latest verified deployment is run `46921210853` after PR #268 on `fd683358ee16b85851dfeb0f1a4015308750b0a1`. This confirms GitHub Pages only, not promotion to the separate departmental production environment.  
 **Branch governance:** GitHub branch metadata reports `protected: false`. Ruleset enforcement was not independently verified; do not infer stronger protections from repository instructions.
 
 **Superseded documentation PR:** #258 is closed unmerged; its stale branch predates PRs #259–#261 and was superseded by PR #263. Do not merge or revive it.  
-**Design System sequence:** DS-00/DS-01/DS-02 are merged (PRs #264–#266). DS-02 implementation merge is verified; DS-03A documentation reconciliation is in progress on `docs/ds-03a-documentation-reconciliation`.
+**Design System sequence:** DS-00 through DS-03B/03C are merged (PRs #264–#268). Dark runtime remains gated; visual/compositing and physical-device QA are separate. PS-01/PS-02 are documentation-only design workstreams and have not changed application source.
 
 **Current design workstream:** PS-01 whole-app source audit and PS-02 Presentation Grammar & Geometry are documented in the design branches. PS-02 defines proposed layout/geometry rules only; it has not changed source CSS/tokens or approved a page-level visual direction. See `PS_01_WHOLE_APP_PRESENTATION_AUDIT.md` and `PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md`.
 

@@ -27,12 +27,11 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 | Workstream | Current state | Next useful action |
 |---|---|---|
 | Presentation System | PS-01 whole-app audit complete; PS-02 Presentation Grammar & Geometry documented. Documentation-only; no source migration or page visual direction approved. | PS-03 Surface, Depth & Effects; then navigation/dock, typography/icons, page/workflow concepts, prototype evaluation and controlled migration. |
-|---|---|---|
 | Product capability development | Active; should resume without waiting for Harness completion | Prioritize the next business workflow/defect with the owner; use bounded source-first branches |
 | Application foundation / PWA | Existing React + TypeScript + Vite PWA, IndexedDB, Service Worker and Pages deployment | Preserve startup/offline/update/release contracts; validate relevant lifecycle changes |
 | Auth and Production authorization | Existing local identity model; SRC-A identified server-authorization limitations | Design production-grade authorization before controlled Production data |
 | Shell / platform presentation | SH-01 and UI-04 work merged; platform capability matrix exists | Build new experiences by task and platform context; avoid broad redesign without evidence |
-| Design System | DS-00, DS-01 and DS-02 merged. PR #266 delivered Light/Dark/Hybrid semantic tokens and the first Home/Shell/Login/Settings migration wave; exact-merge CI and Pages deployment passed. | DS-03A documentation reconciliation; then residual color inventory, feature migrations, chart/data roles, browser visual/compositing QA and device validation. Global Dark runtime remains gated by full feature migration and Settings/runtime review |
+| Design System | DS-00 through DS-03B/03C merged. Semantic Light/Dark/Hybrid foundation and bounded residual color migration are in main. | Preserve Dark runtime gate; continue visual/compositing and device QA through Presentation System. |
 | Journey / navigation | JRN-06A–06D merged; Pages own business/data, System owns navigation/exit/motion | JRN-06E system contract/documentation and targeted runtime QA |
 | Scanner / camera | SC-00–SC-05 stabilization closed; camera capability policy documented | Reopen only on reproducible defect, measured bottleneck or new requirement |
 | Stocktake core | Existing feature/persistence boundaries remain protected | Preserve independent storage and workflow semantics |
