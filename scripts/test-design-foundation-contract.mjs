@@ -456,3 +456,6 @@ assert.ok(mobileShortcutStyles.includes("var(--focus-outline)"));
 assert.ok(shellLibraryStyles.includes("border-color:var(--library-accent,var(--color-brand-strong))"));
 assert.ok(shellLibraryStyles.includes("background:var(--module-tint,var(--color-surface-subtle))"));
 assert.ok(shellLibraryStyles.includes("border-bottom:1px solid var(--color-border-subtle)"));
+
+assert.ok(mobileShortcutStyles.includes(".feature-mobile-shortcut--library { color:var(--color-data-info); }"));
+assert.ok(shellLibraryStyles.includes(".shell-module-library__module:disabled .shell-module-library__module-copy em.is-ready"));

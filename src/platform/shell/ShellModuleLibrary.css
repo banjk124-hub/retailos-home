@@ -118,3 +118,5 @@
 :root[data-motion-preference="reduced"] .shell-module-library,
 :root[data-power-mode="conserve"] .shell-module-library-backdrop,
 :root[data-power-mode="conserve"] .shell-module-library { animation:none !important; transition:none !important; }
+
+.shell-module-library__module:disabled .shell-module-library__module-copy em.is-ready { color:var(--color-status-info); }

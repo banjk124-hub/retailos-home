@@ -56,3 +56,6 @@
 }
 :root[data-motion-preference="reduced"] .feature-mobile-shortcut,
 :root[data-power-mode="conserve"] .feature-mobile-shortcut { animation: none; transition: none; }
+
+.feature-mobile-shortcut--library { color:var(--color-data-info); }
+.feature-mobile-shortcut--library .feature-mobile-shortcut__icon { background:var(--color-data-info-surface); color:var(--color-data-info); }
