@@ -1,6 +1,6 @@
 # DS-02 — RetailOS Semantic Color System
 
-**Status:** DS-02 is re-scoped from value-preserving semantic normalization to a complete RetailOS color-system redesign. The first palette foundation slice now defines the selected Light, Dark and Hybrid semantic contracts in `theme.css`, migrates inverse notification pair fallbacks and adds pair-aware contrast tests. Browser/device visual acceptance remains pending.  
+**Status:** DS-02 is an active full color-system redesign. The selected Light/Dark/Hybrid palette is implemented in `theme.css`; Home has completed several bounded semantic-color migration slices covering workspace, Spotlight, Module Library, notifications, loading overlays, barcode lookup results, toast and interaction states. Exact-head CI for the latest source changes is pending; visual/device acceptance remains open.  
 **Repository:** `banjk124-hub/retailos-home`  
 **Audited baseline:** `main` at `2a77ae95aae42caed39cde2c6463fad05b23f160` (PR #265 merge, 2026-12-02)  
 **Working branch:** `feat/ds-02-semantic-color-foundation`  
@@ -227,11 +227,11 @@ Compatibility aliases remain until every consumer is migrated and the replacemen
 | Slice | Work | Exit evidence |
 |---|---|---|
 | DS02-A | Inventory token ownership and high-impact color consumers | **Substantially complete** — broader stylesheet survey; exhaustive TSX/property inventory remains open |
-| DS02-B | Select palette and define complete Light/Dark/Hybrid token contracts in `theme.css` | **First implementation slice committed** — warm neutral, deep ink, retail red and cool accent families; dark and hybrid pairings added |
-| DS02-C | Migrate high-leverage shared consumers: root/base, Brand, Surface, shared controls and notifications | Pending — first inverse notification fallbacks now consume explicit tokens; broader migration follows after visual QA |
-| DS02-D | Map category, module, status and data-visualization roles without semantic collisions | **Foundation defined** — feature-local values still require controlled migration |
-| DS02-E | Add pair-aware Light/Dark/Hybrid contrast and source contracts | **Extended** — selected semantic pairs and spotlight foregrounds covered in contract tests; gradients and browser-composited contexts remain open |
-| DS02-F | Migrate Home, Shell, Login, Settings and feature-local consumers in bounded slices | Pending — preserve compatibility aliases until consumer proof |
+| DS02-B | Select palette and define complete Light/Dark/Hybrid token contracts in `theme.css` | **Implemented foundation** — Warm Neutral / Deep Ink / Retail Red / Cool Accents; Light, Dark, Hybrid, data/status/category and overlay roles |
+| DS02-C | Migrate high-leverage shared consumers: root/base, Brand, Surface, shared controls and notifications | **Partial** — Brand, inverse notification fallbacks and shared Home surfaces consume canonical roles; broader shared controls remain |
+| DS02-D | Map category, module, status and data-visualization roles without semantic collisions | **Foundation + Home migration** — category/module roles are separate; Home availability, barcode-found and data metadata use distinct semantic families |
+| DS02-E | Add pair-aware Light/Dark/Hybrid contrast and source contracts | **Implemented source contracts** — solid foreground/surface pairs and Hybrid spotlight roles checked; browser-composited gradients and full visual QA remain |
+| DS02-F | Migrate Home, Shell, Login, Settings and feature-local consumers in bounded slices | **Home in progress / first migration wave** — workspace, Spotlight, Module Library, notification, loading, barcode lookup and toast surfaces migrated; Shell/Login/Settings and feature modules remain |
 
 Implementation order may change when source tracing shows a safer dependency order. Do not broaden the phase into a global CSS cleanup.
 
@@ -282,12 +282,12 @@ Automated checks should cover:
 | Department and Module Library identity token migration | Implemented for audited Home consumers; exact-head CI #2460 still running at head `5d5b39d` |
 | Brand ink/muted canonical token adoption | Updated by the selected palette: Brand muted is now `#5B6675` (5.35:1 on the light canvas); rendered lockup QA remains open |
 | CSS source inventory | 41 CSS/SCSS files enumerated; targeted high-impact subset inspected; remaining files and TSX inline styles require review |
-| Browser computed-style/visual QA | Not performed; selected palette values are source/contrast validated only |
+| Browser computed-style/visual QA | CI #2471 captured 26 passing browser tests and one stale canvas-color assertion failure; the assertion was updated for the selected palette. Exact-head rerun for subsequent Home migration commits is pending |
 | Physical iOS/Android PWA QA | Not performed |
 
 ## 10. DS-02 audit decision
 
-**DS-02 is in active redesign and is not ready to close.** The initial palette foundation replaces the earlier red/white-heavy primitives with the selected Warm Neutral / Deep Ink / Retail Red / Cool Accents system, defines complete Light and Dark semantic token sets, introduces hybrid spotlight/data pairings, updates inverse notification fallbacks and extends contrast contracts. The preceding head `d1903e1` passed exact-head CI #2465 / run `46868118703`; the current palette head requires its own CI result. This does not prove that all feature consumers render correctly: runtime theme activation, stylesheet migration, gradient compositing, browser visual QA and physical-device QA remain open.
+**DS-02 is in active redesign and is not ready to close.** The selected palette foundation is implemented and Home has been migrated in bounded slices. CI #2471 / run `46872305381` reached the responsive/runtime browser suite: 26 tests passed; one test failed because its expected Home canvas still used the pre-redesign value `rgb(246, 241, 242)` instead of `rgb(246, 245, 242)`. The expectation was updated, preserving the independent post-logout Login computed-style parity assertion. Subsequent Home migration commits are being validated on the latest head. Runtime Dark activation, other feature migration, scanner camera overlay, gradient compositing, browser visual review and physical-device QA remain open.
 
 
 ## 11. Selected RetailOS palette — Warm Neutral / Deep Ink / Retail Red / Cool Accents
@@ -357,9 +357,10 @@ The CSS dark token contract is defined under `:root[data-theme="dark"]`, but `us
 
 ## 12. Remaining work
 
-1. Complete property-level color inventory across the 41 CSS files and TSX inline styles, prioritizing Home, Shell/Module Library, Login, Settings, scanner and Stocktake/Import.
-2. Migrate duplicate Home and Shell palette families to semantic tokens while preserving intentional decorative gradients and component identity.
-3. Map charts, KPI values, numeric deltas, badges and status indicators to distinct data/status roles.
-4. Add browser computed-style and screenshot checks for representative light, dark and hybrid contexts.
-5. Decide and implement global Dark-mode activation only after the feature consumer migration and Settings ownership review.
-6. Run exact-head CI and targeted responsive/device QA; do not infer physical-device acceptance from CI.
+1. Finish Home source/consumer inventory, including the distinction between live Home presentation, retained legacy CSS and Scanner camera/viewfinder overlays. Intentional spotlight illustration, glint and translucency effects remain contextual decoration, not blanket tokenization targets.
+2. Continue with Shell and Module Library consumers outside the Home-owned presentation, then Login and Settings in separate bounded slices.
+3. Complete feature-level color mapping for Stocktake/Import, Scanner, Inventory, Price/Cost and other data-heavy modules. Map chart series, KPI values, numeric deltas, badges and statuses by meaning; do not invent chart roles in Home where no chart consumer exists.
+4. Complete property-level CSS and TSX inline color inventory across the 41 CSS/SCSS files and relevant component sources.
+5. Add browser computed-style and screenshot checks for representative Light, Dark and Hybrid contexts, including gradients and alpha compositing.
+6. Review Settings/runtime ownership and migrate every feature-local surface before enabling global Dark mode.
+7. Run exact-head CI and targeted responsive/device QA; do not infer physical-device acceptance from CI.

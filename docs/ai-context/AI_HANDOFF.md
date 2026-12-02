@@ -72,9 +72,10 @@ HARNESS-A findings HAR-01–HAR-07 remain the audit baseline. HA-00 should explo
 - Canonical token owner remains `src/styles/theme.css`. Do not create a second token stylesheet, provider or palette authority.
 - Key audit findings: canonical muted `#6f6870` and legacy tertiary `#918890` are intentionally distinct; Home library focus ring was 2.58:1 against white; category tones must remain separate from operational status; Brand neutrals are their own identity roles.
 - The former value-preserving-only scope is superseded by the owner's explicit approval on 2026-12-02 to select and implement a unified palette. Selected direction: Warm Neutral / Deep Ink / Retail Red / Cool Accents, with Light, Dark and Hybrid pairings.
-- The DS-02 foundation slice updates `theme.css` with the selected Light/Dark palette, data/status pairs and hybrid spotlight roles; inverse notification fallbacks and pair-aware tests are updated. Exact-head CI #2465 / run `46868118703` passed on the preceding head `d1903e1`; rerun CI for any subsequent commit.
+- The DS-02 foundation in `theme.css` defines the selected Light/Dark palette, status/data/category pairs, Hybrid spotlight roles and overlay backdrop. Home migration now covers workspace/surface primitives, Spotlight, Module Library pagination and metadata, notifications, module-loading overlay, barcode lookup result flow, toast and focus/interaction states.
+- CI #2471 / run `46872305381` had 26 browser tests pass and one stale Home canvas assertion fail; the old expected value was updated to the selected canvas color while retaining the post-logout Login parity check. CI for subsequent Home slices is running on the branch head; do not report a pass until the exact head succeeds.
 - `useAdaptiveAppearance.ts` still forces Light and removes the old appearance preference. Do not silently restore a theme toggle; complete feature-local migration and review Settings/runtime ownership before global Dark activation.
-- Remaining: property-level CSS/TSX color inventory, Home/Shell/Login/Settings/feature consumer migration, chart/data role mapping, browser visual QA, gradient compositing and device QA. Keep compatibility aliases until consumer proof.
+- Remaining: Shell/Login/Settings and feature consumer migration, Scanner camera/viewfinder-specific overlay review, property-level CSS/TSX color inventory, chart/data role mapping, browser visual QA, gradient compositing and device QA. Keep compatibility aliases until consumer proof.
 
 ## Continuity protocol
 
