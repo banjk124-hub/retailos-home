@@ -1,6 +1,6 @@
 # PS-01 — Whole-App Visual Presentation & Design Architecture Audit
 
-**Status:** Source/documentation audit complete; no creative direction or implementation approved by this record.  
+**Status:** Source/documentation audit complete; integrated with PS-02 and PS-03 in the consolidated Presentation System workstream. No creative direction or implementation approved by this record.  
 **Audit date:** 2026-12-02  
 **Repository:** `banjk124-hub/retailos-home`  
 **Exact source baseline:** `main` at `fd683358ee16b85851dfeb0f1a4015308750b0a1` (PR #268 merge)  
@@ -297,4 +297,4 @@ The sequence is dependency-oriented but may be revised by evidence. Do not creat
 
 ## 10. Follow-up phase record
 
-PS-02 Presentation Grammar & Geometry is documented separately in PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md. PS-02 reuses existing geometry tokens and defines contextual layout rules; it does not change the source baseline or supersede this audit's evidence limits.
+PS-02 Presentation Grammar & Geometry and PS-03 Surface, Depth & Effects are documented in the adjacent phase records and integrated into one review branch. Both reuse existing foundations; neither changes the source baseline or supersedes this audit's evidence limits.
