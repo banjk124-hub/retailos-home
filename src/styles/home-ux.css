@@ -79,7 +79,7 @@
 }
 .app-shell .spotlight-glow {
   z-index: 0;
-  background: linear-gradient(90deg,rgba(29,14,20,.12),rgba(67,15,26,.04) 70%,rgba(229,31,45,.08));
+  background: linear-gradient(90deg,rgba(18,26,35,.12),rgba(36,55,72,.06) 70%,rgba(201,43,58,.08));
   pointer-events: none;
 }
 .app-shell .spotlight-main-content,
@@ -168,11 +168,7 @@
   background:
     radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--library-tone-bg) 86%, transparent), transparent 52%),
     var(--color-surface-panel);
-  box-shadow:
-    0 3px 5px rgba(42, 27, 35, .035),
-    0 15px 28px rgba(58, 29, 39, .09),
-    0 28px 48px rgba(73, 31, 42, .055),
-    none;
+  box-shadow: var(--elevation-2);
   transition:
     transform 360ms cubic-bezier(.2,.8,.2,1),
     opacity 280ms ease,
@@ -199,7 +195,7 @@
   left: 13px;
   border: 1px solid rgba(255,255,255,.75);
   border-radius: 15px;
-  box-shadow: 0 8px 16px rgba(46, 29, 37, .045);
+  box-shadow: var(--elevation-1);
   content: "";
   pointer-events: none;
   transition: transform 360ms cubic-bezier(.2,.8,.2,1), opacity 280ms ease;
@@ -228,7 +224,7 @@
   width: 49px;
   height: 49px;
   border-radius: 16px;
-  box-shadow: 0 8px 18px color-mix(in srgb, var(--library-tone) 15%, transparent), inset 0 1px 0 #fff;
+  box-shadow: var(--elevation-1);
 }
 .app-shell .app-library-page-card .app-library-count {
   display: flex;
@@ -237,10 +233,10 @@
   gap: 2px;
   height: auto;
   padding: 6px 9px;
-  background: rgba(255,255,255,.78);
+  background: var(--color-surface-subtle);
 }
 .app-shell .app-library-page-card .app-library-count > span {
-  color: #a0a6b2;
+  color: var(--color-text-muted);
   font-size: 7px;
   letter-spacing: .7px;
 }

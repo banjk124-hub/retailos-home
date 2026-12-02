@@ -399,3 +399,10 @@ assert.ok(homeRedesign.includes("color: var(--color-status-warning-text);"));
 assert.ok(homeRedesign.includes("background: var(--color-status-warning-surface);"));
 assert.ok(homeRedesign.includes("color: var(--color-brand-strong);"));
 assert.ok(homeEngineStyles.includes("var(--library-accent,var(--color-brand-primary))"));
+
+
+// Home Slice 3: module-library page cards and numeric metadata use shared surface/data roles.
+assert.ok(homeUxStyles.includes("box-shadow: var(--elevation-2);"));
+assert.ok(homeUxStyles.includes("background: var(--color-surface-subtle);"));
+assert.ok(homeUxStyles.includes("color: var(--color-text-muted);"));
+assert.ok(homeUxStyles.includes("background: linear-gradient(90deg,rgba(18,26,35,.12),rgba(36,55,72,.06) 70%,rgba(201,43,58,.08));"));
