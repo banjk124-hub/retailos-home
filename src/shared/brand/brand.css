@@ -40,9 +40,9 @@
 .brand-caption {
   margin-top: 5px;
   color: var(--retailos-brand-muted);
-  font-size: var(--font-size-meta, 8px);
+  font-size: var(--font-size-brand-caption, 8px);
   font-weight: var(--font-weight-brand-caption, 700);
-  letter-spacing: var(--letter-spacing-label, 1.65px);
+  letter-spacing: var(--letter-spacing-brand-caption, 1.65px);
 }
 
 .brand-copy {
