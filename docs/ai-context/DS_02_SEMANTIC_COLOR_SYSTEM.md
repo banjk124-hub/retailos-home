@@ -102,8 +102,8 @@ Calculated contrast:
 | Foreground | Background | Ratio | Result for normal text |
 |---|---|---:|---|
 | Brand primary `#d92736` | White `#ffffff` | 4.89:1 | Pass |
-| Brand primary `#d92736` | Brand subtle `#fff0f1` | 4.31:1 | **Fail** |
-| Brand strong `#a91829` | Brand subtle `#fff0f1` | 6.50:1 | Pass |
+| Brand primary `#d92736` | Brand subtle `#fff0f1` | 4.42:1 | **Fail** |
+| Brand strong `#a91829` | Brand subtle `#fff0f1` | 6.66:1 | Pass |
 
 The current brand-primary value is safe against white but not against every tinted brand surface. The system needs pair-aware validation, not a foreground-only test against white.
 
@@ -190,6 +190,22 @@ The implementation now defines `--color-category-*` roles for FMCG, Fresh, Softl
 
 The shared Brand component uses `#252d43` ink and `#8c95a7` muted caption values, separate from body text roles. These are now represented by `--color-brand-ink` and `--color-brand-muted`, and the Brand component consumes canonical Brand tokens while retaining dark-surface overrides. No brand caption color value changed; its light-context contrast needs a separate rendered-context decision.
 
+### DS02-F12 — Brand caption is below normal-text AA on light surfaces
+
+**Severity:** High · **Confidence:** Confirmed by WCAG relative-luminance calculation on the declared solid colors.
+
+The Brand caption token `#8c95a7` yields approximately **3.01:1 on white** and **2.91:1 on the canonical canvas `#fffafa`**. It is therefore not suitable for essential 8px text on light surfaces under the 4.5:1 normal-text criterion. Its current small size and letter spacing do not waive the contrast requirement.
+
+**Direction:** preserve the current Brand appearance as an identity role pending owner-approved treatment, but do not treat this caption as compliant or reuse it for essential metadata. Any adjustment must be evaluated in the rendered Brand lockup and must preserve the explicit dark-surface override.
+
+### DS02-F13 — Gradient and inverse status treatments need context-specific pair validation
+
+**Severity:** Medium · **Confidence:** Confirmed in source.
+
+The light partial/unavailable notice pair now consumes semantic foreground/surface/border tokens. However, topbar notification buttons still use independent translucent gradients, and spotlight notification states use light text on dark/translucent surfaces with local border colors. A solid foreground-versus-white test cannot certify these treatments. The current theme declares `color-scheme: light`; there is no complete dark-theme semantic token set to validate or extend.
+
+**Direction:** keep these treatments feature-local until their actual composited backgrounds and foregrounds are measured. Do not introduce a dark palette or map light semantic pairs onto dark surfaces without a separate design decision and rendered-context evidence.
+
 ## 5. Proposed semantic contract
 
 This is the technical role model for implementation. It does not select new palette values.
@@ -262,13 +278,13 @@ Automated checks should cover:
 | Value-preserving warning/danger token and consumer migration | Implemented; exact-head CI #2458 passed |
 | Pair-aware warning/danger contrast test on white and canvas | Implemented; exact-head CI #2458 passed |
 | Muted/tertiary alias consumer tracing and safe Login fallback | Implemented; historical alias preserved |
-| Home focus migration and composited 3:1 focus checks | Implemented; fresh exact-head CI pending |
-| Department and Module Library identity token migration | Implemented for audited Home consumers; fresh exact-head CI pending |
-| Brand ink/muted canonical token adoption | Implemented value-preservingly; dark-surface overrides retained |
+| Home focus migration and composited 3:1 focus checks | Implemented; exact-head CI #2460 still running at head `5d5b39d` |
+| Department and Module Library identity token migration | Implemented for audited Home consumers; exact-head CI #2460 still running at head `5d5b39d` |
+| Brand ink/muted canonical token adoption | Implemented value-preservingly; dark-surface overrides retained; caption contrast fails normal-text AA on light surfaces |
 | Full stylesheet literal inventory after DS-01 | Not performed |
-| Browser computed-style/visual QA | Not performed |
+| Browser computed-style/visual QA | Not performed; gradient/inverse notification pairs remain unverified |
 | Physical iOS/Android PWA QA | Not performed |
 
 ## 10. DS-02 audit decision
 
-**Source audit and the second bounded implementation slice are complete.** In addition to warning/danger pairs, the branch clarifies the muted/tertiary compatibility contract, routes Home focus indicators through canonical focus roles (fixing the library ring's sub-3:1 contrast), separates audited department/module tones into category namespaces, and moves Brand neutrals into canonical Brand tokens. Migrated literal values are preserved except the Home library focus indicator, intentionally strengthened to meet the non-text contrast target. CI #2458 passed on the prior implementation head; the current commit still requires a fresh exact-head run. No global palette has been selected.
+**The bounded source audit and second implementation slice are complete; DS-02 itself is not yet ready to close.** In addition to warning/danger pairs, the branch clarifies the muted/tertiary compatibility contract, routes Home focus indicators through canonical focus roles (fixing the library ring's sub-3:1 contrast), separates audited department/module tones into category namespaces, and moves Brand neutrals into canonical Brand tokens. Migrated literal values are preserved except the Home library focus indicator, intentionally strengthened to meet the non-text contrast target. CI #2458 passed on a prior head. Exact-head CI #2460 is running on `5d5b39d78990a7a7df5a63becd7b9f9ebe067881`; Playwright Chromium installation has not completed. Remaining work includes validating the gradient/inverse notification pairs, deciding the Brand caption treatment, and completing a broader feature-local status/category inventory. No global palette has been selected.
