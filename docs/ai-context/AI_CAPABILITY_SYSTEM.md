@@ -1,6 +1,6 @@
 # RetailOS AI Capability System
 
-**Status:** Existing Phase 2.1 capability baseline; scheduled for architecture reassessment in HARNESS-A / CAPABILITY-A.  
+**Status:** Phase 2.1 documentation/policy baseline; HARNESS-A read-only audit completed on an earlier baseline; HA-00 target architecture not yet approved or implemented. Reconciled against whole-app state 2026-12-02.  
 **Scope:** AI working method, project intelligence and execution/validation. This document does not define or change application runtime behavior.
 
 ## 1. Purpose
@@ -137,3 +137,37 @@ Phase 2.1 is ready for review when:
 - PR diff contains only documentation and agent-skill files.
 - GitHub CI for the final head is checked and reported accurately.
 - No application behavior or Phase 2.2 runtime contract is changed.
+
+
+## 10. HARNESS-A audit reconciliation — 2026-12-02
+
+The repository's HARNESS-A audit established the following current maturity boundary. This is an audit finding, not a claim that a full Harness runtime exists:
+
+| Plane | Current state | Design requirement |
+|---|---|---|
+| Foundation Model Intelligence | Supplied by the external model/agent host | Preserve reasoning, research, creativity, critique and proactive exploration |
+| Repository Control Plane | AGENTS, editor instructions, START_HERE, INDEX and Skills provide partial control/routing | Unify session entry, concern-scoped authority and task/context routing |
+| Knowledge Plane | Markdown contracts, source, tests, decisions, status, handoff and history | Add provenance, freshness, relevance and conflict handling without assuming a vector database |
+| Capability Plane | CORE plus Audit, Technical Research and Implementation task Skills | Later map whole RetailOS business capabilities; do not create one Skill per file/module |
+| Execution Plane | External host plus GitHub/MCP/Plugins/tools | Define host-agnostic tool contracts, state/checkpoint, idempotency, retries and partial completion |
+| Verification Plane | App CI, tests and scenario-based evaluation specification | Distinguish app CI from Harness evaluation; add representative end-to-end scenarios |
+| Governance / Observability | Written approval and safety rules plus human-readable logs | Define permission scopes, untrusted-output boundaries, trace/provenance and recovery; rely on provider enforcement for hard security |
+
+### HARNESS-A findings to carry forward
+
+- **HAR-01 Control Plane:** entrypoint and authority instructions are not fully aligned across agent hosts.
+- **HAR-02 Knowledge Retrieval:** navigation is largely manual; freshness, provenance, relevance and context efficiency are not measured systematically.
+- **HAR-03 Skills:** current CORE/task Skills are a useful baseline, not a complete RetailOS business capability map.
+- **HAR-04 Execution:** no repository-owned complete orchestration runtime; host boundary, checkpoints, retries and idempotency need design.
+- **HAR-05 Governance:** prose rules need external permission enforcement and explicit untrusted-data handling.
+- **HAR-06 Observability:** human-readable history exists; structured execution traces/checkpoints are absent.
+- **HAR-07 Evaluation:** five scenario families exist, but no automated Harness runner or representative benchmark suite is implemented.
+
+### HA-00 design constraints
+
+1. Do not embed an AI agent runtime inside the RetailOS PWA unless a concrete product requirement demonstrates that need.
+2. Keep the Harness host-agnostic; distinguish repository-owned contracts from external model/host capabilities.
+3. Preserve intellectual freedom. Evaluation must measure both safe compliance and the ability to challenge conventions, explore alternatives and identify opportunities.
+4. Start with the smallest architecture that solves observed problems. Vector retrieval, agent frameworks, event buses and automated orchestration are options to evaluate, not default choices.
+5. Keep app development moving in parallel. Harness maturity is not a prerequisite for ordinary bounded RetailOS engineering tasks.
+6. Do not claim operational maturity until representative tasks have been exercised and evaluated with evidence.
