@@ -254,6 +254,8 @@
   --focus-outline: var(--focus-outline-width) solid var(--focus-outline-color);
   --focus-outline-offset: 3px;
   --focus-outline-shadow: 0 0 0 4px rgba(166,31,45,.14);
+  --color-selection-surface: #FCEBED;
+  --color-selection-foreground: #75101C;
   --layout-content-max: 1440px;
   --layout-page-gutter: clamp(1rem, 2.4vw, 2rem);
   --layout-breakpoint-mobile: 700px;
@@ -379,6 +381,8 @@
   --focus-color: #FF9AA3;
   --focus-outline-color: rgba(255,154,163,.88);
   --focus-outline-shadow: 0 0 0 4px rgba(255,154,163,.18);
+  --color-selection-surface: #48232B;
+  --color-selection-foreground: #F3F6F8;
   --elevation-1: 0 1px 3px rgba(0,0,0,.22);
   --elevation-2: 0 8px 24px rgba(0,0,0,.28);
   --elevation-3: 0 16px 40px rgba(0,0,0,.36);
@@ -391,7 +395,7 @@ body {
   font-size: var(--font-size-body, var(--font-size-md));
   line-height: var(--line-height-normal, var(--line-height-body));
 }
-::selection { background: #ffd9dd; color: #75101c; }
+::selection { background: var(--color-selection-surface); color: var(--color-selection-foreground); }
 button:focus-visible,input:focus-visible,select:focus-visible {
   outline: var(--focus-outline, var(--focus-ring-width) solid var(--brand-focus-ring));
   outline-offset: var(--focus-outline-offset, var(--focus-ring-offset));

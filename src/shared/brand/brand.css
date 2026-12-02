@@ -1,8 +1,8 @@
 :root {
-  --retailos-brand-primary: var(--color-brand-primary, var(--brand-color-primary, #d92736));
-  --retailos-brand-primary-deep: var(--color-brand-strong, var(--brand-color-primary-deep, #a91829));
-  --retailos-brand-ink: var(--color-brand-ink, #252d43);
-  --retailos-brand-muted: var(--color-brand-muted, #8c95a7);
+  --retailos-brand-primary: var(--color-brand-primary, var(--brand-color-primary, #C92B3A));
+  --retailos-brand-primary-deep: var(--color-brand-strong, var(--brand-color-primary-deep, #A61F2D));
+  --retailos-brand-ink: var(--color-brand-ink, #1F2937);
+  --retailos-brand-muted: var(--color-brand-muted, #5B6675);
   --retailos-brand-white: #fff;
 }
 
