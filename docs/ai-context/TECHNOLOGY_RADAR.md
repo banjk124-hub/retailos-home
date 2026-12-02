@@ -59,7 +59,7 @@ No new runtime dependency, framework migration, backend/service, architecture ch
 | Scanner runtime | ZXing-C++ WASM through existing Scanner Engine adapter | KEEP; scanner stabilization is closed |
 | Motion | Existing shared Motion foundation plus feature-owned choreography | KEEP baseline; evaluate additions only for a proven gap |
 | Styling | Existing CSS/token foundations with layered legacy styles | DEFER broad framework/CSS replacement pending source ownership and computed-style evidence |
-| Typography | Inter/system stack is current; Be Vietnam Pro is the leading evaluation candidate; IBM Plex Sans is an alternate | EVALUATE in a real Vietnamese/data specimen; no font adoption until visual, WOFF2 payload, license and offline/device checks pass and the owner approves |
+| Typography | Be Vietnam Pro is owner-selected brand/UI anchor; role-based family tokens distinguish UI/reading, data/numeric, technical identifiers and optional campaign expression | ADOPT the role-based system; self-host required WOFF2 subsets and evaluate dedicated data/mono/campaign faces against real use cases before adding them |
 | Imagery | Retail photography not yet shipped in source assets at audited baseline | EVALUATE licensed local/versioned asset pipeline; no vendor selected |
 | Routing/App Shell | No route-based App Shell at audited baseline | DEFER technology selection until M0-approved product/IA and source constraints exist |
 | Browser automation | `@playwright/test` is already a devDependency; `test:browser`, `playwright.config.ts`, Login responsive tests and CI execution already exist | KEEP existing baseline; extend coverage by real workflow need, not by adding a second browser-test stack |
