@@ -1,10 +1,10 @@
 # AI handoff — RetailOS
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Verified main baseline:** `681ae80a5ec8740f8a969e10f67eacb5099b6b56` (PR #266 merge, 2026-12-02)  
+**Verified main baseline:** `fd683358ee16b85851dfeb0f1a4015308750b0a1` (PR #268 merge, 2026-12-02)  
 **Latest merged application work:** PR #261; PR #260 and #259 are also merged and update the Stocktake Import parser/workspace.  
-**Latest merged Design System work:** DS-02 PR #266, merge commit `681ae80a5ec8740f8a969e10f67eacb5099b6b56`; exact-merge CI #2500 passed (27/27 browser tests).  
-**Latest Pages deployment:** Build and deploy PWA #256 / run `46887774905` succeeded.  
+**Latest merged Design System work:** DS-03B/03C PR #268 at `fd683358ee16b85851dfeb0f1a4015308750b0a1`; PR-head CI #2527 passed (27/27 browser tests), post-merge CI #2528 passed.  
+**Latest Pages deployment:** run `46921210853` succeeded on the PR #268 merge baseline.  
 **Documentation snapshot:** whole-application state reconciliation based on the verified main baseline. The active branch/PR is intentionally not embedded here because it changes as work is consolidated; verify live GitHub state before continuing.  
 **Scope:** documentation/state reconciliation only. No application source, dependencies, tests, deployment configuration or runtime behavior are changed.
 
@@ -20,8 +20,8 @@
 
 ## Verified repository state
 
-- Current `main`: `681ae80a5ec8740f8a969e10f67eacb5099b6b56` (PR #266 merge).
-- PR #266 merged DS-02. Exact-merge RetailOS CI #2500 / run `46887774988` passed on merge commit (27/27 Playwright tests); Pages deployment #256 / run `46887774905` succeeded.
+- Current `main`: `fd683358ee16b85851dfeb0f1a4015308750b0a1` (PR #268 merge).
+- PR #268 merged DS-03B/03C. PR-head CI #2527 / run `46916168045` passed (27/27 Playwright tests); post-merge CI #2528 / run `46921210873` and Pages deployment run `46921210853` succeeded.
 - DS-01 Typography Specimen is accepted by owner without manual inspection. Manual offline cold/warm and physical-device visual acceptance are not claimed complete.
 - PR #258 is closed unmerged; it predates PRs #259–#261 and was superseded by PR #263. Do not revive the stale branch.
 - GitHub branch metadata reports `main` unprotected; ruleset enforcement is not independently verified.
@@ -63,18 +63,18 @@ The repository contains instructions, Skills, project Knowledge and evaluation s
 
 HARNESS-A findings HAR-01–HAR-07 remain the audit baseline. HA-00 should explore alternatives for Control Plane, Knowledge Retrieval, Capability Discovery, Execution Orchestration, Governance, Observability and Evaluation while preserving intellectual freedom and avoiding premature vector databases, additional Skills or runtime frameworks.
 
-## Current DS-03 continuation
+## Current Presentation System continuation
 
-- DS-02 report: `docs/ai-context/DS_02_SEMANTIC_COLOR_SYSTEM.md`.
-- DS-02 merged in PR #266 at `681ae80a5ec8740f8a969e10f67eacb5099b6b56`.
-- Exact-merge CI #2500 / run `46887774988`: success; 27/27 Playwright browser tests passed. Bundle report generated; baseline comparison was skipped in the push workflow.
-- Pages deployment #256 / run `46887774905`: success. This is GitHub Pages deployment, not departmental Production promotion.
-- Canonical semantic token owner remains `src/styles/theme.css`; do not create a parallel token stylesheet, provider or palette authority.
-- Merged migration coverage: Home, Shell Desktop/Mobile Module Library, Login/auth identity, Settings Hub/shared modal and PWA Update Center.
-- Runtime boundary: `useAdaptiveAppearance.ts` still forces Light and clears the previous appearance preference. Dark tokens exist; global Dark selection is not active and must not be enabled implicitly.
-- Open work: residual CSS/SCSS and TSX color inventory; Scanner Preferences/camera overlays; Stocktake/Import, Scanner, Inventory and Price/Cost consumers; chart/data role mapping; browser computed-style, contrast, gradient/alpha compositing and screenshot QA; responsive and physical-device validation.
-- DS-03A is documentation-only. It must not alter application source, token values, runtime appearance, feature behavior or deployment configuration.
-- Next after DS-03A: DS-03B residual color inventory, followed by bounded feature migrations and a separately reviewed Dark runtime architecture/activation gate. Sequence can be adjusted if audit evidence shows a more valuable dependency order.
+- PS-01 whole-app audit: `PS_01_WHOLE_APP_PRESENTATION_AUDIT.md`.
+- PS-02 spatial/presentation grammar: `PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md`.
+- PS-03 surface/depth/effects contract: `PS_03_SURFACE_DEPTH_EFFECTS.md`.
+- These phases are consolidated in one documentation-only branch/PR against `main`; the two earlier stacked Draft PRs are being superseded, not merged in sequence.
+- PS-03 is grounded in the existing six-variant opaque Surface primitive, elevation-0–4 tokens, overlay/backdrop contracts, Motion system, Dock treatments and performance simplification rules.
+- The main gap is not missing primitives: it is the lack of explicit nested-surface, elevation, alpha-compositing and effect-selection rules across contexts.
+- Do not introduce a parallel Glass/material API, global backdrop-filter, new elevation namespace, universal Page/Card component or broad CSS override layer.
+- Keep opaque semantic surfaces as the default for forms, data and operational workspaces; reserve translucency and ambient effects for contextual uses with fallback, contrast and performance evidence.
+- No source/CSS/token/component/test/dependency/runtime change or Dark runtime activation is included or approved.
+- Next proposed phase: PS-04 Navigation, Dock & Persistent Actions. Validate against Shell/Journey ownership and PS-02 geometry before any source migration.
 
 ## Continuity protocol
 
