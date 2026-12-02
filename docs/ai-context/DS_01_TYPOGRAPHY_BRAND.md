@@ -167,6 +167,8 @@ Evaluate Vietnamese mark positioning, glyph distinction (I/l/1, O/0, 5/S, 8/B), 
 | 22 numeric declarations migrated across eight stylesheets | Implemented; exact-head CI pending |
 | Regression contract extended | Implemented; exact-head CI pending |
 | Be Vietnam Pro source/weights/license research | Pass — upstream and distribution metadata reviewed |
+| Self-hosted WOFF2 integration (400/500/600/700/800; Latin + Vietnamese) | Implemented; exact-head build verification pending |
+| OFL license notice in source and deployed public assets | Implemented; byte-identical copy contract added |
 | Local WOFF2 subset/weight payload | Not measured |
 | Same-screen role/family specimen | Not run |
 | Secondary monospace selection | Open |
@@ -174,9 +176,9 @@ Evaluate Vietnamese mark positioning, glyph distinction (I/l/1, O/0, 5/S, 8/B), 
 | Playwright/browser screenshot review | Not run |
 | Physical iOS/Android PWA | Not run |
 
-DS-01 is not complete until exact-head CI passes, font assets are self-hosted with license/provenance, the rendered specimen is reviewed, the technical-face decision is evidence-based, and the app is validated in relevant browser/device contexts.
+DS-01 implementation is complete when exact-head CI and generated-asset checks pass, the rendered specimen and offline behavior are reviewed, and relevant browser/device acceptance is recorded. A separate monospace face is optional: keep the system monospace role unless a real SKU/barcode comparison demonstrates a measurable improvement.
 
-## 9. Self-hosted font integration — DS01-06
+## 10. Self-hosted font integration — DS01-06
 
 - Package: @fontsource/be-vietnam-pro@5.3.0 (pinned in package.json and package-lock.json).
 - Typeface source: https://github.com/bettergui/BeVietnamPro, upstream source commit 804e62d81abbbcdcce5686069c69b41b8c245192 as recorded in Google Fonts metadata.
