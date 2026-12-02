@@ -81,8 +81,8 @@
 .stocktake-import-edit-table tbody tr:hover { background:rgba(100,120,150,.045); }
 .stocktake-import-edit-table tbody tr.has-error { background:rgba(220,38,54,.045); }
 .stocktake-import-edit-table td:first-child,.stocktake-import-edit-table th:first-child { width:82px; text-align:right; }
-.stocktake-import-source-row { color:var(--text-tertiary,#778296); font-variant-numeric:tabular-nums; }
-.stocktake-import-cell-value { display:block; min-width:0; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.stocktake-import-source-row { color:var(--text-tertiary,#778296); font-variant-numeric: var(--font-variant-data, tabular-nums); }
+.stocktake-import-cell-value { display:block; min-width:0; overflow-wrap:anywhere; font-variant-numeric: var(--font-variant-data, tabular-nums); }
 .stocktake-import-edit-table td:nth-child(2) { min-width:190px; }
 .stocktake-import-edit-table td:nth-child(3) { min-width:140px; }
 .stocktake-import-edit-table td input { width:100%; min-width:90px; min-height:34px; padding:6px 9px; border:1px solid var(--border-subtle,#dce2eb); border-radius:8px; outline:none; color:var(--color-text-primary, var(--text-primary,#172033)); background:var(--surface-elevated,#fff); font:inherit; font-size:12px; transition:border-color 140ms ease,box-shadow 140ms ease; }
@@ -92,7 +92,7 @@
 .stocktake-import-row-ok { color:#167248; font-size:10px; font-weight:700; }
 .stocktake-import-pagination { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 2px 2px; color:var(--color-text-secondary, var(--text-secondary,#687386)); font-size:10px; }
 .stocktake-import-pagination > div { display:flex; align-items:center; gap:8px; }
-.stocktake-import-pagination strong { color:var(--color-text-primary, var(--text-primary,#172033)); font-variant-numeric:tabular-nums; }
+.stocktake-import-pagination strong { color:var(--color-text-primary, var(--text-primary,#172033)); font-variant-numeric: var(--font-variant-data, tabular-nums); }
 .stocktake-import-pagination button { min-height:31px; }
 .stocktake-import-output-details { margin-top:12px; border:1px solid var(--border-subtle,#e5e9f0); border-radius:11px; }
 .stocktake-import-output-details summary { padding:10px 12px; color:var(--color-text-secondary, var(--text-secondary,#687386)); font-size:11px; font-weight:750; cursor:pointer; }
@@ -286,7 +286,7 @@
   color: var(--color-text-primary, var(--text-primary, #302a30));
   font-size: 15px;
   font-weight: 780;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: var(--font-variant-data, tabular-nums);
 }
 .stocktake-import-workspace {
   grid-template-columns: minmax(156px, 190px) minmax(0,1fr);
@@ -317,7 +317,7 @@
   box-shadow: 0 4px 14px rgba(75,35,43,.07), inset 3px 0 #cf3442;
 }
 .stocktake-import-zone-nav button strong { font-size: 13px; font-weight: 800; letter-spacing: -.02em; }
-.stocktake-import-zone-nav button small { font-variant-numeric: tabular-nums; }
+.stocktake-import-zone-nav button small { font-variant-numeric: var(--font-variant-data, tabular-nums); }
 .stocktake-import-zone-nav button em {
   max-width: 76px;
   overflow: hidden;
@@ -341,7 +341,7 @@
   font-size: 24px;
   font-weight: 820;
   letter-spacing: -.055em;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: var(--font-variant-data, tabular-nums);
 }
 .stocktake-import-zone-heading p { font-size: 11px; }
 .stocktake-import-zone-actions { gap: 6px; }
@@ -411,7 +411,7 @@
 .stocktake-import-source-tag {
   color: #326c91;
   background: #edf5fb;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: var(--font-variant-data, tabular-nums);
 }
 .stocktake-import-row-error { color: #ad2837; font-weight: 600; }
 .stocktake-import-row-ok { color: #1a8058; }
@@ -793,7 +793,7 @@
 }
 .stocktake-import-zone-heading { min-width: 0; }
 .stocktake-import-zone-heading > div:first-child { min-width: 0; }
-.stocktake-import-zone-heading p { font-variant-numeric: tabular-nums; }
+.stocktake-import-zone-heading p { font-variant-numeric: var(--font-variant-data, tabular-nums); }
 .stocktake-import-zone-actions { flex-wrap: wrap; max-width: 100%; }
 .stocktake-import-zone-actions button { white-space: nowrap; }
 .stocktake-import-preview-trigger {
