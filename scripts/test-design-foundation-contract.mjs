@@ -7,6 +7,8 @@ const mobile = readFileSync("src/styles/mobile-tuning.css", "utf8");
 const homeRedesign = readFileSync("src/styles/home-redesign.css", "utf8");
 const motion = readFileSync("src/shared/motion/motion.css", "utf8");
 const loginStyles = readFileSync("src/styles/login-experience.css", "utf8");
+const journeyStyles = readFileSync("src/styles/auth-journey.css", "utf8");
+const backgroundRegistry = readFileSync("src/shared/config/backgrounds.ts", "utf8");
 const homeEngineStyles = readFileSync("src/styles/home-engine.css", "utf8");
 const homeUxStyles = readFileSync("src/styles/home-ux.css", "utf8");
 const shellLibraryStyles = readFileSync("src/platform/shell/ShellModuleLibrary.css", "utf8");
@@ -459,3 +461,16 @@ assert.ok(shellLibraryStyles.includes("border-bottom:1px solid var(--color-borde
 
 assert.ok(mobileShortcutStyles.includes(".feature-mobile-shortcut--library { color:var(--color-data-info); }"));
 assert.ok(shellLibraryStyles.includes(".shell-module-library__module:disabled .shell-module-library__module-copy em.is-ready"));
+
+
+// Login and post-auth identity surfaces use the selected semantic palette.
+assert.ok(loginStyles.includes("--login-text: var(--color-text-primary, var(--text-primary));"));
+assert.ok(loginStyles.includes("--login-muted: var(--color-text-secondary, var(--text-secondary));"));
+assert.ok(loginStyles.includes("var(--color-status-danger-surface)"));
+assert.ok(loginStyles.includes("var(--color-data-positive-surface)"));
+assert.ok(loginStyles.includes("var(--color-status-success)"));
+assert.ok(loginStyles.includes("var(--color-brand-subtle)"));
+assert.ok(loginStyles.includes("var(--color-surface-subtle)"));
+assert.ok(backgroundRegistry.includes("accent: 'var(--color-brand-primary)'"));
+assert.ok(journeyStyles.includes("var(--color-surface-spotlight)"));
+assert.ok(journeyStyles.includes("var(--color-on-surface-spotlight)"));

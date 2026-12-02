@@ -10,13 +10,13 @@ export type BackgroundDefinition = {
 export const BACKGROUND_REGISTRY = {
   'retailos-login': {
     id: 'retailos-login',
-    accent: '#e51f2d',
+    accent: 'var(--color-brand-primary)',
     glow: 0.2,
     markOpacity: 0.08,
   },
   'retailos-home': {
     id: 'retailos-home',
-    accent: '#d92736',
+    accent: 'var(--color-brand-primary)',
     glow: 0.14,
     markOpacity: 0.06,
   },
