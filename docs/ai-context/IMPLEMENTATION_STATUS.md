@@ -50,9 +50,9 @@ The following SRC-A items are historical audit findings from their recorded sour
 1. Repository-wide documentation reconciliation merged in PR #263 at `13e810f`; keep status/handoff aligned with live main.
 2. DS-00 source audit is complete on `13e810f`; continue with DS-01 font evaluation without selecting or shipping a font before owner review.
 3. Resume application development from the highest-value owner-approved product task; keep changes isolated and preserve existing app contracts.
-3. Continue HARNESS-A from HA-00 architecture blueprint as a parallel engineering workstream, not as a prerequisite that blocks app development.
-4. Resume JRN-06E and other domain closeouts only where they add concrete app-wide value; do not treat one module as the entire roadmap.
-5. Plan the separate Local-first Data Architecture and production authorization workstreams before adopting cloud services or changing persistence contracts.
+4. Continue HARNESS-A from HA-00 architecture blueprint as a parallel engineering workstream, not as a prerequisite that blocks app development.
+5. Resume JRN-06E and other domain closeouts only where they add concrete app-wide value; do not treat one module as the entire roadmap.
+6. Plan the separate Local-first Data Architecture and production authorization workstreams before adopting cloud services or changing persistence contracts.
 
 ---
 
