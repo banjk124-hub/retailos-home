@@ -110,7 +110,17 @@ This catalog records each document's primary responsibility and operational clas
 | `docs/ai-context/DS_01_TYPOGRAPHY_BRAND.md` | DS-01 shared Typography/Brand source audit, implementation scope, font-candidate evaluation and acceptance gates | Merged phase record; manual offline/device evidence remains separate |
 | `docs/ai-context/DS_02_SEMANTIC_COLOR_SYSTEM.md` | DS-02 semantic color source audit, selected palette, merge evidence, token contract and remaining completion gates | Merged phase record; DS-03 tracks remaining migration/runtime/visual acceptance |
 
-## Presentation System additions — 2026-12-02\n\nThe following records were added after the historical inventory baseline above; they are included here without rewriting the earlier tracked-file count or baseline claim.\n\n| Path | Primary responsibility | Classification / disposition |\n|---|---|---|\n| `docs/ai-context/PS_01_WHOLE_APP_PRESENTATION_AUDIT.md` | Whole-app visual presentation architecture, ownership map and source evidence | Current audit evidence at the recorded main baseline; not an approved visual direction |\n| `docs/ai-context/PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md` | Page hierarchy, archetypes, containers, spacing, density and responsive geometry | Proposed presentation contract; no source migration |\n| `docs/ai-context/PS_03_SURFACE_DEPTH_EFFECTS.md` | Surface hierarchy, depth/elevation, compositing, overlays, decorative effects and performance guardrails | Proposed presentation contract; no source migration |\n\n## Classification rules
+## Presentation System additions — 2026-12-02
+
+The following records were added after the historical inventory baseline above; they are included here without rewriting the earlier tracked-file count or baseline claim.
+
+| Path | Primary responsibility | Classification / disposition |
+|---|---|---|
+| `docs/ai-context/PS_01_WHOLE_APP_PRESENTATION_AUDIT.md` | Whole-app visual presentation architecture, ownership map and source evidence | Current audit evidence at the recorded main baseline; not an approved visual direction |
+| `docs/ai-context/PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md` | Page hierarchy, archetypes, containers, spacing, density and responsive geometry | Proposed presentation contract; no source migration |
+| `docs/ai-context/PS_03_SURFACE_DEPTH_EFFECTS.md` | Surface hierarchy, depth/elevation, compositing, overlays, decorative effects and performance guardrails | Proposed presentation contract; no source migration |
+
+## Classification rules
 
 - **Current authority:** owns a clearly defined concern and can guide work within that scope.
 - **Current status:** volatile state; must be reconciled against live GitHub/source before action.
