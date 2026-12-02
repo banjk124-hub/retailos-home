@@ -119,6 +119,7 @@ The following records were added after the historical inventory baseline above; 
 | `docs/ai-context/PS_01_WHOLE_APP_PRESENTATION_AUDIT.md` | Whole-app visual presentation architecture, ownership map and source evidence | Current audit evidence at the recorded main baseline; not an approved visual direction |
 | `docs/ai-context/PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md` | Page hierarchy, archetypes, containers, spacing, density and responsive geometry | Proposed presentation contract; no source migration |
 | `docs/ai-context/PS_03_SURFACE_DEPTH_EFFECTS.md` | Surface hierarchy, depth/elevation, compositing, overlays, decorative effects and performance guardrails | Proposed presentation contract; no source migration |
+| `docs/ai-context/PS_04_NAVIGATION_DOCK_PERSISTENT_ACTIONS.md` | Navigation taxonomy, platform renderers, Dock, Module Library, quick actions, persistent/contextual ownership and behavior/accessibility acceptance | Source-grounded proposed contract; documentation-only, no runtime migration |
 
 ## Classification rules
 
