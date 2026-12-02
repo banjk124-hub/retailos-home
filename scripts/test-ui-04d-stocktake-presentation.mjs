@@ -41,7 +41,7 @@ assert.match(scannerCss, /prefers-reduced-motion/);
 // The Page workspace and its nested confirmation surfaces retain separate geometry.
 assert.match(workspaceCss, /\.stocktake-backdrop\{position:relative;z-index:auto;inset:auto/);
 assert.match(workspaceCss, /\.stocktake-page-workspace/);
-assert.match(workspaceCss, /\.stocktake-panel\{width:min\(100%,920px\);max-height:none/);
+assert.match(workspaceCss, /\.stocktake-panel\s*\{[^}]*width:\s*min\(100%,\s*920px\);[^}]*max-height:\s*none/s, "Stocktake workspace must retain its full-width, non-modal page layout regardless of CSS formatting");
 assert.match(workspaceCss, /\.stocktake-confirm-backdrop\{position:fixed;z-index:140;inset:0/);
 assert.match(workspaceCss, /\.stocktake-confirm\{width:min\(100%,460px\)/);
 assert.match(presentationSource, /className="stocktake-backdrop"/);
