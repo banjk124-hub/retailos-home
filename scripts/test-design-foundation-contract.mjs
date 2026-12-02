@@ -484,6 +484,7 @@ const settingsDialogStyles = readFileSync("src/styles/settings-dialog.css", "utf
 const settingsHubStyles = readFileSync("src/styles/settings-hub.css", "utf8");
 const updatePromptStyles = readFileSync("src/shared/pwa/pwa-update-prompt.css", "utf8");
 const stocktakeStyles = readFileSync("src/features/stocktake/components/stocktake.css", "utf8");
+const stocktakeImportStyles = readFileSync("src/features/stocktake-import/components/stocktake-import.css", "utf8");
 assert.ok(settingsDialogStyles.includes("var(--color-overlay-backdrop)"));
 assert.ok(settingsDialogStyles.includes("var(--color-surface-raised)"));
 assert.ok(settingsDialogStyles.includes("var(--color-text-primary)"));
@@ -520,3 +521,18 @@ assert.ok(stocktakeStyles.includes("var(--color-status-danger)"));
 assert.ok(stocktakeStyles.includes("var(--color-surface-spotlight)"));
 assert.ok(stocktakeStyles.includes("var(--color-overlay-backdrop)"));
 assert.ok(stocktakeStyles.includes("var(--focus-outline-shadow)"));
+
+ 
+// Stocktake Import uses semantic surface, metric, status and output-preview roles.
+assert.ok(stocktakeImportStyles.includes("var(--color-overlay-backdrop)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-surface-raised)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-text-primary)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-data-info)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-data-positive)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-data-caution)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-status-warning-surface)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-status-danger-surface)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-data-comparison-surface)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-surface-spotlight)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-on-surface-spotlight)"));
+assert.ok(stocktakeImportStyles.includes("var(--focus-outline-shadow)"));
