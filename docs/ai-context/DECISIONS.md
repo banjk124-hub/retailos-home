@@ -81,3 +81,18 @@ Record ID/date, owner and scope; problem/context; options; decision and non-deci
 
 ## 5. Review and change control
 Update this register when the owner confirms, rejects or supersedes a material product/cross-domain decision. Keep technical ADRs in ARCHITECTURE.md and detailed subsystem contracts in their domain documents. Do not duplicate detailed implementation specifications here.
+
+
+### PD-009 — One shared RetailOS Design System foundation
+**Status:** Owner-confirmed  
+**Date:** 2026-12-02  
+**Decision:** RetailOS requires one shared Design System foundation across the entire application, not a Home-only visual treatment. It must define and govern brand typography, semantic color roles, number/data typography, page and section headers, card and non-card content hierarchy, body/metadata text, status presentation, surface/background roles, spacing and responsive presentation rules. Individual workspaces may retain distinct composition where their task and platform context require it, while shared concepts retain consistent semantics.
+**Non-decisions:** This does not select a specific font family, exact palette, visual aesthetic, universal card layout, background material or motion signature. These remain open creative decisions to be evaluated and explicitly approved. Existing tokens/components are implementation assets, not a mandate to preserve their current visual values.
+**Implementation requirement:** Extend the existing canonical foundation rather than create a parallel token/CSS system. Audit consumers, retain compatibility aliases until safe migration, and verify actual screens, accessibility, offline loading and device performance.
+
+### PD-010 — Seasonal is a separate Home library/workspace
+**Status:** Owner-confirmed  
+**Date:** 2026-12-02  
+**Decision:** Add a Seasonal library on Home for time-bound retail business contexts such as Tết and Trung Thu. Seasonal is independent from the ordinary Module Library and its canonical module registry. Seasonal entries may later contain data, resources and workflows, but the specific modules/features are intentionally undecided.
+**Non-decisions:** This does not approve speculative seasonal workflows, module IDs, data schemas, integrations or yearly campaign behavior. Define these only when a real seasonal operation and data requirement is known.
+**Implementation requirement:** Keep existing Module Library IDs/readiness and business behavior unchanged. Build only the approved Seasonal entry/workspace foundation until concrete seasonal workflows are specified.
