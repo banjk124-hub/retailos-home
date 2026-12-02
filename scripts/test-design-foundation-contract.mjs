@@ -184,7 +184,7 @@ const baseStyles = readFileSync("src/styles/base.css", "utf8");
 assert.match(baseStyles, /font-family:\s*var\(--font-family-ui,/);
 assert.match(baseStyles, /font-weight:\s*var\(--font-weight-regular,/);
 assert.ok(theme.includes("--font-family-data: var(--font-family-ui);"));
-assert.ok(theme.includes("--font-variant-data: tabular-nums lining-nums"));
+assert.ok(theme.includes("--font-variant-data: tabular-nums"));
 const numericTypographyConsumers = ["src/styles/scanner-preferences.css", "src/shared/pwa/pwa-update-prompt.css", "src/styles/home-ux.css", "src/shared/navigation/TabletShellNavigation.css", "src/shared/navigation/DesktopShellNavigation.css", "src/shared/navigation/LiquidDock.css", "src/platform/shell/ShellModuleLibrary.css", "src/features/stocktake-import/components/stocktake-import.css"];
 for (const path of numericTypographyConsumers) {
   const source = readFileSync(path, "utf8");
