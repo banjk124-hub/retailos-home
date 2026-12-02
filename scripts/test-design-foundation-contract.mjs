@@ -186,13 +186,13 @@ for (const [name, surfaceToken, foregroundToken] of [
     assert.ok(ratio >= 4.5, `Status ${name} foreground fails 4.5:1 on ${baseSurface}: ${ratio.toFixed(2)}:1`);
   }
 }
-assert.ok(theme.includes("--color-status-warning-border: rgba(180,83,38,.24);"));
-assert.ok(theme.includes("--color-status-danger-border: rgba(180,35,50,.22);"));
-assert.ok(adaptiveStyles.includes("var(--color-status-warning-border, rgba(180,83,38,.24))"));
-assert.ok(adaptiveStyles.includes("var(--color-status-warning-surface, rgba(255,241,224,.74))"));
-assert.ok(adaptiveStyles.includes("var(--color-status-warning-text, #8e4b1e)"));
-assert.ok(adaptiveStyles.includes("var(--color-status-danger-border, rgba(180,35,50,.22))"));
-assert.ok(adaptiveStyles.includes("var(--color-status-danger-surface, rgba(255,235,237,.8))"));
+assert.ok(theme.includes("--color-status-warning-border: rgba(140,90,19,.26);"));
+assert.ok(theme.includes("--color-status-danger-border: rgba(166,31,45,.24);"));
+assert.ok(adaptiveStyles.includes("var(--color-status-warning-border, rgba(140,90,19,.26))"));
+assert.ok(adaptiveStyles.includes("var(--color-status-warning-surface, rgba(255,242,216,.9))"));
+assert.ok(adaptiveStyles.includes("var(--color-status-warning-text, #8c5a13)"));
+assert.ok(adaptiveStyles.includes("var(--color-status-danger-border, rgba(166,31,45,.24))"));
+assert.ok(adaptiveStyles.includes("var(--color-status-danger-surface, rgba(252,235,237,.92))"));
 
 
 
@@ -202,8 +202,8 @@ assert.ok(semanticSurface.includes(".surface--panel"));
 assert.ok(semanticSurface.includes(".surface--floating"));
 assert.ok(semanticSurface.includes("var(--color-brand-primary"), "Brand surface must consume the canonical brand token");
 assert.ok(semanticSurface.includes("var(--color-surface-inverse"), "Inverse surface must consume the canonical inverse token");
-assert.ok(theme.includes("--color-surface-inverse: #302a30;"), "Theme must define the inverse surface token");
-assert.ok(theme.includes("--color-border-inverse: #494047;"), "Theme must define the inverse border token");
+assert.ok(theme.includes("--color-surface-inverse: #202D39;"), "Theme must define the inverse surface token");
+assert.ok(theme.includes("--color-border-inverse: #3A4A59;"), "Theme must define the inverse border token");
 assert.ok(semanticSurface.includes("var(--elevation-brand"), "Brand surface must consume the semantic brand elevation token");
 assert.ok(!semanticSurface.includes("backdrop-filter"));
 
@@ -308,3 +308,68 @@ assert.ok(typographySpecimenStyles.includes("@media(max-width:700px)"), "Typogra
 assert.ok(settingsHub.includes("import.meta.env.DEV &&"), "Typography specimen entry must remain development-only");
 
 console.log("Design foundation contract passed: semantic tokens, semantic surfaces, Login, native-experience, adaptive-appearance and Stocktake Import token consumers, WCAG AA foreground checks on white, shared motion and reduced-motion hooks.");
+
+
+// DS-02 selected palette contract: light, dark and hybrid surfaces.
+// This validates explicit foreground/background pairs, not isolated color tokens.
+const darkBlockMatch = theme.match(/:root\\[data-theme="dark"\\]\\s*\\{([\\s\\S]*?)\\}/);
+assert.ok(darkBlockMatch, "A complete dark semantic token block must exist");
+const darkBlock = darkBlockMatch[1];
+function darkTokenValue(name) {
+  const match = darkBlock.match(new RegExp("^\\\\s*" + name + ":\\\\s*([^;]+);", "m"));
+  assert.ok(match, "Missing dark semantic token: " + name);
+  return match[1].trim();
+}
+const lightPairs = [
+  ["--color-text-primary", "--color-surface-canvas"],
+  ["--color-text-secondary", "--color-surface-canvas"],
+  ["--color-brand-primary", "--color-brand-subtle"],
+  ["--color-status-success", "--color-data-positive-surface"],
+  ["--color-status-warning-text", "--color-data-caution-surface"],
+  ["--color-status-danger", "--color-data-negative-surface"],
+  ["--color-status-info", "--color-data-info-surface"],
+  ["--color-data-comparison", "--color-data-comparison-surface"]
+];
+for (const [foregroundToken, surfaceToken] of lightPairs) {
+  const ratio = contrastRatio(tokenValue(foregroundToken), tokenValue(surfaceToken));
+  assert.ok(ratio >= 4.5, foregroundToken + " must reach 4.5:1 on " + surfaceToken + ": " + ratio.toFixed(2));
+}
+const darkPairs = [
+  ["--color-text-primary", "--color-surface-canvas"],
+  ["--color-text-secondary", "--color-surface-canvas"],
+  ["--color-text-muted", "--color-surface-panel"],
+  ["--color-brand-primary", "--color-brand-subtle"],
+  ["--color-status-success", "--color-data-positive-surface"],
+  ["--color-status-warning-text", "--color-data-caution-surface"],
+  ["--color-status-danger", "--color-data-negative-surface"],
+  ["--color-status-info", "--color-data-info-surface"],
+  ["--color-data-comparison", "--color-data-comparison-surface"]
+];
+for (const [foregroundToken, surfaceToken] of darkPairs) {
+  const ratio = contrastRatio(darkTokenValue(foregroundToken), darkTokenValue(surfaceToken));
+  assert.ok(ratio >= 4.5, "Dark " + foregroundToken + " must reach 4.5:1 on " + surfaceToken + ": " + ratio.toFixed(2));
+}
+for (const token of [
+  "--color-on-surface-spotlight",
+  "--color-on-surface-spotlight-secondary",
+  "--color-on-surface-spotlight-muted",
+  "--color-spotlight-data-positive",
+  "--color-spotlight-data-negative",
+  "--color-spotlight-data-caution",
+  "--color-spotlight-data-info",
+  "--color-spotlight-data-comparison"
+]) {
+  const value = tokenValue(token);
+  assert.match(value, /^#[0-9a-f]{6}$/i, token + " must be an explicit spotlight foreground");
+  assert.ok(contrastRatio(value, tokenValue("--color-surface-spotlight")) >= 4.5,
+    token + " must reach 4.5:1 on the hybrid spotlight surface");
+}
+assert.ok(theme.includes("--color-surface-spotlight: #202D39;"));
+assert.ok(theme.includes("--color-on-surface-spotlight: #F3F6F8;"));
+assert.ok(theme.includes(":root[data-theme=\"dark\"]"));
+assert.ok(theme.includes("color-scheme: dark;"));
+assert.ok(theme.includes("--color-brand-muted: #5B6675;"));
+assert.ok(contrastRatio(tokenValue("--color-brand-muted"), "#F6F5F2") >= 4.5,
+  "Brand muted caption must reach normal-text AA on the light canvas");
+assert.ok(adaptiveStyles.includes("var(--color-status-warning-on-inverse"));
+assert.ok(adaptiveStyles.includes("var(--color-status-danger-on-inverse"));

@@ -67,15 +67,15 @@
 
 .notification-empty--partial,
 .notification-status-notice--partial {
-  border-color: var(--color-status-warning-border, rgba(180,83,38,.24));
-  background: var(--color-status-warning-surface, rgba(255,241,224,.74));
-  color: var(--color-status-warning-text, #8e4b1e);
+  border-color: var(--color-status-warning-border, rgba(140,90,19,.26));
+  background: var(--color-status-warning-surface, rgba(255,242,216,.9));
+  color: var(--color-status-warning-text, #8c5a13);
 }
 
 .notification-empty--unavailable,
 .notification-status-notice--unavailable {
-  border-color: var(--color-status-danger-border, rgba(180,35,50,.22));
-  background: var(--color-status-danger-surface, rgba(255,235,237,.8));
+  border-color: var(--color-status-danger-border, rgba(166,31,45,.24));
+  background: var(--color-status-danger-surface, rgba(252,235,237,.92));
   color: var(--color-status-danger, var(--color-error));
 }
 
@@ -100,20 +100,20 @@
 
 .spotlight-notification-empty--partial {
   border-color: rgba(255,211,154,.4);
-  background: rgba(101,57,27,.38);
-  color: #ffe0b9;
+  background: var(--color-status-warning-surface-inverse, rgba(101,57,27,.38));
+  color: var(--color-status-warning-on-inverse, #f2cb83);
 }
 
 .spotlight-notification-empty--unavailable {
   border-color: rgba(255,174,181,.42);
-  background: rgba(104,24,34,.48);
-  color: #ffe1e4;
+  background: var(--color-status-danger-surface-inverse, rgba(104,24,34,.48));
+  color: var(--color-status-danger-on-inverse, #ff9aa3);
 }
 
 .spotlight-notification-empty--loading {
   border-color: rgba(255,255,255,.22);
-  background: rgba(42,24,28,.3);
-  color: rgba(255,255,255,.9);
+  background: var(--color-status-neutral-surface-inverse, rgba(42,24,28,.3));
+  color: var(--color-status-neutral-on-inverse, rgba(255,255,255,.9));
 }
 
 @media (hover: hover) and (pointer: fine) {

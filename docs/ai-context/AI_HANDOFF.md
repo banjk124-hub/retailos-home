@@ -31,7 +31,7 @@
 
 | Workstream | State | Continuation |
 |---|---|---|
-| Design System | DS-00 and DS-01 merged; DS-01 exact-head CI #2455 passed. DS-02 source audit is complete on `feat/ds-02-semantic-color-foundation` | Implement value-preserving semantic roles, status/category separation, consumer migration and pair-aware contrast tests. Preserve PD-002: exact palette changes require owner approval. |
+| Design System | DS-00 and DS-01 merged; DS-02 redesign active on `feat/ds-02-semantic-color-foundation` | Implement the owner-approved Warm Neutral / Deep Ink / Retail Red / Cool Accents palette across Light, Dark and Hybrid contexts; migrate consumers in bounded slices and validate real foreground/surface pairs. |
 | Application development | Active product work should resume; no global freeze is intended | Select the next owner-prioritized app capability/defect and implement in a bounded branch |
 | Documentation integrity | Repository/knowledge reconciliation merged in PR #263 | Keep current status, handoff and roadmap aligned with live main |
 | SRC-A | Read-only source/architecture reconciliation completed on its recorded baseline; findings remain open proposals/risks | Revalidate only findings affected by later source changes; do not silently convert recommendations into accepted architecture |
@@ -71,8 +71,10 @@ HARNESS-A findings HAR-01–HAR-07 remain the audit baseline. HA-00 should explo
 - DS-02 branch: `feat/ds-02-semantic-color-foundation`, created from merged DS-01 baseline `2a77ae95aae42caed39cde2c6463fad05b23f160`.
 - Canonical token owner remains `src/styles/theme.css`. Do not create a second token stylesheet, provider or palette authority.
 - Key audit findings: canonical muted `#6f6870` and legacy tertiary `#918890` are intentionally distinct; Home library focus ring was 2.58:1 against white; category tones must remain separate from operational status; Brand neutrals are their own identity roles.
-- Second implementation slice committed at `09f95cd`: warning/danger pairs; safe Login muted fallback; canonical Home focus outline; Brand ink/muted tokens; department and Module Library category namespaces. CI #2458 passed on prior head `05f2126`; fresh exact-head CI is pending.
-- Remaining: feature-local status/category color inventory, dark/inverse/gradient contrast contexts and light Brand caption contrast. Preserve compatibility aliases and do not select a new global palette without owner approval.
+- The former value-preserving-only scope is superseded by the owner's explicit approval on 2026-12-02 to select and implement a unified palette. Selected direction: Warm Neutral / Deep Ink / Retail Red / Cool Accents, with Light, Dark and Hybrid pairings.
+- The DS-02 foundation slice updates `theme.css` with the selected Light/Dark palette, data/status pairs and hybrid spotlight roles; inverse notification fallbacks and pair-aware tests are updated. Exact-head CI #2465 / run `46868118703` passed on the preceding head `d1903e1`; rerun CI for any subsequent commit.
+- `useAdaptiveAppearance.ts` still forces Light and removes the old appearance preference. Do not silently restore a theme toggle; complete feature-local migration and review Settings/runtime ownership before global Dark activation.
+- Remaining: property-level CSS/TSX color inventory, Home/Shell/Login/Settings/feature consumer migration, chart/data role mapping, browser visual QA, gradient compositing and device QA. Keep compatibility aliases until consumer proof.
 
 ## Continuity protocol
 

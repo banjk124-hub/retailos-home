@@ -1,11 +1,11 @@
-/* RetailOS 0.3 visual tokens and department states */
+/* RetailOS Design System — canonical color, type, spacing and surface tokens. */
 :root {
   color-scheme: light;
-  --brand-color-primary: #d92736;
-  --brand-color-primary-deep: #a91829;
-  --brand-color-primary-soft: #fff0f1;
-  --brand-color-ink: #242329;
-  --brand-color-muted: #85818a;
+  --brand-color-primary: #C92B3A;
+  --brand-color-primary-deep: #A61F2D;
+  --brand-color-primary-soft: #FCEBED;
+  --brand-color-ink: #1F2937;
+  --brand-color-muted: #5B6675;
   --brand-color-white: #fff;
   --color-success: #187456;
   --color-warning: #98601f;
@@ -69,60 +69,94 @@
   --color-brand-primary: var(--brand-color-primary);
   --color-brand-strong: var(--brand-color-primary-deep);
   --color-brand-subtle: var(--brand-color-primary-soft);
-  --color-brand-ink: #252d43;
-  --color-brand-muted: #8c95a7;
-  --color-text-primary: #302a30;
-  --color-text-secondary: #716970;
-  --color-text-muted: #6f6870;
-  --color-text-inverse: #fff;
-  --color-surface-canvas: #fffafa;
-  --color-surface-panel: #fff;
-  --color-surface-raised: #fff;
-  --color-surface-subtle: #f6eff0;
-  --color-surface-inverse: #302a30;
-  --color-border-inverse: #494047;
+  --color-brand-ink: #1F2937;
+  --color-brand-muted: #5B6675;
+  --color-text-primary: #1F2937;
+  --color-text-secondary: #526071;
+  --color-text-muted: #5B6675;
+  --color-text-inverse: #F6F5F2;
+  --color-surface-canvas: #F6F5F2;
+  --color-surface-panel: #FFFFFF;
+  --color-surface-raised: #FFFFFF;
+  --color-surface-subtle: #EEF1F4;
+  --color-surface-inverse: #202D39;
+  --color-border-inverse: #3A4A59;
   --elevation-brand: 0 4px 12px rgba(201,30,50,.16);
-  --color-surface-input: #fff;
-  --color-border-subtle: rgba(105,77,83,.18);
-  --color-border-strong: rgba(105,77,83,.34);
-  --color-status-success: #187456;
-  --color-status-warning: #98601f;
-  --color-status-warning-text: #8e4b1e;
-  --color-status-warning-surface: rgba(255,241,224,.74);
-  --color-status-warning-border: rgba(180,83,38,.24);
-  --color-status-danger: #b42332;
-  --color-status-danger-surface: rgba(255,235,237,.8);
-  --color-status-danger-border: rgba(180,35,50,.22);
-  --color-status-info: #356a8d;
-  --color-status-neutral: #716970;
+  --color-surface-input: #FFFFFF;
+  --color-border-subtle: #DDE2E7;
+  --color-border-strong: #BFC8D2;
+  --color-status-success: #176B4D;
+  --color-status-warning: #8C5A13;
+  --color-status-warning-text: #8C5A13;
+  --color-status-warning-surface: rgba(255,242,216,.9);
+  --color-status-warning-border: rgba(140,90,19,.26);
+  --color-status-danger: #A61F2D;
+  --color-status-danger-surface: rgba(252,235,237,.92);
+  --color-status-danger-border: rgba(166,31,45,.24);
+  --color-status-info: #245E86;
+  --color-status-neutral: #475569;
 
-  /* Domain/category identities are separate from operational status. */
-  --color-category-fmcg: #c51e30;
-  --color-category-fmcg-surface: var(--color-brand-subtle);
-  --color-category-fmcg-accent: var(--color-brand-primary);
-  --color-category-fresh: #19805c;
-  --color-category-fresh-surface: #e8f8ef;
-  --color-category-fresh-accent: #23966a;
-  --color-category-softline: #8a4b8f;
-  --color-category-softline-surface: #f7ecf9;
-  --color-category-softline-accent: #9b5ba4;
-  --color-category-homeline: #a76b25;
-  --color-category-homeline-surface: #fff3df;
-  --color-category-homeline-accent: #c18437;
-  --color-category-warehouse: #2f639d;
-  --color-category-warehouse-surface: #eaf3ff;
-  --color-category-warehouse-accent: #3f79b8;
+  /* Department identity colors are separate from operational status colors. */
+  --color-category-fmcg: #A61F2D;
+  --color-category-fmcg-surface: #FCEBED;
+  --color-category-fmcg-accent: #C92B3A;
+  --color-category-fresh: #176B4D;
+  --color-category-fresh-surface: #E6F4EC;
+  --color-category-fresh-accent: #21845D;
+  --color-category-softline: #69458A;
+  --color-category-softline-surface: #F3EAF8;
+  --color-category-softline-accent: #8055A6;
+  --color-category-homeline: #8C5A13;
+  --color-category-homeline-surface: #FFF2D8;
+  --color-category-homeline-accent: #A66B1D;
+  --color-category-warehouse: #245E86;
+  --color-category-warehouse-surface: #E8F2FA;
+  --color-category-warehouse-accent: #356F9B;
   /* Module-library tones identify groups, not operational outcomes. */
-  --color-module-group-blue: #5b73ce;
-  --color-module-group-blue-tint: rgba(93,119,220,.12);
-  --color-module-group-amber: #b77c24;
-  --color-module-group-amber-tint: rgba(229,164,58,.14);
-  --color-module-group-green: #258b68;
-  --color-module-group-green-tint: rgba(42,157,115,.12);
-  --color-module-group-rose: #bd3049;
-  --color-module-group-rose-tint: rgba(222,62,88,.12);
-  --color-module-group-violet: #7852bd;
-  --color-module-group-violet-tint: rgba(131,89,205,.12);
+  --color-module-group-blue: #356F9B;
+  --color-module-group-blue-tint: #E8F2FA;
+  --color-module-group-amber: #8C5A13;
+  --color-module-group-amber-tint: #FFF2D8;
+  --color-module-group-green: #176B4D;
+  --color-module-group-green-tint: #E6F4EC;
+  --color-module-group-rose: #A61F2D;
+  --color-module-group-rose-tint: #FCEBED;
+  --color-module-group-violet: #69458A;
+  --color-module-group-violet-tint: #F3EAF8;
+
+
+  /* Data roles are intentionally distinct from status and brand roles. */
+  --color-data-positive: #176B4D;
+  --color-data-positive-surface: #E6F4EC;
+  --color-data-negative: #A61F2D;
+  --color-data-negative-surface: #FCEBED;
+  --color-data-caution: #8C5A13;
+  --color-data-caution-surface: #FFF2D8;
+  --color-data-info: #245E86;
+  --color-data-info-surface: #E8F2FA;
+  --color-data-comparison: #69458A;
+  --color-data-comparison-surface: #F3EAF8;
+  --color-data-neutral: #475569;
+  --color-data-neutral-surface: #EEF1F4;
+
+  /* Hybrid composition: dark KPI/spotlight surfaces inside the light workspace. */
+  --color-surface-spotlight: #202D39;
+  --color-on-surface-spotlight: #F3F6F8;
+  --color-on-surface-spotlight-secondary: #DCE4EC;
+  --color-on-surface-spotlight-muted: #AAB8C6;
+  --color-spotlight-data-positive: #8FE1C7;
+  --color-spotlight-data-negative: #FF9AA3;
+  --color-spotlight-data-caution: #F4C66A;
+  --color-spotlight-data-info: #9CCDF0;
+  --color-spotlight-data-comparison: #D5B5F0;
+
+  /* Inverse notification pairs retain explicit foreground/surface intent. */
+  --color-status-warning-on-inverse: #F2CB83;
+  --color-status-warning-surface-inverse: rgba(101,57,27,.38);
+  --color-status-danger-on-inverse: #FF9AA3;
+  --color-status-danger-surface-inverse: rgba(104,24,34,.48);
+  --color-status-neutral-on-inverse: rgba(255,255,255,.9);
+  --color-status-neutral-surface-inverse: rgba(42,24,28,.3);
 
   /* Typography system: role-based families and semantic hierarchy. */
   --font-family-brand: "Be Vietnam Pro", Inter, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -213,12 +247,12 @@
   --elevation-4: 0 24px 64px rgba(35,17,22,.22);
 
   /* Focus and responsive layout contracts. */
-  --focus-color: #a91829;
-  --focus-outline-color: rgba(189,38,53,.68);
+  --focus-color: #A61F2D;
+  --focus-outline-color: rgba(166,31,45,.78);
   --focus-outline-width: 3px;
   --focus-outline: var(--focus-outline-width) solid var(--focus-outline-color);
   --focus-outline-offset: 3px;
-  --focus-outline-shadow: 0 0 0 4px rgba(217,39,54,.12);
+  --focus-outline-shadow: 0 0 0 4px rgba(166,31,45,.14);
   --layout-content-max: 1440px;
   --layout-page-gutter: clamp(1rem, 2.4vw, 2rem);
   --layout-breakpoint-mobile: 700px;
@@ -242,6 +276,111 @@
   --color-error: var(--color-status-danger);
   --color-info: var(--color-status-info);
   --color-neutral: var(--color-status-neutral);
+}
+
+
+/* Complete dark semantic palette. Runtime activation remains a separate Settings decision. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --brand-color-primary: #FF7B86;
+  --brand-color-primary-deep: #FF9AA3;
+  --brand-color-primary-soft: #48232B;
+  --brand-color-ink: #F3F6F8;
+  --brand-color-muted: #AAB8C6;
+
+  --color-brand-primary: #FF7B86;
+  --color-brand-strong: #FF9AA3;
+  --color-brand-subtle: #48232B;
+  --color-brand-ink: #F3F6F8;
+  --color-brand-muted: #AAB8C6;
+  --color-text-primary: #F3F6F8;
+  --color-text-secondary: #C5D0DA;
+  --color-text-muted: #AAB8C6;
+  --color-text-inverse: #1F2937;
+  --color-surface-canvas: #121A23;
+  --color-surface-panel: #18232E;
+  --color-surface-raised: #202D39;
+  --color-surface-subtle: #263645;
+  --color-surface-inverse: #F6F5F2;
+  --color-border-inverse: #DDE2E7;
+  --color-surface-input: #18232E;
+  --color-border-subtle: #344554;
+  --color-border-strong: #526475;
+  --color-status-success: #9AE6C7;
+  --color-status-warning: #F2CB83;
+  --color-status-warning-text: #F2CB83;
+  --color-status-warning-surface: rgba(59,45,22,.96);
+  --color-status-warning-border: rgba(242,203,131,.38);
+  --color-status-danger: #FF9AA3;
+  --color-status-danger-surface: rgba(72,35,43,.96);
+  --color-status-danger-border: rgba(255,154,163,.34);
+  --color-status-info: #9CCDF0;
+  --color-status-neutral: #C5D0DA;
+
+  --color-category-fmcg: #FF9AA3;
+  --color-category-fmcg-surface: #48232B;
+  --color-category-fmcg-accent: #FF7B86;
+  --color-category-fresh: #9AE6C7;
+  --color-category-fresh-surface: #17372B;
+  --color-category-fresh-accent: #9AE6C7;
+  --color-category-softline: #D5B5F0;
+  --color-category-softline-surface: #30203F;
+  --color-category-softline-accent: #D5B5F0;
+  --color-category-homeline: #F2CB83;
+  --color-category-homeline-surface: #3B2D16;
+  --color-category-homeline-accent: #F2CB83;
+  --color-category-warehouse: #9CCDF0;
+  --color-category-warehouse-surface: #1B3447;
+  --color-category-warehouse-accent: #9CCDF0;
+
+  --color-module-group-blue: #9CCDF0;
+  --color-module-group-blue-tint: #1B3447;
+  --color-module-group-amber: #F2CB83;
+  --color-module-group-amber-tint: #3B2D16;
+  --color-module-group-green: #9AE6C7;
+  --color-module-group-green-tint: #17372B;
+  --color-module-group-rose: #FF9AA3;
+  --color-module-group-rose-tint: #48232B;
+  --color-module-group-violet: #D5B5F0;
+  --color-module-group-violet-tint: #30203F;
+
+  --color-data-positive: #9AE6C7;
+  --color-data-positive-surface: #17372B;
+  --color-data-negative: #FF9AA3;
+  --color-data-negative-surface: #48232B;
+  --color-data-caution: #F2CB83;
+  --color-data-caution-surface: #3B2D16;
+  --color-data-info: #9CCDF0;
+  --color-data-info-surface: #1B3447;
+  --color-data-comparison: #D5B5F0;
+  --color-data-comparison-surface: #30203F;
+  --color-data-neutral: #C5D0DA;
+  --color-data-neutral-surface: #263645;
+
+  --color-surface-spotlight: #263645;
+  --color-on-surface-spotlight: #F3F6F8;
+  --color-on-surface-spotlight-secondary: #DCE4EC;
+  --color-on-surface-spotlight-muted: #C5D0DA;
+  --color-spotlight-data-positive: #8FE1C7;
+  --color-spotlight-data-negative: #FF9AA3;
+  --color-spotlight-data-caution: #F4C66A;
+  --color-spotlight-data-info: #9CCDF0;
+  --color-spotlight-data-comparison: #D5B5F0;
+
+  --color-status-warning-on-inverse: #F2CB83;
+  --color-status-warning-surface-inverse: rgba(59,45,22,.72);
+  --color-status-danger-on-inverse: #FF9AA3;
+  --color-status-danger-surface-inverse: rgba(72,35,43,.72);
+  --color-status-neutral-on-inverse: #DCE4EC;
+  --color-status-neutral-surface-inverse: rgba(38,54,69,.72);
+
+  --focus-color: #FF9AA3;
+  --focus-outline-color: rgba(255,154,163,.88);
+  --focus-outline-shadow: 0 0 0 4px rgba(255,154,163,.18);
+  --elevation-1: 0 1px 3px rgba(0,0,0,.22);
+  --elevation-2: 0 8px 24px rgba(0,0,0,.28);
+  --elevation-3: 0 16px 40px rgba(0,0,0,.36);
+  --elevation-4: 0 24px 64px rgba(0,0,0,.48);
 }
 
 body {

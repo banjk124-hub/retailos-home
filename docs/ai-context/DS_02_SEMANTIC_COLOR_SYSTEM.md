@@ -1,10 +1,10 @@
 # DS-02 — RetailOS Semantic Color System
 
-**Status:** Source audit complete. First value-preserving status-pair migration is implemented in `theme.css` and `adaptive-appearance.css`; exact-head CI pending. No rendered palette values were intentionally changed.  
+**Status:** DS-02 is re-scoped from value-preserving semantic normalization to a complete RetailOS color-system redesign. The first palette foundation slice now defines the selected Light, Dark and Hybrid semantic contracts in `theme.css`, migrates inverse notification pair fallbacks and adds pair-aware contrast tests. Browser/device visual acceptance remains pending.  
 **Repository:** `banjk124-hub/retailos-home`  
 **Audited baseline:** `main` at `2a77ae95aae42caed39cde2c6463fad05b23f160` (PR #265 merge, 2026-12-02)  
 **Working branch:** `feat/ds-02-semantic-color-foundation`  
-**Scope:** Shared semantic color roles, current palette/token ownership, status and category color separation, contrast-pair validation, and safe consumer migration.
+**Scope:** Select and implement one unified RetailOS palette; define Light, Dark and Hybrid surface/content pairings; separate brand, text, data, status and category color semantics; validate contrast; migrate consumers incrementally without disturbing business/runtime contracts.
 
 ## 1. Purpose and decision boundary
 
@@ -12,12 +12,12 @@ DS-02 establishes a coherent semantic color system for RetailOS. It is not a man
 
 Owner decisions governing this work:
 
-- **PD-002:** no mandatory global visual aesthetic or palette has been selected. Exact color direction remains an explicit creative decision.
+- **PD-002:** the former no-global-palette constraint is superseded by the owner's explicit approval on 2026-12-02 to select and implement a complete, professional Light/Dark/Hybrid color system. The selected direction is recorded in §11.
 - **PD-003 / PD-006:** preserve technical invariants and change/remove existing behavior only with consumer tracing, evidence, migration and regression coverage.
 - **PD-009:** RetailOS requires one shared Design System foundation, including semantic color roles across the application.
 - **PD-007 / PD-008:** shared business meaning remains consistent while Desktop/Mobile may own distinct presentation composition.
 
-Therefore DS-02 may establish token semantics and migrate existing colors without changing their rendered values. A material palette/value change is not silently authorized by the existence of a token or this audit.
+Therefore DS-02 is explicitly authorized to change palette values and migrate visual consumers. Changes remain controlled by semantic role, actual foreground/surface pair validation, source ownership and regression evidence—not blanket literal replacement.
 
 ## 2. Audit method and evidence limits
 
@@ -31,7 +31,7 @@ Reviewed the merged DS-01 baseline and relevant source/documentation paths:
 - `scripts/test-design-foundation-contract.mjs`.
 - `DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md`, `AUDIT_03_CSS_DESIGN_FOUNDATION.md`, `DECISIONS.md`, and the merged DS-01 report.
 
-This is a targeted source audit, not a new exhaustive scan of every CSS declaration. Existing DS-00 color occurrence counts belong to their recorded baseline and are not represented as fresh counts after DS-01. No local build, browser CSSOM capture, screenshot review, physical-device test or runtime contrast sampling was performed in this audit.
+This source review extends the earlier targeted audit with a broader stylesheet survey. It confirms that multiple generations of local palettes remain across Home, Shell, Login, Settings, Native Experience and feature CSS; it is not yet a complete property-by-property inventory of every CSS/TSX literal. Existing DS-00 color occurrence counts belong to their recorded baseline and are not represented as fresh counts after DS-01. No local build, browser CSSOM capture, screenshot review, physical-device test or runtime contrast sampling was performed in this audit.
 
 ## 3. Current semantic foundation
 
@@ -46,7 +46,7 @@ This is a targeted source audit, not a new exhaustive scan of every CSS declarat
 | Status | `--color-status-success`, `warning`, `danger`, `info`, `neutral`, plus warning/danger surface and border roles | Light warning/danger notice pairs now have explicit tokens; remaining status pairs are still distributed |
 | Focus | `--focus-color`, `--focus-outline-color`, width/offset/shadow | Several distinct focus colors remain in global and feature styles |
 
-The current token architecture is a useful base. DS-02 should extend it, not create another token file, CSS variable namespace owner, theme provider or parallel palette.
+The current token architecture remains the single source of truth. DS-02 extends it in `theme.css`; it must not create another token file, CSS variable namespace owner, theme provider or parallel palette.
 
 ### 3.1 Targeted source and consumer map
 
@@ -196,7 +196,7 @@ The shared Brand component uses `#252d43` ink and `#8c95a7` muted caption values
 
 The Brand caption token `#8c95a7` yields approximately **3.01:1 on white** and **2.91:1 on the canonical canvas `#fffafa`**. It is therefore not suitable for essential 8px text on light surfaces under the 4.5:1 normal-text criterion. Its current small size and letter spacing do not waive the contrast requirement.
 
-**Direction:** preserve the current Brand appearance as an identity role pending owner-approved treatment, but do not treat this caption as compliant or reuse it for essential metadata. Any adjustment must be evaluated in the rendered Brand lockup and must preserve the explicit dark-surface override.
+**Direction:** the selected palette changes Brand muted to `#5B6675`, which measures 5.83:1 on white and 5.35:1 on the new light canvas `#F6F5F2`. Verify the rendered Brand lockup after consumer migration; retain the explicit dark-surface override.
 
 ### DS02-F13 — Gradient and inverse status treatments need context-specific pair validation
 
@@ -204,11 +204,11 @@ The Brand caption token `#8c95a7` yields approximately **3.01:1 on white** and *
 
 The light partial/unavailable notice pair now consumes semantic foreground/surface/border tokens. However, topbar notification buttons still use independent translucent gradients, and spotlight notification states use light text on dark/translucent surfaces with local border colors. A solid foreground-versus-white test cannot certify these treatments. The current theme declares `color-scheme: light`; there is no complete dark-theme semantic token set to validate or extend.
 
-**Direction:** keep these treatments feature-local until their actual composited backgrounds and foregrounds are measured. Do not introduce a dark palette or map light semantic pairs onto dark surfaces without a separate design decision and rendered-context evidence.
+**Direction:** inverse notification pairs now have explicit contextual tokens. The new dark semantic palette is defined but not yet activated by the application appearance hook; full runtime Dark-mode activation and browser-rendered compositing remain separate migration/QA gates.
 
-## 5. Proposed semantic contract
+## 5. Semantic contract
 
-This is the technical role model for implementation. It does not select new palette values.
+This is the accepted technical role model. Exact selected values and pairings are recorded in §11.
 
 | Namespace | Required meaning | Example role shape |
 |---|---|---|
@@ -222,16 +222,16 @@ This is the technical role model for implementation. It does not select new pale
 
 Compatibility aliases remain until every consumer is migrated and the replacement is proven equivalent. Canonical token definitions stay in `src/styles/theme.css`.
 
-## 6. Bounded implementation sequence
+## 6. Controlled implementation sequence
 
 | Slice | Work | Exit evidence |
 |---|---|---|
-| DS02-A | Establish token inventory and consumer map for brand, neutral, surface, border, status, focus and domain/category colors | **Complete** — this audit |
-| DS02-B | Formalize missing semantic roles in `theme.css`, initially value-preserving | **Partial** — warning/danger pairs, Brand neutrals, category/module namespaces and focus roles mapped; remaining surfaces/states open |
-| DS02-C | Migrate high-leverage shared consumers: root/base, Brand, Surface, shared controls and shared notifications | **Partial** — light notices, Brand lockup, Home focus, department icon/wave/preview and module-library tone consumers migrated |
-| DS02-D | Separate category/department tone roles from status semantics | **Implemented for audited Home department and Module Library tone families**; other feature-local accents still require mapping |
-| DS02-E | Add pair-aware contrast and source contracts | **Partial** — warning/danger pairs, category icon pairs, module accents and focus outline against white/canvas/Home surfaces are covered; inverse/gradient contexts remain open |
-| DS02-F | Migrate bounded feature consumers and close only proven duplicate aliases | Pending — keep compatibility aliases until consumer proof |
+| DS02-A | Inventory token ownership and high-impact color consumers | **Substantially complete** — broader stylesheet survey; exhaustive TSX/property inventory remains open |
+| DS02-B | Select palette and define complete Light/Dark/Hybrid token contracts in `theme.css` | **First implementation slice committed** — warm neutral, deep ink, retail red and cool accent families; dark and hybrid pairings added |
+| DS02-C | Migrate high-leverage shared consumers: root/base, Brand, Surface, shared controls and notifications | Pending — first inverse notification fallbacks now consume explicit tokens; broader migration follows after visual QA |
+| DS02-D | Map category, module, status and data-visualization roles without semantic collisions | **Foundation defined** — feature-local values still require controlled migration |
+| DS02-E | Add pair-aware Light/Dark/Hybrid contrast and source contracts | **Extended** — selected semantic pairs and spotlight foregrounds covered in contract tests; gradients and browser-composited contexts remain open |
+| DS02-F | Migrate Home, Shell, Login, Settings and feature-local consumers in bounded slices | Pending — preserve compatibility aliases until consumer proof |
 
 Implementation order may change when source tracing shows a safer dependency order. Do not broaden the phase into a global CSS cleanup.
 
@@ -257,8 +257,8 @@ Automated checks should cover:
 
 ## 8. Protected boundaries and non-goals
 
-- No global palette/aesthetic is selected by this audit.
-- No mass find/replace of hex/RGB literals.
+- Palette selection is now explicitly authorized; do not revert to the previous value-preserving-only scope.
+- No mass find/replace of hex/RGB literals; each value must be classified by semantic purpose and actual rendered context.
 - No blanket migration of every gradient, shadow, illustration, chart or feature-local color.
 - No new token owner, CSS variables file, theme provider, styling framework, preprocessor or runtime dependency.
 - No broad CSS consolidation or stylesheet import-order change.
@@ -275,16 +275,91 @@ Automated checks should cover:
 | Theme/base/Brand/Surface/Home/native/adaptive source paths | Pass — targeted source inspection |
 | Existing design-foundation test contract | Pass — source inspection |
 | Solid-color contrast calculations | Pass — current token values; calculations are not browser rendering |
-| Value-preserving warning/danger token and consumer migration | Implemented; exact-head CI #2458 passed |
+| Initial value-preserving warning/danger token and consumer migration | Implemented in earlier slice; exact-head CI #2465 subsequently passed on `d1903e1` |
 | Pair-aware warning/danger contrast test on white and canvas | Implemented; exact-head CI #2458 passed |
 | Muted/tertiary alias consumer tracing and safe Login fallback | Implemented; historical alias preserved |
 | Home focus migration and composited 3:1 focus checks | Implemented; exact-head CI #2460 cancelled when the documentation commit advanced the PR head |
 | Department and Module Library identity token migration | Implemented for audited Home consumers; exact-head CI #2460 still running at head `5d5b39d` |
 | Brand ink/muted canonical token adoption | Implemented value-preservingly; dark-surface overrides retained; caption contrast fails normal-text AA on light surfaces |
-| Full stylesheet literal inventory after DS-01 | Not performed |
-| Browser computed-style/visual QA | Not performed; gradient/inverse notification pairs remain unverified |
+| Broader stylesheet palette survey | Performed on 41 source CSS files; property-by-property inventory and TSX inline style sweep remain open |
+| Browser computed-style/visual QA | Not performed; selected palette values are source/contrast validated only |
 | Physical iOS/Android PWA QA | Not performed |
 
 ## 10. DS-02 audit decision
 
-**The bounded source audit and second implementation slice are complete; DS-02 itself is not yet ready to close.** In addition to warning/danger pairs, the branch clarifies the muted/tertiary compatibility contract, routes Home focus indicators through canonical focus roles (fixing the library ring's sub-3:1 contrast), separates audited department/module tones into category namespaces, and moves Brand neutrals into canonical Brand tokens. Migrated literal values are preserved except the Home library focus indicator, intentionally strengthened to meet the non-text contrast target. CI #2458 passed on a prior head. Exact-head CI #2460 / run `46867030801` was cancelled during Playwright installation after the documentation commit advanced the PR head. A fresh exact-head CI run is triggered by the latest documentation commit; use the live PR head and Actions status as the source of truth rather than a fixed run number in this report. Remaining work includes validating the gradient/inverse notification pairs, deciding the Brand caption treatment, and completing a broader feature-local status/category inventory. No global palette has been selected.
+**DS-02 is in active redesign and is not ready to close.** In addition to warning/danger pairs, the branch clarifies the muted/tertiary compatibility contract, routes Home focus indicators through canonical focus roles (fixing the library ring's sub-3:1 contrast), separates audited department/module tones into category namespaces, and moves Brand neutrals into canonical Brand tokens. Migrated literal values are preserved except the Home library focus indicator, intentionally strengthened to meet the non-text contrast target. The prior head `d1903e1` passed exact-head CI #2465 / run `46868118703`. The selected palette foundation now resolves the prior Brand caption contrast failure and defines a complete dark token set plus hybrid spotlight pairs. This does not prove that all feature consumers render correctly: runtime theme activation, stylesheet migration, gradient compositing, browser visual QA and physical-device QA remain open.
+
+
+## 11. Selected RetailOS palette — Warm Neutral / Deep Ink / Retail Red / Cool Accents
+
+**Owner decision:** selected and authorized on 2026-12-02. This replaces the previous PD-002 no-global-palette constraint for DS-02.
+
+### 11.1 Design intent
+
+- **Warm Neutral:** soft, low-glare light workspace surfaces; avoid sterile white as the only plane.
+- **Deep Ink:** dark blue-charcoal for hierarchy, data surfaces and strong content contrast.
+- **Retail Red:** controlled brand/action identity; not a universal color for every icon, metric or alert.
+- **Cool Accents:** teal, blue, amber and violet differentiate data and domain identities without borrowing operational status meaning.
+- **Hybrid composition:** light workspace can contain intentionally dark KPI/spotlight cards with their own foreground and data-color roles.
+
+### 11.2 Core Light palette
+
+| Role | Token | Value |
+|---|---|---|
+| Canvas | `--color-surface-canvas` | `#F6F5F2` |
+| Panel | `--color-surface-panel` | `#FFFFFF` |
+| Subtle surface | `--color-surface-subtle` | `#EEF1F4` |
+| Primary text | `--color-text-primary` | `#1F2937` |
+| Secondary text | `--color-text-secondary` | `#526071` |
+| Muted text | `--color-text-muted` | `#5B6675` |
+| Brand primary | `--color-brand-primary` | `#C92B3A` |
+| Brand strong | `--color-brand-strong` | `#A61F2D` |
+| Brand subtle | `--color-brand-subtle` | `#FCEBED` |
+| Border | `--color-border-subtle` | `#DDE2E7` |
+
+### 11.3 Status and data pairings
+
+| Meaning | Foreground | Surface | Measured contrast |
+|---|---|---|---:|
+| Success / positive | `#176B4D` | `#E6F4EC` | 5.70:1 |
+| Warning / caution | `#8C5A13` | `#FFF2D8` | 5.28:1 |
+| Danger / negative | `#A61F2D` | `#FCEBED` | 6.39:1 |
+| Information | `#245E86` | `#E8F2FA` | 6.13:1 |
+| Comparison | `#69458A` | `#F3EAF8` | 6.36:1 |
+| Neutral data | `#475569` | `#EEF1F4` | 6.68:1 |
+
+Contrast values use WCAG relative luminance calculations on the listed solid pairs; they are not browser screenshots or proof of every alpha/gradient composition.
+
+### 11.4 Dark palette contract
+
+| Role | Value |
+|---|---|
+| Canvas | `#121A23` |
+| Panel | `#18232E` |
+| Raised | `#202D39` |
+| Subtle | `#263645` |
+| Primary text | `#F3F6F8` |
+| Secondary text | `#C5D0DA` |
+| Muted text | `#AAB8C6` |
+| Brand primary | `#FF7B86` |
+| Brand subtle | `#48232B` |
+| Border | `#344554` |
+
+Dark status/data foregrounds use distinct light tints paired with dark-tinted surfaces (e.g. positive `#9AE6C7` on `#17372B`, caution `#F2CB83` on `#3B2D16`, info `#9CCDF0` on `#1B3447`).
+
+### 11.5 Hybrid spotlight contract
+
+The light workspace may use a deep-ink spotlight surface `#202D39` with explicit foregrounds: primary `#F3F6F8`, secondary `#DCE4EC`, muted `#AAB8C6`. Data values can use mint `#8FE1C7`, coral `#FF9AA3`, amber `#F4C66A`, blue `#9CCDF0` or violet `#D5B5F0`. Each is measured above 4.5:1 against the spotlight surface. This explicitly rejects the rule that every number or text label must use one foreground color.
+
+### 11.6 Activation and migration boundary
+
+The CSS dark token contract is defined under `:root[data-theme="dark"]`, but `useAdaptiveAppearance.ts` currently forces `data-theme="light"` and removes the previous appearance preference. DS-02 does not silently reintroduce a user-facing theme setting. Hybrid spotlight roles are immediately available to migrated components; enabling a global Dark setting requires a separately reviewed Settings/runtime decision and migration of all feature-local surfaces first.
+
+## 12. Remaining work
+
+1. Complete property-level color inventory across the 41 CSS files and TSX inline styles, prioritizing Home, Shell/Module Library, Login, Settings, scanner and Stocktake/Import.
+2. Migrate duplicate Home and Shell palette families to semantic tokens while preserving intentional decorative gradients and component identity.
+3. Map charts, KPI values, numeric deltas, badges and status indicators to distinct data/status roles.
+4. Add browser computed-style and screenshot checks for representative light, dark and hybrid contexts.
+5. Decide and implement global Dark-mode activation only after the feature consumer migration and Settings ownership review.
+6. Run exact-head CI and targeted responsive/device QA; do not infer physical-device acceptance from CI.
