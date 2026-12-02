@@ -37,7 +37,7 @@ const requiredThemeTokens = [
   "--color-category-homeline", "--color-category-homeline-surface", "--color-category-homeline-accent",
   "--color-category-warehouse", "--color-category-warehouse-surface", "--color-category-warehouse-accent",
   "--color-module-group-blue", "--color-module-group-blue-tint", "--color-module-group-cyan", "--color-module-group-cyan-tint", "--color-module-group-amber", "--color-module-group-amber-tint",
-  "--color-module-group-green", "--color-module-group-green-tint", "--color-module-group-cyan", "--color-module-group-cyan-tint", "--color-module-group-rose", "--color-module-group-rose-tint",
+  "--color-module-group-green", "--color-module-group-green-tint", "--color-module-group-rose", "--color-module-group-rose-tint",
   "--color-module-group-violet", "--color-module-group-violet-tint",
   "--font-size-body", "--font-size-heading", "--font-variant-data",
   "--space-inset-default", "--space-section", "--radius-control",
