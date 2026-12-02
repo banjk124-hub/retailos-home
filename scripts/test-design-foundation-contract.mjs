@@ -477,3 +477,16 @@ assert.ok(journeyStyles.includes("var(--color-on-surface-spotlight)"));
 
 assert.ok(loginStyles.includes("color: var(--color-on-surface-spotlight);"));
 assert.ok(journeyStyles.includes("var(--color-surface-spotlight) 72%"));
+
+
+// Settings Hub and shared Settings modal surfaces use canonical Light/Dark semantic roles.
+const settingsDialogStyles = readFileSync("src/styles/settings-dialog.css", "utf8");
+const settingsHubStyles = readFileSync("src/styles/settings-hub.css", "utf8");
+assert.ok(settingsDialogStyles.includes("var(--color-overlay-backdrop)"));
+assert.ok(settingsDialogStyles.includes("var(--color-surface-raised)"));
+assert.ok(settingsDialogStyles.includes("var(--color-text-primary)"));
+assert.ok(settingsDialogStyles.includes("var(--focus-outline)"));
+assert.ok(settingsHubStyles.includes("var(--color-surface-panel)"));
+assert.ok(settingsHubStyles.includes("var(--color-text-secondary)"));
+assert.ok(settingsHubStyles.includes("var(--color-data-info-surface)"));
+assert.ok(settingsHubStyles.includes("var(--color-status-info)"));
