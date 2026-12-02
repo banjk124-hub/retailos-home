@@ -50,7 +50,14 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 - Preserved domain status ownership and historical evidence boundaries.
 - The merge is complete; later status changes must use the current live main baseline.
 
-### PS — Presentation System\n- PS-01: source-grounded whole-app presentation/ownership audit.\n- PS-02: page archetypes, width/container roles, spacing, density, radius and responsive geometry.\n- PS-03: surface hierarchy, elevation, alpha compositing, gradients, overlays, inverse/optical surfaces and performance guardrails.\n- PS-01/02/03 are consolidated in one documentation-only branch/PR; source implementation remains a separate review/approval gate.\n- Next: PS-04 Navigation, Dock & Persistent Actions.\n\n### R-02 — Resume application development
+### PS — Presentation System
+- PS-01: source-grounded whole-app presentation/ownership audit.
+- PS-02: page archetypes, width/container roles, spacing, density, radius and responsive geometry.
+- PS-03: surface hierarchy, elevation, alpha compositing, gradients, overlays, inverse/optical surfaces and performance guardrails.
+- PS-01/02/03 are consolidated in one documentation-only branch/PR; source implementation remains a separate review/approval gate.
+- Next: PS-04 Navigation, Dock & Persistent Actions.
+
+### R-02 — Resume application development
 - Select the next owner-prioritized capability or reproducible defect.
 - Audit the relevant source path, shared consumers and domain contracts.
 - Implement a bounded vertical slice with regression coverage.
