@@ -324,7 +324,7 @@
   overflow-y: auto;
   place-items: center;
   padding: max(3vh, env(safe-area-inset-top)) max(3vw, env(safe-area-inset-right)) max(3vh, env(safe-area-inset-bottom)) max(3vw, env(safe-area-inset-left));
-  background: rgba(40, 18, 23, .52);
+  background: var(--color-overlay-backdrop);
   
   
   animation: barcode-backdrop-enter var(--brand-motion-enter) both;
@@ -339,7 +339,7 @@
   border: 1px solid var(--color-border-subtle);
   border-radius: 24px;
   background: var(--color-surface-raised);
-  box-shadow: var(--shadow-modal);
+  box-shadow: var(--elevation-4);
   
   
   animation: barcode-card-enter var(--brand-motion-enter) both;
@@ -350,9 +350,9 @@
   gap: 0;
   margin: 15px 0 0;
   padding: 10px 12px;
-  border: 1px solid rgba(255,255,255,.68);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 14px;
-  background: rgba(255,255,255,.38);
+  background: var(--color-surface-subtle);
   list-style: none;
 }
 .barcode-flow-steps li {
@@ -362,7 +362,7 @@
   flex: 1 1 0;
   align-items: center;
   gap: 7px;
-  color: #898087;
+  color: var(--color-text-muted);
   font-size: 10px;
   font-weight: 700;
   transition: color var(--brand-motion-interaction);
@@ -371,7 +371,7 @@
   height: 1px;
   flex: 1 1 auto;
   margin: 0 8px;
-  background: rgba(131,101,107,.2);
+  background: var(--color-border-subtle);
   content: "";
 }
 .barcode-flow-steps li > span {
@@ -380,22 +380,22 @@
   height: 24px;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid rgba(171,143,148,.28);
+  border: 1px solid var(--color-border-strong);
   border-radius: 50%;
-  background: rgba(255,255,255,.58);
-  color: #8a7378;
+  background: var(--color-surface-panel);
+  color: var(--color-text-secondary);
   font-size: 8px;
   font-variant-numeric: var(--font-variant-data, tabular-nums);
 }
-.barcode-flow-steps li.is-active { color: #962431; }
+.barcode-flow-steps li.is-active { color: var(--color-brand-strong); }
 .barcode-flow-steps li.is-active > span {
-  border-color: rgba(190,39,55,.34);
-  background: linear-gradient(145deg,#ee5360,#b71e30);
-  box-shadow: 0 4px 13px rgba(176,31,47,.22);
-  color: #fff;
+  border-color: var(--color-brand-primary);
+  background: var(--color-brand-primary);
+  box-shadow: var(--elevation-1);
+  color: var(--color-text-inverse);
   animation: brand-step-pulse 1.8s ease-in-out infinite;
 }
-.barcode-flow-steps li.is-complete > span { border-color: rgba(64,147,116,.25); background: rgba(232,248,241,.8); color: #398566; }
+.barcode-flow-steps li.is-complete > span { border-color: var(--color-status-success); background: var(--color-data-positive-surface); color: var(--color-status-success); }
 .barcode-result-header { display: flex; align-items: center; gap: 11px; }
 .barcode-result-icon {
   width: 43px;
@@ -403,14 +403,14 @@
   display: grid;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid rgba(255,255,255,.8);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 14px;
-  background: linear-gradient(145deg, rgba(255,255,255,.84), rgba(255,231,234,.62));
-  color: #b32332;
-  box-shadow: 0 6px 16px rgba(177,37,53,.1), inset 0 1px 0 #fff;
+  background: var(--color-brand-subtle);
+  color: var(--color-brand-strong);
+  box-shadow: var(--elevation-1);
 }
-.barcode-result-icon.is-found { background: linear-gradient(145deg,#e5f8ef,#b9e7d1); color: #26815e; }
-.barcode-result-header h2 { margin: 3px 0 0; color: #302629; font-size: 17px; }
+.barcode-result-icon.is-found { background: var(--color-data-positive-surface); color: var(--color-status-success); }
+.barcode-result-header h2 { margin: 3px 0 0; color: var(--color-text-primary); font-size: 17px; }
 .barcode-result-header .barcode-scanner-close { margin-left: auto; }
 .barcode-result-code {
   display: flex;
@@ -419,15 +419,15 @@
   gap: 12px;
   margin-top: 16px;
   padding: 12px 14px;
-  border: 1px solid rgba(255,255,255,.82);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 13px;
-  background: rgba(255,255,255,.46);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
+  background: var(--color-surface-subtle);
+  box-shadow: var(--elevation-0);
 }
-.barcode-result-code span { color: #8d8184; font-size: 11px; }
+.barcode-result-code span { color: var(--color-text-muted); font-size: 11px; }
 .barcode-result-code strong {
   overflow-wrap: anywhere;
-  color: #8f1e2b;
+  color: var(--color-text-primary);
   font-size: 14px;
   font-variant-numeric: var(--font-variant-data, tabular-nums);
   letter-spacing: .35px;
@@ -442,20 +442,20 @@
   gap: 14px;
   margin-top: 13px;
   padding: 18px;
-  border: 1px solid rgba(255,255,255,.78);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 16px;
-  background: rgba(255,255,255,.4);
-  color: #6f5158;
+  background: var(--color-surface-subtle);
+  color: var(--color-text-secondary);
 }
 .barcode-lookup-loading > div { display: grid; gap: 5px; }
-.barcode-lookup-loading strong { color: #49353b; font-size: 12px; }
-.barcode-lookup-loading div span { color: #8c7b80; font-size: 10px; }
+.barcode-lookup-loading strong { color: var(--color-text-primary); font-size: 12px; }
+.barcode-lookup-loading div span { color: var(--color-text-muted); font-size: 10px; }
 .barcode-lookup-spinner {
   width: 27px;
   height: 27px;
   flex: 0 0 auto;
-  border: 3px solid rgba(189,39,55,.15);
-  border-top-color: #bf2737;
+  border: 3px solid var(--color-border-subtle);
+  border-top-color: var(--color-brand-primary);
   border-radius: 50%;
   animation: barcode-lookup-spin .75s linear infinite;
 }
@@ -465,36 +465,36 @@
   align-items: center;
   gap: 7px;
   margin: 0;
-  color: #66565a;
+  color: var(--color-text-secondary);
   font-size: 11px;
   font-weight: 800;
 }
-.barcode-result-record h3 svg { color: #bd2939; }
+.barcode-result-record h3 svg { color: var(--color-brand-primary); }
 .barcode-result-record dl {
   display: grid;
   gap: 1px;
   margin: 8px 0 0;
   overflow: hidden;
-  border: 1px solid #f0e8e9;
+  border: 1px solid var(--color-border-subtle);
   border-radius: 12px;
-  background: #f0e8e9;
+  background: var(--color-border-subtle);
 }
 .barcode-result-record dl > div {
   display: grid;
   grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
   gap: 12px;
   padding: 9px 11px;
-  background: rgba(255,255,255,.94);
+  background: var(--color-surface-panel);
 }
-.barcode-result-record dt { color: #92868a; font-size: 10px; }
-.barcode-result-record dd { overflow-wrap: anywhere; margin: 0; color: #484047; font-size: 11px; font-weight: 700; text-align: right; }
+.barcode-result-record dt { color: var(--color-text-muted); font-size: 10px; }
+.barcode-result-record dd { overflow-wrap: anywhere; margin: 0; color: var(--color-text-primary); font-size: 11px; font-weight: 700; text-align: right; }
 .barcode-result-message {
   margin: 14px 0 0;
   padding: 14px;
-  border: 1px solid #f0e4e5;
+  border: 1px solid var(--color-border-subtle);
   border-radius: 13px;
-  background: rgba(255,255,255,.8);
-  color: #776a6e;
+  background: var(--color-surface-subtle);
+  color: var(--color-text-secondary);
   font-size: 12px;
   line-height: 1.55;
 }
@@ -505,9 +505,9 @@
   margin-top: 14px;
   border: 0;
   border-radius: 12px;
-  background: linear-gradient(110deg, #c93241, #aa1e2d);
-  box-shadow: 0 8px 18px rgba(157,29,45,.18), inset 0 1px 0 rgba(255,255,255,.28);
-  color: #fff;
+  background: linear-gradient(110deg, var(--color-brand-primary), var(--color-brand-strong));
+  box-shadow: var(--elevation-2);
+  color: var(--color-text-inverse);
   font: inherit;
   font-size: 12px;
   font-weight: 800;

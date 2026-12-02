@@ -406,3 +406,14 @@ assert.ok(homeUxStyles.includes("box-shadow: var(--elevation-2);"));
 assert.ok(homeUxStyles.includes("background: var(--color-surface-subtle);"));
 assert.ok(homeUxStyles.includes("color: var(--color-text-muted);"));
 assert.ok(homeUxStyles.includes("background: linear-gradient(90deg,rgba(18,26,35,.12),rgba(36,55,72,.06) 70%,rgba(201,43,58,.08));"));
+
+
+// Home barcode lookup result flow uses explicit Brand, status, overlay and data surface roles.
+assert.ok(homeUxStyles.includes("background: var(--color-overlay-backdrop);"));
+assert.ok(homeUxStyles.includes("background: var(--color-surface-raised);"));
+assert.ok(homeUxStyles.includes("color: var(--color-status-success);"));
+assert.ok(homeUxStyles.includes("background: var(--color-data-positive-surface);"));
+assert.ok(homeUxStyles.includes("color: var(--color-text-primary);"));
+assert.ok(homeUxStyles.includes("color: var(--color-text-muted);"));
+assert.ok(homeUxStyles.includes("background: var(--color-surface-panel);"));
+assert.ok(homeUxStyles.includes("background: linear-gradient(110deg, var(--color-brand-primary), var(--color-brand-strong));"));
