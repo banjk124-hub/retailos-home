@@ -288,8 +288,8 @@ assert.ok(readFileSync("src/styles/settings-hub.css", "utf8").includes("var(--fo
 assert.ok(theme.includes("--font-size-page-title:") && theme.includes("--font-size-section-title:") && theme.includes("--font-size-component-title:"), "Page, section and component title roles must remain distinct");
 assert.ok(theme.includes("--font-size-description:") && theme.includes("--font-size-label:") && theme.includes("--font-size-meta:"), "Description, label and metadata roles must remain distinct");
 assert.ok(theme.includes("--font-size-metric:") && theme.includes("--font-size-table:") && theme.includes("--font-size-code:"), "Metric, table and code roles must remain distinct");
-const brandStyles = readFileSync("src/shared/brand/brand.css", "utf8");
-assert.ok(brandStyles.includes("var(--font-family-brand)"), "Brand lockup must consume the brand typeface role");
+const brandTypographyStyles = readFileSync("src/shared/brand/brand.css", "utf8");
+assert.ok(brandTypographyStyles.includes("var(--font-family-brand)"), "Brand lockup must consume the brand typeface role");
 const numericTypographyConsumers = ["src/styles/scanner-preferences.css", "src/shared/pwa/pwa-update-prompt.css", "src/styles/home-ux.css", "src/shared/navigation/TabletShellNavigation.css", "src/shared/navigation/DesktopShellNavigation.css", "src/shared/navigation/LiquidDock.css", "src/platform/shell/ShellModuleLibrary.css", "src/features/stocktake-import/components/stocktake-import.css"];
 for (const path of numericTypographyConsumers) {
   const source = readFileSync(path, "utf8");
