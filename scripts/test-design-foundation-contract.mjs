@@ -188,7 +188,7 @@ const beVietnamLicense = readFileSync("docs/licenses/BeVietnamPro-OFL.txt", "utf
 const shippedBeVietnamLicense = readFileSync("public/licenses/BeVietnamPro-OFL.txt", "utf8");
 assert.equal(packageManifest.dependencies["@fontsource/be-vietnam-pro"], "5.3.0", "Be Vietnam Pro package must be pinned");
 assert.equal(packageLock.packages["node_modules/@fontsource/be-vietnam-pro"]?.version, "5.3.0", "Font package lock must match the pinned version");
-for (const weight of [400, 500, 600, 700, 800]) {
+for (const weight of [400, 500, 600, 700, 800, 900]) {
   assert.ok(mainEntry.includes("@fontsource/be-vietnam-pro/latin-" + weight + ".css"), "Missing Latin Be Vietnam Pro weight " + weight);
   assert.ok(mainEntry.includes("@fontsource/be-vietnam-pro/vietnamese-" + weight + ".css"), "Missing Vietnamese Be Vietnam Pro weight " + weight);
 }
