@@ -180,4 +180,55 @@ assert.ok(!/var\(--(?:brand-)?glass-/i.test(semanticSurface), "Surface must not 
 assert.ok(!/\.glass-[\\w-]+/i.test(semanticSurface), "Surface must not depend on retired Glass class names");
 assert.ok(!sourceFiles.some((path) => path.includes("/components/glass/")), "Retired Glass component directory must not remain in source");
 
+const baseStyles = readFileSync("src/styles/base.css", "utf8");
+const packageManifest = JSON.parse(readFileSync("package.json", "utf8"));
+const packageLock = JSON.parse(readFileSync("package-lock.json", "utf8"));
+const mainEntry = readFileSync("src/main.tsx", "utf8");
+const preflight = readFileSync("scripts/preflight.mjs", "utf8");
+const beVietnamLicense = readFileSync("docs/licenses/BeVietnamPro-OFL.txt", "utf8");
+const shippedBeVietnamLicense = readFileSync("public/licenses/BeVietnamPro-OFL.txt", "utf8");
+assert.equal(packageManifest.dependencies["@fontsource/be-vietnam-pro"], "5.3.0", "Be Vietnam Pro package must be pinned");
+assert.equal(packageLock.packages["node_modules/@fontsource/be-vietnam-pro"]?.version, "5.3.0", "Font package lock must match the pinned version");
+for (const weight of [400, 500, 600, 700, 800, 900]) {
+  assert.ok(mainEntry.includes("@fontsource/be-vietnam-pro/latin-" + weight + ".css"), "Missing Latin Be Vietnam Pro weight " + weight);
+  assert.ok(mainEntry.includes("@fontsource/be-vietnam-pro/vietnamese-" + weight + ".css"), "Missing Vietnamese Be Vietnam Pro weight " + weight);
+}
+assert.ok(!mainEntry.includes("latin-ext-"), "Do not bundle unused Latin Extended subsets in the Vietnamese-first RetailOS UI");
+assert.ok(beVietnamLicense.includes("SIL OPEN FONT LICENSE Version 1.1"), "Be Vietnam Pro OFL license must be retained");
+assert.ok(beVietnamLicense.includes("Copyright 2021 The Be Vietnam Pro Project Authors"), "Font copyright attribution must be retained");
+assert.equal(shippedBeVietnamLicense, beVietnamLicense, "The exact OFL notice must ship with the PWA public assets");
+assert.ok(!mainEntry.includes("fonts.googleapis.com") && !mainEntry.includes("fonts.gstatic.com"), "Font runtime must not depend on Google-hosted assets");
+assert.ok(preflight.includes("scripts/test-design-foundation-build.mjs"), "Preflight must verify generated font assets and PWA release caching");
+assert.match(baseStyles, /font-family:\s*var\(--font-family-ui,/);
+assert.match(baseStyles, /font-weight:\s*var\(--font-weight-regular,/);
+assert.ok(theme.includes("--font-family-data: var(--font-family-ui);"));
+assert.ok(theme.includes("--font-variant-data: tabular-nums"));
+assert.ok(theme.includes("--font-family-brand: \"Be Vietnam Pro\""), "Be Vietnam Pro must be the canonical brand typeface");
+assert.ok(theme.includes("--font-family-ui: var(--font-family-brand);"), "UI typography must resolve through the brand typeface role");
+assert.ok(theme.includes("--font-family-code: ui-monospace"), "Technical identifiers must retain a distinct monospaced family role");
+assert.ok(theme.includes("--font-weight-black: 900"), "The black emphasis weight must be a canonical typography token");
+assert.ok(readFileSync("src/shared/navigation/LiquidDock.css", "utf8").includes("var(--font-weight-black, 900)"));
+assert.ok(readFileSync("src/styles/settings-hub.css", "utf8").includes("var(--font-weight-black,900)"));
+assert.ok(theme.includes("--font-size-page-title:") && theme.includes("--font-size-section-title:") && theme.includes("--font-size-component-title:"), "Page, section and component title roles must remain distinct");
+assert.ok(theme.includes("--font-size-description:") && theme.includes("--font-size-label:") && theme.includes("--font-size-meta:"), "Description, label and metadata roles must remain distinct");
+assert.ok(theme.includes("--font-size-metric:") && theme.includes("--font-size-table:") && theme.includes("--font-size-code:"), "Metric, table and code roles must remain distinct");
+const brandStyles = readFileSync("src/shared/brand/brand.css", "utf8");
+assert.ok(brandStyles.includes("var(--font-family-brand)"), "Brand lockup must consume the brand typeface role");
+const numericTypographyConsumers = ["src/styles/scanner-preferences.css", "src/shared/pwa/pwa-update-prompt.css", "src/styles/home-ux.css", "src/shared/navigation/TabletShellNavigation.css", "src/shared/navigation/DesktopShellNavigation.css", "src/shared/navigation/LiquidDock.css", "src/platform/shell/ShellModuleLibrary.css", "src/features/stocktake-import/components/stocktake-import.css"];
+for (const path of numericTypographyConsumers) {
+  const source = readFileSync(path, "utf8");
+  assert.ok(source.includes("font-variant-numeric: var(--font-variant-data, tabular-nums)"), `Numeric typography in ${path} must consume the shared data role`);
+  assert.ok(!/font-variant-numeric\s*:\s*tabular-nums\s*;/.test(source), `Raw tabular numeral declaration remains in ${path}`);
+}
+
+const typographySpecimen = readFileSync("src/features/home/components/TypographySpecimen.tsx", "utf8");
+const typographySpecimenStyles = readFileSync("src/styles/typography-specimen.css", "utf8");
+const settingsHub = readFileSync("src/features/home/components/SettingsHub.tsx", "utf8");
+assert.ok(typographySpecimen.includes("Typography Specimen"), "DS-01 must provide an in-app typography specimen");
+assert.ok(typographySpecimen.includes("comfortable") && typographySpecimen.includes("compact"), "Typography specimen must expose density comparisons");
+assert.ok(typographySpecimen.includes("desktop") && typographySpecimen.includes("mobile"), "Typography specimen must expose responsive reference widths");
+assert.ok(typographySpecimen.includes("8938505970012") && typographySpecimen.includes("Trung thu"), "Typography specimen must use representative Vietnamese retail data");
+assert.ok(typographySpecimenStyles.includes("@media(max-width:700px)"), "Typography specimen must adapt to mobile widths");
+assert.ok(settingsHub.includes("import.meta.env.DEV &&"), "Typography specimen entry must remain development-only");
+
 console.log("Design foundation contract passed: semantic tokens, semantic surfaces, Login, native-experience, adaptive-appearance and Stocktake Import token consumers, WCAG AA foreground checks on white, shared motion and reduced-motion hooks.");

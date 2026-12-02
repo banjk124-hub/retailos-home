@@ -1,7 +1,7 @@
 # AI handoff — RetailOS
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Verified main baseline:** `13e810f9908a7ebb05514e27869d3cf8e8d4dd07` (2026-12-02)  
+**Verified main baseline:** `110632ce1f7e0bef6a01d4ad4a5339726542a514` (2026-12-02)  
 **Latest merged application work:** PR #261; PR #260 and #259 are also merged and update the Stocktake Import parser/workspace.  
 **Documentation snapshot:** whole-application state reconciliation based on the verified main baseline. The active branch/PR is intentionally not embedded here because it changes as work is consolidated; verify live GitHub state before continuing.  
 **Scope:** documentation/state reconciliation only. No application source, dependencies, tests, deployment configuration or runtime behavior are changed.
@@ -29,7 +29,7 @@
 
 | Workstream | State | Continuation |
 |---|---|---|
-| Design System | DS-00 source audit complete on main baseline `13e810f`; PR #264 is a documentation-only draft | Continue DS-01: compare self-hosted font candidates against Vietnamese UI, numeric tables, offline behavior and bundle cost. No font, palette or global visual style has been selected. |
+| Design System | DS-00 merged as `110632c`; DS-01 role-based Typography System is in progress on `feat/ds-01-typography-foundation`; Be Vietnam Pro brand/UI direction is owner-confirmed | Verify exact-head CI, package self-hosted font subsets, and compare data/mono roles and semantic hierarchy in rendered RetailOS screens. |
 | Application development | Active product work should resume; no global freeze is intended | Select the next owner-prioritized app capability/defect and implement in a bounded branch |
 | Documentation integrity | Repository/knowledge reconciliation merged in PR #263 | Keep current status, handoff and roadmap aligned with live main |
 | SRC-A | Read-only source/architecture reconciliation completed on its recorded baseline; findings remain open proposals/risks | Revalidate only findings affected by later source changes; do not silently convert recommendations into accepted architecture |
@@ -60,14 +60,17 @@ The repository contains instructions, Skills, project Knowledge and evaluation s
 
 HARNESS-A findings HAR-01–HAR-07 remain the audit baseline. HA-00 should explore alternatives for Control Plane, Knowledge Retrieval, Capability Discovery, Execution Orchestration, Governance, Observability and Evaluation while preserving intellectual freedom and avoiding premature vector databases, additional Skills or runtime frameworks.
 
-## Current DS-00 continuation
+## Current DS-01 continuation
 
-- Audit: `docs/ai-context/DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md`.
-- Main source baseline: `13e810f9908a7ebb05514e27869d3cf8e8d4dd07`.
-- Branch: `audit/ds-00-design-system-source-audit` (documentation-only); draft PR #264.
-- Verified: 34/34 stylesheet paths fetched; App/Shell/Home/Surface/token/test paths inspected; likely narrow-width Home Library cause identified at `home-engine.css` `max-width: 380px`.
-- Not verified: local preflight/build, Playwright rendering, physical iOS/Android, low-end device performance.
-- Next: DS-01 font candidate evaluation. Preserve the current theme/Surface/Brand/Motion foundations and do not add a parallel CSS token layer.
+- DS-00 audit: `docs/ai-context/DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md`; merged by PR #264 at `110632ce1f7e0bef6a01d4ad4a5339726542a514`.
+- DS-01 report: `docs/ai-context/DS_01_TYPOGRAPHY_BRAND.md`.
+- Main source baseline: `110632ce1f7e0bef6a01d4ad4a5339726542a514`.
+- Branch: `feat/ds-01-typography-foundation`.
+- Runtime changes: root `base.css` consumes canonical UI family/regular-weight tokens; `theme.css` now defines role-based family and semantic hierarchy tokens; Brand lockup consumes the brand role; 22 tabular-number declarations across eight stylesheets consume `--font-variant-data`.
+- Owner decision PD-011: Be Vietnam Pro is the primary brand/UI anchor, not the only font. Separate Data/Numeric, Technical/Identifier and optional Campaign/Editorial roles are part of the system; secondary families remain evidence-led.
+- PR #265 adds pinned @fontsource/be-vietnam-pro 5.3.0, importing static weights 400/500/600/700/800/900. Vite bundles subset-aware WOFF2 assets as same-origin build assets; the release manifest/Service Worker asset cache is expected to manage them with the app release. The Inter/system fallback remains. Exact-head CI and generated artifact/offline verification are still required.
+- Not yet verified: exact-head CI after the font integration, generated WOFF2 subset payload and release-manifest entries, offline first-load/warm reload/fallback, browser screenshots and physical iOS/Android. No secondary mono candidate has been selected.
+- Next: verify exact-head CI and inspect generated WOFF2/release-manifest output; test cold/warm offline behavior and fallback; compare the specimen on desktop, iOS Safari/PWA and Android Chrome/PWA. Only then decide whether a dedicated monospace face adds measurable value.
 
 ## Continuity protocol
 

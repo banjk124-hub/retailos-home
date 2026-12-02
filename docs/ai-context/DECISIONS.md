@@ -84,6 +84,14 @@ Record ID/date, owner and scope; problem/context; options; decision and non-deci
 **Non-decisions:** This does not approve speculative seasonal workflows, module IDs, data schemas, integrations or yearly campaign behavior. Define these only when a real seasonal operation and data requirement is known.
 **Implementation requirement:** Keep existing Module Library IDs/readiness and business behavior unchanged. Build only the approved Seasonal entry/workspace foundation until concrete seasonal workflows are specified.
 
+
+### PD-011 — Be Vietnam Pro as RetailOS's primary typeface within a role-based Typography System
+**Status:** Owner-confirmed  
+**Date:** 2026-12-02  
+**Decision:** Be Vietnam Pro is the primary brand/UI typeface standard for RetailOS. This is not a one-font-only rule. RetailOS must implement a role-based Typography System that can coordinate distinct typeface families and typographic treatments for Brand/Display, UI/Reading, Data/Numeric, Technical/Identifier and optional Campaign/Editorial contexts. The system must also distinguish semantic hierarchy (page, section, component, body, description, label, helper, metadata, status, metric, table and identifier), context (internal operational versus external/brand-facing), and density/platform behavior.  
+**Non-decisions:** This does not approve an arbitrary secondary family, a dedicated numeric face, monospace candidate, campaign font, exact type scale or universal visual composition. Those choices require real specimen comparisons and evidence. A semantic family role may share the same physical family where that is the best outcome.  
+**Implementation requirement:** Keep Be Vietnam Pro as the brand/UI anchor; self-host only required WOFF2 subsets/weights after payload, license and offline validation. Use tabular figures for aligned data; evaluate a distinct monospace face for identifiers. Preserve role semantics while allowing features and workspaces to compose them differently. See `DS_01_TYPOGRAPHY_BRAND.md`.
+
 ## 4. Superseded and rejected options
 
 | ID | Option | Status | Rationale / reconsideration |

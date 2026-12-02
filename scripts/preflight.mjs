@@ -324,6 +324,11 @@ const checks = [
     args: [npmCli, "run", "build:pages"],
   },
   {
+    name: "DS-01 self-hosted font and PWA release asset contract",
+    command: process.execPath,
+    args: ["scripts/test-design-foundation-build.mjs"],
+  },
+  {
     name: "Bundle code-splitting and feature-boundary tests",
     command: process.execPath,
     args: ["scripts/test-bundle-boundaries.mjs"],
