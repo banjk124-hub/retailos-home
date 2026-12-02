@@ -1007,3 +1007,107 @@
   .stocktake-import-row-tabs { width:100%; }
   .stocktake-import-row-tabs button { flex:1 1 auto; }
 }
+
+
+/* DS-02 semantic color bindings: the page/modal layouts above share one role contract. */
+.stocktake-import-backdrop:not(.stocktake-import-page),
+.stocktake-import-confirm-backdrop,
+.stocktake-import-review-backdrop { background:var(--color-overlay-backdrop); }
+.stocktake-import-panel {
+  border-color:var(--color-border-subtle);
+  background:var(--color-surface-raised);
+  color:var(--color-text-primary);
+  box-shadow:var(--elevation-4);
+}
+.stocktake-import-page .stocktake-import-panel {
+  border-color:var(--color-border-subtle);
+  background:var(--color-surface-panel);
+  box-shadow:var(--elevation-2);
+}
+.stocktake-import-header { border-color:var(--color-border-subtle); background:var(--color-surface-panel); }
+.stocktake-import-header h2 { color:var(--color-text-primary); }
+.stocktake-import-eyebrow { color:var(--color-brand-primary); }
+.stocktake-import-icon-button { border-color:var(--color-border-subtle); background:var(--color-surface-subtle); color:var(--color-text-secondary); }
+.stocktake-import-intro { border-color:var(--color-border-subtle); background:var(--color-data-info-surface); }
+.stocktake-import-intro strong { color:var(--color-text-primary); }
+.stocktake-import-intro p,.stocktake-import-hint { color:var(--color-text-secondary); }
+.stocktake-import-symbol { color:var(--color-data-info); background:var(--color-data-info-surface); }
+.stocktake-import-primary { color:var(--color-text-inverse); background:linear-gradient(135deg,var(--color-brand-primary),var(--color-brand-strong)); box-shadow:var(--elevation-1); }
+.stocktake-import-primary:hover:not(:disabled) { box-shadow:var(--elevation-2); }
+.stocktake-import-error { border:1px solid var(--color-status-danger-border); color:var(--color-status-danger); background:var(--color-status-danger-surface); }
+.stocktake-import-warning,.stocktake-import-unsaved { border:1px solid var(--color-status-warning-border); color:var(--color-status-warning-text); background:var(--color-status-warning-surface); }
+.stocktake-import-notice { border:1px solid var(--color-border-subtle); color:var(--color-status-success); background:var(--color-data-positive-surface); }
+.stocktake-import-notice.is-warning { border-color:var(--color-status-warning-border); color:var(--color-status-warning-text); background:var(--color-status-warning-surface); }
+.stocktake-import-notice.is-info { border-color:var(--color-border-subtle); color:var(--color-status-info); background:var(--color-data-info-surface); }
+.stocktake-import-summary > div { border-color:var(--color-border-subtle); background:var(--color-surface-panel); }
+.stocktake-import-summary > div:first-child { border-left:3px solid var(--color-brand-primary); }
+.stocktake-import-summary > div:nth-child(2) { border-left:3px solid var(--color-data-info); }
+.stocktake-import-summary > div:nth-child(3) { border-left:3px solid var(--color-data-positive); }
+.stocktake-import-summary > div:nth-child(4) { border-left:3px solid var(--color-data-caution); }
+.stocktake-import-summary > div:nth-child(5) { border-left:3px solid var(--color-data-comparison); }
+.stocktake-import-summary small { color:var(--color-text-muted); }
+.stocktake-import-summary strong { color:var(--color-text-primary); }
+.stocktake-import-zone-nav { border-color:var(--color-border-subtle); background:var(--color-surface-subtle); }
+.stocktake-import-zone-nav-heading { color:var(--color-text-muted); }
+.stocktake-import-zone-nav button { color:var(--color-text-primary); }
+.stocktake-import-zone-nav button:hover { background:var(--color-surface-subtle); }
+.stocktake-import-zone-nav button.is-active { border-color:var(--color-brand-subtle); background:var(--color-surface-panel); box-shadow:inset 3px 0 var(--color-brand-primary),var(--elevation-1); }
+.stocktake-import-zone-nav button small { color:var(--color-text-secondary); }
+.stocktake-import-zone-nav button em { color:var(--color-status-success); }
+.stocktake-import-zone-nav button em.has-issue,.stocktake-import-zone-nav button em.is-invalid { color:var(--color-status-danger); background:var(--color-status-danger-surface); }
+.stocktake-import-zone-nav button em.is-ready,.stocktake-import-zone-nav button em.is-saved { color:var(--color-status-success); background:var(--color-data-positive-surface); }
+.stocktake-import-zone-nav button em.is-copied,.stocktake-import-zone-nav button em.is-downloaded { color:var(--color-status-info); background:var(--color-data-info-surface); }
+.stocktake-import-zone-nav button em.is-zipped { color:var(--color-data-comparison); background:var(--color-data-comparison-surface); }
+.stocktake-import-zone-nav button em.is-dirty { color:var(--color-status-warning-text); background:var(--color-status-warning-surface); }
+.stocktake-import-zone-workspace { border-color:var(--color-border-subtle); background:var(--color-surface-panel); box-shadow:var(--elevation-1); }
+.stocktake-import-zone-heading { border-color:var(--color-border-subtle); }
+.stocktake-import-zone-heading h3 { color:var(--color-text-primary); }
+.stocktake-import-zone-heading p { color:var(--color-text-secondary); }
+.stocktake-import-zone-actions button,.stocktake-import-pagination button { border-color:var(--color-border-subtle); background:var(--color-surface-subtle); color:var(--color-text-secondary); }
+.stocktake-import-zone-actions button:hover:not(:disabled),.stocktake-import-pagination button:hover:not(:disabled) { border-color:var(--color-border-strong); background:var(--color-surface-subtle); }
+.stocktake-import-zone-actions button.is-save { border-color:var(--color-brand-primary); background:var(--color-brand-primary); color:var(--color-text-inverse); box-shadow:var(--elevation-1); }
+.stocktake-import-zone-actions button:first-child:not(.is-save) { color:var(--color-data-info); }
+.stocktake-import-zone-actions button:last-child:not(.is-save) { color:var(--color-text-secondary); }
+.stocktake-import-table-wrap { border-color:var(--color-border-subtle); background:var(--color-surface-panel); }
+.stocktake-import-edit-table th { color:var(--color-text-muted); background:var(--color-surface-subtle); }
+.stocktake-import-edit-table td { border-color:var(--color-border-subtle); }
+.stocktake-import-edit-table tbody tr:hover { background:var(--color-surface-subtle); }
+.stocktake-import-edit-table tbody tr.has-error { background:var(--color-data-negative-surface); }
+.stocktake-import-edit-table td input { border-color:var(--color-border-subtle); background:var(--color-surface-input); color:var(--color-text-primary); }
+.stocktake-import-edit-table td input:focus { border-color:var(--focus-color); box-shadow:var(--focus-outline-shadow); }
+.stocktake-import-source-row { color:var(--color-text-muted); }
+.stocktake-import-source-tag { color:var(--color-data-info); background:var(--color-data-info-surface); }
+.stocktake-import-row-error { color:var(--color-status-danger); }
+.stocktake-import-row-ok { color:var(--color-status-success); }
+.stocktake-import-state { border-color:var(--color-border-subtle); background:var(--color-surface-subtle); color:var(--color-text-secondary); }
+.stocktake-import-state.is-ready { border-color:var(--color-border-subtle); background:var(--color-data-positive-surface); color:var(--color-status-success); }
+.stocktake-import-state.is-warning,.stocktake-import-state.is-dirty { border-color:var(--color-status-warning-border); background:var(--color-status-warning-surface); color:var(--color-status-warning-text); }
+.stocktake-import-state.is-invalid { border-color:var(--color-status-danger-border); background:var(--color-status-danger-surface); color:var(--color-status-danger); }
+.stocktake-import-row-tabs button.is-active { border-color:var(--color-brand-subtle); background:var(--color-brand-subtle); color:var(--color-brand-strong); }
+.stocktake-import-row-action.is-delete { color:var(--color-status-danger); }
+.stocktake-import-output-details { border-color:var(--color-border-subtle); background:var(--color-data-info-surface); }
+.stocktake-import-output-details[open] { border-color:var(--color-data-info); box-shadow:var(--elevation-1); }
+.stocktake-import-output-details summary,.stocktake-import-output-details summary strong { color:var(--color-data-info); }
+.stocktake-import-output-details summary small { color:var(--color-text-muted); }
+.stocktake-import-preview-actions button,.stocktake-import-preview-screen-heading > button { border-color:var(--color-border-subtle); background:var(--color-data-info-surface); color:var(--color-data-info); }
+.stocktake-import-output-textarea,.stocktake-import-preview-screen-text { border-color:var(--color-border-inverse); background:var(--color-surface-spotlight); color:var(--color-on-surface-spotlight); }
+.stocktake-import-output-textarea:focus,.stocktake-import-preview-screen-text:focus { border-color:var(--focus-color); box-shadow:var(--focus-outline-shadow); }
+.stocktake-import-output-unavailable { border-color:var(--color-border-strong); background:var(--color-surface-subtle); color:var(--color-text-muted); }
+.stocktake-import-export-footer { border-color:var(--color-border-subtle); background:var(--color-surface-subtle); }
+.stocktake-import-export-footer strong { color:var(--color-text-primary); }
+.stocktake-import-history-list article { border-color:var(--color-border-subtle); background:var(--color-surface-panel); }
+.stocktake-import-history-list article:hover { box-shadow:var(--elevation-2); }
+.stocktake-import-history-list article > svg { color:var(--color-brand-primary); }
+.stocktake-import-confirm,.stocktake-import-review-dialog { border-color:var(--color-border-subtle); background:var(--color-surface-raised); color:var(--color-text-primary); box-shadow:var(--elevation-4); }
+.stocktake-import-inline-feedback { border-color:var(--color-border-subtle); color:var(--color-text-secondary); background:var(--color-surface-subtle); }
+.stocktake-import-inline-feedback.is-warning { border-color:var(--color-status-warning-border); color:var(--color-status-warning-text); background:var(--color-status-warning-surface); }
+.stocktake-import-inline-feedback.is-success { border-color:var(--color-border-subtle); color:var(--color-status-success); background:var(--color-data-positive-surface); }
+.stocktake-import-inline-feedback.is-info { border-color:var(--color-border-subtle); color:var(--color-status-info); background:var(--color-data-info-surface); }
+.stocktake-import-diagnostics { border-color:var(--color-border-subtle); background:var(--color-surface-subtle); }
+.stocktake-import-diagnostics summary { color:var(--color-text-secondary); }
+.stocktake-import-diagnostics > small { color:var(--color-text-muted); }
+.stocktake-import-preview-trigger { border-color:var(--color-border-subtle) !important; background:var(--color-data-info-surface) !important; color:var(--color-data-info) !important; }
+.stocktake-import-zip-compact { border-color:var(--color-brand-subtle); background:var(--color-brand-subtle); color:var(--color-brand-strong); }
+.stocktake-import-zip-compact:hover:not(:disabled) { background:var(--color-brand-subtle); }
+.stocktake-import-product-name { color:var(--color-text-secondary); }
+.stocktake-import-edit-table td:nth-child(3) strong { color:var(--color-data-info); }

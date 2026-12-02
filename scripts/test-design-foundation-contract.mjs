@@ -536,3 +536,8 @@ assert.ok(stocktakeImportStyles.includes("var(--color-data-comparison-surface)")
 assert.ok(stocktakeImportStyles.includes("var(--color-surface-spotlight)"));
 assert.ok(stocktakeImportStyles.includes("var(--color-on-surface-spotlight)"));
 assert.ok(stocktakeImportStyles.includes("var(--focus-outline-shadow)"));
+
+
+// Stocktake Import metric values intentionally use five distinct semantic accents.
+assert.ok(stocktakeImportStyles.includes("border-left:3px solid var(--color-data-caution)"));
+assert.ok(stocktakeImportStyles.includes("border-left:3px solid var(--color-data-comparison)"));
