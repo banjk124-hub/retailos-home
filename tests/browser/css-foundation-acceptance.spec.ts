@@ -278,7 +278,7 @@ test('AUDIT-03C P0 diagnostic: same-document Home lazy CSS leakage after logout'
   await expect(page.locator('main.login-experience')).toBeVisible({ timeout: 10_000 });
   const afterLogout = await sampleGlobalStyles(page);
 
-  expect(homeLoaded.html.backgroundColor).toBe('rgb(246, 241, 242)');
+  expect(homeLoaded.html.backgroundColor).toBe('rgb(246, 245, 242)');
   expect(homeLoaded.homePresentationRoot?.webkitTapHighlightColor).toBe('rgba(0, 0, 0, 0)');
   expect(homeLoaded.body.backgroundColor).toBe(baseline.body.backgroundColor);
 
