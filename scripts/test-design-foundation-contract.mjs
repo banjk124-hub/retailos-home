@@ -185,6 +185,14 @@ assert.match(baseStyles, /font-family:\s*var\(--font-family-ui,/);
 assert.match(baseStyles, /font-weight:\s*var\(--font-weight-regular,/);
 assert.ok(theme.includes("--font-family-data: var(--font-family-ui);"));
 assert.ok(theme.includes("--font-variant-data: tabular-nums"));
+assert.ok(theme.includes("--font-family-brand: \"Be Vietnam Pro\""), "Be Vietnam Pro must be the canonical brand typeface");
+assert.ok(theme.includes("--font-family-ui: var(--font-family-brand);"), "UI typography must resolve through the brand typeface role");
+assert.ok(theme.includes("--font-family-code: ui-monospace"), "Technical identifiers must retain a distinct monospaced family role");
+assert.ok(theme.includes("--font-size-page-title:") && theme.includes("--font-size-section-title:") && theme.includes("--font-size-component-title:"), "Page, section and component title roles must remain distinct");
+assert.ok(theme.includes("--font-size-description:") && theme.includes("--font-size-label:") && theme.includes("--font-size-meta:"), "Description, label and metadata roles must remain distinct");
+assert.ok(theme.includes("--font-size-metric:") && theme.includes("--font-size-table:") && theme.includes("--font-size-code:"), "Metric, table and code roles must remain distinct");
+const brandStyles = readFileSync("src/shared/brand/brand.css", "utf8");
+assert.ok(brandStyles.includes("var(--font-family-brand)"), "Brand lockup must consume the brand typeface role");
 const numericTypographyConsumers = ["src/styles/scanner-preferences.css", "src/shared/pwa/pwa-update-prompt.css", "src/styles/home-ux.css", "src/shared/navigation/TabletShellNavigation.css", "src/shared/navigation/DesktopShellNavigation.css", "src/shared/navigation/LiquidDock.css", "src/platform/shell/ShellModuleLibrary.css", "src/features/stocktake-import/components/stocktake-import.css"];
 for (const path of numericTypographyConsumers) {
   const source = readFileSync(path, "utf8");
