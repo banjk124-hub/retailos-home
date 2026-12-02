@@ -185,7 +185,7 @@ DS-01 is not complete until exact-head CI passes, font assets are self-hosted wi
 - Subsets: package CSS provides Latin, Latin Extended and Vietnamese unicode-range subsets. The browser fetches only the subsets needed by rendered text.
 - Runtime: CSS imports are bundled by Vite; WOFF2 files become same-origin assets and are included in the generated release manifest. The existing Service Worker stages/caches those assets with the application release. No Google Fonts CDN is used at runtime.
 - Loading: Fontsource face declarations use swap behavior; the existing Inter/system fallback remains in the canonical token stack. No font preload is added until first-render measurements show a measurable benefit.
-- License: complete SIL OFL-1.1 text is retained at docs/licenses/BeVietnamPro-OFL.txt.
+- License: complete SIL OFL-1.1 text is retained at docs/licenses/BeVietnamPro-OFL.txt and mirrored byte-for-byte at public/licenses/BeVietnamPro-OFL.txt so the notice is included in the deployed PWA release assets.
 - Validation contract: scripts/test-design-foundation-contract.mjs verifies the pinned package, five intended weight imports, license attribution and absence of remote font runtime URLs.
 
 ### Remaining acceptance evidence
