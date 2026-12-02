@@ -425,7 +425,7 @@ assert.ok(mobile.includes("var(--color-overlay-backdrop)"), "Home modal backdrop
 assert.ok(mobile.includes("var(--color-status-success-surface)"), "Home notifications must use paired success surfaces");
 assert.ok(scannerPreferenceStyles.includes("var(--color-control-enabled"), "Scanner symbology enabled state must remain distinct from success feedback");
 assert.ok(journeyPageHostStyles.includes("var(--color-surface-canvas"), "Journey loading surfaces must consume shared surface roles");
-assert.ok(journeyExitStyles.includes("var(--color-status-danger)"), "Journey exit confirmation must consume the danger role");
+assert.ok(journeyExitStyles.includes("var(--color-status-danger,"), "Journey exit confirmation must consume the danger role");
 assert.ok(homeEngineStyles.includes("linear-gradient(125deg,#16212B,var(--color-surface-spotlight) 56%,#2B3E4E)"));
 assert.ok(homeEngineStyles.includes("background: var(--color-surface-panel);"));
 assert.ok(homeRedesign.includes("--ro-red: var(--color-brand-primary);"));
