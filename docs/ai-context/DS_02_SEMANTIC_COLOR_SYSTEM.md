@@ -1,6 +1,5 @@
-
 **Status:** DS-02 implementation is merged in PR #266 at `681ae80a5ec8740f8a969e10f67eacb5099b6b56`. The semantic Light/Dark/Hybrid token foundation and first Home/Shell/Login/Settings migration wave are in `main`; exact-merge CI and GitHub Pages deployment passed. DS-02 is not a claim of full application-wide color migration or Dark-mode runtime completion. DS-03A reconciles documentation; remaining feature migrations, Dark runtime review, browser visual/compositing QA and physical-device acceptance remain open.  
-**Repository:**** `banjk124-hub/retailos-home`  
+**Repository:** `banjk124-hub/retailos-home`  
 **Merged baseline:** `main` at `681ae80a5ec8740f8a969e10f67eacb5099b6b56` (PR #266 merge, 2026-12-02)  
 **Implementation branch:** `feat/ds-02-semantic-color-foundation` (merged)  
 **Reconciliation branch:** `docs/ds-03a-documentation-reconciliation`  
