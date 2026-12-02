@@ -33,12 +33,12 @@
 
 | Workstream | State | Continuation |
 |---|---|---|
-| Design System | DS-00, DS-01 and DS-02 merged. PR #266 delivered the semantic Light/Dark/Hybrid token foundation and first Home/Shell/Login/Settings migration wave. | DS-03A documentation reconciliation; then residual color inventory, feature migration, chart/data roles, visual/compositing QA and device validation. Dark runtime remains gated. |
+| Design System | DS-00 through DS-03B/03C merged; PR #268 completed residual color audit and bounded semantic migration. | Continue remaining feature/color acceptance and keep Dark runtime gated; PS-03 separately owns cross-app surface/depth/effects grammar. |
 | Application development | Active product work should resume; no global freeze is intended | Select the next owner-prioritized app capability/defect and implement in a bounded branch |
-| Documentation integrity | Repository/knowledge reconciliation merged in PR #263 | Keep current status, handoff and roadmap aligned with live main |
+| Presentation System | PS-01/02/03 merged in PR #271; PS-04 navigation/dock/persistent-action contract documented in PR #272 | Review PS-04 contract; continue to PS-05 Typography & Icon Composition |\n| Documentation integrity | Repository/knowledge reconciliation merged in PR #263 | Keep current status, handoff and roadmap aligned with live main |
 | SRC-A | Read-only source/architecture reconciliation completed on its recorded baseline; findings remain open proposals/risks | Revalidate only findings affected by later source changes; do not silently convert recommendations into accepted architecture |
 | HARNESS-A | Read-only audit completed; current system is a documentation/policy baseline, not an operational agent runtime | HA-00: research and design host-agnostic target architecture, boundaries and phased adoption |
-| JRN-06 | JRN-06A–06D merged; current principle: Pages own business/data, System owns navigation/exit/motion | JRN-06E system contract/documentation, coordinated with whole-app docs |
+| JRN-06 | JRN-06A–06D merged; Pages own business/data, System owns navigation/exit/motion | JRN-06E system contract/documentation; coordinate with PS-04 without duplicating Journey ownership |
 | Stocktake Import | PR #259–#261 merged; new workbook quantity compatibility, excluded-row recovery and workspace editing are in main | Complete real workbook/history/TXT/ZIP/device acceptance; do not let this module own app-wide documentation |
 | Local-first Data Architecture | Deferred research direction; no provider/schema/sync contract approved | Separate research workstream; decide by dataset and workflow |
 | Production authorization | SRC-A risk: local frontend identity is not server authorization | Design before controlled/sensitive Production data |
