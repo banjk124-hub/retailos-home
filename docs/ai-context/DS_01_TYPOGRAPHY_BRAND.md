@@ -182,11 +182,11 @@ DS-01 is not complete until exact-head CI passes, font assets are self-hosted wi
 - Typeface source: https://github.com/bettergui/BeVietnamPro, upstream source commit 804e62d81abbbcdcce5686069c69b41b8c245192 as recorded in Google Fonts metadata.
 - Package distribution: https://www.npmjs.com/package/@fontsource/be-vietnam-pro, version 5.3.0, SIL OFL-1.1.
 - Weights loaded: 400 Regular, 500 Medium, 600 SemiBold, 700 Bold, 800 ExtraBold. These are static weights, not a variable font.
-- Subsets: package CSS provides Latin, Latin Extended and Vietnamese unicode-range subsets. The browser fetches only the subsets needed by rendered text.
+- Subsets: explicitly import only Latin and Vietnamese subsets for each selected weight. Latin Extended is omitted to avoid bundling unnecessary subset files into the PWA's staged release assets; reintroduce it only if a verified product/content requirement needs its glyph coverage.
 - Runtime: CSS imports are bundled by Vite; WOFF2 files become same-origin assets and are included in the generated release manifest. The existing Service Worker stages/caches those assets with the application release. No Google Fonts CDN is used at runtime.
 - Loading: Fontsource face declarations use swap behavior; the existing Inter/system fallback remains in the canonical token stack. No font preload is added until first-render measurements show a measurable benefit.
 - License: complete SIL OFL-1.1 text is retained at docs/licenses/BeVietnamPro-OFL.txt and mirrored byte-for-byte at public/licenses/BeVietnamPro-OFL.txt so the notice is included in the deployed PWA release assets.
-- Validation contract: scripts/test-design-foundation-contract.mjs verifies the pinned package, five intended weight imports, license attribution and absence of remote font runtime URLs.
+- Validation contract: scripts/test-design-foundation-contract.mjs verifies the pinned package, five intended weights across Latin and Vietnamese subsets, exclusion of Latin Extended, license attribution and absence of remote font runtime URLs.
 
 ### Remaining acceptance evidence
 
