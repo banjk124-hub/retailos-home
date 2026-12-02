@@ -180,4 +180,16 @@ assert.ok(!/var\(--(?:brand-)?glass-/i.test(semanticSurface), "Surface must not 
 assert.ok(!/\.glass-[\\w-]+/i.test(semanticSurface), "Surface must not depend on retired Glass class names");
 assert.ok(!sourceFiles.some((path) => path.includes("/components/glass/")), "Retired Glass component directory must not remain in source");
 
+const baseStyles = readFileSync("src/styles/base.css", "utf8");
+assert.match(baseStyles, /font-family:\s*var\(--font-family-ui,/);
+assert.match(baseStyles, /font-weight:\s*var\(--font-weight-regular,/);
+assert.ok(theme.includes("--font-family-data: var(--font-family-ui);"));
+assert.ok(theme.includes("--font-variant-data: tabular-nums lining-nums"));
+const numericTypographyConsumers = ["src/styles/scanner-preferences.css", "src/shared/pwa/pwa-update-prompt.css", "src/styles/home-ux.css", "src/shared/navigation/TabletShellNavigation.css", "src/shared/navigation/DesktopShellNavigation.css", "src/shared/navigation/LiquidDock.css", "src/platform/shell/ShellModuleLibrary.css", "src/features/stocktake-import/components/stocktake-import.css"];
+for (const path of numericTypographyConsumers) {
+  const source = readFileSync(path, "utf8");
+  assert.ok(source.includes("font-variant-numeric: var(--font-variant-data, tabular-nums)"), `Numeric typography in ${path} must consume the shared data role`);
+  assert.ok(!/font-variant-numeric\s*:\s*tabular-nums\s*;/.test(source), `Raw tabular numeral declaration remains in ${path}`);
+}
+
 console.log("Design foundation contract passed: semantic tokens, semantic surfaces, Login, native-experience, adaptive-appearance and Stocktake Import token consumers, WCAG AA foreground checks on white, shared motion and reduced-motion hooks.");
