@@ -184,6 +184,7 @@ const baseStyles = readFileSync("src/styles/base.css", "utf8");
 const packageManifest = JSON.parse(readFileSync("package.json", "utf8"));
 const packageLock = JSON.parse(readFileSync("package-lock.json", "utf8"));
 const mainEntry = readFileSync("src/main.tsx", "utf8");
+const preflight = readFileSync("scripts/preflight.mjs", "utf8");
 const beVietnamLicense = readFileSync("docs/licenses/BeVietnamPro-OFL.txt", "utf8");
 const shippedBeVietnamLicense = readFileSync("public/licenses/BeVietnamPro-OFL.txt", "utf8");
 assert.equal(packageManifest.dependencies["@fontsource/be-vietnam-pro"], "5.3.0", "Be Vietnam Pro package must be pinned");
@@ -197,6 +198,7 @@ assert.ok(beVietnamLicense.includes("SIL OPEN FONT LICENSE Version 1.1"), "Be Vi
 assert.ok(beVietnamLicense.includes("Copyright 2021 The Be Vietnam Pro Project Authors"), "Font copyright attribution must be retained");
 assert.equal(shippedBeVietnamLicense, beVietnamLicense, "The exact OFL notice must ship with the PWA public assets");
 assert.ok(!mainEntry.includes("fonts.googleapis.com") && !mainEntry.includes("fonts.gstatic.com"), "Font runtime must not depend on Google-hosted assets");
+assert.ok(preflight.includes("scripts/test-design-foundation-build.mjs"), "Preflight must verify generated font assets and PWA release caching");
 assert.match(baseStyles, /font-family:\s*var\(--font-family-ui,/);
 assert.match(baseStyles, /font-weight:\s*var\(--font-weight-regular,/);
 assert.ok(theme.includes("--font-family-data: var(--font-family-ui);"));
