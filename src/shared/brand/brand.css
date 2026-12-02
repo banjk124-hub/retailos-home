@@ -29,8 +29,8 @@
 
 .brand-name {
   color: var(--retailos-brand-ink);
-  font: var(--font-weight-heavy) var(--font-size-xl)/1 var(--font-family-ui);
-  letter-spacing: -1.1px;
+  font: var(--font-weight-display) var(--font-size-xl)/1 var(--font-family-brand);
+  letter-spacing: var(--letter-spacing-heading, -1.1px);
 }
 
 .brand-name > span {
@@ -40,9 +40,9 @@
 .brand-caption {
   margin-top: 5px;
   color: var(--retailos-brand-muted);
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 1.65px;
+  font-size: var(--font-size-meta, 8px);
+  font-weight: var(--font-weight-label, 700);
+  letter-spacing: var(--letter-spacing-label, 1.65px);
 }
 
 .brand-copy {
