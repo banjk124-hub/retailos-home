@@ -110,7 +110,7 @@
   --line-height-normal: 1.5;
   --line-height-relaxed: 1.65;
   --letter-spacing-label: .045em;
-  --font-variant-data: tabular-nums lining-nums;
+  --font-variant-data: tabular-nums;
 
   /* 4px spacing rhythm with semantic aliases. */
   --space-0: 0;
