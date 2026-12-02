@@ -1,10 +1,10 @@
 # DS-01 — RetailOS Typography System & Brand Foundation
 
-**Status:** Role-based typography token foundation, initial consumer migration and a development-only responsive Typography Specimen are implemented on this branch. Local font assets, secondary technical face selection and physical-device validation remain open.  
+**Status:** Role-based typography foundation, Be Vietnam Pro self-hosted WOFF2 integration (weights 400/500/600/700/800), license/provenance, numeric consumer migration and development-only responsive Typography Specimen are implemented on this branch. Final CI verification and physical-device visual QA remain release gates.  
 **Repository:** banjk124-hub/retailos-home  
 **Base:** main at 110632ce1f7e0bef6a01d4ad4a5339726542a514 (PR #264 merge).  
 **Branch:** feat/ds-01-typography-foundation  
-**Scope:** Shared typography architecture, Brand integration, numeric typography consumers, and staged font evaluation. No font binary or new dependency is introduced in this slice.
+**Scope:** Shared typography architecture, Brand integration, self-hosted Be Vietnam Pro webfont package, license/provenance, numeric typography consumers and staged font evaluation.
 
 ## 1. Owner-confirmed direction
 
@@ -75,14 +75,14 @@ Research:
 
 ### 3.1 Loading strategy
 
-- Self-host versioned WOFF2 files; do not depend on a remote font service at runtime.
+- Self-host versioned WOFF2 files; do not depend on a remote font service at runtime. Implemented: pin @fontsource/be-vietnam-pro at 5.3.0 and import only static weights 400, 500, 600, 700 and 800; Fontsource supplies subset-aware WOFF2 @font-face rules.
 - Inspect the actual generated package/subsets and include only required Vietnamese/Latin glyph subsets.
 - Start the specimen with only the weights justified by actual role usage (likely regular 400, medium 500, semibold 600, bold 700 and display 800); confirm before bundling.
 - Include italic only where a real content role uses it.
 - Preserve the OFL license and record upstream version, source and checksum.
 - Retain system fallback and explicit font-display behavior; preload only a critical face if measurements justify it.
-- Verify cold offline start, warm cache, failed font fetch and layout shift.
-- Current branch only declares Be Vietnam Pro as the leading family token; it does not yet package or load font binaries. Until the local assets are integrated, devices without the font installed will continue to use the fallback stack.
+- Verify cold offline start, warm cache, failed font fetch and layout shift. Public/build assets are included in release-manifest.json; Vite-generated WOFF2 assets are part of the versioned asset cache managed by the existing Service Worker.
+- The application imports the pinned Fontsource static weight styles through src/main.tsx. Vite bundles the WOFF2 subsets as same-origin assets; no runtime Google Fonts request is required. font-display: swap and the existing Inter/system fallback preserve first paint and degraded operation if font loading fails.
 
 ## 4. Data and numeric typography
 
@@ -175,3 +175,23 @@ Evaluate Vietnamese mark positioning, glyph distinction (I/l/1, O/0, 5/S, 8/B), 
 | Physical iOS/Android PWA | Not run |
 
 DS-01 is not complete until exact-head CI passes, font assets are self-hosted with license/provenance, the rendered specimen is reviewed, the technical-face decision is evidence-based, and the app is validated in relevant browser/device contexts.
+
+## 9. Self-hosted font integration — DS01-06
+
+- Package: @fontsource/be-vietnam-pro@5.3.0 (pinned in package.json and package-lock.json).
+- Typeface source: https://github.com/bettergui/BeVietnamPro, upstream source commit 804e62d81abbbcdcce5686069c69b41b8c245192 as recorded in Google Fonts metadata.
+- Package distribution: https://www.npmjs.com/package/@fontsource/be-vietnam-pro, version 5.3.0, SIL OFL-1.1.
+- Weights loaded: 400 Regular, 500 Medium, 600 SemiBold, 700 Bold, 800 ExtraBold. These are static weights, not a variable font.
+- Subsets: package CSS provides Latin, Latin Extended and Vietnamese unicode-range subsets. The browser fetches only the subsets needed by rendered text.
+- Runtime: CSS imports are bundled by Vite; WOFF2 files become same-origin assets and are included in the generated release manifest. The existing Service Worker stages/caches those assets with the application release. No Google Fonts CDN is used at runtime.
+- Loading: Fontsource face declarations use swap behavior; the existing Inter/system fallback remains in the canonical token stack. No font preload is added until first-render measurements show a measurable benefit.
+- License: complete SIL OFL-1.1 text is retained at docs/licenses/BeVietnamPro-OFL.txt.
+- Validation contract: scripts/test-design-foundation-contract.mjs verifies the pinned package, five intended weight imports, license attribution and absence of remote font runtime URLs.
+
+### Remaining acceptance evidence
+
+1. Exact-head CI must pass npm ci, TypeScript, Vite production build, design-foundation contract and Playwright regression.
+2. Inspect generated dist/assets and release-manifest.json to confirm WOFF2 assets and expected subset files are present and included in the Service Worker asset list.
+3. Verify cold offline first launch after a successful release stage, warm offline reload, and graceful fallback if a font request fails.
+4. Compare Vietnamese diacritics, punctuation, currency, KPI, table alignment and long product names on representative iOS Safari, Android Chrome and desktop Chromium.
+5. Reassess the five-weight payload after bundle measurements; remove any weight only if source usage proves it is unnecessary. Do not select a secondary monospace face without a rendered comparison.
