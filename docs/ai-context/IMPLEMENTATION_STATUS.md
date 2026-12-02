@@ -1,17 +1,19 @@
-# Current verified implementation status — 2026-12-02
+# Current verified implementation status — 2026-12-02 (reconciled after DS-02 merge)
 
 **Repository:** `banjk124-hub/retailos-home`  
 **Verified branch:** `main`  
-**Verified main baseline:** `2a77ae95aae42caed39cde2c6463fad05b23f160`  
+**Verified main baseline:** `681ae80a5ec8740f8a969e10f67eacb5099b6b56` (PR #266 merge)  
 **Latest merged application work:** PR #261 — Stocktake Import recoverable excluded rows, editable workspace operations and bounded feedback. PR #260 added flexible quantity resolution and Fresh Food workbook compatibility.  
-**Latest merged Design System work:** PR #265 — DS-01 Typography/Brand foundation, merge commit `2a77ae95aae42caed39cde2c6463fad05b23f160`.  
+**Latest merged Design System work:** PR #266 — DS-02 semantic color foundation, merge commit `681ae80a5ec8740f8a969e10f67eacb5099b6b56`; DS-01 remains merged via PR #265.  
+**DS-02 exact-merge CI:** RetailOS CI #2500 / run `46887774988` — success; 27/27 Playwright tests passed.  
+**Post-merge Pages deployment:** Build and deploy PWA #256 / run `46887774905` — success. This confirms GitHub Pages deployment, not departmental Production promotion.  
 **DS-01 exact-head CI:** RetailOS CI #2455 / run `46825076976` completed with conclusion `success` on `fb8a21a4f6a9dcd960507f23b311dcff934e7bfa`.  
-**Latest verified application checks:** `build`, `deploy` and `TypeScript and production builds` completed successfully on application-code baseline `aec4e5556c194c1fd0080ef699ef7aabeaa3de49` (2026-12-01). DS-01's exact-head CI #2455 also passed on its PR head before merge. This does not establish manual cold/warm offline or physical-device visual acceptance.  
-**Pages deployment:** latest verified `deploy` workflow succeeded on application-code baseline `aec4e5556c194c1fd0080ef699ef7aabeaa3de49`; PR #263 advanced main with documentation-only changes. This confirms the repository Pages deployment job, not promotion to the separate departmental production environment.  
+**Latest verified application checks:** the DS-02 merge commit passed the exact push CI workflow (27/27 browser tests); see run above. Bundle artifact reporting ran, but baseline comparison steps were skipped in the push workflow. Physical-device visual acceptance remains unverified.  
+**Pages deployment:** latest verified deployment is Build and deploy PWA #256 / run `46887774905` after PR #266. This confirms GitHub Pages only, not promotion to the separate departmental production environment.  
 **Branch governance:** GitHub branch metadata reports `protected: false`. Ruleset enforcement was not independently verified; do not infer stronger protections from repository instructions.
 
 **Superseded documentation PR:** #258 is closed unmerged; its stale branch predates PRs #259–#261 and was superseded by PR #263. Do not merge or revive it.  
-**Design System sequence:** DS-00 audit merged in PR #264; DS-01 implementation merged in PR #265. DS-02 source audit/implementation contract is being maintained on `feat/ds-02-semantic-color-foundation` from the current main baseline.
+**Design System sequence:** DS-00/DS-01/DS-02 are merged (PRs #264–#266). DS-02 implementation merge is verified; DS-03A documentation reconciliation is in progress on `docs/ds-03a-documentation-reconciliation`.
 
 The sections below are retained as historical workstream evidence. Their original dates, baselines and acceptance records must not be rewritten to imply they were verified on the current main commit. Use the current snapshot above for volatile repository state.
 
@@ -22,7 +24,7 @@ The sections below are retained as historical workstream evidence. Their origina
 | Application foundation / PWA | Existing React + TypeScript + Vite PWA; Pages workflow remains active | Preserve current runtime boundaries; validate PWA behavior for relevant changes |
 | Auth, employee identity and session | Existing local/front-end identity model; SRC-A identified production authorization limitations | Treat as a production-readiness concern before sensitive/controlled data |
 | Shell, platform presentation and Module Library | SH-01 and UI-04 work merged; Desktop/Mobile capability policy is documented | Continue experience work by user workflow, not broad shell rewrite |
-| Design System | DS-00 and DS-01 merged. DS-02 owner-approved full palette redesign is active: Light/Dark/Hybrid foundation and first Home/Shell/Login/Settings migration wave are implemented on `feat/ds-02-semantic-color-foundation` | Confirm exact-head CI; continue Scanner Preferences/overlays and feature migration, map chart/data roles, validate gradients and browser/device rendering. Dark runtime activation remains gated by full feature migration and Settings/runtime review |
+| Design System | DS-00, DS-01 and DS-02 are merged. PR #266 delivered the semantic Light/Dark/Hybrid token foundation and first Home/Shell/Login/Settings migration wave. Exact-merge CI #2500 passed (27/27 browser tests); Pages deployment #256 passed. | DS-03A reconciles project documentation. Then continue residual color inventory and feature migration, chart/data roles, Scanner Preferences/overlays, browser compositing/visual QA and responsive/device validation. Dark runtime remains gated by full feature migration and a separate Settings/runtime decision. |
 | Journey / navigation / transition | JRN-06A–06D merged; current global contract principle: Pages own business/data logic, System owns navigation, exit orchestration and motion | JRN-06E system contract/documentation remains the next Journey closeout, coordinated with global docs |
 | Scanner / camera | SC-00–SC-05 stabilization remains closed; shared camera capability policy is documented | Reopen only for reproducible defect, measured bottleneck or new requirement |
 | Stocktake core | Existing feature and persistence boundaries remain protected | No change implied by Stocktake Import work |
@@ -51,7 +53,7 @@ The following SRC-A items are historical audit findings from their recorded sour
 
 1. Repository-wide documentation reconciliation merged in PR #263 at `13e810f`; keep status/handoff aligned with live main.
 2. DS-00 merged in PR #264; DS-01 merged in PR #265 at `2a77ae9`. Exact-head CI #2455 passed. The owner accepts the Typography Specimen without manual inspection. Manual cold/warm offline and physical-device visual evidence remain unverified and are not represented as completed.
-3. DS-02 scope was expanded with explicit owner approval on 2026-12-02. Selected palette: Warm Neutral / Deep Ink / Retail Red / Cool Accents. Light/Dark/Hybrid semantic token foundation and pair-aware contrast tests are committed. Home, Shell Desktop/Mobile Module Library, Login/auth identity, Settings Hub, shared Settings modal and PWA Update Center use canonical semantic roles. Scanner Preferences content and camera/viewfinder overlays remain deferred to the Scanner feature pass. CI #2487 / run `46876674026` is pending on source head `24fede6`; this documentation update advances the head and requires a fresh exact-head result. Dark runtime activation remains gated pending full feature migration and Settings ownership review.
+3. DS-02 is merged in PR #266 at `681ae80a5ec8740f8a969e10f67eacb5099b6b56`. Exact-merge CI #2500 / run `46887774988` passed (27/27 Playwright tests); Pages deployment #256 / run `46887774905` passed. The merge includes the Light/Dark/Hybrid semantic token foundation and first Home/Shell/Login/Settings migration wave. The application still forces Light at runtime; Scanner Preferences and other feature consumers, chart/data roles, residual literal inventory, browser visual/compositing QA and physical-device QA remain open. Bundle baseline comparison was skipped in the push workflow. DS-03A is the current documentation-only reconciliation phase; Dark runtime activation remains gated pending feature migration and Settings/runtime review.
 4. Continue HARNESS-A from HA-00 architecture blueprint as a parallel engineering workstream, not as a prerequisite that blocks app development.
 5. Resume JRN-06E and other domain closeouts only where they add concrete app-wide value; do not treat one module as the entire roadmap.
 6. Plan the separate Local-first Data Architecture and production authorization workstreams before adopting cloud services or changing persistence contracts.
