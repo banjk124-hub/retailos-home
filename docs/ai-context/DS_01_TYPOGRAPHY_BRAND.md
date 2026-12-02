@@ -168,6 +168,7 @@ Evaluate Vietnamese mark positioning, glyph distinction (I/l/1, O/0, 5/S, 8/B), 
 | Regression contract extended | Implemented; exact-head CI pending |
 | Be Vietnam Pro source/weights/license research | Pass — upstream and distribution metadata reviewed |
 | Self-hosted WOFF2 integration (400/500/600/700/800/900; Latin + Vietnamese) | Implemented; exact-head build verification pending |
+| Generated WOFF2/release manifest/Service Worker contract | Implemented in test-design-foundation-build.mjs and wired into preflight; exact-head run pending |
 | OFL license notice in source and deployed public assets | Implemented; byte-identical copy contract added |
 | Local WOFF2 subset/weight payload | Not measured |
 | Same-screen role/family specimen | Not run |
@@ -188,7 +189,7 @@ DS-01 implementation is complete when exact-head CI and generated-asset checks p
 - Runtime: CSS imports are bundled by Vite; WOFF2 files become same-origin assets and are included in the generated release manifest. The existing Service Worker stages/caches those assets with the application release. No Google Fonts CDN is used at runtime.
 - Loading: Fontsource face declarations use swap behavior; the existing Inter/system fallback remains in the canonical token stack. No font preload is added until first-render measurements show a measurable benefit.
 - License: complete SIL OFL-1.1 text is retained at docs/licenses/BeVietnamPro-OFL.txt and mirrored byte-for-byte at public/licenses/BeVietnamPro-OFL.txt so the notice is included in the deployed PWA release assets.
-- Validation contract: scripts/test-design-foundation-contract.mjs verifies the pinned package, six intended weights across Latin and Vietnamese subsets, exclusion of Latin Extended, license attribution and absence of remote font runtime URLs.
+- Validation contract: scripts/test-design-foundation-contract.mjs verifies the pinned package, six intended weights across Latin and Vietnamese subsets, exclusion of Latin Extended, license attribution, absence of remote font runtime URLs and preflight wiring. scripts/test-design-foundation-build.mjs verifies all 12 WOFF2 assets, their release-manifest entries, Service Worker staging, swap loading and the deployed OFL notice.
 
 ### Remaining acceptance evidence
 
