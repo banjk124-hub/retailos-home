@@ -293,3 +293,8 @@ The sequence is dependency-oriented but may be revised by evidence. Do not creat
 **Recommended direction:** build a coherent presentation system that standardizes semantics and quality guardrails while allowing page/workflow-specific compositions. Preserve DS-01/02/03, platform ownership, feature lifecycle and current technical contracts. Use the reference as compositional inspiration only.
 
 **No source implementation, creative selection, Dark runtime activation, CSS consolidation, dependency change, merge or production promotion is authorized by this audit.**
+
+
+## 10. Follow-up phase record
+
+PS-02 Presentation Grammar & Geometry is documented separately in PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md. PS-02 reuses existing geometry tokens and defines contextual layout rules; it does not change the source baseline or supersede this audit's evidence limits.

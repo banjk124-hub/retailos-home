@@ -1,9 +1,9 @@
 # RetailOS Documentation Catalog
 
-**Inventory baseline:** `main` at `7e4e0d11fc3abdb5995fdde050eb407e95031197`  
-**Inventory date:** 2026-11-30  
-**Existing tracked Markdown files:** 82  
-**Scope:** All tracked `.md` files in the repository at the baseline above. New DOC-A governance files are listed separately at the end.
+**Inventory baseline:** documentation branch based on PS-01 at `d1f63fd76cf85a315d2f9209875b469d530596bf`  
+**Inventory date:** 2026-12-02  
+**Tracked Markdown files:** 93 (including PS-01 and PS-02)  
+**Scope:** Tracked `.md` files in the PS-02 documentation branch; non-Markdown assets and external design artifacts are excluded.
 
 ## Purpose and use
 
@@ -57,7 +57,9 @@ This catalog records each document's primary responsibility and operational clas
 | `docs/ai-context/PERFORMANCE_BUNDLE_PWA.md` | Bundle, code-splitting and PWA cache architecture | Technical guidance; historical P3–P4 cache policy explicitly superseded by PWA_RUNTIME_RELEASE |
 | `docs/ai-context/PLATFORM_CAPABILITY_MATRIX.md` | Owner-confirmed Desktop/Tablet/Mobile capability policy | Current product capability policy; implementation state is separate |
 | `docs/ai-context/PLATFORM_EXPERIENCE_ARCHITECTURE_AUDIT.md` | Pre-SH-01 platform/shell/PWA/CSS source audit | Historical audit; SH-01 and current matrix supersede old state claims |
-| `docs/ai-context/PS_01_WHOLE_APP_PRESENTATION_AUDIT.md` | Current whole-app visual presentation and design architecture audit; exact source baseline, evidence limits, ownership map and PS-02–PS-08 sequence | Current source audit; not an approved visual direction or implementation spec |\n| `docs/ai-context/PROJECT_CONTEXT.md` | Durable project facts, owner direction and product constraints | Durable context; avoid volatile PR/status duplication |
+| `docs/ai-context/PS_01_WHOLE_APP_PRESENTATION_AUDIT.md` | Whole-app visual presentation and design architecture source audit | Current audit evidence; source baseline and evidence limits apply |
+| `docs/ai-context/PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md` | Whole-app page hierarchy, container/grid, spacing, density, radius and responsive geometry grammar | Proposed design contract; no source migration or page visual direction approved |
+| `docs/ai-context/PROJECT_CONTEXT.md` | Durable project facts, owner direction and product constraints | Durable context; avoid volatile PR/status duplication |
 | `docs/ai-context/PROJECT_MAP.md` | Source/test directory map and inspection hints | Navigation aid only; must be verified against current tree/imports |
 | `docs/ai-context/PWA_RUNTIME_RELEASE.md` | PWA update, release staging, activation and rollback contract | Canonical PWA release contract; 2026-11-16 status snapshot is historical and SRC-A must reconcile runtime |
 | `docs/ai-context/RETAILOS_GOVERNANCE_INVENTORY_AUDIT.md` | BATCH 00 governance inventory and audit findings | Historical audit; not current authority or current status |

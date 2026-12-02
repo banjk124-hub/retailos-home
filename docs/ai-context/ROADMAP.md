@@ -22,9 +22,11 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 - PR #258 remains closed unmerged and superseded by PR #263. Do not revive the stale branch.
 - See `IMPLEMENTATION_STATUS.md` for app-wide verified state and `AI_HANDOFF.md` for the current continuation point.
 
-## Whole-app workstreams\n\n| Presentation System | PS-01 whole-app visual presentation/design architecture audit complete on `fd683358ee16b85851dfeb0f1a4015308750b0a1`; documentation-only, no visual direction approved | PS-02 Presentation Grammar & Geometry, then PS-03 surfaces/depth, PS-04 navigation/dock, PS-05 typography/icons, PS-06 page/workflow presentation, PS-07 prototype/runtime evaluation and PS-08 controlled migration. |
+## Whole-app workstreams
 
 | Workstream | Current state | Next useful action |
+|---|---|---|
+| Presentation System | PS-01 whole-app audit complete; PS-02 Presentation Grammar & Geometry documented. Documentation-only; no source migration or page visual direction approved. | PS-03 Surface, Depth & Effects; then navigation/dock, typography/icons, page/workflow concepts, prototype evaluation and controlled migration. |
 |---|---|---|
 | Product capability development | Active; should resume without waiting for Harness completion | Prioritize the next business workflow/defect with the owner; use bounded source-first branches |
 | Application foundation / PWA | Existing React + TypeScript + Vite PWA, IndexedDB, Service Worker and Pages deployment | Preserve startup/offline/update/release contracts; validate relevant lifecycle changes |
@@ -49,6 +51,12 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 - Reconciled current baseline, merged PRs and the app-wide status/handoff/roadmap/documentation router.
 - Preserved domain status ownership and historical evidence boundaries.
 - The merge is complete; later status changes must use the current live main baseline.
+
+### PS — Presentation System
+
+- **PS-01 — complete:** source-grounded whole-app visual presentation and design architecture audit.
+- **PS-02 — documented:** page hierarchy, width/container roles, grid, spacing rhythm, density profiles, radius/shape roles, component geometry and responsive layout bands. Reuses existing DS tokens; no source migration.
+- **Next PS-03:** define surface/depth/effect relationships, nested surface rules, alpha compositing and performance guardrails. Keep creative page concepts and implementation approval separate.
 
 ### R-02 — Resume application development
 - Select the next owner-prioritized capability or reproducible defect.

@@ -23,7 +23,9 @@
 | Owner-confirmed directions and open ideas | IDEA_REGISTER.md |
 | Architecture ADRs and technical invariants | ARCHITECTURE.md |
 | Product/cross-domain decisions and superseded direction | DECISIONS.md |
-| Shared components, patterns and feature ownership | COMPONENT_AND_PATTERN_GOVERNANCE.md |\n| Whole-app presentation architecture and current source audit | PS_01_WHOLE_APP_PRESENTATION_AUDIT.md |
+| Shared components, patterns and feature ownership | COMPONENT_AND_PATTERN_GOVERNANCE.md |
+| Whole-app presentation architecture and current source audit | PS_01_WHOLE_APP_PRESENTATION_AUDIT.md |
+| Presentation grammar, geometry, grid, spacing and density | PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md |
 | Design System current source baseline and audit | DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md / DS_01_TYPOGRAPHY_BRAND.md / DS_02_SEMANTIC_COLOR_SYSTEM.md / DS_03B_RESIDUAL_COLOR_AUDIT.md |
 | Technology evaluation | TECHNOLOGY_RADAR.md |
 | Terminology/status vocabulary | TERMINOLOGY_GLOSSARY.md |
@@ -41,7 +43,10 @@
 | Stocktake Import | STOCKTAKE_FILE_IMPORT.md |
 | Performance/bundle | PERFORMANCE_BUNDLE_PWA.md |
 
-## Current technical workstreams\n\n- **PS-01 — source audit complete:** whole-app design/presentation architecture audited at main `fd683358ee16b85851dfeb0f1a4015308750b0a1`. Documentation-only; no visual direction or source implementation approved. PS-02 is the next proposed phase. See [PS_01_WHOLE_APP_PRESENTATION_AUDIT.md](./PS_01_WHOLE_APP_PRESENTATION_AUDIT.md).
+## Current technical workstreams
+
+- **PS-01 — audit complete:** whole-app design/presentation architecture source audit at `fd683358ee16b85851dfeb0f1a4015308750b0a1`.
+- **PS-02 — grammar documented:** page hierarchy, containers, grid, spacing, density, radius, component geometry and responsive rules. Documentation-only; no CSS/token migration or page visual direction approved. See [PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md](./PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md).
 
 - **DS-00 — merged:** source audit completed at `13e810f`; PR #264 merged as `110632ce1f7e0bef6a01d4ad4a5339726542a514`.
 - **DS-01 — merged:** PR #265 merged at `2a77ae9`; exact-head CI #2455 passed. The owner accepts the Typography Specimen without manual inspection. Manual offline and physical-device QA remain distinct, unclaimed evidence. See [DS_01_TYPOGRAPHY_BRAND.md](./DS_01_TYPOGRAPHY_BRAND.md).

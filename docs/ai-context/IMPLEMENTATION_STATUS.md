@@ -1,4 +1,4 @@
-# Current verified implementation status — 2026-12-02 (reconciled after DS-03B/03C merge and PS-01 audit)
+# Current verified implementation status — 2026-12-02 (reconciled after DS-03B/03C merge and PS-02)
 
 **Repository:** `banjk124-hub/retailos-home`  
 **Verified branch:** `main`  
@@ -15,7 +15,9 @@
 **Superseded documentation PR:** #258 is closed unmerged; its stale branch predates PRs #259–#261 and was superseded by PR #263. Do not merge or revive it.  
 **Design System sequence:** DS-00/DS-01/DS-02 are merged (PRs #264–#266). DS-02 implementation merge is verified; DS-03A documentation reconciliation is in progress on `docs/ds-03a-documentation-reconciliation`.
 
-**Current design audit:** PS-01 is complete as a source/documentation audit at the current main baseline. See `PS_01_WHOLE_APP_PRESENTATION_AUDIT.md`. The audit covers the full design architecture and records 41 CSS files / 58 TSX files, presentation ownership, evidence limits, findings and PS-02–PS-08 continuation. No visual direction or application source change is approved by PS-01.\n\nThe sections below are retained as historical workstream evidence. Their original dates, baselines and acceptance records must not be rewritten to imply they were verified on the current main commit. Use the current snapshot above for volatile repository state.
+**Current design workstream:** PS-01 whole-app source audit and PS-02 Presentation Grammar & Geometry are documented in the design branches. PS-02 defines proposed layout/geometry rules only; it has not changed source CSS/tokens or approved a page-level visual direction. See `PS_01_WHOLE_APP_PRESENTATION_AUDIT.md` and `PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md`.
+
+The sections below are retained as historical workstream evidence. Their original dates, baselines and acceptance records must not be rewritten to imply they were verified on the current main commit. Use the current snapshot above for volatile repository state.
 
 ## Current whole-application state
 
@@ -24,7 +26,8 @@
 | Application foundation / PWA | Existing React + TypeScript + Vite PWA; Pages workflow remains active | Preserve current runtime boundaries; validate PWA behavior for relevant changes |
 | Auth, employee identity and session | Existing local/front-end identity model; SRC-A identified production authorization limitations | Treat as a production-readiness concern before sensitive/controlled data |
 | Shell, platform presentation and Module Library | SH-01 and UI-04 work merged; Desktop/Mobile capability policy is documented | Continue experience work by user workflow, not broad shell rewrite |
-| Design System | DS-00 through DS-03B/03C are merged. DS-03C semantic color migration and token contract coverage are complete. CI #2527 passed 27/27 browser tests; post-merge CI #2528 and Pages deployment succeeded. | Preserve Light/Dark token foundation; Dark runtime remains gated. Continue visual/compositing and device QA through the presentation workstream. |\n| Presentation System | PS-01 whole-app design/presentation source audit complete at `fd683358ee16b85851dfeb0f1a4015308750b0a1`; documentation-only. | PS-02 Presentation Grammar & Geometry; no substantial visual implementation until concept review/approval. |
+| Design System | DS-00 through DS-03B/03C are merged. DS-03C semantic color migration and token contract coverage are complete. CI #2527 passed 27/27 browser tests; post-merge CI #2528 and Pages deployment succeeded. | Preserve Light/Dark token foundation; Dark runtime remains gated. Continue visual/compositing and device QA through the presentation workstream. |
+| Presentation System | PS-01 audit complete; PS-02 grammar documented. Both are documentation-only. | PS-03 Surface, Depth & Effects; later page-level creative concepts and source migration require owner review. |
 | Journey / navigation / transition | JRN-06A–06D merged; current global contract principle: Pages own business/data logic, System owns navigation, exit orchestration and motion | JRN-06E system contract/documentation remains the next Journey closeout, coordinated with global docs |
 | Scanner / camera | SC-00–SC-05 stabilization remains closed; shared camera capability policy is documented | Reopen only for reproducible defect, measured bottleneck or new requirement |
 | Stocktake core | Existing feature and persistence boundaries remain protected | No change implied by Stocktake Import work |
