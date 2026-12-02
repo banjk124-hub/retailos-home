@@ -15,7 +15,7 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 
 ## Current verified baseline
 
-- `main`: `13e810f9908a7ebb05514e27869d3cf8e8d4dd07`.
+- `main`: `110632ce1f7e0bef6a01d4ad4a5339726542a514` (PR #264 merge).
 - Latest merged application code: PR #261; PR #260/#259 also merged. PR #263 is a documentation-only repository/knowledge reconciliation.
 - Latest verified application checks (`build`, `deploy`, `TypeScript and production builds`) succeeded on application-code baseline `aec4e5556c194c1fd0080ef699ef7aabeaa3de49` (2026-12-01). PR #263 then advanced main to `13e810f` with documentation-only changes; no new app build or physical-device acceptance is inferred.
 - PR #258 is closed unmerged and superseded by PR #263. Do not revive or merge the stale branch.
@@ -29,7 +29,7 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 | Application foundation / PWA | Existing React + TypeScript + Vite PWA, IndexedDB, Service Worker and Pages deployment | Preserve startup/offline/update/release contracts; validate relevant lifecycle changes |
 | Auth and Production authorization | Existing local identity model; SRC-A identified server-authorization limitations | Design production-grade authorization before controlled Production data |
 | Shell / platform presentation | SH-01 and UI-04 work merged; platform capability matrix exists | Build new experiences by task and platform context; avoid broad redesign without evidence |
-| Design System | DS-00 source audit complete at `13e810f`; 34 CSS files and shared foundations inventoried | DS-01 evaluate a Vietnamese-capable font and typography contract; no font/palette is selected yet |
+| Design System | DS-00 merged; DS-01 typography ownership migration is in progress | Finish font specimen comparison and browser/device validation before selecting or bundling a font; DS-02 palette remains separate |
 | Journey / navigation | JRN-06A–06D merged; Pages own business/data, System owns navigation/exit/motion | JRN-06E system contract/documentation and targeted runtime QA |
 | Scanner / camera | SC-00–SC-05 stabilization closed; camera capability policy documented | Reopen only on reproducible defect, measured bottleneck or new requirement |
 | Stocktake core | Existing feature/persistence boundaries remain protected | Preserve independent storage and workflow semantics |
@@ -76,7 +76,7 @@ These are prioritized concerns, not approved implementation mandates. Revalidate
 
 ### R-05 — Design System DS-00 onward
 - DS-00 source audit is complete and recorded in `DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md`.
-- DS-01: compare candidate font families using Vietnamese UI labels, numeric tables, long product names, offline loading and bundle cost; present evidence before selecting a font.
+- DS-01: centralize existing font-family/weight ownership, migrate tabular numerals to the semantic data token, and compare candidate fonts on Vietnamese UI, dense tables and long product names. No font is selected until rendered/browser/device evidence and explicit owner approval.
 - DS-02–DS-04: establish semantic palette, typography/presentation grammar and a restrained surface/background hierarchy; retain aliases until consumers migrate safely.
 - DS-05: validate Home Library card density at 360/375/390px and wider widths on Android Chrome and iOS Safari/PWA; the current `max-width: 380px` one-column rule is a source-confirmed candidate cause, not physical-device proof.
 - DS-06: migrate shared semantics feature-by-feature; DS-07: implement Seasonal as a separate Home workspace after its entry/composition contract is ready.
