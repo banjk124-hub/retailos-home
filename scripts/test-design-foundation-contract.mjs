@@ -10,6 +10,10 @@ const loginStyles = readFileSync("src/styles/login-experience.css", "utf8");
 const journeyStyles = readFileSync("src/styles/auth-journey.css", "utf8");
 const backgroundRegistry = readFileSync("src/shared/config/backgrounds.ts", "utf8");
 const homeEngineStyles = readFileSync("src/styles/home-engine.css", "utf8");
+const homeStyles = readFileSync("src/styles/home.css", "utf8");
+const scannerPreferenceStyles = readFileSync("src/styles/scanner-preferences.css", "utf8");
+const journeyPageHostStyles = readFileSync("src/platform/journey/ActivePageHost.css", "utf8");
+const journeyExitStyles = readFileSync("src/platform/journey/JourneyExitConfirmation.css", "utf8");
 const homeUxStyles = readFileSync("src/styles/home-ux.css", "utf8");
 const shellLibraryStyles = readFileSync("src/platform/shell/ShellModuleLibrary.css", "utf8");
 const desktopShellLibraryStyles = readFileSync("src/platform/shell/DesktopShellModuleLibrary.css", "utf8");
@@ -23,14 +27,16 @@ const requiredThemeTokens = [
   "--color-brand-primary", "--color-brand-subtle", "--color-text-primary", "--color-text-secondary",
   "--color-text-muted", "--color-surface-canvas", "--color-surface-panel",
   "--color-border-subtle", "--color-status-success", "--color-status-warning",
-  "--color-status-danger", "--color-status-info", "--font-family-ui",
+  "--color-status-danger", "--color-status-info", "--color-status-success-surface", "--color-status-success-border",
+  "--color-status-info-surface", "--color-status-info-border", "--color-control-enabled",
+  "--color-selection-surface", "--color-selection-foreground", "--font-family-ui",
   "--color-brand-ink", "--color-brand-muted",
   "--color-category-fmcg", "--color-category-fmcg-surface", "--color-category-fmcg-accent",
   "--color-category-fresh", "--color-category-fresh-surface", "--color-category-fresh-accent",
   "--color-category-softline", "--color-category-softline-surface", "--color-category-softline-accent",
   "--color-category-homeline", "--color-category-homeline-surface", "--color-category-homeline-accent",
   "--color-category-warehouse", "--color-category-warehouse-surface", "--color-category-warehouse-accent",
-  "--color-module-group-blue", "--color-module-group-blue-tint", "--color-module-group-amber", "--color-module-group-amber-tint",
+  "--color-module-group-blue", "--color-module-group-blue-tint", "--color-module-group-cyan", "--color-module-group-cyan-tint", "--color-module-group-amber", "--color-module-group-amber-tint",
   "--color-module-group-green", "--color-module-group-green-tint", "--color-module-group-rose", "--color-module-group-rose-tint",
   "--color-module-group-violet", "--color-module-group-violet-tint",
   "--font-size-body", "--font-size-heading", "--font-variant-data",
@@ -83,7 +89,7 @@ function compositeRgba(cssColor, background) {
 
 const contrastTokens = [
   "--color-brand-primary", "--color-brand-strong", "--color-text-primary",
-  "--color-text-secondary", "--color-text-muted", "--color-status-success",
+  "--color-text-secondary", "--color-text-muted", "--color-module-group-cyan", "--color-status-success",
   "--color-status-warning", "--color-status-danger", "--color-status-info",
   "--color-status-neutral"
 ];
@@ -143,15 +149,15 @@ assert.ok(homeTheme.includes("var(--color-brand-primary)"), "Home accents must c
 assert.ok(!homeTheme.includes("#fff0f1"), "Home consumers must not hardcode the canonical brand-subtle color");
 assert.ok(!/#d92736(?![0-9a-f])/i.test(homeTheme), "Home consumers must not hardcode the canonical brand-primary color");
 assert.ok(homeRedesign.includes("--ro-red-soft: var(--color-brand-subtle, #fcebed);"), "Home redesign soft-red alias must delegate to the canonical brand-subtle role");
-assert.ok(mobile.includes("background: var(--color-brand-subtle, #fff0f1);"), "Mobile soft-red surface must consume the canonical brand-subtle role");
+assert.ok(mobile.includes("var(--color-brand-subtle, #FCEBED)"), "Mobile soft-red surfaces must use the canonical brand-subtle fallback");
 assert.ok(nativeStyles.includes("var(--color-status-success, var(--color-success))"));
 assert.ok(nativeStyles.includes("var(--color-status-danger, var(--color-error))"));
 assert.ok(adaptiveStyles.includes("var(--color-status-warning, var(--color-warning))"));
 assert.ok(adaptiveStyles.includes("var(--color-status-danger, var(--color-error))"));
 
  // Brand, department and module identities are distinct from operational status.
-assert.ok(brandStyles.includes("var(--color-brand-ink, #252d43)"));
-assert.ok(brandStyles.includes("var(--color-brand-muted, #8c95a7)"));
+assert.ok(brandStyles.includes("var(--color-brand-ink, #1F2937)"));
+assert.ok(brandStyles.includes("var(--color-brand-muted, #5B6675)"));
 for (const name of ["fmcg", "fresh", "softline", "homeline", "warehouse"]) {
   const foreground = tokenValue(`--color-category-${name}`);
   const surface = tokenValue(`--color-category-${name}-surface`);
@@ -377,6 +383,34 @@ assert.ok(theme.includes("color-scheme: dark;"));
 assert.ok(theme.includes("--color-brand-muted: #5B6675;"));
 assert.ok(contrastRatio(tokenValue("--color-brand-muted"), "#F6F5F2") >= 4.5,
   "Brand muted caption must reach normal-text AA on the light canvas");
+
+// DS-03C status/selection pairs are explicit semantic roles in both palettes.
+for (const [name, surfaceToken, foregroundToken] of [
+  ["success", "--color-status-success-surface", "--color-status-success"],
+  ["info", "--color-status-info-surface", "--color-status-info"]
+]) {
+  const lightSurface = tokenValue(surfaceToken);
+  assert.match(lightSurface, /^#[0-9a-f]{6}$/i, name + " light status surface must be opaque and explicit");
+  assert.ok(contrastRatio(tokenValue(foregroundToken), lightSurface) >= 4.5,
+    name + " light status foreground must reach 4.5:1 on its paired surface");
+  const darkSurface = darkTokenValue(surfaceToken);
+  assert.ok(darkSurface.startsWith("rgba("), name + " dark status surface must retain its composited alpha surface");
+  const composite = compositeRgba(darkSurface, darkTokenValue("--color-surface-panel"));
+  assert.ok(contrastRatio(darkTokenValue(foregroundToken), composite) >= 4.5,
+    name + " dark status foreground must reach 4.5:1 on its paired surface");
+}
+assert.ok(contrastRatio(tokenValue("--color-selection-foreground"), tokenValue("--color-selection-surface")) >= 4.5,
+  "Light selection foreground must reach 4.5:1 on its paired surface");
+assert.ok(contrastRatio(darkTokenValue("--color-selection-foreground"), darkTokenValue("--color-selection-surface")) >= 4.5,
+  "Dark selection foreground must reach 4.5:1 on its paired surface");
+assert.ok(contrastRatio(tokenValue("--color-module-group-cyan"), tokenValue("--color-module-group-cyan-tint")) >= 4.5,
+  "Light cyan module identity must reach 4.5:1 on its tint");
+assert.ok(contrastRatio(darkTokenValue("--color-module-group-cyan"), darkTokenValue("--color-module-group-cyan-tint")) >= 4.5,
+  "Dark cyan module identity must reach 4.5:1 on its tint");
+assert.ok(contrastRatio(tokenValue("--color-control-enabled"), tokenValue("--color-surface-canvas")) >= 3,
+  "Enabled-control accent must reach 3:1 against the light canvas");
+assert.ok(contrastRatio(darkTokenValue("--color-control-enabled"), darkTokenValue("--color-surface-canvas")) >= 3,
+  "Enabled-control accent must reach 3:1 against the dark canvas surface");
 assert.ok(adaptiveStyles.includes("var(--color-status-warning-on-inverse"));
 assert.ok(adaptiveStyles.includes("var(--color-status-danger-on-inverse"));
 
@@ -386,6 +420,22 @@ assert.ok(adaptiveStyles.includes("var(--color-status-danger-on-inverse"));
 // Home is the first bounded feature migration to the selected Light/Hybrid palette.
 assert.ok(homeEngineStyles.includes("--retail-bg: var(--color-surface-canvas);"));
 assert.ok(homeEngineStyles.includes("--retail-ink: var(--color-text-primary);"));
+assert.ok(homeStyles.includes("var(--color-surface-canvas)"), "Home canvas must consume the canonical surface role");
+assert.ok(homeStyles.includes("color:var(--color-text-primary)"), "Home typography must consume canonical text roles");
+assert.ok(homeStyles.includes("var(--color-module-group-blue)"), "Home module identity must use module-group tokens");
+assert.ok(homeStyles.includes("var(--color-module-group-cyan)"), "Cyan modules must retain a distinct module-group identity");
+assert.ok(homeStyles.includes("var(--color-status-success)"), "Home operational status must use status tokens");
+assert.ok(mobile.includes("var(--color-on-surface-spotlight)"), "Spotlight inverse text must use the explicit inverse foreground role");
+assert.ok(mobile.includes("outline: 3px solid var(--color-on-surface-spotlight)"), "Spotlight keyboard focus must use the inverse foreground role");
+assert.ok(mobile.includes(".spotlight-notifications-heading > i") && mobile.includes("background: var(--color-status-warning)"), "Spotlight warning indicator must use the warning role");
+assert.ok(mobile.includes("background: var(--color-surface-subtle)") && mobile.includes("border: 1px solid var(--color-border-subtle)"), "Spotlight notice cards and mobile toggle must use nested light-surface roles");
+assert.ok(mobile.includes("color: var(--color-text-secondary)"), "Spotlight notice controls must use readable text on their light panel");
+assert.ok(homeUxStyles.includes(".spotlight-notification-empty") && homeUxStyles.includes("background: var(--color-surface-subtle)") && homeUxStyles.includes("color: var(--color-text-secondary)"), "Spotlight empty state must use readable neutral surface and text roles");
+assert.ok(mobile.includes("var(--color-overlay-backdrop)"), "Home modal backdrops must consume the shared overlay role");
+assert.ok(mobile.includes("var(--color-status-success-surface)"), "Home notifications must use paired success surfaces");
+assert.ok(scannerPreferenceStyles.includes("var(--color-control-enabled"), "Scanner symbology enabled state must remain distinct from success feedback");
+assert.ok(journeyPageHostStyles.includes("var(--color-surface-canvas"), "Journey loading surfaces must consume shared surface roles");
+assert.ok(journeyExitStyles.includes("var(--color-status-danger,"), "Journey exit confirmation must consume the danger role");
 assert.ok(homeEngineStyles.includes("linear-gradient(125deg,#16212B,var(--color-surface-spotlight) 56%,#2B3E4E)"));
 assert.ok(homeEngineStyles.includes("background: var(--color-surface-panel);"));
 assert.ok(homeRedesign.includes("--ro-red: var(--color-brand-primary);"));

@@ -8,7 +8,7 @@
   padding: 6px;
   overflow: visible;
   border-radius: 25px;
-  color: #54474a;
+  color: var(--color-text-primary, #1F2937);
   transition:
     opacity var(--motion-duration-fast) var(--motion-ease-standard),
     transform var(--motion-duration-standard) var(--motion-ease-spatial);
@@ -115,7 +115,7 @@
   border: 0;
   border-radius: 18px;
   background: transparent;
-  color: #77686c;
+  color: var(--color-text-secondary, #526071);
   cursor: pointer;
   font: inherit;
   -webkit-tap-highlight-color: transparent;
@@ -127,7 +127,7 @@
 
 .liquid-dock__item:hover:not(:disabled),
 .liquid-dock__item.is-active {
-  color: #aa2032;
+  color: var(--color-brand-strong, #A61F2D);
 }
 
 .liquid-dock__item:active:not(:disabled),
@@ -137,7 +137,7 @@
 
 .liquid-dock__item:disabled,
 .liquid-dock__action:disabled {
-  color: #988e90;
+  color: var(--color-text-muted, #5B6675);
   cursor: not-allowed;
   opacity: .48;
 }
@@ -165,11 +165,11 @@
 }
 
 .liquid-dock__action {
-  color: #fff;
+  color: var(--color-text-inverse, #F6F5F2);
 }
 
 .liquid-dock__action:hover:not(:disabled) {
-  color: #fff;
+  color: var(--color-text-inverse, #F6F5F2);
 }
 
 .liquid-dock__action-icon {
@@ -195,7 +195,8 @@
 }
 
 .liquid-dock :is(button):focus-visible {
-  outline: 3px solid rgba(189, 38, 53, .42);
+  outline: var(--focus-outline, 3px solid rgba(166,31,45,.78));
+  outline-offset: var(--focus-outline-offset, 3px);
   outline-offset: 2px;
 }
 
@@ -268,7 +269,7 @@
 }
 
 .liquid-dock__item { position: relative; }
-.liquid-dock__notice-badge { position: absolute; top: 1px; right: max(8px, calc(50% - 24px)); display: grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border: 2px solid rgba(255,255,255,.96); border-radius: 99px; background: #b32636; color: #fff; font-size: 9px; font-weight: var(--font-weight-black, 900); line-height: 1; font-variant-numeric: var(--font-variant-data, tabular-nums); box-shadow: 0 2px 6px rgba(30,35,45,.18); }
+.liquid-dock__notice-badge { position: absolute; top: 1px; right: max(8px, calc(50% - 24px)); display: grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border: 2px solid var(--color-surface-panel, #FFFFFF); border-radius: 99px; background: var(--color-brand-primary, #C92B3A); color: var(--color-text-inverse, #F6F5F2); font-size: 9px; font-weight: var(--font-weight-black, 900); line-height: 1; font-variant-numeric: var(--font-variant-data, tabular-nums); box-shadow: 0 2px 6px rgba(30,35,45,.18); }
 
 .liquid-dock__notice-badge { transform-origin: center; animation: liquid-dock-notice-enter 180ms cubic-bezier(.2,.8,.2,1) both; }
 @keyframes liquid-dock-notice-enter { from { opacity:0; transform:scale(.72); } to { opacity:1; transform:scale(1); } }
@@ -325,7 +326,7 @@
   border: 1px solid rgba(255,255,255,.98);
   border-radius: 15px 15px 15px 7px;
   background: linear-gradient(145deg, rgba(255,255,255,.99), rgba(255,231,235,.97));
-  color: #a92334;
+  color: var(--color-brand-strong, #A61F2D);
   box-shadow: 0 7px 16px rgba(110,26,39,.22), inset 0 1px 0 #fff;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;

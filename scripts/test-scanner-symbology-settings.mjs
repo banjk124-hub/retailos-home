@@ -77,7 +77,10 @@ assert.ok(panel.includes('role="switch"'), 'symbology options use accessible swi
 assert.ok(panel.includes('updateScannerSymbologyEnabled'), 'switches update the persisted preference store');
 assert.ok(panel.includes('Ít nhất một định dạng phải được bật'), 'the minimum-one-format rule is explained');
 const css = await read('../src/styles/scanner-preferences.css');
-assert.ok(css.includes('.scanner-symbology-switch.is-on{background:#16a34a}'), 'enabled switches are green');
+const theme = await read('../src/styles/theme.css');
+assert.ok(css.includes('.scanner-symbology-switch.is-on{background:var(--color-control-enabled, #16A34A)}'), 'enabled switches use the semantic enabled-control role');
+assert.ok(theme.includes('--color-control-enabled: #16A34A;'), 'light enabled-control token is defined');
+assert.ok(theme.includes('--color-control-enabled: #9AE6C7;'), 'dark enabled-control token is defined');
 
 const validationSource = await read('../src/platform/scanner/barcodeValidation.ts');
 const validationCompiled = ts.transpileModule(validationSource, {
