@@ -95,6 +95,8 @@
   --color-status-danger-border: rgba(166,31,45,.24);
   --color-status-info: #245E86;
   --color-status-neutral: #475569;
+  /* Enabled control state is distinct from operation-success feedback. */
+  --color-control-enabled: #16A34A;
 
   /* Department identity colors are separate from operational status colors. */
   --color-category-fmcg: #A61F2D;
@@ -319,6 +321,7 @@
   --color-status-danger-border: rgba(255,154,163,.34);
   --color-status-info: #9CCDF0;
   --color-status-neutral: #C5D0DA;
+  --color-control-enabled: #9AE6C7;
 
   --color-category-fmcg: #FF9AA3;
   --color-category-fmcg-surface: #48232B;
