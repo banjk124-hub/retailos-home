@@ -110,7 +110,7 @@
   --font-size-code: .8125rem;
   --font-weight-display: 800;
   --font-weight-page-title: 700;
-  --font-weight-section-title: 650;
+  --font-weight-section-title: 600;
   --font-weight-component-title: 600;
   --font-weight-body: 400;
   --font-weight-description: 400;
@@ -129,6 +129,8 @@
   --line-height-meta: 1.35;
   --line-height-data: 1.35;
   --letter-spacing-display: -.035em;
+  --letter-spacing-brand: -1.1px;
+  --font-weight-brand-caption: 700;
   --letter-spacing-heading: -.02em;
   --letter-spacing-label: .035em;
   --letter-spacing-meta: .015em;
