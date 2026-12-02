@@ -1,129 +1,173 @@
-# DS-01 — Typography & Brand Foundation
+# DS-01 — RetailOS Typography System & Brand Foundation
 
-**Status:** Shared typography ownership and tabular-number consumer migration implemented on this branch; candidate font research completed; rendered comparison and owner font selection remain open.  
+**Status:** Owner-selected typeface direction recorded; role-based typography token foundation and initial consumer migration implemented on this branch. Local font assets, secondary technical face, rendered specimen and device validation remain open.  
 **Repository:** banjk124-hub/retailos-home  
 **Base:** main at 110632ce1f7e0bef6a01d4ad4a5339726542a514 (PR #264 merge).  
 **Branch:** feat/ds-01-typography-foundation  
-**Scope:** Shared typography foundation, existing Brand typography integration, numeric typography consumers and font candidate evaluation. No new font asset or runtime dependency is introduced.
+**Scope:** Shared typography architecture, Brand integration, numeric typography consumers, and staged font evaluation. No font binary or new dependency is introduced in this slice.
 
-## 1. Objective and decision boundary
+## 1. Owner-confirmed direction
 
-Establish one app-wide typography authority without forcing every feature into the same composition. Typography must support Vietnamese operational copy, dense stock/price tables, numeric alignment, product names, navigation labels, status text and brand lockup.
+Be Vietnam Pro is the selected primary brand/UI typeface standard for RetailOS.
 
-DS-01 does not approve a global aesthetic, palette, universal heading/card layout or a specific font. A font candidate may be recommended for prototype testing, but only the owner can approve its adoption.
+This does **not** mean one font face, one weight or one visual treatment is used everywhere. RetailOS requires a role-based typography system: different typeface families may be used for brand/display, operational UI, reading, metrics/data, technical identifiers and campaign/editorial expression where each has a real purpose.
 
-## 2. Source findings at the base commit
+The Design System standardizes semantic meaning and typographic behavior, not identical composition. Feature pages, cards, tables, navigation and campaign workspaces may express those roles differently while retaining shared semantics.
 
-- src/styles/theme.css already owns --font-family-ui, --font-family-data, semantic font sizes, weights, line heights and --font-variant-data.
-- src/styles/base.css independently declared a root Inter/system family and a literal regular weight, while theme.css set the body family/size/line-height through semantic tokens.
-- src/shared/brand/brand.css already uses --font-family-ui, --font-weight-heavy, --font-size-xl and the heading token for the Brand wordmark. No second brand font family is justified by current evidence.
-- The --font-family-data role currently aliases the UI family. No consumer of var(--font-family-data) was found in the current source search.
-- --font-variant-data existed but was not consumed. Eight stylesheets declared tabular numerals independently: Scanner Preferences, PWA Update Prompt, Home UX, Desktop/Tablet Shell Navigation, LiquidDock, Shell Module Library and Stocktake Import.
-- No local font file or @font-face declaration is present in the current runtime asset/source inventory. The existing Inter stack is therefore a fallback declaration, not proof that Inter is consistently installed on every device.
+## 2. Typography architecture
 
-## 3. Implemented in this branch
+Typography is governed across five layers:
 
-### DS01-01 — One canonical root font-family/weight owner
+1. **Typeface families** — which family serves brand/display, UI/reading, data and technical identifiers.
+2. **Semantic hierarchy** — what the text means in the information architecture.
+3. **Optical treatment** — size, weight, line-height, tracking, casing, alignment and numeral features.
+4. **Context** — internal operational UI versus external/brand-facing communication; page-level versus component-level; dense versus comfortable data presentation.
+5. **Responsive behavior** — preserve hierarchy and legibility across mobile, tablet and desktop; adapt size/line breaks/density without collapsing roles into one generic scale.
 
-- base.css now resolves root font-family through --font-family-ui and root font-weight through --font-weight-regular.
-- The fallback retains the existing Inter/system family values.
-- theme.css remains the sole canonical semantic typography token owner; the body and Brand wordmark continue to consume the same UI role.
-- This is a value-preserving ownership migration, not a font-family or visual redesign.
+### 2.1 Typeface family roles
 
-### DS01-02 — Shared numeric typography token adoption
+| Family role | Intended use | Current direction |
+|---|---|---|
+| Brand / Display | RetailOS wordmark, high-level brand statements, page hero/display moments | **Be Vietnam Pro** — owner-selected primary family |
+| UI / Reading | Navigation, page/section/component titles, body copy, descriptions, labels, helper text and status | Be Vietnam Pro as the primary UI family |
+| Data / Numeric | KPI values, quantities, prices, percentages, dates and aligned table figures | Start with Be Vietnam Pro plus tabular numerals; test a dedicated data face only if it improves real tables |
+| Technical / Identifier | SKU, barcode, codes, IDs and fixed-width technical strings | Distinct monospace role; compare IBM Plex Mono and JetBrains Mono before selecting/bundling |
+| Campaign / Editorial | Seasonal campaigns, outward-facing promotional/editorial moments where a distinct expressive voice adds value | Optional secondary display family; deliberately not selected yet |
 
-- Eight existing tabular-number consumer stylesheets now use font-variant-numeric: var(--font-variant-data, tabular-nums).
-- The token is the shared owner for tabular figures. Its fallback preserves the previous behavior if the semantic token is unavailable.
-- No numeric content, formatting, calculations, locale, table layout or data source changed.
-- The existing --font-family-data remains an explicit extension point but aliases the UI family until a distinct data face demonstrates measurable benefit.
+A family role is not a promise that each role must always use a different font file. Roles may share a family when that produces the best outcome. The system must allow separation where the content's reading task requires it.
 
-### DS01-03 — Regression contract
+### 2.2 Semantic hierarchy
 
-The existing design-foundation contract test now asserts:
-- Root font-family and regular weight consume canonical tokens.
-- UI/data family roles remain explicit.
-- All eight tabular-number consumers use the shared data typography token and do not reintroduce raw declarations.
+| Semantic role | Examples | Primary control dimensions |
+|---|---|---|
+| Display | Brand statement, campaign headline | Large scale, distinctive weight, tight leading/tracking |
+| Page title | Page/workspace title | Clear orientation, strong hierarchy, responsive scale |
+| Section title | Inventory summary, price changes | Medium emphasis, compact leading |
+| Component title | Card, panel, table group title | Local hierarchy; must not compete with page title |
+| Body | Instructions, explanatory copy | Comfortable reading size and line-height |
+| Description | Product description, module summary | Lower emphasis, wrapping and truncation rules |
+| Label | Field label, filter, control caption | Compact, medium weight; clear association with control |
+| Helper | Input hint, explanatory note | Smaller but readable; never rely on color alone |
+| Metadata | Updated time, source, owner, secondary context | Quiet visual priority, stable spacing |
+| Status | Ready, warning, failed, pending | Status semantics plus text/icon; not color-only |
+| Metric / KPI | Total stock, sales, variance | Numeric prominence, tabular figures, unit/caption separation |
+| Table header / cell | Column names, quantities, prices | Alignment, density, scanability, tabular figures |
+| Technical identifier | Barcode, SKU, import key | Monospaced candidate, preserve exact characters and copyability |
 
-## 4. Font candidate evaluation
+### 2.3 Context and composition
 
-This is a research-level evaluation. It is not a rendered visual comparison, benchmark or adoption decision.
+- **Outside / brand-facing:** brand and campaign roles may use stronger display scale, more expressive weight and controlled editorial contrast.
+- **Inside / operational:** hierarchy prioritizes rapid scanning, task clarity, compact density and consistent status/data semantics.
+- **Page / section / component:** each level has its own semantic role; a component title must not automatically inherit page-title styling.
+- **Text / number / identifier:** prose, numeric values and identifiers have different reading patterns. A KPI is not styled like a barcode; a price is not styled like descriptive copy.
+- **Dense / comfortable:** density changes spacing and sometimes scale within guardrails, not the meaning or identity of a role.
+- **Platform:** mobile/desktop may adjust sizes and wrapping, but shared role semantics remain stable.
 
-| Candidate | Evidence-supported strengths | Risks / work still required | Disposition |
-|---|---|---|---|
-| Current Inter/system stack | Current declared baseline; Inter is designed for screen/UI use and provides a broad weight/optical-size range in current releases. | No bundled font asset; actual appearance may differ by OS/browser fallback. Vietnamese-specific diacritic refinement has not been compared against operational copy. | Keep as baseline comparator, not as a guaranteed installed font. |
-| Be Vietnam Pro | Fontsource documents refined Vietnamese letterforms/diacritics, 419-language coverage, nine static weights and SIL OFL-1.1. Package metadata exposes Latin, Latin Extended and Vietnamese subsets. | Static weights can mean multiple files; actual chosen WOFF2 subset bytes, glyph coverage for RetailOS data, visual density, line wrapping, font-display swap and offline first-load are not measured. | **Leading candidate for a rendered specimen**, not selected or shipped. |
-| IBM Plex Sans | IBM documents extended-Latin support including Vietnamese and publishes the family under the SIL Open Font License. Its more technical character may suit operational/data-heavy contexts. | Vietnamese diacritic rendering, density, weight behavior and exact local WOFF2 payload still need specimen testing. | Secondary comparison candidate. |
+## 3. Be Vietnam Pro evidence and implementation implications
 
-### Research sources
+The upstream project describes Be Vietnam Pro as a refined Vietnamese typeface with adaptive diacritic forms and readability improvements. Fontsource documents Vietnamese language coverage, nine static weights (100–900), normal/italic styles and SIL OFL-1.1. The weights are separate font files; do not treat the family as a single variable-font payload.
 
-- Be Vietnam Pro family, glyph intent, coverage, weights and license: [Fontsource family details](https://fontsource.org/fonts/be-vietnam-pro/about).
-- Be Vietnam Pro self-hosting/subset/package guidance: [Fontsource usage](https://fontsource.org/fonts/be-vietnam-pro/use) and [npm package metadata](https://www.npmjs.com/package/@fontsource/be-vietnam-pro).
-- IBM Plex family and extended-Latin Vietnamese coverage: [IBM Plex repository](https://github.com/IBM/plex) and [IBM Design Language](https://www.ibm.com/design/language/typography/typeface/).
-- Inter feature overview: [Inter font reference](https://interfont.org/). Treat its feature/size statements as vendor documentation, not independent benchmark evidence.
+Research:
+- [Be Vietnam Pro upstream project](https://github.com/bettergui/BeVietnamPro)
+- [Google Fonts metadata](https://github.com/google/fonts/blob/main/ofl/bevietnampro/METADATA.pb)
+- [Fontsource family, weights and license](https://fontsource.org/fonts/be-vietnam-pro/about)
+- [Fontsource usage and subsets](https://fontsource.org/fonts/be-vietnam-pro/use)
 
-### Candidate scorecard still required
+### 3.1 Loading strategy
 
-Do not decide from language coverage or brand popularity alone. Render the same specimen using the current fallback, Be Vietnam Pro and IBM Plex Sans, with fixed viewport, font-size, line-height and weight settings.
+- Self-host versioned WOFF2 files; do not depend on a remote font service at runtime.
+- Inspect the actual generated package/subsets and include only required Vietnamese/Latin glyph subsets.
+- Start the specimen with only the weights justified by actual role usage (likely regular 400, medium 500, semibold 600, bold 700 and display 800); confirm before bundling.
+- Include italic only where a real content role uses it.
+- Preserve the OFL license and record upstream version, source and checksum.
+- Retain system fallback and explicit font-display behavior; preload only a critical face if measurements justify it.
+- Verify cold offline start, warm cache, failed font fetch and layout shift.
+- Current branch only declares Be Vietnam Pro as the leading family token; it does not yet package or load font binaries. Until the local assets are integrated, devices without the font installed will continue to use the fallback stack.
 
-Required strings and data:
-- Vietnamese diacritics/stacked marks: “Điều chỉnh tồn kho — Đường, Sữa, Trứng, Khuyến mãi, Trung thu”.
-- Operational labels: “Tồn khả dụng”, “Giá bán”, “Giá vốn”, “Số lượng thực tế”, “Chênh lệch”, “Không tìm thấy mã hàng”.
-- Long product descriptions with uppercase abbreviations, punctuation and mixed Vietnamese/English.
-- Numeric runs: “0 1 8 9”, “1.234.567”, “-12,50”, “₫ 125.000”, percentages, dates and barcodes.
-- Dense table rows at 12–14px, body copy at 14–16px, headings and brand wordmark at their current semantic sizes.
+## 4. Data and numeric typography
 
-Evaluate:
-1. Diacritic placement, collision/clipping and shaping for Vietnamese.
-2. Readability at small sizes and low-density phone displays.
-3. Distinguishability of similar glyphs (I/l/1, O/0, 5/S, 8/B).
-4. Numeric alignment, tabular figures, currency and decimal separators.
-5. Width, wrapping, truncation and row-height impact on real Home/Stocktake/Import content.
-6. Weight distinction at 400/500/600/700; avoid downloading unused weights.
-7. WOFF2 payload for only the required subsets/weights, transfer/cache behavior and first-render layout shift.
-8. Offline cold start, warm cache, failed font fetch and fallback rendering.
-9. License notice retention and reproducible asset provenance.
-10. Android Chrome, iOS Safari/PWA and Desktop browser rendering.
+Do not collapse all numbers into a single special font role:
 
-## 5. Recommended adoption shape if Be Vietnam Pro is approved later
+- **KPI / hero metrics:** Be Vietnam Pro may use larger size/weight and tabular figures; separate units and labels from the value.
+- **Prices and quantities:** use tabular figures and stable alignment; keep currency/unit styling subordinate to the value.
+- **Dense tables:** optimize scanability, decimal/quantity alignment, row height and truncation behavior.
+- **SKU / barcode / identifiers:** use a monospace candidate only where fixed-width character distinction helps; preserve exact string content and avoid changing data formatting.
+- **Dates, percentages and counters:** share tabular numeral behavior where alignment or comparison benefits.
 
-- Prefer self-hosted, versioned WOFF2 assets; no remote runtime font service.
-- Include only the Vietnamese/Latin subsets and weights proven necessary. Verify the actual package output rather than assuming the full family download size is the shipped payload.
-- Retain a stable system fallback and explicit font-display behavior.
-- Preload only the critical regular face if network/paint measurements justify it; do not preload every weight.
-- Preserve the license file and record source/version/checksum.
-- Keep --font-family-data aliased to UI initially. Split it into a separate numeric family only if table readability/alignment testing demonstrates a real benefit.
-- Do not modify font sizes/line-height globally as a side effect of font adoption. Review wrapping and vertical rhythm per consumer.
+The existing \`--font-variant-data: tabular-nums\` token remains the shared numeric feature role. Browser/font support and the actual selected Be Vietnam Pro files must be verified in the specimen.
 
-## 6. Protected boundaries
+## 5. Implemented in this branch
 
-- No font package, remote font URL, font binary, build dependency or CSS framework added.
-- No change to color palette, BrandMark geometry, Brand colors, motion, surface, background, navigation, page composition or responsive breakpoints.
-- No changes to auth/session, module IDs, data, calculations, Scanner runtime, Stocktake/Import persistence, PWA update lifecycle or deployment.
-- Existing font fallback remains available if any future local font fails to load.
+### DS01-01 — Canonical root ownership
 
-## 7. Validation record
+- Root font-family and regular weight resolve through shared tokens.
+- Be Vietnam Pro is the first family in the brand/UI token stack; Inter and system families remain fallback.
+- The font asset is not bundled in this slice, so this declaration alone does not guarantee identical rendering across devices.
+
+### DS01-02 — Role-based family and semantic type tokens
+
+- Added distinct family roles for brand, display, UI, reading, data, code and campaign.
+- Added semantic size/weight/line-height roles for display, page title, section title, component title, body, description, label, metadata, status, metric, table and code.
+- Initial family mapping intentionally shares Be Vietnam Pro across brand/UI/reading/data roles, while technical identifiers have a separate monospace stack. A dedicated data or campaign family remains an evidence-led extension, not an arbitrary extra download.
+- Brand lockup now consumes the brand family and semantic weight/caption roles while preserving its existing wordmark tracking and caption weight.
+
+### DS01-03 — Numeric consumer migration
+
+- 22 tabular-number declarations across eight existing stylesheets now consume \`--font-variant-data\`.
+- Existing formatting, data, layout and calculations are unchanged.
+
+### DS01-04 — Regression contract
+
+The existing design-foundation contract test now checks:
+- Root font-family and weight use canonical tokens.
+- Be Vietnam Pro is the canonical brand typeface token.
+- UI and code family roles remain distinct.
+- Page, section, component, description, label, metadata, metric, table and code semantic roles remain explicit.
+- Brand lockup consumes the brand family role.
+- Eight numeric consumers use the shared tabular-number role.
+
+## 6. Open evaluations — do not silently decide
+
+1. **Technical face:** compare IBM Plex Mono and JetBrains Mono on SKU, barcode, numeric IDs, punctuation and copy/paste behavior. Select only if it improves recognition without harming Vietnamese labels or payload.
+2. **Data face:** test whether Be Vietnam Pro's tabular figures are sufficient. A separate data family is optional, not mandatory.
+3. **Campaign/editorial face:** explore only when a real external/seasonal communication use case exists. It must complement, not displace, the RetailOS brand anchor.
+4. **Optical tuning:** inspect actual page titles, section titles, card titles, descriptions, controls, status messages, KPI tiles and dense stock/price tables.
+5. **Responsive/density modes:** test 360/375/390px mobile, tablet and desktop; measure wrapping, truncation and row-height changes.
+
+## 7. Required specimen
+
+Use the same content and viewport for each family/role comparison:
+
+- Vietnamese diacritics: “Điều chỉnh tồn kho — Đường, Sữa, Trứng, Khuyến mãi, Trung thu”.
+- Operational copy: “Tồn khả dụng”, “Giá bán”, “Giá vốn”, “Số lượng thực tế”, “Chênh lệch”, “Không tìm thấy mã hàng”.
+- Long mixed-language product descriptions and uppercase abbreviations.
+- Numeric strings: “0 1 8 9”, “1.234.567”, “-12,50”, “₫ 125.000”, percentages, dates and barcodes.
+- A KPI surface, page/section/component title hierarchy, form control, helper/status message, module description and dense stock/price table.
+
+Evaluate Vietnamese mark positioning, glyph distinction (I/l/1, O/0, 5/S, 8/B), numeric alignment, small-size readability, wrapping, truncation, line-height, contrast, payload, cache/offline behavior and cross-platform rendering.
+
+## 8. Protected boundaries
+
+- No change to palette, brand mark geometry, navigation, layout, motion, surfaces, responsive breakpoints or business logic.
+- No changes to auth/session, Scanner runtime, Stocktake/Import persistence, calculations, PWA update lifecycle or deployment.
+- No remote font runtime dependency.
+- No arbitrary additional family is approved merely to make the font stack look diverse.
+
+## 9. Validation and completion gates
 
 | Check | Result |
 |---|---|
-| Current-main source baseline verified | Pass — PR #264 merge 110632ce1f7e0bef6a01d4ad4a5339726542a514 |
-| Root family and weight canonicalized | Implemented; exact-head build/CI pending |
-| Eight numeric typography consumers migrated | Implemented; exact-head contract/build pending |
-| Design-foundation regression assertions added | Implemented; execution pending |
-| Font metadata/license research | Pass — official/project/font-distribution sources reviewed |
-| Same-screen rendered font specimen | Not run |
-| WOFF2 subset byte comparison | Not run |
-| Local preflight / TypeScript / production build | Not run in this session |
-| Playwright screenshots / browser visual review | Not run |
-| Physical iOS / Android PWA, offline cold start | Not run |
-| Owner font selection/approval | Open |
+| Owner-selected Be Vietnam Pro direction | Confirmed in current conversation |
+| Role-based typography tokens | Implemented on this branch |
+| Root family/weight and brand token adoption | Implemented; exact-head CI pending |
+| 22 numeric declarations migrated across eight stylesheets | Implemented; exact-head CI pending |
+| Regression contract extended | Implemented; exact-head CI pending |
+| Be Vietnam Pro source/weights/license research | Pass — upstream and distribution metadata reviewed |
+| Local WOFF2 subset/weight payload | Not measured |
+| Same-screen role/family specimen | Not run |
+| Secondary monospace selection | Open |
+| Offline cold start and fallback | Not run |
+| Playwright/browser screenshot review | Not run |
+| Physical iOS/Android PWA | Not run |
 
-## 8. DS-01 completion gates
-
-DS-01 is not fully closed until:
-1. The exact-head CI passes and the source diff is reviewed.
-2. A same-screen font specimen is rendered and compared on real operational strings.
-3. The chosen candidate's WOFF2 subset payload, license, fallback and offline behavior are verified.
-4. The owner explicitly approves the font and its scope.
-5. Only then may a separate bounded implementation slice add the local font asset and migrate the global family token.
-
-No specific font is approved by this report.
+DS-01 is not complete until exact-head CI passes, font assets are self-hosted with license/provenance, the rendered specimen is reviewed, the technical-face decision is evidence-based, and the app is validated in relevant browser/device contexts.
