@@ -43,7 +43,7 @@ assert.match(workspaceCss, /\.stocktake-backdrop\{position:relative;z-index:auto
 assert.match(workspaceCss, /\.stocktake-page-workspace/);
 assert.match(workspaceCss, /\.stocktake-panel\s*\{[^}]*width:\s*min\(100%,\s*920px\);[^}]*max-height:\s*none/s, "Stocktake workspace must retain its full-width, non-modal page layout regardless of CSS formatting");
 assert.match(workspaceCss, /\.stocktake-confirm-backdrop\s*\{[^}]*position:\s*fixed;[^}]*z-index:\s*140;[^}]*inset:\s*0/s, "Stocktake confirmation must remain a viewport-level overlay regardless of CSS formatting");
-assert.match(workspaceCss, /\.stocktake-confirm\{width:min\(100%,460px\)/);
+assert.match(workspaceCss, /\.stocktake-confirm\s*\{[^}]*width:\s*min\(100%,\s*460px\)/s, "Stocktake confirmation must retain its bounded dialog width regardless of CSS formatting");
 assert.match(presentationSource, /className="stocktake-backdrop"/);
 assert.match(presentationSource, /className="stocktake-panel"/);
 assert.match(presentationSource, /className="stocktake-confirm-backdrop"/);
