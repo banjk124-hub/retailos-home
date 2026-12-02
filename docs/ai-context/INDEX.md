@@ -24,7 +24,7 @@
 | Architecture ADRs and technical invariants | ARCHITECTURE.md |
 | Product/cross-domain decisions and superseded direction | DECISIONS.md |
 | Shared components, patterns and feature ownership | COMPONENT_AND_PATTERN_GOVERNANCE.md |
-| Design System current source baseline and audit | DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md / DS_01_TYPOGRAPHY_BRAND.md |
+| Design System current source baseline and audit | DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md / DS_01_TYPOGRAPHY_BRAND.md / DS_02_SEMANTIC_COLOR_SYSTEM.md |
 | Technology evaluation | TECHNOLOGY_RADAR.md |
 | Terminology/status vocabulary | TERMINOLOGY_GLOSSARY.md |
 | Deprecation/removal lifecycle | DEPRECATION_REGISTER.md |
@@ -44,9 +44,10 @@
 ## Current technical workstreams
 
 - **DS-00 — merged:** source audit completed at `13e810f`; PR #264 merged as `110632ce1f7e0bef6a01d4ad4a5339726542a514`.
-- **DS-01 — in progress:** owner selected Be Vietnam Pro as the primary brand/UI typeface within a role-based Typography System. Semantic family/hierarchy tokens and numeric consumer migration are implemented on `feat/ds-01-typography-foundation`; local font assets and rendered role specimen remain open. See [DS_01_TYPOGRAPHY_BRAND.md](./DS_01_TYPOGRAPHY_BRAND.md).
+- **DS-01 — merged:** PR #265 merged at `2a77ae9`; exact-head CI #2455 passed. The owner accepts the Typography Specimen without manual inspection. Manual offline and physical-device QA remain distinct, unclaimed evidence. See [DS_01_TYPOGRAPHY_BRAND.md](./DS_01_TYPOGRAPHY_BRAND.md).
+- **DS-02 — source audit complete / implementation starting:** semantic color findings, contrast calculations and bounded migration contract are recorded in [DS_02_SEMANTIC_COLOR_SYSTEM.md](./DS_02_SEMANTIC_COLOR_SYSTEM.md).
 
-**Current repository state (verified 2026-12-02):** `main` at `110632ce1f7e0bef6a01d4ad4a5339726542a514`. PR #263 merged the repository/knowledge reconciliation as a documentation-only change; PRs #259–#261 contain the latest merged application work. PR #258 is closed unmerged and superseded; do not revive its branch. `IMPLEMENTATION_STATUS.md` and `AI_HANDOFF.md` are the volatile whole-repository status/continuation authorities. Domain status files describe their owning capability but must not become the app-wide roadmap.
+**Current repository state (verified 2026-12-02):** `main` at `2a77ae95aae42caed39cde2c6463fad05b23f160`. PR #265 merged DS-01; PRs #259–#261 contain the latest merged Stocktake Import application work. PR #258 is closed unmerged and superseded; do not revive its branch. `IMPLEMENTATION_STATUS.md` and `AI_HANDOFF.md` are the volatile whole-repository status/continuation authorities. Domain status files describe their owning capability but must not become the app-wide roadmap.
 - **SH-01 and camera capability enforcement — merged:** SH-01 PR #193 merged at `58d478cf6e8d6e5277c7ca2b60b274731670dfd0`; follow-up PR #195 closed the Stocktake Mobile-only camera policy gap at `a64a49fe516b03cc7c8641a6e23c54a3391a6887`. Exact-head CI #1948 and #1968 passed on their respective PR heads. Physical-device acceptance remains PW-01; CSS ownership migration remains CSS-01. See [SH-01_SHELL_PRESENTATION_OWNERSHIP.md](./SH-01_SHELL_PRESENTATION_OWNERSHIP.md) and [PLATFORM_CAPABILITY_MATRIX.md](./PLATFORM_CAPABILITY_MATRIX.md).
 - **UI-04 feature presentation migration — complete:** UI-04A–F are merged. UI-04F closure is PR #191; exact-head CI #1909 passed with 9 browser tests. See [UI_UX_PHASE_04_FEATURE_PRESENTATION.md](./UI_UX_PHASE_04_FEATURE_PRESENTATION.md).
 - **AUDIT-03 CSS & Design Foundation — static audit complete:** PR #185 is merged; AUDIT-03A production CSS delivery baseline remains proposed. No source cleanup is implied.

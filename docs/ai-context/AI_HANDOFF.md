@@ -1,8 +1,9 @@
 # AI handoff — RetailOS
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Verified main baseline:** `110632ce1f7e0bef6a01d4ad4a5339726542a514` (2026-12-02)  
+**Verified main baseline:** `2a77ae95aae42caed39cde2c6463fad05b23f160` (2026-12-02)  
 **Latest merged application work:** PR #261; PR #260 and #259 are also merged and update the Stocktake Import parser/workspace.  
+**Latest merged Design System work:** DS-01 PR #265, merge commit `2a77ae95aae42caed39cde2c6463fad05b23f160`; exact-head CI #2455 passed.  
 **Documentation snapshot:** whole-application state reconciliation based on the verified main baseline. The active branch/PR is intentionally not embedded here because it changes as work is consolidated; verify live GitHub state before continuing.  
 **Scope:** documentation/state reconciliation only. No application source, dependencies, tests, deployment configuration or runtime behavior are changed.
 
@@ -18,8 +19,9 @@
 
 ## Verified repository state
 
-- Current `main`: `13e810f9908a7ebb05514e27869d3cf8e8d4dd07`.
-- PR #260 and #261 are merged. The latest verified application checks succeeded on application-code baseline `aec4e5556c194c1fd0080ef699ef7aabeaa3de49`; PR #263 then merged documentation-only changes at `13e810f`. Do not infer a new application build or physical-device acceptance from that documentation merge.
+- Current `main`: `2a77ae95aae42caed39cde2c6463fad05b23f160`.
+- PR #265 merged DS-01. Exact-head RetailOS CI #2455 / run `46825076976` passed on `fb8a21a4f6a9dcd960507f23b311dcff934e7bfa` before merge.
+- DS-01 Typography Specimen is accepted by owner without manual inspection. Manual offline cold/warm and physical-device visual acceptance are not claimed complete.
 - PR #258 is closed unmerged; it predates PRs #259–#261 and was superseded by PR #263. Do not revive the stale branch.
 - GitHub branch metadata reports `main` unprotected; ruleset enforcement is not independently verified.
 - Pages deploy success is not proof of departmental Production promotion or physical-device acceptance.
@@ -29,7 +31,7 @@
 
 | Workstream | State | Continuation |
 |---|---|---|
-| Design System | DS-00 merged as `110632c`; DS-01 role-based Typography System is in progress on `feat/ds-01-typography-foundation`; Be Vietnam Pro brand/UI direction is owner-confirmed | Verify exact-head CI, package self-hosted font subsets, and compare data/mono roles and semantic hierarchy in rendered RetailOS screens. |
+| Design System | DS-00 and DS-01 merged; DS-01 exact-head CI #2455 passed. DS-02 source audit is complete on `feat/ds-02-semantic-color-foundation` | Implement value-preserving semantic roles, status/category separation, consumer migration and pair-aware contrast tests. Preserve PD-002: exact palette changes require owner approval. |
 | Application development | Active product work should resume; no global freeze is intended | Select the next owner-prioritized app capability/defect and implement in a bounded branch |
 | Documentation integrity | Repository/knowledge reconciliation merged in PR #263 | Keep current status, handoff and roadmap aligned with live main |
 | SRC-A | Read-only source/architecture reconciliation completed on its recorded baseline; findings remain open proposals/risks | Revalidate only findings affected by later source changes; do not silently convert recommendations into accepted architecture |
@@ -60,17 +62,17 @@ The repository contains instructions, Skills, project Knowledge and evaluation s
 
 HARNESS-A findings HAR-01–HAR-07 remain the audit baseline. HA-00 should explore alternatives for Control Plane, Knowledge Retrieval, Capability Discovery, Execution Orchestration, Governance, Observability and Evaluation while preserving intellectual freedom and avoiding premature vector databases, additional Skills or runtime frameworks.
 
-## Current DS-01 continuation
+## Current DS-02 continuation
 
-- DS-00 audit: `docs/ai-context/DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md`; merged by PR #264 at `110632ce1f7e0bef6a01d4ad4a5339726542a514`.
-- DS-01 report: `docs/ai-context/DS_01_TYPOGRAPHY_BRAND.md`.
-- Main source baseline: `110632ce1f7e0bef6a01d4ad4a5339726542a514`.
-- Branch: `feat/ds-01-typography-foundation`.
-- Runtime changes: root `base.css` consumes canonical UI family/regular-weight tokens; `theme.css` now defines role-based family and semantic hierarchy tokens; Brand lockup consumes the brand role; 22 tabular-number declarations across eight stylesheets consume `--font-variant-data`.
-- Owner decision PD-011: Be Vietnam Pro is the primary brand/UI anchor, not the only font. Separate Data/Numeric, Technical/Identifier and optional Campaign/Editorial roles are part of the system; secondary families remain evidence-led.
-- PR #265 adds pinned @fontsource/be-vietnam-pro 5.3.0, importing static weights 400/500/600/700/800/900. Vite bundles subset-aware WOFF2 assets as same-origin build assets; the release manifest/Service Worker asset cache is expected to manage them with the app release. The Inter/system fallback remains. Exact-head CI and generated artifact/offline verification are still required.
-- Not yet verified: exact-head CI after the font integration, generated WOFF2 subset payload and release-manifest entries, offline first-load/warm reload/fallback, browser screenshots and physical iOS/Android. No secondary mono candidate has been selected.
-- Next: verify exact-head CI and inspect generated WOFF2/release-manifest output; test cold/warm offline behavior and fallback; compare the specimen on desktop, iOS Safari/PWA and Android Chrome/PWA. Only then decide whether a dedicated monospace face adds measurable value.
+- DS-00 audit: `docs/ai-context/DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md`.
+- DS-01 report: `docs/ai-context/DS_01_TYPOGRAPHY_BRAND.md`; implementation merged via PR #265 at `2a77ae95aae42caed39cde2c6463fad05b23f160`.
+- DS-01 exact-head CI #2455 / run `46825076976` passed. Owner accepts the Typography Specimen without manual inspection. Do not claim manual offline/device QA.
+- DS-02 report: `docs/ai-context/DS_02_SEMANTIC_COLOR_SYSTEM.md`.
+- DS-02 branch: `feat/ds-02-semantic-color-foundation`, created from merged DS-01 baseline `2a77ae95aae42caed39cde2c6463fad05b23f160`.
+- Canonical token owner remains `src/styles/theme.css`. Do not create a second token stylesheet, provider or palette authority.
+- Key audit findings: `--color-text-muted` and legacy `--text-muted` currently resolve to different values; `--color-text-tertiary: #918890` has 3.43:1 contrast on white; brand primary `#d92736` has 4.31:1 on brand-subtle `#fff0f1`; category/department accents must remain separate from operational status colors; focus and Home/Brand palettes contain multiple local values.
+- First implementation slice: value-preserving semantic role contract, consumer map and pair-aware contrast/source tests. Keep aliases until consumer proof. Do not globally replace literal colors or change the exact palette without owner approval.
+- No source/runtime changes are included in the audit documentation commit until the bounded migration is reviewed against the source map.
 
 ## Continuity protocol
 

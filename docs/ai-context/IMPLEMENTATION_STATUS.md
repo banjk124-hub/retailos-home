@@ -2,14 +2,16 @@
 
 **Repository:** `banjk124-hub/retailos-home`  
 **Verified branch:** `main`  
-**Verified main baseline:** `110632ce1f7e0bef6a01d4ad4a5339726542a514`  
+**Verified main baseline:** `2a77ae95aae42caed39cde2c6463fad05b23f160`  
 **Latest merged application work:** PR #261 — Stocktake Import recoverable excluded rows, editable workspace operations and bounded feedback. PR #260 added flexible quantity resolution and Fresh Food workbook compatibility.  
-**Latest verified application checks:** `build`, `deploy` and `TypeScript and production builds` completed successfully on application-code baseline `aec4e5556c194c1fd0080ef699ef7aabeaa3de49` (2026-12-01). Main then advanced through PR #263 (`13e810f`), a documentation-only reconciliation. No new build/device acceptance is inferred for the DS-00 audit branch.  
+**Latest merged Design System work:** PR #265 — DS-01 Typography/Brand foundation, merge commit `2a77ae95aae42caed39cde2c6463fad05b23f160`.  
+**DS-01 exact-head CI:** RetailOS CI #2455 / run `46825076976` completed with conclusion `success` on `fb8a21a4f6a9dcd960507f23b311dcff934e7bfa`.  
+**Latest verified application checks:** `build`, `deploy` and `TypeScript and production builds` completed successfully on application-code baseline `aec4e5556c194c1fd0080ef699ef7aabeaa3de49` (2026-12-01). DS-01's exact-head CI #2455 also passed on its PR head before merge. This does not establish manual cold/warm offline or physical-device visual acceptance.  
 **Pages deployment:** latest verified `deploy` workflow succeeded on application-code baseline `aec4e5556c194c1fd0080ef699ef7aabeaa3de49`; PR #263 advanced main with documentation-only changes. This confirms the repository Pages deployment job, not promotion to the separate departmental production environment.  
 **Branch governance:** GitHub branch metadata reports `protected: false`. Ruleset enforcement was not independently verified; do not infer stronger protections from repository instructions.
 
 **Superseded documentation PR:** #258 is closed unmerged; its stale branch predates PRs #259–#261 and was superseded by PR #263. Do not merge or revive it.  
-**Documentation reconciliation:** merged in PR #263. DS-00 is a separate documentation-only audit branch based on the resulting current main; application source, dependencies, tests and deployment configuration remain unchanged.
+**Design System sequence:** DS-00 audit merged in PR #264; DS-01 implementation merged in PR #265. DS-02 source audit/implementation contract is being maintained on `feat/ds-02-semantic-color-foundation` from the current main baseline.
 
 The sections below are retained as historical workstream evidence. Their original dates, baselines and acceptance records must not be rewritten to imply they were verified on the current main commit. Use the current snapshot above for volatile repository state.
 
@@ -20,7 +22,7 @@ The sections below are retained as historical workstream evidence. Their origina
 | Application foundation / PWA | Existing React + TypeScript + Vite PWA; Pages workflow remains active | Preserve current runtime boundaries; validate PWA behavior for relevant changes |
 | Auth, employee identity and session | Existing local/front-end identity model; SRC-A identified production authorization limitations | Treat as a production-readiness concern before sensitive/controlled data |
 | Shell, platform presentation and Module Library | SH-01 and UI-04 work merged; Desktop/Mobile capability policy is documented | Continue experience work by user workflow, not broad shell rewrite |
-| Design System | DS-00 merged; DS-01 role-based Typography System, Be Vietnam Pro self-hosted weights 400/500/600/700/800/900, OFL attribution, generated PWA font-asset contract and development-only specimen implemented on open PR #265 | Verify exact-head CI, generated WOFF2/release-manifest artifacts, offline cache behavior and physical-device rendering. DS-02 palette remains separate |
+| Design System | DS-00 and DS-01 merged; DS-01 exact-head CI #2455 passed. Typography Specimen accepted by owner without manual inspection. DS-02 source audit complete; implementation branch active | Implement semantic color roles with current values, trace consumers, separate status/category colors and add pair-aware contrast tests. No global palette change without approval |
 | Journey / navigation / transition | JRN-06A–06D merged; current global contract principle: Pages own business/data logic, System owns navigation, exit orchestration and motion | JRN-06E system contract/documentation remains the next Journey closeout, coordinated with global docs |
 | Scanner / camera | SC-00–SC-05 stabilization remains closed; shared camera capability policy is documented | Reopen only for reproducible defect, measured bottleneck or new requirement |
 | Stocktake core | Existing feature and persistence boundaries remain protected | No change implied by Stocktake Import work |
@@ -48,8 +50,8 @@ The following SRC-A items are historical audit findings from their recorded sour
 ## Current workstream sequence
 
 1. Repository-wide documentation reconciliation merged in PR #263 at `13e810f`; keep status/handoff aligned with live main.
-2. DS-00 merged at `110632ce`; DS-01 implementation is in PR #265 on `feat/ds-01-typography-foundation`: role-based type family/semantic hierarchy tokens, Be Vietnam Pro self-hosted static WOFF2 weights 400/500/600/700/800/900, OFL license, Brand integration, tabular-number migration and development specimen. Exact-head CI, generated asset inspection, offline behavior and physical-device rendering remain open.
-3. Resume application development from the highest-value owner-approved product task; keep changes isolated and preserve existing app contracts.
+2. DS-00 merged in PR #264; DS-01 merged in PR #265 at `2a77ae9`. Exact-head CI #2455 passed. The owner accepts the Typography Specimen without manual inspection. Manual cold/warm offline and physical-device visual evidence remain unverified and are not represented as completed.
+3. DS-02 semantic color source audit is complete on `feat/ds-02-semantic-color-foundation`; implement value-preserving token roles, consumer migration and pair-aware contrast tests as specified in `DS_02_SEMANTIC_COLOR_SYSTEM.md`. Keep exact palette decisions owner-approved.
 4. Continue HARNESS-A from HA-00 architecture blueprint as a parallel engineering workstream, not as a prerequisite that blocks app development.
 5. Resume JRN-06E and other domain closeouts only where they add concrete app-wide value; do not treat one module as the entire roadmap.
 6. Plan the separate Local-first Data Architecture and production authorization workstreams before adopting cloud services or changing persistence contracts.
