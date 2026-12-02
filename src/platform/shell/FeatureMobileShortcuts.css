@@ -17,11 +17,11 @@
   justify-content: center;
   gap: 9px;
   padding: 8px 14px;
-  border: 1px solid rgba(255,255,255,.92);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 19px;
-  background: linear-gradient(145deg, #fff 0%, #fff9fa 100%);
-  color: #9e2637;
-  box-shadow: 0 7px 22px rgba(48,24,29,.17), inset 0 1px 0 #fff;
+  background: var(--color-surface-raised);
+  color: var(--color-brand-strong);
+  box-shadow: var(--elevation-3);
   font: inherit;
   font-size: 12px;
   font-weight: 780;
@@ -31,14 +31,14 @@
   -webkit-tap-highlight-color: transparent;
   transition: transform 180ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms ease, background-color 180ms ease;
 }
-.feature-mobile-shortcut__icon { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border-radius: 10px; background: linear-gradient(145deg,#fff0f2,#fce2e6); color: #a92334; }
-.feature-mobile-shortcut:active { transform: translateY(1px) scale(.96); box-shadow: 0 3px 10px rgba(48,24,29,.14); }
-.feature-mobile-shortcut:focus-visible { outline: 3px solid rgba(189,38,53,.42); outline-offset: 3px; }
+.feature-mobile-shortcut__icon { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border-radius: 10px; background: var(--color-brand-subtle); color: var(--color-brand-strong); }
+.feature-mobile-shortcut:active { transform: translateY(1px) scale(.96); box-shadow: var(--elevation-1); }
+.feature-mobile-shortcut:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-outline-offset); }
 .feature-mobile-shortcuts__status {
   position: fixed; z-index: 91; right: 88px; bottom: calc(20px + env(safe-area-inset-bottom)); left: 88px;
-  margin: 0; padding: 9px 12px; border: 1px solid #f0d3d7; border-radius: 12px;
-  background: #fff8f8; color: #842333; font-size: 12px; text-align: center;
-  box-shadow: 0 4px 16px rgba(48,24,29,.12);
+  margin: 0; padding: 9px 12px; border: 1px solid var(--color-status-warning-border); border-radius: 12px;
+  background: var(--color-status-warning-surface); color: var(--color-status-warning-text); font-size: 12px; text-align: center;
+  box-shadow: var(--elevation-2);
 }
 @keyframes feature-shortcut-enter {
   from { opacity: 0; transform: translateY(9px) scale(.97); }

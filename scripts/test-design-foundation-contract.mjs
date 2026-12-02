@@ -9,6 +9,9 @@ const motion = readFileSync("src/shared/motion/motion.css", "utf8");
 const loginStyles = readFileSync("src/styles/login-experience.css", "utf8");
 const homeEngineStyles = readFileSync("src/styles/home-engine.css", "utf8");
 const homeUxStyles = readFileSync("src/styles/home-ux.css", "utf8");
+const shellLibraryStyles = readFileSync("src/platform/shell/ShellModuleLibrary.css", "utf8");
+const desktopShellLibraryStyles = readFileSync("src/platform/shell/DesktopShellModuleLibrary.css", "utf8");
+const mobileShortcutStyles = readFileSync("src/platform/shell/FeatureMobileShortcuts.css", "utf8");
 const brandStyles = readFileSync("src/shared/brand/brand.css", "utf8");
 const nativeStyles = readFileSync("src/styles/native-experience.css", "utf8");
 const adaptiveStyles = readFileSync("src/styles/adaptive-appearance.css", "utf8");
@@ -429,3 +432,21 @@ assert.ok(homeUxStyles.includes("border-color: var(--focus-color);"));
 assert.ok(homeRedesign.includes("background: var(--color-surface-subtle);"));
 assert.ok(homeRedesign.includes("background: var(--color-surface-raised);"));
 assert.ok(homeRedesign.includes("color: var(--color-text-primary);"));
+
+
+// Shell / Module Library migration: preserve independent Desktop/Mobile composition, share semantic color roles.
+for (const source of [shellLibraryStyles, desktopShellLibraryStyles]) {
+  assert.ok(source.includes("var(--color-surface-raised)"));
+  assert.ok(source.includes("var(--color-text-primary)"));
+  assert.ok(source.includes("var(--color-border-subtle)"));
+  assert.ok(source.includes("var(--focus-outline)"));
+  assert.ok(source.includes("var(--color-status-warning-text)"));
+  assert.ok(source.includes("var(--color-status-success)"));
+  assert.ok(source.includes("var(--color-status-info)"));
+}
+assert.ok(shellLibraryStyles.includes("var(--color-overlay-backdrop)"));
+assert.ok(shellLibraryStyles.includes("var(--color-module-group-blue)"));
+assert.ok(desktopShellLibraryStyles.includes("var(--color-module-group-violet)"));
+assert.ok(mobileShortcutStyles.includes("var(--color-surface-raised)"));
+assert.ok(mobileShortcutStyles.includes("var(--color-status-warning-text)"));
+assert.ok(mobileShortcutStyles.includes("var(--focus-outline)"));
