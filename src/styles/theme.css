@@ -86,6 +86,10 @@
   --color-border-subtle: #DDE2E7;
   --color-border-strong: #BFC8D2;
   --color-status-success: #176B4D;
+  --color-status-success-surface: #E6F4EC;
+  --color-status-success-border: rgba(23,107,77,.24);
+  --color-status-info-surface: #E8F2FA;
+  --color-status-info-border: rgba(36,94,134,.24);
   --color-status-warning: #8C5A13;
   --color-status-warning-text: #8C5A13;
   --color-status-warning-surface: rgba(255,242,216,.9);
@@ -312,6 +316,10 @@
   --color-border-subtle: #344554;
   --color-border-strong: #526475;
   --color-status-success: #9AE6C7;
+  --color-status-success-surface: rgba(23,55,43,.96);
+  --color-status-success-border: rgba(154,230,199,.32);
+  --color-status-info-surface: rgba(27,52,71,.96);
+  --color-status-info-border: rgba(156,205,240,.32);
   --color-status-warning: #F2CB83;
   --color-status-warning-text: #F2CB83;
   --color-status-warning-surface: rgba(59,45,22,.96);
