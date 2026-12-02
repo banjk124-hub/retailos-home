@@ -474,3 +474,6 @@ assert.ok(loginStyles.includes("var(--color-surface-subtle)"));
 assert.ok(backgroundRegistry.includes("accent: 'var(--color-brand-primary)'"));
 assert.ok(journeyStyles.includes("var(--color-surface-spotlight)"));
 assert.ok(journeyStyles.includes("var(--color-on-surface-spotlight)"));
+
+assert.ok(loginStyles.includes("color: var(--color-on-surface-spotlight);"));
+assert.ok(journeyStyles.includes("var(--color-surface-spotlight) 72%"));

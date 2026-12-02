@@ -276,7 +276,7 @@
   width: min(310px,calc(100vw - 32px));
   padding: 18px;
   border-radius: 20px;
-  color: var(--color-text-inverse);
+  color: var(--color-on-surface-spotlight);
 }
 .login-dock__help-content h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: var(--font-size-label, 13px); }
 .login-dock__help-content h3 svg,.login-dock__help-content p svg { color: var(--color-brand-primary); }
@@ -387,7 +387,7 @@
 }
 .login-panel__icon {
   background: var(--color-brand-subtle);
-  border-color: rgba(217,39,54,.16);
+  border-color: var(--color-brand-subtle);
   color: var(--color-brand-primary);
 }
 .login-panel__identity-slot {
