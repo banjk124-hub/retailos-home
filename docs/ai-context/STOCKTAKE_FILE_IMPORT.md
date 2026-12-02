@@ -298,3 +298,32 @@ Regression coverage verifies header recognition, BARCODE-over-CODE precedence, o
 - Session tests verify excluded rows survive multi-file merges.
 - UI contract tests verify the excluded-row view, restore actions, add/duplicate/delete controls and inline feedback surface.
 - Full preflight, TypeScript, production/Pages build, responsive browser tests and manual workbook verification remain required before merge.
+
+
+## 13. Current merged implementation reconciliation — 2026-12-02
+
+This section records the current mainline outcome; earlier PR/phase sections retain their original historical baselines.
+
+- Current verified main baseline: `aec4e5556c194c1fd0080ef699ef7aabeaa3de49`.
+- PR #259 Fresh Food workbook compatibility, PR #260 flexible quantity resolution and PR #261 excluded-row/workspace editing changes are merged.
+- The supported workbook set is additive: Fresh Food and location-quantity layouts extend the existing parser; they do not replace or narrow legacy aliases, headers or supported workbook structures.
+- Quantity resolution: populated TỔNG is authoritative; when blank, use populated KHO/QUẦY details (or the single populated detail field), then the legacy standalone quantity fallback. Without TỔNG, retain standalone legacy quantity aliases, otherwise sum KHO + QUẦY or use the single available location column. Exact decimal-string arithmetic is required.
+- A recognized-code row with no actual quantity is held in the optional per-zone `excludedRows` collection, not the exportable `rows` collection. It retains provenance and can be restored for correction. Missing identifiers and malformed non-empty quantities remain active validation errors rather than being silently excluded.
+- Excluded rows participate in merge/conflict accounting and history persistence. The optional field preserves readability of older history entries; the restoration path must be tested against real pre-change records before claiming full historical acceptance.
+- Row add/duplicate/delete operations are edit-session operations. Cancel restores both active and excluded collections; save persists the corrected state.
+- TXT output contains active exportable rows only. A zone without active rows cannot produce individual TXT; ZIP omits empty zones and reports the omission.
+- Automated tests and current-main CI are evidence of implemented checks, not a substitute for supplied workbook, downstream TXT consumer, IndexedDB migration/history, ZIP parity or physical-device acceptance.
+
+### Current validation gates
+
+- [x] PR #259, #260 and #261 merged to main.
+- [x] Current main checks `build`, `deploy` and `TypeScript and production builds` succeeded on the verified baseline.
+- [ ] Verify the supplied Fresh Food workbook across sheets 520, 510, 530, 540 and 550.
+- [ ] Compare TXT output against the downstream consumer contract for legacy and Fresh Food examples, including decimal precision, leading zeroes, duplicate rows and metadata.
+- [ ] Test IndexedDB save/restore using both old history records and records containing excluded rows.
+- [ ] Test restore-one/restore-all → edit → save → TXT → ZIP → history re-download for parity and duplicate/loss prevention.
+- [ ] Test multi-file duplicate detection, same-name/different-content review and zone merge/skip with active and excluded rows.
+- [ ] Validate desktop, iOS Safari/PWA and Android Chrome/PWA file picker, clipboard, downloads, nested scrolling and low/mid-tier responsiveness.
+- [ ] Record exact workbook, environment, commit and evidence for each completed gate.
+
+The module's status is subordinate to the whole-app roadmap and handoff. This is a domain contract, not the app-wide project status.
