@@ -42,7 +42,7 @@
 
 ## Current technical workstreams
 
-**Current repository state:** `main` at `7e4e0d11fc3abdb5995fdde050eb407e95031197` (2026-11-29). The live GitHub state was rechecked on 2026-11-30. `IMPLEMENTATION_STATUS.md` and `AI_HANDOFF.md` are the volatile status/continuation authorities; historical phase records retain their original baselines.
+**Current repository state (verified 2026-12-02):** `main` at `aec4e5556c194c1fd0080ef699ef7aabeaa3de49`. PRs #257, #260 and #261 are merged; PR #258 remains an open Draft based on an obsolete pre-reconciliation commit and is not the current continuation point. `IMPLEMENTATION_STATUS.md` and `AI_HANDOFF.md` are the volatile whole-repository status/continuation authorities. Domain status files describe their owning capability but must not become the app-wide roadmap.
 - **SH-01 and camera capability enforcement — merged:** SH-01 PR #193 merged at `58d478cf6e8d6e5277c7ca2b60b274731670dfd0`; follow-up PR #195 closed the Stocktake Mobile-only camera policy gap at `a64a49fe516b03cc7c8641a6e23c54a3391a6887`. Exact-head CI #1948 and #1968 passed on their respective PR heads. Physical-device acceptance remains PW-01; CSS ownership migration remains CSS-01. See [SH-01_SHELL_PRESENTATION_OWNERSHIP.md](./SH-01_SHELL_PRESENTATION_OWNERSHIP.md) and [PLATFORM_CAPABILITY_MATRIX.md](./PLATFORM_CAPABILITY_MATRIX.md).
 - **UI-04 feature presentation migration — complete:** UI-04A–F are merged. UI-04F closure is PR #191; exact-head CI #1909 passed with 9 browser tests. See [UI_UX_PHASE_04_FEATURE_PRESENTATION.md](./UI_UX_PHASE_04_FEATURE_PRESENTATION.md).
 - **AUDIT-03 CSS & Design Foundation — static audit complete:** PR #185 is merged; AUDIT-03A production CSS delivery baseline remains proposed. No source cleanup is implied.
@@ -50,6 +50,13 @@
 - **CSS-01 CSS ownership migration — bounded/closed with retained debt:** consult `CSS_01_CSS_OWNERSHIP_MIGRATION.md` and `AUDIT_03E_CSS_OWNERSHIP_CLOSURE.md`; no broad deletion is implied.
 - **JRN-01–JRN-03D core ownership/lifecycle — complete; JRN-05B contract and JRN-05C runtime lifecycle — complete:** JRN-05C merged via PR #232 at `a7d59a00d7560f0cec40055e4e670c0283561430`; exact-head CI #2267 passed, Playwright 24/24. Physical-device acceptance remains unverified. See `JRN_05C_RUNTIME_LIFECYCLE_IMPLEMENTATION.md`.
 - **JRN-06A–06D — complete:** JRN-06D integration regression merged via PR #256 at `7e4e0d11fc3abdb5995fdde050eb407e95031197`; exact-head CI #2359 passed, followed by main CI #2360 and Pages deployment #248. **Next: JRN-06E — System Contract & Documentation.** Physical-device acceptance remains separate. See `JRN_06_SYSTEM_JOURNEY_ROADMAP.md` and `JRN_06D_INTEGRATION_REGRESSION.md`. Pages own data/business logic; System owns navigation, exit confirmation and transition motion.
+
+## Whole-application workstream governance
+
+- Product, architecture, Harness Engineering, application source, tests, deployment and documentation are one connected RetailOS system. No feature-specific status file may redefine the global roadmap or current AI workstream.
+- Use `IMPLEMENTATION_STATUS.md` for verified app-wide implementation state, `ROADMAP.md` for cross-app sequencing, and `AI_HANDOFF.md` for the single current continuation point.
+- Domain contracts (Scanner, Stocktake, Stocktake Import, PWA, Journey, overlays, platform capabilities and others) own detailed behavior and acceptance criteria only within their domain.
+- Reconcile cross-domain dependencies before changing shared contracts. Keep historical phase records immutable as evidence; update the current status owners rather than rewriting history.
 
 ## Experience governance
 There is no active global visual-style specification. Previous M0 art-direction requirements are superseded by owner direction recorded in DECISIONS.md and the current Product Skill. The former UI_UX_M0_GOVERNING_SPEC.md is retained as a historical record with a supersession notice; it is not an active constraint or acceptance authority.
