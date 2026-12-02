@@ -1,11 +1,11 @@
 /* RetailOS Home presentation layer — semantic surface roles only.
    Intentionally scoped to existing UI classes. Does not alter business behavior. */
 .home-presentation-root {
-  --ro-red: #e51f2d;
-  --ro-red-deep: #a90f22;
-  --ro-red-soft: var(--color-brand-subtle, #fff0f1);
-  --ro-ink: #19171c;
-  --ro-muted: #77737e;
+  --ro-red: var(--color-brand-primary);
+  --ro-red-deep: var(--color-brand-strong);
+  --ro-red-soft: var(--color-brand-subtle, #fcebed);
+  --ro-ink: var(--color-text-primary);
+  --ro-muted: var(--color-text-secondary);
   --ro-radius-xl: 30px;
   --ro-radius-lg: 24px;
   --ro-radius-md: 18px;
@@ -20,7 +20,7 @@
 /* Keep the viewport backdrop conditional on the Home route being mounted. */
 @supports selector(:root:has(.home-presentation-root)) {
   :root:has(.home-presentation-root) {
-    background-color: #f6f1f2;
+    background-color: var(--color-surface-canvas);
   }
 }
 :where(.home-presentation-root) :where(button, a, input, select, [role="button"]):focus-visible {
@@ -42,9 +42,9 @@
   isolation: isolate;
   min-height: 100vh;
   background:
-    radial-gradient(ellipse at 88% 0%, rgba(255,190,196,.42), transparent 35%),
-    radial-gradient(ellipse at 0% 65%, rgba(255,222,225,.35), transparent 34%),
-    linear-gradient(145deg,#fffafa 0%,#f8f5f6 55%,#fff 100%);
+    radial-gradient(ellipse at 88% 0%, rgba(201,43,58,.055), transparent 35%),
+    radial-gradient(ellipse at 0% 65%, rgba(53,111,155,.035), transparent 34%),
+    linear-gradient(145deg,var(--color-surface-canvas) 0%,var(--color-surface-subtle) 55%,var(--color-surface-panel) 100%);
 }
 .app-shell::before {
   content: "";
@@ -56,10 +56,10 @@
   background: radial-gradient(ellipse at 85% 12%,rgba(255,255,255,.95),transparent 28%);
 }
 .topbar {
-  background: rgba(255,252,252,.68);
-  border: 1px solid rgba(255,255,255,.82);
+  background: var(--color-surface-panel);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 0 0 26px 26px;
-  box-shadow: 0 12px 35px rgba(70,24,32,.055), inset 0 1px 0 #fff;
+  box-shadow: var(--elevation-2);
 }
 .home-main { min-width: 0; }
 .content-wrap { max-width: 1440px; }
@@ -96,38 +96,38 @@
 .spotlight-button:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(70,8,18,.16); }
 .section-heading { gap: 12px; }
 .app-library-card, .panel-card, .metric-card {
-  border: 1px solid rgba(255,255,255,.88);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--ro-radius-lg);
-  background: linear-gradient(145deg,rgba(255,255,255,.82),rgba(255,250,250,.62));
+  background: var(--color-surface-panel);
   box-shadow: var(--elevation-2);
   transition: transform .24s var(--ro-ease), border-color .24s ease, box-shadow .24s ease;
 }
 .app-library-card:hover {
   transform: translateY(-3px);
-  border-color: rgba(255,255,255,.98);
-  box-shadow: 0 25px 52px rgba(77,22,32,.13), inset 0 1px 0 #fff;
+  border-color: var(--color-border-strong);
+  box-shadow: var(--elevation-3);
 }
 .module-icon, .app-library-icon {
-  border: 1px solid rgba(255,255,255,.75);
-  box-shadow: 0 7px 18px rgba(57,34,43,.07), inset 0 1px 0 rgba(255,255,255,.8);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: var(--elevation-1);
 }
 .search-field {
   min-height: 48px;
-  border: 1px solid rgba(255,255,255,.92);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 17px;
-  background: rgba(255,255,255,.7);
-  box-shadow: inset 0 1px 2px rgba(76,35,42,.025), 0 8px 24px rgba(76,35,42,.035);
+  background: var(--color-surface-input);
+  box-shadow: var(--elevation-1);
   transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
 }
 .search-field:focus-within {
-  background: rgba(255,255,255,.94);
-  border-color: rgba(229,31,45,.35);
-  box-shadow: 0 0 0 4px rgba(229,31,45,.075), 0 12px 28px rgba(76,35,42,.06);
+  background: var(--color-surface-input);
+  border-color: var(--color-brand-primary);
+  box-shadow: var(--focus-outline-shadow), var(--elevation-1);
 }
 .spotlight-notifications {
-  border: 1px solid rgba(255,255,255,.9);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--ro-radius-lg);
-  background: linear-gradient(145deg,rgba(255,255,255,.78),rgba(255,247,248,.66));
+  background: var(--color-surface-panel);
   box-shadow: var(--elevation-2);
 }
 .spotlight-notification-list { gap: 8px; }
@@ -145,9 +145,10 @@
 }
 .app-library-module-arrow:hover, .barcode-result-action:hover { transform: translateY(-1px); }
 .calendar-modal, .notice-detail-modal, .barcode-result-card {
-  border: 1px solid rgba(255,255,255,.88);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 28px;
-  box-shadow: 0 30px 90px rgba(37,12,18,.24), inset 0 1px 0 rgba(255,255,255,.9);
+  background: var(--color-surface-raised);
+  box-shadow: var(--elevation-4);
 }
 .toast-message { border: 1px solid rgba(255,255,255,.8); border-radius: 18px; }
 .offline-banner { border-radius: 14px; }
@@ -164,7 +165,7 @@
   .home-library-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 700px) {
-  .app-shell { background: radial-gradient(ellipse at 100% 0%,rgba(255,197,202,.5),transparent 34%),linear-gradient(160deg,#fff9fa,#f7f2f4); }
+  .app-shell { background: var(--color-surface-canvas); }
   .home-topbar, .topbar {
     position: sticky;
     top: 0;
@@ -183,6 +184,7 @@
     border-radius: 26px;
   }
   .spotlight-notifications { border-radius: 22px; }
+  :root[data-theme="dark"] .app-shell::before { opacity: .08; }
   .topbar-action-button, .icon-button { min-width: 42px; min-height: 42px; }
 }
 @media (max-width: 380px) {

@@ -136,7 +136,7 @@ assert.ok(homeTheme.includes("var(--color-brand-subtle)"), "Home surfaces must c
 assert.ok(homeTheme.includes("var(--color-brand-primary)"), "Home accents must consume the semantic brand-primary role");
 assert.ok(!homeTheme.includes("#fff0f1"), "Home consumers must not hardcode the canonical brand-subtle color");
 assert.ok(!/#d92736(?![0-9a-f])/i.test(homeTheme), "Home consumers must not hardcode the canonical brand-primary color");
-assert.ok(homeRedesign.includes("--ro-red-soft: var(--color-brand-subtle, #fff0f1);"), "Home redesign soft-red alias must delegate to the canonical brand-subtle role");
+assert.ok(homeRedesign.includes("--ro-red-soft: var(--color-brand-subtle, #fcebed);"), "Home redesign soft-red alias must delegate to the canonical brand-subtle role");
 assert.ok(mobile.includes("background: var(--color-brand-subtle, #fff0f1);"), "Mobile soft-red surface must consume the canonical brand-subtle role");
 assert.ok(nativeStyles.includes("var(--color-status-success, var(--color-success))"));
 assert.ok(nativeStyles.includes("var(--color-status-danger, var(--color-error))"));
@@ -375,3 +375,13 @@ assert.ok(adaptiveStyles.includes("var(--color-status-warning-on-inverse"));
 assert.ok(adaptiveStyles.includes("var(--color-status-danger-on-inverse"));
 
 console.log("Design foundation contract passed: semantic tokens, Light/Dark/Hybrid foreground-surface pairs, Brand, status, data, category, shared surfaces and accessibility contracts.");
+
+
+// Home is the first bounded feature migration to the selected Light/Hybrid palette.
+assert.ok(homeEngineStyles.includes("--retail-bg: var(--color-surface-canvas);"));
+assert.ok(homeEngineStyles.includes("--retail-ink: var(--color-text-primary);"));
+assert.ok(homeEngineStyles.includes("linear-gradient(125deg,#16212B,var(--color-surface-spotlight) 56%,#2B3E4E)"));
+assert.ok(homeEngineStyles.includes("background: var(--color-surface-panel);"));
+assert.ok(homeRedesign.includes("--ro-red: var(--color-brand-primary);"));
+assert.ok(homeRedesign.includes("background: var(--color-surface-panel);"));
+assert.ok(homeRedesign.includes("background: var(--color-surface-input);"));
