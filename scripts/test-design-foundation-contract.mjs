@@ -36,8 +36,8 @@ const requiredThemeTokens = [
   "--color-category-softline", "--color-category-softline-surface", "--color-category-softline-accent",
   "--color-category-homeline", "--color-category-homeline-surface", "--color-category-homeline-accent",
   "--color-category-warehouse", "--color-category-warehouse-surface", "--color-category-warehouse-accent",
-  "--color-module-group-blue", "--color-module-group-blue-tint", "--color-module-group-amber", "--color-module-group-amber-tint",
-  "--color-module-group-green", "--color-module-group-green-tint", "--color-module-group-rose", "--color-module-group-rose-tint",
+  "--color-module-group-blue", "--color-module-group-blue-tint", "--color-module-group-cyan", "--color-module-group-cyan-tint", "--color-module-group-amber", "--color-module-group-amber-tint",
+  "--color-module-group-green", "--color-module-group-green-tint", "--color-module-group-cyan", "--color-module-group-cyan-tint", "--color-module-group-rose", "--color-module-group-rose-tint",
   "--color-module-group-violet", "--color-module-group-violet-tint",
   "--font-size-body", "--font-size-heading", "--font-variant-data",
   "--space-inset-default", "--space-section", "--radius-control",
@@ -89,7 +89,7 @@ function compositeRgba(cssColor, background) {
 
 const contrastTokens = [
   "--color-brand-primary", "--color-brand-strong", "--color-text-primary",
-  "--color-text-secondary", "--color-text-muted", "--color-status-success",
+  "--color-text-secondary", "--color-text-muted", "--color-module-group-cyan", "--color-status-success",
   "--color-status-warning", "--color-status-danger", "--color-status-info",
   "--color-status-neutral"
 ];
@@ -403,6 +403,10 @@ assert.ok(contrastRatio(tokenValue("--color-selection-foreground"), tokenValue("
   "Light selection foreground must reach 4.5:1 on its paired surface");
 assert.ok(contrastRatio(darkTokenValue("--color-selection-foreground"), darkTokenValue("--color-selection-surface")) >= 4.5,
   "Dark selection foreground must reach 4.5:1 on its paired surface");
+assert.ok(contrastRatio(tokenValue("--color-module-group-cyan"), tokenValue("--color-module-group-cyan-tint")) >= 4.5,
+  "Light cyan module identity must reach 4.5:1 on its tint");
+assert.ok(contrastRatio(darkTokenValue("--color-module-group-cyan"), darkTokenValue("--color-module-group-cyan-tint")) >= 4.5,
+  "Dark cyan module identity must reach 4.5:1 on its tint");
 assert.ok(contrastRatio(tokenValue("--color-control-enabled"), tokenValue("--color-surface-canvas")) >= 3,
   "Enabled-control accent must reach 3:1 against the light canvas");
 assert.ok(contrastRatio(darkTokenValue("--color-control-enabled"), darkTokenValue("--color-surface-canvas")) >= 3,
@@ -419,8 +423,10 @@ assert.ok(homeEngineStyles.includes("--retail-ink: var(--color-text-primary);"))
 assert.ok(homeStyles.includes("var(--color-surface-canvas)"), "Home canvas must consume the canonical surface role");
 assert.ok(homeStyles.includes("color:var(--color-text-primary)"), "Home typography must consume canonical text roles");
 assert.ok(homeStyles.includes("var(--color-module-group-blue)"), "Home module identity must use module-group tokens");
+assert.ok(homeStyles.includes("var(--color-module-group-cyan)"), "Cyan modules must retain a distinct module-group identity");
 assert.ok(homeStyles.includes("var(--color-status-success)"), "Home operational status must use status tokens");
 assert.ok(mobile.includes("var(--color-on-surface-spotlight)"), "Spotlight inverse text must use the explicit inverse foreground role");
+assert.ok(mobile.includes("outline: 3px solid var(--color-on-surface-spotlight)"), "Spotlight keyboard focus must use the inverse foreground role");
 assert.ok(mobile.includes("var(--color-overlay-backdrop)"), "Home modal backdrops must consume the shared overlay role");
 assert.ok(mobile.includes("var(--color-status-success-surface)"), "Home notifications must use paired success surfaces");
 assert.ok(scannerPreferenceStyles.includes("var(--color-control-enabled"), "Scanner symbology enabled state must remain distinct from success feedback");
