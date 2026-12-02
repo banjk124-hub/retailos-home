@@ -66,10 +66,11 @@ HARNESS-A findings HAR-01–HAR-07 remain the audit baseline. HA-00 should explo
 - DS-01 report: `docs/ai-context/DS_01_TYPOGRAPHY_BRAND.md`.
 - Main source baseline: `110632ce1f7e0bef6a01d4ad4a5339726542a514`.
 - Branch: `feat/ds-01-typography-foundation`.
-- Runtime changes: root `base.css` now consumes the existing UI family/regular-weight tokens; eight existing tabular-number consumers now consume `--font-variant-data`. No font asset, dependency, palette, layout, or BrandMark geometry changed.
-- Candidate research: Be Vietnam Pro is the leading candidate for a rendered comparison; Inter remains the current fallback stack; IBM Plex Sans is an alternate worth testing. No font is selected or owner-approved.
-- Not verified: exact-head CI, local preflight/build, rendered font specimen, browser screenshots, physical iOS/Android, offline first-load and actual WOFF2 payload.
-- Next: verify branch CI; then create a real specimen with Vietnamese operational copy, long product descriptions, prices, quantities, barcodes and dense table rows before any font adoption.
+- Runtime changes: root `base.css` consumes canonical UI family/regular-weight tokens; `theme.css` now defines role-based family and semantic hierarchy tokens; Brand lockup consumes the brand role; 22 tabular-number declarations across eight stylesheets consume `--font-variant-data`.
+- Owner decision PD-011: Be Vietnam Pro is the primary brand/UI anchor, not the only font. Separate Data/Numeric, Technical/Identifier and optional Campaign/Editorial roles are part of the system; secondary families remain evidence-led.
+- No local font binary or new dependency is bundled yet. Until WOFF2 assets are added, the family token can fall back to Inter/system on devices without Be Vietnam Pro installed.
+- Not verified: exact-head CI, local preflight/build, rendered type specimen, WOFF2 subset payload, secondary mono candidate, offline first-load, browser screenshots and physical iOS/Android.
+- Next: verify branch CI; then package only required Be Vietnam Pro subsets/weights and compare monospace candidates using real SKU/barcode/table content.
 
 ## Continuity protocol
 
