@@ -208,7 +208,7 @@
   padding:6px 9px; border:1px solid var(--color-border-subtle); border-radius:11px;
   background:var(--color-surface-panel); color:var(--color-text-secondary); font-size:11px; font-weight:650;
 }
-.app-shell .library-engine__modules svg { flex:0 0 auto; color:var(--library-accent,#b91e32); }
+.app-shell .library-engine__modules svg { flex:0 0 auto; color:var(--library-accent,var(--color-brand-primary)); }
 .app-shell .library-engine__footer {
   position:relative; z-index:1; display:flex; align-items:center; justify-content:space-between;
   margin-top:auto; padding-top:18px; color:var(--library-accent,#b91e32); font-size:12px; font-weight:750;

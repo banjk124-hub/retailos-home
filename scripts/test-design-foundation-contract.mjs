@@ -8,6 +8,7 @@ const homeRedesign = readFileSync("src/styles/home-redesign.css", "utf8");
 const motion = readFileSync("src/shared/motion/motion.css", "utf8");
 const loginStyles = readFileSync("src/styles/login-experience.css", "utf8");
 const homeEngineStyles = readFileSync("src/styles/home-engine.css", "utf8");
+const homeUxStyles = readFileSync("src/styles/home-ux.css", "utf8");
 const brandStyles = readFileSync("src/shared/brand/brand.css", "utf8");
 const nativeStyles = readFileSync("src/styles/native-experience.css", "utf8");
 const adaptiveStyles = readFileSync("src/styles/adaptive-appearance.css", "utf8");
@@ -385,3 +386,16 @@ assert.ok(homeEngineStyles.includes("background: var(--color-surface-panel);"));
 assert.ok(homeRedesign.includes("--ro-red: var(--color-brand-primary);"));
 assert.ok(homeRedesign.includes("background: var(--color-surface-panel);"));
 assert.ok(homeRedesign.includes("background: var(--color-surface-input);"));
+
+
+// Home Slice 2: pagination, module availability and lazy-module overlay use semantic roles.
+assert.ok(theme.includes("--color-overlay-backdrop: rgba(18,26,35,.48);"));
+assert.ok(homeUxStyles.includes("color: var(--color-text-muted);"));
+assert.ok(homeUxStyles.includes("background: var(--color-surface-panel);"));
+assert.ok(homeUxStyles.includes("color: var(--color-text-secondary);"));
+assert.ok(homeRedesign.includes("background: var(--color-overlay-backdrop);"));
+assert.ok(homeRedesign.includes("background: var(--color-surface-raised);"));
+assert.ok(homeRedesign.includes("color: var(--color-status-warning-text);"));
+assert.ok(homeRedesign.includes("background: var(--color-status-warning-surface);"));
+assert.ok(homeRedesign.includes("color: var(--color-brand-strong);"));
+assert.ok(homeEngineStyles.includes("var(--library-accent,var(--color-brand-primary))"));

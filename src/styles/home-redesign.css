@@ -203,7 +203,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(24, 17, 21, .48);
+  background: var(--color-overlay-backdrop);
 }
 .module-loading-panel {
   display: grid;
@@ -211,18 +211,18 @@
   gap: 10px;
   width: min(100%, 340px);
   padding: 26px 22px;
-  border: 1px solid rgba(255,255,255,.9);
+  border: 1px solid var(--color-border-subtle);
   border-radius: 22px;
-  background: rgba(255,255,255,.98);
-  box-shadow: 0 20px 56px rgba(37,12,18,.2);
-  color: #292127;
+  background: var(--color-surface-raised);
+  box-shadow: var(--elevation-4);
+  color: var(--color-text-primary);
   text-align: center;
 }
 .module-loading-indicator {
   width: 24px;
   height: 24px;
-  border: 2px solid rgba(229,31,45,.18);
-  border-top-color: #e51f2d;
+  border: 2px solid var(--color-border-subtle);
+  border-top-color: var(--color-brand-primary);
   border-radius: 50%;
   animation: module-loading-spin 700ms linear infinite;
 }
@@ -233,17 +233,17 @@
 }
 .module-loading-panel p {
   margin: 0;
-  color: #77737e;
+  color: var(--color-text-secondary);
   font-size: 13px;
 }
 .module-loading-panel button {
   min-height: 40px;
   margin-top: 4px;
   padding: 0 18px;
-  border: 1px solid rgba(229,31,45,.18);
+  border: 1px solid var(--color-brand-subtle);
   border-radius: 12px;
-  background: #fff4f5;
-  color: #b91e32;
+  background: var(--color-brand-primary);
+  color: var(--color-text-inverse);
   font: inherit;
   font-weight: 650;
   cursor: pointer;
@@ -286,17 +286,17 @@
   transform: translateY(-3px);
 }
 .app-shell .library-engine__footer {
-  color: #c41e32;
+  color: var(--color-brand-strong);
 }
 .app-shell .module-availability {
   display: inline-flex;
   align-self: flex-start;
   margin-top: 7px;
   padding: 4px 7px;
-  border: 1px solid #f3d9bd;
+  border: 1px solid var(--color-status-warning-border);
   border-radius: 999px;
-  background: #fff8ef;
-  color: #895a24;
+  background: var(--color-status-warning-surface);
+  color: var(--color-status-warning-text);
   font-size: 10px;
   font-weight: 700;
   line-height: 1.2;
@@ -312,7 +312,7 @@
   overflow-wrap: anywhere;
 }
 .app-shell .app-library-note {
-  color: #746a70;
+  color: var(--color-text-muted);
 }
 .app-shell .topbar.home-topbar {
   width: calc(100% - 44px);

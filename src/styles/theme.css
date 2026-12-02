@@ -141,6 +141,7 @@
 
   /* Hybrid composition: dark KPI/spotlight surfaces inside the light workspace. */
   --color-surface-spotlight: #202D39;
+  --color-overlay-backdrop: rgba(18,26,35,.48);
   --color-on-surface-spotlight: #F3F6F8;
   --color-on-surface-spotlight-secondary: #DCE4EC;
   --color-on-surface-spotlight-muted: #AAB8C6;
@@ -358,6 +359,7 @@
   --color-data-neutral-surface: #263645;
 
   --color-surface-spotlight: #263645;
+  --color-overlay-backdrop: rgba(0,0,0,.62);
   --color-on-surface-spotlight: #F3F6F8;
   --color-on-surface-spotlight-secondary: #DCE4EC;
   --color-on-surface-spotlight-muted: #C5D0DA;
