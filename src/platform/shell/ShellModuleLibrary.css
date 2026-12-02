@@ -45,7 +45,7 @@
 .shell-module-library__module:hover:not(:disabled) { border-color:#c98b93; background:#fdfafa; }
 .shell-module-library__module:active:not(:disabled) { background:#f7f1f0; }
 .shell-module-library__module:disabled { cursor:default; background:#faf9f8; }
-.shell-module-library__module-index { align-self:flex-start; padding-top:3px; color:#77716e; font-size:10px; font-weight:600; font-variant-numeric:tabular-nums; }
+.shell-module-library__module-index { align-self:flex-start; padding-top:3px; color:#77716e; font-size:10px; font-weight:600; font-variant-numeric: var(--font-variant-data, tabular-nums); }
 .shell-module-library__module-icon { display:grid; width:38px; height:38px; flex:0 0 auto; place-items:center; border-radius:9px; background:#f3f0ee; color:#655c57; }
 .shell-module-library__module-copy { display:grid; min-width:0; flex:1; gap:3px; }
 .shell-module-library__module-copy strong { overflow:hidden; color:#37312e; font-size:12px; font-weight:650; text-overflow:ellipsis; white-space:nowrap; }
