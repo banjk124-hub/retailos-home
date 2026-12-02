@@ -276,13 +276,82 @@ Each slice should be independently reviewable and preserve existing feature owne
 - High-impact feature/shared stylesheet owners and selected line-level examples inspected.
 - Existing AUDIT-03 cascade/ownership findings reviewed to avoid duplicating or contradicting prior work.
 
-**Not performed:**
-- Build/test execution (no source changes).
-- Browser CSSOM/computed-style capture.
-- Full foreground/background and alpha-compositing contrast matrix.
-- Screenshot regression or physical iOS/Android QA.
+**Not performed at the DS-03B audit stage (the implementation validation is recorded in section 10):**
+- Build/test execution at the time of the source-only audit.
+- Full-site browser CSSOM/computed-style capture.
+- Exhaustive foreground/background and alpha-compositing contrast matrix.
+- Physical iOS/Android device QA.
 - Dark runtime activation or production promotion.
 
-**DS-03B decision:** Source inventory is complete enough to begin bounded DS-03C planning. DS-03C should start with the shared/system surfaces and Scanner Preferences, while retaining Home and mobile-tuning as separate high-risk workstreams. The exact order may be adjusted if a reproduced runtime/computed-style finding changes the dependency.
+**DS-03B decision:** The source inventory was complete enough to begin bounded DS-03C execution. The sequence and implementation outcome are recorded in section 10.
 
-**Documentation continuity:** DS-03A PR #267 has its exact-head CI #2501 / run `46905457552` completed successfully. At the time of this audit it remained an open Draft PR; its documentation changes are therefore not part of the audited `main` baseline. Merge/reconcile DS-03A before treating its status/handoff/index updates as canonical.
+**Documentation continuity:** DS-03A PR #267 subsequently merged into `main` at merge commit `7811af5dc24263dc9f33643a1f8b8878c591988e` on 2026-12-02. The DS-03B audit baseline remains the historical DS-02 merge commit `681ae80a5ec8740f8a969e10f67eacb5099b6b56`; DS-03C is implemented in this follow-up PR without editing the six DS-03A documentation files.
+
+
+## 10. DS-03C implementation record — follow-up in PR #268
+
+**Implementation status:** C1–C6 source migration and contract coverage are complete in this PR. This section supersedes the DS-03B planning-only handoff above; it does not change the historical scope of the original DS-03B audit.
+
+**Execution context**
+- Repository: `banjk124-hub/retailos-home`
+- Branch: `audit/ds-03b-residual-color-audit`
+- PR: #268
+- Audited source baseline: DS-02 merge commit `681ae80a5ec8740f8a969e10f67eacb5099b6b56`
+- DS-03A documentation PR #267 is now merged to `main` (merge commit recorded above).
+
+### 10.1 Completed implementation slices
+
+| Slice | Result |
+|---|---|
+| C1 — Shared/system surfaces | Aligned base selection/focus behavior, Brand and Surface fallbacks, Journey loading/error/exit surfaces with canonical semantic roles. |
+| C2 — Scanner Preferences | Migrated preference surfaces, labels, focus and enabled symbology state. Added a distinct `--color-control-enabled` role; camera preview, reticle and scanner runtime were not changed. |
+| C3 — Stocktake Import | Migrated information, success, warning, danger, selection and focus colors to semantic roles while preserving workflow states and decorative materials. |
+| C4 — Shell Navigation | Aligned Desktop, Tablet and LiquidDock active/hover/focus/navigation states without merging platform-owned stylesheets or flattening Dock materials. |
+| C5 — Home | Migrated Home canvas, navigation, metrics, activity, filters, search, module identities, notification states, Calendar modal, Library modal and Spotlight nested notice surfaces. |
+| C6 — Token gaps and validation | Added only roles with real consumers and extended contract tests for Light/Dark definitions and contrast. |
+
+### 10.2 Token-gap decisions
+
+Added or completed the following semantic roles in both Light and Dark token sets:
+- `--color-status-success-surface` / `--color-status-success-border`
+- `--color-status-info-surface` / `--color-status-info-border`
+- `--color-selection-surface` / `--color-selection-foreground`
+- `--color-control-enabled` — deliberately separate from success feedback
+- `--color-module-group-cyan` / `--color-module-group-cyan-tint` — preserves the active `tone: cyan` module identity rather than collapsing it into blue
+- Existing `--color-on-surface-spotlight` is reused for keyboard focus on the dark Spotlight surface; no redundant inverse-focus token was added.
+
+No separate neutral-status surface pair was added: current neutral states are adequately represented by existing neutral surface and text roles. Camera reticles remain local inverse overlays because they are optical scanner affordances, not ordinary page focus states.
+
+### 10.3 Residual values intentionally retained
+
+- Camera/viewfinder inverse surfaces, reticles and overlays remain unchanged.
+- Spotlight, Dock and modal translucent materials, alpha borders, shadows, gradients and glows remain where they represent material/decorative treatment rather than semantic state.
+- The remaining direct color values in legacy `hero-*` rules in `home.css` were checked against the current Home feature TS/TSX sources and have no current markup references. They were retained rather than deleted as part of a color migration.
+- No global literal replacement, stylesheet consolidation, component ownership change or feature behavior change was performed.
+
+### 10.4 Contract and runtime validation
+
+Updated:
+- `scripts/test-design-foundation-contract.mjs` — canonical fallback checks; Light/Dark token presence; success/info/selection/module-cyan contrast; enabled-control contrast against the actual Light/Dark canvas; Home, Spotlight, Journey and Scanner semantic-consumer assertions.
+- `scripts/test-scanner-symbology-settings.mjs` — verifies the enabled switch consumes the dedicated control-enabled token rather than asserting a literal green.
+
+**Latest successful CI:** run #2527, `46916168045`, on commit `7fa14c7dc1aa95af8408fc2526ab352b7def5db5`.
+- Local-equivalent preflight: Pass.
+- TypeScript and production build: Pass.
+- PR-base bundle build and comparison: Pass.
+- Playwright responsive/runtime evidence: **27/27 passed**.
+- Runtime and bundle evidence artifacts uploaded successfully.
+
+**Bundle impact versus PR base**
+- Entrypoint gzip: +112 bytes (+0.1%).
+- Total emitted raw bytes: +13,723 bytes (+0.6%).
+- Total emitted gzip bytes: -361 bytes (effectively flat).
+- Both baseline and current manifests were available for comparison.
+
+The latest mobile and desktop Home runtime captures were reviewed. This exposed and corrected the Spotlight notice panel's low-contrast white-on-light treatment; the nested notice panel, toggle, empty state and warning indicator now use their appropriate semantic roles.
+
+### 10.5 Remaining acceptance boundary
+
+- Physical iOS/Android device QA and a full-site computed-style/alpha-compositing matrix remain separate acceptance work; the CI browser suite is not a substitute for physical-device review.
+- Dark token definitions are present and contract-tested, but Dark runtime remains inactive. Do not activate it as part of this PR.
+- No production promotion, merge or Ready-state transition was performed. PR #268 remains the review boundary for this work.
