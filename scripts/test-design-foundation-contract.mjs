@@ -23,7 +23,9 @@ const requiredThemeTokens = [
   "--color-brand-primary", "--color-brand-subtle", "--color-text-primary", "--color-text-secondary",
   "--color-text-muted", "--color-surface-canvas", "--color-surface-panel",
   "--color-border-subtle", "--color-status-success", "--color-status-warning",
-  "--color-status-danger", "--color-status-info", "--font-family-ui",
+  "--color-status-danger", "--color-status-info", "--color-status-success-surface", "--color-status-success-border",
+  "--color-status-info-surface", "--color-status-info-border", "--color-control-enabled",
+  "--color-selection-surface", "--color-selection-foreground", "--font-family-ui",
   "--color-brand-ink", "--color-brand-muted",
   "--color-category-fmcg", "--color-category-fmcg-surface", "--color-category-fmcg-accent",
   "--color-category-fresh", "--color-category-fresh-surface", "--color-category-fresh-accent",
@@ -150,8 +152,8 @@ assert.ok(adaptiveStyles.includes("var(--color-status-warning, var(--color-warni
 assert.ok(adaptiveStyles.includes("var(--color-status-danger, var(--color-error))"));
 
  // Brand, department and module identities are distinct from operational status.
-assert.ok(brandStyles.includes("var(--color-brand-ink, #252d43)"));
-assert.ok(brandStyles.includes("var(--color-brand-muted, #8c95a7)"));
+assert.ok(brandStyles.includes("var(--color-brand-ink, #1F2937)"));
+assert.ok(brandStyles.includes("var(--color-brand-muted, #5B6675)"));
 for (const name of ["fmcg", "fresh", "softline", "homeline", "warehouse"]) {
   const foreground = tokenValue(`--color-category-${name}`);
   const surface = tokenValue(`--color-category-${name}-surface`);
@@ -377,6 +379,30 @@ assert.ok(theme.includes("color-scheme: dark;"));
 assert.ok(theme.includes("--color-brand-muted: #5B6675;"));
 assert.ok(contrastRatio(tokenValue("--color-brand-muted"), "#F6F5F2") >= 4.5,
   "Brand muted caption must reach normal-text AA on the light canvas");
+
+// DS-03C status/selection pairs are explicit semantic roles in both palettes.
+for (const [name, surfaceToken, foregroundToken] of [
+  ["success", "--color-status-success-surface", "--color-status-success"],
+  ["info", "--color-status-info-surface", "--color-status-info"]
+]) {
+  const lightSurface = tokenValue(surfaceToken);
+  assert.match(lightSurface, /^#[0-9a-f]{6}$/i, name + " light status surface must be opaque and explicit");
+  assert.ok(contrastRatio(tokenValue(foregroundToken), lightSurface) >= 4.5,
+    name + " light status foreground must reach 4.5:1 on its paired surface");
+  const darkSurface = darkTokenValue(surfaceToken);
+  assert.ok(darkSurface.startsWith("rgba("), name + " dark status surface must retain its composited alpha surface");
+  const composite = compositeRgba(darkSurface, "#202D39");
+  assert.ok(contrastRatio(darkTokenValue(foregroundToken), composite) >= 4.5,
+    name + " dark status foreground must reach 4.5:1 on its paired surface");
+}
+assert.ok(contrastRatio(tokenValue("--color-selection-foreground"), tokenValue("--color-selection-surface")) >= 4.5,
+  "Light selection foreground must reach 4.5:1 on its paired surface");
+assert.ok(contrastRatio(darkTokenValue("--color-selection-foreground"), darkTokenValue("--color-selection-surface")) >= 4.5,
+  "Dark selection foreground must reach 4.5:1 on its paired surface");
+assert.ok(contrastRatio(tokenValue("--color-control-enabled")) >= 3,
+  "Enabled-control accent must reach 3:1 against the light canvas");
+assert.ok(contrastRatio(darkTokenValue("--color-control-enabled"), darkTokenValue("--color-surface-inverse")) >= 3,
+  "Enabled-control accent must reach 3:1 against the dark inverse surface");
 assert.ok(adaptiveStyles.includes("var(--color-status-warning-on-inverse"));
 assert.ok(adaptiveStyles.includes("var(--color-status-danger-on-inverse"));
 
