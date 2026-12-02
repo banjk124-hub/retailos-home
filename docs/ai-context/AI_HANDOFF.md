@@ -34,7 +34,8 @@
 | Workstream | State | Continuation |
 |---|---|---|
 | Design System | DS-00 through DS-03B/03C merged. Semantic Light/Dark/Hybrid foundation and bounded residual color migration are in main. | Preserve Dark runtime gate; continue visual/compositing and device QA through Presentation System. |
-| Presentation System | PS-01 audit and PS-02 grammar documented; documentation-only, no source migration. | PS-03 Surface, Depth & Effects. |\n| Application development | Active product work should resume; no global freeze is intended | Select the next owner-prioritized app capability/defect and implement in a bounded branch |
+| Presentation System | PS-01 audit and PS-02 grammar documented; documentation-only, no source migration. | PS-03 Surface, Depth & Effects. |
+| Application development | Active product work should resume; no global freeze is intended | Select the next owner-prioritized app capability/defect and implement in a bounded branch |
 | Documentation integrity | Repository/knowledge reconciliation merged in PR #263 | Keep current status, handoff and roadmap aligned with live main |
 | SRC-A | Read-only source/architecture reconciliation completed on its recorded baseline; findings remain open proposals/risks | Revalidate only findings affected by later source changes; do not silently convert recommendations into accepted architecture |
 | HARNESS-A | Read-only audit completed; current system is a documentation/policy baseline, not an operational agent runtime | HA-00: research and design host-agnostic target architecture, boundaries and phased adoption |
