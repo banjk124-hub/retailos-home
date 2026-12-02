@@ -29,7 +29,7 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 | Application foundation / PWA | Existing React + TypeScript + Vite PWA, IndexedDB, Service Worker and Pages deployment | Preserve startup/offline/update/release contracts; validate relevant lifecycle changes |
 | Auth and Production authorization | Existing local identity model; SRC-A identified server-authorization limitations | Design production-grade authorization before controlled Production data |
 | Shell / platform presentation | SH-01 and UI-04 work merged; platform capability matrix exists | Build new experiences by task and platform context; avoid broad redesign without evidence |
-| Design System | DS-00 merged; DS-01 typography ownership migration is in progress | Finish font specimen comparison and browser/device validation before selecting or bundling a font; DS-02 palette remains separate |
+| Design System | DS-00 merged; DS-01 typography implementation and self-hosted Be Vietnam Pro integration are in PR #265 | Verify exact-head CI, WOFF2 release assets, offline caching and browser/device specimen rendering; DS-02 palette remains separate |
 | Journey / navigation | JRN-06A–06D merged; Pages own business/data, System owns navigation/exit/motion | JRN-06E system contract/documentation and targeted runtime QA |
 | Scanner / camera | SC-00–SC-05 stabilization closed; camera capability policy documented | Reopen only on reproducible defect, measured bottleneck or new requirement |
 | Stocktake core | Existing feature/persistence boundaries remain protected | Preserve independent storage and workflow semantics |
@@ -76,7 +76,7 @@ These are prioritized concerns, not approved implementation mandates. Revalidate
 
 ### R-05 — Design System DS-00 onward
 - DS-00 source audit is complete and recorded in `DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md`.
-- DS-01: establish a role-based Typography System with Be Vietnam Pro as the owner-selected brand/UI anchor; distinguish display, page/section/component headings, body/description, labels/metadata/status, metrics/tables and technical identifiers. Self-host only required WOFF2 subsets after specimen, payload, license and offline validation; secondary data/mono/campaign families remain evidence-led.
+- DS-01: establish a role-based Typography System with Be Vietnam Pro as the owner-selected brand/UI anchor; distinguish display, page/section/component headings, body/description, labels/metadata/status, metrics/tables and technical identifiers. PR #265 now integrates pinned self-hosted Be Vietnam Pro WOFF2 subsets for weights 400/500/600/700/800 with OFL attribution; exact-head CI, payload inspection, offline caching and physical-device rendering remain acceptance gates. Secondary data/mono/campaign families remain evidence-led.
 - DS-02–DS-04: establish semantic palette, typography/presentation grammar and a restrained surface/background hierarchy; retain aliases until consumers migrate safely.
 - DS-05: validate Home Library card density at 360/375/390px and wider widths on Android Chrome and iOS Safari/PWA; the current `max-width: 380px` one-column rule is a source-confirmed candidate cause, not physical-device proof.
 - DS-06: migrate shared semantics feature-by-feature; DS-07: implement Seasonal as a separate Home workspace after its entry/composition contract is ready.
