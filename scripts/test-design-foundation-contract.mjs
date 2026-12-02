@@ -189,8 +189,10 @@ const shippedBeVietnamLicense = readFileSync("public/licenses/BeVietnamPro-OFL.t
 assert.equal(packageManifest.dependencies["@fontsource/be-vietnam-pro"], "5.3.0", "Be Vietnam Pro package must be pinned");
 assert.equal(packageLock.packages["node_modules/@fontsource/be-vietnam-pro"]?.version, "5.3.0", "Font package lock must match the pinned version");
 for (const weight of [400, 500, 600, 700, 800]) {
-  assert.ok(mainEntry.includes("@fontsource/be-vietnam-pro/" + weight + ".css"), "Missing self-hosted Be Vietnam Pro weight " + weight);
+  assert.ok(mainEntry.includes("@fontsource/be-vietnam-pro/latin-" + weight + ".css"), "Missing Latin Be Vietnam Pro weight " + weight);
+  assert.ok(mainEntry.includes("@fontsource/be-vietnam-pro/vietnamese-" + weight + ".css"), "Missing Vietnamese Be Vietnam Pro weight " + weight);
 }
+assert.ok(!mainEntry.includes("latin-ext-"), "Do not bundle unused Latin Extended subsets in the Vietnamese-first RetailOS UI");
 assert.ok(beVietnamLicense.includes("SIL OPEN FONT LICENSE Version 1.1"), "Be Vietnam Pro OFL license must be retained");
 assert.ok(beVietnamLicense.includes("Copyright 2021 The Be Vietnam Pro Project Authors"), "Font copyright attribution must be retained");
 assert.equal(shippedBeVietnamLicense, beVietnamLicense, "The exact OFL notice must ship with the PWA public assets");
