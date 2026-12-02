@@ -29,7 +29,7 @@
 
 | Workstream | State | Continuation |
 |---|---|---|
-| Design System | DS-00 merged as `110632c`; DS-01 implementation is in progress on `feat/ds-01-typography-foundation` | Verify CI and review the typography foundation migration. Compare font candidates in a rendered specimen; do not ship/select a new font without explicit owner approval. |
+| Design System | DS-00 merged as `110632c`; DS-01 role-based Typography System is in progress on `feat/ds-01-typography-foundation`; Be Vietnam Pro brand/UI direction is owner-confirmed | Verify exact-head CI, package self-hosted font subsets, and compare data/mono roles and semantic hierarchy in rendered RetailOS screens. |
 | Application development | Active product work should resume; no global freeze is intended | Select the next owner-prioritized app capability/defect and implement in a bounded branch |
 | Documentation integrity | Repository/knowledge reconciliation merged in PR #263 | Keep current status, handoff and roadmap aligned with live main |
 | SRC-A | Read-only source/architecture reconciliation completed on its recorded baseline; findings remain open proposals/risks | Revalidate only findings affected by later source changes; do not silently convert recommendations into accepted architecture |
