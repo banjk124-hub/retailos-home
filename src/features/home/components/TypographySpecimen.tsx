@@ -50,7 +50,7 @@ export default function TypographySpecimen({ onBack }: Props) {
         <article><span className="type-specimen__eyebrow">LABEL / HELPER / STATUS</span><label>Mã vạch sản phẩm</label><div className="type-specimen__input">Nhập hoặc quét barcode</div><small>Hỗ trợ mã EAN-8, EAN-13 và UPC-A.</small><p className="type-specimen__status">Không tìm thấy mã hàng trong snapshot hiện tại.</p></article>
         <article><span className="type-specimen__eyebrow">TECHNICAL IDENTIFIER</span><h3>Định danh kỹ thuật</h3><code className="type-specimen__identifier">SKU-00018492 / 8938505970012</code><small>Monospace role đang dùng system stack; chưa chọn IBM Plex Mono hoặc JetBrains Mono.</small></article>
       </section>
-      <footer className="type-specimen__footnote">Specimen dùng family token hiện tại và system fallback. Be Vietnam Pro chưa được self-host trong build này; đây là kiểm chứng hierarchy/layout, chưa phải nghiệm thu rendering font trên mọi thiết bị.</footer>
+      <footer className="type-specimen__footnote">Be Vietnam Pro được self-host qua WOFF2 subsets và cache cùng release bởi Service Worker. Specimen kiểm chứng hierarchy, glyph tiếng Việt, responsive composition và density; cần đối chiếu rendering cuối trên thiết bị mục tiêu.</footer>
     </div>
   </section>;
 }
