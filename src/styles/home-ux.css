@@ -117,7 +117,7 @@
   color: #929bad;
   font-size: 10px;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: var(--font-variant-data, tabular-nums);
 }
 .app-shell .app-library-page-count strong { color: #bd2939; font-size: 13px; }
 .app-shell .app-library-page-dots { display: flex; align-items: center; gap: 6px; }
@@ -395,7 +395,7 @@
   background: rgba(255,255,255,.58);
   color: #8a7378;
   font-size: 8px;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: var(--font-variant-data, tabular-nums);
 }
 .barcode-flow-steps li.is-active { color: #962431; }
 .barcode-flow-steps li.is-active > span {
@@ -439,7 +439,7 @@
   overflow-wrap: anywhere;
   color: #8f1e2b;
   font-size: 14px;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: var(--font-variant-data, tabular-nums);
   letter-spacing: .35px;
   text-align: right;
 }
