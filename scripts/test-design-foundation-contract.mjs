@@ -482,6 +482,7 @@ assert.ok(journeyStyles.includes("var(--color-surface-spotlight) 72%"));
 // Settings Hub and shared Settings modal surfaces use canonical Light/Dark semantic roles.
 const settingsDialogStyles = readFileSync("src/styles/settings-dialog.css", "utf8");
 const settingsHubStyles = readFileSync("src/styles/settings-hub.css", "utf8");
+const updatePromptStyles = readFileSync("src/shared/pwa/pwa-update-prompt.css", "utf8");
 assert.ok(settingsDialogStyles.includes("var(--color-overlay-backdrop)"));
 assert.ok(settingsDialogStyles.includes("var(--color-surface-raised)"));
 assert.ok(settingsDialogStyles.includes("var(--color-text-primary)"));
@@ -490,3 +491,12 @@ assert.ok(settingsHubStyles.includes("var(--color-surface-panel)"));
 assert.ok(settingsHubStyles.includes("var(--color-text-secondary)"));
 assert.ok(settingsHubStyles.includes("var(--color-data-info-surface)"));
 assert.ok(settingsHubStyles.includes("var(--color-status-info)"));
+
+
+// PWA Update Center is part of the Settings experience and shares semantic status/surface roles.
+assert.ok(updatePromptStyles.includes("var(--color-surface-raised)"));
+assert.ok(updatePromptStyles.includes("var(--color-text-primary)"));
+assert.ok(updatePromptStyles.includes("var(--color-status-warning-surface)"));
+assert.ok(updatePromptStyles.includes("var(--color-status-danger-surface)"));
+assert.ok(updatePromptStyles.includes("var(--color-status-success)"));
+assert.ok(updatePromptStyles.includes("var(--color-brand-primary)"));
