@@ -46,7 +46,8 @@
 
 - **DS-00 — merged:** source audit completed at `13e810f`; PR #264 merged as `110632ce1f7e0bef6a01d4ad4a5339726542a514`.
 - **DS-01 — merged:** PR #265 merged at `2a77ae9`; exact-head CI #2455 passed. The owner accepts the Typography Specimen without manual inspection. Manual offline and physical-device QA remain distinct, unclaimed evidence. See [DS_01_TYPOGRAPHY_BRAND.md](./DS_01_TYPOGRAPHY_BRAND.md).
-- **DS-02 — merged:** PR #266 at `681ae80`; semantic Light/Dark/Hybrid token foundation and first Home/Shell/Login/Settings migration wave. See [DS_02_SEMANTIC_COLOR_SYSTEM.md](./DS_02_SEMANTIC_COLOR_SYSTEM.md).\n- **DS-03B/03C — merged:** PR #268 completed the residual color audit and bounded semantic migration. Exact-head CI #2527 passed 27/27 browser tests; post-merge CI #2528 and Pages deployment succeeded. Dark runtime and broader physical-device/compositing acceptance remain separately gated.
+- **DS-02 — merged:** PR #266 at `681ae80`; semantic Light/Dark/Hybrid token foundation and first Home/Shell/Login/Settings migration wave. See [DS_02_SEMANTIC_COLOR_SYSTEM.md](./DS_02_SEMANTIC_COLOR_SYSTEM.md).
+- **DS-03B/03C — merged:** PR #268 completed the residual color audit and bounded semantic migration. Exact-head CI #2527 passed 27/27 browser tests; post-merge CI #2528 and Pages deployment succeeded. Dark runtime and broader physical-device/compositing acceptance remain separately gated.
 - **DS-03B/03C — merged:** residual color audit and bounded semantic color migration are in PR #268. Exact-head CI #2527 passed 27/27 browser tests; post-merge CI #2528 and Pages deployment run `46921210853` succeeded.
 - **PS-01 — audit complete:** whole-app presentation architecture and ownership audit.
 - **PS-02 — documented:** page archetypes, geometry, responsive bands and density grammar.
