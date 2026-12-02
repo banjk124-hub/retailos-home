@@ -425,7 +425,7 @@ button:not(:disabled):active {
   margin-bottom: 34px;
   border: 1px solid rgba(255,255,255,.32);
   border-radius: 26px;
-  color: #fff;
+  color: var(--color-on-surface-spotlight);
   background:
     radial-gradient(ellipse at 83% 18%, rgba(255,255,255,.22), transparent 33%),
     linear-gradient(118deg, #9f1525 0%, #c91e30 54%, #e84250 100%);
@@ -451,7 +451,7 @@ button:not(:disabled):active {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: rgba(255,255,255,.78);
+  color: var(--color-on-surface-spotlight-secondary);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.1px;
@@ -467,7 +467,7 @@ button:not(:disabled):active {
 }
 .app-shell .spotlight-copy h2 {
   margin: 15px 0 9px;
-  color: #fff;
+  color: var(--color-on-surface-spotlight);
   font-size: clamp(28px, 3.4vw, 40px);
   line-height: 1.08;
   letter-spacing: -1.4px;
@@ -475,7 +475,7 @@ button:not(:disabled):active {
 .app-shell .spotlight-copy p {
   max-width: 350px;
   margin: 0;
-  color: rgba(255,255,255,.78);
+  color: var(--color-on-surface-spotlight-secondary);
   font-size: 13px;
   line-height: 1.55;
 }
@@ -488,8 +488,8 @@ button:not(:disabled):active {
   padding: 0 15px;
   border: 1px solid rgba(255,255,255,.7);
   border-radius: 13px;
-  color: #a31b2a;
-  background: rgba(255,255,255,.94);
+  color: var(--color-brand-strong);
+  background: var(--color-surface-panel);
   box-shadow: 0 8px 20px rgba(76,0,10,.15), inset 0 1px 0 #fff;
   font-size: 12px;
   font-weight: 750;
@@ -537,7 +537,7 @@ button:not(:disabled):active {
   display: flex;
   align-items: center;
   border: 1px solid rgba(255,255,255,.48);
-  color: #fff;
+  color: var(--color-on-surface-spotlight);
   background: linear-gradient(135deg, rgba(255,255,255,.24), rgba(255,255,255,.1));
   box-shadow: 0 14px 34px rgba(78,0,12,.14), inset 0 1px 0 rgba(255,255,255,.35);
   
@@ -571,7 +571,7 @@ button:not(:disabled):active {
 }
 .app-shell .calendar-tile-date small {
   overflow: hidden;
-  color: rgba(255,255,255,.78);
+  color: var(--color-on-surface-spotlight-secondary);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: .1px;
@@ -594,7 +594,7 @@ button:not(:disabled):active {
   gap: 4px;
   padding: 5px 1px;
   border-radius: 9px;
-  color: rgba(255,255,255,.76);
+  color: var(--color-on-surface-spotlight-secondary);
 }
 .app-shell .calendar-day small {
   font-size: 7px;
@@ -612,7 +612,7 @@ button:not(:disabled):active {
   white-space: nowrap;
 }
 .app-shell .calendar-day.today {
-  color: #a71c2b;
+  color: var(--color-brand-primary);
   background: rgba(255,255,255,.94);
   box-shadow: 0 3px 10px rgba(83,0,12,.12);
 }
@@ -624,7 +624,7 @@ button:not(:disabled):active {
   margin-top: 10px;
   padding-top: 8px;
   border-top: 1px solid rgba(255,255,255,.2);
-  color: rgba(255,255,255,.92);
+  color: var(--color-on-surface-spotlight);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: .1px;
@@ -657,14 +657,14 @@ button:not(:disabled):active {
 }
 .app-shell .spotlight-tile-main small {
   margin-top: 5px;
-  color: rgba(255,255,255,.74);
+  color: var(--color-on-surface-spotlight-muted);
   font-size: 8px;
   font-weight: 800;
   letter-spacing: .9px;
 }
 .app-shell .spotlight-tile-main > svg {
   margin-left: auto;
-  color: rgba(255,255,255,.75);
+  color: var(--color-on-surface-spotlight-secondary);
 }
 .app-shell .spotlight-tile-float {
   right: 0;
@@ -694,7 +694,7 @@ button:not(:disabled):active {
   gap: 6px;
   padding: 7px 10px;
   border-radius: 999px;
-  color: rgba(255,255,255,.88);
+  color: var(--color-on-surface-spotlight-secondary);
   font-size: 8px;
   font-weight: 800;
   letter-spacing: .7px;
@@ -917,7 +917,7 @@ button:not(:disabled):active {
   padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   background:
     radial-gradient(ellipse at 50% 45%, rgba(255,226,229,.16), transparent 58%),
-    rgba(43, 20, 25, .3);
+    color-mix(in srgb,var(--color-overlay-backdrop) 62.5%,transparent);
   
   
   animation: calendar-backdrop-in 320ms ease both;
@@ -934,7 +934,7 @@ button:not(:disabled):active {
   padding: 20px;
   border: 1px solid rgba(255,255,255,.76);
   border-radius: 24px;
-  color: #292d39;
+  color: var(--color-text-primary);
   background:
     radial-gradient(ellipse at 0% 0%, rgba(255,229,232,.46), transparent 45%),
     linear-gradient(145deg, rgba(255,255,255,.84), rgba(255,249,250,.74));
@@ -979,8 +979,8 @@ button:not(:disabled):active {
   display: grid;
   place-items: center;
   border-radius: 14px;
-  color: #c52635;
-  background: var(--color-brand-subtle, #fff0f1);
+  color: var(--color-brand-primary);
+  background: var(--color-brand-subtle, #FCEBED);
 }
 .calendar-modal-title h2 {
   margin: 0;
@@ -989,7 +989,7 @@ button:not(:disabled):active {
 }
 .calendar-modal-title p {
   margin: 4px 0 0;
-  color: #858d9b;
+  color: var(--color-text-muted);
   font-size: 12px;
 }
 .calendar-month-controls {
@@ -998,7 +998,7 @@ button:not(:disabled):active {
   margin: 22px 0 12px;
 }
 .calendar-month-controls strong {
-  color: #3d4555;
+  color: var(--color-text-primary);
   font-size: 15px;
   text-transform: capitalize;
 }
@@ -1011,7 +1011,7 @@ button:not(:disabled):active {
   display: grid;
   min-height: 30px;
   place-items: center;
-  color: #9299a6;
+  color: var(--color-text-muted);
   font-size: 11px;
   font-weight: 700;
 }
@@ -1022,53 +1022,53 @@ button:not(:disabled):active {
   place-items: center;
   border: 1px solid transparent;
   border-radius: 13px;
-  color: #454c5a;
+  color: var(--color-text-primary);
   background: transparent;
   font-size: 13px;
   cursor: pointer;
   transition: color 150ms ease, background 150ms ease, border-color 150ms ease, transform 150ms ease;
 }
 .calendar-month-day:hover {
-  border-color: #f1c8cd;
-  background: #fff5f6;
+  border-color: var(--color-brand-subtle);
+  background: var(--color-brand-subtle);
 }
 .calendar-month-day:active {
   transform: scale(.9);
 }
 .calendar-month-day.outside-month {
-  color: #c4c8d0;
+  color: color-mix(in srgb,var(--color-text-muted) 48%,var(--color-surface-panel));
 }
 .calendar-month-day.today {
-  border-color: #e8a2aa;
-  color: #ba2534;
+  border-color: var(--color-brand-primary);
+  color: var(--color-brand-strong);
   font-weight: 800;
 }
 .calendar-month-day.selected {
-  border-color: #c92031;
-  color: #fff;
-  background: #c92031;
+  border-color: var(--color-brand-primary);
+  color: var(--color-text-inverse);
+  background: var(--color-brand-primary);
   box-shadow: 0 5px 13px rgba(201,32,49,.2);
 }
 .calendar-month-day.selected.today {
-  border-color: #a81727;
-  background: #a81727;
+  border-color: var(--color-brand-strong);
+  background: var(--color-brand-strong);
 }
 .calendar-agenda {
   margin-top: 16px;
   padding: 14px 15px;
-  border: 1px solid #f0e5e6;
+  border: 1px solid var(--color-border-subtle);
   border-radius: 15px;
-  background: rgba(255,255,255,.72);
+  background: color-mix(in srgb,var(--color-surface-panel) 72%,transparent);
 }
 .calendar-agenda-date {
-  color: #b52534;
+  color: var(--color-brand-strong);
   font-size: 12px;
   font-weight: 750;
   text-transform: capitalize;
 }
 .calendar-agenda p {
   margin: 7px 0 0;
-  color: #818a99;
+  color: var(--color-text-secondary);
   font-size: 13px;
   line-height: 1.45;
 }
@@ -1456,7 +1456,7 @@ button:not(:disabled):active {
   overflow: hidden;
   border: 1px solid rgba(255,255,255,.8);
   border-radius: 25px;
-  color: #332f38;
+  color: var(--color-text-primary);
   background:
     radial-gradient(ellipse at 0 0, rgba(255,232,235,.68), transparent 48%),
     linear-gradient(145deg, rgba(255,255,255,.92), rgba(255,249,250,.84));
@@ -1861,7 +1861,7 @@ button:not(:disabled):active {
   align-items: center;
   gap: 9px;
   margin: 5px 0 0;
-  color: #252e43;
+  color: var(--color-text-primary);
   font-size: clamp(21px, 2.4vw, 27px);
   font-weight: 800;
   letter-spacing: -.8px;
@@ -1870,12 +1870,12 @@ button:not(:disabled):active {
   width: 3px;
   height: 21px;
   border-radius: 5px;
-  background: linear-gradient(#ec6471, #bd1e30);
+  background: linear-gradient(var(--color-brand-primary),var(--color-brand-strong));
   content: "";
 }
 .library-eyebrow {
   display: block;
-  color: #b83b49;
+  color: var(--color-brand-strong);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 1.1px;
@@ -1924,15 +1924,15 @@ button:not(:disabled):active {
 }
 .app-library-card:hover {
   transform: translateY(-3px);
-  border-color: rgba(215,44,63,.24);
+  border-color: color-mix(in srgb,var(--color-brand-primary) 24%,var(--color-border-subtle));
   box-shadow: 0 16px 32px rgba(101,27,38,.1), inset 0 1px 0 #fff;
 }
 .app-library-card:hover::before { transform: scale(1.2); }
 .app-library-card:active { transform: scale(.985); }
 .app-library-card:focus-visible,
 .app-library-module:focus-visible {
-  outline: 3px solid rgba(197,38,53,.3);
-  outline-offset: 3px;
+  outline: var(--focus-outline);
+  outline-offset: var(--focus-outline-offset);
 }
 .library-blue { --library-tone: var(--color-module-group-blue); --library-tone-bg: var(--color-module-group-blue-tint); }
 .library-amber { --library-tone: var(--color-module-group-amber); --library-tone-bg: var(--color-module-group-amber-tint); }
@@ -2012,7 +2012,7 @@ button:not(:disabled):active {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-  background: rgba(32,25,30,.28);
+  background: color-mix(in srgb,var(--color-overlay-backdrop) 58%,transparent);
   
   
 }
