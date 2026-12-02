@@ -107,7 +107,8 @@ This catalog records each document's primary responsibility and operational clas
 | `DOC_A_CLOSEOUT.md` | DOC-A1–DOC-A5 method, changes, validation and limitations |
 | `DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md` | Current-main Design System source inventory, ownership findings and DS-01 onward sequence |
 
-| `docs/ai-context/DS_01_TYPOGRAPHY_BRAND.md` | DS-01 shared Typography/Brand source audit, implementation scope, font-candidate evaluation and acceptance gates | Current Design System phase record; font selection remains open |
+| `docs/ai-context/DS_01_TYPOGRAPHY_BRAND.md` | DS-01 shared Typography/Brand source audit, implementation scope, font-candidate evaluation and acceptance gates | Merged phase record; manual offline/device evidence remains separate |
+| `docs/ai-context/DS_02_SEMANTIC_COLOR_SYSTEM.md` | DS-02 semantic color source audit, contrast findings, token contract and bounded implementation plan | Current Design System phase record; exact palette values remain owner-controlled |
 
 ## Classification rules
 

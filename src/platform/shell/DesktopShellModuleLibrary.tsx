@@ -96,7 +96,7 @@ export function DesktopShellModuleLibrary({ triggerRef, onClose }: Props) {
                 key={library.id}
                 ref={index === 0 ? firstGroupRef : undefined}
                 type="button"
-                className={`desktop-shell-library__group${selected ? ' is-selected' : ''}`}
+                className={`desktop-shell-library__group tone-${library.tone}${selected ? ' is-selected' : ''}`}
                 aria-expanded={selected}
                 onClick={() => { setSelectedLibrary(library); setMessage(''); }}
               >
@@ -121,7 +121,7 @@ export function DesktopShellModuleLibrary({ triggerRef, onClose }: Props) {
                 <button
                   key={module.id}
                   type="button"
-                  className="desktop-shell-library__module"
+                  className={`desktop-shell-library__module tone-${module.tone}`}
                   disabled={!available || active}
                   aria-current={active ? 'page' : undefined}
                   onClick={() => { void openModule(module); }}

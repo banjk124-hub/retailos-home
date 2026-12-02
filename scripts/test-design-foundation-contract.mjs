@@ -7,6 +7,14 @@ const mobile = readFileSync("src/styles/mobile-tuning.css", "utf8");
 const homeRedesign = readFileSync("src/styles/home-redesign.css", "utf8");
 const motion = readFileSync("src/shared/motion/motion.css", "utf8");
 const loginStyles = readFileSync("src/styles/login-experience.css", "utf8");
+const journeyStyles = readFileSync("src/styles/auth-journey.css", "utf8");
+const backgroundRegistry = readFileSync("src/shared/config/backgrounds.ts", "utf8");
+const homeEngineStyles = readFileSync("src/styles/home-engine.css", "utf8");
+const homeUxStyles = readFileSync("src/styles/home-ux.css", "utf8");
+const shellLibraryStyles = readFileSync("src/platform/shell/ShellModuleLibrary.css", "utf8");
+const desktopShellLibraryStyles = readFileSync("src/platform/shell/DesktopShellModuleLibrary.css", "utf8");
+const mobileShortcutStyles = readFileSync("src/platform/shell/FeatureMobileShortcuts.css", "utf8");
+const brandStyles = readFileSync("src/shared/brand/brand.css", "utf8");
 const nativeStyles = readFileSync("src/styles/native-experience.css", "utf8");
 const adaptiveStyles = readFileSync("src/styles/adaptive-appearance.css", "utf8");
 const stocktakeImportStyles = readFileSync("src/features/stocktake-import/components/stocktake-import.css", "utf8");
@@ -16,6 +24,15 @@ const requiredThemeTokens = [
   "--color-text-muted", "--color-surface-canvas", "--color-surface-panel",
   "--color-border-subtle", "--color-status-success", "--color-status-warning",
   "--color-status-danger", "--color-status-info", "--font-family-ui",
+  "--color-brand-ink", "--color-brand-muted",
+  "--color-category-fmcg", "--color-category-fmcg-surface", "--color-category-fmcg-accent",
+  "--color-category-fresh", "--color-category-fresh-surface", "--color-category-fresh-accent",
+  "--color-category-softline", "--color-category-softline-surface", "--color-category-softline-accent",
+  "--color-category-homeline", "--color-category-homeline-surface", "--color-category-homeline-accent",
+  "--color-category-warehouse", "--color-category-warehouse-surface", "--color-category-warehouse-accent",
+  "--color-module-group-blue", "--color-module-group-blue-tint", "--color-module-group-amber", "--color-module-group-amber-tint",
+  "--color-module-group-green", "--color-module-group-green-tint", "--color-module-group-rose", "--color-module-group-rose-tint",
+  "--color-module-group-violet", "--color-module-group-violet-tint",
   "--font-size-body", "--font-size-heading", "--font-variant-data",
   "--space-inset-default", "--space-section", "--radius-control",
   "--radius-panel", "--elevation-1", "--elevation-4", "--focus-outline",
@@ -51,6 +68,17 @@ function luminance(hex) {
 function contrastRatio(foreground, background = "#ffffff") {
   const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
   return (values[0] + 0.05) / (values[1] + 0.05);
+}
+
+function compositeRgba(cssColor, background) {
+  assert.ok(cssColor.startsWith("rgba(") && cssColor.endsWith(")"), `Expected an rgba() token, received: ${cssColor}`);
+  const channels = cssColor.slice(5, -1).split(",").map((part) => Number(part.trim()));
+  assert.equal(channels.length, 4, `Expected four rgba() channels, received: ${cssColor}`);
+  const [red, green, blue, alpha] = channels;
+  const foreground = [red, green, blue];
+  const base = background.slice(1).match(/../g).map((part) => parseInt(part, 16));
+  const result = foreground.map((channel, index) => Math.round(channel * alpha + base[index] * (1 - alpha)));
+  return `#${result.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
 }
 
 const contrastTokens = [
@@ -89,7 +117,10 @@ assert.ok(theme.includes("outline-offset: var(--focus-outline-offset, var(--focu
 assert.ok(theme.includes("box-shadow: var(--focus-outline-shadow, var(--focus-ring-shadow));"));
 assert.ok(loginStyles.includes("var(--color-text-primary, var(--text-primary))"));
 assert.ok(loginStyles.includes("var(--color-text-secondary, var(--text-secondary))"));
-assert.ok(loginStyles.includes("var(--color-text-muted, var(--text-muted))"));
+assert.ok(loginStyles.includes("var(--color-text-muted, var(--color-text-secondary, var(--text-secondary)))"));
+assert.ok(theme.includes("--text-muted: var(--color-text-tertiary);"), "Legacy text-muted alias must remain mapped to its historical tertiary role");
+assert.ok(theme.includes("--color-text-tertiary: #918890;"), "Legacy tertiary role must preserve its historical value until all consumers are traced");
+assert.ok(contrastRatio(tokenValue("--color-text-tertiary")) < 4.5, "Tertiary role must not be treated as normal-text AA muted text");
 assert.ok(loginStyles.includes("var(--color-brand-primary)"), "Login must consume the canonical primary brand role");
 assert.ok(loginStyles.includes("font-size: var(--font-size-label, 13px)"), "Login must consume the semantic label type scale");
 assert.ok(loginStyles.includes("font-size: var(--font-size-caption, 12px)"), "Login must consume the semantic caption type scale");
@@ -102,8 +133,8 @@ assert.ok(nativeStyles.includes("var(--color-text-secondary, var(--text-secondar
 assert.ok(adaptiveStyles.includes("var(--color-border-subtle, var(--border-soft))"));
 assert.ok(adaptiveStyles.includes("var(--color-surface-subtle, var(--surface-muted))"));
 assert.ok(adaptiveStyles.includes("var(--color-text-secondary, var(--text-secondary))"));
-assert.ok(stocktakeImportStyles.includes("var(--color-text-primary, var(--text-primary, #172033))"));
-assert.ok(stocktakeImportStyles.includes("var(--color-text-secondary, var(--text-secondary,#687386))"));
+assert.ok(stocktakeImportStyles.includes("var(--color-text-primary)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-text-secondary)"));
 assert.ok(theme.includes(".eyebrow { color: var(--color-brand-primary); }"));
 assert.ok(theme.includes(".side-nav-item.active { color: var(--color-brand-strong);"));
 const homeTheme = theme.slice(theme.indexOf("/* Home: restrained red/white system"));
@@ -111,12 +142,63 @@ assert.ok(homeTheme.includes("var(--color-brand-subtle)"), "Home surfaces must c
 assert.ok(homeTheme.includes("var(--color-brand-primary)"), "Home accents must consume the semantic brand-primary role");
 assert.ok(!homeTheme.includes("#fff0f1"), "Home consumers must not hardcode the canonical brand-subtle color");
 assert.ok(!/#d92736(?![0-9a-f])/i.test(homeTheme), "Home consumers must not hardcode the canonical brand-primary color");
-assert.ok(homeRedesign.includes("--ro-red-soft: var(--color-brand-subtle, #fff0f1);"), "Home redesign soft-red alias must delegate to the canonical brand-subtle role");
+assert.ok(homeRedesign.includes("--ro-red-soft: var(--color-brand-subtle, #fcebed);"), "Home redesign soft-red alias must delegate to the canonical brand-subtle role");
 assert.ok(mobile.includes("background: var(--color-brand-subtle, #fff0f1);"), "Mobile soft-red surface must consume the canonical brand-subtle role");
 assert.ok(nativeStyles.includes("var(--color-status-success, var(--color-success))"));
 assert.ok(nativeStyles.includes("var(--color-status-danger, var(--color-error))"));
 assert.ok(adaptiveStyles.includes("var(--color-status-warning, var(--color-warning))"));
 assert.ok(adaptiveStyles.includes("var(--color-status-danger, var(--color-error))"));
+
+ // Brand, department and module identities are distinct from operational status.
+assert.ok(brandStyles.includes("var(--color-brand-ink, #252d43)"));
+assert.ok(brandStyles.includes("var(--color-brand-muted, #8c95a7)"));
+for (const name of ["fmcg", "fresh", "softline", "homeline", "warehouse"]) {
+  const foreground = tokenValue(`--color-category-${name}`);
+  const surface = tokenValue(`--color-category-${name}-surface`);
+  assert.match(foreground, /^#[0-9a-f]{6}$/i);
+  assert.match(surface, /^#[0-9a-f]{6}$/i);
+  assert.ok(contrastRatio(foreground, surface) >= 3, `Category ${name} icon contrast must reach 3:1 on its own surface`);
+  assert.ok(!theme.includes(`--color-category-${name}: var(--color-status-`), `Category ${name} must not alias an operational status role`);
+}
+for (const tone of ["blue", "amber", "green", "rose", "violet"]) {
+  const accent = tokenValue(`--color-module-group-${tone}`);
+  assert.match(accent, /^#[0-9a-f]{6}$/i);
+  assert.ok(contrastRatio(accent, "#ffffff") >= 3, `Module group ${tone} icon accent must reach 3:1 on white`);
+  assert.ok(homeEngineStyles.includes(`var(--color-module-group-${tone}-tint)`));
+  assert.ok(homeEngineStyles.includes(`var(--color-module-group-${tone})`));
+  assert.ok(!theme.includes(`--color-module-group-${tone}: var(--color-status-`), `Module group ${tone} must not alias status semantics`);
+}
+assert.ok(theme.includes(".dept-icon-fresh { color:var(--color-category-fresh)!important; background:var(--color-category-fresh-surface)!important; }"));
+assert.ok(theme.includes(".dept-wave-fresh { color:var(--color-category-fresh-accent);"));
+assert.ok(homeEngineStyles.includes("outline: var(--focus-outline); outline-offset: var(--focus-outline-offset);"));
+assert.ok(homeRedesign.includes("outline: var(--focus-outline);"));
+for (const adjacentSurface of ["#ffffff", "#fffafa", "#f6eff0"]) {
+  const composite = compositeRgba(tokenValue("--focus-outline-color"), adjacentSurface);
+  assert.ok(contrastRatio(composite, adjacentSurface) >= 3, `Canonical focus outline must reach 3:1 against ${adjacentSurface}`);
+}
+
+// Paired status roles: preserve the existing warning/danger notice colors while
+// validating the foreground against both supported light base surfaces.
+for (const [name, surfaceToken, foregroundToken] of [
+  ["warning", "--color-status-warning-surface", "--color-status-warning-text"],
+  ["danger", "--color-status-danger-surface", "--color-status-danger"]
+]) {
+  const surface = tokenValue(surfaceToken);
+  const foreground = tokenValue(foregroundToken);
+  assert.ok(surface.startsWith("rgba("), `${surfaceToken} must remain an explicit alpha surface token`);
+  for (const baseSurface of ["#ffffff", "#fffafa"]) {
+    const composite = compositeRgba(surface, baseSurface);
+    const ratio = contrastRatio(foreground, composite);
+    assert.ok(ratio >= 4.5, `Status ${name} foreground fails 4.5:1 on ${baseSurface}: ${ratio.toFixed(2)}:1`);
+  }
+}
+assert.ok(theme.includes("--color-status-warning-border: rgba(140,90,19,.26);"));
+assert.ok(theme.includes("--color-status-danger-border: rgba(166,31,45,.24);"));
+assert.ok(adaptiveStyles.includes("var(--color-status-warning-border, rgba(140,90,19,.26))"));
+assert.ok(adaptiveStyles.includes("var(--color-status-warning-surface, rgba(255,242,216,.9))"));
+assert.ok(adaptiveStyles.includes("var(--color-status-warning-text, #8c5a13)"));
+assert.ok(adaptiveStyles.includes("var(--color-status-danger-border, rgba(166,31,45,.24))"));
+assert.ok(adaptiveStyles.includes("var(--color-status-danger-surface, rgba(252,235,237,.92))"));
 
 
 
@@ -126,8 +208,8 @@ assert.ok(semanticSurface.includes(".surface--panel"));
 assert.ok(semanticSurface.includes(".surface--floating"));
 assert.ok(semanticSurface.includes("var(--color-brand-primary"), "Brand surface must consume the canonical brand token");
 assert.ok(semanticSurface.includes("var(--color-surface-inverse"), "Inverse surface must consume the canonical inverse token");
-assert.ok(theme.includes("--color-surface-inverse: #302a30;"), "Theme must define the inverse surface token");
-assert.ok(theme.includes("--color-border-inverse: #494047;"), "Theme must define the inverse border token");
+assert.ok(theme.includes("--color-surface-inverse: #202D39;"), "Theme must define the inverse surface token");
+assert.ok(theme.includes("--color-border-inverse: #3A4A59;"), "Theme must define the inverse border token");
 assert.ok(semanticSurface.includes("var(--elevation-brand"), "Brand surface must consume the semantic brand elevation token");
 assert.ok(!semanticSurface.includes("backdrop-filter"));
 
@@ -212,8 +294,8 @@ assert.ok(readFileSync("src/styles/settings-hub.css", "utf8").includes("var(--fo
 assert.ok(theme.includes("--font-size-page-title:") && theme.includes("--font-size-section-title:") && theme.includes("--font-size-component-title:"), "Page, section and component title roles must remain distinct");
 assert.ok(theme.includes("--font-size-description:") && theme.includes("--font-size-label:") && theme.includes("--font-size-meta:"), "Description, label and metadata roles must remain distinct");
 assert.ok(theme.includes("--font-size-metric:") && theme.includes("--font-size-table:") && theme.includes("--font-size-code:"), "Metric, table and code roles must remain distinct");
-const brandStyles = readFileSync("src/shared/brand/brand.css", "utf8");
-assert.ok(brandStyles.includes("var(--font-family-brand)"), "Brand lockup must consume the brand typeface role");
+const brandTypographyStyles = readFileSync("src/shared/brand/brand.css", "utf8");
+assert.ok(brandTypographyStyles.includes("var(--font-family-brand)"), "Brand lockup must consume the brand typeface role");
 const numericTypographyConsumers = ["src/styles/scanner-preferences.css", "src/shared/pwa/pwa-update-prompt.css", "src/styles/home-ux.css", "src/shared/navigation/TabletShellNavigation.css", "src/shared/navigation/DesktopShellNavigation.css", "src/shared/navigation/LiquidDock.css", "src/platform/shell/ShellModuleLibrary.css", "src/features/stocktake-import/components/stocktake-import.css"];
 for (const path of numericTypographyConsumers) {
   const source = readFileSync(path, "utf8");
@@ -231,4 +313,233 @@ assert.ok(typographySpecimen.includes("8938505970012") && typographySpecimen.inc
 assert.ok(typographySpecimenStyles.includes("@media(max-width:700px)"), "Typography specimen must adapt to mobile widths");
 assert.ok(settingsHub.includes("import.meta.env.DEV &&"), "Typography specimen entry must remain development-only");
 
-console.log("Design foundation contract passed: semantic tokens, semantic surfaces, Login, native-experience, adaptive-appearance and Stocktake Import token consumers, WCAG AA foreground checks on white, shared motion and reduced-motion hooks.");
+
+
+
+// DS-02 selected palette contract: light, dark and hybrid surfaces.
+// This validates explicit foreground/background pairs, not isolated color tokens.
+const darkBlockMatch = theme.match(/:root\[data-theme="dark"\]\s*\{([\s\S]*?)\}/);
+assert.ok(darkBlockMatch, "A complete dark semantic token block must exist");
+const darkBlock = darkBlockMatch[1];
+function darkTokenValue(name) {
+  const match = darkBlock.match(new RegExp("^\\s*" + name + ":\\s*([^;]+);", "m"));
+  assert.ok(match, "Missing dark semantic token: " + name);
+  return match[1].trim();
+}
+const lightPairs = [
+  ["--color-text-primary", "--color-surface-canvas"],
+  ["--color-text-secondary", "--color-surface-canvas"],
+  ["--color-brand-primary", "--color-brand-subtle"],
+  ["--color-status-success", "--color-data-positive-surface"],
+  ["--color-status-warning-text", "--color-data-caution-surface"],
+  ["--color-status-danger", "--color-data-negative-surface"],
+  ["--color-status-info", "--color-data-info-surface"],
+  ["--color-data-comparison", "--color-data-comparison-surface"]
+];
+for (const [foregroundToken, surfaceToken] of lightPairs) {
+  const ratio = contrastRatio(tokenValue(foregroundToken), tokenValue(surfaceToken));
+  assert.ok(ratio >= 4.5, foregroundToken + " must reach 4.5:1 on " + surfaceToken + ": " + ratio.toFixed(2));
+}
+const darkPairs = [
+  ["--color-text-primary", "--color-surface-canvas"],
+  ["--color-text-secondary", "--color-surface-canvas"],
+  ["--color-text-muted", "--color-surface-panel"],
+  ["--color-brand-primary", "--color-brand-subtle"],
+  ["--color-status-success", "--color-data-positive-surface"],
+  ["--color-status-warning-text", "--color-data-caution-surface"],
+  ["--color-status-danger", "--color-data-negative-surface"],
+  ["--color-status-info", "--color-data-info-surface"],
+  ["--color-data-comparison", "--color-data-comparison-surface"]
+];
+for (const [foregroundToken, surfaceToken] of darkPairs) {
+  const ratio = contrastRatio(darkTokenValue(foregroundToken), darkTokenValue(surfaceToken));
+  assert.ok(ratio >= 4.5, "Dark " + foregroundToken + " must reach 4.5:1 on " + surfaceToken + ": " + ratio.toFixed(2));
+}
+for (const token of [
+  "--color-on-surface-spotlight",
+  "--color-on-surface-spotlight-secondary",
+  "--color-on-surface-spotlight-muted",
+  "--color-spotlight-data-positive",
+  "--color-spotlight-data-negative",
+  "--color-spotlight-data-caution",
+  "--color-spotlight-data-info",
+  "--color-spotlight-data-comparison"
+]) {
+  const value = tokenValue(token);
+  assert.match(value, /^#[0-9a-f]{6}$/i, token + " must be an explicit spotlight foreground");
+  assert.ok(contrastRatio(value, tokenValue("--color-surface-spotlight")) >= 4.5,
+    token + " must reach 4.5:1 on the hybrid spotlight surface");
+}
+assert.ok(theme.includes("--color-surface-spotlight: #202D39;"));
+assert.ok(theme.includes("--color-on-surface-spotlight: #F3F6F8;"));
+assert.ok(theme.includes(":root[data-theme=\"dark\"]"));
+assert.ok(theme.includes("color-scheme: dark;"));
+assert.ok(theme.includes("--color-brand-muted: #5B6675;"));
+assert.ok(contrastRatio(tokenValue("--color-brand-muted"), "#F6F5F2") >= 4.5,
+  "Brand muted caption must reach normal-text AA on the light canvas");
+assert.ok(adaptiveStyles.includes("var(--color-status-warning-on-inverse"));
+assert.ok(adaptiveStyles.includes("var(--color-status-danger-on-inverse"));
+
+
+
+
+// Home is the first bounded feature migration to the selected Light/Hybrid palette.
+assert.ok(homeEngineStyles.includes("--retail-bg: var(--color-surface-canvas);"));
+assert.ok(homeEngineStyles.includes("--retail-ink: var(--color-text-primary);"));
+assert.ok(homeEngineStyles.includes("linear-gradient(125deg,#16212B,var(--color-surface-spotlight) 56%,#2B3E4E)"));
+assert.ok(homeEngineStyles.includes("background: var(--color-surface-panel);"));
+assert.ok(homeRedesign.includes("--ro-red: var(--color-brand-primary);"));
+assert.ok(homeRedesign.includes("background: var(--color-surface-panel);"));
+assert.ok(homeRedesign.includes("background: var(--color-surface-input);"));
+
+
+// Home Slice 2: pagination, module availability and lazy-module overlay use semantic roles.
+assert.ok(theme.includes("--color-overlay-backdrop: rgba(18,26,35,.48);"));
+assert.ok(homeUxStyles.includes("color: var(--color-text-muted);"));
+assert.ok(homeUxStyles.includes("background: var(--color-surface-panel);"));
+assert.ok(homeUxStyles.includes("color: var(--color-text-secondary);"));
+assert.ok(homeRedesign.includes("background: var(--color-overlay-backdrop);"));
+assert.ok(homeRedesign.includes("background: var(--color-surface-raised);"));
+assert.ok(homeRedesign.includes("color: var(--color-status-warning-text);"));
+assert.ok(homeRedesign.includes("background: var(--color-status-warning-surface);"));
+assert.ok(homeRedesign.includes("color: var(--color-brand-strong);"));
+assert.ok(homeEngineStyles.includes("var(--library-accent,var(--color-brand-primary))"));
+
+
+// Home Slice 3: module-library page cards and numeric metadata use shared surface/data roles.
+assert.ok(homeUxStyles.includes("box-shadow: var(--elevation-2);"));
+assert.ok(homeUxStyles.includes("background: var(--color-surface-subtle);"));
+assert.ok(homeUxStyles.includes("color: var(--color-text-muted);"));
+assert.ok(homeUxStyles.includes("background: linear-gradient(90deg,rgba(18,26,35,.12),rgba(36,55,72,.06) 70%,rgba(201,43,58,.08));"));
+
+
+// Home barcode lookup result flow uses explicit Brand, status, overlay and data surface roles.
+assert.ok(homeUxStyles.includes("background: var(--color-overlay-backdrop);"));
+assert.ok(homeUxStyles.includes("box-shadow: var(--elevation-4);"));
+assert.ok(homeRedesign.includes("background: var(--color-surface-raised);"));
+assert.ok(homeUxStyles.includes("color: var(--color-status-success);"));
+assert.ok(homeUxStyles.includes("background: var(--color-data-positive-surface);"));
+assert.ok(homeUxStyles.includes("color: var(--color-text-primary);"));
+assert.ok(homeUxStyles.includes("color: var(--color-text-muted);"));
+assert.ok(homeUxStyles.includes("background: var(--color-surface-panel);"));
+assert.ok(homeUxStyles.includes("background: linear-gradient(110deg, var(--color-brand-primary), var(--color-brand-strong));"));
+
+
+
+
+// Home interaction/notification surfaces and module fallback identities remain theme-aware.
+assert.ok(homeEngineStyles.includes("var(--library-tint,var(--color-brand-subtle))"));
+assert.ok(homeEngineStyles.includes("var(--library-accent,var(--color-brand-primary))"));
+assert.ok(homeUxStyles.includes("border-color: var(--focus-color);"));
+assert.ok(homeRedesign.includes("background: var(--color-surface-subtle);"));
+assert.ok(homeRedesign.includes("background: var(--color-surface-raised);"));
+assert.ok(homeRedesign.includes("color: var(--color-text-primary);"));
+
+
+// Shell / Module Library migration: preserve independent Desktop/Mobile composition, share semantic color roles.
+for (const source of [shellLibraryStyles, desktopShellLibraryStyles]) {
+  assert.ok(source.includes("var(--color-surface-raised)"));
+  assert.ok(source.includes("var(--color-text-primary)"));
+  assert.ok(source.includes("var(--color-border-subtle)"));
+  assert.ok(source.includes("var(--focus-outline)"));
+  assert.ok(source.includes("var(--color-status-warning-text)"));
+  assert.ok(source.includes("var(--color-status-success)"));
+  assert.ok(source.includes("var(--color-status-info)"));
+}
+assert.ok(shellLibraryStyles.includes("var(--color-overlay-backdrop)"));
+assert.ok(shellLibraryStyles.includes("var(--color-module-group-blue)"));
+assert.ok(desktopShellLibraryStyles.includes("var(--color-module-group-violet)"));
+assert.ok(mobileShortcutStyles.includes("var(--color-surface-raised)"));
+assert.ok(mobileShortcutStyles.includes("var(--color-status-warning-text)"));
+assert.ok(mobileShortcutStyles.includes("var(--focus-outline)"));
+
+
+// Responsive Shell group selection and module identity stay bound to category tokens.
+assert.ok(shellLibraryStyles.includes("border-color:var(--library-accent,var(--color-brand-strong))"));
+assert.ok(shellLibraryStyles.includes("background:var(--module-tint,var(--color-surface-subtle))"));
+assert.ok(shellLibraryStyles.includes("border-bottom:1px solid var(--color-border-subtle)"));
+
+assert.ok(mobileShortcutStyles.includes(".feature-mobile-shortcut--library { color:var(--color-data-info); }"));
+assert.ok(shellLibraryStyles.includes(".shell-module-library__module:disabled .shell-module-library__module-copy em.is-ready"));
+
+
+// Login and post-auth identity surfaces use the selected semantic palette.
+assert.ok(loginStyles.includes("--login-text: var(--color-text-primary, var(--text-primary));"));
+assert.ok(loginStyles.includes("--login-muted: var(--color-text-secondary, var(--text-secondary));"));
+assert.ok(loginStyles.includes("var(--color-status-danger-surface)"));
+assert.ok(loginStyles.includes("var(--color-data-positive-surface)"));
+assert.ok(loginStyles.includes("var(--color-status-success)"));
+assert.ok(loginStyles.includes("var(--color-brand-subtle)"));
+assert.ok(loginStyles.includes("var(--color-surface-subtle)"));
+assert.ok(backgroundRegistry.includes("accent: 'var(--color-brand-primary)'"));
+assert.ok(journeyStyles.includes("var(--color-surface-spotlight)"));
+assert.ok(journeyStyles.includes("var(--color-on-surface-spotlight)"));
+
+assert.ok(loginStyles.includes("color: var(--color-on-surface-spotlight);"));
+assert.ok(journeyStyles.includes("var(--color-surface-spotlight) 72%"));
+
+
+// Settings Hub and shared Settings modal surfaces use canonical Light/Dark semantic roles.
+const settingsDialogStyles = readFileSync("src/styles/settings-dialog.css", "utf8");
+const settingsHubStyles = readFileSync("src/styles/settings-hub.css", "utf8");
+const updatePromptStyles = readFileSync("src/shared/pwa/pwa-update-prompt.css", "utf8");
+const stocktakeStyles = readFileSync("src/features/stocktake/components/stocktake.css", "utf8");
+
+assert.ok(settingsDialogStyles.includes("var(--color-overlay-backdrop)"));
+assert.ok(settingsDialogStyles.includes("var(--color-surface-raised)"));
+assert.ok(settingsDialogStyles.includes("var(--color-text-primary)"));
+assert.ok(settingsDialogStyles.includes("var(--focus-outline)"));
+assert.ok(settingsHubStyles.includes("var(--color-surface-panel)"));
+assert.ok(settingsHubStyles.includes("var(--color-text-secondary)"));
+assert.ok(settingsHubStyles.includes("var(--color-data-info-surface)"));
+assert.ok(settingsHubStyles.includes("var(--color-status-info)"));
+
+
+// PWA Update Center is part of the Settings experience and shares semantic status/surface roles.
+assert.ok(updatePromptStyles.includes("var(--color-surface-raised)"));
+assert.ok(updatePromptStyles.includes("var(--color-text-primary)"));
+assert.ok(updatePromptStyles.includes("var(--color-status-warning-surface)"));
+assert.ok(updatePromptStyles.includes("var(--color-status-danger)"));
+assert.ok(updatePromptStyles.includes("var(--color-status-success)"));
+assert.ok(updatePromptStyles.includes("var(--color-brand-primary)"));
+
+assert.ok(updatePromptStyles.includes("update-center-blocked") && updatePromptStyles.includes("var(--color-status-warning-text)"));
+assert.ok(updatePromptStyles.includes(".update-center-version strong { color:var(--color-brand-strong);"));
+assert.ok(updatePromptStyles.includes("background:var(--color-data-info-surface); color:var(--color-data-info);"));
+
+assert.ok(updatePromptStyles.includes(".pwa-update-prompt__error { margin: 0; color: var(--color-status-danger);"));
+
+
+
+
+// Stocktake workspace and confirmation surfaces use semantic content, Brand and danger roles.
+assert.ok(stocktakeStyles.includes("var(--color-surface-panel)"));
+assert.ok(stocktakeStyles.includes("var(--color-text-primary)"));
+assert.ok(stocktakeStyles.includes("var(--color-brand-primary)"));
+assert.ok(stocktakeStyles.includes("var(--color-status-danger-surface)"));
+assert.ok(stocktakeStyles.includes("var(--color-status-danger)"));
+assert.ok(stocktakeStyles.includes("var(--color-surface-spotlight)"));
+assert.ok(stocktakeStyles.includes("var(--color-overlay-backdrop)"));
+assert.ok(stocktakeStyles.includes("var(--focus-outline-shadow)"));
+
+ 
+// Stocktake Import uses semantic surface, metric, status and output-preview roles.
+assert.ok(stocktakeImportStyles.includes("var(--color-overlay-backdrop)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-surface-raised)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-text-primary)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-data-info)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-data-positive)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-data-caution)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-status-warning-surface)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-status-danger-surface)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-data-comparison-surface)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-surface-spotlight)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-on-surface-spotlight)"));
+assert.ok(stocktakeImportStyles.includes("var(--focus-outline-shadow)"));
+
+
+// Stocktake Import metric values intentionally use five distinct semantic accents.
+assert.ok(stocktakeImportStyles.includes("border-left:3px solid var(--color-data-caution)"));
+assert.ok(stocktakeImportStyles.includes("border-left:3px solid var(--color-data-comparison)"));
+
+console.log("Design foundation contract passed: semantic tokens, Light/Dark/Hybrid foreground-surface pairs, Brand, status, data, category, shared surfaces and accessibility contracts.");
