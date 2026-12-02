@@ -484,7 +484,7 @@ const settingsDialogStyles = readFileSync("src/styles/settings-dialog.css", "utf
 const settingsHubStyles = readFileSync("src/styles/settings-hub.css", "utf8");
 const updatePromptStyles = readFileSync("src/shared/pwa/pwa-update-prompt.css", "utf8");
 const stocktakeStyles = readFileSync("src/features/stocktake/components/stocktake.css", "utf8");
-const stocktakeImportStyles = readFileSync("src/features/stocktake-import/components/stocktake-import.css", "utf8");
+
 assert.ok(settingsDialogStyles.includes("var(--color-overlay-backdrop)"));
 assert.ok(settingsDialogStyles.includes("var(--color-surface-raised)"));
 assert.ok(settingsDialogStyles.includes("var(--color-text-primary)"));
@@ -509,7 +509,7 @@ assert.ok(updatePromptStyles.includes("background:var(--color-data-info-surface)
 
 assert.ok(updatePromptStyles.includes(".pwa-update-prompt__error { margin: 0; color: var(--color-status-danger);"));
 
-console.log("Design foundation contract passed: semantic tokens, Light/Dark/Hybrid foreground-surface pairs, Brand, status, data, category, shared surfaces and accessibility contracts.");
+
 
 
 // Stocktake workspace and confirmation surfaces use semantic content, Brand and danger roles.
@@ -541,3 +541,5 @@ assert.ok(stocktakeImportStyles.includes("var(--focus-outline-shadow)"));
 // Stocktake Import metric values intentionally use five distinct semantic accents.
 assert.ok(stocktakeImportStyles.includes("border-left:3px solid var(--color-data-caution)"));
 assert.ok(stocktakeImportStyles.includes("border-left:3px solid var(--color-data-comparison)"));
+
+console.log("Design foundation contract passed: semantic tokens, Light/Dark/Hybrid foreground-surface pairs, Brand, status, data, category, shared surfaces and accessibility contracts.");
