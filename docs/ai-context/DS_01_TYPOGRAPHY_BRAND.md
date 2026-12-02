@@ -1,6 +1,6 @@
 # DS-01 — RetailOS Typography System & Brand Foundation
 
-**Status:** Owner-selected typeface direction recorded; role-based typography token foundation and initial consumer migration implemented on this branch. Local font assets, secondary technical face, rendered specimen and device validation remain open.  
+**Status:** Role-based typography token foundation, initial consumer migration and a development-only responsive Typography Specimen are implemented on this branch. Local font assets, secondary technical face selection and physical-device validation remain open.  
 **Repository:** banjk124-hub/retailos-home  
 **Base:** main at 110632ce1f7e0bef6a01d4ad4a5339726542a514 (PR #264 merge).  
 **Branch:** feat/ds-01-typography-foundation  
@@ -134,7 +134,11 @@ The existing design-foundation contract test now checks:
 4. **Optical tuning:** inspect actual page titles, section titles, card titles, descriptions, controls, status messages, KPI tiles and dense stock/price tables.
 5. **Responsive/density modes:** test 360/375/390px mobile, tablet and desktop; measure wrapping, truncation and row-height changes.
 
-## 7. Required specimen
+## 7. Typography Specimen — implemented
+
+A development-only specimen is available from Settings → Design System → Typography Specimen. It is intentionally excluded from production settings. It currently provides Desktop/Mobile reference widths, Comfortable/Compact density, role hierarchy, KPI/numeric samples, product descriptions, technical identifiers, form helper/status copy and a dense stock/price table. It uses realistic Vietnamese retail content, including long product names and seasonal references.
+
+The specimen validates hierarchy, wrapping, density and responsive composition; it does **not** yet certify actual Be Vietnam Pro rendering because local WOFF2 assets have not been bundled. The technical identifier currently uses the system monospace stack; IBM Plex Mono and JetBrains Mono remain unselected.
 
 Use the same content and viewport for each family/role comparison:
 
