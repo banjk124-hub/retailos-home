@@ -1,7 +1,7 @@
 # AI handoff — RetailOS
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Verified main baseline:** `aec4e5556c194c1fd0080ef699ef7aabeaa3de49` (2026-12-02)  
+**Verified main baseline:** `13e810f9908a7ebb05514e27869d3cf8e8d4dd07` (2026-12-02)  
 **Latest merged application work:** PR #261; PR #260 and #259 are also merged and update the Stocktake Import parser/workspace.  
 **Documentation snapshot:** whole-application state reconciliation based on the verified main baseline. The active branch/PR is intentionally not embedded here because it changes as work is consolidated; verify live GitHub state before continuing.  
 **Scope:** documentation/state reconciliation only. No application source, dependencies, tests, deployment configuration or runtime behavior are changed.
@@ -18,9 +18,9 @@
 
 ## Verified repository state
 
-- Current `main`: `aec4e5556c194c1fd0080ef699ef7aabeaa3de49`.
-- PR #260 and #261 are merged; current-main checks `build`, `deploy` and `TypeScript and production builds` succeeded on the current commit.
-- PR #258 was based on `b1cfa808a8c67d479d4a2227b9024cc3a6f340df`, before PRs #259–#261; it is superseded by the consolidated reconciliation PR. Do not merge the stale branch.
+- Current `main`: `13e810f9908a7ebb05514e27869d3cf8e8d4dd07`.
+- PR #260 and #261 are merged. The latest verified application checks succeeded on application-code baseline `aec4e5556c194c1fd0080ef699ef7aabeaa3de49`; PR #263 then merged documentation-only changes at `13e810f`. Do not infer a new application build or physical-device acceptance from that documentation merge.
+- PR #258 is closed unmerged; it predates PRs #259–#261 and was superseded by PR #263. Do not revive the stale branch.
 - GitHub branch metadata reports `main` unprotected; ruleset enforcement is not independently verified.
 - Pages deploy success is not proof of departmental Production promotion or physical-device acceptance.
 - The latest application changes are scoped to Stocktake Import. They do not establish a new whole-app architecture or change Stocktake core, Scanner, auth, remote sync or PWA runtime contracts.
@@ -29,8 +29,9 @@
 
 | Workstream | State | Continuation |
 |---|---|---|
+| Design System | DS-00 source audit complete on main baseline `13e810f`; PR #264 is a documentation-only draft | Continue DS-01: compare self-hosted font candidates against Vietnamese UI, numeric tables, offline behavior and bundle cost. No font, palette or global visual style has been selected. |
 | Application development | Active product work should resume; no global freeze is intended | Select the next owner-prioritized app capability/defect and implement in a bounded branch |
-| Documentation integrity | Current central status/handoff had stale baselines; consolidated replacement PR is the single review target | Validate exact-head CI/review, then refresh the snapshot after merge |
+| Documentation integrity | Repository/knowledge reconciliation merged in PR #263 | Keep current status, handoff and roadmap aligned with live main |
 | SRC-A | Read-only source/architecture reconciliation completed on its recorded baseline; findings remain open proposals/risks | Revalidate only findings affected by later source changes; do not silently convert recommendations into accepted architecture |
 | HARNESS-A | Read-only audit completed; current system is a documentation/policy baseline, not an operational agent runtime | HA-00: research and design host-agnostic target architecture, boundaries and phased adoption |
 | JRN-06 | JRN-06A–06D merged; current principle: Pages own business/data, System owns navigation/exit/motion | JRN-06E system contract/documentation, coordinated with whole-app docs |
@@ -58,6 +59,15 @@ Before a shared-contract change, inspect all consumers and domain contracts. Pre
 The repository contains instructions, Skills, project Knowledge and evaluation specifications. It does not currently contain a complete agent orchestration runtime or automated Harness evaluation runner. Actual model/tool orchestration depends on the external host (ChatGPT, IDE agent or another supported agent environment). Repository work should define host-agnostic contracts/adapters and verifiable policies rather than embedding an agent runtime into the RetailOS PWA.
 
 HARNESS-A findings HAR-01–HAR-07 remain the audit baseline. HA-00 should explore alternatives for Control Plane, Knowledge Retrieval, Capability Discovery, Execution Orchestration, Governance, Observability and Evaluation while preserving intellectual freedom and avoiding premature vector databases, additional Skills or runtime frameworks.
+
+## Current DS-00 continuation
+
+- Audit: `docs/ai-context/DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md`.
+- Main source baseline: `13e810f9908a7ebb05514e27869d3cf8e8d4dd07`.
+- Branch: `audit/ds-00-design-system-source-audit` (documentation-only); draft PR #264.
+- Verified: 34/34 stylesheet paths fetched; App/Shell/Home/Surface/token/test paths inspected; likely narrow-width Home Library cause identified at `home-engine.css` `max-width: 380px`.
+- Not verified: local preflight/build, Playwright rendering, physical iOS/Android, low-end device performance.
+- Next: DS-01 font candidate evaluation. Preserve the current theme/Surface/Brand/Motion foundations and do not add a parallel CSS token layer.
 
 ## Continuity protocol
 

@@ -2,14 +2,14 @@
 
 **Repository:** `banjk124-hub/retailos-home`  
 **Verified branch:** `main`  
-**Verified main baseline:** `aec4e5556c194c1fd0080ef699ef7aabeaa3de49`  
+**Verified main baseline:** `13e810f9908a7ebb05514e27869d3cf8e8d4dd07`  
 **Latest merged application work:** PR #261 — Stocktake Import recoverable excluded rows, editable workspace operations and bounded feedback. PR #260 added flexible quantity resolution and Fresh Food workbook compatibility.  
-**Latest verified checks on current main:** commit checks `build`, `deploy` and `TypeScript and production builds` completed successfully on 2026-12-01. This is CI/deployment evidence only; it is not physical-device or production-account acceptance.  
-**Pages deployment:** workflow check `deploy` succeeded on the current main commit. This confirms the repository Pages deployment job, not promotion to the separate departmental production environment.  
+**Latest verified application checks:** `build`, `deploy` and `TypeScript and production builds` completed successfully on application-code baseline `aec4e5556c194c1fd0080ef699ef7aabeaa3de49` (2026-12-01). Main then advanced through PR #263 (`13e810f`), a documentation-only reconciliation. No new build/device acceptance is inferred for the DS-00 audit branch.  
+**Pages deployment:** latest verified `deploy` workflow succeeded on application-code baseline `aec4e5556c194c1fd0080ef699ef7aabeaa3de49`; PR #263 advanced main with documentation-only changes. This confirms the repository Pages deployment job, not promotion to the separate departmental production environment.  
 **Branch governance:** GitHub branch metadata reports `protected: false`. Ruleset enforcement was not independently verified; do not infer stronger protections from repository instructions.
 
-**Open documentation PR:** #258 remains Draft, with base `b1cfa808a8c67d479d4a2227b9024cc3a6f340df`; it predates PRs #259–#261 and is not current-main documentation. Reconcile or supersede it before any merge.  
-**Documentation reconciliation:** consolidated into a fresh branch created directly from the verified main SHA above. The PR snapshot is volatile; verify the live PR/head before continuation. Scope is documentation-only; application source, dependencies, tests and deployment configuration are unchanged.
+**Superseded documentation PR:** #258 is closed unmerged; its stale branch predates PRs #259–#261 and was superseded by PR #263. Do not merge or revive it.  
+**Documentation reconciliation:** merged in PR #263. DS-00 is a separate documentation-only audit branch based on the resulting current main; application source, dependencies, tests and deployment configuration remain unchanged.
 
 The sections below are retained as historical workstream evidence. Their original dates, baselines and acceptance records must not be rewritten to imply they were verified on the current main commit. Use the current snapshot above for volatile repository state.
 
@@ -20,6 +20,7 @@ The sections below are retained as historical workstream evidence. Their origina
 | Application foundation / PWA | Existing React + TypeScript + Vite PWA; Pages workflow remains active | Preserve current runtime boundaries; validate PWA behavior for relevant changes |
 | Auth, employee identity and session | Existing local/front-end identity model; SRC-A identified production authorization limitations | Treat as a production-readiness concern before sensitive/controlled data |
 | Shell, platform presentation and Module Library | SH-01 and UI-04 work merged; Desktop/Mobile capability policy is documented | Continue experience work by user workflow, not broad shell rewrite |
+| Design System | DS-00 source audit complete; no runtime changes | DS-01 font evaluation, then semantic palette/presentation grammar and bounded consumer migration; exact visual choices remain open |
 | Journey / navigation / transition | JRN-06A–06D merged; current global contract principle: Pages own business/data logic, System owns navigation, exit orchestration and motion | JRN-06E system contract/documentation remains the next Journey closeout, coordinated with global docs |
 | Scanner / camera | SC-00–SC-05 stabilization remains closed; shared camera capability policy is documented | Reopen only for reproducible defect, measured bottleneck or new requirement |
 | Stocktake core | Existing feature and persistence boundaries remain protected | No change implied by Stocktake Import work |
@@ -29,7 +30,7 @@ The sections below are retained as historical workstream evidence. Their origina
 | Overlay / accessibility | Existing local overlay and scroll-lock patterns; SRC-A identified inconsistent focus/overlay behavior | Targeted audit and WCAG/keyboard validation before shared framework changes |
 | Performance / bundle / device | CI/build evidence exists; physical iOS/Android and low-end acceptance is separate | Validate affected contexts; do not infer device success from Chromium CI |
 | Harness Engineering | Documentation/policy baseline and HARNESS-A read-only audit exist; no repository-owned agent runtime or automated Harness runner | Reconcile HAR findings against current app-wide docs, then design HA-00 target architecture |
-| Documentation / Knowledge | Central status and handoff had drifted behind merged application work | This reconciliation branch restores a single app-wide current-state route |
+| Documentation / Knowledge | Repository/knowledge reconciliation merged in PR #263 at `13e810f` | Keep current status, roadmap, handoff and INDEX synchronized with live main |
 
 ## Cross-app risk and acceptance register
 
@@ -46,11 +47,12 @@ The following SRC-A items are historical audit findings from their recorded sour
 
 ## Current workstream sequence
 
-1. Repository-wide documentation reconciliation is consolidated in the replacement PR; after merge, verify the resulting main snapshot and keep status/handoff current.
-2. Resume application development from the highest-value owner-approved product task; keep changes isolated and preserve existing app contracts.
-3. Continue HARNESS-A from HA-00 architecture blueprint as a parallel engineering workstream, not as a prerequisite that blocks app development.
-4. Resume JRN-06E and other domain closeouts only where they add concrete app-wide value; do not treat one module as the entire roadmap.
-5. Plan the separate Local-first Data Architecture and production authorization workstreams before adopting cloud services or changing persistence contracts.
+1. Repository-wide documentation reconciliation merged in PR #263 at `13e810f`; keep status/handoff aligned with live main.
+2. DS-00 source audit is complete on `13e810f`; continue with DS-01 font evaluation without selecting or shipping a font before owner review.
+3. Resume application development from the highest-value owner-approved product task; keep changes isolated and preserve existing app contracts.
+4. Continue HARNESS-A from HA-00 architecture blueprint as a parallel engineering workstream, not as a prerequisite that blocks app development.
+5. Resume JRN-06E and other domain closeouts only where they add concrete app-wide value; do not treat one module as the entire roadmap.
+6. Plan the separate Local-first Data Architecture and production authorization workstreams before adopting cloud services or changing persistence contracts.
 
 ---
 
