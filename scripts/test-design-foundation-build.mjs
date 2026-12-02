@@ -37,7 +37,7 @@ for (const font of fonts) {
 
 const cssFiles = readdirSync(join(dist, "assets")).filter((file) => file.endsWith(".css"));
 const css = cssFiles.map((file) => readFileSync(join(dist, "assets", file), "utf8")).join("\n");
-assert.match(css, /font-display:\\s*swap/, "Self-hosted font faces must use swap loading");
+assert.match(css, /font-display:\s*swap/, "Self-hosted font faces must use swap loading");
 assert.match(css, /Be Vietnam Pro/, "Production CSS must declare the Be Vietnam Pro family");
 
 const totalBytes = fonts.reduce((sum, font) => sum + (font.size ?? 0), 0);
