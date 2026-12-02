@@ -68,19 +68,6 @@ Record ID/date, owner and scope; problem/context; options; decision and non-deci
 
 **Canonical matrix:** `PLATFORM_CAPABILITY_MATRIX.md`. Detailed architecture remains in ARCHITECTURE.md ADR-030.
 
-## 4. Superseded and rejected options
-
-| ID | Option | Status | Rationale / reconsideration |
-|---|---|---|---|
-| PD-OLD-STYLE | Burgundy identity + mandatory retail imagery + previous reference-led direction | SUPERSEDED | Owner withdrew this global direction on 2026-11-26. No automatic replacement. |
-| RJ-001 | Figma as required M0 prototype/acceptance workflow | REJECTED | Optional tools must not block source/runtime validation. |
-| RJ-002 | Copy reference product semantics/layout into RetailOS | REJECTED | References do not override RetailOS business meaning or owner intent. |
-| RJ-003 | One universal layout/component system for every feature | REJECTED | Similar appearance does not prove equivalent workflow, state or lifecycle. |
-| RJ-004 | Reopen retired Scanner Worker/production diagnostics for visual redesign | REJECTED | Scanner stabilization is closed; presentation work must not reopen engine internals. |
-| RJ-005 | Broad CSS/dependency deletion based only on file size or age | REJECTED | Removal requires consumer, cascade/runtime, migration and regression evidence. |
-
-## 5. Review and change control
-Update this register when the owner confirms, rejects or supersedes a material product/cross-domain decision. Keep technical ADRs in ARCHITECTURE.md and detailed subsystem contracts in their domain documents. Do not duplicate detailed implementation specifications here.
 
 
 ### PD-009 — One shared RetailOS Design System foundation
@@ -96,3 +83,17 @@ Update this register when the owner confirms, rejects or supersedes a material p
 **Decision:** Add a Seasonal library on Home for time-bound retail business contexts such as Tết and Trung Thu. Seasonal is independent from the ordinary Module Library and its canonical module registry. Seasonal entries may later contain data, resources and workflows, but the specific modules/features are intentionally undecided.
 **Non-decisions:** This does not approve speculative seasonal workflows, module IDs, data schemas, integrations or yearly campaign behavior. Define these only when a real seasonal operation and data requirement is known.
 **Implementation requirement:** Keep existing Module Library IDs/readiness and business behavior unchanged. Build only the approved Seasonal entry/workspace foundation until concrete seasonal workflows are specified.
+
+## 4. Superseded and rejected options
+
+| ID | Option | Status | Rationale / reconsideration |
+|---|---|---|---|
+| PD-OLD-STYLE | Burgundy identity + mandatory retail imagery + previous reference-led direction | SUPERSEDED | Owner withdrew this global direction on 2026-11-26. No automatic replacement. |
+| RJ-001 | Figma as required M0 prototype/acceptance workflow | REJECTED | Optional tools must not block source/runtime validation. |
+| RJ-002 | Copy reference product semantics/layout into RetailOS | REJECTED | References do not override RetailOS business meaning or owner intent. |
+| RJ-003 | One universal layout/component system for every feature | REJECTED | Similar appearance does not prove equivalent workflow, state or lifecycle. |
+| RJ-004 | Reopen retired Scanner Worker/production diagnostics for visual redesign | REJECTED | Scanner stabilization is closed; presentation work must not reopen engine internals. |
+| RJ-005 | Broad CSS/dependency deletion based only on file size or age | REJECTED | Removal requires consumer, cascade/runtime, migration and regression evidence. |
+
+## 5. Review and change control
+Update this register when the owner confirms, rejects or supersedes a material product/cross-domain decision. Keep technical ADRs in ARCHITECTURE.md and detailed subsystem contracts in their domain documents. Do not duplicate detailed implementation specifications here.
