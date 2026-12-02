@@ -64,7 +64,7 @@
   font-size: 9px;
   font-weight: 800;
   line-height: 1;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: var(--font-variant-data, tabular-nums);
 }
 .shell-navigation__utility { padding-top: 7px; border-top: 1px solid #ece5e6; }
 .shell-navigation__action { min-height: 54px; color: #a92334; }
