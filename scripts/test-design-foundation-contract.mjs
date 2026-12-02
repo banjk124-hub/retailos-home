@@ -312,11 +312,11 @@ console.log("Design foundation contract passed: semantic tokens, semantic surfac
 
 // DS-02 selected palette contract: light, dark and hybrid surfaces.
 // This validates explicit foreground/background pairs, not isolated color tokens.
-const darkBlockMatch = theme.match(/:root\\[data-theme="dark"\\]\\s*\\{([\\s\\S]*?)\\}/);
+const darkBlockMatch = theme.match(/:root\[data-theme="dark"\]\s*\{([\s\S]*?)\}/);
 assert.ok(darkBlockMatch, "A complete dark semantic token block must exist");
 const darkBlock = darkBlockMatch[1];
 function darkTokenValue(name) {
-  const match = darkBlock.match(new RegExp("^\\\\s*" + name + ":\\\\s*([^;]+);", "m"));
+  const match = darkBlock.match(new RegExp("^\\s*" + name + ":\\s*([^;]+);", "m"));
   assert.ok(match, "Missing dark semantic token: " + name);
   return match[1].trim();
 }
