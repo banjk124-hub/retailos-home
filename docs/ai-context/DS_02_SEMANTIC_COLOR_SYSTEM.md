@@ -1,9 +1,9 @@
-| Browser computed-style/visual QA | CI #2471 captured 26 passing browser tests and one stale canvas-color assertion failure; the assertion was updated for the selected palette. CI #2478 passed on documentation head `a34bb41`; exact-head validation of subsequent Home/Shell source commits remains pending |
 
-**Status:** DS-02 is an active full color-system redesign. The selected Light/Dark/Hybrid palette is implemented in `theme.css`; Home has completed several bounded semantic-color migration slices covering workspace, Spotlight, Module Library, notifications, loading overlays, barcode lookup results, toast and interaction states. Exact-head CI for the latest source changes is pending; visual/device acceptance remains open.  
-**Repository:** `banjk124-hub/retailos-home`  
-**Audited baseline:** `main` at `2a77ae95aae42caed39cde2c6463fad05b23f160` (PR #265 merge, 2026-12-02)  
-**Working branch:** `feat/ds-02-semantic-color-foundation`  
+**Status:** DS-02 implementation is merged in PR #266 at `681ae80a5ec8740f8a969e10f67eacb5099b6b56`. The semantic Light/Dark/Hybrid token foundation and first Home/Shell/Login/Settings migration wave are in `main`; exact-merge CI and GitHub Pages deployment passed. DS-02 is not a claim of full application-wide color migration or Dark-mode runtime completion. DS-03A reconciles documentation; remaining feature migrations, Dark runtime review, browser visual/compositing QA and physical-device acceptance remain open.  
+**Repository:**** `banjk124-hub/retailos-home`  
+**Merged baseline:** `main` at `681ae80a5ec8740f8a969e10f67eacb5099b6b56` (PR #266 merge, 2026-12-02)  
+**Implementation branch:** `feat/ds-02-semantic-color-foundation` (merged)  
+**Reconciliation branch:** `docs/ds-03a-documentation-reconciliation`  
 **Scope:** Select and implement one unified RetailOS palette; define Light, Dark and Hybrid surface/content pairings; separate brand, text, data, status and category color semantics; validate contrast; migrate consumers incrementally without disturbing business/runtime contracts.
 
 ## 1. Purpose and decision boundary
@@ -364,3 +364,33 @@ The CSS dark token contract is defined under `:root[data-theme="dark"]`, but `us
 6. Add browser computed-style and screenshot checks for representative Light, Dark and Hybrid contexts, including gradients and alpha compositing.
 7. Review Settings/runtime ownership and migrate every feature-local surface before enabling global Dark mode.
 8. Run exact-head CI and targeted responsive/device QA; do not infer physical-device acceptance from CI.
+
+
+## 13. DS-02 merge verification and DS-03A reconciliation (2026-12-02)
+
+### 13.1 Merge and automated evidence
+
+- PR #266 is merged; merge commit: `681ae80a5ec8740f8a969e10f67eacb5099b6b56`.
+- RetailOS CI #2500 / run `46887774988` completed successfully on the merge commit.
+- The merge CI reported 27/27 Playwright browser tests passing, with the Design Foundation preflight, TypeScript/production build and GitHub Pages production build jobs successful. The artifact bundle report was generated; bundle-baseline comparison steps were skipped in the push workflow because no PR base comparison was available.
+- Build and deploy PWA #256 / run `46887774905` completed successfully, including Pages build, artifact upload and deployment.
+- These results verify the repository CI and GitHub Pages deployment only. They do not establish departmental Production promotion, physical-device QA, or untested visual states.
+
+### 13.2 Implementation boundary at the merge
+
+- The canonical Light, Dark and Hybrid semantic token foundation is present in `src/styles/theme.css`.
+- The first migration wave covers Home, Shell Module Library (Desktop/Mobile presentation), Login/auth identity surfaces, Settings Hub, shared Settings modal and PWA Update Center.
+- `src/shared/hooks/useAdaptiveAppearance.ts` continues to force `data-theme="light"` and removes the previous appearance preference. Dark tokens exist, but application-wide Dark runtime selection is not active.
+- Scanner Preferences still contains local color values and remains deferred to the Scanner feature migration. Other feature-level consumers, including Stocktake/Import, Scanner, Inventory and Price/Cost, still require property-level review.
+- The merge does not establish that every color literal should be replaced. Gradients, alpha compositing, illustration, chart and domain-specific accents require role- and context-aware review.
+
+### 13.3 Remaining acceptance gates
+
+1. Complete the CSS/SCSS and TSX inline color inventory, classifying values by semantic role and retaining legitimate decorative/context-specific values.
+2. Migrate remaining feature consumers and define chart/data color semantics without conflating category identity with operational status.
+3. Review Settings ownership, preference persistence and runtime lifecycle before any global Dark activation.
+4. Add/perform browser computed-style, contrast, screenshot and alpha-compositing checks for representative Light, Dark-token and Hybrid contexts.
+5. Perform targeted responsive and physical iOS/Android QA where available. Do not treat desktop Chromium CI as device acceptance.
+6. Re-run exact-head CI after each source-bearing phase and separately verify deployment when required.
+
+DS-03A updates the cross-app status, handoff, roadmap and documentation routing to this verified boundary. It does not modify application source, palette tokens, runtime appearance behavior or feature CSS.
