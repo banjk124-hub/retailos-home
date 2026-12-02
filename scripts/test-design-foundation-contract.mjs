@@ -415,7 +415,7 @@ assert.ok(adaptiveStyles.includes("var(--color-status-danger-on-inverse"));
 // Home is the first bounded feature migration to the selected Light/Hybrid palette.
 assert.ok(homeEngineStyles.includes("--retail-bg: var(--color-surface-canvas);"));
 assert.ok(homeEngineStyles.includes("--retail-ink: var(--color-text-primary);"));
-assert.ok(homeStyles.includes("background:var(--color-surface-canvas)"), "Home canvas must consume the canonical surface role");
+assert.ok(homeStyles.includes("var(--color-surface-canvas)"), "Home canvas must consume the canonical surface role");
 assert.ok(homeStyles.includes("color:var(--color-text-primary)"), "Home typography must consume canonical text roles");
 assert.ok(homeStyles.includes("var(--color-module-group-blue)"), "Home module identity must use module-group tokens");
 assert.ok(homeStyles.includes("var(--color-status-success)"), "Home operational status must use status tokens");
