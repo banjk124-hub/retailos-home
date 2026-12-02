@@ -1,78 +1,111 @@
-.stocktake-backdrop{position:relative;z-index:auto;inset:auto;display:block;padding:0;background:transparent}
-.stocktake-panel{width:min(100%,920px);max-height:none;min-height:calc(100dvh - 64px);height:auto;overflow:visible;margin:0 auto;padding:clamp(16px,3vw,26px);border:1px solid rgba(255,255,255,.8);border-radius:26px;background:linear-gradient(155deg,#fff 0%,#fbf8f9 100%);box-shadow:0 28px 90px rgba(29,13,19,.12);color:#29232a;box-sizing:border-box}
-.stocktake-header{display:flex;align-items:center;gap:13px;padding-bottom:18px;border-bottom:1px solid #eee7ea}
-.stocktake-header>div{flex:1;min-width:0}.stocktake-header h2{margin:3px 0 0;font-size:clamp(21px,4vw,27px);letter-spacing:-.7px}.stocktake-eyebrow,.stocktake-section-title,.stocktake-export-preview>small{font-size:9px;letter-spacing:1.2px;font-weight:800;color:#a08f97}
-.stocktake-icon-button{width:40px;height:40px;display:grid;place-items:center;border:1px solid #eee5e9;border-radius:13px;background:#fff;color:#51434a;cursor:pointer}
-.stocktake-session-chip{padding:7px 10px;border-radius:10px;background:#f7eaed;color:#a21e32;font-size:11px;font-weight:800}
-.stocktake-employee{display:flex;align-items:center;gap:12px;margin:20px 0;padding:13px;border:1px solid #f0e8eb;border-radius:16px;background:#fff}
-.stocktake-avatar{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:#f9e9ec;color:#b11d32;font-weight:800}
-.stocktake-employee>div{display:grid;gap:4px}.stocktake-employee small,.stocktake-muted{font-size:12px;color:#968991}
-.stocktake-zone-form,.stocktake-entry-form{display:grid;gap:10px;margin-top:18px}
-.stocktake-zone-form label,.stocktake-entry-form label{font-size:12px;font-weight:800;color:#574951}
-.stocktake-zone-form input,.stocktake-entry-form input{width:100%;min-height:48px;box-sizing:border-box;padding:0 14px;border:1px solid #e8dfe3;border-radius:13px;background:#fff;color:#30272c;font:600 16px system-ui,sans-serif;outline:none}
-.stocktake-zone-form input:focus,.stocktake-entry-form input:focus{border-color:#c84b5d;box-shadow:0 0 0 3px rgba(199,46,66,.1)}
-.stocktake-zone-form small{font-size:11px;color:#93868c}
-.stocktake-primary,.stocktake-secondary,.stocktake-danger-button{min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:0 16px;border:0;border-radius:13px;font-size:13px;font-weight:800;cursor:pointer}
-.stocktake-primary{background:linear-gradient(110deg,#b91f35,#dc3447);color:#fff;box-shadow:0 8px 20px rgba(190,31,54,.18)}
-.stocktake-primary:disabled{opacity:.45;cursor:not-allowed}.stocktake-secondary{width:100%;margin:8px 0;background:#f5edef;color:#6b4c56;border:1px solid #eee0e4}
-.stocktake-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}
-.stocktake-shortcuts button,.stocktake-zone-history>button{min-width:0;display:flex;align-items:center;gap:9px;padding:13px;border:1px solid #eee6e9;border-radius:14px;background:#fff;color:#5d4c54;text-align:left;cursor:pointer}
-.stocktake-shortcuts button span{flex:1;font-size:12px;font-weight:700}
-.stocktake-zone-history{margin-top:20px}.stocktake-section-title{margin-bottom:9px}
-.stocktake-zone-history>button{width:100%;margin-top:8px}.stocktake-zone-history>button span{flex:1;display:grid;gap:4px}.stocktake-zone-history>button strong{font-size:14px}.stocktake-zone-history>button small{font-size:10px;color:#988a90}.stocktake-zone-history>button em{font-size:10px;font-style:normal;color:#a52a3d}
-.stocktake-danger-link{display:flex;align-items:center;gap:7px;margin:18px auto 2px;padding:9px;border:0;background:transparent;color:#b12c40;font-size:11px;font-weight:700;cursor:pointer}
-.stocktake-zone-banner{display:flex;align-items:center;justify-content:space-between;margin:18px 0;padding:15px 16px;border:1px solid #f0dfe4;border-radius:16px;background:linear-gradient(120deg,#fff,#fbf0f2)}
-.stocktake-zone-banner>div{display:grid;gap:4px}.stocktake-zone-banner small{font-size:9px;letter-spacing:1px;color:#9b7c85;font-weight:800}.stocktake-zone-banner strong{font-size:25px;letter-spacing:-.5px;color:#9e1d32}.stocktake-zone-banner>span{font-size:10px;font-weight:800;color:#a32b3e}
-.stocktake-count{display:flex;align-items:baseline;gap:8px;margin:12px 2px}.stocktake-count strong{font-size:35px;letter-spacing:-1px}.stocktake-count span{font-size:12px;color:#95878d}
-.stocktake-scan-button{width:100%;min-height:56px;font-size:15px}
-.stocktake-entry-form{padding:15px;border:1px solid #eee5e9;border-radius:17px;background:#fff}
-.stocktake-entry-form input{min-height:44px;font-size:15px}
-.stocktake-scan-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0}
-.stocktake-scan-actions button{display:inline-flex;align-items:center;gap:6px;padding:8px 0;border:0;background:transparent;color:#a3263a;font-size:12px;font-weight:800;cursor:pointer}
-.stocktake-scan-actions button+button{color:#88777f;font-weight:600}
-.stocktake-recent-entry,.stocktake-review-row{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid #f0e9ec}
-.stocktake-recent-entry span,.stocktake-review-row>div{flex:1;min-width:0;font-variant-numeric:tabular-nums}.stocktake-recent-entry strong{font-size:13px}
-.stocktake-recent-entry button,.stocktake-review-row button,.stocktake-history-list article>button{width:34px;height:34px;display:grid;place-items:center;border:1px solid #eee5e9;border-radius:10px;background:#fff;color:#8b6570;cursor:pointer}
-.stocktake-review-note{margin:12px 0;padding:12px;border-radius:12px;background:#f8f1f3;color:#79636c;font-size:11px;line-height:1.55}
-.stocktake-review-row>div{display:grid;gap:4px}.stocktake-review-row strong{font-size:12px;overflow-wrap:anywhere}.stocktake-review-row small{font-size:10px;color:#978991}.stocktake-review-row>b{min-width:36px;text-align:right;font-size:13px}
-.stocktake-export-preview{display:grid;gap:9px;margin:16px 0;padding:14px;border:1px solid #eee5e9;border-radius:14px;background:#2b2529;color:#f7edf0}
-.stocktake-export-preview>small{color:#d7aeb8}.stocktake-export-preview code{font-size:10px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;color:#fff}
-.stocktake-history-list{display:grid;gap:0;padding-top:12px}.stocktake-history-list article{display:flex;align-items:flex-start;gap:11px;padding:13px 0;border-bottom:1px solid #f0e9ec}.stocktake-history-list article>div{flex:1;min-width:0}.stocktake-history-list strong{font-size:12px;overflow-wrap:anywhere}.stocktake-history-list p{margin:4px 0;font-size:11px;line-height:1.5;color:#786a70}.stocktake-history-list small{font-size:10px;color:#a09399}.stocktake-history-icon{width:32px;height:32px;display:grid;place-items:center;flex-shrink:0;border-radius:10px;background:#f8ecef;color:#ae3347}
-.stocktake-error{margin:13px 0;padding:11px 13px;border:1px solid #f1cbd1;border-radius:12px;background:#fff2f3;color:#a51f34;font-size:12px;line-height:1.5}
-.stocktake-footer{display:flex;justify-content:space-between;gap:10px;margin-top:20px;padding-top:13px;border-top:1px solid #eee7ea;color:#a09399;font-size:10px}
-.stocktake-confirm-backdrop{position:fixed;z-index:140;inset:0;display:grid;place-items:center;padding:18px;background:rgba(30,20,24,.48)}
-.stocktake-confirm{width:min(100%,460px);padding:22px;border:1px solid #fff;border-radius:20px;background:#fff;box-shadow:0 24px 70px rgba(0,0,0,.22);box-sizing:border-box}
-.stocktake-confirm h3{margin:0 0 9px;font-size:19px}.stocktake-confirm p{font-size:13px;line-height:1.6;color:#766870}.stocktake-confirm>div{display:flex;gap:9px;margin-top:17px}.stocktake-confirm>div>*{flex:1}.stocktake-danger-button{background:#b51f34;color:#fff}
-@media(max-width:600px){.stocktake-backdrop{display:block;padding:0;background:transparent;height:auto;max-height:none;box-sizing:border-box;border:0;border-radius:0;box-shadow:none}.stocktake-panel{width:100%;height:auto;min-height:calc(100dvh - 140px);max-height:none;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}.stocktake-shortcuts{grid-template-columns:1fr 1fr}.stocktake-header{position:sticky;top:0;z-index:2;background:#fff;padding:4px 0 13px}}
-@media(prefers-reduced-motion:reduce){.stocktake-backdrop *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
-
-.stocktake-history-zones article{display:flex;align-items:flex-start;gap:11px;padding:12px 0;border-bottom:1px solid #f0e9ec}.stocktake-history-zones article>div{flex:1;min-width:0}.stocktake-history-zones strong{font-size:12px}.stocktake-history-zones p{margin:4px 0;font-size:11px;color:#786a70}.stocktake-history-zones small{font-size:10px;color:#a09399}.stocktake-history-log-heading{margin-top:22px;padding-top:16px;border-top:1px solid #eee7ea}
-
-
-.stocktake-busy-panel{display:grid;justify-items:center;gap:12px}
-.stocktake-busy-indicator{width:25px;height:25px;border:2px solid rgba(196,38,54,.16);border-top-color:#c52636;border-radius:50%;animation:stocktake-busy-spin 700ms linear infinite}
-@keyframes stocktake-busy-spin{to{transform:rotate(1turn)}}
-
-
-
-/* JRN-03B: the feature workspace owns its scroll surface inside the persistent Shell. */
-.stocktake-page-shell { min-height: 100dvh; width: 100%; }
-.stocktake-page-workspace {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 100dvh;
-  padding: clamp(16px, 2.4vw, 32px);
+/* Stocktake workspace presentation — canonical DS-02 semantic roles. */
+.stocktake-backdrop { position:relative; z-index:auto; inset:auto; display:block; padding:0; background:transparent; }
+.stocktake-panel {
+  width:min(100%,920px); max-height:none; min-height:calc(100dvh - 64px); height:auto; overflow:visible;
+  margin:0 auto; padding:clamp(16px,3vw,26px); border:1px solid var(--color-border-subtle);
+  border-radius:26px; background:var(--color-surface-panel); box-shadow:var(--elevation-2);
+  color:var(--color-text-primary); box-sizing:border-box;
 }
-.stocktake-page-workspace .stocktake-backdrop[role="status"] {
-  display: grid;
-  place-items: center;
-  min-height: 60dvh;
+.stocktake-header { display:flex; align-items:center; gap:13px; padding-bottom:18px; border-bottom:1px solid var(--color-border-subtle); }
+.stocktake-header>div { flex:1; min-width:0; }
+.stocktake-header h2 { margin:3px 0 0; color:var(--color-text-primary); font-size:clamp(21px,4vw,27px); letter-spacing:-.7px; }
+.stocktake-eyebrow,.stocktake-section-title,.stocktake-export-preview>small { font-size:9px; letter-spacing:1.2px; font-weight:800; color:var(--color-text-muted); }
+.stocktake-icon-button { width:40px; height:40px; display:grid; place-items:center; border:1px solid var(--color-border-subtle); border-radius:13px; background:var(--color-surface-panel); color:var(--color-text-secondary); cursor:pointer; }
+.stocktake-session-chip { padding:7px 10px; border-radius:10px; background:var(--color-brand-subtle); color:var(--color-brand-strong); font-size:11px; font-weight:800; }
+.stocktake-employee { display:flex; align-items:center; gap:12px; margin:20px 0; padding:13px; border:1px solid var(--color-border-subtle); border-radius:16px; background:var(--color-surface-panel); }
+.stocktake-avatar { width:42px; height:42px; display:grid; place-items:center; border-radius:14px; background:var(--color-brand-subtle); color:var(--color-brand-strong); font-weight:800; }
+.stocktake-employee>div { display:grid; gap:4px; }
+.stocktake-employee small,.stocktake-muted { font-size:12px; color:var(--color-text-muted); }
+.stocktake-zone-form,.stocktake-entry-form { display:grid; gap:10px; margin-top:18px; }
+.stocktake-zone-form label,.stocktake-entry-form label { font-size:12px; font-weight:800; color:var(--color-text-primary); }
+.stocktake-zone-form input,.stocktake-entry-form input {
+  width:100%; min-height:48px; box-sizing:border-box; padding:0 14px; border:1px solid var(--color-border-subtle);
+  border-radius:13px; background:var(--color-surface-input); color:var(--color-text-primary);
+  font:600 16px system-ui,sans-serif; outline:none;
 }
-.stocktake-page-workspace .stocktake-busy-panel { min-height: 0; }
-@media (max-width: 600px) {
-  .stocktake-page-workspace {
-    min-height: calc(100dvh - 94px - env(safe-area-inset-bottom));
-    padding: calc(14px + env(safe-area-inset-top)) 15px 18px;
-  }
-  .stocktake-page-workspace .stocktake-panel { min-height: calc(100dvh - 140px); }
+.stocktake-zone-form input:focus,.stocktake-entry-form input:focus { border-color:var(--focus-color); box-shadow:var(--focus-outline-shadow); }
+.stocktake-zone-form small { font-size:11px; color:var(--color-text-muted); }
+.stocktake-primary,.stocktake-secondary,.stocktake-danger-button { min-height:46px; display:inline-flex; align-items:center; justify-content:center; gap:9px; padding:0 16px; border:0; border-radius:13px; font-size:13px; font-weight:800; cursor:pointer; }
+.stocktake-primary { background:linear-gradient(110deg,var(--color-brand-primary),var(--color-brand-strong)); color:var(--color-text-inverse); box-shadow:var(--elevation-1); }
+.stocktake-primary:disabled { opacity:.45; cursor:not-allowed; }
+.stocktake-secondary { width:100%; margin:8px 0; background:var(--color-surface-subtle); color:var(--color-text-secondary); border:1px solid var(--color-border-subtle); }
+.stocktake-shortcuts { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:18px 0; }
+.stocktake-shortcuts button,.stocktake-zone-history>button { min-width:0; display:flex; align-items:center; gap:9px; padding:13px; border:1px solid var(--color-border-subtle); border-radius:14px; background:var(--color-surface-panel); color:var(--color-text-secondary); text-align:left; cursor:pointer; }
+.stocktake-shortcuts button span { flex:1; font-size:12px; font-weight:700; }
+.stocktake-zone-history { margin-top:20px; }
+.stocktake-section-title { margin-bottom:9px; }
+.stocktake-zone-history>button { width:100%; margin-top:8px; }
+.stocktake-zone-history>button span { flex:1; display:grid; gap:4px; }
+.stocktake-zone-history>button strong { font-size:14px; color:var(--color-text-primary); }
+.stocktake-zone-history>button small { font-size:10px; color:var(--color-text-muted); }
+.stocktake-zone-history>button em { font-size:10px; font-style:normal; color:var(--color-brand-strong); }
+.stocktake-danger-link { display:flex; align-items:center; gap:7px; margin:18px auto 2px; padding:9px; border:0; background:transparent; color:var(--color-status-danger); font-size:11px; font-weight:700; cursor:pointer; }
+.stocktake-zone-banner { display:flex; align-items:center; justify-content:space-between; margin:18px 0; padding:15px 16px; border:1px solid var(--color-brand-subtle); border-radius:16px; background:var(--color-brand-subtle); }
+.stocktake-zone-banner>div { display:grid; gap:4px; }
+.stocktake-zone-banner small { font-size:9px; letter-spacing:1px; color:var(--color-text-muted); font-weight:800; }
+.stocktake-zone-banner strong { font-size:25px; letter-spacing:-.5px; color:var(--color-brand-strong); }
+.stocktake-zone-banner>span { font-size:10px; font-weight:800; color:var(--color-brand-strong); }
+.stocktake-count { display:flex; align-items:baseline; gap:8px; margin:12px 2px; }
+.stocktake-count strong { font-size:35px; letter-spacing:-1px; color:var(--color-text-primary); font-variant-numeric:var(--font-variant-data,tabular-nums); }
+.stocktake-count span { font-size:12px; color:var(--color-text-muted); }
+.stocktake-scan-button { width:100%; min-height:56px; font-size:15px; }
+.stocktake-entry-form { padding:15px; border:1px solid var(--color-border-subtle); border-radius:17px; background:var(--color-surface-panel); }
+.stocktake-entry-form input { min-height:44px; font-size:15px; }
+.stocktake-scan-actions { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:14px 0; }
+.stocktake-scan-actions button { display:inline-flex; align-items:center; gap:6px; padding:8px 0; border:0; background:transparent; color:var(--color-brand-strong); font-size:12px; font-weight:800; cursor:pointer; }
+.stocktake-scan-actions button+button { color:var(--color-text-muted); font-weight:600; }
+.stocktake-recent-entry,.stocktake-review-row { display:flex; align-items:center; gap:10px; padding:12px 2px; border-bottom:1px solid var(--color-border-subtle); }
+.stocktake-recent-entry span,.stocktake-review-row>div { flex:1; min-width:0; font-variant-numeric:var(--font-variant-data,tabular-nums); }
+.stocktake-recent-entry strong { font-size:13px; color:var(--color-text-primary); }
+.stocktake-recent-entry button,.stocktake-review-row button,.stocktake-history-list article>button { width:34px; height:34px; display:grid; place-items:center; border:1px solid var(--color-border-subtle); border-radius:10px; background:var(--color-surface-panel); color:var(--color-text-secondary); cursor:pointer; }
+.stocktake-review-note { margin:12px 0; padding:12px; border-radius:12px; background:var(--color-surface-subtle); color:var(--color-text-secondary); font-size:11px; line-height:1.55; }
+.stocktake-review-row>div { display:grid; gap:4px; }
+.stocktake-review-row strong { font-size:12px; color:var(--color-text-primary); overflow-wrap:anywhere; }
+.stocktake-review-row small { font-size:10px; color:var(--color-text-muted); }
+.stocktake-review-row>b { min-width:36px; text-align:right; font-size:13px; color:var(--color-text-primary); }
+.stocktake-export-preview { display:grid; gap:9px; margin:16px 0; padding:14px; border:1px solid var(--color-border-inverse); border-radius:14px; background:var(--color-surface-spotlight); color:var(--color-on-surface-spotlight); }
+.stocktake-export-preview>small { color:var(--color-on-surface-spotlight-muted); }
+.stocktake-export-preview code { font-size:10px; line-height:1.8; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--color-on-surface-spotlight); }
+.stocktake-history-list { display:grid; gap:0; padding-top:12px; }
+.stocktake-history-list article { display:flex; align-items:flex-start; gap:11px; padding:13px 0; border-bottom:1px solid var(--color-border-subtle); }
+.stocktake-history-list article>div { flex:1; min-width:0; }
+.stocktake-history-list strong { font-size:12px; color:var(--color-text-primary); overflow-wrap:anywhere; }
+.stocktake-history-list p { margin:4px 0; font-size:11px; line-height:1.5; color:var(--color-text-secondary); }
+.stocktake-history-list small { font-size:10px; color:var(--color-text-muted); }
+.stocktake-history-icon { width:32px; height:32px; display:grid; place-items:center; flex-shrink:0; border-radius:10px; background:var(--color-brand-subtle); color:var(--color-brand-strong); }
+.stocktake-error { margin:13px 0; padding:11px 13px; border:1px solid var(--color-status-danger-border); border-radius:12px; background:var(--color-status-danger-surface); color:var(--color-status-danger); font-size:12px; line-height:1.5; }
+.stocktake-footer { display:flex; justify-content:space-between; gap:10px; margin-top:20px; padding-top:13px; border-top:1px solid var(--color-border-subtle); color:var(--color-text-muted); font-size:10px; }
+.stocktake-confirm-backdrop { position:fixed; z-index:140; inset:0; display:grid; place-items:center; padding:18px; background:var(--color-overlay-backdrop); }
+.stocktake-confirm { width:min(100%,460px); padding:22px; border:1px solid var(--color-border-subtle); border-radius:20px; background:var(--color-surface-raised); box-shadow:var(--elevation-4); box-sizing:border-box; color:var(--color-text-primary); }
+.stocktake-confirm h3 { margin:0 0 9px; font-size:19px; color:var(--color-text-primary); }
+.stocktake-confirm p { font-size:13px; line-height:1.6; color:var(--color-text-secondary); }
+.stocktake-confirm>div { display:flex; gap:9px; margin-top:17px; }
+.stocktake-confirm>div>* { flex:1; }
+.stocktake-danger-button { background:var(--color-status-danger); color:var(--color-text-inverse); }
+@media(max-width:600px) {
+  .stocktake-backdrop { display:block; padding:0; background:transparent; height:auto; max-height:none; box-sizing:border-box; border:0; border-radius:0; box-shadow:none; }
+  .stocktake-panel { width:100%; height:auto; min-height:calc(100dvh - 140px); max-height:none; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+  .stocktake-shortcuts { grid-template-columns:1fr 1fr; }
+  .stocktake-header { position:sticky; top:0; z-index:2; background:var(--color-surface-panel); padding:4px 0 13px; }
+}
+@media(prefers-reduced-motion:reduce) { .stocktake-backdrop * { scroll-behavior:auto!important; animation:none!important; transition:none!important; } }
+
+.stocktake-history-zones article { display:flex; align-items:flex-start; gap:11px; padding:12px 0; border-bottom:1px solid var(--color-border-subtle); }
+.stocktake-history-zones article>div { flex:1; min-width:0; }
+.stocktake-history-zones strong { font-size:12px; color:var(--color-text-primary); }
+.stocktake-history-zones p { margin:4px 0; font-size:11px; color:var(--color-text-secondary); }
+.stocktake-history-zones small { font-size:10px; color:var(--color-text-muted); }
+.stocktake-history-log-heading { margin-top:22px; padding-top:16px; border-top:1px solid var(--color-border-subtle); }
+
+.stocktake-busy-panel { display:grid; justify-items:center; gap:12px; color:var(--color-text-secondary); }
+.stocktake-busy-indicator { width:25px; height:25px; border:2px solid var(--color-border-subtle); border-top-color:var(--color-brand-primary); border-radius:50%; animation:stocktake-busy-spin 700ms linear infinite; }
+@keyframes stocktake-busy-spin { to { transform:rotate(1turn); } }
+
+.stocktake-page-shell { min-height:100dvh; width:100%; }
+.stocktake-page-workspace { box-sizing:border-box; width:100%; min-height:100dvh; padding:clamp(16px,2.4vw,32px); }
+.stocktake-page-workspace .stocktake-backdrop[role="status"] { display:grid; place-items:center; min-height:60dvh; }
+.stocktake-page-workspace .stocktake-busy-panel { min-height:0; }
+@media(max-width:600px) {
+  .stocktake-page-workspace { min-height:calc(100dvh - 94px - env(safe-area-inset-bottom)); padding:calc(14px + env(safe-area-inset-top)) 15px 18px; }
+  .stocktake-page-workspace .stocktake-panel { min-height:calc(100dvh - 140px); }
 }

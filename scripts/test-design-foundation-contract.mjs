@@ -483,6 +483,7 @@ assert.ok(journeyStyles.includes("var(--color-surface-spotlight) 72%"));
 const settingsDialogStyles = readFileSync("src/styles/settings-dialog.css", "utf8");
 const settingsHubStyles = readFileSync("src/styles/settings-hub.css", "utf8");
 const updatePromptStyles = readFileSync("src/shared/pwa/pwa-update-prompt.css", "utf8");
+const stocktakeStyles = readFileSync("src/features/stocktake/components/stocktake.css", "utf8");
 assert.ok(settingsDialogStyles.includes("var(--color-overlay-backdrop)"));
 assert.ok(settingsDialogStyles.includes("var(--color-surface-raised)"));
 assert.ok(settingsDialogStyles.includes("var(--color-text-primary)"));
@@ -508,3 +509,14 @@ assert.ok(updatePromptStyles.includes("background:var(--color-data-info-surface)
 assert.ok(updatePromptStyles.includes(".pwa-update-prompt__error { margin: 0; color: var(--color-status-danger);"));
 
 console.log("Design foundation contract passed: semantic tokens, Light/Dark/Hybrid foreground-surface pairs, Brand, status, data, category, shared surfaces and accessibility contracts.");
+
+
+// Stocktake workspace and confirmation surfaces use semantic content, Brand and danger roles.
+assert.ok(stocktakeStyles.includes("var(--color-surface-panel)"));
+assert.ok(stocktakeStyles.includes("var(--color-text-primary)"));
+assert.ok(stocktakeStyles.includes("var(--color-brand-primary)"));
+assert.ok(stocktakeStyles.includes("var(--color-status-danger-surface)"));
+assert.ok(stocktakeStyles.includes("var(--color-status-danger)"));
+assert.ok(stocktakeStyles.includes("var(--color-surface-spotlight)"));
+assert.ok(stocktakeStyles.includes("var(--color-overlay-backdrop)"));
+assert.ok(stocktakeStyles.includes("var(--focus-outline-shadow)"));
