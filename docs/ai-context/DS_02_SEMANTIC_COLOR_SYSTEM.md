@@ -48,6 +48,21 @@ This is a targeted source audit, not a new exhaustive scan of every CSS declarat
 
 The current token architecture is a useful base. DS-02 should extend it, not create another token file, CSS variable namespace owner, theme provider or parallel palette.
 
+### 3.1 Targeted source and consumer map
+
+| Source | Current responsibility / color evidence | DS-02 disposition |
+|---|---|---|
+| `src/styles/theme.css` | Canonical token owner; also contains Home, department, navigation and local presentation selectors | Keep token definitions here; do not expand it into a global component stylesheet |
+| `src/styles/base.css` | Legacy root foreground/background, focus and selection colors | Trace root consumers and effective import/cascade before value changes |
+| `src/shared/brand/brand.css` | Brand primary/deep aliases plus separate Brand ink/muted values | Preserve Brand ownership; migrate only equivalent identity roles |
+| `src/shared/components/surface/surface.css` | Shared panel/control/raised/floating/inverse/brand variants and error state | Use semantic Surface/status roles; preserve component API and states |
+| `src/styles/adaptive-appearance.css` | Partial/unavailable/loading notification status pairs; light partial/unavailable pairs now consume DS-02 tokens | Continue with context-aware pair mapping; leave gradients/dark spotlight pairs until their actual composite backgrounds are validated |
+| `src/styles/home-engine.css` | Scoped legacy red values and blue/amber/green/rose/violet module category tones | Separate category identity from status semantics; no blanket recolor |
+| `src/styles/home-redesign.css` | Another scoped red family, focus treatment and local surface treatments | Trace actual consumers and cascade; preserve Home ownership |
+| `src/styles/native-experience.css` | Primary and destructive action gradients | Treat primary and destructive as distinct interaction roles |
+| `src/shared/config/backgrounds.ts` | RetailOS background accent configuration repeats a primary accent | Determine whether config is a source of truth or a visual parameter before migration |
+| `scripts/test-design-foundation-contract.mjs` | Selected semantic token/consumer assertions and contrast checks | Extend with accepted role pairs; do not ban all literal colors |
+
 ## 4. Source findings
 
 ### DS02-F01 — Multiple red families still represent overlapping brand/action semantics

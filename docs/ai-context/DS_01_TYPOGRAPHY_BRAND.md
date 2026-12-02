@@ -96,13 +96,13 @@ Do not collapse all numbers into a single special font role:
 
 The existing \`--font-variant-data: tabular-nums\` token remains the shared numeric feature role. Browser/font support and the actual selected Be Vietnam Pro files must be verified in the specimen.
 
-## 5. Implemented in this branch
+## 5. Implemented and merged in PR #265
 
 ### DS01-01 — Canonical root ownership
 
 - Root font-family and regular weight resolve through shared tokens.
 - Be Vietnam Pro is the first family in the brand/UI token stack; Inter and system families remain fallback.
-- The font asset is not bundled in this slice, so this declaration alone does not guarantee identical rendering across devices.
+- Be Vietnam Pro is self-hosted as same-origin WOFF2 assets. Exact-head CI #2455 passed the generated asset, release-manifest and Service Worker staging contract. Manual cold/warm offline and device rendering remain separate unverified checks.
 
 ### DS01-02 — Role-based family and semantic type tokens
 
@@ -162,10 +162,10 @@ Evaluate Vietnamese mark positioning, glyph distinction (I/l/1, O/0, 5/S, 8/B), 
 | Check | Result |
 |---|---|
 | Owner-selected Be Vietnam Pro direction | Confirmed in current conversation |
-| Role-based typography tokens | Implemented on this branch |
-| Root family/weight and brand token adoption | Implemented; exact-head CI pending |
-| 22 numeric declarations migrated across eight stylesheets | Implemented; exact-head CI pending |
-| Regression contract extended | Implemented; exact-head CI pending |
+| Role-based typography tokens | Implemented and merged; exact-head CI #2455 passed |
+| Root family/weight and brand token adoption | Implemented and merged; exact-head CI #2455 passed |
+| 22 numeric declarations migrated across eight stylesheets | Implemented and merged; exact-head CI #2455 passed |
+| Regression contract extended | Implemented and merged; exact-head CI #2455 passed |
 | Be Vietnam Pro source/weights/license research | Pass — upstream and distribution metadata reviewed |
 | Self-hosted WOFF2 integration (400/500/600/700/800/900; Latin + Vietnamese) | Implemented; exact-head CI #2455 passed |
 | Generated WOFF2/release manifest/Service Worker contract | Implemented in test-design-foundation-build.mjs and wired into preflight; exact-head CI #2455 passed |
@@ -193,8 +193,8 @@ DS-01 implementation and exact-head CI completion are complete: PR #265 is merge
 
 ### Remaining acceptance evidence
 
-1. Exact-head CI must pass npm ci, TypeScript, Vite production build, design-foundation contract and Playwright regression.
-2. Inspect generated dist/assets and release-manifest.json to confirm WOFF2 assets and expected subset files are present and included in the Service Worker asset list.
-3. Verify cold offline first launch after a successful release stage, warm offline reload, and graceful fallback if a font request fails.
-4. Compare Vietnamese diacritics, punctuation, currency, KPI, table alignment and long product names on representative iOS Safari, Android Chrome and desktop Chromium.
+1. **Exact-head CI:** passed on PR #265 head via RetailOS CI #2455, including npm install, preflight, TypeScript/production build, design-foundation contract and Playwright responsive/runtime evidence.
+2. **Generated assets:** CI #2455 passed the build contract for WOFF2 subset outputs, release-manifest entries, Service Worker staging, swap loading and deployed OFL notice. Detailed payload-size profiling was not performed.
+3. **Offline behavior:** cold offline first launch, warm offline reload and failed-font fallback were not manually exercised.
+4. **Physical-device rendering:** iOS Safari/PWA and Android Chrome/PWA were not manually reviewed; owner accepted the Typography Specimen without manual inspection.
 5. Reassess the six-weight payload after bundle measurements; remove any weight only if source usage proves it is unnecessary. Do not select a secondary monospace face without a rendered comparison.
