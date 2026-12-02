@@ -121,6 +121,8 @@
   /* Module-library tones identify groups, not operational outcomes. */
   --color-module-group-blue: #356F9B;
   --color-module-group-blue-tint: #E8F2FA;
+  --color-module-group-cyan: #1C6E7A;
+  --color-module-group-cyan-tint: #E4F2F4;
   --color-module-group-amber: #8C5A13;
   --color-module-group-amber-tint: #FFF2D8;
   --color-module-group-green: #176B4D;
@@ -349,6 +351,8 @@
 
   --color-module-group-blue: #9CCDF0;
   --color-module-group-blue-tint: #1B3447;
+  --color-module-group-cyan: #91D6DF;
+  --color-module-group-cyan-tint: #173B42;
   --color-module-group-amber: #F2CB83;
   --color-module-group-amber-tint: #3B2D16;
   --color-module-group-green: #9AE6C7;
@@ -442,7 +446,7 @@ button:focus-visible,input:focus-visible,select:focus-visible {
 .module-amber .module-icon { color: var(--color-module-group-amber); background: var(--color-module-group-amber-tint); }
 .module-green .module-icon { color: var(--color-module-group-green); background: var(--color-module-group-green-tint); }
 .activity-icon.green { color: var(--color-status-success); background: var(--color-status-success-surface); }
-.module-cyan .module-icon { color: var(--color-module-group-blue); background: var(--color-module-group-blue-tint); }
+.module-cyan .module-icon { color: var(--color-module-group-cyan); background: var(--color-module-group-cyan-tint); }
 .module-rose .module-icon { color: var(--color-module-group-rose); background: var(--color-module-group-rose-tint); }
 .filter-pill.active { color: var(--color-brand-strong); border-color: var(--color-brand-subtle); background: var(--color-brand-subtle); }
 .search-field:focus-within { border-color: var(--color-brand-primary); box-shadow: var(--focus-outline-shadow); }
