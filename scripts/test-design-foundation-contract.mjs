@@ -133,8 +133,8 @@ assert.ok(nativeStyles.includes("var(--color-text-secondary, var(--text-secondar
 assert.ok(adaptiveStyles.includes("var(--color-border-subtle, var(--border-soft))"));
 assert.ok(adaptiveStyles.includes("var(--color-surface-subtle, var(--surface-muted))"));
 assert.ok(adaptiveStyles.includes("var(--color-text-secondary, var(--text-secondary))"));
-assert.ok(stocktakeImportStyles.includes("var(--color-text-primary, var(--text-primary, #172033))"));
-assert.ok(stocktakeImportStyles.includes("var(--color-text-secondary, var(--text-secondary,#687386))"));
+assert.ok(stocktakeImportStyles.includes("var(--color-text-primary)"));
+assert.ok(stocktakeImportStyles.includes("var(--color-text-secondary)"));
 assert.ok(theme.includes(".eyebrow { color: var(--color-brand-primary); }"));
 assert.ok(theme.includes(".side-nav-item.active { color: var(--color-brand-strong);"));
 const homeTheme = theme.slice(theme.indexOf("/* Home: restrained red/white system"));
