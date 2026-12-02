@@ -307,7 +307,7 @@ assert.ok(typographySpecimen.includes("8938505970012") && typographySpecimen.inc
 assert.ok(typographySpecimenStyles.includes("@media(max-width:700px)"), "Typography specimen must adapt to mobile widths");
 assert.ok(settingsHub.includes("import.meta.env.DEV &&"), "Typography specimen entry must remain development-only");
 
-console.log("Design foundation contract passed: semantic tokens, semantic surfaces, Login, native-experience, adaptive-appearance and Stocktake Import token consumers, WCAG AA foreground checks on white, shared motion and reduced-motion hooks.");
+
 
 
 // DS-02 selected palette contract: light, dark and hybrid surfaces.
@@ -373,3 +373,5 @@ assert.ok(contrastRatio(tokenValue("--color-brand-muted"), "#F6F5F2") >= 4.5,
   "Brand muted caption must reach normal-text AA on the light canvas");
 assert.ok(adaptiveStyles.includes("var(--color-status-warning-on-inverse"));
 assert.ok(adaptiveStyles.includes("var(--color-status-danger-on-inverse"));
+
+console.log("Design foundation contract passed: semantic tokens, Light/Dark/Hybrid foreground-surface pairs, Brand, status, data, category, shared surfaces and accessibility contracts.");
