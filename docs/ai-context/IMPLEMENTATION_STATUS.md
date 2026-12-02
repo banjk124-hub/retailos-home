@@ -1,4 +1,60 @@
-# Current verified implementation status — 2026-11-30
+# Current verified implementation status — 2026-12-02
+
+**Repository:** `banjk124-hub/retailos-home`  
+**Verified branch:** `main`  
+**Verified main baseline:** `aec4e5556c194c1fd0080ef699ef7aabeaa3de49`  
+**Latest merged application work:** PR #261 — Stocktake Import recoverable excluded rows, editable workspace operations and bounded feedback. PR #260 added flexible quantity resolution and Fresh Food workbook compatibility.  
+**Latest verified checks on current main:** commit checks `build`, `deploy` and `TypeScript and production builds` completed successfully on 2026-12-01. This is CI/deployment evidence only; it is not physical-device or production-account acceptance.  
+**Pages deployment:** workflow check `deploy` succeeded on the current main commit. This confirms the repository Pages deployment job, not promotion to the separate departmental production environment.  
+**Branch governance:** GitHub branch metadata reports `protected: false`. Ruleset enforcement was not independently verified; do not infer stronger protections from repository instructions.
+
+**Open documentation PR:** #258 remains Draft, with base `b1cfa808a8c67d479d4a2227b9024cc3a6f340df`; it predates PRs #259–#261 and is not current-main documentation. Reconcile or supersede it before any merge.  
+**Documentation reconciliation:** consolidated into a fresh branch created directly from the verified main SHA above. The PR snapshot is volatile; verify the live PR/head before continuation. Scope is documentation-only; application source, dependencies, tests and deployment configuration are unchanged.
+
+The sections below are retained as historical workstream evidence. Their original dates, baselines and acceptance records must not be rewritten to imply they were verified on the current main commit. Use the current snapshot above for volatile repository state.
+
+## Current whole-application state
+
+| Area | Current state | Next handling |
+|---|---|---|
+| Application foundation / PWA | Existing React + TypeScript + Vite PWA; Pages workflow remains active | Preserve current runtime boundaries; validate PWA behavior for relevant changes |
+| Auth, employee identity and session | Existing local/front-end identity model; SRC-A identified production authorization limitations | Treat as a production-readiness concern before sensitive/controlled data |
+| Shell, platform presentation and Module Library | SH-01 and UI-04 work merged; Desktop/Mobile capability policy is documented | Continue experience work by user workflow, not broad shell rewrite |
+| Journey / navigation / transition | JRN-06A–06D merged; current global contract principle: Pages own business/data logic, System owns navigation, exit orchestration and motion | JRN-06E system contract/documentation remains the next Journey closeout, coordinated with global docs |
+| Scanner / camera | SC-00–SC-05 stabilization remains closed; shared camera capability policy is documented | Reopen only for reproducible defect, measured bottleneck or new requirement |
+| Stocktake core | Existing feature and persistence boundaries remain protected | No change implied by Stocktake Import work |
+| Stocktake Import / Xuất file | PRs #259–#261 merged; parser compatibility and recoverable excluded rows implemented | Complete real-workbook, history, TXT/ZIP parity and device acceptance where needed |
+| Snapshot / cache / remote data | Existing snapshot/cache boundary; SRC-A found sync callsite/auth gaps | Revisit only for datasets that actually require cloud distribution |
+| Offline/local persistence | IndexedDB and browser-local workflows remain part of the app | Preserve local-first behavior; no blanket cloud/database migration approved |
+| Overlay / accessibility | Existing local overlay and scroll-lock patterns; SRC-A identified inconsistent focus/overlay behavior | Targeted audit and WCAG/keyboard validation before shared framework changes |
+| Performance / bundle / device | CI/build evidence exists; physical iOS/Android and low-end acceptance is separate | Validate affected contexts; do not infer device success from Chromium CI |
+| Harness Engineering | Documentation/policy baseline and HARNESS-A read-only audit exist; no repository-owned agent runtime or automated Harness runner | Reconcile HAR findings against current app-wide docs, then design HA-00 target architecture |
+| Documentation / Knowledge | Central status and handoff had drifted behind merged application work | This reconciliation branch restores a single app-wide current-state route |
+
+## Cross-app risk and acceptance register
+
+The following SRC-A items are historical audit findings from their recorded source baseline, not assertions that each condition still exists on current `main`. They have not all been revalidated against the current source. Treat each as an investigation candidate until the exact path is re-inspected and the behavior is reproduced or otherwise evidenced.
+
+- **Production authorization:** SRC-A raised a concern that local employee directory/localStorage is not equivalent to server-enforced authorization. Revalidate current identity and access paths before controlled production data is exposed.
+- **Local persistence integrity:** SRC-A raised transaction and cross-tab sequencing concerns. Revalidate current write paths and reproduce a race before describing it as a current defect.
+- **Workbook resource safety:** SRC-A observed browser-main-thread ZIP/XML parsing. Re-measure current parser behavior, malformed-file handling and low-end-device limits.
+- **Journey liveness:** SRC-A identified a theoretical safe-exit wait that could remain pending; no reproduced hang was established in that audit. Reproduce before classifying as a defect.
+- **Overlay accessibility:** SRC-A noted focus/stack ownership was not globally unified at its baseline. Recheck current overlay consumers and keyboard/screen-reader behavior before standardizing.
+- **Cloud distribution:** decide per workflow whether local-only, eventual-sync or realtime behavior is required; no universal sync requirement is implied.
+- **Physical-device acceptance:** iOS Safari/PWA, Android Chrome/PWA and low/mid-tier device evidence remains distinct from desktop browser CI.
+- **Harness governance:** written approval rules need matching GitHub/provider permission enforcement; prose alone is not a security boundary.
+
+## Current workstream sequence
+
+1. Repository-wide documentation reconciliation is consolidated in the replacement PR; after merge, verify the resulting main snapshot and keep status/handoff current.
+2. Resume application development from the highest-value owner-approved product task; keep changes isolated and preserve existing app contracts.
+3. Continue HARNESS-A from HA-00 architecture blueprint as a parallel engineering workstream, not as a prerequisite that blocks app development.
+4. Resume JRN-06E and other domain closeouts only where they add concrete app-wide value; do not treat one module as the entire roadmap.
+5. Plan the separate Local-first Data Architecture and production authorization workstreams before adopting cloud services or changing persistence contracts.
+
+---
+
+
 
 **Repository:** `banjk124-hub/retailos-home`  
 **Verified branch:** `main`  
