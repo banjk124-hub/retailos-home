@@ -15,8 +15,8 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 
 ## Current verified baseline
 
-- `main`: `aec4e5556c194c1fd0080ef699ef7aabeaa3de49`.
-- Latest merged app work: PR #261; PR #260/#259 also merged.
+- `main`: `13e810f9908a7ebb05514e27869d3cf8e8d4dd07`.
+- Latest merged application code: PR #261; PR #260/#259 also merged. PR #263 is a documentation-only repository/knowledge reconciliation.
 - Current-main build, deploy and TypeScript/production-build checks succeeded. This is not physical-device acceptance or departmental Production promotion.
 - PR #258 is still Draft and based on the old `b1cfa808...` commit. It must be reconciled before any merge.
 - See `IMPLEMENTATION_STATUS.md` for app-wide verified state and `AI_HANDOFF.md` for the current continuation point.
@@ -29,6 +29,7 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 | Application foundation / PWA | Existing React + TypeScript + Vite PWA, IndexedDB, Service Worker and Pages deployment | Preserve startup/offline/update/release contracts; validate relevant lifecycle changes |
 | Auth and Production authorization | Existing local identity model; SRC-A identified server-authorization limitations | Design production-grade authorization before controlled Production data |
 | Shell / platform presentation | SH-01 and UI-04 work merged; platform capability matrix exists | Build new experiences by task and platform context; avoid broad redesign without evidence |
+| Design System | DS-00 source audit complete at `13e810f`; 34 CSS files and shared foundations inventoried | DS-01 evaluate a Vietnamese-capable font and typography contract; no font/palette is selected yet |
 | Journey / navigation | JRN-06A–06D merged; Pages own business/data, System owns navigation/exit/motion | JRN-06E system contract/documentation and targeted runtime QA |
 | Scanner / camera | SC-00–SC-05 stabilization closed; camera capability policy documented | Reopen only on reproducible defect, measured bottleneck or new requirement |
 | Stocktake core | Existing feature/persistence boundaries remain protected | Preserve independent storage and workflow semantics |
@@ -43,13 +44,20 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 
 ### R-01 — Repository and Knowledge reconciliation
 
-**Status:** Consolidated replacement PR prepared from current `main`; completion is pending review/merge and post-merge verification.
+**Status:** Completed in documentation-only PR #263; merged as `13e810f9908a7ebb05514e27869d3cf8e8d4dd07`.
 - Reconcile current baseline, merged PRs, checks, open PRs and deployment evidence.
 - Restore one app-wide current status, handoff, roadmap and documentation router.
 - Ensure domain status records are accurate without promoting a feature-specific document into the global authority.
 - Validate links, status vocabulary, ownership and historical-vs-current labeling.
 - Keep source/runtime untouched in this documentation slice.
 - Do not treat the PR as completed until exact-head checks pass and the change is merged.
+
+### R-05 — Design System DS-00 onward
+- DS-00 source audit is complete and recorded in `DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md`.
+- DS-01: compare candidate font families using Vietnamese UI labels, numeric tables, long product names, offline loading and bundle cost; present evidence before selecting a font.
+- DS-02–DS-04: establish semantic palette, typography/presentation grammar and a restrained surface/background hierarchy; retain aliases until consumers migrate safely.
+- DS-05: validate Home Library card density at 360/375/390px and wider widths on Android Chrome and iOS Safari/PWA; the current `max-width: 380px` one-column rule is a source-confirmed candidate cause, not physical-device proof.
+- DS-06: migrate shared semantics feature-by-feature; DS-07: implement Seasonal as a separate Home workspace after its entry/composition contract is ready.
 
 ### R-02 — Resume application development
 - Select the next owner-prioritized capability or reproducible defect.
