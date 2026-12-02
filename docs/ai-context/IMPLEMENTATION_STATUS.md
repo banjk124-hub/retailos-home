@@ -48,7 +48,7 @@ The following SRC-A items are historical audit findings from their recorded sour
 ## Current workstream sequence
 
 1. Repository-wide documentation reconciliation merged in PR #263 at `13e810f`; keep status/handoff aligned with live main.
-2. DS-00 merged at `110632ce`; DS-01 is in progress on `feat/ds-01-typography-foundation`: canonical root typography and tabular-number token migration; no new font asset or dependency is introduced.
+2. DS-00 merged at `110632ce`; DS-01 is in progress on `feat/ds-01-typography-foundation`: role-based type family/semantic hierarchy tokens, Be Vietnam Pro brand/UI anchor, Brand integration and tabular-number migration. Local font assets and rendered/device validation remain open.
 3. Resume application development from the highest-value owner-approved product task; keep changes isolated and preserve existing app contracts.
 4. Continue HARNESS-A from HA-00 architecture blueprint as a parallel engineering workstream, not as a prerequisite that blocks app development.
 5. Resume JRN-06E and other domain closeouts only where they add concrete app-wide value; do not treat one module as the entire roadmap.
