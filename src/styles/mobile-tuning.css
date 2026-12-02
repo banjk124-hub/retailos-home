@@ -1999,8 +1999,8 @@ button:not(:disabled):active {
   margin-left: -3px;
   border: 2px solid rgba(255,255,255,.94);
   border-radius: 9px;
-  background: var(--tone-bg, #fff0f2);
-  color: var(--tone, #bd2939);
+  background: var(--tone-bg, var(--color-brand-subtle));
+  color: var(--tone, var(--color-brand-primary));
   font-style: normal;
 }
 .app-library-backdrop {
@@ -2476,7 +2476,7 @@ button:not(:disabled):active {
     padding: 0 10px;
     border: 1px solid rgba(255,255,255,.36);
     border-radius: 13px;
-    color: rgba(255,255,255,.94);
+    color: var(--color-on-surface-spotlight);
     background:
       linear-gradient(115deg, rgba(255,255,255,.2), rgba(255,255,255,.06) 48%, rgba(255,255,255,.16)),
       rgba(255,255,255,.08);
