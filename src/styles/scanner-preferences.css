@@ -6,7 +6,7 @@
 .scanner-preference-heading h3{margin:0;color:var(--color-text-primary, #1F2937);font-size:13px;font-weight:760}
 .scanner-preference-heading p{margin:4px 0 0;color:var(--color-text-secondary, #526071);font-size:10px;line-height:1.45}
 .scanner-settings-switch{position:relative;width:52px;height:31px;flex:0 0 auto;padding:3px;border:0;border-radius:999px;background:var(--color-surface-subtle, #EEF1F4);cursor:pointer;transition:background .18s ease}
-.scanner-settings-switch span{display:block;width:25px;height:25px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0002;transition:transform .18s ease}
+.scanner-settings-switch span{display:block;width:25px;height:25px;border-radius:50%;background:var(--color-surface-panel, #FFFFFF);box-shadow:0 1px 4px #0002;transition:transform .18s ease}
 .scanner-settings-switch.is-on{background:var(--color-brand-primary, #C92B3A)}
 .scanner-settings-switch.is-on span{transform:translateX(21px)}
 .scanner-settings-switch:disabled{opacity:.45;cursor:not-allowed}
@@ -25,7 +25,7 @@
 
 /* Configurable barcode symbologies — compact mobile-first native-style switches. */
 .scanner-symbology-card{gap:12px}
-.scanner-symbology-group{display:grid;gap:0;border:1px solid var(--color-border-subtle, #DDE2E7);border-radius:14px;background:#fff;overflow:hidden}
+.scanner-symbology-group{display:grid;gap:0;border:1px solid var(--color-border-subtle, #DDE2E7);border-radius:14px;background:var(--color-surface-panel, #FFFFFF);overflow:hidden}
 .scanner-symbology-group h4{margin:0;padding:11px 12px;background:var(--color-surface-subtle, #EEF1F4);color:var(--color-text-muted, #5B6675);font-size:9px;font-weight:850;letter-spacing:1px}
 .scanner-symbology-row{display:flex;align-items:center;gap:12px;min-height:55px;padding:8px 12px;border-top:1px solid var(--color-border-subtle, #DDE2E7)}
 .scanner-symbology-copy{display:grid;gap:3px;min-width:0;flex:1}
