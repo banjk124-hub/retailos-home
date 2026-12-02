@@ -67,7 +67,7 @@
 .topbar-action-button, .icon-button {
   transition: transform .22s var(--ro-ease), background .22s ease, box-shadow .22s ease;
 }
-.topbar-action-button:hover, .icon-button:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(108,20,31,.1); }
+.topbar-action-button:hover, .icon-button:hover { transform: translateY(-2px); box-shadow: var(--elevation-1); }
 .topbar-action-button:active, .icon-button:active { transform: scale(.96); }
 .spotlight-art {
   overflow: hidden;
@@ -135,10 +135,10 @@
   border-radius: 16px;
   transition: background .2s ease, transform .2s var(--ro-ease);
 }
-.spotlight-notification-list > *:hover { background: rgba(255,255,255,.7); transform: translateX(2px); }
+.spotlight-notification-list > *:hover { background: var(--color-surface-subtle); transform: translateX(2px); }
 
 .app-library-modal-header, .calendar-modal-header, .notice-detail-header {
-  border-bottom-color: rgba(115,63,72,.1);
+  border-bottom-color: var(--color-border-subtle);
 }
 .app-library-module-arrow, .barcode-result-action, .notice-detail-footer button {
   transition: transform .2s var(--ro-ease), box-shadow .2s ease;
@@ -150,7 +150,12 @@
   background: var(--color-surface-raised);
   box-shadow: var(--elevation-4);
 }
-.toast-message { border: 1px solid rgba(255,255,255,.8); border-radius: 18px; }
+.toast-message {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 18px;
+  background: var(--color-surface-raised);
+  color: var(--color-text-primary);
+}
 .offline-banner { border-radius: 14px; }
 .activity-empty { border-radius: 20px; }
 @media (min-width: 1100px) {

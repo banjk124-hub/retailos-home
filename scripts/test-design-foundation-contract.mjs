@@ -420,3 +420,12 @@ assert.ok(homeUxStyles.includes("background: var(--color-surface-panel);"));
 assert.ok(homeUxStyles.includes("background: linear-gradient(110deg, var(--color-brand-primary), var(--color-brand-strong));"));
 
 console.log("Design foundation contract passed: semantic tokens, Light/Dark/Hybrid foreground-surface pairs, Brand, status, data, category, shared surfaces and accessibility contracts.");
+
+
+// Home interaction/notification surfaces and module fallback identities remain theme-aware.
+assert.ok(homeEngineStyles.includes("var(--library-tint,var(--color-brand-subtle))"));
+assert.ok(homeEngineStyles.includes("var(--library-accent,var(--color-brand-primary))"));
+assert.ok(homeUxStyles.includes("border-color: var(--focus-color);"));
+assert.ok(homeRedesign.includes("background: var(--color-surface-subtle);"));
+assert.ok(homeRedesign.includes("background: var(--color-surface-raised);"));
+assert.ok(homeRedesign.includes("color: var(--color-text-primary);"));

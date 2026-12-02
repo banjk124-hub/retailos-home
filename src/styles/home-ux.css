@@ -298,8 +298,8 @@
 }
 
 .app-shell:has(button:active) .topbar-dock {
-  border-color: rgba(220, 79, 91, .52);
-  box-shadow: 0 8px 22px rgba(105, 34, 42, .14), inset 0 1px 0 #fff;
+  border-color: var(--focus-color);
+  box-shadow: var(--focus-outline-shadow), var(--elevation-1);
 }
 
 .app-shell:has(button:active) .topbar-brand-mark {
@@ -307,7 +307,7 @@
 }
 
 .page-floating-dock:has(~ .retailos-interface .app-shell button:active) {
-  border-color: rgba(220, 79, 91, .58);
+  border-color: var(--focus-color);
 }
 
 .app-shell :is(button, a, input, select):focus-visible {
