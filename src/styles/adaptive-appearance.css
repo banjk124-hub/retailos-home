@@ -67,15 +67,15 @@
 
 .notification-empty--partial,
 .notification-status-notice--partial {
-  border-color: rgba(180,83,38,.24);
-  background: rgba(255,241,224,.74);
-  color: #8e4b1e;
+  border-color: var(--color-status-warning-border, rgba(180,83,38,.24));
+  background: var(--color-status-warning-surface, rgba(255,241,224,.74));
+  color: var(--color-status-warning-text, #8e4b1e);
 }
 
 .notification-empty--unavailable,
 .notification-status-notice--unavailable {
-  border-color: rgba(180,35,50,.22);
-  background: rgba(255,235,237,.8);
+  border-color: var(--color-status-danger-border, rgba(180,35,50,.22));
+  background: var(--color-status-danger-surface, rgba(255,235,237,.8));
   color: var(--color-status-danger, var(--color-error));
 }
 

@@ -53,6 +53,16 @@ function contrastRatio(foreground, background = "#ffffff") {
   return (values[0] + 0.05) / (values[1] + 0.05);
 }
 
+function compositeRgba(cssColor, background) {
+  const match = cssColor.match(/^rgba\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*([\\d.]+)\\s*\\)$/i);
+  assert.ok(match, `Expected an rgba() token, received: ${cssColor}`);
+  const alpha = Number(match[4]);
+  const foreground = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const base = background.slice(1).match(/../g).map((part) => parseInt(part, 16));
+  const result = foreground.map((channel, index) => Math.round(channel * alpha + base[index] * (1 - alpha)));
+  return `#${result.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+}
+
 const contrastTokens = [
   "--color-brand-primary", "--color-brand-strong", "--color-text-primary",
   "--color-text-secondary", "--color-text-muted", "--color-status-success",
@@ -117,6 +127,29 @@ assert.ok(nativeStyles.includes("var(--color-status-success, var(--color-success
 assert.ok(nativeStyles.includes("var(--color-status-danger, var(--color-error))"));
 assert.ok(adaptiveStyles.includes("var(--color-status-warning, var(--color-warning))"));
 assert.ok(adaptiveStyles.includes("var(--color-status-danger, var(--color-error))"));
+
+// Paired status roles: preserve the existing warning/danger notice colors while
+// validating the foreground against both supported light base surfaces.
+for (const [name, surfaceToken, foregroundToken] of [
+  ["warning", "--color-status-warning-surface", "--color-status-warning-text"],
+  ["danger", "--color-status-danger-surface", "--color-status-danger"]
+]) {
+  const surface = tokenValue(surfaceToken);
+  const foreground = tokenValue(foregroundToken);
+  assert.match(surface, /^rgba\\(/, `${surfaceToken} must remain an explicit alpha surface token`);
+  for (const baseSurface of ["#ffffff", "#fffafa"]) {
+    const composite = compositeRgba(surface, baseSurface);
+    const ratio = contrastRatio(foreground, composite);
+    assert.ok(ratio >= 4.5, `Status ${name} foreground fails 4.5:1 on ${baseSurface}: ${ratio.toFixed(2)}:1`);
+  }
+}
+assert.ok(theme.includes("--color-status-warning-border: rgba(180,83,38,.24);"));
+assert.ok(theme.includes("--color-status-danger-border: rgba(180,35,50,.22);"));
+assert.ok(adaptiveStyles.includes("var(--color-status-warning-border, rgba(180,83,38,.24))"));
+assert.ok(adaptiveStyles.includes("var(--color-status-warning-surface, rgba(255,241,224,.74))"));
+assert.ok(adaptiveStyles.includes("var(--color-status-warning-text, #8e4b1e)"));
+assert.ok(adaptiveStyles.includes("var(--color-status-danger-border, rgba(180,35,50,.22))"));
+assert.ok(adaptiveStyles.includes("var(--color-status-danger-surface, rgba(255,235,237,.8))"));
 
 
 

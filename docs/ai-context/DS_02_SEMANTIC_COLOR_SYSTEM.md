@@ -1,6 +1,6 @@
 # DS-02 — RetailOS Semantic Color System
 
-**Status:** Source audit complete; semantic role contract and bounded implementation plan established. This audit commit changes documentation only; no palette values or runtime styles are changed.  
+**Status:** Source audit complete. First value-preserving status-pair migration is implemented in `theme.css` and `adaptive-appearance.css`; exact-head CI pending. No rendered palette values were intentionally changed.  
 **Repository:** `banjk124-hub/retailos-home`  
 **Audited baseline:** `main` at `2a77ae95aae42caed39cde2c6463fad05b23f160` (PR #265 merge, 2026-12-02)  
 **Working branch:** `feat/ds-02-semantic-color-foundation`  
@@ -43,7 +43,7 @@ This is a targeted source audit, not a new exhaustive scan of every CSS declarat
 | Text | `--color-text-primary`, `secondary`, `muted`, `inverse`, plus `--color-text-tertiary` | Two muted/tertiary paths currently resolve to different colors |
 | Surface | `--color-surface-canvas`, `panel`, `raised`, `subtle`, `inverse`, `input` | Base roles exist; component and feature CSS still has local surfaces |
 | Border | `--color-border-subtle`, `strong`, `inverse` | Existing values are alpha colors; contrast depends on the surface underneath |
-| Status | `--color-status-success`, `warning`, `danger`, `info`, `neutral` | Foreground roles exist; paired surface/border roles are not consistently represented |
+| Status | `--color-status-success`, `warning`, `danger`, `info`, `neutral`, plus warning/danger surface and border roles | Light warning/danger notice pairs now have explicit tokens; remaining status pairs are still distributed |
 | Focus | `--focus-color`, `--focus-outline-color`, width/offset/shadow | Several distinct focus colors remain in global and feature styles |
 
 The current token architecture is a useful base. DS-02 should extend it, not create another token file, CSS variable namespace owner, theme provider or parallel palette.
@@ -101,7 +101,7 @@ The current brand-primary value is safe against white but not against every tint
 
 **Severity:** High · **Confidence:** Confirmed in source.
 
-The theme defines success, warning, danger, info and neutral foreground colors. `adaptive-appearance.css` separately defines warning/partial and danger/unavailable borders and tinted surfaces, including alpha colors and a dark spotlight variant. Other status consumers use local colors or only a foreground token.
+The theme defines success, warning, danger, info and neutral foreground colors. The first implementation slice now adds value-preserving warning/danger surface and border tokens plus a dedicated warning text token, and migrates the light partial/unavailable notification notices in `adaptive-appearance.css`. Gradient topbar treatments and dark spotlight variants remain local because their composite surfaces need separate context-specific validation.
 
 Calculated current foreground contrast against white is:
 
@@ -182,12 +182,12 @@ Compatibility aliases remain until every consumer is migrated and the replacemen
 
 | Slice | Work | Exit evidence |
 |---|---|---|
-| DS02-A | Establish token inventory and consumer map for brand, neutral, surface, border, status, focus and domain/category colors | Source map with owners and representative consumers |
-| DS02-B | Formalize missing semantic roles in `theme.css`, initially value-preserving | One canonical owner; no parallel token/CSS system; aliases retained |
-| DS02-C | Migrate high-leverage shared consumers: root/base, Brand, Surface, shared controls and shared notifications | Consumer assertions and no unintended visual/value change |
-| DS02-D | Separate category/department tone roles from status semantics | No category tone used as operational state or vice versa |
-| DS02-E | Add pair-aware contrast and source contracts | Automated foreground/background matrix; alpha layers tested by compositing or browser evidence |
-| DS02-F | Migrate bounded feature consumers and close only proven duplicate aliases | Regression coverage; remaining local literals documented by purpose |
+| DS02-A | Establish token inventory and consumer map for brand, neutral, surface, border, status, focus and domain/category colors | **Complete** — this audit |
+| DS02-B | Formalize missing semantic roles in `theme.css`, initially value-preserving | **Partial** — warning/danger light-pair roles added; other roles remain open |
+| DS02-C | Migrate high-leverage shared consumers: root/base, Brand, Surface, shared controls and shared notifications | **Partial** — light partial/unavailable notice consumers migrated; remaining clusters open |
+| DS02-D | Separate category/department tone roles from status semantics | Pending — no category values changed |
+| DS02-E | Add pair-aware contrast and source contracts | **Partial** — warning/danger text pairs checked against white and canvas; focus, inverse and other states pending |
+| DS02-F | Migrate bounded feature consumers and close only proven duplicate aliases | Pending — keep compatibility aliases until consumer proof |
 
 Implementation order may change when source tracing shows a safer dependency order. Do not broaden the phase into a global CSS cleanup.
 
@@ -231,10 +231,12 @@ Automated checks should cover:
 | Theme/base/Brand/Surface/Home/native/adaptive source paths | Pass — targeted source inspection |
 | Existing design-foundation test contract | Pass — source inspection |
 | Solid-color contrast calculations | Pass — current token values; calculations are not browser rendering |
+| Value-preserving warning/danger token and consumer migration | Implemented in source; exact-head CI pending |
+| Pair-aware warning/danger contrast test on white and canvas | Implemented in design-foundation contract; exact-head CI pending |
 | Full stylesheet literal inventory after DS-01 | Not performed |
 | Browser computed-style/visual QA | Not performed |
 | Physical iOS/Android PWA QA | Not performed |
 
 ## 10. DS-02 audit decision
 
-**Source audit is complete; bounded implementation is ready to begin.** First implement the semantic role contract and pair-aware tests while preserving current values. Do not select or alter the final palette until the owner explicitly approves the relevant color direction. The first implementation slice should resolve token semantics and consumer mapping—not repaint the application.
+**Source audit is complete and the first bounded implementation slice is in place.** It adds explicit warning/danger pair tokens, migrates only the existing light notification pair, and extends the regression contract with alpha compositing checks against white and canvas. Continue with the remaining consumer map and role conflicts without changing the final palette until the owner explicitly approves the color direction.

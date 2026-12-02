@@ -71,8 +71,8 @@ HARNESS-A findings HAR-01–HAR-07 remain the audit baseline. HA-00 should explo
 - DS-02 branch: `feat/ds-02-semantic-color-foundation`, created from merged DS-01 baseline `2a77ae95aae42caed39cde2c6463fad05b23f160`.
 - Canonical token owner remains `src/styles/theme.css`. Do not create a second token stylesheet, provider or palette authority.
 - Key audit findings: `--color-text-muted` and legacy `--text-muted` currently resolve to different values; `--color-text-tertiary: #918890` has 3.43:1 contrast on white; brand primary `#d92736` has 4.31:1 on brand-subtle `#fff0f1`; category/department accents must remain separate from operational status colors; focus and Home/Brand palettes contain multiple local values.
-- First implementation slice: value-preserving semantic role contract, consumer map and pair-aware contrast/source tests. Keep aliases until consumer proof. Do not globally replace literal colors or change the exact palette without owner approval.
-- No source/runtime changes are included in the audit documentation commit until the bounded migration is reviewed against the source map.
+- First implementation slice committed: warning/danger surface/border/text roles in `theme.css`; light partial/unavailable notification consumers migrated in `adaptive-appearance.css`; contrast/source contract checks warning/danger pairs over white and canvas. Exact-head CI is pending.
+- Next: continue with category/department separation, focus roles and the muted/tertiary conflict. Keep aliases until consumer proof. Do not globally replace literal colors or change the exact palette without owner approval.
 
 ## Continuity protocol
 

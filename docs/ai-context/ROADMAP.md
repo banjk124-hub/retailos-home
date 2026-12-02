@@ -30,7 +30,7 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 | Application foundation / PWA | Existing React + TypeScript + Vite PWA, IndexedDB, Service Worker and Pages deployment | Preserve startup/offline/update/release contracts; validate relevant lifecycle changes |
 | Auth and Production authorization | Existing local identity model; SRC-A identified server-authorization limitations | Design production-grade authorization before controlled Production data |
 | Shell / platform presentation | SH-01 and UI-04 work merged; platform capability matrix exists | Build new experiences by task and platform context; avoid broad redesign without evidence |
-| Design System | DS-00 and DS-01 merged; DS-02 semantic color source audit complete on `feat/ds-02-semantic-color-foundation` | Implement value-preserving semantic roles and pair-aware contrast tests; do not select a new global palette without owner approval |
+| Design System | DS-00 and DS-01 merged; DS-02 source audit complete and first warning/danger pair slice implemented on `feat/ds-02-semantic-color-foundation` | Continue bounded status/category, focus and neutral-role migrations with pair-aware tests; no new global palette without owner approval |
 | Journey / navigation | JRN-06A–06D merged; Pages own business/data, System owns navigation/exit/motion | JRN-06E system contract/documentation and targeted runtime QA |
 | Scanner / camera | SC-00–SC-05 stabilization closed; camera capability policy documented | Reopen only on reproducible defect, measured bottleneck or new requirement |
 | Stocktake core | Existing feature/persistence boundaries remain protected | Preserve independent storage and workflow semantics |
