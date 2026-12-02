@@ -450,3 +450,9 @@ assert.ok(desktopShellLibraryStyles.includes("var(--color-module-group-violet)")
 assert.ok(mobileShortcutStyles.includes("var(--color-surface-raised)"));
 assert.ok(mobileShortcutStyles.includes("var(--color-status-warning-text)"));
 assert.ok(mobileShortcutStyles.includes("var(--focus-outline)"));
+
+
+// Responsive Shell group selection and module identity stay bound to category tokens.
+assert.ok(shellLibraryStyles.includes("border-color:var(--library-accent,var(--color-brand-strong))"));
+assert.ok(shellLibraryStyles.includes("background:var(--module-tint,var(--color-surface-subtle))"));
+assert.ok(shellLibraryStyles.includes("border-bottom:1px solid var(--color-border-subtle)"));
