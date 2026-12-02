@@ -20,19 +20,18 @@
 
 - Current `main`: `13e810f9908a7ebb05514e27869d3cf8e8d4dd07`.
 - PR #260 and #261 are merged. The latest verified application checks succeeded on application-code baseline `aec4e5556c194c1fd0080ef699ef7aabeaa3de49`; PR #263 then merged documentation-only changes at `13e810f`. Do not infer a new application build or physical-device acceptance from that documentation merge.
-- PR #258 predates PRs #259–#261 and is superseded by the consolidated repository/knowledge reconciliation in PR #263. Do not merge the stale branch.
+- PR #258 is closed unmerged; it predates PRs #259–#261 and was superseded by PR #263. Do not revive the stale branch.
 - GitHub branch metadata reports `main` unprotected; ruleset enforcement is not independently verified.
 - Pages deploy success is not proof of departmental Production promotion or physical-device acceptance.
 - The latest application changes are scoped to Stocktake Import. They do not establish a new whole-app architecture or change Stocktake core, Scanner, auth, remote sync or PWA runtime contracts.
 
 ## Workstream status and continuation
 
-| Design System | DS-00 source audit complete on main baseline `13e810f`; documentation-only audit branch prepared | Continue DS-01: compare self-hosted font candidates against Vietnamese UI, numeric tables, offline behavior and bundle cost. No font, palette or global visual style has been selected. |
-
 | Workstream | State | Continuation |
 |---|---|---|
+| Design System | DS-00 source audit complete on main baseline `13e810f`; PR #264 is a documentation-only draft | Continue DS-01: compare self-hosted font candidates against Vietnamese UI, numeric tables, offline behavior and bundle cost. No font, palette or global visual style has been selected. |
 | Application development | Active product work should resume; no global freeze is intended | Select the next owner-prioritized app capability/defect and implement in a bounded branch |
-| Documentation integrity | Current central status/handoff had stale baselines; consolidated replacement PR is the single review target | Validate exact-head CI/review, then refresh the snapshot after merge |
+| Documentation integrity | Repository/knowledge reconciliation merged in PR #263 | Keep current status, handoff and roadmap aligned with live main |
 | SRC-A | Read-only source/architecture reconciliation completed on its recorded baseline; findings remain open proposals/risks | Revalidate only findings affected by later source changes; do not silently convert recommendations into accepted architecture |
 | HARNESS-A | Read-only audit completed; current system is a documentation/policy baseline, not an operational agent runtime | HA-00: research and design host-agnostic target architecture, boundaries and phased adoption |
 | JRN-06 | JRN-06A–06D merged; current principle: Pages own business/data, System owns navigation/exit/motion | JRN-06E system contract/documentation, coordinated with whole-app docs |
@@ -65,7 +64,7 @@ HARNESS-A findings HAR-01–HAR-07 remain the audit baseline. HA-00 should explo
 
 - Audit: `docs/ai-context/DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md`.
 - Main source baseline: `13e810f9908a7ebb05514e27869d3cf8e8d4dd07`.
-- Branch: `audit/ds-00-design-system-source-audit` (documentation-only).
+- Branch: `audit/ds-00-design-system-source-audit` (documentation-only); draft PR #264.
 - Verified: 34/34 stylesheet paths fetched; App/Shell/Home/Surface/token/test paths inspected; likely narrow-width Home Library cause identified at `home-engine.css` `max-width: 380px`.
 - Not verified: local preflight/build, Playwright rendering, physical iOS/Android, low-end device performance.
 - Next: DS-01 font candidate evaluation. Preserve the current theme/Surface/Brand/Motion foundations and do not add a parallel CSS token layer.
