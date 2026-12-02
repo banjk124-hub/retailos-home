@@ -30,7 +30,7 @@
 .brand-name {
   color: var(--retailos-brand-ink);
   font: var(--font-weight-display) var(--font-size-xl)/1 var(--font-family-brand);
-  letter-spacing: var(--letter-spacing-heading, -1.1px);
+  letter-spacing: var(--letter-spacing-brand, -1.1px);
 }
 
 .brand-name > span {
@@ -41,7 +41,7 @@
   margin-top: 5px;
   color: var(--retailos-brand-muted);
   font-size: var(--font-size-meta, 8px);
-  font-weight: var(--font-weight-label, 700);
+  font-weight: var(--font-weight-brand-caption, 700);
   letter-spacing: var(--letter-spacing-label, 1.65px);
 }
 
