@@ -83,20 +83,15 @@ These values may reflect distinct component treatments, historical generations o
 
 **Direction:** classify each value by purpose first: identity, primary action, destructive action, focus, status, or decorative art. Reuse a semantic role only when purpose and interaction are equivalent.
 
-### DS02-F02 — Muted and tertiary text semantics conflict
+### DS02-F02 — Muted and tertiary are distinct roles; legacy alias naming is ambiguous
 
-**Severity:** High · **Confidence:** Confirmed in source.
+**Severity:** Medium · **Confidence:** Confirmed in source and prior ownership records.
 
-The current theme defines `--color-text-muted: #6f6870`, but later defines `--color-text-tertiary: #918890` and maps the legacy `--text-muted` alias to tertiary. These are not value-equivalent aliases.
+The canonical muted role is `--color-text-muted: #6f6870` (5.40:1 on white). The legacy `--text-muted` alias intentionally remains mapped to `--color-text-tertiary: #918890` (3.43:1 on white). These values are not equivalent, but the difference is historical compatibility—not evidence that the canonical muted token itself is wrong.
 
-The calculated WCAG contrast against white is approximately:
+The source/consumer audit found the Login department metadata label as the only indexed direct consumer of the legacy alias, and it already prefers canonical muted. Its fallback now resolves to canonical secondary text rather than the low-contrast tertiary alias. The old alias and tertiary token remain available for compatibility; do not use tertiary for essential small text.
 
-- `#6f6870`: **5.40:1**.
-- `#918890`: **3.43:1**.
-
-The lighter tertiary value does not meet 4.5:1 for normal-sized text. It may still be suitable for non-essential large text or non-text decoration, but its actual consumers must be inspected before deciding.
-
-**Direction:** map legacy consumers and intended hierarchy before reconciling the two roles. Do not silently darken or lighten the entire application as a side effect of alias cleanup.
+**Direction:** preserve the historical alias, document the distinction, and migrate future consumers to explicit semantic roles. Do not rename or remap the legacy alias until a full repository consumer inventory proves it safe.
 
 ### DS02-F03 — Brand-primary on brand-subtle is below normal-text AA
 
@@ -155,11 +150,13 @@ Do not map a module/department tone to a status token merely because the colors 
 
 Some differences may be intentional per context. The audit does not authorize collapsing them before consumer and rendered-cascade inspection.
 
-### DS02-F07 — Focus indication is not one coherent color contract
+### DS02-F07 — Home has local focus overrides; the module-library ring misses 3:1
 
-**Severity:** Medium · **Confidence:** Confirmed in source.
+**Severity:** High · **Confidence:** Confirmed by source and composited contrast calculation.
 
-The canonical focus token uses a dark-red focus color and a translucent outline, while `base.css` retains a blue focus ring and Home redesign uses another red alpha value. Focus is an interaction state, not decoration; it needs a consistent semantic role and sufficient non-text contrast against adjacent surfaces.
+The canonical global outline is `rgba(189,38,53,.68)`, with 3px width and 3px offset. It reaches at least 3:1 against white, canvas and the Home shell background sampled by the source contract. Home redesign previously declared another red outline, and the Module Library group declared `rgba(217,30,48,.55)`; composited over white that library ring is only about **2.58:1**, below the 3:1 non-text indicator target.
+
+The bounded migration now routes both Home overrides through the canonical focus outline and offset. This slightly strengthens the library focus indicator while preserving its geometry. Search-field `:focus-within` treatments remain separate because they are component surface feedback, not keyboard focus indicators.
 
 ### DS02-F08 — The current contract test does not validate the full color-pair system
 
@@ -176,6 +173,22 @@ The canonical focus token uses a dark-red focus color and a translucent outline,
 `theme.css` is the canonical token owner but also contains Home, department, navigation and feature presentation selectors. DS-02 must not turn it into a dumping ground for every color rule or start another stylesheet consolidation.
 
 **Direction:** keep token definitions in `theme.css`; keep component/feature selectors in their current owners. Move a selector only in a separate, bounded ownership task with cascade evidence.
+
+### DS02-F10 — Department and module-library tones need a dedicated identity namespace
+
+**Severity:** High · **Confidence:** Confirmed in source.
+
+Department icon/wave/preview colors and Module Library group tones were embedded in presentation selectors. They are domain/category identity cues, not operational outcomes. Fresh's green identity must not imply a stocktake operation succeeded; the Module Library's amber tone must not imply a warning.
+
+The implementation now defines `--color-category-*` roles for FMCG, Fresh, Softline, Homeline and Warehouse, including their existing icon surfaces and wave accents. It also defines a separate `--color-module-group-*` namespace for blue/amber/green/rose/violet library group accents and tints. Existing values are retained.
+
+**Direction:** category/module tones identify a department or group only. Status tokens encode operational meaning and retain textual/icon state labels.
+
+### DS02-F11 — Brand component neutrals are separate identity roles
+
+**Severity:** Medium · **Confidence:** Confirmed in source.
+
+The shared Brand component uses `#252d43` ink and `#8c95a7` muted caption values, separate from body text roles. These are now represented by `--color-brand-ink` and `--color-brand-muted`, and the Brand component consumes canonical Brand tokens while retaining dark-surface overrides. No brand caption color value changed; its light-context contrast needs a separate rendered-context decision.
 
 ## 5. Proposed semantic contract
 
@@ -198,10 +211,10 @@ Compatibility aliases remain until every consumer is migrated and the replacemen
 | Slice | Work | Exit evidence |
 |---|---|---|
 | DS02-A | Establish token inventory and consumer map for brand, neutral, surface, border, status, focus and domain/category colors | **Complete** — this audit |
-| DS02-B | Formalize missing semantic roles in `theme.css`, initially value-preserving | **Partial** — warning/danger light-pair roles added; other roles remain open |
-| DS02-C | Migrate high-leverage shared consumers: root/base, Brand, Surface, shared controls and shared notifications | **Partial** — light partial/unavailable notice consumers migrated; remaining clusters open |
-| DS02-D | Separate category/department tone roles from status semantics | Pending — no category values changed |
-| DS02-E | Add pair-aware contrast and source contracts | **Partial** — warning/danger text pairs checked against white and canvas; focus, inverse and other states pending |
+| DS02-B | Formalize missing semantic roles in `theme.css`, initially value-preserving | **Partial** — warning/danger pairs, Brand neutrals, category/module namespaces and focus roles mapped; remaining surfaces/states open |
+| DS02-C | Migrate high-leverage shared consumers: root/base, Brand, Surface, shared controls and shared notifications | **Partial** — light notices, Brand lockup, Home focus, department icon/wave/preview and module-library tone consumers migrated |
+| DS02-D | Separate category/department tone roles from status semantics | **Implemented for audited Home department and Module Library tone families**; other feature-local accents still require mapping |
+| DS02-E | Add pair-aware contrast and source contracts | **Partial** — warning/danger pairs, category icon pairs, module accents and focus outline against white/canvas/Home surfaces are covered; inverse/gradient contexts remain open |
 | DS02-F | Migrate bounded feature consumers and close only proven duplicate aliases | Pending — keep compatibility aliases until consumer proof |
 
 Implementation order may change when source tracing shows a safer dependency order. Do not broaden the phase into a global CSS cleanup.
@@ -246,12 +259,16 @@ Automated checks should cover:
 | Theme/base/Brand/Surface/Home/native/adaptive source paths | Pass — targeted source inspection |
 | Existing design-foundation test contract | Pass — source inspection |
 | Solid-color contrast calculations | Pass — current token values; calculations are not browser rendering |
-| Value-preserving warning/danger token and consumer migration | Implemented in source; exact-head CI pending |
-| Pair-aware warning/danger contrast test on white and canvas | Implemented in design-foundation contract; exact-head CI pending |
+| Value-preserving warning/danger token and consumer migration | Implemented; exact-head CI #2458 passed |
+| Pair-aware warning/danger contrast test on white and canvas | Implemented; exact-head CI #2458 passed |
+| Muted/tertiary alias consumer tracing and safe Login fallback | Implemented; historical alias preserved |
+| Home focus migration and composited 3:1 focus checks | Implemented; fresh exact-head CI pending |
+| Department and Module Library identity token migration | Implemented for audited Home consumers; fresh exact-head CI pending |
+| Brand ink/muted canonical token adoption | Implemented value-preservingly; dark-surface overrides retained |
 | Full stylesheet literal inventory after DS-01 | Not performed |
 | Browser computed-style/visual QA | Not performed |
 | Physical iOS/Android PWA QA | Not performed |
 
 ## 10. DS-02 audit decision
 
-**Source audit is complete and the first bounded implementation slice is in place.** It adds explicit warning/danger pair tokens, migrates only the existing light notification pair, and extends the regression contract with alpha compositing checks against white and canvas. Continue with the remaining consumer map and role conflicts without changing the final palette until the owner explicitly approves the color direction.
+**Source audit and the second bounded implementation slice are complete.** In addition to warning/danger pairs, the branch clarifies the muted/tertiary compatibility contract, routes Home focus indicators through canonical focus roles (fixing the library ring's sub-3:1 contrast), separates audited department/module tones into category namespaces, and moves Brand neutrals into canonical Brand tokens. Migrated literal values are preserved except the Home library focus indicator, intentionally strengthened to meet the non-text contrast target. CI #2458 passed on the prior implementation head; the current commit still requires a fresh exact-head run. No global palette has been selected.
