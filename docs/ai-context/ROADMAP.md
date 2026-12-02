@@ -10,14 +10,14 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 - Preserve verified data, identity, persistence, lifecycle, compatibility, accessibility, offline and deployment invariants. Challenge conventions where evidence supports a better approach.
 - Prefer cost-conscious, local-first behavior where it fits the workflow. Decide per dataset and business operation whether it is local-only, eventual-sync or realtime. No blanket cloud/database migration is approved.
 - Desktop, Tablet and Mobile are distinct product contexts. Share business semantics and contracts where appropriate; do not force identical feature parity or presentation.
-- No global visual style is selected. Explore experience-specific creative directions and validate feasibility before substantial implementation.
+- A unified semantic color foundation is owner-approved and merged (DS-02). This does not prescribe one global layout or interaction style; continue exploring experience-specific creative directions while reusing shared color semantics and validating feasibility.
 - Merge, deployment and departmental Production promotion remain separate approval gates.
 
 ## Current verified baseline
 
-- `main`: `2a77ae95aae42caed39cde2c6463fad05b23f160` (PR #265 merge, 2026-12-02).
+- `main`: `681ae80a5ec8740f8a969e10f67eacb5099b6b56` (PR #266 merge, 2026-12-02).
 - Latest merged application capability work remains PR #261 (Stocktake Import); PR #260/#259 are also merged.
-- Latest merged Design System implementation: PR #265 / DS-01, including role-based typography and self-hosted Be Vietnam Pro assets. Exact-head RetailOS CI #2455 / run `46825076976` passed.
+- Latest merged Design System implementation: PR #266 / DS-02 semantic color foundation. Exact-merge RetailOS CI #2500 / run `46887774988` passed (27/27 Playwright tests); Pages deployment #256 / run `46887774905` succeeded. DS-01 typography/brand foundation remains merged via PR #265.
 - DS-01's in-app Typography Specimen is accepted by owner without manual inspection. This is not a claim of physical-device visual QA or manual cold/warm offline verification.
 - PR #258 remains closed unmerged and superseded by PR #263. Do not revive the stale branch.
 - See `IMPLEMENTATION_STATUS.md` for app-wide verified state and `AI_HANDOFF.md` for the current continuation point.
@@ -30,7 +30,7 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 | Application foundation / PWA | Existing React + TypeScript + Vite PWA, IndexedDB, Service Worker and Pages deployment | Preserve startup/offline/update/release contracts; validate relevant lifecycle changes |
 | Auth and Production authorization | Existing local identity model; SRC-A identified server-authorization limitations | Design production-grade authorization before controlled Production data |
 | Shell / platform presentation | SH-01 and UI-04 work merged; platform capability matrix exists | Build new experiences by task and platform context; avoid broad redesign without evidence |
-| Design System | DS-00 and DS-01 merged; DS-02 has the owner-approved Light/Dark/Hybrid palette foundation and first Home/Shell/Login/Settings migration wave on `feat/ds-02-semantic-color-foundation` | Confirm exact-head CI; continue Scanner Preferences/overlays and other feature consumers; map chart/data roles; validate gradients and browser/device rendering. Global Dark toggle remains gated by full feature migration and Settings/runtime review |
+| Design System | DS-00, DS-01 and DS-02 merged. PR #266 delivered Light/Dark/Hybrid semantic tokens and the first Home/Shell/Login/Settings migration wave; exact-merge CI and Pages deployment passed. | DS-03A documentation reconciliation; then residual color inventory, feature migrations, chart/data roles, browser visual/compositing QA and device validation. Global Dark runtime remains gated by full feature migration and Settings/runtime review |
 | Journey / navigation | JRN-06A–06D merged; Pages own business/data, System owns navigation/exit/motion | JRN-06E system contract/documentation and targeted runtime QA |
 | Scanner / camera | SC-00–SC-05 stabilization closed; camera capability policy documented | Reopen only on reproducible defect, measured bottleneck or new requirement |
 | Stocktake core | Existing feature/persistence boundaries remain protected | Preserve independent storage and workflow semantics |
@@ -78,8 +78,8 @@ These are prioritized concerns, not approved implementation mandates. Revalidate
 ### R-05 — Design System DS-00 onward
 - DS-00 source audit is complete and recorded in `DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md`.
 - DS-01: merged in PR #265 at `2a77ae9`; exact-head CI #2455 passed. Be Vietnam Pro WOFF2 assets, OFL attribution, role tokens and the development-only Typography Specimen are integrated. Owner accepts the specimen without manual inspection; manual offline and physical-device QA remain separate evidence, not a blocker for the implementation closeout.
-- DS-02: scope was explicitly expanded by the owner on 2026-12-02 to a complete unified palette. Selected direction: Warm Neutral / Deep Ink / Retail Red / Cool Accents, with Light, Dark and Hybrid surface/content pairings. Canonical tokens and pair-aware contracts are implemented. Home, Shell Desktop/Mobile Module Library, Login/auth identity, Settings Hub and PWA Update Center now consume shared semantic roles. Scanner Preferences/camera overlays and other feature migrations remain open; exact-head CI and browser/device visual review are still required before closing DS-02.
-- DS-03/DS-04 remain separate: shared presentation grammar, then surface/background hierarchy. Do not merge these scopes into DS-02.
+- DS-02: merged in PR #266 at `681ae80`. Selected direction: Warm Neutral / Deep Ink / Retail Red / Cool Accents, with Light, Dark and Hybrid surface/content pairings. Canonical tokens and pair-aware contracts are implemented. Home, Shell Desktop/Mobile Module Library, Login/auth identity, Settings Hub/shared modal and PWA Update Center consume shared semantic roles. Exact-merge CI #2500 passed (27/27 browser tests); Pages deployment #256 passed. This is implementation foundation/first migration-wave acceptance, not full color-system closeout. Dark runtime remains forced to Light; Scanner Preferences/camera overlays, other feature migrations, chart/data roles, visual/compositing and physical-device QA remain open.
+- DS-03 is the color-system completion workstream: DS-03A documentation reconciliation; DS-03B residual CSS/SCSS and TSX color inventory; DS-03C bounded feature migrations and chart/data semantics; DS-03D Dark runtime architecture and explicit activation gate; DS-03E browser visual/compositing and responsive/device QA; DS-03F acceptance/closeout. Keep shared presentation grammar and surface/background hierarchy as separate scopes, not hidden inside DS-02.
 - DS-05: validate Home Library card density at 360/375/390px and wider widths on Android Chrome and iOS Safari/PWA; the current `max-width: 380px` one-column rule is a source-confirmed candidate cause, not physical-device proof.
 - DS-06: migrate shared semantics feature-by-feature; DS-07: implement Seasonal as a separate Home workspace after its entry/composition contract is ready.
 
