@@ -15,7 +15,9 @@
 | Feature-owned experience | Composition and components owned by a specific workflow because its semantics/state/lifecycle differ. |
 | App Shell | Global navigation, workspace outlet and cross-screen context; distinguish proposed design from implemented routing. |
 | Module Library | Registry-driven discovery/grouping of modules; registry presence does not prove workflow readiness. |
-| Authentic retail imagery | Licensed, contextually art-directed supermarket/retail photography; not decorative wallpaper. |
+| Authentic retail imagery | Historical term from the former global art direction; not an active global requirement. Use only when an experience-specific brief and owner approval call for it. |
+
+**Supersession note:** PD-002 (2026-11-26) withdrew the former mandatory global aesthetic direction. The entries below are retained for historical vocabulary only and must not be read as active visual requirements.
 
 ## 2. Reference roles and design decisions
 
@@ -24,8 +26,8 @@
 | Image reference | Art direction and visual composition: hierarchy, asymmetry, proportion, negative space, materials, depth and craft. It does not define RetailOS palette or exact layout. |
 | Video reference | Motion, animation, transitions, progressive readiness and interaction feedback. It is not a frame-accurate timing specification. |
 | RetailOS authority | Brand, Vietnamese copy, retail semantics, data truth, workflow, architecture, accessibility and performance. |
-| Burgundy identity | Owner-approved dominant brand direction; exact final tokens require validation. |
-| Vietnamese-first typography | Vietnamese is the primary interface language; font family remains open until tested. |
+| Burgundy identity | Historical/superseded direction (PD-002, 2026-11-26); not an approved global palette or active constraint. No automatic replacement palette is implied. |
+| Vietnamese-first typography | Historical wording from the former global art direction. Vietnamese interface copy remains a product-language concern, but this term does not approve a global font family or typography system. |
 | Motion | Presentation behavior that acknowledges, orients, reveals, explains or preserves continuity; never owns business state. |
 | Reduced motion | Alternative presentation respecting user/system preference while retaining state and action feedback. |
 
