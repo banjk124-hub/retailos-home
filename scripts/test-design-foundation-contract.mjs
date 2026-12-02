@@ -54,10 +54,11 @@ function contrastRatio(foreground, background = "#ffffff") {
 }
 
 function compositeRgba(cssColor, background) {
-  const match = cssColor.match(/^rgba\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*([\\d.]+)\\s*\\)$/i);
-  assert.ok(match, `Expected an rgba() token, received: ${cssColor}`);
-  const alpha = Number(match[4]);
-  const foreground = [Number(match[1]), Number(match[2]), Number(match[3])];
+  assert.ok(cssColor.startsWith("rgba(") && cssColor.endsWith(")"), `Expected an rgba() token, received: ${cssColor}`);
+  const channels = cssColor.slice(5, -1).split(",").map((part) => Number(part.trim()));
+  assert.equal(channels.length, 4, `Expected four rgba() channels, received: ${cssColor}`);
+  const [red, green, blue, alpha] = channels;
+  const foreground = [red, green, blue];
   const base = background.slice(1).match(/../g).map((part) => parseInt(part, 16));
   const result = foreground.map((channel, index) => Math.round(channel * alpha + base[index] * (1 - alpha)));
   return `#${result.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
@@ -136,7 +137,7 @@ for (const [name, surfaceToken, foregroundToken] of [
 ]) {
   const surface = tokenValue(surfaceToken);
   const foreground = tokenValue(foregroundToken);
-  assert.match(surface, /^rgba\\(/, `${surfaceToken} must remain an explicit alpha surface token`);
+  assert.ok(surface.startsWith("rgba("), `${surfaceToken} must remain an explicit alpha surface token`);
   for (const baseSurface of ["#ffffff", "#fffafa"]) {
     const composite = compositeRgba(surface, baseSurface);
     const ratio = contrastRatio(foreground, composite);
