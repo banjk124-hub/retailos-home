@@ -1,4 +1,4 @@
-# RetailOS Roadmap — whole-application view (2026-12-02)
+# RetailOS Roadmap — whole-application view (2026-12-02, PS-01–PS-03 consolidated)
 
 This is the cross-app sequencing authority. Domain documents own detailed implementation contracts and acceptance criteria; they do not independently define the entire RetailOS roadmap.
 
@@ -15,9 +15,9 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 
 ## Current verified baseline
 
-- `main`: `681ae80a5ec8740f8a969e10f67eacb5099b6b56` (PR #266 merge, 2026-12-02).
+- `main`: `fd683358ee16b85851dfeb0f1a4015308750b0a1` (PR #268 merge, 2026-12-02).
 - Latest merged application capability work remains PR #261 (Stocktake Import); PR #260/#259 are also merged.
-- Latest merged Design System implementation: PR #266 / DS-02 semantic color foundation. Exact-merge RetailOS CI #2500 / run `46887774988` passed (27/27 Playwright tests); Pages deployment #256 / run `46887774905` succeeded. DS-01 typography/brand foundation remains merged via PR #265.
+- Latest merged Design System implementation: PR #268 / DS-03B residual color audit + DS-03C semantic migration. PR-head CI #2527 / run `46916168045` passed (27/27 Playwright tests); post-merge CI #2528 / run `46921210873` and Pages deployment run `46921210853` succeeded. DS-01/02 remain merged.
 - DS-01's in-app Typography Specimen is accepted by owner without manual inspection. This is not a claim of physical-device visual QA or manual cold/warm offline verification.
 - PR #258 remains closed unmerged and superseded by PR #263. Do not revive the stale branch.
 - See `IMPLEMENTATION_STATUS.md` for app-wide verified state and `AI_HANDOFF.md` for the current continuation point.
@@ -50,7 +50,7 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 - Preserved domain status ownership and historical evidence boundaries.
 - The merge is complete; later status changes must use the current live main baseline.
 
-### R-02 — Resume application development
+### PS — Presentation System\n- PS-01: source-grounded whole-app presentation/ownership audit.\n- PS-02: page archetypes, width/container roles, spacing, density, radius and responsive geometry.\n- PS-03: surface hierarchy, elevation, alpha compositing, gradients, overlays, inverse/optical surfaces and performance guardrails.\n- PS-01/02/03 are consolidated in one documentation-only branch/PR; source implementation remains a separate review/approval gate.\n- Next: PS-04 Navigation, Dock & Persistent Actions.\n\n### R-02 — Resume application development
 - Select the next owner-prioritized capability or reproducible defect.
 - Audit the relevant source path, shared consumers and domain contracts.
 - Implement a bounded vertical slice with regression coverage.
