@@ -200,4 +200,14 @@ for (const path of numericTypographyConsumers) {
   assert.ok(!/font-variant-numeric\s*:\s*tabular-nums\s*;/.test(source), `Raw tabular numeral declaration remains in ${path}`);
 }
 
+const typographySpecimen = readFileSync("src/features/home/components/TypographySpecimen.tsx", "utf8");
+const typographySpecimenStyles = readFileSync("src/styles/typography-specimen.css", "utf8");
+const settingsHub = readFileSync("src/features/home/components/SettingsHub.tsx", "utf8");
+assert.ok(typographySpecimen.includes("Typography Specimen"), "DS-01 must provide an in-app typography specimen");
+assert.ok(typographySpecimen.includes("comfortable") && typographySpecimen.includes("compact"), "Typography specimen must expose density comparisons");
+assert.ok(typographySpecimen.includes("desktop") && typographySpecimen.includes("mobile"), "Typography specimen must expose responsive reference widths");
+assert.ok(typographySpecimen.includes("8938505970012") && typographySpecimen.includes("Trung thu"), "Typography specimen must use representative Vietnamese retail data");
+assert.ok(typographySpecimenStyles.includes("@media(max-width:700px)"), "Typography specimen must adapt to mobile widths");
+assert.ok(settingsHub.includes("import.meta.env.DEV &&"), "Typography specimen entry must remain development-only");
+
 console.log("Design foundation contract passed: semantic tokens, semantic surfaces, Login, native-experience, adaptive-appearance and Stocktake Import token consumers, WCAG AA foreground checks on white, shared motion and reduced-motion hooks.");
