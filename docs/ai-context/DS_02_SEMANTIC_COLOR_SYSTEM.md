@@ -31,7 +31,7 @@ Reviewed the merged DS-01 baseline and relevant source/documentation paths:
 - `scripts/test-design-foundation-contract.mjs`.
 - `DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md`, `AUDIT_03_CSS_DESIGN_FOUNDATION.md`, `DECISIONS.md`, and the merged DS-01 report.
 
-This source review extends the earlier targeted audit with a broader stylesheet survey. It confirms that multiple generations of local palettes remain across Home, Shell, Login, Settings, Native Experience and feature CSS; it is not yet a complete property-by-property inventory of every CSS/TSX literal. Existing DS-00 color occurrence counts belong to their recorded baseline and are not represented as fresh counts after DS-01. No local build, browser CSSOM capture, screenshot review, physical-device test or runtime contrast sampling was performed in this audit.
+The source tree contains 41 CSS/SCSS files. A targeted high-impact subset was inspected, confirming multiple generations of local palettes across Home, Shell, Login, Settings, Native Experience and feature CSS. The remaining stylesheets and TSX inline style/color literals still require a property-level inventory. Existing DS-00 color occurrence counts belong to their recorded baseline and are not represented as fresh counts after DS-01. No local build, browser CSSOM capture, screenshot review, physical-device test or runtime contrast sampling was performed in this audit.
 
 ## 3. Current semantic foundation
 
@@ -280,14 +280,14 @@ Automated checks should cover:
 | Muted/tertiary alias consumer tracing and safe Login fallback | Implemented; historical alias preserved |
 | Home focus migration and composited 3:1 focus checks | Implemented; exact-head CI #2460 cancelled when the documentation commit advanced the PR head |
 | Department and Module Library identity token migration | Implemented for audited Home consumers; exact-head CI #2460 still running at head `5d5b39d` |
-| Brand ink/muted canonical token adoption | Implemented value-preservingly; dark-surface overrides retained; caption contrast fails normal-text AA on light surfaces |
-| Broader stylesheet palette survey | Performed on 41 source CSS files; property-by-property inventory and TSX inline style sweep remain open |
+| Brand ink/muted canonical token adoption | Updated by the selected palette: Brand muted is now `#5B6675` (5.35:1 on the light canvas); rendered lockup QA remains open |
+| CSS source inventory | 41 CSS/SCSS files enumerated; targeted high-impact subset inspected; remaining files and TSX inline styles require review |
 | Browser computed-style/visual QA | Not performed; selected palette values are source/contrast validated only |
 | Physical iOS/Android PWA QA | Not performed |
 
 ## 10. DS-02 audit decision
 
-**DS-02 is in active redesign and is not ready to close.** In addition to warning/danger pairs, the branch clarifies the muted/tertiary compatibility contract, routes Home focus indicators through canonical focus roles (fixing the library ring's sub-3:1 contrast), separates audited department/module tones into category namespaces, and moves Brand neutrals into canonical Brand tokens. Migrated literal values are preserved except the Home library focus indicator, intentionally strengthened to meet the non-text contrast target. The prior head `d1903e1` passed exact-head CI #2465 / run `46868118703`. The selected palette foundation now resolves the prior Brand caption contrast failure and defines a complete dark token set plus hybrid spotlight pairs. This does not prove that all feature consumers render correctly: runtime theme activation, stylesheet migration, gradient compositing, browser visual QA and physical-device QA remain open.
+**DS-02 is in active redesign and is not ready to close.** The initial palette foundation replaces the earlier red/white-heavy primitives with the selected Warm Neutral / Deep Ink / Retail Red / Cool Accents system, defines complete Light and Dark semantic token sets, introduces hybrid spotlight/data pairings, updates inverse notification fallbacks and extends contrast contracts. The preceding head `d1903e1` passed exact-head CI #2465 / run `46868118703`; the current palette head requires its own CI result. This does not prove that all feature consumers render correctly: runtime theme activation, stylesheet migration, gradient compositing, browser visual QA and physical-device QA remain open.
 
 
 ## 11. Selected RetailOS palette — Warm Neutral / Deep Ink / Retail Red / Cool Accents
