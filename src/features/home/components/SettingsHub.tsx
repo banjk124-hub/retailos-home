@@ -4,6 +4,7 @@ import { readUpdateCenterEntry, UPDATE_CENTER_CHANGED_EVENT, type UpdateCenterEn
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
 import '../../../styles/settings-dialog.css';
 import '../../../styles/settings-hub.css';
+import TypographySpecimen from './TypographySpecimen';
 
 type Props = {
   onClose: () => void;
@@ -73,15 +74,17 @@ function UpdateCenterView({ entry, onBack }: { entry: UpdateCenterEntry | null; 
 export default function SettingsHub({ onClose, onOpenScannerSettings, showScannerSettings }: Props) {
   const [updateEntry, setUpdateEntry] = useState(readUpdateCenterEntry);
   const [showUpdateCenter, setShowUpdateCenter] = useState(false);
+  const [showTypographySpecimen, setShowTypographySpecimen] = useState(false);
   useEffect(() => { const sync = () => setUpdateEntry(readUpdateCenterEntry()); window.addEventListener(UPDATE_CENTER_CHANGED_EVENT, sync); window.addEventListener('storage', sync); return () => { window.removeEventListener(UPDATE_CENTER_CHANGED_EVENT, sync); window.removeEventListener('storage', sync); }; }, []);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   useBodyScrollLock(true);
   useEffect(() => {
     closeButtonRef.current?.focus();
-    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') { if (showUpdateCenter) setShowUpdateCenter(false); else onClose(); } };
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') { if (showTypographySpecimen) setShowTypographySpecimen(false); else if (showUpdateCenter) setShowUpdateCenter(false); else onClose(); } };
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [onClose, showUpdateCenter]);
+  }, [onClose, showUpdateCenter, showTypographySpecimen]);
+  if (showTypographySpecimen) return <TypographySpecimen onBack={() => setShowTypographySpecimen(false)} />;
   if (showUpdateCenter) return <div className="scanner-settings-backdrop" onClick={(event) => { if (event.target === event.currentTarget) setShowUpdateCenter(false); }}>
     <UpdateCenterView entry={updateEntry} onBack={() => setShowUpdateCenter(false)} />
   </div>;
@@ -101,6 +104,16 @@ export default function SettingsHub({ onClose, onOpenScannerSettings, showScanne
           <ChevronRight size={18} />
         </button>
       </div>
+      {import.meta.env.DEV && <>
+        <div className="scanner-settings-section-label">DESIGN SYSTEM · DEVELOPMENT</div>
+        <div className="scanner-settings-menu">
+          <button type="button" className="scanner-settings-menu-item" onClick={() => setShowTypographySpecimen(true)}>
+            <span className="scanner-settings-menu-icon"><Settings size={20} /></span>
+            <span className="scanner-settings-menu-copy"><strong>Typography Specimen</strong><small>Kiểm chứng hierarchy, dữ liệu và density trên mobile/desktop</small></span>
+            <ChevronRight size={18} />
+          </button>
+        </div>
+      </>}
       {showScannerSettings && <>
       <div className="scanner-settings-section-label">MÁY QUÉT BARCODE</div>
       <div className="scanner-settings-menu">
