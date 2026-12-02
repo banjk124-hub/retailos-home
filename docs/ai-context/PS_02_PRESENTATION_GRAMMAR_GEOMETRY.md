@@ -1,6 +1,6 @@
 # PS-02 — RetailOS Presentation Grammar & Geometry
 
-**Status:** Proposed whole-app presentation grammar documented; no CSS/token/source migration included.
+**Status:** Proposed whole-app presentation grammar documented and integrated with PS-01/PS-03; no CSS/token/source migration included.
 **Date:** 2026-12-02
 **Repository:** banjk124-hub/retailos-home
 **Source baseline:** main at fd683358ee16b85851dfeb0f1a4015308750b0a1 (DS-03B/03C merge); documentation builds on PS-01.
@@ -395,6 +395,6 @@ No browser/device test was executed as part of this documentation-only phase.
 
 **Not selected:** no single page template, fixed card formula, global breakpoint rewrite, new token family, user-configurable density setting or CSS migration is approved.
 
-**Next: PS-03 — Surface, Depth & Effects.** Define canvas/panel/raised/floating/inverse relationships, material/elevation/effect roles, nested surface limits, alpha compositing and performance guardrails. PS-02 geometry is the spatial input, not permission for a universal visual style.
+**Next: PS-04 — Navigation, Dock & Persistent Actions.** PS-03 now defines the complementary surface/depth/effects contract in `PS_03_SURFACE_DEPTH_EFFECTS.md`. PS-02 geometry remains spatial input, not permission for a universal visual style.
 
 Substantial page-level creative direction and source migration remain separate owner-review gates.
