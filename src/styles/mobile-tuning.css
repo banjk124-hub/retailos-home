@@ -1591,7 +1591,7 @@ button:not(:disabled):active {
   align-items: center;
   gap: 7px;
   padding: 0 3px 1px;
-  color: var(--color-on-surface-spotlight-secondary);
+  color: var(--color-text-secondary);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: .9px;
@@ -1601,8 +1601,8 @@ button:not(:disabled):active {
   height: 6px;
   margin-left: auto;
   border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 4px rgba(255,255,255,.18);
+  background: var(--color-status-warning);
+  box-shadow: 0 0 0 4px color-mix(in srgb,var(--color-status-warning) 18%,transparent);
   animation: spotlight-pulse 2.4s ease-in-out infinite;
 }
 .spotlight-notification {
@@ -2450,7 +2450,7 @@ button:not(:disabled):active {
   gap: 7px;
   padding: 0 3px 1px;
   border: 0;
-  color: var(--color-on-surface-spotlight-secondary);
+  color: var(--color-text-secondary);
   text-align: left;
   background: transparent;
   font: inherit;
@@ -2459,7 +2459,7 @@ button:not(:disabled):active {
   letter-spacing: .9px;
 }
 .spotlight-notifications-count,
-.spotlight-notifications-chevron { display: none; }
+.spotlight-notifications-chevron { display: none; color: var(--color-text-muted); }
 .spotlight-notification-list {
   position: relative;
   display: grid;
