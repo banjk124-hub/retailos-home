@@ -23,8 +23,8 @@
 | Owner-confirmed directions and open ideas | IDEA_REGISTER.md |
 | Architecture ADRs and technical invariants | ARCHITECTURE.md |
 | Product/cross-domain decisions and superseded direction | DECISIONS.md |
-| Shared components, patterns and feature ownership | COMPONENT_AND_PATTERN_GOVERNANCE.md |
-| Design System current source baseline and audit | DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md / DS_01_TYPOGRAPHY_BRAND.md / DS_02_SEMANTIC_COLOR_SYSTEM.md |
+| Shared components, patterns and feature ownership | COMPONENT_AND_PATTERN_GOVERNANCE.md |\n| Whole-app presentation architecture and current source audit | PS_01_WHOLE_APP_PRESENTATION_AUDIT.md |
+| Design System current source baseline and audit | DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md / DS_01_TYPOGRAPHY_BRAND.md / DS_02_SEMANTIC_COLOR_SYSTEM.md / DS_03B_RESIDUAL_COLOR_AUDIT.md |
 | Technology evaluation | TECHNOLOGY_RADAR.md |
 | Terminology/status vocabulary | TERMINOLOGY_GLOSSARY.md |
 | Deprecation/removal lifecycle | DEPRECATION_REGISTER.md |
@@ -41,14 +41,14 @@
 | Stocktake Import | STOCKTAKE_FILE_IMPORT.md |
 | Performance/bundle | PERFORMANCE_BUNDLE_PWA.md |
 
-## Current technical workstreams
+## Current technical workstreams\n\n- **PS-01 — source audit complete:** whole-app design/presentation architecture audited at main `fd683358ee16b85851dfeb0f1a4015308750b0a1`. Documentation-only; no visual direction or source implementation approved. PS-02 is the next proposed phase. See [PS_01_WHOLE_APP_PRESENTATION_AUDIT.md](./PS_01_WHOLE_APP_PRESENTATION_AUDIT.md).
 
 - **DS-00 — merged:** source audit completed at `13e810f`; PR #264 merged as `110632ce1f7e0bef6a01d4ad4a5339726542a514`.
 - **DS-01 — merged:** PR #265 merged at `2a77ae9`; exact-head CI #2455 passed. The owner accepts the Typography Specimen without manual inspection. Manual offline and physical-device QA remain distinct, unclaimed evidence. See [DS_01_TYPOGRAPHY_BRAND.md](./DS_01_TYPOGRAPHY_BRAND.md).
 - **DS-02 — merged:** PR #266 at `681ae80`; semantic Light/Dark/Hybrid token foundation and first Home/Shell/Login/Settings migration wave. Exact-merge CI #2500 passed (27/27 browser tests); Pages deployment #256 passed. Full feature migration, Dark runtime, visual/compositing and physical-device acceptance remain open. See [DS_02_SEMANTIC_COLOR_SYSTEM.md](./DS_02_SEMANTIC_COLOR_SYSTEM.md).
 - **DS-03A — documentation reconciliation:** current phase is updating app-wide status, handoff, roadmap and documentation routing to the verified DS-02 merge. Documentation-only; no application source/runtime changes.
 
-**Current repository state (verified 2026-12-02):** `main` at `681ae80a5ec8740f8a969e10f67eacb5099b6b56`. PR #266 merged DS-02; PRs #259–#261 contain the latest merged Stocktake Import application work. PR #258 is closed unmerged and superseded; do not revive its branch. `IMPLEMENTATION_STATUS.md` and `AI_HANDOFF.md` are the volatile whole-repository status/continuation authorities. Domain status files describe their owning capability but must not become the app-wide roadmap.
+**Current repository state (verified 2026-12-02):** `main` at `fd683358ee16b85851dfeb0f1a4015308750b0a1` (PR #268 merged DS-03B/03C; exact-head CI and Pages deployment passed). PR #266 merged DS-02; PRs #259–#261 contain the latest merged Stocktake Import application work. PR #258 is closed unmerged and superseded; do not revive its branch. `IMPLEMENTATION_STATUS.md` and `AI_HANDOFF.md` are the volatile whole-repository status/continuation authorities. Domain status files describe their owning capability but must not become the app-wide roadmap.
 - **SH-01 and camera capability enforcement — merged:** SH-01 PR #193 merged at `58d478cf6e8d6e5277c7ca2b60b274731670dfd0`; follow-up PR #195 closed the Stocktake Mobile-only camera policy gap at `a64a49fe516b03cc7c8641a6e23c54a3391a6887`. Exact-head CI #1948 and #1968 passed on their respective PR heads. Physical-device acceptance remains PW-01; CSS ownership migration remains CSS-01. See [SH-01_SHELL_PRESENTATION_OWNERSHIP.md](./SH-01_SHELL_PRESENTATION_OWNERSHIP.md) and [PLATFORM_CAPABILITY_MATRIX.md](./PLATFORM_CAPABILITY_MATRIX.md).
 - **UI-04 feature presentation migration — complete:** UI-04A–F are merged. UI-04F closure is PR #191; exact-head CI #1909 passed with 9 browser tests. See [UI_UX_PHASE_04_FEATURE_PRESENTATION.md](./UI_UX_PHASE_04_FEATURE_PRESENTATION.md).
 - **AUDIT-03 CSS & Design Foundation — static audit complete:** PR #185 is merged; AUDIT-03A production CSS delivery baseline remains proposed. No source cleanup is implied.
@@ -65,7 +65,7 @@
 - Reconcile cross-domain dependencies before changing shared contracts. Keep historical phase records immutable as evidence; update the current status owners rather than rewriting history.
 
 ## Experience governance
-There is no active global visual-style specification. Previous M0 art-direction requirements are superseded by owner direction recorded in DECISIONS.md and the current Product Skill. The former UI_UX_M0_GOVERNING_SPEC.md is retained as a historical record with a supersession notice; it is not an active constraint or acceptance authority.
+There is no owner-approved global visual-style specification. PS-01 is the current whole-app source audit and presentation architecture map, not a selected visual direction. Previous M0 art-direction requirements are superseded by owner direction recorded in DECISIONS.md and the current Product Skill. The former UI_UX_M0_GOVERNING_SPEC.md is retained as a historical record with a supersession notice; it is not an active constraint or acceptance authority.
 
 For a new experience:
 - Discover the user, task, environment, constraints and desired outcome.

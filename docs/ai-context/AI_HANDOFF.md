@@ -1,12 +1,12 @@
 # AI handoff — RetailOS
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Verified main baseline:** `681ae80a5ec8740f8a969e10f67eacb5099b6b56` (PR #266 merge, 2026-12-02)  
+**Verified main baseline:** `fd683358ee16b85851dfeb0f1a4015308750b0a1` (PR #268 merge, 2026-12-02)  
 **Latest merged application work:** PR #261; PR #260 and #259 are also merged and update the Stocktake Import parser/workspace.  
-**Latest merged Design System work:** DS-02 PR #266, merge commit `681ae80a5ec8740f8a969e10f67eacb5099b6b56`; exact-merge CI #2500 passed (27/27 browser tests).  
-**Latest Pages deployment:** Build and deploy PWA #256 / run `46887774905` succeeded.  
+**Latest merged Design System work:** DS-03B/03C PR #268 merged at `fd683358ee16b85851dfeb0f1a4015308750b0a1`; exact-head CI #2527 and post-merge CI #2528 passed (27/27 browser tests in #2527). DS-01/02/03 foundations are merged.  
+**Latest Pages deployment:** Build and deploy PWA run `46921210853` succeeded on `fd683358ee16b85851dfeb0f1a4015308750b0a1`.  
 **Documentation snapshot:** whole-application state reconciliation based on the verified main baseline. The active branch/PR is intentionally not embedded here because it changes as work is consolidated; verify live GitHub state before continuing.  
-**Scope:** documentation/state reconciliation only. No application source, dependencies, tests, deployment configuration or runtime behavior are changed.
+**Current design continuation:** PS-01 whole-app presentation audit is the active design authority at this baseline; see `PS_01_WHOLE_APP_PRESENTATION_AUDIT.md`. PS-01 is documentation-only and does not approve a visual direction or source implementation.\n**Scope:** documentation/state reconciliation only. No application source, dependencies, tests, deployment configuration or runtime behavior are changed.
 
 ## Current owner direction
 
@@ -63,7 +63,7 @@ The repository contains instructions, Skills, project Knowledge and evaluation s
 
 HARNESS-A findings HAR-01–HAR-07 remain the audit baseline. HA-00 should explore alternatives for Control Plane, Knowledge Retrieval, Capability Discovery, Execution Orchestration, Governance, Observability and Evaluation while preserving intellectual freedom and avoiding premature vector databases, additional Skills or runtime frameworks.
 
-## Current DS-03 continuation
+## Current PS-01 design continuation\n\n- PS-01 audit: `docs/ai-context/PS_01_WHOLE_APP_PRESENTATION_AUDIT.md`, audited against `fd683358ee16b85851dfeb0f1a4015308750b0a1`.\n- Supplied visual reference is a source of compositional techniques only; its palette, font, health/fitness content and exact layout are not adopted.\n- DS-01 Be Vietnam Pro remains the selected primary typeface; DS-02/DS-03 semantic colors remain canonical. No new font/palette/token authority is proposed.\n- Current tree inventory: 41 CSS files and 58 TSX files. Global CSS import order and Home's four-file ordered cascade are part of the runtime contract.\n- Main design gap: contextual presentation grammar (geometry, spacing/density, surfaces/depth, navigation/dock, icon roles, typography composition, controls and motion) across distinct page/workflow types.\n- Next proposed phase: PS-02 Presentation Grammar & Geometry. It should define rules and examples before source migration; substantial visual direction still requires explicit owner approval.\n- Do not activate Dark runtime, consolidate CSS, add a parallel token/component system or redesign all pages from one template.\n\n## Historical DS-03 continuation (superseded by merged DS-03B/03C) 
 
 - DS-02 report: `docs/ai-context/DS_02_SEMANTIC_COLOR_SYSTEM.md`.
 - DS-02 merged in PR #266 at `681ae80a5ec8740f8a969e10f67eacb5099b6b56`.

@@ -1,4 +1,4 @@
-# RetailOS Roadmap — whole-application view (2026-12-02)
+# RetailOS Roadmap — whole-application view (2026-12-02, reconciled after DS-03C and PS-01)
 
 This is the cross-app sequencing authority. Domain documents own detailed implementation contracts and acceptance criteria; they do not independently define the entire RetailOS roadmap.
 
@@ -15,14 +15,14 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 
 ## Current verified baseline
 
-- `main`: `681ae80a5ec8740f8a969e10f67eacb5099b6b56` (PR #266 merge, 2026-12-02).
+- `main`: `fd683358ee16b85851dfeb0f1a4015308750b0a1` (PR #268 merge, 2026-12-02).
 - Latest merged application capability work remains PR #261 (Stocktake Import); PR #260/#259 are also merged.
-- Latest merged Design System implementation: PR #266 / DS-02 semantic color foundation. Exact-merge RetailOS CI #2500 / run `46887774988` passed (27/27 Playwright tests); Pages deployment #256 / run `46887774905` succeeded. DS-01 typography/brand foundation remains merged via PR #265.
+- Latest merged Design System implementation: PR #268 / DS-03B residual color audit + DS-03C semantic color migration. PR-head CI #2527 / run `46916168045` passed (27/27 Playwright tests); post-merge CI #2528 / run `46921210873` and Pages deployment run `46921210853` succeeded. DS-01/02 remain merged.
 - DS-01's in-app Typography Specimen is accepted by owner without manual inspection. This is not a claim of physical-device visual QA or manual cold/warm offline verification.
 - PR #258 remains closed unmerged and superseded by PR #263. Do not revive the stale branch.
 - See `IMPLEMENTATION_STATUS.md` for app-wide verified state and `AI_HANDOFF.md` for the current continuation point.
 
-## Whole-app workstreams
+## Whole-app workstreams\n\n| Presentation System | PS-01 whole-app visual presentation/design architecture audit complete on `fd683358ee16b85851dfeb0f1a4015308750b0a1`; documentation-only, no visual direction approved | PS-02 Presentation Grammar & Geometry, then PS-03 surfaces/depth, PS-04 navigation/dock, PS-05 typography/icons, PS-06 page/workflow presentation, PS-07 prototype/runtime evaluation and PS-08 controlled migration. |
 
 | Workstream | Current state | Next useful action |
 |---|---|---|
