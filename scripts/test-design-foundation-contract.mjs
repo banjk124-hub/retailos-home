@@ -401,8 +401,8 @@ assert.ok(contrastRatio(darkTokenValue("--color-selection-foreground"), darkToke
   "Dark selection foreground must reach 4.5:1 on its paired surface");
 assert.ok(contrastRatio(tokenValue("--color-control-enabled")) >= 3,
   "Enabled-control accent must reach 3:1 against the light canvas");
-assert.ok(contrastRatio(darkTokenValue("--color-control-enabled"), darkTokenValue("--color-surface-inverse")) >= 3,
-  "Enabled-control accent must reach 3:1 against the dark inverse surface");
+assert.ok(contrastRatio(darkTokenValue("--color-control-enabled"), darkTokenValue("--color-surface-canvas")) >= 3,
+  "Enabled-control accent must reach 3:1 against the dark canvas surface");
 assert.ok(adaptiveStyles.includes("var(--color-status-warning-on-inverse"));
 assert.ok(adaptiveStyles.includes("var(--color-status-danger-on-inverse"));
 
