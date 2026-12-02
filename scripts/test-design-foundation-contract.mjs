@@ -375,7 +375,7 @@ assert.ok(contrastRatio(tokenValue("--color-brand-muted"), "#F6F5F2") >= 4.5,
 assert.ok(adaptiveStyles.includes("var(--color-status-warning-on-inverse"));
 assert.ok(adaptiveStyles.includes("var(--color-status-danger-on-inverse"));
 
-console.log("Design foundation contract passed: semantic tokens, Light/Dark/Hybrid foreground-surface pairs, Brand, status, data, category, shared surfaces and accessibility contracts.");
+
 
 
 // Home is the first bounded feature migration to the selected Light/Hybrid palette.
@@ -410,10 +410,13 @@ assert.ok(homeUxStyles.includes("background: linear-gradient(90deg,rgba(18,26,35
 
 // Home barcode lookup result flow uses explicit Brand, status, overlay and data surface roles.
 assert.ok(homeUxStyles.includes("background: var(--color-overlay-backdrop);"));
-assert.ok(homeUxStyles.includes("background: var(--color-surface-raised);"));
+assert.ok(homeUxStyles.includes("box-shadow: var(--elevation-4);"));
+assert.ok(homeRedesign.includes("background: var(--color-surface-raised);"));
 assert.ok(homeUxStyles.includes("color: var(--color-status-success);"));
 assert.ok(homeUxStyles.includes("background: var(--color-data-positive-surface);"));
 assert.ok(homeUxStyles.includes("color: var(--color-text-primary);"));
 assert.ok(homeUxStyles.includes("color: var(--color-text-muted);"));
 assert.ok(homeUxStyles.includes("background: var(--color-surface-panel);"));
 assert.ok(homeUxStyles.includes("background: linear-gradient(110deg, var(--color-brand-primary), var(--color-brand-strong));"));
+
+console.log("Design foundation contract passed: semantic tokens, Light/Dark/Hybrid foreground-surface pairs, Brand, status, data, category, shared surfaces and accessibility contracts.");
