@@ -40,11 +40,11 @@
 .pwa-update-prompt__status-dot { flex: 0 0 auto; width: 8px; height: 8px; margin-top: 4px; border-radius: 50%; background: var(--color-status-success); box-shadow: 0 0 0 4px rgba(23,107,77,.12); }
 .pwa-update-prompt__handoff strong { font-size: 12px; }
 .pwa-update-prompt__handoff p { margin: 3px 0 0; color: var(--color-text-secondary); font-size: 11px; line-height: 1.45; }
-.pwa-update-prompt__error { margin: 0; color: var(--color-brand-primary); font-size: 12px; line-height: 1.5; }
+ .pwa-update-prompt__error { margin: 0; color: var(--color-status-danger); font-size: 12px; line-height: 1.5; }
 .pwa-update-prompt__actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .pwa-update-prompt__actions button { min-height: 40px; padding: 0 15px; border: 0; border-radius: 11px; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
 .pwa-update-prompt__later { background: var(--color-surface-subtle); color: var(--color-text-secondary); }
-.pwa-update-prompt__apply { background: var(--color-brand-primary); color: white; }
+.pwa-update-prompt__apply { background: var(--color-brand-primary); color: var(--color-text-inverse); }
 .pwa-update-prompt__apply:disabled { opacity: .65; cursor: wait; }
 .pwa-update-prompt__loading { color: var(--color-text-secondary); font-size: 11px; }
 @media (max-width: 560px) {

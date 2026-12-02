@@ -497,10 +497,12 @@ assert.ok(settingsHubStyles.includes("var(--color-status-info)"));
 assert.ok(updatePromptStyles.includes("var(--color-surface-raised)"));
 assert.ok(updatePromptStyles.includes("var(--color-text-primary)"));
 assert.ok(updatePromptStyles.includes("var(--color-status-warning-surface)"));
-assert.ok(updatePromptStyles.includes("var(--color-status-danger-surface)"));
+assert.ok(updatePromptStyles.includes("var(--color-status-danger)"));
 assert.ok(updatePromptStyles.includes("var(--color-status-success)"));
 assert.ok(updatePromptStyles.includes("var(--color-brand-primary)"));
 
 assert.ok(updatePromptStyles.includes("update-center-blocked") && updatePromptStyles.includes("var(--color-status-warning-text)"));
 assert.ok(updatePromptStyles.includes(".update-center-version strong { color:var(--color-brand-strong);"));
 assert.ok(updatePromptStyles.includes("background:var(--color-data-info-surface); color:var(--color-data-info);"));
+
+assert.ok(updatePromptStyles.includes(".pwa-update-prompt__error { margin: 0; color: var(--color-status-danger);"));
