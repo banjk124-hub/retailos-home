@@ -1,9 +1,10 @@
 # AI handoff — RetailOS
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Verified main baseline:** `2a77ae95aae42caed39cde2c6463fad05b23f160` (2026-12-02)  
+**Verified main baseline:** `681ae80a5ec8740f8a969e10f67eacb5099b6b56` (PR #266 merge, 2026-12-02)  
 **Latest merged application work:** PR #261; PR #260 and #259 are also merged and update the Stocktake Import parser/workspace.  
-**Latest merged Design System work:** DS-01 PR #265, merge commit `2a77ae95aae42caed39cde2c6463fad05b23f160`; exact-head CI #2455 passed.  
+**Latest merged Design System work:** DS-02 PR #266, merge commit `681ae80a5ec8740f8a969e10f67eacb5099b6b56`; exact-merge CI #2500 passed (27/27 browser tests).  
+**Latest Pages deployment:** Build and deploy PWA #256 / run `46887774905` succeeded.  
 **Documentation snapshot:** whole-application state reconciliation based on the verified main baseline. The active branch/PR is intentionally not embedded here because it changes as work is consolidated; verify live GitHub state before continuing.  
 **Scope:** documentation/state reconciliation only. No application source, dependencies, tests, deployment configuration or runtime behavior are changed.
 
@@ -19,8 +20,8 @@
 
 ## Verified repository state
 
-- Current `main`: `2a77ae95aae42caed39cde2c6463fad05b23f160`.
-- PR #265 merged DS-01. Exact-head RetailOS CI #2455 / run `46825076976` passed on `fb8a21a4f6a9dcd960507f23b311dcff934e7bfa` before merge.
+- Current `main`: `681ae80a5ec8740f8a969e10f67eacb5099b6b56` (PR #266 merge).
+- PR #266 merged DS-02. Exact-merge RetailOS CI #2500 / run `46887774988` passed on merge commit (27/27 Playwright tests); Pages deployment #256 / run `46887774905` succeeded.
 - DS-01 Typography Specimen is accepted by owner without manual inspection. Manual offline cold/warm and physical-device visual acceptance are not claimed complete.
 - PR #258 is closed unmerged; it predates PRs #259–#261 and was superseded by PR #263. Do not revive the stale branch.
 - GitHub branch metadata reports `main` unprotected; ruleset enforcement is not independently verified.
@@ -31,7 +32,7 @@
 
 | Workstream | State | Continuation |
 |---|---|---|
-| Design System | DS-00 and DS-01 merged; DS-02 redesign active on `feat/ds-02-semantic-color-foundation` | Implement the owner-approved Warm Neutral / Deep Ink / Retail Red / Cool Accents palette across Light, Dark and Hybrid contexts; migrate consumers in bounded slices and validate real foreground/surface pairs. |
+| Design System | DS-00, DS-01 and DS-02 merged. PR #266 delivered the semantic Light/Dark/Hybrid token foundation and first Home/Shell/Login/Settings migration wave. | DS-03A documentation reconciliation; then residual color inventory, feature migration, chart/data roles, visual/compositing QA and device validation. Dark runtime remains gated. |
 | Application development | Active product work should resume; no global freeze is intended | Select the next owner-prioritized app capability/defect and implement in a bounded branch |
 | Documentation integrity | Repository/knowledge reconciliation merged in PR #263 | Keep current status, handoff and roadmap aligned with live main |
 | SRC-A | Read-only source/architecture reconciliation completed on its recorded baseline; findings remain open proposals/risks | Revalidate only findings affected by later source changes; do not silently convert recommendations into accepted architecture |
@@ -62,23 +63,18 @@ The repository contains instructions, Skills, project Knowledge and evaluation s
 
 HARNESS-A findings HAR-01–HAR-07 remain the audit baseline. HA-00 should explore alternatives for Control Plane, Knowledge Retrieval, Capability Discovery, Execution Orchestration, Governance, Observability and Evaluation while preserving intellectual freedom and avoiding premature vector databases, additional Skills or runtime frameworks.
 
-## Current DS-02 continuation
+## Current DS-03 continuation
 
-- DS-00 audit: `docs/ai-context/DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md`.
-- DS-01 report: `docs/ai-context/DS_01_TYPOGRAPHY_BRAND.md`; implementation merged via PR #265 at `2a77ae95aae42caed39cde2c6463fad05b23f160`.
-- DS-01 exact-head CI #2455 / run `46825076976` passed. Owner accepts the Typography Specimen without manual inspection. Do not claim manual offline/device QA.
 - DS-02 report: `docs/ai-context/DS_02_SEMANTIC_COLOR_SYSTEM.md`.
-- DS-02 branch: `feat/ds-02-semantic-color-foundation`, created from merged DS-01 baseline `2a77ae95aae42caed39cde2c6463fad05b23f160`.
-- Canonical token owner remains `src/styles/theme.css`. Do not create a second token stylesheet, provider or palette authority.
-- Key audit findings: canonical muted `#6f6870` and legacy tertiary `#918890` are intentionally distinct; Home library focus ring was 2.58:1 against white; category tones must remain separate from operational status; Brand neutrals are their own identity roles.
-- The former value-preserving-only scope is superseded by the owner's explicit approval on 2026-12-02 to select and implement a unified palette. Selected direction: Warm Neutral / Deep Ink / Retail Red / Cool Accents, with Light, Dark and Hybrid pairings.
-- The DS-02 foundation in `theme.css` defines the selected Light/Dark palette, status/data/category pairs, Hybrid spotlight roles and overlay backdrop. Home migration now covers workspace/surface primitives, Spotlight, Module Library pagination and metadata, notifications, module-loading overlay, barcode lookup result flow, toast and focus/interaction states.
-- Shell migration now covers Desktop flyout, Mobile/Tablet module-library sheet and mobile shortcuts. Existing module tones are bound to shared module/data tokens; ready, integrating and active states use success/info semantics. Desktop and Mobile composition remain independent.
-- Login migration maps Login text, Brand, success/error feedback, employee recognition, help dock and post-auth identity transition to the selected palette. Login/Home background registry accents now use the canonical Brand token; Scanner background accent remains for its later feature pass.
-- Settings migration covers the shared modal shell, Settings Hub menu and PWA Update Center/deferred-update surfaces. Scanner Preferences content CSS remains intentionally deferred to the Scanner feature pass.
-- CI #2471 / run `46872305381` had 26 browser tests pass and one stale Home canvas assertion fail; that assertion was updated while retaining post-logout Login parity. CI #2478 / run `46874343340` passed on an earlier documentation head. CI #2487 / run `46876674026` is pending on source head `24fede6`; the latest docs commit requires a fresh exact-head run.
-- `useAdaptiveAppearance.ts` still forces Light and removes the old appearance preference. Do not silently restore a theme toggle; complete feature-local migration and review Settings/runtime ownership before global Dark activation.
-- Remaining: Scanner Preferences and camera/viewfinder overlays, residual Home/Shell/Login/Settings literal audit, feature consumers (Stocktake/Import, Scanner, Inventory, Price/Cost), chart/data role mapping, browser visual QA, gradient compositing and device QA. Keep compatibility aliases until consumer proof.
+- DS-02 merged in PR #266 at `681ae80a5ec8740f8a969e10f67eacb5099b6b56`.
+- Exact-merge CI #2500 / run `46887774988`: success; 27/27 Playwright browser tests passed. Bundle report generated; baseline comparison was skipped in the push workflow.
+- Pages deployment #256 / run `46887774905`: success. This is GitHub Pages deployment, not departmental Production promotion.
+- Canonical semantic token owner remains `src/styles/theme.css`; do not create a parallel token stylesheet, provider or palette authority.
+- Merged migration coverage: Home, Shell Desktop/Mobile Module Library, Login/auth identity, Settings Hub/shared modal and PWA Update Center.
+- Runtime boundary: `useAdaptiveAppearance.ts` still forces Light and clears the previous appearance preference. Dark tokens exist; global Dark selection is not active and must not be enabled implicitly.
+- Open work: residual CSS/SCSS and TSX color inventory; Scanner Preferences/camera overlays; Stocktake/Import, Scanner, Inventory and Price/Cost consumers; chart/data role mapping; browser computed-style, contrast, gradient/alpha compositing and screenshot QA; responsive and physical-device validation.
+- DS-03A is documentation-only. It must not alter application source, token values, runtime appearance, feature behavior or deployment configuration.
+- Next after DS-03A: DS-03B residual color inventory, followed by bounded feature migrations and a separately reviewed Dark runtime architecture/activation gate. Sequence can be adjusted if audit evidence shows a more valuable dependency order.
 
 ## Continuity protocol
 
