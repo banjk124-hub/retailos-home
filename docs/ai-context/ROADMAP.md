@@ -17,8 +17,8 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 
 - `main`: `13e810f9908a7ebb05514e27869d3cf8e8d4dd07`.
 - Latest merged application code: PR #261; PR #260/#259 also merged. PR #263 is a documentation-only repository/knowledge reconciliation.
-- Current-main build, deploy and TypeScript/production-build checks succeeded. This is not physical-device acceptance or departmental Production promotion.
-- PR #258 is still Draft and based on the old `b1cfa808...` commit. It must be reconciled before any merge.
+- Latest verified application checks (`build`, `deploy`, `TypeScript and production builds`) succeeded on application-code baseline `aec4e5556c194c1fd0080ef699ef7aabeaa3de49` (2026-12-01). PR #263 then advanced main to `13e810f` with documentation-only changes; no new app build or physical-device acceptance is inferred.
+- PR #258 is closed unmerged and superseded by PR #263. Do not revive or merge the stale branch.
 - See `IMPLEMENTATION_STATUS.md` for app-wide verified state and `AI_HANDOFF.md` for the current continuation point.
 
 ## Whole-app workstreams
@@ -45,19 +45,9 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 ### R-01 — Repository and Knowledge reconciliation
 
 **Status:** Completed in documentation-only PR #263; merged as `13e810f9908a7ebb05514e27869d3cf8e8d4dd07`.
-- Reconcile current baseline, merged PRs, checks, open PRs and deployment evidence.
-- Restore one app-wide current status, handoff, roadmap and documentation router.
-- Ensure domain status records are accurate without promoting a feature-specific document into the global authority.
-- Validate links, status vocabulary, ownership and historical-vs-current labeling.
-- Keep source/runtime untouched in this documentation slice.
-- Do not treat the PR as completed until exact-head checks pass and the change is merged.
-
-### R-05 — Design System DS-00 onward
-- DS-00 source audit is complete and recorded in `DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md`.
-- DS-01: compare candidate font families using Vietnamese UI labels, numeric tables, long product names, offline loading and bundle cost; present evidence before selecting a font.
-- DS-02–DS-04: establish semantic palette, typography/presentation grammar and a restrained surface/background hierarchy; retain aliases until consumers migrate safely.
-- DS-05: validate Home Library card density at 360/375/390px and wider widths on Android Chrome and iOS Safari/PWA; the current `max-width: 380px` one-column rule is a source-confirmed candidate cause, not physical-device proof.
-- DS-06: migrate shared semantics feature-by-feature; DS-07: implement Seasonal as a separate Home workspace after its entry/composition contract is ready.
+- Reconciled current baseline, merged PRs and the app-wide status/handoff/roadmap/documentation router.
+- Preserved domain status ownership and historical evidence boundaries.
+- The merge is complete; later status changes must use the current live main baseline.
 
 ### R-02 — Resume application development
 - Select the next owner-prioritized capability or reproducible defect.
@@ -83,6 +73,13 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 - Physical iOS/Android and low/mid-tier PWA acceptance.
 
 These are prioritized concerns, not approved implementation mandates. Revalidate impact and scope before starting each.
+
+### R-05 — Design System DS-00 onward
+- DS-00 source audit is complete and recorded in `DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md`.
+- DS-01: compare candidate font families using Vietnamese UI labels, numeric tables, long product names, offline loading and bundle cost; present evidence before selecting a font.
+- DS-02–DS-04: establish semantic palette, typography/presentation grammar and a restrained surface/background hierarchy; retain aliases until consumers migrate safely.
+- DS-05: validate Home Library card density at 360/375/390px and wider widths on Android Chrome and iOS Safari/PWA; the current `max-width: 380px` one-column rule is a source-confirmed candidate cause, not physical-device proof.
+- DS-06: migrate shared semantics feature-by-feature; DS-07: implement Seasonal as a separate Home workspace after its entry/composition contract is ready.
 
 ## Governance and phase status
 
