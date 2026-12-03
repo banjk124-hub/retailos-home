@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { seedAuthenticatedSession } from './auth-fixtures';
 import { mkdir, writeFile } from 'node:fs/promises';
 
 async function seedSession(page: Page) {
