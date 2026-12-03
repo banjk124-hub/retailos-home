@@ -1,0 +1,35 @@
+name: PS-07 Prototype Verification
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'docs/prototypes/ps-07/**'
+      - 'scripts/test-ps-07-prototype.mjs'
+      - 'tests/ps-07/**'
+      - 'playwright.ps07.config.ts'
+      - '.github/workflows/ps-07-prototype.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  prototype:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run prototype contract checks
+        run: node scripts/test-ps-07-prototype.mjs
+      - name: Run interactive browser checks
+        run: npx playwright test --config=playwright.ps07.config.ts
