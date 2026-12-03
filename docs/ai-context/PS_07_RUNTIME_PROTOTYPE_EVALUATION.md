@@ -611,3 +611,34 @@ The source implementation continued after the first exact-head CI failure:
 The change is source implementation, not a screenshot-only prototype. The Login form, authentication validation, employee lookup and session handoff are unchanged.
 
 Verification boundary: the latest observed CI run (47107229628) predates these follow-up commits and failed the earlier 1ms reduced-motion assertion. No exact-head green CI result is currently available. The generated photographic supermarket PNG/WebP is not yet committed; no photo URL is referenced by the application. A binary-capable repository upload remains required before photographic assets can be called integrated.
+
+ 
+## 18. Login cinematic art and state validation continuation — 2026-12-03
+ 
+### 18.1 Repository and branch lifecycle
+ 
+PR #275 merged into `main` at `a61a740389f65b81353ef91862e1eb4d1a936505`. Further Login-only work is isolated on `feat/ps-07-login-finish` and is under Draft PR #276: https://github.com/banjk124-hub/retailos-home/pull/276. This is a continuation, not authorization to begin another page.
+ 
+### 18.2 Art implementation
+ 
+- Added `src/assets/retailos-login-cinematic.webp`, a 480×270 WebP of a cinematic supermarket produce/aisle scene, optimized to approximately 9.5 KB.
+- `LoginHero.tsx` renders it as a distinct decorative figure between the message and access note. The form remains on its own semantic panel and no text is laid over the photograph.
+- `login-experience.css` defines a bounded crop and responsive heights for Desktop, Tablet/Mobile, narrow Mobile and short landscape.
+- Removed the previous abstract `retailos-login-art.svg` after removing its CSS reference. This supersedes the previous §15 statement that the SVG was the current Login art asset.
+ 
+### 18.3 Disabled action and state coverage
+ 
+The disabled Login primary action now uses DS-02 neutral semantic roles for surface, border and text, scoped only to Login's idle-disabled state. It retains the native disabled attribute and does not change shared button styling or loading/success appearance.
+ 
+The Login responsive browser suite now adds assertions for:
+- local cinematic asset load and non-zero responsive frame geometry;
+- disabled action opacity/foreground/background treatment;
+- matched employee identity display;
+- successful existing local-session handoff and absence of employee code in persisted session;
+- visible loading state and invalid-code alert/field semantics;
+- keyboard activation of the Help disclosure;
+- short Mobile viewport focus path and layout geometry.
+ 
+### 18.4 Verification and acceptance boundary
+ 
+CI #2609 passed on the prior source head `3c4f3bf41aa1d4020da0a47cd7887b0b96f0f48f`; it does not validate this continuation. The new branch must pass exact-head CI and its screenshots/state evidence must be inspected before any Login acceptance claim. Real iOS/Android safe-area/keyboard, screen-reader and physical-device checks remain open unless performed. The owner must accept Login before Home can start.

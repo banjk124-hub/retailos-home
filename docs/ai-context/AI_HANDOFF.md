@@ -145,3 +145,20 @@ Still open:
 - Add committed photographic assets for cinematic retail coverage after a binary repository upload path is available. Generated PNG/WebP files exist in the working session but are not repository assets.
 - Continue Home composition and Module Library refinement, then feature workspaces.
 - Do not merge or deploy. Preserve business, navigation, scanner, Import/Export and PWA lifecycle contracts.
+
+ 
+## Active PS-07 handoff — Login completion only (2026-12-03)
+ 
+PR #275 has already merged into `main` at `a61a740389f65b81353ef91862e1eb4d1a936505`. Continue only on `feat/ps-07-login-finish` under Draft PR #276: https://github.com/banjk124-hub/retailos-home/pull/276. The earlier instruction to keep PR #275 Draft/Open is superseded by the actual GitHub merge state; do not attempt to rewrite or reverse that merge.
+ 
+**Do not begin Home.** Login remains the only active page until the owner accepts the rendered result. CI #2609 passed the prior cleanup head, but the follow-up photo asset, Login-only disabled state and expanded tests still require exact-head CI.
+ 
+Follow-up source changes:
+- Commit the optimized local asset `src/assets/retailos-login-cinematic.webp` (480×270, ~9.5 KB) and render it as a bounded, in-flow Login Hero figure. It is supporting retail context, not a background behind copy or form.
+- Replace the previous abstract SVG artwork; old `src/assets/retailos-login-art.svg` was removed.
+- Login-only disabled primary action uses DS-02 neutral surface/text/border tokens and remains semantically disabled. Shared button behavior is unchanged.
+- Browser tests now cover responsive asset loading/geometry, disabled action legibility, matched employee identity, session handoff without storing employee code, loading/error feedback, keyboard Help disclosure and short mobile viewport focus.
+ 
+**Next:** open the Draft PR, inspect exact-head CI logs and artifact screenshots, fix any failure on this branch, then re-run. Review the actual rendered result across Desktop/Tablet/Mobile/short landscape. Physical iOS/Android and assistive-technology checks must not be claimed from Chromium evidence. Login exits only after exact-head CI, state/responsive/accessibility review and owner visual acceptance. Home is next only after that gate.
+ 
+Preserve employee lookup, local authentication result semantics, session persistence (identity fields only; never persist employee code), Journey handoff, scanner/camera, Import/Export, IndexedDB and PWA lifecycle.

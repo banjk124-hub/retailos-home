@@ -1,4 +1,5 @@
 import { Sparkles } from 'lucide-react';
+import loginArt from '../../../assets/retailos-login-cinematic.jpg';
 import { Brand, BrandMotion } from '../../../shared/brand';
 import { Icon } from '../../../shared/icons';
 
@@ -24,8 +25,17 @@ export function LoginHero() {
         <p>
           Một không gian làm việc thống nhất cho hoạt động tại cửa hàng.
         </p>
-
       </div>
+
+      <figure className="login-hero__visual" aria-hidden="true">
+        <img
+          src={loginArt}
+          alt=""
+          decoding="sync"
+          loading="eager"
+          fetchPriority="high"
+        />
+      </figure>
 
       <div className="login-hero__foot">
         <span><i aria-hidden="true" /> TRUY CẬP DÀNH CHO NHÂN VIÊN</span>
