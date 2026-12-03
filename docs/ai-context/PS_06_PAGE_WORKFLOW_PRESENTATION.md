@@ -247,3 +247,393 @@ A visual redesign may require an architectural change, but that change must be e
 - PS-08 performs controlled migration after approval, including replacement/deprecation/removal of superseded systems and regression QA.
 
 **Current checkpoint:** PS-06A is active. The next work is to complete source-backed experience mapping and prioritize representative pages/workflows before selecting any global visual direction.
+
+
+---
+
+# PS-06A — Deep whole-app experience audit
+
+**Audit baseline:** `main` at `16f7f8fc53b89a7d636c2d9700e01041075d1205` for application source.  
+**Documentation branch:** `docs/ps-06-page-workflow-presentation`, based on the PS-05 branch commit recorded above.  
+**Evidence boundary:** source inspection, existing architecture/acceptance documents and ten owner-supplied iPhone captures. No current-turn browser session, computed-style trace, desktop/Android capture or physical-device test was performed.
+
+Evidence labels used below:
+- **Verified source:** directly established by inspected source or an existing technical contract.
+- **Screenshot observation:** visibly present in the supplied iPhone captures; does not prove exact CSS ownership.
+- **Assessment:** design/architecture interpretation grounded in the evidence.
+- **Open validation:** requires runtime/browser/device evidence before implementation.
+
+## A1 — Background & Surface Ownership Audit
+
+### A1.1. Background ownership map
+
+| Layer / owner | Verified implementation | Scope and concern |
+|---|---|---|
+| Login scene | `App.tsx` mounts `ExperienceBackground experience="login"` in multiple Login render branches | Shared background component is reused by Login; removing it globally would affect authentication and Login identity |
+| Login-local atmosphere | `LoginExperience.tsx` also renders `.login-experience__ambient` with two spans | Separate local decorative layer exists on top of the shared ExperienceBackground |
+| Authenticated scene | `AuthenticatedAppShell.tsx` renders `ExperienceBackground experience="home"` | Shell-level canvas owner for authenticated experiences |
+| Authenticated ambient layer | Same Shell renders `AmbientBackground` with three orb spans | A second atmospheric layer exists independently of ExperienceBackground |
+| Authenticated decorative dock | Same Shell renders `PageGlassDock` with two highlight spans | Decorative shell element is separate from the functional Shell navigation |
+| Experience CSS | `native-experience.css` gives `.retailos-background` two radial gradients plus a linear gradient; pseudo-elements add large circular forms, borders, radial fills and shadows; child spans add two glow fields and a halo | One component contains multiple simultaneous visual layers before any Page-specific treatment |
+| Ambient CSS | `.ambient-background` adds radial + linear backgrounds; orb styling is supplied in global Home CSS | Additional canvas atmosphere is mounted by the authenticated Shell |
+| Home canvas | `home.css`, `home-engine.css`, `home-redesign.css` and `theme.css` each declare `.app-shell` background behavior; `native-experience.css` also sets authenticated `.app-shell` background transparent | Multiple owners and overrides make visual responsibility difficult to reason about |
+| Responsive canvas | `responsive.css`, `mobile-tuning.css` and `home-redesign.css` contain viewport-specific Home backgrounds/overrides | A mobile-only result may differ materially from desktop because the winning declarations change by breakpoint and source order |
+| Power/performance adaptations | `performance.css` and `adaptive-appearance.css` simplify or disable selected ambient and decorative elements | Visual result also depends on pointer class, viewport, motion preference and power mode |
+
+**Confirmed composition facts:**
+1. Login has both the shared ExperienceBackground and a Login-local ambient element.
+2. Authenticated Shell has ExperienceBackground, AmbientBackground and PageGlassDock simultaneously mounted.
+3. Home has multiple stylesheet owners for `.app-shell` background; the global CSS import order and Home's ordered local stylesheet group determine the winner.
+4. The source contains performance/power-mode overrides, so a source declaration alone does not prove what a given iPhone/Android/Desktop session displays.
+
+### A1.2. Surface ownership and nesting
+
+| Surface family | Verified implementation | Audit implication |
+|---|---|---|
+| Shared Surface | Six variants: `panel`, `control`, `raised`, `floating`, `inverse`, `brand`. Base `.surface` adds border, inherited radius, panel background, primary text and elevation-1 | A semantically flat panel still inherits a default shadow unless overridden; inspect every consumer before changing the primitive |
+| Raised/Floating | Raised adds elevation-2; Floating adds elevation-3 | A Surface consumer can receive both base and variant declarations in the same cascade; verify computed winning shadow |
+| Interactive Surface | Hover promotes to elevation-2; focus-within adds elevation-1 plus focus shadow; error adds a literal shadow ring | State feedback may compete with base elevation; define state layering so focus/error remains visible without unnecessary stacked shadow |
+| LiquidDock | Functional dock uses `Surface variant="floating"`; CSS adds selected-indicator gradient, multiple inset/outer shadows, pseudo highlight, and a separate raised action button | Dock is a composite material, not a single floating surface; its total visual weight must be evaluated as one object |
+| Settings | Settings/Update Center uses a fixed backdrop and opaque raised panel with elevation-4 | A relatively clear semantic overlay pattern; preserve the distinction between backdrop and foreground |
+| Module Library | Mobile sheet uses backdrop + raised panel; Desktop library uses anchored panel with elevation-3 and a pointer notch | Same capability has two platform compositions; share information architecture and semantics, not necessarily shape |
+| Stocktake | Main workflow uses a feature-owned full-screen backdrop and panel; internal employee, zone, form, history and review groups have separate surfaces | The operational task has multiple meaningful states; remove only redundant framing, not task boundaries |
+| Stocktake Import | Feature CSS includes a page-level workspace, nested zone navigation/workspace, editor/table, preview, history and separate confirmation/review dialogs | Dense workflow needs explicit nesting levels; nested opaque data regions are often functional, but repeated border/background/shadow must be justified |
+| Loading / transition | `ActivePageHost.css` and Home loading styles define separate loading/backdrop/panel treatments | Loading is a transient state, not another page design system; align its material with overlay semantics |
+
+### A1.3. CSS cascade and ownership risk
+
+The current global import order in `src/main.tsx` is:
+1. `base.css`
+2. `responsive.css`
+3. `theme.css`
+4. `interactions.css`
+5. `mobile-tuning.css`
+6. `performance.css`
+7. `adaptive-appearance.css`
+8. `native-experience.css`
+9. `brand.css`
+10. `motion.css`
+11. `LiquidDock.css`
+
+Home adds its own ordered stylesheet group:
+`home.css` → `home-ux.css` → `home-engine.css` → `home-redesign.css`.
+
+Additional feature styles are imported by their owning lazy-loaded components. This is an intentional delivery/ownership pattern and must not be flattened or reordered as a cosmetic cleanup.
+
+The global `mobile-tuning.css` is 2,592 lines in the inspected main baseline. Its contents include Home layout/typography, notification and modal material, responsive rules, decorative pseudo-elements, animation keyframes and older navigation styling. Its size is a maintainability and cascade-coupling signal, not proof that every rule is obsolete.
+
+### A1.4. Confirmed candidate stack reductions
+
+| Priority | Candidate | Why it is a candidate | Required safety check |
+|---|---|---|---|
+| P0 | Authenticated background: ExperienceBackground + AmbientBackground + PageGlassDock + Home canvas overrides | Several independent decorative/canvas owners are mounted in one authenticated scene | Verify Login/Home/feature routes, light/dark/adaptive appearance, power mode, and whether BrandMark/orbs communicate required identity |
+| P0 | Home `.app-shell` background declarations across theme/home stylesheets | Multiple declarations and media overrides make ownership ambiguous | Browser CSSOM/cascade trace at desktop, mobile, narrow and dark/adaptive states |
+| P1 | Surface base elevation inherited by every variant | Panel/control may receive elevation even where flat containment is intended | Map Surface variants to consumers and test focus/error/disabled/interactive states |
+| P1 | Spotlight/notification nested pseudo-surfaces | Decorative backplates and inset/outer shadows may simulate multiple cards without adding meaning | Preserve notification state, priority, click targets, contrast and popover layering |
+| P1 | LiquidDock material stack | Functional dock has a selected indicator and central action each with several material effects | Test active/inactive states, pointer/touch, reduced motion, keyboard-open and safe-area reachability |
+| P2 | Calendar/notification detail entrance blur and layered material in mobile-tuning | Some modal animations use filter blur and layered shadows | Check motion ownership, transition continuity, reduced motion and low-end frame pacing |
+| P2 | Stocktake Import repeated workspace framing | Some nested panels are necessary for file/zone/table separation; other borders/shadows may be redundant | Preserve dirty/invalid/ready states, row editing, preview, history, recovery and keyboard navigation |
+
+### A1.5. A1 design disposition
+
+**Keep as semantic foundations for now:** DS-02 canvas/panel/raised/inverse/status/data roles; DS-01 Be Vietnam Pro; Surface role names; overlay/backdrop ownership; reduced-motion and power-conserve policies.
+
+**Recompose or simplify in later approved design/migration work:** duplicate scene atmospheres; repeated canvas declarations; ornamental pseudo-surfaces; default elevation where a flat panel is sufficient; excessive dock material layers; repeated card framing.
+
+**Do not delete in A1:** any source CSS, tokens, components, BrandMark, motion primitive, overlay manager or feature surface. A1 is an audit and replacement ledger, not a source cleanup authorization.
+
+**A1 exit:** source-level ownership map and candidate reduction plan are complete. Runtime winning declarations, actual visual stacking, alpha compositing, frame cost and physical-device behavior remain open and must be evaluated in PS-07 before code migration.
+
+## A2 — Shell, Navigation & Overlay Composition Audit
+
+### A2.1. Shell ownership and platform renderers
+
+| Layer | Verified source contract | Presentation consequence |
+|---|---|---|
+| Authenticated Shell | `AuthenticatedAppShell` owns authenticated scene and composes the platform Shell root, Journey provider, ActivePageHost and persistent navigation | Pages must not recreate global Shell or own authentication/session |
+| Platform Home root | `HomePresentationRoot` selects Desktop, Mobile or Tablet Home wrapper | Platform ownership exists, but wrapper CSS currently uses `display: contents`; wrappers do not themselves establish a distinct geometry |
+| Desktop Home | `DesktopHomePresentation` wrapper | Actual geometry is supplied by Home CSS and desktop navigation, not by a dedicated Desktop frame in this wrapper |
+| Mobile Home | `MobileHomePresentation` wrapper | Mobile geometry is largely controlled by global breakpoints and Home stylesheet overrides |
+| Tablet Home | `TabletHomeCompatibilityPresentation` is explicitly temporary/review-required | Do not claim Tablet is an approved experience |
+| Shell Navigation | `ShellNavigation` selects Desktop rail, Mobile LiquidDock or Tablet compatibility renderer | Shared destination contract, different platform presentation |
+| Journey Page host | `ActivePageHost` resolves Home, Stocktake and Stocktake Import, mounts the active Page and coordinates Page transition | Page composition can change, but destination identity, lifecycle, guards and return context are protected |
+
+### A2.2. Navigation models
+
+**Desktop**
+- Fixed vertical rail, 76px wide, pinned to the left edge.
+- App content receives 88px left padding.
+- Navigation items stack vertically; Library is a dedicated utility that opens an anchored Desktop library panel.
+- A separate action utility may be rendered.
+- At short viewport heights the rail switches to top-aligned scrolling.
+- This is a compact rail, not a full-width desktop navigation bar.
+
+**Mobile**
+- Uses `LiquidDock`, fixed at the bottom with safe-area offsets.
+- Current dock has four destination items plus an optional central action slot.
+- Dock is hidden when its keyboard-open state is active.
+- In Home, the dock can be suppressed by a Page-owned full-screen overlay such as the Home barcode scanner.
+- On Feature Pages, Shell navigation is replaced by two fixed `FeatureMobileShortcuts` (Home and Library), not the normal dock.
+- Feature shortcuts use a separate fixed layer and elevation-3 surface; the Page content gets a bottom inset to avoid obstruction.
+
+**Tablet**
+- Current implementation is a compatibility renderer: Desktop-style vertical rail above the 900px breakpoint and Mobile LiquidDock below it.
+- Tablet Home wrapper is explicitly temporary and review-required.
+- Product capability policy marks Tablet as review-required for capabilities declared shared on Desktop/Mobile; do not infer that Tablet is fully supported because CSS switches at 900px.
+
+### A2.3. Navigation ownership during Page transitions and overlays
+
+Verified Shell behavior:
+- Each Page registers its navigation intent against its Journey Page instance identity.
+- Persistent Shell renders the committed Page's navigation registration.
+- During a Page transition, Shell navigation stays fixed and cross-fades; it does not join the Page horizontal pan.
+- A Page-owned full-screen overlay can suppress persistent Shell navigation.
+- Mobile Feature → Feature navigation keeps the two Home/Library shortcuts stable while Page content changes.
+
+These are product interaction contracts, not decorative details. A redesign may change the visual form and placement, but must preserve registration, visibility, inertness, Page transition synchronization and overlay suppression unless a separately reviewed architecture change is approved.
+
+### A2.4. Overlay and transient-surface inventory
+
+| Surface | Current owner / behavior | Interruption model | Design direction to evaluate |
+|---|---|---|---|
+| Barcode lookup result | HomeScreen; dialog/result surface | Modal but short task | Compact contextual result or focused sheet if it preserves scan continuity |
+| Calendar | HomeScreen; dialog with exit state | Modal task | Compact calendar surface with viewport-safe month navigation |
+| Notification detail | HomeScreen; dialog with exit state | Modal detail | Distinguish operational alert from informational detail |
+| Notification popover | HomeScreen; anchored non-modal popover; no page scroll lock | Non-modal | Preserve anchor, dismissal and scroll context; do not make it a blocking modal by default |
+| Module Library on Mobile | HomeScreen + MotionSheet; scroll lock through exit | Full-screen/large sheet depending viewport | Browse-first composition with clear category-to-module hierarchy |
+| Module Library on Desktop | Shell-owned anchored panel from Desktop rail | Non-modal anchored panel/dialog semantics | Use available width and keyboard focus; avoid simply stretching the mobile sheet |
+| Settings / Update Center | SettingsHub dialog and nested view state; shared body scroll lock | Modal configuration task | One coherent settings workspace; Update Center is a nested destination, not just another card |
+| Scanner preferences | Settings/Scanner settings panel; capability-gated | Modal configuration task | Keep controls and persisted preference explanation explicit |
+| Home scanner | Home overlay; Shell navigation suppressed while active | Full-screen optical task | Camera-first, high contrast; keep camera lifecycle and optical geometry separate from global surface styling |
+| Stocktake | Feature-owned; full-screen on Mobile, centered panel on Desktop per overlay architecture | Full-screen operational task on Mobile / workspace panel on Desktop | Preserve scan loop, session context, review and history |
+| Stocktake Import | Feature-owned; full-screen on Mobile, workspace panel on Desktop | Staged data workflow | Preserve table editing, validation, history, preview and recovery; responsive table design is a major concern |
+| Journey exit confirmation | System-owned alertdialog with existing lock/focus/Escape contract | Blocking confirmation | Keep it visually distinct from ordinary sheets/popovers |
+| Lazy Page loading | ActivePageHost loading surface | Transient Page handoff | Use minimal status feedback; avoid a second hero-like panel or competing background |
+
+The shared overlay contract remains authoritative for body-scroll-lock reference counting, safe areas, bounded content, internal scroll regions, Escape, focus restoration and feature ownership. It does not establish a generic global focus-trap/overlay-stack manager.
+
+### A2.5. A2 design disposition
+
+- Preserve separate Desktop/Mobile navigation renderers and shared destination semantics.
+- Re-evaluate whether the current central dock action, four-item destination count, and Feature Home/Library shortcuts remain the right information architecture; do not assume current geometry is permanent.
+- Treat Desktop Library, Mobile Library, Settings, Update Center, notification popover and Journey exit confirmation as distinct interaction patterns.
+- Reduce decorative material independently from navigation affordance; active state, badge, labels, hit targets and keyboard focus must remain clear.
+- Avoid simultaneous visibility of navigation and an overlay where the existing Shell contract suppresses navigation.
+
+**A2 exit:** Shell, navigation, transition visibility and overlay ownership are mapped at source-contract level. Visual browser interaction and focus/scroll acceptance remain open.
+
+## A3 — Page, Workflow & Feature Readiness Audit
+
+### A3.1. Runtime destination truth
+
+The current Journey registry resolves exactly:
+- Home.
+- Stocktake.
+- Stocktake Import.
+
+The resolver requires both a feature Page resolver and `MODULE_REGISTRY.availability === 'ready'`. Registry presence alone does not make a module a navigable Page.
+
+### A3.2. Module readiness from current registry
+
+| Module | Library group | Data source | Registry availability | Journey Page resolver | PS-06 classification |
+|---|---|---|---|---|---|
+| Inventory | Goods control | Snapshot | Integrating | None | Planned/integration target; no complete Page can be claimed |
+| Price & Cost | Goods control | Snapshot | Integrating | None | Planned/integration target; no complete Page can be claimed |
+| Products | Goods control | Snapshot | Integrating | None | Planned/integration target; no complete Page can be claimed |
+| Orders | Goods processing | Snapshot | Integrating | None | Planned/integration target; no complete Page can be claimed |
+| Delivery | Goods processing | Snapshot | Integrating | None | Planned/integration target; no complete Page can be claimed |
+| Sales | Sales | Snapshot | Integrating | None | Planned/integration target; no complete Page can be claimed |
+| Product Dates | Product Dates | Snapshot | Integrating | None | Planned/integration target; no complete Page can be claimed |
+| Stocktake | Stocktake | Snapshot | Ready | Yes | Implemented Page; operational presentation audit required |
+| Stocktake Import | Stocktake | Local | Ready | Yes | Implemented Page; workStatus is in-progress; workflow presentation audit required |
+
+`availability` and `workStatus` are separate registry concepts. Stocktake Import is currently `availability: ready` and `workStatus: in-progress`; do not collapse these into one maturity label.
+
+### A3.3. Experience and state matrix
+
+| Experience | Primary user intent | High-value states to design/audit | Critical invariants |
+|---|---|---|---|
+| Login | Authenticate with employee code | Initial, typing, matched identity, invalid code, submitting, success handoff, keyboard open, short landscape | Local auth behavior, employee identity, input focus, numeric keyboard, auth/session lifecycle |
+| Identity transition | Confirm recognized employee and enter workspace | Reveal, active recognition, handoff, reduced motion | App-owned session and Journey entry |
+| Home | Orient, inspect notices, find and launch a task | Initial, loading, populated, no snapshot, notices, empty activity, offline, search/filter, popover, dialog, scanner overlay | Home return context, snapshot truth, Shell navigation, overlay/scroll lock |
+| Module Library | Discover capability and readiness | Category selected, search, empty results, ready, integrating, disabled/unavailable, mobile sheet, Desktop anchored panel | Registry availability, module identity, launch resolvability |
+| Settings | Configure and inspect system | Settings root, Update Center empty/downloading/staged/deferred/error/blocked, scanner settings, development specimen | PWA update safety, local preference persistence, capability policy |
+| Barcode Scanner | Capture/resolve a barcode | Permission request/denied, camera starting, preview ready, scanning, decoded, error/retry, manual fallback, close/return | Camera lease, decoder lifecycle, optical geometry, focus/feedback |
+| Stocktake setup | Create/select a region and session | No session, region input, invalid region, existing draft, revision conflict/restart, history, exports, destructive clear confirmation | Local persistence, revision/history, safe destructive confirmation |
+| Stocktake scan | Record item quantities rapidly | Camera open, decoded item, manual entry, quantity edit, save, duplicate barcode, recent entry, pause, error | Scanner lifecycle, barcode semantics, quantity correctness, local write |
+| Stocktake review/export | Inspect captured rows and export | Empty, populated, paginated, edit, export preview, exported/locked revision, history | Revision integrity, duplicate row preservation, export format |
+| Stocktake Import | Select and accumulate workbooks | No files, file selection, parse, multiple files, duplicate file, duplicate zone, conflict confirmation, parse errors/warnings | Backward-compatible parser, file/source identity, no silent data loss |
+| Import zone editor | Correct and validate data | Valid, invalid, excluded rows, dirty edits, saved, history not persisted, pagination, preview, export, ZIP | Dirty state, row identity, validation, save-before-export, local persistence |
+| Activity / notices | Understand operational changes | Empty, unread, priority, stale, actionable, resolved | Source/freshness/actionability; avoid treating all notices as the same severity |
+| Data workspaces (future) | Search, compare and inspect retail data | No snapshot, stale snapshot, filters, result, no result, data exception, offline, permission/availability | Snapshot/data contracts and module readiness must be confirmed before blueprints |
+
+### A3.4. Workflow journeys
+
+**Authentication → Home**
+- Login and Identity are App-owned, not JourneyController Page destinations.
+- Authenticated Shell starts Home after authentication/session resolution.
+- Do not move login/session ownership into Page navigation as a design shortcut.
+
+**Home → Stocktake → Home**
+- Home launches Stocktake through Journey.
+- Home can preserve active section, search query, scroll position and semantic focus key as ephemeral return context.
+- Stocktake exit guard protects busy scanner, pending confirmation and uncommitted input.
+- Home remount/restore must not lose local Stocktake business state.
+
+**Home → Stocktake Import → Home**
+- Import guard protects busy import/history/export operations and dirty/unpersisted zones.
+- Confirmation is required before discarding dirty edits or unpersisted result.
+- Home return context remains navigation context, not persistence for the import workflow.
+
+**Home → Scanner overlay → Home**
+- Home scanner is a Page-owned full-screen overlay.
+- Shell navigation is suppressed while scanner is active.
+- Camera lease/exit and overlay visibility must remain synchronized.
+
+**Home → Settings → Update Center / Scanner Preferences**
+- Settings is a dialog owned by Home/SettingsHub.
+- Update Center is a nested Settings view with progress/status and deferred/staged/error handling.
+- Scanner preferences are capability-gated and persist locally.
+- Do not confuse update deferral with update activation or operational blockers.
+
+### A3.5. A3 design disposition
+
+- Design real navigable Pages first: Login, Home, Stocktake and Stocktake Import, plus their overlays and states.
+- Treat integrating modules as future Page-family design targets, not as implemented pages. Their future blueprints can define patterns/hypotheses but must be clearly marked conceptual.
+- Use task archetypes rather than one card/page template.
+- Preserve the different density profiles: discovery, optical capture, high-frequency count entry, staged workbook editing, configuration and future data workspaces.
+- Do not let the visual status of a module imply runtime readiness.
+
+**A3 exit:** current route/readiness truth and major workflow/state inventory are mapped. User frequency, environment/task-time metrics and full feature-level state verification remain open; they cannot be inferred from the registry or screenshots.
+
+## A4 — Desktop, Mobile, Android & Tablet Composition Audit
+
+### A4.1. Evidence currently available
+
+| Platform | Current evidence | What can be concluded |
+|---|---|---|
+| iPhone / iOS | Ten owner-supplied captures of current RetailOS | Visible baseline for selected Login, Home, Library, Settings, Stocktake and Import states only |
+| Android | No current-product screenshot or physical-device evidence supplied | No visual quality, safe-area, keyboard, camera, font rendering or navigation acceptance can be claimed |
+| Desktop | No current-product screenshot or browser capture supplied | Source geometry can be audited; rendered quality and whitespace/density cannot be judged from source alone |
+| Tablet | No current-product capture; source explicitly calls Tablet Home compatibility temporary/review-required | Tablet experience remains unapproved |
+
+### A4.2. Verified responsive architecture and concerns
+
+- Platform Home wrappers currently use `display: contents`; they are platform markers, not meaningful independent layout frames.
+- Home's structural geometry is primarily in shared Home styles with multiple breakpoints, not in separate desktop/mobile composition trees.
+- Global `responsive.css` includes legacy breakpoints at 1500px, 1200px, 940px and 700px.
+- Home's later styles add their own breakpoints around 1100px, 701px, 700px and 380px.
+- `mobile-tuning.css` adds a large number of mobile-only adjustments and older Home selectors.
+- Desktop navigation is a fixed 76px vertical rail with an 88px content inset; its labels are 9px and items are vertically stacked.
+- Mobile navigation is a fixed bottom dock with labels as small as 9px (8px under 360px) and a raised central action.
+- Tablet compatibility switches between rail and dock at 900px, while product capability policy independently marks Tablet review-required. A CSS breakpoint is not a platform capability approval.
+- Stocktake Import has explicit Desktop workspace/table behavior and Mobile full-screen behavior; its large feature stylesheet has multiple later override sections and breakpoints. It needs dedicated table/keyboard/short-height review.
+- Stocktake is full-screen on Mobile and a centered workspace panel on Desktop per the overlay contract.
+- Login has a dedicated compact-landscape stylesheet and must be checked with the keyboard open, not only at full height.
+
+### A4.3. Desktop design risks to verify in runtime
+
+1. **Canvas width and whitespace:** Home content max-width is set in the 1,450–1,480px range across declarations; verify actual centered canvas, rail inset, ultrawide margins and intermediate laptop widths.
+2. **Navigation weight:** A 76px fixed rail with 9px labels and a separate Library utility may consume meaningful width while still providing limited text context. Evaluate expanded/collapsed rail or other navigation patterns in PS-06B; do not select before prototype.
+3. **Content composition:** Desktop Home's hero, two-column hero content, module groups and lower panels need an intentional grid; do not simply enlarge mobile cards.
+4. **Dialog geometry:** Settings and other modal panels need a deliberate max-width and vertical scroll model at short laptop heights.
+5. **Data workspaces:** Future Inventory/Price pages should exploit desktop table/filter space without turning every metric into a card.
+6. **Import workspace:** Zone navigation, editor table, preview and history need an efficient multi-region layout with horizontal overflow and row editing carefully controlled.
+
+### A4.4. Mobile and Android risks to verify in runtime
+
+1. **Dock occlusion:** Content bottom padding and actual dock height must match at safe-area changes, short viewports and keyboard open/close.
+2. **Feature shortcuts:** Home/Library floating shortcuts are a second navigation model. Verify that they do not obscure form actions, scanner controls or bottom table rows.
+3. **Keyboard:** Login, Stocktake manual entry, Import table editing and Home search need viewport resize/scroll/focus checks. Hiding the dock is not sufficient if the focused field or primary action is obscured.
+4. **Touch target and labels:** Small dock labels are not hit targets, but they affect readability and accessibility. Validate button dimensions and screen-reader names independently.
+5. **Dynamic viewport:** Full-screen panels must handle browser chrome, safe areas, orientation and short landscape. Avoid fixed-height assumptions.
+6. **Android rendering:** Validate Be Vietnam Pro Vietnamese glyphs, weight synthesis, form controls, status/navigation bars, camera permission, vibration/sound and overscroll on Android Chrome/PWA.
+7. **Performance:** Multiple large fixed backgrounds, shadows, pseudo-elements and filter-based entrances must be profiled on representative mid/low-tier Android devices.
+
+### A4.5. A4 design disposition
+
+- Treat Mobile and Desktop as first-class, distinct compositions sharing DS-01/02 semantics.
+- Treat Android as a required platform validation target, not as assumed equivalent to iOS.
+- Keep Tablet in a review-required track until product scope and actual usage are established.
+- PS-06B must produce Desktop and Mobile concepts together for representative pages; PS-07 must evaluate actual browser/runtime and device behavior.
+- Do not set final responsive breakpoints from the current legacy CSS values. Choose breakpoints from content/task transitions and test actual viewport constraints.
+
+**A4 exit:** source-level responsive architecture and platform evidence gaps are documented. Desktop/Android/Tablet visual acceptance remains explicitly open.
+
+## A5 — Consolidated Experience Map, Priorities & Handoff
+
+### A5.1. Whole-app priority
+
+| Priority | Experience / concern | Why it comes first | Design work needed |
+|---|---|---|---|
+| P0 | Canvas/background ownership | Affects every Page; duplicated atmospheres create product-wide visual noise | One canvas owner per experience, clear Shell/Page boundary, explicit dark/spotlight exception |
+| P0 | Shell navigation and content geometry | Persistent navigation and feature shortcuts frame every workflow | Desktop/Mobile compositions, content insets, overlay suppression, safe areas and keyboard behavior |
+| P0 | Surface nesting/elevation grammar | Repeated panel borders/shadows make the interface visually heavy | Define flat/panel/raised/floating/overlay relationships and remove redundant treatments |
+| P1 | Home + Module Library | Main discovery/orientation hub and primary entry to current/future modules | Recompose hero, alerts, search, category groups, module readiness and navigation hierarchy |
+| P1 | Stocktake scan workflow | High-frequency operational task with real-time input and data correctness | Scan-first flow, quantity entry, recent capture, review, errors, session context |
+| P1 | Stocktake Import | Complex, dense, high-risk workbook editing/export workflow | File intake, conflict resolution, zone navigation, table density, row validation, save/recovery/export |
+| P1 | Login / keyboard | Entry point; current screenshots show strong viewport compression when keyboard is open | Focused authentication hierarchy, keyboard-safe geometry and identity handoff |
+| P2 | Settings / Update Center | Important system control but secondary to daily task entry | Grouped configuration and clear staged/deferred/blocked update state |
+| P2 | Notifications / Activity | Attention hierarchy affects Home but is currently nested with other focal elements | Separate actionable vs informational, freshness, severity and transient vs persistent |
+| P2 | Future data modules | Seven modules are currently integrating and lack Journey Page resolvers | Define data workspace archetypes after product/data contract review; do not design as already shipped |
+
+### A5.2. Experience archetypes and page families
+
+| Archetype | Current/future members | Shared principles | Allowed composition variation |
+|---|---|---|---|
+| Identity / entry | Login, identity handoff | Brand, trust, clear focus, keyboard-aware form | Editorial intro vs focused compact form |
+| Orientation / discovery | Home, Module Library | Strong hierarchy, search, category identity, readiness | Asymmetric hero, grouped modules, list-first discovery |
+| Optical capture | Home Scanner, Stocktake Scanner | Viewfinder clarity, camera controls, immediate feedback | Full-screen camera, compact control rails, result sheet |
+| Rapid operational entry | Stocktake | Low interaction cost, quantity legibility, progress and safety | Scan-first, manual-entry-first, review-first |
+| Staged data processing | Stocktake Import | Source provenance, validation, dirty state, recoverability | Multi-pane desktop workspace vs stacked mobile workflow |
+| Configuration / system | Settings, Update Center, scanner preferences | Clear state, reversible controls, status transparency | Dialog, page, sheet or grouped settings workspace |
+| Data exploration / decision | Inventory, Price & Cost, Products, Sales, Orders, Delivery, Product Dates | Data freshness, filters, comparison, exception visibility | Search/list, table-first, analytical view, task queue |
+| Transient interruption | Popover, dialog, sheet, confirmation, toast | Interruption level, context preservation, focus/scroll behavior | Anchored popover, compact sheet, blocking dialog, inline feedback |
+
+### A5.3. Replacement / extension ledger — initial
+
+| Existing system | Proposed disposition | Classification | Evidence / gate |
+|---|---|---|---|
+| ExperienceBackground + Authenticated AmbientBackground + PageGlassDock | Explore one intentional canvas owner and optional, page-scoped atmosphere | Replace/recompose candidates | A1 source evidence; confirm runtime route coverage and Brand/motion dependencies in PS-07 |
+| Multiple `.app-shell` background declarations | Consolidate ownership after computed cascade map | Replace | A1 source evidence; browser winning-declaration trace required |
+| Surface default elevation-1 | Reassess base treatment; likely keep flat semantic panel default and elevate only raised/floating roles if consumer audit supports it | Potential replacement to shared primitive | Requires consumer map, focus/error regression and owner decision |
+| LiquidDock composite material | Recompose selected indicator/action/dock as one deliberate navigation object | Recompose/possible replace | A2 source evidence; test keyboard, safe area, active state, touch and reduced motion |
+| Home/Library feature shortcuts | Retain two destination semantics but explore a lighter/less intrusive form | Recompose | A2 source contract; ensure Page navigation and overlay behavior remain |
+| Settings dialog and Update Center nested view | Explore a coherent settings information architecture; preserve update lifecycle | Recompose/extend | A2/A3 evidence; PWA update safety remains protected |
+| Stocktake and Import nested panels | Flatten redundant framing selectively; retain task and data boundaries | Recompose | A3 states and feature contracts; no business behavior change |
+| Legacy mobile-tuning rules | Inventory by consumer and migrate/remove in bounded slices | Retire only after proof | A1 cascade/consumer tracing; never bulk-delete by file age/size |
+| DS-01 Be Vietnam Pro / DS-02 semantic palette | Keep as shared foundation | Keep | Owner-confirmed; no replacement proposed |
+| Semantic status/data/category color roles | Keep and apply contextually | Extend only if a documented semantic gap exists | DS-02 and current theme token source |
+
+### A5.4. Priority validation matrix
+
+| Validation | Required before PS-06B concept selection | Required before PS-07 prototype approval |
+|---|---|---|
+| Source ownership | A1 background/surface owners and consumers mapped | Confirmed by actual computed styles |
+| Shell/navigation | A2 Desktop/Mobile/Tablet/overlay behavior mapped | Interaction/focus/safe-area tests |
+| Page readiness | A3 route and registry truth mapped | Representative ready Pages load and return correctly |
+| Workflow states | Major state/journey matrix defined | Key states exercised with realistic data |
+| Responsive | A4 source breakpoints and evidence gaps documented | Browser viewport + physical iOS/Android/desktop acceptance |
+| DS integration | Existing Be Vietnam Pro and semantic palette identified | Approved concept consumes canonical DS roles or records DS change request |
+| Replacement/extension | Initial ledger created | Each selected change has migration/removal or integration plan |
+
+### A5.5. PS-06A completion statement
+
+PS-06A1–A5 are complete at the **source-grounded discovery and architecture-mapping level** for the currently inspected application baseline:
+- A1: background/surface ownership, duplicate canvas declarations, elevation and effect candidates mapped.
+- A2: Shell, navigation, Page-transition visibility and overlay ownership mapped.
+- A3: Journey resolver truth, module readiness, principal workflows and state matrix mapped.
+- A4: Desktop/Mobile/Tablet source architecture and Android/Desktop evidence gaps documented.
+- A5: whole-app priorities, page archetypes and initial replacement/extension ledger consolidated.
+
+This does **not** claim:
+- Full runtime CSSOM/computed-style or pixel-level audit.
+- Desktop, Android or Tablet visual acceptance.
+- Physical iOS/Android keyboard, camera, safe-area or scrolling acceptance.
+- Complete task-frequency/user-research or operational task-time evidence.
+- Owner approval of an art direction or page blueprint.
+- Runtime implementation, code migration or CI validation for a redesign.
+
+Those are deliberate next gates, not hidden assumptions.
+
+**Next workstream:** PS-06B — Creative Direction Exploration. Explore materially different ways to compose the existing DS-01/DS-02 foundation, beginning with representative Home/Module Library, Stocktake and Stocktake Import experiences. Bring Desktop and Mobile together in each direction; include Android behavior in the validation plan. Do not start broad source changes until a direction is reviewed and approved.
