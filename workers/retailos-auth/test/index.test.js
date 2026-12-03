@@ -182,6 +182,45 @@ test("bootstrap creates the first Owner and returns a one-time temporary passwor
   }
 });
 
+test("the designated Owner can provision an Admin account", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  const ownerId = "c8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1003";
+  const adminId = "d8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1004";
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    calls.push({ url, init });
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: ownerId });
+    if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${ownerId}`)) {
+      return Response.json([{
+        user_id: ownerId, employee_code: "20286233", display_name: "Trương Dương",
+        department_id: "fmcg", role: "owner", status: "active", must_change_password: false,
+      }]);
+    }
+    if (url.includes("/rest/v1/employee_accounts?select=user_id&employee_code=eq.90000001")) return Response.json([]);
+    if (url.endsWith("/auth/v1/admin/users") && init.method === "POST") return Response.json({ id: adminId });
+    if (url.endsWith("/rest/v1/employee_accounts") && init.method === "POST") return new Response(null, { status: 201 });
+    if (url.endsWith("/rest/v1/account_audit_log") && init.method === "POST") return new Response(null, { status: 201 });
+    throw new Error(`unexpected request: ${url} ${init.method}`);
+  };
+  try {
+    const request = new Request("https://auth.example/admin/accounts", {
+      method: "POST",
+      headers: { origin: ORIGIN, authorization: "Bearer owner-access-token", "content-type": "application/json" },
+      body: JSON.stringify({ employeeCode: "90000001", displayName: "Nhân viên Admin QA", departmentId: "fmcg", role: "admin" }),
+    });
+    const response = await worker.fetch(request, makeEnv());
+    assert.equal(response.status, 201);
+    const result = await response.json();
+    assert.equal(result.account.role, "admin");
+    assert.equal(result.account.employeeCode, "90000001");
+    const profileCreate = calls.find((call) => call.url.endsWith("/rest/v1/employee_accounts") && call.init.method === "POST");
+    assert.equal(JSON.parse(profileCreate.init.body).role, "admin");
+    assert.equal(JSON.parse(profileCreate.init.body).created_by, ownerId);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
 test("admin can provision a staff account but never receives a real email identity", async () => {
   const originalFetch = globalThis.fetch;
   const calls = [];
@@ -229,30 +268,70 @@ test("admin can provision a staff account but never receives a real email identi
 test("admin cannot grant another administrator or Owner role", async () => {
   const originalFetch = globalThis.fetch;
   const adminId = "b8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1002";
-  let authUserCreated = false;
-  globalThis.fetch = async (input, init = {}) => {
-    const url = String(input);
-    if (url.endsWith("/auth/v1/user")) return Response.json({ id: adminId });
-    if (url.includes(`/rest/v1/employee_accounts?select=`) && url.includes(`user_id=eq.${adminId}`)) {
-      return Response.json([{
-        user_id: adminId, employee_code: "20000001", display_name: "Admin",
-        department_id: "fmcg", role: "admin", status: "active", must_change_password: false,
-      }]);
+  for (const role of ["admin", "owner"]) {
+    let authUserCreated = false;
+    globalThis.fetch = async (input, init = {}) => {
+      const url = String(input);
+      if (url.endsWith("/auth/v1/user")) return Response.json({ id: adminId });
+      if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${adminId}`)) {
+        return Response.json([{
+          user_id: adminId, employee_code: "90000001", display_name: "Nhân viên Admin QA",
+          department_id: "fmcg", role: "admin", status: "active", must_change_password: false,
+        }]);
+      }
+      if (url.endsWith("/auth/v1/admin/users")) authUserCreated = true;
+      throw new Error(`unexpected request: ${url}`);
+    };
+    try {
+      const request = new Request("https://auth.example/admin/accounts", {
+        method: "POST",
+        headers: { origin: ORIGIN, authorization: "Bearer admin-access-token", "content-type": "application/json" },
+        body: JSON.stringify({ employeeCode: role === "admin" ? "90000002" : "90000003", displayName: "Tài khoản bị từ chối", departmentId: "fmcg", role }),
+      });
+      const response = await worker.fetch(request, makeEnv());
+      assert.equal(response.status, 403, `Admin must not provision role ${role}`);
+      assert.equal(authUserCreated, false);
+    } finally {
+      globalThis.fetch = originalFetch;
     }
-    if (url.endsWith("/auth/v1/admin/users")) authUserCreated = true;
-    throw new Error(`unexpected request: ${url}`);
-  };
-  try {
-    const request = new Request("https://auth.example/admin/accounts", {
-      method: "POST",
-      headers: { origin: ORIGIN, authorization: "Bearer admin-access-token", "content-type": "application/json" },
-      body: JSON.stringify({ employeeCode: "20286234", displayName: "New Admin", departmentId: "fmcg", role: "admin" }),
-    });
-    const response = await worker.fetch(request, makeEnv());
-    assert.equal(response.status, 403);
-    assert.equal(authUserCreated, false);
-  } finally {
-    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Admin cannot reset, suspend or activate the Owner account", async () => {
+  const originalFetch = globalThis.fetch;
+  const adminId = "b8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1002";
+  const ownerId = "c8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1003";
+  for (const action of ["reset-password", "suspend", "activate"]) {
+    let mutationCalled = false;
+    globalThis.fetch = async (input, init = {}) => {
+      const url = String(input);
+      if (url.endsWith("/auth/v1/user")) return Response.json({ id: adminId });
+      if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${adminId}`)) {
+        return Response.json([{
+          user_id: adminId, employee_code: "90000001", display_name: "Nhân viên Admin QA",
+          department_id: "fmcg", role: "admin", status: "active", must_change_password: false,
+        }]);
+      }
+      if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${ownerId}`)) {
+        return Response.json([{
+          user_id: ownerId, employee_code: "20286233", display_name: "Trương Dương",
+          department_id: "fmcg", role: "owner", status: "active", must_change_password: false,
+        }]);
+      }
+      if (init.method === "PATCH" || init.method === "PUT" || url.endsWith("/auth/v1/admin/users")) mutationCalled = true;
+      throw new Error(`unexpected request: ${url} ${init.method}`);
+    };
+    try {
+      const request = new Request(`https://auth.example/admin/accounts/${ownerId}/${action}`, {
+        method: "POST",
+        headers: { origin: ORIGIN, authorization: "Bearer admin-access-token" },
+      });
+      const response = await worker.fetch(request, makeEnv());
+      assert.equal(response.status, 403, `Admin must not perform ${action} on Owner`);
+      assert.equal(mutationCalled, false);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   }
 });
 
