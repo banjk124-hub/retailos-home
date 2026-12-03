@@ -97,3 +97,14 @@ At every handoff record: repository/branch/SHA (volatile GitHub state, rechecked
 
 
 - **PS-06E owner decisions (2026-12-03):** owner selected Contextual Retail Workspace using uploaded reference IMG_1574(6).jpeg for composition/material/motion principles only; DS-01/DS-02 remain unchanged. E-01–E-04 approved; E-05 authorizes PS-07 prototype/evaluation only, not PS-08 production migration; E-06 keeps DS-03 paused unless measured evidence proves a semantic gap. PS-07 is authorized for Home/Library, Stocktake Import and Login/Identity, with Stocktake capture and Settings/Update as regression probes. The owner's assessment of current RetailOS as visually unattractive, rigid, rough and not smooth is the PS-07 quality problem statement. See canonical §E0.8.
+
+
+## PS-07 current handoff (2026-12-03)
+
+- Current continuation is PR #275, branch `design/ps-07-source-audit`, reconciled against main after PR #274 merged at `bcb9511bd6c1ec633a1ff456ae766a83d7f78bc1`.
+- Owner authority: Contextual Retail Workspace is the approved working direction; PS-07 prototype/evaluation is authorized; PS-08 production source migration is not authorized; DS-03 remains paused unless measured evidence proves a semantic gap.
+- PS-07A static source audit and PS-07C feature/overlay tracing are complete. PS-07D prototype is authored in `docs/prototypes/ps-07/` with Quiet, Contextual, Editorial and Command variants.
+- Prototype interactions cover Home/Library, Import fixture editing, Login/Identity simulation and Settings/Update. All operational values are fixtures; no actual authentication, file parsing, persistence, export, camera or PWA activation is connected.
+- Run `node scripts/test-ps-07-prototype.mjs` and `npx playwright test --config=playwright.ps07.config.ts`. The PR-scoped workflow is `.github/workflows/ps-07-prototype.yml`.
+- No workflow run or browser/device acceptance has been observed yet. The originating browser context was unavailable; the execution container could not resolve GitHub for local clone. Do not claim Playwright pass or full PS-07 closeout.
+- Next: verify workflow after branch reconciliation, then matched screenshots/computed styles on Desktop and real iPhone/Android, complete task/accessibility/performance evaluation and obtain owner acceptance. PS-08 remains a separate approval gate.
