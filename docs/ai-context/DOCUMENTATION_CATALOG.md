@@ -120,6 +120,7 @@ The following records were added after the historical inventory baseline above; 
 | `docs/ai-context/PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md` | Page hierarchy, archetypes, containers, spacing, density and responsive geometry | Proposed presentation contract; no source migration |
 | `docs/ai-context/PS_03_SURFACE_DEPTH_EFFECTS.md` | Surface hierarchy, depth/elevation, compositing, overlays, decorative effects and performance guardrails | Proposed presentation contract; no source migration |
 | `docs/ai-context/PS_04_NAVIGATION_DOCK_PERSISTENT_ACTIONS.md` | Navigation taxonomy, platform renderers, Dock, Module Library, quick actions, persistent/contextual ownership and behavior/accessibility acceptance | Source-grounded proposed contract; documentation-only, no runtime migration |
+| `docs/ai-context/PS_05_TYPOGRAPHY_ICON_COMPOSITION.md` | Typography hierarchy/composition, Vietnamese retail content, numeric/identifier treatment, icon semantics, accessibility and responsive optical review | Source-grounded proposed contract; documentation-only, no source migration |
 
 ## Classification rules
 
