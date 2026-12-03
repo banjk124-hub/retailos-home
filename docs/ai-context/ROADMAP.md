@@ -113,3 +113,10 @@ These are prioritized concerns, not approved implementation mandates. Revalidate
 - Domain contracts: see `INDEX.md` and `DOCUMENTATION_CATALOG.md`.
 
 - PS-06 owner clarification: the DS palette and Be Vietnam Pro are shared foundations, not open creative variables. Explore page-level composition freely within those foundations. Current iPhone screenshots are the RetailOS baseline; the amber reference informs composition/motion only. A new PS-06A subsection records observed background/surface stacking, nested card/elevation patterns, Home/overlay/navigation and keyboard-state issues. Desktop and Android evidence remains outstanding.
+
+
+### PS-06C — Representative Page Blueprints (complete, 2026-12-03)
+- Five source-grounded blueprint groups are documented in `PS_06_PAGE_WORKFLOW_PRESENTATION.md` §C0–C10: Home/Library, Stocktake, Stocktake Import, Login/Identity, Settings/Update/overlays.
+- Desktop and Mobile compositions, state coverage, ownership boundaries, DS semantic roles, protected business/platform invariants and PS-07 acceptance evidence are recorded. Tablet remains review-required.
+- Documentation/design only; no runtime migration, prototype, CI or device acceptance is claimed. Owner selection of the proposed Contextual Retail Workspace direction remains pending.
+- Next: PS-06D cross-page coherence and migration map → PS-06E owner decision package → PS-07 runtime prototype/evaluation → PS-08 approved controlled migration.
