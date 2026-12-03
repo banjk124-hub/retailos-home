@@ -1,0 +1,204 @@
+import { useCallback, useEffect, useState } from 'react';
+import { ArrowLeft, Check, Copy, KeyRound, Plus, RefreshCw, Shield, UserRound, UserRoundCheck, UserRoundX } from 'lucide-react';
+import { DEPARTMENTS } from '../../../shared/config/departments';
+import type { DepartmentId } from '../../../shared/domain/department';
+import {
+  activateEmployeeAccount,
+  createEmployeeAccount,
+  listEmployeeAccounts,
+  resetEmployeePassword,
+  suspendEmployeeAccount,
+  type ManagedEmployeeAccount,
+} from '../../auth/services/employeeAuthGateway';
+import './account-management.css';
+
+type Props = {
+  role: 'owner' | 'admin';
+  onBack: () => void;
+};
+
+export function AccountManagementView({ role, onBack }: Props) {
+  const [accounts, setAccounts] = useState<ManagedEmployeeAccount[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState('');
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [temporaryPassword, setTemporaryPassword] = useState('');
+  const [showCreate, setShowCreate] = useState(false);
+  const [employeeCode, setEmployeeCode] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [departmentId, setDepartmentId] = useState<DepartmentId>('fmcg');
+  const [accountRole, setAccountRole] = useState<ManagedEmployeeAccount['role']>('staff');
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    const result = await listEmployeeAccounts();
+    if (result.ok) setAccounts(result.accounts ?? []);
+    else setError(result.message);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const runAction = async (userId: string, action: 'reset' | 'suspend' | 'activate') => {
+    setBusyId(userId);
+    setError('');
+    setSuccess('');
+    setTemporaryPassword('');
+    const result = action === 'reset'
+      ? await resetEmployeePassword(userId)
+      : action === 'suspend'
+        ? await suspendEmployeeAccount(userId)
+        : await activateEmployeeAccount(userId);
+    setBusyId('');
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    if (result.temporaryPassword) {
+      setTemporaryPassword(result.temporaryPassword);
+      setSuccess('Mật khẩu tạm chỉ hiển thị lần này. Hãy chuyển cho nhân viên qua kênh nội bộ an toàn.');
+    } else {
+      setSuccess(action === 'suspend' ? 'Đã khóa tài khoản.' : action === 'activate' ? 'Đã kích hoạt tài khoản.' : 'Đã cập nhật tài khoản.');
+    }
+    await refresh();
+  };
+
+  const handleCreate = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setBusyId('create');
+    setError('');
+    setSuccess('');
+    setTemporaryPassword('');
+    const result = await createEmployeeAccount({
+      employeeCode: employeeCode.trim(),
+      displayName: displayName.trim(),
+      departmentId,
+      role: accountRole,
+    });
+    setBusyId('');
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    setTemporaryPassword(result.temporaryPassword ?? '');
+    setSuccess('Đã cấp tài khoản. Mật khẩu tạm chỉ hiển thị lần này; hãy chuyển cho nhân viên qua kênh nội bộ an toàn.');
+    setEmployeeCode('');
+    setDisplayName('');
+    setAccountRole('staff');
+    setShowCreate(false);
+    await refresh();
+  };
+
+  const copyTemporaryPassword = async () => {
+    if (!temporaryPassword) return;
+    try {
+      await navigator.clipboard.writeText(temporaryPassword);
+      setSuccess('Đã sao chép mật khẩu tạm. Hãy gửi qua kênh nội bộ an toàn.');
+    } catch {
+      setError('Trình duyệt không cho phép sao chép. Hãy chọn và sao chép mật khẩu hiển thị.');
+    }
+  };
+
+  const canManage = (account: ManagedEmployeeAccount) =>
+    account.role !== 'owner' && (role === 'owner' || account.role !== 'admin');
+
+  return (
+    <section className="scanner-settings-panel account-management" role="dialog" aria-modal="true" aria-labelledby="account-management-title">
+      <header className="scanner-settings-header">
+        <button type="button" className="scanner-settings-back" onClick={onBack} aria-label="Quay lại cài đặt"><ArrowLeft size={19} /></button>
+        <div>
+          <span className="scanner-settings-eyebrow">RETAILOS · ACCESS CONTROL</span>
+          <h2 id="account-management-title">Quản lý tài khoản</h2>
+          <p>Cấp quyền truy cập và kiểm soát trạng thái nhân viên</p>
+        </div>
+        <span className="account-management__role"><Shield size={14} /> {role === 'owner' ? 'OWNER' : 'ADMIN'}</span>
+      </header>
+
+      <div className="account-management__toolbar">
+        <div><strong>{accounts.length}</strong><span>Tài khoản</span></div>
+        <button type="button" className="account-management__secondary" onClick={() => void refresh()} disabled={loading}>
+          <RefreshCw size={15} /> Làm mới
+        </button>
+        <button type="button" className="account-management__primary" onClick={() => { setShowCreate((value) => !value); setError(''); setTemporaryPassword(''); }}>
+          <Plus size={16} /> Cấp tài khoản
+        </button>
+      </div>
+
+      {error && <p className="account-management__message is-error" role="alert">{error}</p>}
+      {success && <p className="account-management__message is-success" role="status"><Check size={15} /> {success}</p>}
+      {temporaryPassword && (
+        <div className="account-management__temporary">
+          <div><span>MẬT KHẨU TẠM · CHỈ HIỂN THỊ MỘT LẦN</span><strong>{temporaryPassword}</strong></div>
+          <button type="button" onClick={() => void copyTemporaryPassword()} aria-label="Sao chép mật khẩu tạm"><Copy size={17} /></button>
+        </div>
+      )}
+
+      {showCreate && (
+        <form className="account-management__create" onSubmit={handleCreate}>
+          <div className="account-management__section-title"><UserRound size={16} /> Thông tin nhân viên mới</div>
+          <label>Mã nhân viên
+            <input value={employeeCode} onChange={(event) => setEmployeeCode(event.target.value.replace(/\D/g, '').slice(0, 12))} inputMode="numeric" autoComplete="off" minLength={4} maxLength={12} required placeholder="Ví dụ: 20286233" />
+          </label>
+          <label>Họ và tên
+            <input value={displayName} onChange={(event) => setDisplayName(event.target.value)} autoComplete="off" maxLength={120} required placeholder="Tên hiển thị của nhân viên" />
+          </label>
+          <div className="account-management__fields">
+            <label>Bộ phận
+              <select value={departmentId} onChange={(event) => setDepartmentId(event.target.value as DepartmentId)}>
+                {DEPARTMENTS.map((department) => <option key={department.id} value={department.id}>{department.label}</option>)}
+              </select>
+            </label>
+            <label>Vai trò
+              <select value={accountRole} onChange={(event) => setAccountRole(event.target.value as ManagedEmployeeAccount['role'])}>
+                <option value="staff">Staff</option>
+                <option value="manager">Manager</option>
+                {role === 'owner' && <option value="admin">Admin</option>}
+              </select>
+            </label>
+          </div>
+          <div className="account-management__create-actions">
+            <button type="button" className="account-management__secondary" onClick={() => setShowCreate(false)}>Hủy</button>
+            <button type="submit" className="account-management__primary" disabled={busyId === 'create' || employeeCode.trim().length < 4 || !displayName.trim()}>
+              {busyId === 'create' ? 'Đang cấp…' : 'Tạo tài khoản'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="account-management__list-heading">
+        <strong>Danh sách nhân viên</strong>
+        <span>Quyền thay đổi được máy chủ kiểm tra lại</span>
+      </div>
+      <div className="account-management__list">
+        {loading ? <p className="account-management__empty">Đang tải danh sách tài khoản…</p>
+          : accounts.length === 0 ? <p className="account-management__empty">Chưa có tài khoản nhân viên nào.</p>
+            : accounts.map((account) => (
+              <article className="account-management__item" key={account.user_id}>
+                <div className="account-management__avatar"><UserRound size={18} /></div>
+                <div className="account-management__identity">
+                  <strong>{account.display_name}</strong>
+                  <span>{account.employee_code} · {account.department_id.toUpperCase()}</span>
+                  <small>{account.role.toUpperCase()} · {account.must_change_password ? 'Chờ đổi mật khẩu' : 'Đã thiết lập mật khẩu'}</small>
+                </div>
+                <span className={`account-management__status ${account.status === 'active' ? 'is-active' : 'is-suspended'}`}>
+                  {account.status === 'active' ? 'Hoạt động' : 'Đã khóa'}
+                </span>
+                {canManage(account) && (
+                  <div className="account-management__actions">
+                    <button type="button" title="Cấp lại mật khẩu tạm" aria-label={`Cấp lại mật khẩu cho ${account.display_name}`} disabled={busyId === account.user_id} onClick={() => void runAction(account.user_id, 'reset')}>
+                      <KeyRound size={15} />
+                    </button>
+                    {account.status === 'active'
+                      ? <button type="button" title="Khóa tài khoản" aria-label={`Khóa tài khoản ${account.display_name}`} disabled={busyId === account.user_id} onClick={() => void runAction(account.user_id, 'suspend')}><UserRoundX size={15} /></button>
+                      : <button type="button" title="Kích hoạt tài khoản" aria-label={`Kích hoạt tài khoản ${account.display_name}`} disabled={busyId === account.user_id} onClick={() => void runAction(account.user_id, 'activate')}><UserRoundCheck size={15} /></button>}
+                  </div>
+                )}
+              </article>
+            ))}
+      </div>
+      <p className="account-management__footnote">Mật khẩu tạm không được lưu lại. Nhân viên phải đổi mật khẩu trước khi sử dụng các chức năng vận hành. Không gửi mật khẩu qua nhóm chat công khai.</p>
+    </section>
+  );
+}
