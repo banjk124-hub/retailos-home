@@ -1,0 +1,28 @@
+name: Deploy RetailOS Auth Worker (DEV)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: retailos-auth-worker-dev
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/feat/auth-foundation'
+    runs-on: ubuntu-latest
+    environment: retailos-auth-dev
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Deploy DEV Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: workers/retailos-auth
+          command: deploy
