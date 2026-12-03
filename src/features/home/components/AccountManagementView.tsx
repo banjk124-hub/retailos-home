@@ -25,6 +25,7 @@ export function AccountManagementView({ role, onBack }: Props) {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [temporaryPassword, setTemporaryPassword] = useState('');
+  const [confirmAction, setConfirmAction] = useState<{ userId: string; action: 'reset' | 'suspend' | 'activate' } | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [employeeCode, setEmployeeCode] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -47,6 +48,7 @@ export function AccountManagementView({ role, onBack }: Props) {
     setError('');
     setSuccess('');
     setTemporaryPassword('');
+    setConfirmAction(null);
     const result = action === 'reset'
       ? await resetEmployeePassword(userId)
       : action === 'suspend'
@@ -188,12 +190,24 @@ export function AccountManagementView({ role, onBack }: Props) {
                 </span>
                 {canManage(account) && (
                   <div className="account-management__actions">
-                    <button type="button" title="Cấp lại mật khẩu tạm" aria-label={`Cấp lại mật khẩu cho ${account.display_name}`} disabled={busyId === account.user_id} onClick={() => void runAction(account.user_id, 'reset')}>
-                      <KeyRound size={15} />
-                    </button>
-                    {account.status === 'active'
-                      ? <button type="button" title="Khóa tài khoản" aria-label={`Khóa tài khoản ${account.display_name}`} disabled={busyId === account.user_id} onClick={() => void runAction(account.user_id, 'suspend')}><UserRoundX size={15} /></button>
-                      : <button type="button" title="Kích hoạt tài khoản" aria-label={`Kích hoạt tài khoản ${account.display_name}`} disabled={busyId === account.user_id} onClick={() => void runAction(account.user_id, 'activate')}><UserRoundCheck size={15} /></button>}
+                    {confirmAction?.userId === account.user_id ? (
+                      <>
+                        <span className="account-management__confirm-label">
+                          {confirmAction.action === 'reset' ? 'Cấp mật khẩu mới?' : confirmAction.action === 'suspend' ? 'Khóa tài khoản?' : 'Mở khóa tài khoản?'}
+                        </span>
+                        <button type="button" className="is-confirm" aria-label="Xác nhận thao tác tài khoản" disabled={busyId === account.user_id} onClick={() => void runAction(account.user_id, confirmAction.action)}>Xác nhận</button>
+                        <button type="button" aria-label="Hủy thao tác tài khoản" onClick={() => setConfirmAction(null)}>Hủy</button>
+                      </>
+                    ) : (
+                      <>
+                        <button type="button" title="Cấp lại mật khẩu tạm" aria-label={`Cấp lại mật khẩu cho ${account.display_name}`} disabled={busyId === account.user_id} onClick={() => setConfirmAction({ userId: account.user_id, action: 'reset' })}>
+                          <KeyRound size={15} />
+                        </button>
+                        {account.status === 'active'
+                          ? <button type="button" title="Khóa tài khoản" aria-label={`Khóa tài khoản ${account.display_name}`} disabled={busyId === account.user_id} onClick={() => setConfirmAction({ userId: account.user_id, action: 'suspend' })}><UserRoundX size={15} /></button>
+                          : <button type="button" title="Kích hoạt tài khoản" aria-label={`Kích hoạt tài khoản ${account.display_name}`} disabled={busyId === account.user_id} onClick={() => setConfirmAction({ userId: account.user_id, action: 'activate' })}><UserRoundCheck size={15} /></button>}
+                      </>
+                    )}
                   </div>
                 )}
               </article>
