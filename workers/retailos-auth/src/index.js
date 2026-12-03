@@ -35,6 +35,7 @@ function getIp(request) {
 function readinessMissing(env) {
   const missing = [];
   if (!env.SUPABASE_URL) missing.push("SUPABASE_URL");
+  if (!(env.ALLOWED_ORIGINS || "").split(",").some((origin) => origin.trim())) missing.push("ALLOWED_ORIGINS");
   if (!env.SUPABASE_PUBLISHABLE_KEY) missing.push("SUPABASE_PUBLISHABLE_KEY");
   if (!env.SUPABASE_SECRET_KEY) missing.push("SUPABASE_SECRET_KEY");
   if (!env.AUTH_IDENTITY_HMAC_SECRET || env.AUTH_IDENTITY_HMAC_SECRET.length < 32) missing.push("AUTH_IDENTITY_HMAC_SECRET");
@@ -353,7 +354,8 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     const url = new URL(request.url);
     const isHealthCheck = request.method === "GET" && url.pathname === "/health";
-    if (!isHealthCheck && (
+    const isReadyCheck = request.method === "GET" && url.pathname === "/ready";
+    if (!isHealthCheck && !isReadyCheck && (
       !env.SUPABASE_URL
       || !env.SUPABASE_PUBLISHABLE_KEY
       || !env.SUPABASE_SECRET_KEY
