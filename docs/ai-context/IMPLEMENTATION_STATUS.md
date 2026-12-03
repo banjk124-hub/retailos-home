@@ -337,3 +337,38 @@ This is not whole-app completion. Home, Library, Import/Stocktake, Login, Settin
 - Commit 9ff688456f7e3596c69d1146a45b4c1314754462 integrates that asset into the Login hero identity column, with reduced opacity on Mobile and no additional motion under reduced-motion preference.
 - The previously generated photographic supermarket asset is still not committed. The available text-file writer cannot upload image bytes; do not reference an absent photo path or claim photo integration until a binary-capable upload is verified.
 - Exact-head CI has not yet been observed for these follow-up commits. The last verified run remains failed on the earlier head; do not report the current branch as green.
+
+
+## PS-07 Login-first source implementation — 2026-12-03 (current)
+
+**Owner direction:** Work page-by-page. Login is the only active page until its visual and interaction acceptance is explicitly closed. Do not begin Home, Module Library or feature-page redesign while Login remains open. A green CI run validates the current implementation and regression suite; it does not, by itself, mean the owner has accepted the visual result.
+
+**Current PR:** [#275](https://github.com/banjk124-hub/retailos-home/pull/275), branch `design/ps-07-source-audit`, observed HEAD `3c4f3bf41aa1d4020da0a47cd7887b0b96f0f48f`. PR remains Draft/Open; no merge, Pages deployment or Production promotion is authorized.
+
+**Exact-head verification:** CI #2609 / run `47112377083` passed on the observed HEAD. All 14 job steps succeeded: dependency install, local-equivalent preflight, TypeScript/production build, PR-base bundle comparison, responsive/runtime evidence, PS-07 source contracts, isolated browser checks and evidence uploads. This is the first green verification recorded for the current Login simplification head.
+
+**Login source work now present:**
+- `src/styles/login-experience.css` was consolidated around one canvas, one primary form surface and one in-flow utility/help region. Decorative ambient layers, glass treatment, stacked gradients and excess elevation were removed.
+- `src/features/auth/screens/LoginExperience.tsx` no longer mounts the two redundant ambient background layers.
+- `src/features/auth/components/LoginHero.tsx` no longer renders the decorative scroll arrow; unused motion icon wiring was removed.
+- `src/features/auth/components/LoginForm.tsx` no longer renders decorative focus-ripple/energy elements; focus feedback is expressed through the real field focus state.
+- `src/features/auth/components/LoginDock.tsx` now uses an in-flow panel treatment rather than a floating/inverse dock; help remains accessible without creating another glass layer.
+- `src/assets/retailos-login-art.svg` is the current bespoke vector brand-art asset. It is supporting identity artwork, not a committed photographic supermarket asset.
+- Responsive Login tests and the design-foundation contract were updated to validate the new surface semantics and absence of the redundant ambient/floating layers.
+
+**Login remains in progress — not yet visually accepted.** The next work is a focused source-and-render review of the Login page only: hierarchy and alignment; form/hero balance; employee-code and password field states; validation/error/loading/success states; keyboard-open and compact landscape behavior; Desktop/Tablet/Mobile breakpoints; iOS safe-area and Android viewport behavior; DS-02 Light/Dark semantic pairings; DS-01 Be Vietnam Pro role hierarchy; icon/component consistency; motion and reduced-motion; contrast, focus visibility and touch targets. Do not add art or effects until layout, spacing and redundant elements have been resolved. Preserve authentication validation, employee lookup, session handoff and navigation contracts.
+
+**Page gate:** Login can be marked complete only after (1) source cleanup is finished, (2) visual hierarchy and spacing are reviewed against the approved Contextual RetailOS direction, (3) all relevant Login states and responsive cases pass exact-head CI, (4) no auth/session behavior regresses, and (5) the owner accepts the rendered result. Physical-device and assistive-technology checks must be recorded as open if not actually performed. Only then may the next page (Home) begin.
+
+### Canonical visual direction and art rules
+- Contextual is the primary presentation grammar; Quiet is reserved for data-dense workspaces; Command density is selective for frequent Desktop actions. These are presentation modes, not interchangeable page templates.
+- Each page is composed around its real operational purpose and state. Do not force a common card grid or dashboard structure across Login, Home, Library and workspaces.
+- Simplify first: remove duplicate layers, decorative elements, unnecessary surfaces, stale/broken assets, redundant CSS and excess spacing before introducing new visual treatments.
+- Use DS-02 semantic tokens as the only color foundation and DS-01 Be Vietnam Pro roles/self-hosted assets as the typography foundation. RetailOS red is a purposeful brand/action accent, not a blanket surface fill. No parallel palette or font family without a measured DS gap and approval.
+- RetailOS visual art is restrained, cinematic and grounded in real retail/merchandising context. Use a small number of purposeful, optimized assets; never use imagery as wallpaper behind forms, operational data, tables, scanner or status-critical content. The current Login art is SVG; photographic assets are not integrated unless a committed repository path is verified.
+- Use one coherent icon family with consistent optical weight, alignment and semantic mapping. No emoji/Unicode placeholders in accepted UI.
+- Components need explicit rest, hover (where applicable), focus-visible, pressed, disabled, loading, error and success states. Prefer clear borders and spacing over stacked shadows, glass or blur.
+- Motion should be short, soft and purposeful; prefer transform/opacity, avoid layout-heavy animation, large spring overshoot, parallax and persistent blur. Honor `prefers-reduced-motion` without removing essential state feedback.
+- Desktop, Tablet and Mobile may use distinct compositions while retaining shared task semantics. Validate touch targets, safe areas, keyboard resizing, orientation and data/readability constraints. Chromium CI is not proof of physical iOS/Android acceptance.
+
+**Next sequence after Login acceptance:** Home → Module Library → feature pages one at a time, each with its own operationally appropriate presentation and the same cleanup-first, exact-head CI and owner-acceptance gate. No parallel page redesign.
