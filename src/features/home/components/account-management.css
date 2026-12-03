@@ -1,0 +1,133 @@
+.account-management {
+  display: flex;
+  flex-direction: column;
+  max-height: min(88dvh, 860px);
+  overflow: hidden;
+}
+.account-management__role {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding: 7px 9px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 999px;
+  color: var(--color-text-secondary);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.account-management__toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.account-management__toolbar > div { display: flex; flex-direction: column; margin-right: auto; }
+.account-management__toolbar > div strong { color: var(--color-text-primary); font-size: 20px; line-height: 1.1; }
+.account-management__toolbar > div span { color: var(--color-text-secondary); font-size: 11px; }
+.account-management__primary,
+.account-management__secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.account-management__primary { border: 1px solid var(--color-brand-primary); background: var(--color-brand-primary); color: white; }
+.account-management__secondary { border: 1px solid var(--color-border-strong); background: var(--color-surface-subtle); color: var(--color-text-primary); }
+.account-management button:disabled { opacity: .5; cursor: not-allowed; }
+.account-management__message {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 20px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.account-management__message.is-error { background: var(--color-feedback-danger-subtle, #fff1f0); color: var(--color-feedback-danger, #a61b1b); }
+.account-management__message.is-success { background: var(--color-feedback-success-subtle, #eef8f0); color: var(--color-feedback-success, #176b37); }
+.account-management__temporary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 20px 0;
+  padding: 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 12px;
+  background: var(--color-surface-subtle);
+}
+.account-management__temporary > div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.account-management__temporary span { color: var(--color-text-secondary); font-size: 9px; font-weight: 800; letter-spacing: .08em; }
+.account-management__temporary strong { overflow-wrap: anywhere; color: var(--color-text-primary); font-family: ui-monospace, monospace; font-size: 15px; }
+.account-management__temporary button,
+.account-management__actions button {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 9px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+.account-management__create {
+  display: grid;
+  gap: 11px;
+  margin: 14px 20px 0;
+  padding: 14px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 14px;
+  background: var(--color-surface-subtle);
+}
+.account-management__section-title { display: flex; align-items: center; gap: 8px; color: var(--color-text-primary); font-size: 13px; font-weight: 800; }
+.account-management__create label { display: grid; gap: 5px; color: var(--color-text-secondary); font-size: 11px; font-weight: 700; }
+.account-management__create input,
+.account-management__create select {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 11px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 9px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 13px;
+}
+.account-management__fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.account-management__create-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 3px; }
+.account-management__list-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 15px 20px 9px; }
+.account-management__list-heading strong { color: var(--color-text-primary); font-size: 13px; }
+.account-management__list-heading span { color: var(--color-text-secondary); font-size: 10px; }
+.account-management__list { min-height: 0; overflow: auto; padding: 0 20px 14px; }
+.account-management__item { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--color-border-subtle); }
+.account-management__avatar { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 auto; border-radius: 11px; background: var(--color-surface-subtle); color: var(--color-text-secondary); }
+.account-management__identity { display: flex; flex: 1 1 auto; min-width: 0; flex-direction: column; gap: 2px; }
+.account-management__identity strong { overflow: hidden; color: var(--color-text-primary); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.account-management__identity span,
+.account-management__identity small { color: var(--color-text-secondary); font-size: 10px; }
+.account-management__status { flex: 0 0 auto; padding: 5px 7px; border-radius: 999px; font-size: 9px; font-weight: 750; }
+.account-management__status.is-active { background: var(--color-feedback-success-subtle, #eef8f0); color: var(--color-feedback-success, #176b37); }
+.account-management__status.is-suspended { background: var(--color-surface-subtle); color: var(--color-text-secondary); }
+.account-management__actions { display: flex; gap: 5px; }
+.account-management__empty { padding: 20px 0; color: var(--color-text-secondary); font-size: 12px; text-align: center; }
+.account-management__footnote { margin: 0; padding: 11px 20px 15px; border-top: 1px solid var(--color-border-subtle); color: var(--color-text-secondary); font-size: 10px; line-height: 1.5; }
+@media (max-width: 520px) {
+  .account-management__toolbar { flex-wrap: wrap; }
+  .account-management__toolbar > div { min-width: 100%; }
+  .account-management__fields { grid-template-columns: 1fr; }
+  .account-management__list-heading { align-items: flex-start; flex-direction: column; gap: 3px; }
+  .account-management__item { flex-wrap: wrap; }
+  .account-management__identity { min-width: calc(100% - 52px); }
+  .account-management__status { margin-left: 46px; }
+}
