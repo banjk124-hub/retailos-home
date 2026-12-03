@@ -31,7 +31,8 @@ export function LoginHero() {
         <img
           src={loginArt}
           alt=""
-          decoding="async"
+          decoding="sync"
+          loading="eager"
           fetchPriority="high"
         />
       </figure>
