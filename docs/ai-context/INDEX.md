@@ -82,6 +82,13 @@ For a new experience:
 
 Existing source audits and blueprints remain evidence about the implementation at their recorded baseline, not prescribed target designs. Do not treat an audit's suggested layout, token, component or phase as an owner-approved creative decision.
 
+## Current Presentation System continuation
+
+- PS-06A1–A5: whole-app source-grounded background/surface, Shell/navigation/overlay, Page/workflow/readiness and platform audit.
+- PS-06B: creative direction exploration; three directions compared and Contextual Retail Workspace recommended as a proposal, not an owner-approved art direction.
+- Next: PS-06C representative Page blueprints. Canonical record: PS_06_PAGE_WORKFLOW_PRESENTATION.md.
+- PS-06 is documentation/concept work only. PS-07 owns runtime prototype/evaluation; PS-08 owns approved controlled source migration.
+
 ## Historical/source evidence
 Historical audits, retired proposals, phase records and session logs preserve evidence only. Open them when a task needs the specific trace; do not treat them as current instructions. See DEPRECATION_REGISTER.md for retired documents and UI_UX_DOCUMENT_CONSOLIDATION.md for earlier consolidation history.
 
