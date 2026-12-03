@@ -147,3 +147,12 @@ These are prioritized concerns, not approved implementation mandates. Revalidate
 - PS-08 production migration is not authorized. It requires a later explicit, bounded approval. DS-03 remains paused unless evidence proves a semantic gap.
 - The uploaded reference informs composition/material/motion only; DS-01/DS-02 remain unchanged.
 - Next: PS-07 matched baseline → prototype → comparative evaluation → propose bounded PS-08 slices.
+
+
+## PS-07 — Runtime Prototype & Evaluation (current continuation, 2026-12-03)
+
+- PS-06E owner decisions are resolved: Contextual Retail Workspace is the working direction; PS-07 prototype/evaluation is authorized; PS-08 production source migration remains unauthorized; DS-03 remains paused absent measured semantic gaps.
+- PR #275 `design/ps-07-source-audit` is being reconciled onto the latest main baseline after PS-06 merged. Canonical report: `PS_07_RUNTIME_PROTOTYPE_EVALUATION.md`.
+- PS-07A static source audit and PS-07C static feature/overlay tracing are complete. PS-07D isolated prototype is authored with four comparable variants and Home/Library, Import, Login/Identity and Settings/Update probes.
+- P07-B rendered baseline capture and P07-E/F comparative/device evaluation remain pending. The originating browser context was unavailable and the repository could not be cloned in the execution container. A scoped Chromium workflow and source-level checks are included; no passing workflow is claimed.
+- Next: inspect workflow after the reconciled branch is pushed, fix any test failures, then obtain matched Desktop/iPhone/Android evidence and complete P07-E/F. No PS-08 migration or merge is implied.
