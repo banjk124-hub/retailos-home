@@ -4,9 +4,9 @@ const TEST_USER_ID = 'a9f4b3b0-5e7a-4a4e-a9f5-2e4d9c0a1001';
 const TEST_PROFILE = {
   user_id: TEST_USER_ID,
   employee_code: '20286233',
-  display_name: 'Nhân viên QA',
+  display_name: 'Trương Dương',
   department_id: 'fmcg',
-  role: 'staff',
+  role: 'owner',
   status: 'active',
   must_change_password: false,
   credential_updated_at: '2026-12-03T14:00:00.000Z',
@@ -158,7 +158,7 @@ for (const viewport of viewports) {
 
     await page.keyboard.press('Tab');
     await expect(employeeCode).toBeFocused();
-    const inputFocus = await page.locator('.login-form__input-wrap').evaluate((element) => ({
+    const inputFocus = await employeeCode.locator('xpath=..').evaluate((element) => ({
       boxShadow: getComputedStyle(element).boxShadow,
       borderColor: getComputedStyle(element).borderColor,
     }));
@@ -236,7 +236,7 @@ test('Login authenticates employee credentials and completes the existing sessio
   await page.waitForFunction(() => Boolean(localStorage.getItem('retailos.session.v2')));
 
   const storedSession = await page.evaluate(() => JSON.parse(localStorage.getItem('retailos.session.v2') || 'null'));
-  expect(storedSession.name).toBe('Nhân viên QA');
+  expect(storedSession.name).toBe('Trương Dương');
   expect(storedSession.departmentId).toBe('fmcg');
   expect(storedSession.employeeCode).toBeUndefined();
   await expect(page.locator('.login-experience')).toHaveCount(0);
@@ -258,9 +258,9 @@ test('Login requires a first-use password change before opening Home', async ({ 
   await page.getByRole('button', { name: /Đăng nhập/ }).click();
 
   await expect(page.getByRole('heading', { name: 'Tạo mật khẩu mới' })).toBeVisible();
-  await expect(page.locator('.login-experience__panel')).toContainText('Nhân viên QA');
-  await page.getByLabel('Mật khẩu mới').fill('A-new-strong-password-2026!');
-  await page.getByLabel('Xác nhận mật khẩu mới').fill('A-new-strong-password-2026!');
+  await expect(page.locator('.login-experience__panel')).toContainText('Trương Dương');
+  await page.locator('#login-new-password').fill('A-new-strong-password-2026!');
+  await page.locator('#login-confirm-password').fill('A-new-strong-password-2026!');
   await page.getByRole('button', { name: /Đổi mật khẩu/ }).click();
 
   await expect(page.getByRole('status')).toContainText('Mật khẩu đã được cập nhật');
