@@ -145,7 +145,18 @@ The PWA uses the pinned `@supabase/supabase-js@2.120.0` client for session persi
 
 - Settings exposes **Quản lý tài khoản** only when the in-memory employee profile returned by the Worker has role `owner` or `admin`. The offline identity snapshot deliberately omits role, so offline sessions do not expose administration UI.
 - The PWA provides account listing, staff/manager provisioning, one-time temporary-password display/copy, password reset, suspension and reactivation.
-- Owner can issue Admin accounts and manage Admin accounts. Admin can issue Staff/Manager accounts and manage non-Admin accounts. Neither can mutate Owner through this UI.
+- The first Owner is **Trương Dương**, employee code **20286233**, department FMCG. This is the owner-confirmed identity for the DEV bootstrap; the Auth user is not yet created.
+- Owner can provision Admin accounts and manage Admin accounts. Admin can provision Staff/Manager accounts and manage non-Admin accounts. Admin cannot create, reset, suspend, activate or otherwise mutate Owner.
+- Owner is a singleton bootstrap role: `POST /auth/bootstrap` may create the first Owner once; ordinary `POST /admin/accounts` must reject role `owner`, including when called by the existing Owner. A second Owner is not provisionable through account management.
+- Authorization is enforced by the Worker against the verified JWT and server-owned employee profile. UI visibility is not an authorization boundary.
 - These UI restrictions are presentation only. The Worker re-verifies the Supabase JWT and server-owned profile/role on every operation; the client cannot grant itself privileges.
 - The account-management screen does not persist temporary passwords. Closing the view clears the in-memory value. Deliver the one-time password to the employee through an approved internal channel.
 - The first Owner still requires the one-time bootstrap endpoint. No account has been created yet because the DEV Worker has not been deployed with its server-only secrets.
+
+## 14. Owner identity and role fixtures
+
+- Owner-confirmed first DEV identity: **Trương Dương**, employee code **20286233**, department `fmcg`, role `owner`.
+- This decision defines the intended bootstrap identity; it does not mean a Supabase Auth user has already been created. Bootstrap remains blocked until the DEV Worker is deployed with server-only secrets and the employee directory confirms the code is unique and the profile is correct.
+- Test personas are separate: Owner / Trương Dương (`20286233`); Admin (`90000001`); Manager (`90000002`); Staff (`90000003`). These latter codes are synthetic test fixtures, not real employee records.
+- Browser tests using `seedAuthenticatedSession()` default to Owner. Tests for another role must request the explicit role fixture. Login presentation tests must not silently assign `staff` to the Owner employee code.
+- Worker tests must cover Owner provisioning Admin, Admin provisioning Staff/Manager, Admin denial when provisioning Admin/Owner, Admin denial when mutating Owner, and the one-time-only Owner bootstrap boundary.
