@@ -48,6 +48,6 @@ Run the source-level prototype contract checks from the repository root:
 node scripts/test-ps-07-prototype.mjs
 ```
 
-## Browser checks\n\nRun the isolated Chromium interaction suite from the repository root:\n\n```bash\nnpx playwright test --config=playwright.ps07.config.ts\n```\n\nThe PR adds a scoped GitHub Actions workflow for these checks.\n\n## Verification status
+## Browser checks\n\nRun the isolated Chromium interaction suite from the repository root:\n\n```bash\nnpx playwright test --config=playwright.ps07.config.ts\n```\n\nThe existing RetailOS CI workflow runs these checks on pull requests.\n\n## Verification status
 
 Source artifact authored in PS-07 PR #275. It has not yet been opened in a browser or exercised by Playwright / physical-device QA in the current execution environment. Record browser/version, viewport, theme, reduced-motion state, screenshots, task observations and regressions before treating PS-07 evaluation as accepted.
