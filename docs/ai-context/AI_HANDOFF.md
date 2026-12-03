@@ -81,3 +81,5 @@ HARNESS-A findings HAR-01–HAR-07 remain the audit baseline. HA-00 should explo
 ## Continuity protocol
 
 At every handoff record: repository/branch/SHA (volatile GitHub state, rechecked live); task scope and checkpoint; owner-approved decisions; open proposals/questions; changed files; tests/CI actually run; unverified device/production gates; risks; next smallest action. Recheck live GitHub state before volatile claims. Do not claim a change, merge, deployment or acceptance unless the corresponding tool/evidence confirms it.
+
+- Owner clarification (2026-12-03): use the existing DS-02 Warm Neutral / Deep Ink / Retail Red / Cool Accents palette and DS-01 Be Vietnam Pro typography foundation. The supplied iPhone screenshots are current RetailOS baseline evidence; the earlier amber/cream/charcoal wellness UI is inspiration only. Target a softer, less layered composition, contextual/asymmetric page layouts, refined Apple-level interaction continuity, and later explicit iPhone/Android/Desktop validation. See PS-06 §3A for screenshot-grounded observations and the surface-simplification hypothesis.
