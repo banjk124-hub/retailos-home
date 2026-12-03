@@ -143,7 +143,6 @@ export function LoginForm({
                 ? <MotionIcon icon={Check} variant="secure" state="success" size={19} />
                 : <MotionIcon icon={ArrowRight} variant="arrow" size={19} />}
           </span>
-          {status === 'submitting' && <span className="login-form__energy motion-energy-sweep" aria-hidden="true" />}
         </MotionButton>
       </form>
     </Surface>
