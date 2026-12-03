@@ -249,8 +249,11 @@ async function handleAdmin(request, env, url) {
   if (request.method === "POST" && url.pathname === "/admin/accounts") {
     const body = await request.json().catch(() => null);
     const role = typeof body?.role === "string" ? body.role : "staff";
-    if (caller.profile.role !== "owner" && ["owner", "admin"].includes(role)) {
-      return json({ error: "Chỉ Owner mới được cấp vai trò quản trị." }, 403);
+    if (role === "owner") {
+      return json({ error: "Vai trò Owner chỉ được tạo qua quy trình bootstrap một lần." }, 403);
+    }
+    if (caller.profile.role !== "owner" && role === "admin") {
+      return json({ error: "Chỉ Owner mới được cấp vai trò Admin." }, 403);
     }
     const created = await createAccount(env, caller.user.id, body || {}, role);
     return created.error ? json({ error: created.error }, created.status) : json(created, 201);
