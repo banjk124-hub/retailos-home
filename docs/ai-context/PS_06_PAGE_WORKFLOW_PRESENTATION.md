@@ -1,6 +1,6 @@
 # PS-06 — Page & Workflow Presentation
 
-**Status:** Active discovery and source-grounded page/workflow design phase; documentation/design work only. No runtime implementation or visual direction is approved by this record.
+**Status:** PS-06A1–A5 source-grounded audit, PS-06B creative exploration and PS-06C representative page blueprints complete at documentation/design level. PS-06D cross-page coherence and migration map is next. No runtime implementation or final visual direction is owner-approved by this record.
 **Date:** 2026-12-03
 **Repository:** `banjk124-hub/retailos-home`
 **Main baseline:** `16f7f8fc53b89a7d636c2d9700e01041075d1205` (PR #272 merge)
@@ -1091,19 +1091,584 @@ PS-06B is complete as a creative exploration document when:
 7. Open questions and required evidence are recorded.
 8. No design proposal is represented as owner-approved.
 
-**PS-06B status after this document:** creative exploration and recommended direction package complete at documentation/concept level. Owner selection is pending. No runtime prototype, final art direction, implementation or device acceptance is claimed.
+**PS-06B status:** creative exploration and recommended direction package complete at documentation/concept level. Owner selection remains pending. No runtime prototype, final art direction, implementation or device acceptance is claimed.
 
 ### B7.4. Next phase
 
-**PS-06C — Representative Page Blueprints**
+**PS-06C — Representative Page Blueprints** is recorded in §C0–C10 below. **PS-06D — Cross-page coherence and migration map** is next. PS-06E packages explicit owner decisions. PS-07 remains the runtime prototype/evaluation gate; PS-08 remains controlled source migration.
 
-Build concrete, side-by-side Desktop and Mobile blueprints for:
-1. Home + Module Library (including real readiness states and Home section behavior).
-2. Stocktake setup and active count (including scanner/manual capability split).
-3. Stocktake Import (source intake, zone, editable rows, validation/recovery, preview, export/history).
-4. Login + keyboard-open and identity handoff.
-5. Settings/Update Center and the overlay family.
 
-Each blueprint must show primary/secondary hierarchy, content order, state coverage, platform-specific composition, navigation/overlay relationship, DS semantic roles and mapping to existing source owners. Future modules may receive archetype guidance only until their workflows/data contracts are defined.
+---
 
-**PS-06D — Cross-page coherence and migration map** follows the representative blueprints. PS-06E packages explicit owner decisions. PS-07 remains the runtime prototype/evaluation gate; PS-08 remains controlled source migration.
+# PS-06C — Representative Page Blueprints
+
+**Status:** Complete at source-grounded blueprint/documentation level.  
+**Date:** 2026-12-03  
+**Source baseline:** PR #274 head branch `docs/ps-06-page-workflow-presentation`; application behavior is traced to the PS-06 source baseline `16f7f8fc53b89a7d636c2d9700e01041075d1205`.  
+**Design authority:** DS-01 Be Vietnam Pro; DS-02 Warm Neutral / Deep Ink / Retail Red / Cool Accents with semantic Light/Dark/Hybrid pairings; owner-confirmed Desktop/Mobile product distinction; Tablet review-required.  
+**Scope:** Concrete information architecture, task hierarchy, platform-specific composition, state presentation, navigation/overlay relationships and source ownership for five representative experience groups.  
+**Non-scope:** Runtime markup/CSS/token/component changes, business rule changes, parser/store/API changes, scanner engine/camera lifecycle changes, new KPIs/data fields, final pixel specifications, owner approval or device acceptance.
+
+## C0. Method, evidence and blueprint notation
+
+PS-06C translates the PS-06B **Contextual Retail Workspace** proposal into actionable Page blueprints. It does not freeze the recommended art direction. Each blueprint separates:
+
+- **Verified behavior:** source-backed current operations, states, owners and capability policy.
+- **Presentation proposal:** hierarchy, grouping, composition and responsive arrangement to explore.
+- **Protected contract:** behavior that visual work must not alter.
+- **Unverified evidence:** details that require PS-07 runtime capture, device testing or owner decision.
+
+Blueprints are intentionally expressed as semantic regions and reading/task order rather than pixel-perfect wireframes. Exact spacing, type sizes, color values, component selection, surface elevations, breakpoints and motion timing remain open until actual viewport prototypes and contrast/compositing checks exist.
+
+### C0.1. Source anchors inspected
+
+| Experience | Source anchors | Contract / supporting evidence |
+|---|---|---|
+| Home and Library | `src/features/home/HomeScreen.tsx`, `HomeModuleLibrarySection.tsx`, `ModuleLibraryEngine.tsx`, `moduleRegistry.ts`, `src/platform/shell/AuthenticatedAppShell.tsx`, `journeyPageRegistry.tsx` | PS-04, Experience System Spec, Platform Capability Matrix |
+| Stocktake | `src/features/stocktake/StocktakePage.tsx`, `components/StocktakeModule.tsx`, `components/StocktakePresentation.tsx`, `StocktakeScanner.tsx` | Stocktake domain types/store/export, scanner contracts, Platform Capability Matrix |
+| Stocktake Import | `src/features/stocktake-import/StocktakeImportPage.tsx`, `components/StocktakeImportModule.tsx`, `components/StocktakeImportPresentation.tsx` | `STOCKTAKE_FILE_IMPORT.md` (canonical workflow contract), `modules/EXPORT_FILE.md` (operational status) |
+| Login / Identity | `src/features/auth/screens/LoginExperience.tsx`, `components/LoginHero.tsx`, `components/LoginForm.tsx`, `components/LoginDock.tsx`, `src/App.tsx`, `src/platform/shell/AuthenticatedAppShell.tsx` | local authentication and App-owned session/identity handoff |
+| Settings / Update Center | `src/features/home/components/SettingsHub.tsx`, `src/shared/pwa/updateCenterStore.ts`, PWA update safety services, Home overlay entry | PWA runtime/release contract, scanner capability policy, overlay architecture |
+
+**Evidence caveat:** source inspection establishes component ownership and rendered state branches, not final computed CSS, browser viewport behavior, visual contrast on composited surfaces, animation smoothness or physical-device quality. The current supplied screenshots establish iPhone visual baseline only.
+
+### C0.2. Shared composition grammar
+
+1. **One active task focal point.** Each Page or transient surface should make its primary task immediately apparent. Supporting context must not compete with the task.
+2. **One meaningful content plane by default.** Use hierarchy, spacing, typography and alignment before adding another bordered/elevated card.
+3. **Elevation means interruption or separation.** Dialogs, menus, popovers and floating navigation may be raised; ordinary content groups need not be.
+4. **Semantic color remains semantic.** DS-02 brand, text, surface, status, category and data roles must not be substituted for one another based on visual similarity.
+5. **Status is explicit.** Consequential state uses label/text and accessible semantics, not color or icon alone.
+6. **Desktop uses width for parallel context.** It may expose navigation, list and detail/editor regions simultaneously when that improves the actual task.
+7. **Mobile uses ordered focus.** It sequences the same task into readable, touch-safe regions or focused subviews instead of shrinking Desktop columns.
+8. **The Shell stays the Shell.** Navigation, Journey, global actions and app-level feedback are not duplicated inside Page workspaces.
+9. **The feature owns its workflow.** Page presentation receives state and actions from its existing coordinator; visual composition must not become a second business-state owner.
+10. **No invented data.** Empty, unavailable, stale, loading and error states must be derived from existing sources. No sample KPIs, fake counts or implied operational readiness.
+
+## C1. Blueprint 01 — Authenticated Home + Module Library
+
+### C1.1. User jobs and source truth
+
+Home currently combines orientation, employee/store context, offline/install state, snapshot notices, calendar, Library discovery, Home section navigation, Activity empty state and global actions. Home is an authenticated Page inside the persistent Shell. Home sections such as `home`, `modules` and `activity` are in-page anchors, not Journey destinations.
+
+The Module Library is backed by `MODULE_REGISTRY` and `MODULE_LIBRARIES`. The current registry contains nine workflow IDs across five groups. Only **Kiểm kê** and **Xuất file** have resolvable operational Pages and are marked `availability: ready`; other modules are `integrating`. `workStatus`, platform availability, data source and UI availability are separate dimensions. Registry presence or snapshot support is not proof of a complete feature.
+
+### C1.2. Proposed hierarchy and content order
+
+**Home Page**
+1. **Shell-owned navigation and global action layer** — persistent navigation, destination selection and global action entry points remain outside the Home content owner.
+2. **Identity/context header** — RetailOS brand, employee name and department; online/offline and install affordances remain compact utility metadata.
+3. **Operational attention region** — snapshot notice summary with source/status clarity. A notice must identify what it concerns and open the corresponding notice detail; the empty/loading/partial/unavailable states must remain distinguishable.
+4. **Home focal identity region** — editorial brand statement or concise orientation, not a KPI dashboard. The current source does not authorize new sales, stock, target or productivity metrics.
+5. **Calendar preview** — a compact date orientation entry point. The expanded calendar remains a distinct transient selection surface.
+6. **Module discovery entry** — direct path to the Library section, with clear visual priority but no duplicate navigation system.
+7. **Module Library section** — grouped categories and discoverable modules; search filters actual registry metadata.
+8. **Activity section** — render actual activity when an authoritative source exists. The current source presents an empty state; do not invent a feed or placeholder events.
+9. **Footer/version metadata** — low-priority application identity.
+
+**Module Library**
+- Group identity and module identity are separate levels. A group is a discovery category; the module name is the actionable destination.
+- Search is global across current module title, description and group text, and the current count reflects filtered modules/groups.
+- Group selection opens the existing Library group surface; module selection uses the existing readiness/Journey resolution path.
+- A module row/tile should prioritize module name and operational purpose. Category tone supports recognition; it must not imply success/warning/error.
+- Ready modules expose a clear launch action. Integrating modules remain discoverable with truthful unavailable/in-progress treatment and must not look launchable.
+- Do not create detail pages, preview content, roadmap badges or data cards for modules that do not have a real workflow.
+
+### C1.3. Desktop composition
+
+- Keep persistent Desktop navigation rail as a Shell region, not part of Home grid.
+- Home workspace may use a wide editorial lead region with a separate operational-attention region where the actual viewport allows both to remain legible.
+- Identity/context belongs near the top of the workspace and should not consume the dominant content width.
+- Calendar can occupy a compact secondary region; it must not compete with high-priority notices.
+- Library should use a clear grouped browse structure with enough width for category identity, module title, description and readiness. Do not enlarge decorative group cards simply because Desktop has more width.
+- Search remains attached to the Library heading and remains visible while browsing the group content.
+- Activity should collapse to a simple empty state when no real data exists; do not reserve a large dashboard panel for absent information.
+- Short-height laptop: page-level scrolling may be used for Home, but popovers and dialogs must have bounded internal scrolling and not be clipped by the persistent rail.
+
+### C1.4. Mobile composition
+
+- Keep Shell navigation and global actions reachable without forcing the user to scroll to the top of Home.
+- The Home header is compact; employee identity, network state and notification access remain clear without a large utility toolbar.
+- The focal brand region may be more expressive, but must not push actionable Library entry and current notices far below the first useful viewport.
+- Snapshot notices may collapse to a concise preview group; expansion must preserve notice identity and not hide the fact that more notices exist.
+- Calendar is a compact preview opening a focused calendar surface.
+- Library is a vertical, category-led list/grid according to actual width. At narrow widths, prioritize module name and readiness over decorative chips or multiple secondary labels.
+- Search input, clear action and filtered count remain associated.
+- Respect the persistent navigation safe-area/content inset. No final row or primary action may sit underneath the dock.
+
+### C1.5. State and interaction matrix
+
+| State | Presentation response | Protected behavior |
+|---|---|---|
+| Online / offline | Compact explicit connectivity indicator; offline banner only when state is offline | Do not infer data freshness from connectivity alone |
+| Snapshot loading / empty / ready / partial / unavailable / error | Distinct message and notice treatment; preserve source context | Keep snapshot notice rules and data source status authoritative |
+| Notices absent | Quiet empty state | Do not imply all operational data is healthy if snapshot status is not ready |
+| Notice present | Show actual priority notices and actionable detail entry | Preserve notice ID, source, freshness and action |
+| Push setup idle / prompt / loading / ready / denied / unsupported / needs-install / error | Present only the actual push capability state and available action | Do not request permission during Login; preserve browser/installed-PWA constraints |
+| Library search active | Filter groups/modules and update counts; explicit clear and no-results state | Do not change registry or readiness |
+| Ready module | Launch through Journey controller | Destination resolver remains authoritative |
+| Integrating module | Visible but non-launchable or otherwise truthfully disabled | Never promote to ready based on presentation |
+| Activity empty | Compact empty state | No fabricated events |
+| Calendar open | Focused date-selection surface | Preserve selected date and current calendar logic |
+
+### C1.6. Platform and ownership contract
+
+| Concern | Owner |
+|---|---|
+| Destination identity, readiness, Journey and Page transition | Journey/Shell |
+| Desktop rail and Mobile adaptive navigation | Platform Shell renderers |
+| Home sections, Home return context and Home content | Home |
+| Module IDs, group metadata and readiness | Existing module registry/domain contract |
+| Snapshot notice rules and source freshness | Home notice hooks/domain source |
+| Manual product lookup | Shared lookup operation invoked from Home/global action |
+| Camera barcode scanner | Mobile-only capability; no camera control/copy/CSS on Desktop |
+| Settings, Calendar, Notifications and notice detail surfaces | Existing Shell/Home overlay owners according to current lifecycle; do not relocate ownership in PS-06C |
+
+**DS mapping:** Brand roles for identity; primary/secondary/muted text roles for hierarchy; canvas/panel roles for content grouping; Retail Red for brand/primary actions; category/domain accents for module identity; status roles only for notice/connectivity/push state; focus roles for keyboard navigation.
+
+**Acceptance evidence required in PS-07:** Home at representative Desktop widths and short-height laptop; Mobile at 360/375/390px and larger; search and empty/no-result states; ready/integrating module launch; notice popover and detail; Calendar; offline/push states; keyboard/focus and dock safe-area. Android Chrome/PWA and iOS Safari/PWA are both required. Tablet remains excluded pending product decision.
+
+## C2. Blueprint 02 — Stocktake setup, active count and review
+
+### C2.1. User jobs and verified workflow
+
+Stocktake is a ready Journey Page. `StocktakeModule` owns session, zone, entry, revision, action log, export, scanner state, local store orchestration and exit guard. `StocktakePresentation` receives a typed model and callbacks and renders the screens. The current presentation screens are `home`, `scan`, `review`, `history` and `exports`.
+
+The actual flow is:
+1. Resolve employee and load/reuse the local active session.
+2. Enter a zone code (example AT01); validate and create or resolve the zone/revision.
+3. Resume an existing zone or start a new revision when the zone replacement flow requires it.
+4. Capture entries by Mobile camera scan when offered, or by manual barcode input.
+5. Enter quantity and save the entry.
+6. Review rows, edit/remove where allowed, and inspect the output-format preview.
+7. Confirm export; exported revision becomes locked.
+8. Review history and previously exported files.
+9. Clear all local Stocktake data only through the explicit destructive confirmation.
+
+Barcode duplicates are retained as separate entries; the visual design must not silently deduplicate them.
+
+### C2.2. Setup workspace hierarchy
+
+1. **Page identity and employee/session context** — employee name, department and local-session context.
+2. **Primary zone form** — zone code field, concise format guidance and primary “Bắt đầu vùng” action.
+3. **Resume/current zones** — zone code, revision, timestamp and truthful draft/exported state.
+4. **Secondary navigation** — operation history and files already exported.
+5. **Destructive maintenance action** — clear all Stocktake data on device, visually separated from ordinary workflow actions and clearly destructive.
+
+**Desktop**
+- Use a task-oriented work area with employee/session context adjacent to, but visually subordinate to, the zone form.
+- Current zones/history can use a readable list/table with revision and state columns.
+- Do not convert setup into a KPI dashboard; the meaningful data is current zone/revision and saved records.
+- Destructive clear action belongs in a lower-priority maintenance area, never beside the primary start action.
+
+**Mobile**
+- One vertical sequence: employee/session → zone input → start → resume zones → history/export shortcuts → destructive action.
+- Keep the zone input and start action within the initial useful viewport where feasible.
+- Avoid multiple nested cards around the same form.
+- Keep the destructive action separated by spacing and explicit label.
+
+### C2.3. Active count workspace hierarchy
+
+1. **Current zone context** — zone code and revision remain persistently visible.
+2. **Counted-entry context** — current number of recorded lines, not an invented “completion percentage”.
+3. **Input surface** — barcode field, quantity field and one primary save action.
+4. **Optional camera action** — shown only when Mobile camera capability and device support are available.
+5. **Recent entries** — latest five entries for immediate feedback and correction.
+6. **Workflow controls** — open review/export or pause zone.
+7. **Manual route** — available when the current capability/flow allows it; on Desktop, manual entry is the shared route and camera UI must not appear.
+
+**Desktop**
+- Barcode and quantity inputs are the dominant task. Keyboard flow should support rapid entry without pointer-only dependency.
+- Recent entries can sit beside or directly below the input depending on available width.
+- Camera button and scanner-specific helper text are absent.
+- Review/pause actions remain secondary to save.
+- Short-height viewport must preserve current zone and primary save action.
+
+**Mobile**
+- When camera scanning is available, keep the optical action and scanner entry clear without allowing a decorative panel to obscure the viewfinder.
+- The scan overlay is a separate camera task and suppresses Shell navigation according to the existing overlay contract.
+- Manual barcode and quantity remain a visible fallback; do not bury manual entry behind camera permission.
+- Quantity entry uses numeric/decimal keyboard and retains the current default/edit value.
+- After a successful scan, the returned code is presented in the existing entry flow; no new auto-save behavior is implied by the blueprint.
+
+### C2.4. Review, history and export
+
+- Review header anchors the active zone and revision; row list preserves barcode, sequence/source and quantity.
+- Row edit/remove actions appear only while the revision is not exported.
+- Duplicate barcode rows remain separate, with sequence/source helping distinguish them.
+- The output preview is a literal preview of the existing export structure; it must not be styled as a separate business data source.
+- Export is disabled when there are no entries. The explicit confirmation must state zone and row count. Success state must occur only after the export operation succeeds.
+- Exported revision is locked; the user is told to create a new revision to redo work.
+- History distinguishes superseded, exported/locked and draft states.
+- Export list allows download of prior exports; loading/error/empty states remain explicit.
+- Large review/history lists retain existing incremental loading rather than rendering an unbounded list.
+
+### C2.5. State and interruption matrix
+
+| State | Presentation response | Protected behavior |
+|---|---|---|
+| Session loading | Focused loading state with busy semantics | Do not allow conflicting writes before hydration |
+| No active zone | Setup state and zone form | Preserve session/employee association |
+| Invalid zone code | Inline error adjacent to zone field | Keep existing parser/validation |
+| Existing zone/revision conflict | Explicit replacement decision with current zone context | Preserve revision and superseded-history semantics |
+| Active scan/count | Persistent zone/revision, entry count, inputs and recent entries | Keep local persistence and entry ordering |
+| Scanner unavailable | Camera action omitted; manual path remains | Desktop never offers camera; Mobile capability/device policy remains authoritative |
+| Scanner permission/device failure | Scanner-owned error/recovery and close path | Do not redesign camera/decoder lifecycle in PS-06 |
+| Save busy/error | Action-specific progress and inline error | Avoid duplicate save and false success |
+| Review empty | Explicit no-entry state; export disabled | No empty export |
+| Exported revision | Read-only/locked review state | Do not allow editing exported revision |
+| History loading/empty | Dedicated state | Preserve local history source |
+| Clear confirmation | High-consequence alertdialog with exact scope | Clear only Stocktake store, never Import database |
+| Exit while busy/scanner/confirmation | Existing Journey Guard block/wait/confirm behavior | No silent data loss or camera lease leak |
+
+**DS mapping:** neutral work canvas; strong text for zone/barcode/quantity; tabular/numeric role where existing DS contract provides it; category identity only for module/department; status colors for draft/exported/error; destructive role for clear; focus ring for keyboard data entry.
+
+**Acceptance evidence required in PS-07:** Desktop keyboard-only count loop; Mobile camera and manual fallback; permission denied; duplicate barcode; decimal quantity; zone replacement/revision; 100+ row review pagination; exported lock; prior file download; clear confirmation; navigation guard while busy/scanning; update blocker; safe-area/keyboard viewport. No camera performance or scanner engine acceptance is claimed by a visual prototype.
+
+## C3. Blueprint 03 — Stocktake Import staged data-processing workspace
+
+### C3.1. User jobs and verified workflow
+
+Stocktake Import is a ready Journey Page with `workStatus: in-progress`. It is a local-only workflow, independent from Stocktake's own store. `StocktakeImportModule` owns parser invocation, source fingerprint/duplicate detection, conflict and merge decisions, session state, dirty edits, IndexedDB operations, TXT/ZIP export and PWA update blockers. `StocktakeImportPresentation` owns the workspace markup and interaction callbacks.
+
+Canonical behavior is owned by `STOCKTAKE_FILE_IMPORT.md`; PS-06C does not redefine workbook compatibility or quantity resolution. Current file intake accepts OOXML `.xlsx`, allows multiple files, and the processing happens on-device/offline after the PWA is loaded. The workflow supports source intake, zone resolution, editable rows, validation, excluded-row recovery, preview, history, restore and export.
+
+### C3.2. Desktop composition — three working regions
+
+**Region A — Source and session context**
+- Page title and history entry.
+- Local processing statement: workbook stays on device; offline use is supported after app load.
+- Primary file intake action and “add file to session” state.
+- Source filename(s), source identity/fingerprint context and session actions.
+- Summary values derived from actual result: zones, retained rows, excluded rows and unique product codes.
+- Blocking issues and warnings in a collapsible diagnostics region, with separate semantics.
+
+**Region B — Zone navigation**
+- Zone list with selected state.
+- Per-zone retained row count, excluded row count, unique product count and action state.
+- Action states remain distinct: ready, saved, copied, downloaded, zipped, dirty and invalid.
+- Bulk ZIP action appears only when the existing `canExportAll` conditions are satisfied.
+- The zone list remains available while switching the active zone; it must not own parser/session logic.
+
+**Region C — Active zone workspace**
+- Zone code and contextual counts.
+- Current invalid-row count and excluded-row count close to the zone being edited.
+- View/edit action mode.
+- Table with barcode, quantity and existing source/row context; row identity must remain stable.
+- Row-level validation appears adjacent to the affected row/field.
+- Row actions: add, edit, duplicate and delete only as allowed by current workflow.
+- Save/cancel controls are explicit; dirty state is visible and save only becomes available when a real change exists.
+- TXT preview opens a read-only view, clearly separate from editable source.
+- Copy, TXT download and ZIP actions are enabled only when current output readiness permits.
+
+The source summary must not be inflated into an executive dashboard. Counts exist to explain the selected workbook/session and the integrity of its output.
+
+### C3.3. Mobile composition — staged single-workspace sequence
+
+Mobile must not compress the Desktop three-region layout into three narrow columns or an oversized horizontal card maze.
+
+Recommended sequence:
+1. **Source stage:** source file intake, session status and compact source summary.
+2. **Zone stage:** focused zone selector/list with per-zone status and counts.
+3. **Rows stage:** active zone editor with compact but readable row list/table adaptation; keep barcode and quantity labels visible.
+4. **Validation/recovery stage:** focused invalid/excluded rows view with restore actions and clear reason.
+5. **Preview/export stage:** read-only TXT preview and explicit copy/download action.
+6. **History stage:** saved session list and restore/download operations.
+
+The currently selected source/session and zone identity remain visible as compact context while navigating stages. Do not create new parser steps or persist new workflow state solely to support the proposed visual sequence. If the existing presentation only has `import` and `history` views plus nested preview/excluded-row states, Mobile composition must map onto those existing states rather than inventing a new workflow state machine.
+
+### C3.4. Row/table rules
+
+- Barcode/code and quantity are business-critical values. Never ellipsize, mask or visually merge them in a way that can change interpretation.
+- Preserve row order and row identity; duplicate rows may be intentional and must not be deduplicated by presentation.
+- Keep the actual source field / code-source semantics where the contract exposes them.
+- Retained rows, excluded rows, blocking issues and warnings are different concepts. They must not share one generic warning treatment.
+- Dirty edits invalidate prior “saved/copied/downloaded/zipped” confirmation for that zone.
+- Invalid data prevents unsafe output; show the reason and the affected row. Do not silently repair, normalize or discard a value.
+- Excluded rows remain recoverable and should be shown as a separate, inspectable collection with per-row and restore-all actions where currently supported.
+- Preview is read-only and must be clearly marked as output, not the editable source table.
+- No successful export/download state may be shown before the file operation returns successfully.
+
+### C3.5. Conflict, history and exit states
+
+| State | Presentation response | Protected behavior |
+|---|---|---|
+| No source selected | Focused intake surface and clear supported format | Keep accepted file format and multi-file behavior |
+| Parsing/import busy | Action-specific progress and busy semantics | Do not accept duplicate conflicting operations |
+| Multiple source files | Visible source identity and session membership | Preserve source fingerprints and duplicate detection |
+| Pending duplicate/zone conflict | Review dialog with actual duplicate files, same-name/different-content and zone conflicts | User chooses existing merge/skip path; no automatic merge |
+| Blocking issues | Clearly block preview/export where contract says output is not ready | Keep parser issue semantics |
+| Warnings | Non-blocking but inspectable diagnostics | Do not elevate every warning into a blocking error |
+| Excluded rows | Separate collection with issue reason and restore | Preserve recovery path and row identity |
+| Editing zone | Inline edit state; Cancel discards local edit session, Save persists | Keep dirty-zone tracking and existing save boundary |
+| Dirty zone | Persistent unsaved indicator; block new session and unsafe exit | Preserve exit guard |
+| Saved/copied/downloaded/zipped | Action-specific confirmation tied to zone | Editing invalidates stale confirmation |
+| Preview | Read-only TXT and back-to-table action | Preserve output generation and format |
+| History loading/empty | Dedicated loading/empty state | Preserve IndexedDB history isolation |
+| Restore history item | Explicit restore progress/result | Preserve historical source and session data |
+| Clear history | Destructive confirmation scoped to Import history only | Never clear Stocktake database |
+| Exit while busy | Wait/block with exact operation reason | Do not unmount active file work |
+| Exit while dirty/not persisted | System-owned confirmation; stay or discard according to existing Journey contract | No Page-local duplicate exit prompt |
+
+### C3.6. Density and responsive data presentation
+
+- Desktop may use compact row height and multiple simultaneous regions, but labels, quantity units, source identity, row error and row actions must remain scannable.
+- Mobile may replace columns with stacked row records or a focused row editor; it must retain a stable barcode/quantity relationship and explicit edit context.
+- Avoid sticky panels that cover the last row, footer actions or keyboard-focused fields.
+- With the keyboard open, the active row/field, error and Save/Cancel controls must remain reachable. Scroll the workspace, not the entire underlying Page behind a modal.
+- Long filenames and fingerprints may truncate visually only if a detail affordance preserves full identity; do not remove the source distinction.
+- Do not add chart/KPI regions: current workflow has no approved chart or executive metrics contract.
+
+**DS mapping:** neutral/canvas roles for workspace; strong text for barcode and quantity; muted metadata for source file/fingerprint/timestamp; warning/danger/info status pairs for actual diagnostics; category accent for zone/module identity only where meaningful; success for completed save/export; focus roles for row editing. Do not map “dirty” to danger automatically; it is an unsaved state, not necessarily an error.
+
+**Acceptance evidence required in PS-07:** actual legacy and current workbook fixtures; multiple file intake; same-file duplicate; same-name/different-content; zone merge/skip; retained/invalid/excluded rows; restore one/all; duplicate row; decimal/percentage quantity; dirty/save/cancel; preview; TXT per zone; ZIP all; history restore/download; clear history isolation; PWA update blocker; keyboard-open editing; Desktop width and Mobile focused sequence. Parser and output contracts remain unchanged.
+
+## C4. Blueprint 04 — Login, keyboard-open and identity handoff
+
+### C4.1. Verified identity flow
+
+Current Login uses local employee-code authentication through `authenticateLocally` and the local employee directory. Entering a valid code may show a matched employee/department preview. Login states are `idle`, `submitting`, `success` and `error`. On success, Login schedules the App-owned authentication handoff after the current reveal timing; reduced-motion preference removes the delay.
+
+The source flow does **not** contain a password, remember-login checkbox or remote identity provider. These must not appear in a proposed Login blueprint unless a separate product/security decision changes the contract.
+
+After local authentication, App owns session state and the Identity Recognition stage before authenticated Shell/Home. Login does not render authenticated navigation.
+
+### C4.2. Page hierarchy
+
+1. **Brand identity** — RetailOS mark and concise workspace context.
+2. **Authentication task** — employee-code label/input and primary submit action.
+3. **Matched employee preview** — employee name and department only when a valid directory match exists; this is a preview, not a separate login step.
+4. **Feedback** — validation error, submitting state and successful handoff state.
+5. **Help/access context** — internal employee access guidance; camera permission is requested only when a scanner is explicitly opened later.
+
+The brand composition may be editorial on Desktop, but the form must remain the dominant actionable region. Do not let a large hero make the form inaccessible at short viewport heights.
+
+### C4.3. Desktop composition
+
+- Use a balanced two-region composition when width allows: brand/context region and focused login form.
+- The form remains visually dominant in the task sequence; employee preview occupies the same form context and should not shift the submit action unpredictably.
+- Help remains secondary and accessible without competing with submit.
+- Short-height laptop and 200% zoom need a single-column fallback or bounded content scroll. Do not rely on a fixed-height hero that pushes the form below the fold.
+- Keyboard focus is obvious; Enter submits through the existing form semantics.
+
+### C4.4. Mobile and keyboard-open composition
+
+- Use one column with brand identity compact enough to leave room for the input, matched employee preview and primary action.
+- Keyboard-open is a first-class composition, not a squeezed version of the resting screen.
+- When the numeric keyboard opens, reduce/collapse nonessential hero/footer/help content; retain the field label, entered employee code, validation feedback and submit action in a reachable scroll region.
+- Avoid fixed bottom elements that collide with the keyboard or safe area.
+- Matched employee preview must not be obscured by the keyboard or push the submit action beyond the reachable viewport.
+- Preserve input focus and value when validation fails; do not clear the code automatically unless current logic does so.
+
+### C4.5. Identity handoff
+
+- Identity Recognition is App-owned, not Login-owned and not a second authentication form.
+- Show only actual employee and department identity data from the authenticated session.
+- Transition origin may be derived from the submit action as currently implemented; motion must respect reduced-motion and not delay a successful handoff unnecessarily.
+- The authenticated Shell is introduced after the App-owned identity transition; do not show its navigation before authentication is complete.
+- Logout remains App-owned and returns through the established auth lifecycle.
+
+### C4.6. State matrix
+
+| State | Presentation response | Protected behavior |
+|---|---|---|
+| Empty/idle | Employee code input and clear primary action | Local employee-code authentication |
+| Partial/unknown code | No fabricated employee identity; allow continued entry | Directory match remains source truth |
+| Matched employee | Inline identity/department preview | Preview does not itself authenticate |
+| Submitting | Disable duplicate submit; clear stale error; show progress | Preserve asynchronous local validation timing/guard |
+| Error | Adjacent explicit error; preserve entered code | Do not reveal unrelated employee records |
+| Success | Positive acknowledgement and transition | App owns session and handoff |
+| Keyboard open | Compact composition, field/action visible | Preserve input/focus and mobile viewport |
+| Reduced motion | Immediate/near-immediate handoff without reveal delay | Respect shared motion preference |
+
+**DS mapping:** Brand role for identity; primary text for task labels; input/panel surface role; Retail Red for primary action only; status-danger for validation error; status-success for confirmed match/success where applicable; focus roles for keyboard. Department color/icon is identity metadata, not operational status.
+
+**Acceptance evidence required in PS-07:** Desktop wide/short; Mobile keyboard closed/open; iOS numeric keyboard and Android keyboard; empty/invalid/matched code; submitting/error/success; screen reader labels/live feedback; 200% zoom; reduced motion; identity transition and logout return. No auth provider or credential model expansion is included.
+
+## C5. Blueprint 05 — Settings, Update Center and transient overlay family
+
+### C5.1. Ownership and interruption levels
+
+Settings is a global transient surface, not a Journey Page and not a Home dashboard. Update Center is a nested view inside Settings. Scanner Preferences are shown only when the Mobile platform capability allows them. The Typography Specimen entry is development-only and is not a production preference.
+
+Use three interruption levels:
+- **Anchored non-modal popover:** brief contextual information that should preserve the active Page and allow surrounding context to remain visible.
+- **Modal task surface:** Settings, Update Center, Calendar, manual lookup result or other task requiring focused interaction and appropriate body-scroll/focus handling.
+- **System-owned alertdialog:** consequential confirmation such as Journey exit, destructive clear or workflow conflict; it must retain its existing owner and guard transaction.
+
+Do not promote a non-modal notification popover into a blocking modal merely to unify appearance.
+
+### C5.2. Settings overview
+
+1. Header: Settings identity, concise purpose and close action.
+2. Grouped preference/utility entries by user intent and consequence.
+3. Update Center entry with current real status and concise summary.
+4. Mobile-only Scanner Preferences entry when the platform policy exposes it.
+5. Development-only Typography Specimen only in development builds.
+
+The current Settings content is compact. Do not add hypothetical settings, account/security controls, theme toggles or preference persistence not present in source.
+
+### C5.3. Update Center detail
+
+- Header provides Back to Settings and close/back affordance.
+- Release identity: title, summary, current version and offered version.
+- Release notes, compatibility notes and operational warnings remain separate sections.
+- Current status is visible near release identity.
+- Download progress is shown only while status is `downloading`.
+- Error and activation-block reason are explicit and distinct.
+- A `staged` update exposes explicit activation confirmation.
+- A `downloading` update explains that the current version remains active.
+- Empty state explains no update is currently stored.
+- The footer clarifies that download is not activation and activation depends on user confirmation and safety blockers.
+
+### C5.4. Update state semantics
+
+| Update state | User-facing meaning | Primary interaction |
+|---|---|---|
+| No stored entry | No update currently available in Update Center | Close/return |
+| Pending discovery/available | Update can be reviewed/downloaded | Download when offered by current lifecycle |
+| Downloading | Assets are being downloaded; current version remains active | Observe progress; do not imply activation |
+| Staged | Downloaded and verified, waiting for user confirmation | Explicit activate action |
+| Deferred | User chose “later”; not an error | Return/review when appropriate |
+| Activation blocked | A workflow or system safety condition prevents activation | Explain blocker; preserve active work |
+| Error | Update operation failed and needs attention | Show actual error and available retry path |
+| Activated | New version is running only after the lifecycle confirms it | No pre-emptive success presentation |
+
+The visual blueprint must not invent a “rollback” action, progress state or automatic activation behavior. Use only states and actions exposed by the PWA update contract.
+
+### C5.5. Overlay family blueprint
+
+| Surface | Interruption / anchor | Composition requirement | Ownership / invariant |
+|---|---|---|---|
+| Home notification popover | Anchored, non-modal | Keep trigger relationship, source/status and notice list; fit viewport and avoid covering critical dock controls | Existing Home notice state and popover behavior |
+| Notice detail | Focused detail surface | Preserve originating notice context, source, freshness and action | Existing notice detail owner |
+| Calendar | Modal/focused selection | Compact month navigation, selected date and viewport-safe content | Existing Home calendar state |
+| Manual barcode lookup | Modal task/result | Query field, loading/error/empty/found states; result tied to lookup source | Shared manual lookup contract; Desktop + Mobile |
+| Camera scanner | Full optical task | Viewfinder/control visibility, permission/error/decoded feedback, explicit close | Mobile-only; scanner engine/camera lease unchanged |
+| Settings | Modal configuration | Grouped settings, clear close/back and bounded scroll | SettingsHub |
+| Update Center | Nested modal detail | Back to Settings, state-specific release and safe activation | PWA update store/safety lifecycle |
+| Scanner Preferences | Nested Mobile-only configuration | Sound/haptics and actual supported controls | Scanner preference owner; no Desktop camera settings |
+| Journey exit confirmation | System alertdialog | Clear consequence, Stay/Confirm; preserve source Page underneath | Journey/ActivePageHost, not feature-local |
+| Workflow confirmation | Feature-owned alertdialog | Exact operation and data scope | Stocktake / Import coordinator |
+| Lazy Page loading | Page transition/loading surface | Destination identity, accessible busy state and close only where current flow permits | ActivePageHost/Journey |
+
+### C5.6. Shared overlay behavior
+
+- Keep one overlay owner per interaction. Do not add a second global overlay manager.
+- Preserve existing body-scroll-lock service and focus restoration behavior; do not create a new lock service.
+- Backdrop dismissal, Escape and close affordances must follow the current contract of each surface; do not assume every dialog dismisses identically.
+- Non-modal surfaces must not claim modal focus or hide the active Page from assistive technology.
+- When a global action opens from a Feature Page, closing it returns to the invoking Page and does not reset the feature's domain state.
+- Camera lease, object URLs, subscriptions and update blockers are released/retained according to their owning lifecycle, not visual animation completion.
+- Keep modal height bounded on short screens with internal scrolling; avoid scroll bleed into the underlying Page.
+- Avoid stacking multiple simultaneous dialogs unless an existing explicit nested flow requires it.
+
+**DS mapping:** raised/inverse roles only where interruption requires them; status semantic pairs for update states; brand/action roles for primary controls; neutral text/surface roles for settings rows; focus and destructive roles for controls. Do not use color as the only state signal.
+
+**Acceptance evidence required in PS-07:** open/close/backdrop/Escape; focus entry/return; screen-reader modal/non-modal semantics; body-scroll-lock; viewport-short and keyboard-open; invoking Page retention; notification anchor reposition; scanner Mobile-only and camera lease release; staged/deferred/error/blocked update lifecycle; no premature activation or false success.
+
+## C6. Cross-blueprint platform contract
+
+| Experience | Desktop | Mobile | Tablet |
+|---|---|---|---|
+| Home + Library | Persistent rail + workspace; grouped browse and optional parallel context | Adaptive Shell navigation; vertical Home/Library focus | Review-required |
+| Stocktake | Manual-first count workspace; no camera controls | Camera optional + manual fallback; focused scan/count/review | Review-required |
+| Stocktake Import | Multi-region source/zone/editor workspace | Staged focused subviews with persistent source/zone context | Review-required |
+| Login | Two-region brand/form where width permits; short-height fallback | Single-column; keyboard-open layout is first-class | Review-required |
+| Settings/Update Center | Bounded modal configuration/detail | Viewport-safe sheet/modal; keyboard-safe | Review-required |
+| Camera Scanner | Not offered | Available only when policy and device capability allow | Review-required |
+
+**Policy distinction:** Platform availability is product policy; runtime device/API capability is a separate runtime check; module readiness is engineering/UI state; workStatus is informational lifecycle metadata. Do not derive one from another or from a CSS breakpoint.
+
+## C7. DS-01 / DS-02 semantic application map
+
+This is a role mapping, not a new token proposal.
+
+| Semantic role | Home / Library | Stocktake | Stocktake Import | Login | Settings / Update |
+|---|---|---|---|---|---|
+| Brand | RetailOS identity and focal mark | Small Page identity | Page identity | Dominant brand region | Small system identity |
+| Primary text | Section/module names | Zone, barcode, quantity | Source, zone, row values | Form title/field | Setting/release title |
+| Secondary/muted text | Employee, department, timestamps | Revision/source metadata | File fingerprint and helper | Help text | Version/compatibility |
+| Canvas/content surface | Home canvas and Library work plane | Operational workspace | Data workspace/table plane | Login task plane | Modal/configuration plane |
+| Raised surface | Popover/dialog only | Confirmation/scanner only | Conflict/clear/preview where required | Help overlay only | Settings/Update dialog |
+| Brand action | Explore/open ready module | Start/save/export | Select/save/export | Submit | Download/activate |
+| Status | Snapshot/push/offline | Draft/exported/error/busy | Invalid/dirty/saved/exported | Error/success | Download/staged/deferred/blocked/error |
+| Category/data identity | Module group tone | Department identity | Zone/source identity | Department identity | Setting group identity |
+| Focus | Search/navigation | Barcode/quantity keyboard | Table/editor controls | Employee-code input | Modal controls |
+
+Rules:
+- Use Be Vietnam Pro and existing type roles; no new font family.
+- Use existing semantic Light/Dark/Hybrid pairings only where the runtime supports them; this blueprint does not claim Dark runtime completion or approve Hybrid activation.
+- Keep category identity separate from operational status.
+- Do not add new tokens for page-specific styling unless PS-07 proves an actual semantic gap and DS governance accepts a bounded change.
+- The table does not choose exact foreground/surface combinations; validate each composited pair and contrast in PS-07.
+
+## C8. Shared state, navigation and data invariants
+
+1. App owns authentication, employee session, identity recognition and logout.
+2. Authenticated Shell owns persistent navigation, Journey provider, active Page host and global navigation surfaces.
+3. Journey owns destination stack, navigation command, exit confirmation transaction and Page transition lifecycle.
+4. Home owns Home sections and ephemeral return context; section anchors are not new Page destinations.
+5. Module registry remains the single authority for module ID, group metadata, platform policy, availability and workStatus.
+6. Stocktake owns its session, zone, revision, entry, history and export data in its existing local store.
+7. Stocktake Import owns its separate session/parser/dirty state/history/export and IndexedDB database.
+8. Stocktake Import is local-only and must not enter snapshot synchronization or shared Stocktake storage.
+9. Settings reads current update entry and sends actions through the existing PWA update event/safety lifecycle.
+10. Camera scanning remains Mobile-only and camera lease ownership remains with the existing scanner integration/coordinator.
+11. Manual lookup remains shared; camera scan does not replace manual entry.
+12. Global overlays preserve invoking Page context; feature-owned confirmations remain feature-owned; Journey exit confirmation remains System-owned.
+13. Visual state is a projection of actual domain/system state. A new label, count, badge, progress bar or action requires an authoritative source and a valid operation.
+
+## C9. PS-06C review checklist and acceptance gate
+
+| Gate | Required review | Pass condition |
+|---|---|---|
+| C9-01 Source fidelity | Every visible field/action/state mapped to current source or an explicit proposal | No invented workflow/data or readiness |
+| C9-02 Information hierarchy | Primary task, supporting context, secondary actions and destructive actions | Clear first action and no competing focal points |
+| C9-03 Desktop composition | Wide and short-height workspaces | Width used for task context, not oversized cards |
+| C9-04 Mobile composition | Narrow/wide phone and keyboard-open | Reading order, focus, safe area and final action remain usable |
+| C9-05 Platform policy | Desktop/Mobile/Tablet and camera capability | No camera UI on Desktop; Tablet remains review-required |
+| C9-06 DS semantics | Brand/text/surface/status/category/data/focus roles | No parallel palette/font/token system or semantic collision |
+| C9-07 State coverage | Loading/empty/error/dirty/busy/ready/locked/deferred/blocked etc. as relevant | Each existing state has an honest presentation |
+| C9-08 Ownership | Shell/Journey/Page/feature/system overlay responsibilities | No duplicate state/overlay/navigation owner |
+| C9-09 Accessibility | Labels, keyboard, focus, live status, dialog semantics, touch target | No color-only or icon-only consequential state |
+| C9-10 Regression safety | Existing workflows, stores, contracts and update/camera lifecycle | No business/data/runtime changes in this phase |
+| C9-11 Evidence discipline | Static source vs prototype/device evidence clearly separated | No claim of rendered/device acceptance without captures |
+| C9-12 Owner decision | Direction, unresolved geometry and creative choices | Proposal remains unapproved until explicit owner decision |
+
+### C9.1. Explicitly unresolved after PS-06C
+
+- Exact Home focal region proportions and final relationship between hero, notice preview and calendar.
+- Final Desktop rail treatment and exact workspace max-width/grid.
+- Whether Mobile Library category presentation should be one-column or a responsive compact grid at each width.
+- Final Stocktake Desktop layout split between input and recent entries.
+- Exact Import Desktop region widths and Mobile subview navigation affordance.
+- Exact Login hero collapse threshold and keyboard-open geometry.
+- Exact modal/sheet geometry per overlay and whether any surface needs a distinct platform presentation.
+- Final Light/Dark/Hybrid page pairing and composited contrast; Dark runtime remains a separate DS gate.
+- Which of the existing ambient/background layers remain after browser CSSOM and visual comparison.
+- Any owner-approved art direction selection or final rendered visual.
+
+These are not missing business definitions. They are design/prototype decisions to validate without changing the existing workflow.
+
+## C10. PS-06C completion and next phase
+
+**PS-06C is complete at documentation/blueprint level** when this record provides:
+1. Five representative experience blueprints covering the agreed PS-06B scope.
+2. Desktop and Mobile composition for each, with Tablet explicitly review-required.
+3. Primary/secondary hierarchy and content order.
+4. Existing state/interaction coverage grounded in source.
+5. DS-01/DS-02 semantic role mapping.
+6. Navigation, overlay and ownership boundaries.
+7. Protected business/data/platform invariants.
+8. PS-07 evidence requirements and unresolved design decisions.
+9. No source/runtime migration or owner approval claimed.
+
+**PS-06C status:** complete as a source-grounded blueprint package. No visual prototype, pixel-level spec, runtime change, CI run, browser screenshot, physical-device validation or owner approval is claimed.
+
+**Next — PS-06D: Cross-page coherence & migration map**
+- Compare the five blueprints against one another for consistent shell/canvas/surface/type/status/interaction semantics without making layouts identical.
+- Map shared patterns vs feature-owned composition and identify which current visual owners are candidates for replacement, extension or retirement.
+- Produce a bounded, dependency-aware migration sequence with explicit rollback, consumer tests and deletion conditions.
+- Resolve conflicts with DS-02/DS-03, PS-02/PS-03, PS-04/PS-05 and Journey/Overlay contracts.
+- Keep PS-07 as the runtime prototype/evaluation gate and PS-08 as approved controlled source migration. Do not implement source changes in PS-06D.
