@@ -617,7 +617,7 @@ Verification boundary: the latest observed CI run (47107229628) predates these f
  
 ### 18.1 Repository and branch lifecycle
  
-PR #275 merged into `main` at `a61a740389f65b81353ef91862e1eb4d1a936505`. Further Login-only work is isolated on `feat/ps-07-login-finish` and will be reviewed in a new Draft PR. This is a continuation, not authorization to begin another page.
+PR #275 merged into `main` at `a61a740389f65b81353ef91862e1eb4d1a936505`. Further Login-only work is isolated on `feat/ps-07-login-finish` and is under Draft PR #276: https://github.com/banjk124-hub/retailos-home/pull/276. This is a continuation, not authorization to begin another page.
  
 ### 18.2 Art implementation
  
