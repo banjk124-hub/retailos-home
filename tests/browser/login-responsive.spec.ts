@@ -29,10 +29,16 @@ for (const viewport of viewports) {
 
     const retailArt = page.locator('.login-hero__visual img');
     await expect(retailArt).toBeVisible();
-    const artMetrics = await retailArt.evaluate((image) => ({
-      naturalWidth: (image as HTMLImageElement).naturalWidth,
-      frameHeight: image.parentElement?.getBoundingClientRect().height ?? 0,
-    }));
+    const artMetrics = await retailArt.evaluate(async (image) => {
+      const element = image as HTMLImageElement;
+      await element.decode();
+      return {
+        naturalWidth: element.naturalWidth,
+        naturalHeight: element.naturalHeight,
+        frameHeight: image.parentElement?.getBoundingClientRect().height ?? 0,
+      };
+    });
+    expect(artMetrics.naturalHeight, 'cinematic RetailOS art must decode at its source height').toBe(270);
     expect(artMetrics.naturalWidth, 'cinematic RetailOS art must load from the committed local asset').toBeGreaterThan(0);
     expect(artMetrics.frameHeight, 'art must retain a useful responsive visual area').toBeGreaterThanOrEqual(72);
 
