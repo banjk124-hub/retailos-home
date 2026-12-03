@@ -303,3 +303,55 @@
   from { transform: translate3d(0, 0, 0) rotate(-5deg); }
   to { transform: translate3d(-2%, 2%, 0) rotate(4deg); }
 }
+
+
+/* PS-07: authenticated Contextual canvas.
+   Keep one scene owner; remove redundant ambient layers in the shell component.
+   All surfaces resolve through DS-02 semantic roles. */
+.retailos-scene--authenticated {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--color-surface-canvas);
+}
+
+.retailos-scene--authenticated > .retailos-background {
+  background:
+    radial-gradient(ellipse at 88% 4%, color-mix(in srgb, var(--color-brand-primary) 5%, transparent), transparent 38%),
+    var(--color-surface-canvas);
+}
+
+.retailos-scene--authenticated > .retailos-background::before {
+  inset: -12% -18% auto auto;
+  width: min(54vw, 620px);
+  opacity: .24;
+  border-color: color-mix(in srgb, var(--color-border-subtle) 42%, transparent);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--color-surface-raised) 55%, transparent), transparent 64%);
+  box-shadow: none;
+  animation: none;
+}
+
+.retailos-scene--authenticated > .retailos-background::after,
+.retailos-scene--authenticated .retailos-background__halo {
+  display: none;
+}
+
+.retailos-scene--authenticated .retailos-background__glow {
+  opacity: .34;
+}
+
+.retailos-scene--authenticated .retailos-background__mark {
+  opacity: calc(var(--brand-background-mark-opacity, .06) * .55);
+}
+
+@media (max-width: 700px) {
+  .retailos-scene--authenticated > .retailos-background::before {
+    width: min(78vw, 420px);
+    opacity: .16;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .retailos-scene--authenticated > .retailos-background::before {
+    animation: none !important;
+  }
+}
