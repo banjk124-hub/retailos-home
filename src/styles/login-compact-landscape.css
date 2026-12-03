@@ -4,7 +4,8 @@
   .login-experience {
     box-sizing: border-box;
     display: grid;
-    min-height: 100dvh;
+    height: 100dvh;
+    min-height: 0;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
     align-content: stretch;
