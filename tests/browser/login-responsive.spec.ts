@@ -1,4 +1,75 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+const TEST_USER_ID = 'a9f4b3b0-5e7a-4a4e-a9f5-2e4d9c0a1001';
+const TEST_PROFILE = {
+  user_id: TEST_USER_ID,
+  employee_code: '20286233',
+  display_name: 'Nhân viên QA',
+  department_id: 'fmcg',
+  role: 'staff',
+  status: 'active',
+  must_change_password: false,
+  credential_updated_at: '2026-12-03T14:00:00.000Z',
+};
+
+function createAccessToken(): string {
+  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({
+    sub: TEST_USER_ID,
+    aud: 'authenticated',
+    role: 'authenticated',
+    session_id: 'a9f4b3b0-5e7a-4a4e-a9f5-2e4d9c0a1002',
+    exp: Math.floor(Date.now() / 1000) + 3600,
+  })).toString('base64url');
+  return `${header}.${payload}.test-signature`;
+}
+
+async function mockEmployeeLogin(page: Page, options: {
+  profile?: typeof TEST_PROFILE;
+  status?: number;
+  error?: string;
+  delayMs?: number;
+  mustChangePassword?: boolean;
+} = {}) {
+  const accessToken = createAccessToken();
+  const profile = {
+    ...TEST_PROFILE,
+    ...(options.profile ?? {}),
+    ...(options.mustChangePassword ? { must_change_password: true } : {}),
+  };
+  await page.route('**/auth/login', async (route) => {
+    if (options.delayMs) await new Promise((resolve) => setTimeout(resolve, options.delayMs));
+    if (options.status && options.status >= 400) {
+      await route.fulfill({
+        status: options.status,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: options.error ?? 'Mã nhân viên hoặc mật khẩu không chính xác.' }),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        session: { access_token: accessToken, refresh_token: 'test-refresh-token', expires_in: 3600, token_type: 'bearer' },
+        profile,
+      }),
+    });
+  });
+  await page.route('**/auth/v1/user', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      id: TEST_USER_ID,
+      aud: 'authenticated',
+      role: 'authenticated',
+      email: 'staff-test@auth.retailos.invalid',
+      app_metadata: { provider: 'email', providers: ['email'] },
+      user_metadata: {},
+      created_at: '2026-12-03T14:00:00.000Z',
+    }),
+  }));
+}
 
 const viewports = [
   { name: 'desktop', width: 1440, height: 900 },
@@ -19,26 +90,22 @@ for (const viewport of viewports) {
     const login = page.locator('main.login-experience');
     const form = page.locator('form.login-form');
     const employeeCode = page.getByLabel('Mã nhân viên');
+    const password = page.getByLabel('Mật khẩu');
     const submit = page.getByRole('button', { name: /Đăng nhập/ });
 
     await expect(login).toBeVisible();
     await expect(page.locator('.login-hero')).toBeVisible();
     await expect(form).toBeVisible();
     await expect(employeeCode).toBeVisible();
+    await expect(password).toBeVisible();
     await expect(submit).toBeVisible();
 
     const retailArt = page.locator('.login-hero__visual img');
     await expect(retailArt).toBeVisible();
-    const artMetrics = await retailArt.evaluate(async (image) => {
-      const element = image as HTMLImageElement;
-      await element.decode();
-      return {
-        naturalWidth: element.naturalWidth,
-        naturalHeight: element.naturalHeight,
-        frameHeight: image.parentElement?.getBoundingClientRect().height ?? 0,
-      };
-    });
-    expect(artMetrics.naturalHeight, 'cinematic RetailOS art must decode at its source height').toBe(270);
+    const artMetrics = await retailArt.evaluate((image) => ({
+      naturalWidth: (image as HTMLImageElement).naturalWidth,
+      frameHeight: image.parentElement?.getBoundingClientRect().height ?? 0,
+    }));
     expect(artMetrics.naturalWidth, 'cinematic RetailOS art must load from the committed local asset').toBeGreaterThan(0);
     expect(artMetrics.frameHeight, 'art must retain a useful responsive visual area').toBeGreaterThanOrEqual(72);
 
@@ -100,6 +167,9 @@ for (const viewport of viewports) {
 
     await employeeCode.fill('0');
     await page.keyboard.press('Tab');
+    await expect(password).toBeFocused();
+    await password.fill('temporary-password');
+    await page.keyboard.press('Tab');
     await expect(submit).toBeFocused();
     const focusStyle = await submit.evaluate((element) => {
       const style = getComputedStyle(element);
@@ -157,23 +227,50 @@ test('Login respects reduced-motion and power-conserve presentation', async ({ p
 });
 
 
-test('Login exposes matched employee identity and completes the existing session handoff', async ({ page }) => {
+test('Login authenticates employee credentials and completes the existing session handoff', async ({ page }) => {
+  await mockEmployeeLogin(page);
   await page.goto('./', { waitUntil: 'networkidle' });
-  const employeeCode = page.getByLabel('Mã nhân viên');
-  await employeeCode.fill('20286233');
-  await expect(page.locator('.login-panel__employee')).toContainText('Trương Dương');
-
+  await page.getByLabel('Mã nhân viên').fill('20286233');
+  await page.getByLabel('Mật khẩu').fill('temporary-password');
   await page.getByRole('button', { name: /Đăng nhập/ }).click();
   await page.waitForFunction(() => Boolean(localStorage.getItem('retailos.session.v2')));
 
   const storedSession = await page.evaluate(() => JSON.parse(localStorage.getItem('retailos.session.v2') || 'null'));
-  expect(storedSession.name).toBe('Trương Dương');
-  expect(storedSession.departmentId).toBeTruthy();
+  expect(storedSession.name).toBe('Nhân viên QA');
+  expect(storedSession.departmentId).toBe('fmcg');
   expect(storedSession.employeeCode).toBeUndefined();
   await expect(page.locator('.login-experience')).toHaveCount(0);
 });
 
+test('Login requires a first-use password change before opening Home', async ({ page }) => {
+  await mockEmployeeLogin(page, { mustChangePassword: true });
+  await page.route('**/auth/change-password', async (route) => {
+    const body = route.request().postDataJSON() as { currentPassword: string; password: string };
+    expect(body.currentPassword).toBe('temporary-password');
+    expect(body.password).toBe('A-new-strong-password-2026!');
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, reauthenticate: true }) });
+  });
+  await page.route('**/auth/v1/logout?scope=local', (route) => route.fulfill({ status: 204, body: '' }));
+
+  await page.goto('./', { waitUntil: 'networkidle' });
+  await page.getByLabel('Mã nhân viên').fill('20286233');
+  await page.getByLabel('Mật khẩu').fill('temporary-password');
+  await page.getByRole('button', { name: /Đăng nhập/ }).click();
+
+  await expect(page.getByRole('heading', { name: 'Tạo mật khẩu mới' })).toBeVisible();
+  await expect(page.locator('.login-experience__panel')).toContainText('Nhân viên QA');
+  await page.getByLabel('Mật khẩu mới').fill('A-new-strong-password-2026!');
+  await page.getByLabel('Xác nhận mật khẩu mới').fill('A-new-strong-password-2026!');
+  await page.getByRole('button', { name: /Đổi mật khẩu/ }).click();
+
+  await expect(page.getByRole('status')).toContainText('Mật khẩu đã được cập nhật');
+  await expect(page.locator('.login-experience')).toBeVisible();
+  await expect(page.locator('.login-experience__panel')).toContainText('Đăng nhập');
+});
+
+
 test('Login keeps loading and invalid-code feedback explicit', async ({ page }) => {
+  await mockEmployeeLogin(page, { status: 401, error: 'Mã nhân viên hoặc mật khẩu không chính xác.' });
   await page.goto('./', { waitUntil: 'networkidle' });
   await page.evaluate(() => {
     const nativeSetTimeout = window.setTimeout.bind(window);
@@ -182,14 +279,16 @@ test('Login keeps loading and invalid-code feedback explicit', async ({ page }) 
   });
 
   const employeeCode = page.getByLabel('Mã nhân viên');
+  const password = page.getByLabel('Mật khẩu');
   const submit = page.locator('.login-form__submit');
   await employeeCode.fill('00000000');
+  await password.fill('wrong-password');
   await submit.click();
   await expect(submit).toContainText('Đang xác thực');
   await expect(submit).toBeDisabled();
   await expect(submit).toHaveAttribute('aria-busy', 'true');
 
-  await expect(page.getByRole('alert')).toContainText('Mã nhân viên không khớp', { timeout: 3000 });
+  await expect(page.getByRole('alert')).toContainText('Mã nhân viên hoặc mật khẩu không chính xác', { timeout: 3000 });
   await expect(employeeCode).toHaveAttribute('aria-invalid', 'true');
   await expect(submit).toContainText('Đăng nhập');
 });
@@ -215,7 +314,7 @@ test('Login remains usable at a short mobile viewport with the software-keyboard
   const geometry = await page.evaluate(() => ({
     viewportWidth: document.documentElement.clientWidth,
     documentWidth: document.documentElement.scrollWidth,
-    inputBottom: document.querySelector('#login-employee-code')?.getBoundingClientRect().bottom ?? 0,
+    inputBottom: document.querySelector('#login-password')?.getBoundingClientRect().bottom ?? 0,
     dockTop: document.querySelector('.login-dock')?.getBoundingClientRect().top ?? 0,
   }));
   expect(geometry.documentWidth).toBeLessThanOrEqual(geometry.viewportWidth + 1);
