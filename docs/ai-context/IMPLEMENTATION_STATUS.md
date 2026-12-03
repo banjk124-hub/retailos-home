@@ -13,6 +13,16 @@
 **PR #271 verification:** post-merge RetailOS CI #2532 / run `46997471504` passed; Pages deployment run `46997471231` succeeded.  
 **Historical records:** older sections below retain their original baselines and acceptance evidence. They are not rewritten to imply verification on the current main commit.
 
+
+## PS-07 current evaluation checkpoint — 2026-12-03 (PR #275 branch)
+
+- PR #275 / `design/ps-07-source-audit` is Draft/Open; latest evaluation documentation commit is being validated by CI.
+- P07-A source audit, P07-B Chromium production baseline, P07-C static feature/overlay trace and P07-D isolated prototype are complete for their documented scopes.
+- P07-E comparative engineering evaluation is recorded in `PS_07_RUNTIME_PROTOTYPE_EVALUATION.md` §12. CI #2586 on HEAD `6d3ad51329faf0403910fa04881974bfa2b3575f`: production browser 27/27, prototype contracts 17/17, isolated prototype browser 6/6; bundle entrypoint/aggregate raw unchanged and aggregate gzip +1 byte.
+- Direction recommendation: Contextual primary; Quiet for data-heavy workspace restraint; Command selectively for frequent Desktop operations; Editorial not default Home.
+- P07-E field-validation gaps remain: Import rollback/recovery/export gating; keyboard/focus/contrast/screen-reader review; physical iPhone/Android; representative-user task observation; runtime performance profiling. These are not waived.
+- P07-F owner review is pending. PS-08 production migration is not authorized. No production source/runtime changes are part of PR #275.
+
 ## Current whole-application state
 
 **PS-06A–D checkpoint (documentation branch, not yet merged):** A1–A5 audit, B0–B7 creative exploration, C0–C10 representative Page blueprints and D0–D8 cross-page coherence/migration planning are documented in `PS_06_PAGE_WORKFLOW_PRESENTATION.md`. Contextual Retail Workspace remains recommended but not owner-approved. No runtime prototype, computed-style/runtime/device validation or source migration is claimed.

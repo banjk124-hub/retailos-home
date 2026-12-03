@@ -41,6 +41,13 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 | Harness Engineering | HARNESS-A audit complete; policy/docs baseline, not an operational agent runtime | HA-00 target architecture and host boundary, while app work continues |
 | Knowledge / documentation | PS-05 and PS-06 continuation now reconciled on the active PS branch; main still awaits PS-05/06 integration | Keep status, handoff, roadmap and index synchronized with the PR target/main baseline |
 
+
+### PS-07 — Runtime prototype and comparative evaluation (PR #275)
+
+**P07-A–D:** source audit, rendered Chromium baseline, feature-owner trace and isolated prototype are complete for documented scopes. **P07-E:** CI-backed comparative engineering evaluation is recorded in `PS_07_RUNTIME_PROTOTYPE_EVALUATION.md` §12; Contextual is the recommended primary direction, with Quiet and Command treatments borrowed selectively. Current PR-head evidence (CI #2586, HEAD `6d3ad51329faf0403910fa04881974bfa2b3575f`) passed production browser 27/27, prototype contract 17/17 and isolated prototype browser 6/6; bundle footprint is effectively unchanged.
+
+**Still open:** Import rollback/recovery/export gating; keyboard/focus/contrast/screen-reader validation; physical iPhone/Android; representative-user task observation; runtime performance profiling. P07-F owner review is pending. PR #275 remains Draft/Open; PS-08 production migration is not authorized.
+
 ## Immediate sequence
 
 ### R-01 — Repository and Knowledge reconciliation
