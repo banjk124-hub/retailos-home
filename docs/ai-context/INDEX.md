@@ -88,7 +88,7 @@ Existing source audits and blueprints remain evidence about the implementation a
 - PS-06B: creative direction exploration; three directions compared and Contextual Retail Workspace recommended as a proposal, not an owner-approved art direction.
 - PS-06C: five source-grounded Page/workflow blueprint groups complete (Home/Library, Stocktake, Stocktake Import, Login/Identity, Settings/Update/overlays), including Desktop/Mobile composition, state matrices, DS role mapping, ownership and PS-07 evidence requirements.
 - PS-06D: cross-page coherence contract and migration map complete; defines shared-vs-feature ownership, replacement/extension/retirement proof, seven dependency-aware migration waves and rollback/regression gates.
-- Next: PS-06E owner decision package. Canonical record: PS_06_PAGE_WORKFLOW_PRESENTATION.md.
+- PS-06E: owner decision package complete as proposal (§E0); E-01–E-06 remain pending owner decisions. Defines recommended PS-07 targets, measurable evaluation and separate approval gates. Next: owner decision → PS-07 → separately authorized PS-08. Canonical record: PS_06_PAGE_WORKFLOW_PRESENTATION.md.
 - PS-06 is documentation/concept work only. PS-07 owns runtime prototype/evaluation; PS-08 owns approved controlled source migration.
 
 ## Historical/source evidence
