@@ -1,14 +1,14 @@
-# Current verified implementation status — 2026-12-03 (after PR #271 and PS-05 audit)
+# Current verified implementation status — 2026-12-03 (after PR #272; PS-05/PS-06 continuation)
 
 **Repository:** `banjk124-hub/retailos-home`  
 **Verified branch:** `main`  
-**Verified main baseline:** `15310f876529ec1462b811e2acf5c89f4e5a5929` (PR #271 merge)  
+**Verified main baseline:** `16f7f8fc53b89a7d636c2d9700e01041075d1205` (PR #272 merge)  
 **Latest merged application work:** PR #261 — Stocktake Import recoverable excluded rows, editable workspace operations and bounded feedback. PR #260 added flexible quantity resolution and Fresh Food workbook compatibility.  
 **Latest merged Design System work:** PR #268 — DS-03B residual color audit + DS-03C semantic color migration. DS-01/02 remain merged.  
 **DS-03C validation:** CI #2527 / run `46916168045` passed on PR head with 27/27 Playwright tests; post-merge CI #2528 / run `46921210873` passed on main.  
 **Pages deployment:** run `46921210853` succeeded on the current main baseline. This confirms GitHub Pages deployment, not departmental Production promotion.  
 **Physical-device visual acceptance:** remains unverified; browser CI and source review do not certify iOS/Android hardware.  
-**Presentation System:** PS-01/02/03 merged in PR #271; PS-04 and PS-05 are documented on stacked documentation-only branches/PRs. PS-05 adds typography/icon composition contracts only. No source migration or final visual direction is implied.
+**Presentation System:** PS-01–PS-04 are integrated into `main`. PR #273 (PS-05) is merged into `docs/ps-04-navigation-dock` at `cc76c16`, but has not been integrated into `main`; PS-06 branch continues from that commit. PS-05/06 are documentation/design work only; no runtime migration or final visual direction is implied.
 
 **PR #271 verification:** post-merge RetailOS CI #2532 / run `46997471504` passed; Pages deployment run `46997471231` succeeded.  
 **Historical records:** older sections below retain their original baselines and acceptance evidence. They are not rewritten to imply verification on the current main commit.
@@ -20,8 +20,8 @@
 | Application foundation / PWA | Existing React + TypeScript + Vite PWA; Pages workflow remains active | Preserve current runtime boundaries; validate PWA behavior for relevant changes |
 | Auth, employee identity and session | Existing local/front-end identity model; SRC-A identified production authorization limitations | Treat as a production-readiness concern before sensitive/controlled data |
 | Shell, platform presentation and Module Library | SH-01 and UI-04 work merged; Desktop/Mobile capability policy is documented | Continue experience work by user workflow, not broad shell rewrite |
-| Presentation System | PS-01/02/03 merged in PR #271; PS-04 navigation/dock contract and PS-05 typography/icon composition contract documented on stacked branches/PRs | Continue PS-06 Page & Workflow Presentation; keep prototype, owner-review and source-migration gates separate |
-| Design System | DS-00 through DS-03B/03C merged. PR #268 completed residual color audit and bounded semantic migration; CI #2527 passed 27/27 browser tests, post-merge CI #2528 and Pages deployment succeeded. | Continue remaining color-system and device/compositing acceptance; Dark runtime remains separately gated. PS-03 owns cross-app surface/depth/effect grammar. |
+| Presentation System | PS-01–PS-04 integrated into `main`; PS-05 merged into stacked branch only; PS-06A source-grounded mapping active | Complete whole-app experience mapping and creative exploration before PS-07 runtime prototype and PS-08 controlled migration |
+| Design System | DS-00 through DS-03B/03C are the current foundation; implementation work is paused at DS-03 while PS defines page/workflow direction. | Resume DS after PS design decisions identify concrete token, color, typography or theme gaps; do not continue isolated DS work ahead of page-level evidence. |
 | Journey / navigation / transition | JRN-06A–06D merged; current global contract principle: Pages own business/data logic, System owns navigation, exit orchestration and motion | JRN-06E system contract/documentation remains the next Journey closeout, coordinated with global docs |
 | Scanner / camera | SC-00–SC-05 stabilization remains closed; shared camera capability policy is documented | Reopen only for reproducible defect, measured bottleneck or new requirement |
 | Stocktake core | Existing feature and persistence boundaries remain protected | No change implied by Stocktake Import work |
