@@ -3,7 +3,12 @@ import { expect, test } from '@playwright/test';
 const prototype = '/docs/prototypes/ps-07/';
 
 test.beforeEach(async ({ page }) => {
+  page.on('console', (message) => {
+    if (message.type() === 'error') console.error(`[browser console] ${message.text()}`);
+  });
+  page.on('pageerror', (error) => console.error(`[browser pageerror] ${error.stack || error.message}`));
   await page.goto(prototype);
+  await expect(page.locator('body')).toHaveClass(/variant-contextual/);
 });
 
 test('Home → Library navigation and live search', async ({ page }) => {
@@ -39,7 +44,7 @@ test('Login validates empty employee code and simulates identity handoff', async
 });
 
 test('Settings and Update Center remain a non-activating regression probe', async ({ page }) => {
-  await page.getByRole('button', { name: '⚙ Cài đặt' }).click();
+  await page.getByRole('button', { name: 'Cài đặt' }).click();
   await expect(page.getByRole('dialog', { name: 'Cài đặt' })).toBeVisible();
   await page.getByRole('button', { name: 'Mở' }).first().click();
   await expect(page.getByRole('heading', { name: 'Trung tâm cập nhật' })).toBeVisible();
