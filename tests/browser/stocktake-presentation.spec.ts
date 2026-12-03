@@ -1,18 +1,9 @@
 import { expect, test } from '@playwright/test';
-
-const auditSession = {
-  name: 'Trương Dương',
-  employeeCode: '20286233',
-  department: 'FMCG',
-  departmentId: 'fmcg',
-  signedInAt: '2026-01-01T00:00:00.000Z',
-};
+import { seedAuthenticatedSession } from './auth-fixtures';
 
 test('Stocktake presentation preserves zone, duplicate-entry, review, export and history workflows', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript((session) => {
-    localStorage.setItem('retailos.session.v2', JSON.stringify(session));
-  }, auditSession);
+  await seedAuthenticatedSession(page);
 
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.retailos-interface')).toBeVisible();
@@ -101,9 +92,7 @@ test('Stocktake presentation preserves zone, duplicate-entry, review, export and
 
 test('Stocktake Page exit guard protects unfinished input and restores Home return context', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript((session) => {
-    localStorage.setItem('retailos.session.v2', JSON.stringify(session));
-  }, auditSession);
+  await seedAuthenticatedSession(page);
 
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-retailos-platform="desktop"]')).toHaveCount(1);
