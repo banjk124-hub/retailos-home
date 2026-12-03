@@ -138,3 +138,12 @@ These are prioritized concerns, not approved implementation mandates. Revalidate
 - Adds measurable evaluation and matched-baseline evidence requirements for task completion, efficiency, responsive fit, accessibility, data safety, coherence and performance.
 - **Owner decisions remain pending.** No final art direction, PS-07 authorization, prototype, source migration, CI or device acceptance is claimed.
 - Next: owner records E-01–E-06 → PS-07 authorized prototype/evaluation → explicit acceptance → specifically scoped PS-08 migration.
+
+
+### PS-06E owner decisions (2026-12-03)
+- Owner approved Contextual Retail Workspace as the working direction, with a more expressive Login scene and quieter authenticated operational canvas.
+- Desktop persistent rail and Mobile bottom dock are the target navigation compositions; destination/Journey contracts remain unchanged. Tablet remains exploratory/review-required.
+- PS-07 prototype/evaluation is authorized for Home/Library, Stocktake Import and Login/Identity, with Stocktake capture and Settings/Update as regression probes.
+- PS-08 production migration is not authorized. It requires a later explicit, bounded approval. DS-03 remains paused unless evidence proves a semantic gap.
+- The uploaded reference informs composition/material/motion only; DS-01/DS-02 remain unchanged.
+- Next: PS-07 matched baseline → prototype → comparative evaluation → propose bounded PS-08 slices.
