@@ -325,3 +325,6 @@ Owner has explicitly authorized direct application-source implementation on PR #
 Current first source slice: authenticated Shell scene now has one scoped Contextual canvas owner; duplicate animated ambient orbs and decorative PageGlassDock are removed; the authenticated canvas uses DS-02 semantic roles; shared Mobile Dock material/active feedback and label legibility are refined. Regression assertions verify the new authenticated scene boundary. See `PS_07_RUNTIME_PROTOTYPE_EVALUATION.md` §13.
 
 This is not whole-app completion. Home, Library, Import/Stocktake, Login, Settings/Update, imagery, iconography and remaining motion refinement are next bounded implementation slices. Preserve DS-01/DS-02, business logic, auth/session, Journey, scanner, IndexedDB and PWA release contracts. CI must be checked against the exact latest HEAD before any pass claim.
+
+
+- **PS-07 latest source work:** Shell canvas, Home composition and Mobile Dock first visual slice are committed on PR #275 through `7ea603986fbdcbef3b16b7028e0dc2930e2f2ad2`. Current implementation changes presentation only: authenticated scene decoration, Home surfaces/spotlight/notice composition, Mobile Dock feedback. Generated photo remains reference-only and is not yet in the repository. Exact-head CI is pending; do not infer pass from prior commits.

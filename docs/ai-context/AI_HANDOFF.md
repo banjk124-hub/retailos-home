@@ -126,3 +126,6 @@ Approved direction: Contextual RetailOS with restrained cinematic retail imagery
 First source slice: authenticated shell decoration was simplified; the full-screen decorative PageGlassDock and animated ambient orbs were removed; authenticated background now uses a scoped DS-02 canvas; Mobile Dock active surface/action and label legibility were refined. Runtime evidence assertions were added. Prototype is now reference-only.
 
 Next: implement Home composition, then Library and feature workspaces in bounded slices. Keep real notices/data and current business/lifecycle contracts. Recheck CI on the latest HEAD; run 47105317299 failed only because the README contract expected obsolete wording; the contract was corrected in e30526f. Do not claim the latest source commit passed until its exact-head run completes.
+
+
+- **Latest PS-07 source slice:** commit `7ea603986fbdcbef3b16b7028e0dc2930e2f2ad2` refines Home canvas, topbar, spotlight, notice panel, Library card elevation, mobile stacking and reduced-motion feedback. Combined with the prior Shell/Dock slice, this is the first direct source implementation on PR #275. Generated cinematic supermarket image is not yet integrated as a repo asset. Check exact-head CI before reporting pass.

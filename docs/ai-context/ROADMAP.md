@@ -170,3 +170,6 @@ These are prioritized concerns, not approved implementation mandates. Revalidate
 The owner has directed review against the real RetailOS application source, not a separately deployed prototype. Direct source implementation is authorized on PR #275 and supersedes the earlier prototype-only/PS-08-not-authorized boundary for this PR. Merge, Pages deployment and Production promotion remain unapproved.
 
 First source slice: simplify authenticated canvas ownership, remove redundant animated shell decoration, refine the Mobile Dock surface/feedback and add runtime assertions. Next slices: Home, Library, Import/Stocktake, Login, Settings/Update, icon/component consistency, imagery and motion/performance validation. All changes must preserve existing business and lifecycle contracts and be delivered incrementally with exact-head CI evidence.
+
+
+Latest source slice on PR #275: commit `7ea603986fbdcbef3b16b7028e0dc2930e2f2ad2` implements authenticated canvas simplification, Home composition refinement and Mobile Dock visual polish. Next slices remain Library/feature workspace, Import/Stocktake, Login and Settings/Update. Generated cinematic retail image is not yet committed; no binary asset integration has been completed.

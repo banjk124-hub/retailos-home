@@ -584,3 +584,17 @@ CI run `47105317299` on commit `168bcccb` failed only at the legacy prototype RE
 6. Icon/component consistency, image assets and final motion/accessibility/performance refinement.
 
 Each slice must build and pass its relevant regression checks before proceeding. Physical-device, representative-user and assistive-technology validation remain separate acceptance gates.
+
+
+## 14. Contextual Home source slice (2026-12-03)
+
+Commit `7ea603986fbdcbef3b16b7028e0dc2930e2f2ad2` extends the source-first work:
+- `src/styles/home-redesign.css`: reduces the authenticated Home canvas to the DS-02 canvas role, removes its additional fixed white ambient pseudo-layer, simplifies Home topbar and spotlight elevation, reduces brand-scene ornament, and refines Library card hover/feedback.
+- Mobile Home uses a single-column spotlight with reduced padding and bounded notice-panel height; no business data or notice rules changed.
+- Reduced-motion users receive no card lift and near-instant presentation transitions.
+
+Together with §13, the source implementation now covers the authenticated scene, Home composition and Mobile Dock visual foundation. This remains an incremental visual layer over existing components; the source audit's multiple legacy Home stylesheets still exist and are not being deleted in bulk.
+
+**Not yet included:** cinematic photographic asset integration, detailed Library/feature workspaces, Import/Stocktake, Login, Settings/Update and full icon/component audit. The generated supermarket image is a visual direction reference only at this point; it has not been committed as a repository asset.
+
+Current verification must be taken from CI on the exact latest branch HEAD; do not use an earlier green run as evidence for these later CSS changes.
