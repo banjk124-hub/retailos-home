@@ -358,3 +358,8 @@ This is not whole-app completion. Home, Library, Import/Stocktake, Login, Settin
 **Verification state:** the new source/test changes are committed to the follow-up branch but await exact-head CI. Do not mark Login complete until the run passes and the rendered evidence is reviewed. Chromium viewport coverage is not physical iOS/Android testing.
  
 **Remaining Login acceptance:** review all new screenshots/states; validate contrast in Light/Dark contexts against DS-02; check keyboard/focus and screen-reader semantics; record physical iPhone/Android safe-area/keyboard checks as open unless actually performed; owner must accept the rendered Login result. Only then proceed to Home.
+
+
+## AUTH-HARDENING — DEV remediation active (2026-12-04)
+
+PR #278 is merged; its follow-up must be a new PR. Owner bootstrap is complete and DEV contains exactly one Owner (employee code 20286233), one Auth user, one employee profile and one audit event. Pages Preview build variables are configured. The live Login failure is traced to missing Worker Rate Limit bindings: source expects LOGIN_IP_RATE_LIMIT and LOGIN_ACCOUNT_RATE_LIMIT, while the deploy workflow pins Wrangler 3.90.0 and Cloudflare requires >=4.36.0. Existing /health is liveness-only and is not a valid readiness gate. Canonical plan/evidence: [AUTH_HARDENING_READINESS.md](../architecture/AUTH_HARDENING_READINESS.md). Active branch: fix/auth-hardening-readiness. DEV only; do not bootstrap again or touch Production. Auth is not accepted until exact-head CI, Worker readiness, live Owner login/password-change/session verification and RBAC/account-lifecycle checks pass.
