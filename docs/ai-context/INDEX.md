@@ -108,4 +108,4 @@ Historical audits, retired proposals, phase records and session logs preserve ev
 - PS-07 current report: `PS_07_RUNTIME_PROTOTYPE_EVALUATION.md`.
 - Interactive prototype: `docs/prototypes/ps-07/index.html`; guide: `docs/prototypes/ps-07/README.md`.
 - Verification: `scripts/test-ps-07-prototype.mjs`, `playwright.ps07.config.ts`, `tests/ps-07/prototype.spec.ts`; CI workflow: `.github/workflows/ci.yml`.
-- Static audit/feature tracing, production rendered baseline capture and automated prototype Chromium verification are complete. Comparative prototype evidence is being captured; physical-device/user/performance acceptance and owner review remain pending. PS-08 migration is not authorized.
+- Static audit/feature tracing, production rendered baseline capture and automated prototype Chromium verification are complete. Comparative visual review recommends Contextual as primary; physical-device/native keyboard, representative-user task, accessibility, full Import workflow, Journey/overlay motion and performance acceptance remain pending. Owner review and PS-08 migration approval are separate gates.
