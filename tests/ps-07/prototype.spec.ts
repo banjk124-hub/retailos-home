@@ -131,7 +131,7 @@ test('captures matched Desktop and Mobile visual evidence for all four variants'
     if (state.name === 'login-mobile-keyboard-focus') await page.getByLabel('Mã nhân viên').focus();
     const prototypeControls = await page.addStyleTag({ content: '.prototypebar { display: none !important; }' });
     await page.screenshot({
-      path: testInfo.outputPath(`visual-evidence/contextual-${state.name}-desktop-1440x900.png`),
+      path: testInfo.outputPath(`visual-evidence/contextual-${state.name}-${state.width}x${state.height}.png`),
       fullPage: true,
       animations: 'disabled',
     });
