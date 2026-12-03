@@ -510,3 +510,34 @@ Recommended next sequence:
 4. Convert only the accepted, evidence-backed slices into a PS-08 proposal. PS-08 remains unauthorized until separately approved.
 
 No production source, tokens, shared components, Journey behavior, Import business logic, PWA lifecycle or deployment behavior is changed by this evaluation. PR #275 remains Draft/Open pending owner review and the outstanding field-validation gates.
+
+
+## 13. Owner-confirmed art direction — Contextual RetailOS (2026-12-03)
+
+**Owner decision:** Approved Contextual as the primary presentation direction, with Quiet restraint for data-heavy workspaces and selective Command density for frequent Desktop operations. This approval includes a restrained RetailOS-specific visual art direction; it does not authorize PS-08 production migration.
+
+### 13.1 Visual language
+- **Composition:** Contextual page composition; each surface should have a clear task and hierarchy. Do not make every screen a dashboard or apply the same card grid everywhere.
+- **Brand/art:** Add a subtle cinematic supermarket character through a small number of authentic, carefully art-directed store/merchandising photographs. Imagery should feel like a real supermarket environment, not generic SaaS stock art. Use it where it provides context or identity (e.g. one Home feature/seasonal context surface), never as wallpaper behind operational data or tables.
+- **Palette:** Consume DS-02 semantic roles as the source of truth. Light surfaces remain warm/neutral and legible; dark surfaces use the approved inverse surface/content pairings. RetailOS red remains an intentional brand/action accent, not a blanket fill. Do not introduce a parallel orange/yellow palette from inspiration imagery; warm colors may appear in photography or approved domain accents, not as new semantic tokens without DS review.
+- **Typography:** Use DS-01 Be Vietnam Pro roles and existing self-hosted font assets. Preserve role hierarchy, tabular numerals for metrics/quantities/prices, and technical identifier treatment. Do not add a new font family merely to imitate the reference.
+- **Iconography:** Replace arbitrary emoji/unrelated Unicode glyphs with a coherent, purposeful icon family. Icons must communicate action, state or navigation; use consistent optical weight, size, alignment and active/disabled states. Do not make every icon decorative or animate icons without interaction meaning.
+- **Components:** Keep a clear component grammar for surfaces, cards, controls, navigation, data tables, status indicators and overlays. Prefer a small number of well-defined surface levels and clear borders/spacing over stacked shadows, glass panels or nested cards.
+- **Motion and feedback:** Target soft, confident, native-feeling motion: short distance, eased entry/exit, continuity between states, and immediate interaction feedback. Use motion to explain hierarchy/state transitions, not as decoration. Respect `prefers-reduced-motion`; avoid heavy blur, continuous animation, parallax, large spring overshoot or effects that degrade low/mid-range devices.
+- **Performance:** Prioritize responsive input, stable layout and frame pacing over ornamental fidelity. Prefer transform/opacity and bounded compositing; avoid animating layout-heavy properties and large translucent/blurred layers.
+- **Responsive:** Desktop and Mobile may use distinct compositions while retaining shared semantics. Preserve touch targets, safe-area spacing, readable data and non-obstructive navigation.
+
+### 13.2 Image-use guardrails
+Generated or curated imagery is a supporting asset, not a replacement for product information. Use a small number of optimized, appropriately cropped images; provide meaningful alt text; lazy-load non-critical images; avoid large hero media on every page; and ensure text/actions remain legible without the image. Do not place generated imagery in Import tables, scanner/camera surfaces, status notices or data-critical workflows.
+
+### 13.3 Component and motion acceptance
+- Icon set has one consistent visual grammar and semantic mapping; no emoji placeholders in accepted UI.
+- Buttons, fields, cards, tabs, navigation, status and overlays have consistent interaction states: rest, hover (where applicable), focus-visible, pressed, disabled, loading and error/success feedback.
+- Motion timings/easing are centralized by purpose rather than scattered per component; navigation transitions preserve direction and continuity.
+- Reduced-motion mode removes non-essential movement without hiding state feedback.
+- No broad glassmorphism or persistent blur surfaces; any translucent surface must have a concrete readability/ownership reason and measured compositing cost.
+- Dark and Light pairings use DS-02 tokens; no independent per-component palette.
+- Visual QA includes real content density and representative device constraints, not only polished empty states.
+
+### 13.4 Approval boundary
+This owner decision closes the **art-direction choice** for PS-07F. It does not close outstanding P07-E field-validation gates, approve all details of a final design system, or authorize production changes. Prototype refinement and evidence gathering may continue inside PR #275. PS-08 still requires a separate scope and approval.

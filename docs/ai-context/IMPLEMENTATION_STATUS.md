@@ -14,6 +14,9 @@
 **Historical records:** older sections below retain their original baselines and acceptance evidence. They are not rewritten to imply verification on the current main commit.
 
 
+
+**Owner art-direction decision (2026-12-03, PR #275 branch):** Contextual approved as primary; Quiet is selective for data-heavy workspaces; Command density is selective for frequent Desktop tasks. Owner requests restrained cinematic supermarket imagery, DS-02 semantic palette, DS-01 Be Vietnam Pro, coherent icon/component grammar and soft performant Apple-like motion. Avoid heavy blur/glass, excessive decoration and unapproved palette/font additions. This is art-direction approval, not PS-08 production authorization.
+
 ## PS-07 current evaluation checkpoint — 2026-12-03 (PR #275 branch)
 
 - PR #275 / `design/ps-07-source-audit` is Draft/Open; latest evaluation documentation commit is being validated by CI.
