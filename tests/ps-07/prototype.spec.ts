@@ -78,11 +78,13 @@ test('captures matched Desktop and Mobile visual evidence for all four variants'
       { name: 'mobile-390x844', width: 390, height: 844 },
     ]) {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      const prototypeControls = await page.addStyleTag({ content: '.prototypebar { display: none !important; }' });
       await page.screenshot({
         path: testInfo.outputPath(`visual-evidence/${variant}-home-${viewport.name}.png`),
         fullPage: true,
         animations: 'disabled',
       });
+      await prototypeControls.evaluate((style) => style.remove());
       const metrics = await page.evaluate(() => {
         const selectors = ['.app', '.rail', '.bottomnav', '.topbar', '.stage', '.feature', '.quickpanel', '.module'];
         return {
@@ -120,11 +122,13 @@ test('captures matched Desktop and Mobile visual evidence for all four variants'
     { name: 'login', action: () => page.getByRole('button', { name: 'Login scene' }).click() },
   ]) {
     await state.action();
+    const prototypeControls = await page.addStyleTag({ content: '.prototypebar { display: none !important; }' });
     await page.screenshot({
       path: testInfo.outputPath(`visual-evidence/contextual-${state.name}-desktop-1440x900.png`),
       fullPage: true,
       animations: 'disabled',
     });
+    await prototypeControls.evaluate((style) => style.remove());
   }
 
   await writeFile(
