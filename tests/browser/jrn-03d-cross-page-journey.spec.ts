@@ -1,12 +1,5 @@
 import { expect, test } from '@playwright/test';
-
-const auditSession = {
-  name: 'Trương Dương',
-  employeeCode: '20286233',
-  department: 'FMCG',
-  departmentId: 'fmcg',
-  signedInAt: '2026-01-01T00:00:00.000Z',
-};
+import { seedAuthenticatedSession } from './auth-fixtures';
 
 async function expectTransitionSettled(page: import('@playwright/test').Page) {
   await expect(page.locator('.journey-page-host')).toHaveAttribute('data-journey-phase', 'idle');
@@ -107,9 +100,7 @@ test('JRN-03D-C integrates Home, Stocktake, Import, Shell owner handoff and pers
   // covered independently by the Desktop Library anchor test.
   await page.setViewportSize({ width: 1440, height: 700 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript((session) => {
-    localStorage.setItem('retailos.session.v2', JSON.stringify(session));
-  }, auditSession);
+  await seedAuthenticatedSession(page);
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.retailos-interface')).toBeVisible();
   await expect(page.locator('[data-retailos-platform="desktop"]')).toHaveCount(1);
@@ -163,9 +154,7 @@ test('JRN-03D-C integrates Home, Stocktake, Import, Shell owner handoff and pers
 
 test('Desktop Home Library anchor keeps Home scroll behavior; feature Pages retain Library flyout; Dock spans viewport', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 800 });
-  await page.addInitScript((session) => {
-    localStorage.setItem('retailos.session.v2', JSON.stringify(session));
-  }, auditSession);
+  await seedAuthenticatedSession(page);
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-retailos-platform="desktop"]')).toHaveCount(1);
   await expect(page.locator('.home-main')).toBeVisible();
@@ -191,9 +180,7 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 700 });
-  await page.addInitScript((session) => {
-    localStorage.setItem('retailos.session.v2', JSON.stringify(session));
-  }, auditSession);
+  await seedAuthenticatedSession(page);
   await page.addInitScript(() => {
     const target = window as Window & { __journeyAnimations?: Array<{
       name: string; duration: string; role: string | null; direction: string | null; zIndex: string; pseudo: string; scrollY: number; filterSamples: string[]; opacitySamples: number[]; translateXSamples: number[];
@@ -315,9 +302,7 @@ test('JRN-05C aborts a failed lazy Page load and keeps the source Page usable', 
     page.on('pageerror', (error) => pageErrors.push(error.message));
     await page.setViewportSize({ width: 1440, height: 700 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.addInitScript((session) => {
-      localStorage.setItem('retailos.session.v2', JSON.stringify(session));
-    }, auditSession);
+    await seedAuthenticatedSession(page);
     await page.route('**/assets/StocktakePage-*.js', async (route) => {
       stocktakeChunkAborted = true;
       await route.abort('failed');
@@ -356,9 +341,7 @@ test('JRN-05C Feature-to-Feature push stages Shell navigation and starts each Fe
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 700 });
-  await page.addInitScript((session) => {
-    localStorage.setItem('retailos.session.v2', JSON.stringify(session));
-  }, auditSession);
+  await seedAuthenticatedSession(page);
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.home-main')).toBeVisible();
 
@@ -403,9 +386,7 @@ test('Desktop Shell navigation stays fixed and cross-fades its Page-owned model 
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.addInitScript((session) => {
-    localStorage.setItem('retailos.session.v2', JSON.stringify(session));
-  }, auditSession);
+  await seedAuthenticatedSession(page);
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   const homeNavigation = page.locator('.desktop-shell-navigation');
   await expect(homeNavigation).toBeVisible();
