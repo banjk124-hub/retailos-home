@@ -8,21 +8,21 @@
 **DS-03C validation:** CI #2527 / run `46916168045` passed on PR head with 27/27 Playwright tests; post-merge CI #2528 / run `46921210873` passed on main.  
 **Pages deployment:** run `46921210853` succeeded on the current main baseline. This confirms GitHub Pages deployment, not departmental Production promotion.  
 **Physical-device visual acceptance:** remains unverified; browser CI and source review do not certify iOS/Android hardware.  
-**Presentation System:** PS-01–PS-04 are integrated into `main`. PR #273 (PS-05) is merged into `docs/ps-04-navigation-dock` at `cc76c16`, but has not been integrated into `main`; PR #274 continues from that commit and targets `main`. PS-06A1–A5 are complete at source-grounded discovery/architecture-mapping level on the PR branch. No computed-style/browser/desktop/Android/Tablet runtime acceptance, art-direction approval or source migration is claimed.
+**Presentation System:** PS-01–PS-04 are integrated into `main`. PR #273 (PS-05) is merged into `docs/ps-04-navigation-dock` at `cc76c16`, but has not been integrated into `main`; PR #274 continues from that commit and targets `main`. PS-06A1–A5 source-grounded audit and PS-06B creative exploration are complete at documentation/concept level on the PR branch. PS-06B recommends Contextual Retail Workspace (Quiet Operational Canvas + Editorial Retail Workspace + Command Surface by task) pending owner selection. No runtime prototype, computed-style/browser/desktop/Android/Tablet acceptance, art-direction approval or source migration is claimed.
 
 **PR #271 verification:** post-merge RetailOS CI #2532 / run `46997471504` passed; Pages deployment run `46997471231` succeeded.  
 **Historical records:** older sections below retain their original baselines and acceptance evidence. They are not rewritten to imply verification on the current main commit.
 
 ## Current whole-application state
 
-**PS-06A checkpoint (documentation branch, not yet merged):** A1 background/surface ownership, A2 Shell/navigation/overlay, A3 Journey/readiness/workflow state, A4 Desktop/Mobile/Android/Tablet source evidence, and A5 whole-app priorities/replacement ledger are documented in `PS_06_PAGE_WORKFLOW_PRESENTATION.md`. The audit is source-grounded; computed-style/runtime/device validation remains outstanding.
+**PS-06A/B checkpoint (documentation branch, not yet merged):** A1 background/surface ownership, A2 Shell/navigation/overlay, A3 Journey/readiness/workflow state, A4 platform source evidence, A5 whole-app priorities/replacement ledger, and B0–B7 creative direction exploration are documented in `PS_06_PAGE_WORKFLOW_PRESENTATION.md`. Three directions were evaluated; Contextual Retail Workspace is recommended but not owner-approved. No runtime prototype, computed-style/runtime/device validation or source migration is claimed.
 
 | Area | Current state | Next handling |
 |---|---|---|
 | Application foundation / PWA | Existing React + TypeScript + Vite PWA; Pages workflow remains active | Preserve current runtime boundaries; validate PWA behavior for relevant changes |
 | Auth, employee identity and session | Existing local/front-end identity model; SRC-A identified production authorization limitations | Treat as a production-readiness concern before sensitive/controlled data |
 | Shell, platform presentation and Module Library | SH-01 and UI-04 work merged; Desktop/Mobile capability policy is documented | Continue experience work by user workflow, not broad shell rewrite |
-| Presentation System | PS-01–PS-04 integrated into `main`; PS-05 is in the stacked PS-06 PR branch; PS-06A1–A5 source-grounded audit complete on PR #274 branch | Next: PS-06B creative direction exploration; PS-07 runtime prototype and PS-08 controlled migration remain later gates |
+| Presentation System | PS-01–PS-04 integrated into `main`; PS-05 and PS-06A1–A5/06B are documented on PR #274 branch | Next: PS-06C representative Page blueprints; PS-07 runtime prototype and PS-08 controlled migration remain later gates |
 | Design System | DS-00 through DS-03B/03C are the current foundation; implementation work is paused at DS-03 while PS defines page/workflow direction. | Resume DS after PS design decisions identify concrete token, color, typography or theme gaps; do not continue isolated DS work ahead of page-level evidence. |
 | Journey / navigation / transition | JRN-06A–06D merged; current global contract principle: Pages own business/data logic, System owns navigation, exit orchestration and motion | JRN-06E system contract/documentation remains the next Journey closeout, coordinated with global docs |
 | Scanner / camera | SC-00–SC-05 stabilization remains closed; shared camera capability policy is documented | Reopen only for reproducible defect, measured bottleneck or new requirement |
