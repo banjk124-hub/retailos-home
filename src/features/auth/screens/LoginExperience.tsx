@@ -83,10 +83,6 @@ export default function LoginExperience({ onAuthenticated }: Props) {
 
   return (
     <main className={`login-experience${status === 'success' ? ' is-authenticating' : ''}`}>
-      <div className="login-experience__ambient" aria-hidden="true">
-        <span />
-        <span />
-      </div>
       <MotionPage phase={status === 'success' ? 'reveal' : 'travel'} className="login-experience__layout">
         <LoginHero />
         <LoginForm

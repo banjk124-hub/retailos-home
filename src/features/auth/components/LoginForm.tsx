@@ -84,7 +84,6 @@ export function LoginForm({
         <div className="login-form__field">
           <label htmlFor="login-employee-code"><span>Mã nhân viên</span></label>
           <Surface variant="control" className="login-form__input-wrap" interactive data-surface-state={status === 'error' ? 'error' : undefined} aria-invalid={status === 'error' || undefined}>
-            <span className="login-form__focus-ripple" aria-hidden="true" />
             <MotionIcon icon={UserRound} variant="secure" state={status === 'error' ? 'error' : undefined} size={18} />
             <input
               id="login-employee-code"
@@ -144,7 +143,6 @@ export function LoginForm({
                 ? <MotionIcon icon={Check} variant="secure" state="success" size={19} />
                 : <MotionIcon icon={ArrowRight} variant="arrow" size={19} />}
           </span>
-          {status === 'submitting' && <span className="login-form__energy motion-energy-sweep" aria-hidden="true" />}
         </MotionButton>
       </form>
     </Surface>

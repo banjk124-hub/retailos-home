@@ -97,3 +97,51 @@ At every handoff record: repository/branch/SHA (volatile GitHub state, rechecked
 
 
 - **PS-06E owner decisions (2026-12-03):** owner selected Contextual Retail Workspace using uploaded reference IMG_1574(6).jpeg for composition/material/motion principles only; DS-01/DS-02 remain unchanged. E-01–E-04 approved; E-05 authorizes PS-07 prototype/evaluation only, not PS-08 production migration; E-06 keeps DS-03 paused unless measured evidence proves a semantic gap. PS-07 is authorized for Home/Library, Stocktake Import and Login/Identity, with Stocktake capture and Settings/Update as regression probes. The owner's assessment of current RetailOS as visually unattractive, rigid, rough and not smooth is the PS-07 quality problem statement. See canonical §E0.8.
+
+
+
+- **PS-07E evaluation record (2026-12-03):** CI #2586 / run `47045439056` on exact HEAD `6d3ad51329faf0403910fa04881974bfa2b3575f` passed production browser checks 27/27, prototype source contracts 17/17 and isolated prototype browser checks 6/6. Matched visual/layout evidence and bundle comparison were recorded in `PS_07_RUNTIME_PROTOTYPE_EVALUATION.md` §12. Bundle entrypoint and aggregate raw size were unchanged; aggregate gzip increased by 1 byte. Comparative recommendation: Contextual primary, Quiet restraint for data-heavy workspaces, Command density selectively for frequent Desktop operations; Editorial is not the default Home direction. P07-E is complete as a CI-backed comparative engineering evaluation, not as physical-device/user/accessibility/runtime-performance field acceptance. Import rollback/recovery/export gating, keyboard/screen-reader review, physical iPhone/Android, representative-user observation and runtime performance remain open. PS-08 is not authorized.
+
+
+- **Owner art-direction decision (2026-12-03):** Contextual approved as primary presentation; Quiet restraint for data-heavy workspaces; selective Command density for frequent Desktop operations. Add restrained cinematic supermarket imagery as supporting context, using DS-02 semantic palette and DS-01 Be Vietnam Pro roles. Use coherent purposeful iconography, defined component states and soft, short, performant motion; avoid blanket orange/yellow tokens, generic stock art, emoji placeholders, heavy glass/blur and decorative animation. This closes the art-direction choice only; physical-device, accessibility, representative-user, Import rollback/recovery/export-gating and runtime-performance gates remain open. PS-08 production migration is not authorized.
+
+## PS-07 current handoff (2026-12-03)
+
+- Current continuation is PR #275, branch `design/ps-07-source-audit`, reconciled against main after PR #274 merged at `bcb9511bd6c1ec633a1ff456ae766a83d7f78bc1`.
+- Owner authority: Contextual Retail Workspace is the approved working direction; PS-07 prototype/evaluation is authorized; PS-08 production source migration is not authorized; DS-03 remains paused unless measured evidence proves a semantic gap.
+- PS-07A static source audit and PS-07C feature/overlay tracing are complete. PS-07D prototype is authored in `docs/prototypes/ps-07/` with Quiet, Contextual, Editorial and Command variants.
+- Prototype interactions cover Home/Library, Import fixture editing, Login/Identity simulation and Settings/Update. All operational values are fixtures; no actual authentication, file parsing, persistence, export, camera or PWA activation is connected.
+- Run `node scripts/test-ps-07-prototype.mjs` and `npx playwright test --config=playwright.ps07.config.ts`. The existing RetailOS CI workflow is `.github/workflows/ci.yml`.
+- CI #2573 / run `47038660890` passed on exact HEAD `a4f1855e2d625628d6114d7c070ec8dc5927eb38`: production responsive/runtime 27/27, PS-07 source contracts 17/17, isolated Chromium interactions 5/5. Artifact `15687716100` contains production Desktop/Mobile screenshots and runtime/computed-style JSON.
+- P07-B production rendered baseline and P07-D automated prototype browser verification are complete. Follow-up CI now captures all four prototype variants at matched Desktop/Mobile viewports and Contextual feature screens for P07-E inspection.
+- Physical iPhone/Android, representative-user task observation, keyboard/screen-reader evaluation and performance profiling remain separate open evidence gates. P07-F owner selection remains pending; PS-08 production migration is not authorized.
+
+
+## PS-07 source implementation — owner authorized (2026-12-03)
+
+The owner directed that review happen on the actual RetailOS source build, not through a separately deployed prototype. This explicitly supersedes the earlier restriction against source migration for the bounded implementation on PR #275. Implement directly on `design/ps-07-source-audit`; do not merge or deploy.
+
+Approved direction: Contextual RetailOS with restrained cinematic retail imagery, DS-02 semantic colors, DS-01 Be Vietnam Pro, coherent icon/component feedback and soft high-quality motion. Preserve task focus and mid/low-device performance.
+
+First source slice: authenticated shell decoration was simplified; the full-screen decorative PageGlassDock and animated ambient orbs were removed; authenticated background now uses a scoped DS-02 canvas; Mobile Dock active surface/action and label legibility were refined. Runtime evidence assertions were added. Prototype is now reference-only.
+
+Next: implement Home composition, then Library and feature workspaces in bounded slices. Keep real notices/data and current business/lifecycle contracts. Recheck CI on the latest HEAD; run 47105317299 failed only because the README contract expected obsolete wording; the contract was corrected in e30526f. Do not claim the latest source commit passed until its exact-head run completes.
+
+
+- **Latest PS-07 source slice:** commit `7ea603986fbdcbef3b16b7028e0dc2930e2f2ad2` refines Home canvas, topbar, spotlight, notice panel, Library card elevation, mobile stacking and reduced-motion feedback. Combined with the prior Shell/Dock slice, this is the first direct source implementation on PR #275. Generated cinematic supermarket image is not yet integrated as a repo asset. Check exact-head CI before reporting pass.
+
+
+## PS-07 continuation handoff — 2026-12-03
+
+Current branch: design/ps-07-source-audit, PR #275. Latest observed head at handoff: 9ff688456f7e3596c69d1146a45b4c1314754462.
+
+Completed after the first CI audit:
+1. Reduced-motion transition duration in src/styles/home-redesign.css reduced from 1ms to 0.01ms; non-essential animation duration is also bounded to 0.01ms.
+2. Added bespoke src/assets/retailos-login-art.svg.
+3. Integrated that asset into src/styles/login-experience.css on the Login identity column; Mobile opacity is restrained and reduced-motion disables animation/transition for the art layer.
+
+Still open:
+- Run exact-head CI and verify the reduced-motion assertion.
+- Add committed photographic assets for cinematic retail coverage after a binary repository upload path is available. Generated PNG/WebP files exist in the working session but are not repository assets.
+- Continue Home composition and Module Library refinement, then feature workspaces.
+- Do not merge or deploy. Preserve business, navigation, scanner, Import/Export and PWA lifecycle contracts.

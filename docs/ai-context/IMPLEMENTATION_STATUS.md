@@ -13,6 +13,19 @@
 **PR #271 verification:** post-merge RetailOS CI #2532 / run `46997471504` passed; Pages deployment run `46997471231` succeeded.  
 **Historical records:** older sections below retain their original baselines and acceptance evidence. They are not rewritten to imply verification on the current main commit.
 
+
+
+**Owner art-direction decision (2026-12-03, PR #275 branch):** Contextual approved as primary; Quiet is selective for data-heavy workspaces; Command density is selective for frequent Desktop tasks. Owner requests restrained cinematic supermarket imagery, DS-02 semantic palette, DS-01 Be Vietnam Pro, coherent icon/component grammar and soft performant Apple-like motion. Avoid heavy blur/glass, excessive decoration and unapproved palette/font additions. This is art-direction approval, not PS-08 production authorization.
+
+## PS-07 current evaluation checkpoint — 2026-12-03 (PR #275 branch)
+
+- PR #275 / `design/ps-07-source-audit` is Draft/Open; latest evaluation documentation commit is being validated by CI.
+- P07-A source audit, P07-B Chromium production baseline, P07-C static feature/overlay trace and P07-D isolated prototype are complete for their documented scopes.
+- P07-E comparative engineering evaluation is recorded in `PS_07_RUNTIME_PROTOTYPE_EVALUATION.md` §12. CI #2586 on HEAD `6d3ad51329faf0403910fa04881974bfa2b3575f`: production browser 27/27, prototype contracts 17/17, isolated prototype browser 6/6; bundle entrypoint/aggregate raw unchanged and aggregate gzip +1 byte.
+- Direction recommendation: Contextual primary; Quiet for data-heavy workspace restraint; Command selectively for frequent Desktop operations; Editorial not default Home.
+- P07-E field-validation gaps remain: Import rollback/recovery/export gating; keyboard/focus/contrast/screen-reader review; physical iPhone/Android; representative-user task observation; runtime performance profiling. These are not waived.
+- P07-F owner review is pending. PS-08 production migration is not authorized. No production source/runtime changes are part of PR #275.
+
 ## Current whole-application state
 
 **PS-06A–D checkpoint (documentation branch, not yet merged):** A1–A5 audit, B0–B7 creative exploration, C0–C10 representative Page blueprints and D0–D8 cross-page coherence/migration planning are documented in `PS_06_PAGE_WORKFLOW_PRESENTATION.md`. Contextual Retail Workspace remains recommended but not owner-approved. No runtime prototype, computed-style/runtime/device validation or source migration is claimed.
@@ -288,3 +301,39 @@ Canonical report: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). **Ne
 - Reference IMG_1574(6).jpeg guides composition, warmth, contrast, rounded geometry and motion, not literal colors/content/layout. DS-01/DS-02 remain the foundation.
 - Owner's current-app quality assessment (visually unattractive, rigid, rough, not smooth) is the PS-07 problem statement. No runtime diagnosis or implementation is claimed by this decision record.
 - Next: PS-07 baseline capture, prototype, comparative evaluation and bounded migration recommendations.
+
+
+## PS-07 — Runtime Prototype & Evaluation — in progress (2026-12-03)
+
+**PR:** [#275 — feat(ps-07): audit and prototype RetailOS presentation](https://github.com/banjk124-hub/retailos-home/pull/275)  
+**Branch:** `design/ps-07-source-audit`  
+**Canonical report:** `PS_07_RUNTIME_PROTOTYPE_EVALUATION.md`
+
+- PS-07A static source audit: complete.
+- PS-07C feature/overlay source tracing: complete at static-source level for Home/Library, Stocktake Import, Login/Identity, Settings/Update, Journey and shared overlay contracts.
+- PS-07D isolated prototype: authored at `docs/prototypes/ps-07/`, with Quiet, Contextual, Editorial and Command variants; Home/Library navigation/search, Import fixture editing, Login validation/identity simulation, Settings/Update probe, responsive layout and reduced-motion support.
+- Added standalone source contract check `scripts/test-ps-07-prototype.mjs`, Playwright config/spec and existing RetailOS CI workflow `.github/workflows/ci.yml`.
+- No production React/CSS/token/component/business/data/PWA/runtime/deployment source was changed.
+- P07-B rendered baseline: complete from CI #2573 artifact `15687716100`. P07-D isolated prototype verification: complete for prototype scope (CI #2581, 6/6 Chromium/evidence tests; source contracts 17/17); 100-row Import fixture and four composition variants captured. P07-E visual comparison recorded in the canonical report: Contextual recommended as primary, with Quiet restraint and Command density as selective influences. Physical iPhone/Android/native keyboard, representative-user tasks, screen-reader/keyboard accessibility, full Import rollback/recovery/export gating, Journey/overlay motion and performance profiling remain open. P07-F owner acceptance remains pending.
+- PS-08 production source migration remains unauthorized. Keep PR #275 Draft/Open until remaining P07-E validation and P07-F owner review are complete.
+
+
+## PS-07 source implementation checkpoint — 2026-12-03
+
+Owner has explicitly authorized direct application-source implementation on PR #275, replacing the earlier prototype-only delivery boundary. PR #275 remains Draft/Open and is the review target; no merge or deployment is authorized.
+
+Current first source slice: authenticated Shell scene now has one scoped Contextual canvas owner; duplicate animated ambient orbs and decorative PageGlassDock are removed; the authenticated canvas uses DS-02 semantic roles; shared Mobile Dock material/active feedback and label legibility are refined. Regression assertions verify the new authenticated scene boundary. See `PS_07_RUNTIME_PROTOTYPE_EVALUATION.md` §13.
+
+This is not whole-app completion. Home, Library, Import/Stocktake, Login, Settings/Update, imagery, iconography and remaining motion refinement are next bounded implementation slices. Preserve DS-01/DS-02, business logic, auth/session, Journey, scanner, IndexedDB and PWA release contracts. CI must be checked against the exact latest HEAD before any pass claim.
+
+
+- **PS-07 latest source work:** Shell canvas, Home composition and Mobile Dock first visual slice are committed on PR #275 through `7ea603986fbdcbef3b16b7028e0dc2930e2f2ad2`. Current implementation changes presentation only: authenticated scene decoration, Home surfaces/spotlight/notice composition, Mobile Dock feedback. Generated photo remains reference-only and is not yet in the repository. Exact-head CI is pending; do not infer pass from prior commits.
+
+
+## PS-07 source continuation — 2026-12-03
+
+- Commit a8386a1f2d1d3d7571e61e8a5558ced4e65a1e84 changes the Contextual Home reduced-motion override from 1ms to 0.01ms and caps non-essential animation duration, matching the existing browser acceptance threshold (<= 0.02ms).
+- Commit 9acbcc6ddd742dfad663ceb6359135b4cf9c6215 adds src/assets/retailos-login-art.svg, a bespoke RetailOS retail-scene art visual.
+- Commit 9ff688456f7e3596c69d1146a45b4c1314754462 integrates that asset into the Login hero identity column, with reduced opacity on Mobile and no additional motion under reduced-motion preference.
+- The previously generated photographic supermarket asset is still not committed. The available text-file writer cannot upload image bytes; do not reference an absent photo path or claim photo integration until a binary-capable upload is verified.
+- Exact-head CI has not yet been observed for these follow-up commits. The last verified run remains failed on the earlier head; do not report the current branch as green.

@@ -41,6 +41,13 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 | Harness Engineering | HARNESS-A audit complete; policy/docs baseline, not an operational agent runtime | HA-00 target architecture and host boundary, while app work continues |
 | Knowledge / documentation | PS-05 and PS-06 continuation now reconciled on the active PS branch; main still awaits PS-05/06 integration | Keep status, handoff, roadmap and index synchronized with the PR target/main baseline |
 
+
+### PS-07 — Runtime prototype and comparative evaluation (PR #275)
+
+**P07-A–D:** source audit, rendered Chromium baseline, feature-owner trace and isolated prototype are complete for documented scopes. **P07-E:** CI-backed comparative engineering evaluation is recorded in `PS_07_RUNTIME_PROTOTYPE_EVALUATION.md` §12; Contextual is the recommended primary direction, with Quiet and Command treatments borrowed selectively. Current PR-head evidence (CI #2586, HEAD `6d3ad51329faf0403910fa04881974bfa2b3575f`) passed production browser 27/27, prototype contract 17/17 and isolated prototype browser 6/6; bundle footprint is effectively unchanged.
+
+**Still open:** Import rollback/recovery/export gating; keyboard/focus/contrast/screen-reader validation; physical iPhone/Android; representative-user task observation; runtime performance profiling. P07-F owner review is pending. PR #275 remains Draft/Open; PS-08 production migration is not authorized.
+
 ## Immediate sequence
 
 ### R-01 — Repository and Knowledge reconciliation
@@ -147,3 +154,22 @@ These are prioritized concerns, not approved implementation mandates. Revalidate
 - PS-08 production migration is not authorized. It requires a later explicit, bounded approval. DS-03 remains paused unless evidence proves a semantic gap.
 - The uploaded reference informs composition/material/motion only; DS-01/DS-02 remain unchanged.
 - Next: PS-07 matched baseline → prototype → comparative evaluation → propose bounded PS-08 slices.
+
+
+## PS-07 — Runtime Prototype & Evaluation (current continuation, 2026-12-03)
+
+- PS-06E owner decisions are resolved: Contextual Retail Workspace is the working direction; PS-07 prototype/evaluation is authorized; PS-08 production source migration remains unauthorized; DS-03 remains paused absent measured semantic gaps.
+- PR #275 `design/ps-07-source-audit` is being reconciled onto the latest main baseline after PS-06 merged. Canonical report: `PS_07_RUNTIME_PROTOTYPE_EVALUATION.md`.
+- PS-07A static source audit and PS-07C static feature/overlay tracing are complete. PS-07D isolated prototype is authored with four comparable variants and Home/Library, Import, Login/Identity and Settings/Update probes.
+- P07-B production rendered baseline is captured in CI #2573 artifact `15687716100`; P07-D prototype/evidence suite passed 6/6 in CI #2581 and source contracts passed 17/17. Artifact `15690320119` captures four composition variants at matched Desktop/Mobile viewports, Contextual Library/Import (100-row fixture)/Login and computed-style/layout evidence. P07-E visual comparison recommends Contextual as primary, borrowing Quiet restraint for data workspaces and Command density for frequent desktop operations. Physical-device/native keyboard, representative-user tasks, accessibility, full Import recovery/export behavior, Journey/overlay motion and performance remain open; P07-F owner review pending. PS-08 migration is not authorized.
+- Next: inspect workflow after the reconciled branch is pushed, fix any test failures, then obtain matched Desktop/iPhone/Android evidence and complete P07-E/F. No PS-08 migration or merge is implied.
+
+
+## PS-07 — owner-authorized source implementation (2026-12-03)
+
+The owner has directed review against the real RetailOS application source, not a separately deployed prototype. Direct source implementation is authorized on PR #275 and supersedes the earlier prototype-only/PS-08-not-authorized boundary for this PR. Merge, Pages deployment and Production promotion remain unapproved.
+
+First source slice: simplify authenticated canvas ownership, remove redundant animated shell decoration, refine the Mobile Dock surface/feedback and add runtime assertions. Next slices: Home, Library, Import/Stocktake, Login, Settings/Update, icon/component consistency, imagery and motion/performance validation. All changes must preserve existing business and lifecycle contracts and be delivered incrementally with exact-head CI evidence.
+
+
+Latest source slice on PR #275: commit `7ea603986fbdcbef3b16b7028e0dc2930e2f2ad2` implements authenticated canvas simplification, Home composition refinement and Mobile Dock visual polish. Next slices remain Library/feature workspace, Import/Stocktake, Login and Settings/Update. Generated cinematic retail image is not yet committed; no binary asset integration has been completed.

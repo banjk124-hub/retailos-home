@@ -25,7 +25,7 @@
 | Product/cross-domain decisions and superseded direction | DECISIONS.md |
 | Shared components, patterns and feature ownership | COMPONENT_AND_PATTERN_GOVERNANCE.md |
 | Design System current source baseline and audit | DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md / DS_01_TYPOGRAPHY_BRAND.md / DS_02_SEMANTIC_COLOR_SYSTEM.md / DS_03B_RESIDUAL_COLOR_AUDIT.md |
-| Whole-app Presentation System audit and contracts | PS_01_WHOLE_APP_PRESENTATION_AUDIT.md / PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md / PS_03_SURFACE_DEPTH_EFFECTS.md / PS_04_NAVIGATION_DOCK_PERSISTENT_ACTIONS.md / PS_05_TYPOGRAPHY_ICON_COMPOSITION.md / PS_06_PAGE_WORKFLOW_PRESENTATION.md |
+| Whole-app Presentation System audit and contracts | PS_01_WHOLE_APP_PRESENTATION_AUDIT.md / PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md / PS_03_SURFACE_DEPTH_EFFECTS.md / PS_04_NAVIGATION_DOCK_PERSISTENT_ACTIONS.md / PS_05_TYPOGRAPHY_ICON_COMPOSITION.md / PS_06_PAGE_WORKFLOW_PRESENTATION.md / PS_07_RUNTIME_PROTOTYPE_EVALUATION.md |
 | Technology evaluation | TECHNOLOGY_RADAR.md |
 | Terminology/status vocabulary | TERMINOLOGY_GLOSSARY.md |
 | Deprecation/removal lifecycle | DEPRECATION_REGISTER.md |
@@ -100,3 +100,12 @@ Historical audits, retired proposals, phase records and session logs preserve ev
 - Check DECISIONS, ARCHITECTURE, DEPRECATION and TECHNOLOGY_RADAR before material changes.
 - Load only the context needed for the current task; do not bulk-load the archive.
 - Keep one current status and one current handoff.
+
+
+## Current presentation continuation
+
+- PS-06E owner decisions are resolved in `PS_06_PAGE_WORKFLOW_PRESENTATION.md` §E0.8: Contextual Retail Workspace; Desktop rail + Mobile dock; PS-07 prototype/evaluation authorized; PS-08 migration not authorized.
+- PS-07 current report: `PS_07_RUNTIME_PROTOTYPE_EVALUATION.md`.
+- Interactive prototype: `docs/prototypes/ps-07/index.html`; guide: `docs/prototypes/ps-07/README.md`.
+- Verification: `scripts/test-ps-07-prototype.mjs`, `playwright.ps07.config.ts`, `tests/ps-07/prototype.spec.ts`; CI workflow: `.github/workflows/ci.yml`.
+- Static audit/feature tracing, production rendered baseline capture and automated prototype Chromium verification are complete. Comparative visual review recommends Contextual as primary; physical-device/native keyboard, representative-user task, accessibility, full Import workflow, Journey/overlay motion and performance acceptance remain pending. Owner review and PS-08 migration approval are separate gates.

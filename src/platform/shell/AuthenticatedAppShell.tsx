@@ -31,21 +31,6 @@ type Props = {
   onBootReady: () => void;
 };
 
-function AmbientBackground() {
-  return <div className="ambient-background" aria-hidden="true">
-    <span className="ambient-orb ambient-orb-one" />
-    <span className="ambient-orb ambient-orb-two" />
-    <span className="ambient-orb ambient-orb-three" />
-  </div>;
-}
-
-function PageGlassDock() {
-  return <div className="page-floating-dock" aria-hidden="true">
-    <span className="page-floating-highlight page-floating-highlight-one" />
-    <span className="page-floating-highlight page-floating-highlight-two" />
-  </div>;
-}
-
 function IdentityJourneyView({
   employee,
   department,
@@ -123,10 +108,8 @@ export default function AuthenticatedAppShell({
   const platform = useRetailPlatform();
 
   return (
-    <div className="retailos-scene">
+    <div className="retailos-scene retailos-scene--authenticated" data-retailos-presentation="contextual">
       <ExperienceBackground experience="home" />
-      <AmbientBackground />
-      <PageGlassDock />
       <div className="retailos-interface">
         {journey === 'identity' ? (
           <IdentityJourneyView employee={employee} department={department} identityOrigin={identityOrigin} />

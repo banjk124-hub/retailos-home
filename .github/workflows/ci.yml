@@ -58,6 +58,12 @@ jobs:
       - name: Run responsive and runtime evidence tests against the Pages build
         run: npm run test:browser
 
+      - name: Run PS-07 prototype source contracts
+        run: node scripts/test-ps-07-prototype.mjs
+
+      - name: Run PS-07 isolated interactive browser checks
+        run: npx playwright test --config=playwright.ps07.config.ts
+
       - name: Upload responsive and runtime evidence
         if: always()
         uses: actions/upload-artifact@v4
