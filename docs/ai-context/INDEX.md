@@ -25,7 +25,7 @@
 | Product/cross-domain decisions and superseded direction | DECISIONS.md |
 | Shared components, patterns and feature ownership | COMPONENT_AND_PATTERN_GOVERNANCE.md |
 | Design System current source baseline and audit | DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md / DS_01_TYPOGRAPHY_BRAND.md / DS_02_SEMANTIC_COLOR_SYSTEM.md / DS_03B_RESIDUAL_COLOR_AUDIT.md |
-| Whole-app Presentation System audit and contracts | PS_01_WHOLE_APP_PRESENTATION_AUDIT.md / PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md / PS_03_SURFACE_DEPTH_EFFECTS.md / PS_04_NAVIGATION_DOCK_PERSISTENT_ACTIONS.md |
+| Whole-app Presentation System audit and contracts | PS_01_WHOLE_APP_PRESENTATION_AUDIT.md / PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md / PS_03_SURFACE_DEPTH_EFFECTS.md / PS_04_NAVIGATION_DOCK_PERSISTENT_ACTIONS.md / PS_05_TYPOGRAPHY_ICON_COMPOSITION.md / PS_06_PAGE_WORKFLOW_PRESENTATION.md |
 | Technology evaluation | TECHNOLOGY_RADAR.md |
 | Terminology/status vocabulary | TERMINOLOGY_GLOSSARY.md |
 | Deprecation/removal lifecycle | DEPRECATION_REGISTER.md |
@@ -52,6 +52,7 @@
 - **PS-02 — documented:** page archetypes, geometry, responsive bands and density grammar.
 - **PS-03 — merged:** surface hierarchy, depth/elevation, translucency/compositing, overlays, decorative effects and performance guardrails. PR #271 merged the integrated PS-01/02/03 documentation into `main` at `15310f8`.
 - **PS-04 — documented:** source-grounded navigation taxonomy, Desktop rail, Mobile dock/Feature shortcuts, Module Library, quick actions, persistent-action ownership, Journey handoff and acceptance matrix. Documentation-only; no runtime migration.
+- **PS-05 — documented:** source-grounded typography/icon composition audit, existing DS-01 role foundations, shared Icon/MotionIcon boundaries, semantic icon roles and responsive/accessibility acceptance. Documentation-only; no source migration.
 
 **Current repository state (verified 2026-12-03):** `main` at `15310f876529ec1462b811e2acf5c89f4e5a5929` (PR #271 merge). PR #271 integrated PS-01/02/03; PRs #259–#261 contain the latest merged Stocktake Import application work. PR #258 is closed unmerged and superseded; do not revive its branch. `IMPLEMENTATION_STATUS.md` and `AI_HANDOFF.md` are the volatile whole-repository status/continuation authorities. Domain status files describe their owning capability but must not become the app-wide roadmap.
 - **SH-01 and camera capability enforcement — merged:** SH-01 PR #193 merged at `58d478cf6e8d6e5277c7ca2b60b274731670dfd0`; follow-up PR #195 closed the Stocktake Mobile-only camera policy gap at `a64a49fe516b03cc7c8641a6e23c54a3391a6887`. Exact-head CI #1948 and #1968 passed on their respective PR heads. Physical-device acceptance remains PW-01; CSS ownership migration remains CSS-01. See [SH-01_SHELL_PRESENTATION_OWNERSHIP.md](./SH-01_SHELL_PRESENTATION_OWNERSHIP.md) and [PLATFORM_CAPABILITY_MATRIX.md](./PLATFORM_CAPABILITY_MATRIX.md).
@@ -80,6 +81,15 @@ For a new experience:
 - Verify the result in browser/device contexts appropriate to the feature.
 
 Existing source audits and blueprints remain evidence about the implementation at their recorded baseline, not prescribed target designs. Do not treat an audit's suggested layout, token, component or phase as an owner-approved creative decision.
+
+## Current Presentation System continuation
+
+- PS-06A1–A5: whole-app source-grounded background/surface, Shell/navigation/overlay, Page/workflow/readiness and platform audit.
+- PS-06B: creative direction exploration; three directions compared and Contextual Retail Workspace recommended as a proposal, not an owner-approved art direction.
+- PS-06C: five source-grounded Page/workflow blueprint groups complete (Home/Library, Stocktake, Stocktake Import, Login/Identity, Settings/Update/overlays), including Desktop/Mobile composition, state matrices, DS role mapping, ownership and PS-07 evidence requirements.
+- PS-06D: cross-page coherence contract and migration map complete; defines shared-vs-feature ownership, replacement/extension/retirement proof, seven dependency-aware migration waves and rollback/regression gates.
+- PS-06E: owner decisions recorded in §E0.8. E-01–E-04 approved; PS-07 prototype/evaluation authorized; PS-08 production migration not authorized; DS-03 remains evidence-gated. Reference image informs composition/material/motion only; DS-01/DS-02 remain unchanged. Next: PS-07 baseline, prototype and comparative evaluation. Canonical record: PS_06_PAGE_WORKFLOW_PRESENTATION.md.
+- PS-06 is documentation/concept work only. PS-07 owns runtime prototype/evaluation; PS-08 owns approved controlled source migration.
 
 ## Historical/source evidence
 Historical audits, retired proposals, phase records and session logs preserve evidence only. Open them when a task needs the specific trace; do not treat them as current instructions. See DEPRECATION_REGISTER.md for retired documents and UI_UX_DOCUMENT_CONSOLIDATION.md for earlier consolidation history.

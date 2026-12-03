@@ -1,11 +1,11 @@
 # AI handoff — RetailOS
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Verified main baseline:** `15310f876529ec1462b811e2acf5c89f4e5a5929` (PR #271 merge, 2026-12-02)  
+**Verified main baseline:** `16f7f8fc53b89a7d636c2d9700e01041075d1205` (PR #272 merge, 2026-12-03)  
 **Latest merged application work:** PR #261; PR #260 and #259 are also merged and update the Stocktake Import parser/workspace.  
 **Latest merged Design System work:** DS-03B/03C PR #268 at `fd683358ee16b85851dfeb0f1a4015308750b0a1`; PR-head CI #2527 passed (27/27 browser tests), post-merge CI #2528 passed.  
 **Latest Pages deployment:** run `46921210853` succeeded on the PR #268 merge baseline.  
-**Documentation snapshot:** PS-01/02/03 are merged; PS-04 is active as a documentation-only branch/PR. Verify live GitHub state before continuing.  
+**Documentation snapshot:** PS-01–PS-04 are on `main`; PR #273 is merged only into the PS-04 branch `docs/ps-04-navigation-dock` at `cc76c16`, not into `main`. PS-06 branch `docs/ps-06-page-workflow-presentation` continues from that PS-05 commit and is intended to integrate PS-05 + PS-06 through a PR to `main`. No runtime/source migration is included.  
 **Scope:** documentation/state reconciliation only. No application source, dependencies, tests, deployment configuration or runtime behavior are changed.
 
 ## Current owner direction
@@ -20,7 +20,7 @@
 
 ## Verified repository state
 
-- Current `main`: `15310f876529ec1462b811e2acf5c89f4e5a5929` (PR #271 merge).
+- Current `main`: `16f7f8fc53b89a7d636c2d9700e01041075d1205` (PR #272 merge).
 - PR #268 merged DS-03B/03C. PR-head CI #2527 / run `46916168045` passed (27/27 Playwright tests); post-merge CI #2528 / run `46921210873` and Pages deployment run `46921210853` succeeded.
 - PR #271 merged PS-01/02/03 at `15310f876529ec1462b811e2acf5c89f4e5a5929`; post-merge RetailOS CI #2532 / run `46997471504` and Pages deployment run `46997471231` succeeded.
 - DS-01 Typography Specimen is accepted by owner without manual inspection. Manual offline cold/warm and physical-device visual acceptance are not claimed complete.
@@ -35,7 +35,8 @@
 |---|---|---|
 | Design System | DS-00 through DS-03B/03C merged; PR #268 completed residual color audit and bounded semantic migration. | Continue remaining feature/color acceptance and keep Dark runtime gated; PS-03 separately owns cross-app surface/depth/effects grammar. |
 | Application development | Active product work should resume; no global freeze is intended | Select the next owner-prioritized app capability/defect and implement in a bounded branch |
-| Presentation System | PS-01/02/03 merged in PR #271; PS-04 navigation/dock/persistent-action contract documented in PR #272 | Review PS-04 contract; continue to PS-05 Typography & Icon Composition |\n| Documentation integrity | Repository/knowledge reconciliation merged in PR #263 | Keep current status, handoff and roadmap aligned with live main |
+| Presentation System | PS-01–PS-04 are integrated into `main`; PR #273 (PS-05) is merged into the PS-04 branch but not `main`; PS-06 is active from commit `cc76c16` | PS-06A1–A5 audit, PS-06B creative exploration, PS-06C page blueprints, PS-06D cross-page coherence/migration map and PS-06E owner decision package are complete on PR #274; next owner decision E-01–E-06, then authorized PS-07 prototype/evaluation and separately authorized PS-08 migration |
+| Documentation integrity | Repository/knowledge reconciliation merged in PR #263 | Keep current status, handoff and roadmap aligned with live main |
 | SRC-A | Read-only source/architecture reconciliation completed on its recorded baseline; findings remain open proposals/risks | Revalidate only findings affected by later source changes; do not silently convert recommendations into accepted architecture |
 | HARNESS-A | Read-only audit completed; current system is a documentation/policy baseline, not an operational agent runtime | HA-00: research and design host-agnostic target architecture, boundaries and phased adoption |
 | JRN-06 | JRN-06A–06D merged; Pages own business/data, System owns navigation/exit/motion | JRN-06E system contract/documentation; coordinate with PS-04 without duplicating Journey ownership |
@@ -74,8 +75,25 @@ HARNESS-A findings HAR-01–HAR-07 remain the audit baseline. HA-00 should explo
 - Preserve Home section state/return context, module registry/readiness, manual lookup shared policy, Mobile-only camera scanning, scanner lease and full-screen overlay suppression.
 - PS-04 review candidates include nav landmark/action semantics, Home section vs Settings selected state, Home/Feature composition differences, persistent content insets, Tablet threshold, overlay-owner lifecycle and short-height Desktop rail reachability.
 - No source/CSS/token/component/test/dependency/runtime change or final visual direction is included or approved.
-- Next proposed phase: PS-05 Typography & Icon Composition. Source migration remains a separate later approval gate.
+- PS-05 Typography & Icon Composition: `PS_05_TYPOGRAPHY_ICON_COMPOSITION.md`.
+- PS-05 maps DS-01 type semantics, Vietnamese retail text/numeric contexts, Icon/MotionIcon APIs, direct Lucide usage and icon accessibility roles. It is documentation-only; the consumer inventory and rendered/device acceptance remain open.
+- PS-06 Page & Workflow Presentation: `PS_06_PAGE_WORKFLOW_PRESENTATION.md`. PS-06A1–A5 audit, PS-06B creative exploration, PS-06C representative Page blueprints, PS-06D cross-page coherence/migration map and PS-06E owner decision package are complete at documentation/design-planning level. Contextual Retail Workspace remains a proposal pending owner decision E-01. PS-06E records E-01–E-06, a recommended PS-07 prototype set, measurable evaluation criteria and separate direction/prototype/evaluation/migration gates. All owner decisions remain pending. Next: owner decision → PS-07 authorized prototype/evaluation → separately authorized PS-08 migration. Runtime/computed-style, Desktop/Android/Tablet and physical-device acceptance remain open.
+- DS implementation is paused at DS-03. Keep DS-01 Be Vietnam Pro and DS-02 semantic palette as the shared foundation. Reopen DS only for evidence-backed gaps or approved replacements. PS-06 remains design/discovery documentation; PS-06B's recommended direction is a proposal, not owner-approved. No runtime/source migration is approved. PS-07 prototype/runtime and PS-08 controlled migration remain separate later gates.
 
 ## Continuity protocol
 
 At every handoff record: repository/branch/SHA (volatile GitHub state, rechecked live); task scope and checkpoint; owner-approved decisions; open proposals/questions; changed files; tests/CI actually run; unverified device/production gates; risks; next smallest action. Recheck live GitHub state before volatile claims. Do not claim a change, merge, deployment or acceptance unless the corresponding tool/evidence confirms it.
+
+- Owner clarification (2026-12-03): use the existing DS-02 Warm Neutral / Deep Ink / Retail Red / Cool Accents palette and DS-01 Be Vietnam Pro typography foundation. The supplied iPhone screenshots are current RetailOS baseline evidence; the earlier amber/cream/charcoal wellness UI is inspiration only. Target a softer, less layered composition, contextual/asymmetric page layouts, refined Apple-level interaction continuity, and later explicit iPhone/Android/Desktop validation. PS-06A1–A5 source-grounded audit is recorded in PS-06 §A1–A5; no computed-style, Desktop/Android/Tablet runtime or physical-device acceptance is claimed.
+
+
+- **PS-06C closeout (2026-12-03):** added directly to `PS_06_PAGE_WORKFLOW_PRESENTATION.md` on PR #274. Documentation/blueprint-only; no source/runtime, workflow/data contract, token, component, dependency or test changes. No prototype, browser/device validation, CI run or owner approval is claimed. Next: PS-06E owner decision package (now recorded below).
+
+
+- **PS-06D closeout (2026-12-03):** added directly to `PS_06_PAGE_WORKFLOW_PRESENTATION.md` §D0–D8 on PR #274. Reconciled DS-01/02/03, PS-02–05, Journey/Overlay, Platform Capability, CSS-01/AUDIT-03E and Component & Pattern Governance. Documentation/planning-only: no runtime/source, CSS, token, component, dependency, test, business/data/PWA contract changes. No prototype, browser/device validation, CI run or owner approval is claimed. Next: owner decision on E-01–E-06, then PS-07 prototype/evaluation and separately authorized PS-08 migration.
+
+
+- **PS-06E closeout (2026-12-03):** decision package added directly to PR #274, canonical `PS_06_PAGE_WORKFLOW_PRESENTATION.md` §E0. E-01–E-06 record proposed direction, Login/authenticated canvas, Desktop/Mobile navigation, prototype scope, prototype-vs-migration authorization and evidence-gated DS-03 follow-up. Recommended PS-07 set: Home/Library, Stocktake Import, Login; Stocktake capture and Settings/Update are regression probes. Defined matched-baseline task, responsive, accessibility, data-safety, coherence and performance criteria plus explicit approval gates. **All owner decisions remain pending**; this is not art-direction approval, prototype authorization or source-migration approval. Documentation-only; no CI, prototype, browser/device QA or runtime change claimed. Next: owner decision → PS-07 → separately authorized PS-08.
+
+
+- **PS-06E owner decisions (2026-12-03):** owner selected Contextual Retail Workspace using uploaded reference IMG_1574(6).jpeg for composition/material/motion principles only; DS-01/DS-02 remain unchanged. E-01–E-04 approved; E-05 authorizes PS-07 prototype/evaluation only, not PS-08 production migration; E-06 keeps DS-03 paused unless measured evidence proves a semantic gap. PS-07 is authorized for Home/Library, Stocktake Import and Login/Identity, with Stocktake capture and Settings/Update as regression probes. The owner's assessment of current RetailOS as visually unattractive, rigid, rough and not smooth is the PS-07 quality problem statement. See canonical §E0.8.
