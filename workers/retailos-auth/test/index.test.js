@@ -35,6 +35,26 @@ test("health endpoint is public but does not allow an untrusted browser origin",
   assert.equal(denied.status, 403);
 });
 
+test("readiness is healthy only when all required configuration and bindings exist", async () => {
+  const ready = await worker.fetch(new Request("https://auth.example/ready", { headers: { origin: ORIGIN } }), makeEnv());
+  assert.equal(ready.status, 200);
+  assert.deepEqual(await ready.json(), { ok: true, service: "retailos-auth", ready: true });
+
+  for (const overrides of [
+    { LOGIN_IP_RATE_LIMIT: undefined },
+    { LOGIN_ACCOUNT_RATE_LIMIT: undefined },
+    { SUPABASE_SECRET_KEY: undefined },
+    { AUTH_IDENTITY_HMAC_SECRET: "short" },
+  ]) {
+    const response = await worker.fetch(new Request("https://auth.example/ready", { headers: { origin: ORIGIN } }), makeEnv(overrides));
+    assert.equal(response.status, 503);
+    const body = await response.json();
+    assert.equal(body.ok, false);
+    assert.ok(Array.isArray(body.missing));
+    assert.equal(JSON.stringify(body).includes("test-hmac-secret"), false);
+  }
+});
+
 test("invalid employee-code input is rejected before contacting Supabase", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => { throw new Error("unexpected upstream request"); };
