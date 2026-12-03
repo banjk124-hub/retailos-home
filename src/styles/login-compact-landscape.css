@@ -19,7 +19,7 @@
     display: grid;
     width: min(100%, 980px);
     min-height: 0;
-    height: 100%;
+    align-self: stretch;
     grid-template-columns: minmax(0, 1fr) minmax(340px, .86fr);
     align-items: center;
     gap: clamp(20px, 4vw, 48px);
