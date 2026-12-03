@@ -637,3 +637,473 @@ This does **not** claim:
 Those are deliberate next gates, not hidden assumptions.
 
 **Next workstream:** PS-06B — Creative Direction Exploration. Explore materially different ways to compose the existing DS-01/DS-02 foundation, beginning with representative Home/Module Library, Stocktake and Stocktake Import experiences. Bring Desktop and Mobile together in each direction; include Android behavior in the validation plan. Do not start broad source changes until a direction is reviewed and approved.
+
+
+---
+
+# PS-06B — Creative Direction Exploration
+
+**Status:** Creative exploration and design-direction proposal; owner decision pending.  
+**Date:** 2026-12-03  
+**Parent:** PS-06A1–A5, completed at source-grounded discovery/architecture-mapping level above.  
+**Scope:** Whole-app experience direction, visual language, representative page composition, workflow-specific information hierarchy, platform composition, and replacement/extension strategy.  
+**Explicit non-scope:** No React/CSS/token/component/dependency/runtime/business/data/PWA changes; no prototype or final art-direction approval is claimed.
+
+## B0. Design brief and evidence discipline
+
+PS-06B starts from the actual RetailOS product and the source-grounded A1–A5 audit. It is not a fresh generic UI exercise.
+
+### B0.1. Non-negotiable design authority
+
+1. **DS-01 remains the typography foundation:** Be Vietnam Pro is the Brand/UI anchor. Preserve the role-based type system and evaluate a different family only when an actual role/reading/data need demonstrates a gap. Do not introduce a second font system for visual novelty.
+2. **DS-02 remains the semantic color foundation:** Warm Neutral / Deep Ink / Retail Red / Cool Accents, with existing Light, Dark and Hybrid pairings. Reuse canonical roles; do not create a parallel palette, CSS variable namespace, theme provider or page-local semantic token system.
+3. **Color must retain business meaning:** Brand/action, operational status, department/category identity, data visualization and decorative accent are separate semantic purposes. A green department identity is not a success state; amber category identity is not a warning; red brand identity is not automatically destructive.
+4. **One product, distinct workspaces:** Login, Home, Scanner, Stocktake, Import/Export and Settings may use different composition and density. They must still read as RetailOS through typography, semantic color, interaction behavior, navigation semantics and consistent quality.
+5. **No AppSheet reskin or generic admin dashboard:** RetailOS is an operational retail workspace. Interfaces must communicate real retail entities, source provenance, quantities, units, price/cost, department/category, barcode, session, import validation and data freshness only where those concepts are actually supported.
+6. **No Liquid Glass dependency:** Do not make translucent blur, glass panels, glowing orbs or floating capsules the defining visual system. Material effects are optional tools for separation, never the product identity.
+7. **No copy of the inspiration application:** Use it to explore composition, rhythm, hierarchy, mixed light/dark balance and motion. Do not copy its palette, content semantics, layouts or decorative motifs.
+8. **No visual feature may invent product behavior:** A card, metric, alert, chart, action or workflow step must map to a current source/contract or be explicitly marked as a future concept requiring product approval.
+9. **No parallel implementation paths:** If a future design replaces an existing background, surface, dock or overlay, the old path must have a consumer inventory, migration plan, regression gate and retirement/removal step. Do not leave both systems active indefinitely.
+10. **Proposal is not approval:** All directions and recommendations in PS-06B are proposals until the owner selects a scope and direction. PS-07 is the separate runtime prototype gate; PS-08 is the controlled migration gate.
+
+### B0.2. Evidence labels
+
+- **Verified product/source fact:** confirmed by current source, module registry or canonical domain contract at its recorded baseline.
+- **Current visual observation:** visible in the ten owner-supplied iPhone screenshots; not proof of exact DOM/CSS ownership.
+- **Design hypothesis:** a proposed way to improve clarity, hierarchy or task efficiency; requires concept review and/or prototype evidence.
+- **Future concept:** applies to a module/workflow that is not currently a ready Journey Page; must not be represented as shipped functionality.
+- **Open validation:** requires runtime, browser, data fixture, user task or physical-device evidence.
+
+### B0.3. What PS-06B must optimize
+
+| Quality dimension | Required outcome | Failure condition |
+|---|---|---|
+| Operational clarity | The user can identify current workspace, current task, relevant data and next safe action | Attractive composition hides the task or its state |
+| Information hierarchy | Primary action and high-value information are visually dominant; secondary metadata stays quiet | Every card, badge and number competes for attention |
+| Density fit | Density follows the work: browse, scan, count, compare, configure or edit | One card density is forced onto every workflow |
+| Data integrity communication | Source, freshness, validation, dirty state, exclusion and persistence are explicit when relevant | Decorative status implies a business fact that is not true |
+| Navigation continuity | Users can move between ready workspaces and global actions without losing context or bypassing guards | Navigation is hidden, duplicated or coupled to a feature's local state |
+| Platform fit | Desktop uses available workspace area; Mobile protects focus, touch, safe areas and task continuity | Desktop is an enlarged phone screen or Mobile is a compressed desktop table |
+| Visual restraint | Decoration supports hierarchy, identity or state | Backgrounds, borders, shadows and glows compete with content |
+| Engineering integrity | One owner per visual responsibility; bounded replacements; no dead/duplicate paths | New design is layered over legacy rules and left unresolved |
+| Accessibility/performance | Contrast, focus, reduced motion, keyboard, scrolling and low-end rendering remain first-class | Blur, animation or subtle contrast undermines task completion |
+
+## B1. Creative direction options
+
+Three materially different directions are evaluated. They share the same DS-01/DS-02 foundation; the differences are in composition, hierarchy, geometry and the amount of visual expression—not in parallel design systems.
+
+### B1.1. Direction A — Quiet Operational Canvas
+
+**Thesis:** Make the work itself the visual focus. The application canvas is calm and mostly neutral; typography, spacing, alignment and a small number of purposeful accents establish hierarchy.
+
+**Composition**
+- One intentional canvas treatment per experience. Prefer a stable semantic canvas over several permanently visible ambient gradients and blurred decorative forms.
+- Pages use broad, unframed content regions when grouping is already clear through spacing and alignment.
+- Use a border, fill or elevation only when it communicates a real boundary, selected state, data grouping or interruption level.
+- Primary actions are visually decisive but not oversized. Secondary actions become quieter text/outline actions.
+- Large display typography is reserved for page identity or a genuinely important value, not repeated across every card.
+- Use asymmetric composition sparingly: one dominant content region with a smaller contextual region where it helps the task.
+
+**Strengths**
+- Strong operational readability and low visual noise.
+- Easier to maintain across different workflows and content density.
+- Lower risk of nested card/elevation accumulation.
+- Good foundation for long work sessions and mixed data quality.
+
+**Risks**
+- If reduced too far, pages may become visually generic or lose RetailOS identity.
+- Home can become a plain list unless category, brand and priority hierarchy are composed deliberately.
+- Needs strong typography and spacing discipline; cannot rely on decoration to create hierarchy.
+
+**Best fit:** Stocktake, Stocktake Import, settings, data-heavy workspaces and dense operational tasks.
+
+**Do not interpret as:** Remove all brand expression, remove all surfaces, make every page white, or flatten meaningful status/data grouping.
+
+### B1.2. Direction B — Editorial Retail Workspace
+
+**Thesis:** Give each workspace a recognizable editorial composition: strong page identity, asymmetry, intentional typography, selective color fields and clear transitions between overview and work.
+
+**Composition**
+- A page may begin with a compact identity/header region and one dominant focal region, rather than a uniform grid of equal cards.
+- Use a large title, contextual description or key operational signal only when it helps the user orient.
+- Allow one page-specific composition feature: a hero-like summary, a category rail, a large scan area, a data table, a timeline or a staged workflow.
+- Use DS-02 brand/category accents contextually; avoid repeating the same colored tile treatment everywhere.
+- Light and dark surface pairings may coexist within one page only when they clarify a real hierarchy (for example, a brand identity region or a camera viewfinder), not as arbitrary decoration.
+- Motion should reveal hierarchy and state, not animate every card.
+
+**Strengths**
+- Strong product personality and more memorable Home/Library composition.
+- Supports contextual/asymmetric layouts without requiring a new color or type system.
+- Better expresses that different Pages are different workspaces.
+
+**Risks**
+- Can drift into a marketing dashboard if hero regions dominate operational content.
+- Repeated editorial headers can waste vertical space on Mobile.
+- In dense workflows, decorative composition may reduce visible working area.
+- Requires a strict rule for when a page earns a hero/large focal region.
+
+**Best fit:** Home, Module Library, Login/Identity and selected overview states.
+
+**Do not interpret as:** A hero banner on every page, large display typography for every metric, or an editorial redesign of a dense data editor.
+
+### B1.3. Direction C — Command Surface
+
+**Thesis:** Treat RetailOS as a compact command environment. Navigation, task state, filters, data and actions are organized for rapid repeated operations with strong information density.
+
+**Composition**
+- Persistent workspace framing and clear navigation landmarks.
+- Compact headers, toolbars, filters, dense lists/tables and keyboard/touch-efficient controls.
+- Strong alignment and predictable placement of actions.
+- Selected state, validation, dirty state and data freshness are explicit and persistent.
+- Desktop can use multiple coordinated regions; Mobile reorganizes the same task into a focused sequence rather than shrinking the desktop arrangement.
+- Surface depth is minimal; state is communicated primarily by type, position, semantic color and shape.
+
+**Strengths**
+- Excellent potential for Stocktake Import and future data-intensive workflows.
+- Efficient for repeated scanning, reviewing, comparing and editing.
+- Clear operational state and less decorative overhead.
+
+**Risks**
+- Can feel overly technical or dense for Home, Login and first-time discovery.
+- May overemphasize controls and reduce the sense of a coherent retail product.
+- Small labels and dense toolbars can become inaccessible on Mobile.
+- Should not become a universal layout mandate.
+
+**Best fit:** Stocktake Import, table-heavy data workspaces and advanced operational review.
+
+**Do not interpret as:** A command-line aesthetic, universal compact typography, or forcing Mobile into a desktop multi-pane layout.
+
+### B1.4. Comparative evaluation
+
+Scores are directional design assessments, not measured user outcomes. Scale: 1 = weak fit, 5 = strong fit.
+
+| Criterion | A — Quiet Canvas | B — Editorial Workspace | C — Command Surface |
+|---|---:|---:|---:|
+| Operational readability | 5 | 4 | 5 |
+| Product identity / memorability | 3 | 5 | 3 |
+| Home / discovery | 3 | 5 | 3 |
+| Dense data editing | 5 | 3 | 5 |
+| Repeated operational actions | 5 | 4 | 5 |
+| Mobile focus / viewport efficiency | 5 | 4 | 3 |
+| Low decorative complexity | 5 | 3 | 5 |
+| Risk of generic appearance | 3 | 2 | 3 |
+| Risk of over-design | 1 | 4 | 2 |
+| Risk of over-density | 1 | 2 | 5 |
+
+**Interpretation:** No single direction should govern every Page. A is the strongest baseline for sustained work and restrained surfaces; B provides the most distinctive Home/identity composition; C provides the strongest dense-workspace model. Treating one direction as a universal template would recreate the very uniformity PS-06 is intended to avoid.
+
+## B2. Recommended exploration hypothesis — Contextual Retail Workspace
+
+**Status: Recommended proposal; not owner-approved.**
+
+Combine the restraint of A, the composition and identity of B, and the task density of C according to the actual workflow. This is a composition strategy, not a fourth token system or a fixed template.
+
+### B2.1. Shared visual principles
+
+1. **Canvas first, decoration second.** Establish a stable, legible base canvas. Use no more than one intentional atmospheric treatment in a given experience unless a specific task has a functional reason for another layer.
+2. **Hierarchy through layout before material.** First use alignment, whitespace, type scale, grouping and content order. Only then add a border, fill, shadow or backdrop if the boundary is otherwise unclear.
+3. **One dominant focal point per viewport.** The focal point may be a Home overview, a scan viewfinder, a current stocktake session, an import validation result or a focused settings task. Do not create several simultaneous hero elements.
+4. **Color is semantic, not confetti.** Retail Red is reserved for brand/action emphasis and the exact status/destructive roles defined by DS-02. Department/category identity and data visualization keep their separate meanings.
+5. **Surface depth expresses interruption and ownership.** Page canvas, content grouping, raised control, anchored popover, modal and full-screen task are distinct levels. Do not give every nested container the same border, radius and shadow.
+6. **Typography carries information hierarchy.** Use Be Vietnam Pro role semantics; numbers, identifiers, barcodes, prices and quantities must be optically clear and aligned. Do not make all data look like marketing metrics.
+7. **Motion is contextual.** Use the existing motion/Journey contract for Page transitions and reduced motion. Local animation is reserved for state change, reveal, progress or direct manipulation. Never add decorative perpetual motion as a substitute for hierarchy.
+8. **Distinct page composition, common behavior.** Shared controls should behave consistently, but a scanner, data editor, Home overview and settings workspace should not look like variants of one card layout.
+
+### B2.2. Composition grammar proposal
+
+| Region | Role | Preferred treatment | Avoid |
+|---|---|---|---|
+| App canvas | Establish environment and theme | One semantic canvas owner; quiet base with optional restrained context accent | Multiple independent full-screen ambient stacks |
+| Page identity | Tell the user where they are | Compact title, optional short contextual line, clear back/close only where Journey contract permits | Oversized hero repeated on every Page |
+| Primary work region | Main task or data | Task-specific layout: scan area, table, form, overview, staged workflow | Wrapping every region in a floating card |
+| Secondary context | Supporting information | Inline grouping, side region on Desktop, collapsible/stacked region on Mobile | Duplicate panel framing around every field |
+| Operational state | Ready/loading/empty/error/dirty/saved/stale | Explicit text + semantic state + action when applicable | Color-only status, unexplained badges or invented percentages |
+| Primary action | Complete the current task | Stable placement and strong semantic emphasis | Multiple competing primary buttons |
+| Secondary action | Supporting task | Text/quiet/outline treatment | Same weight as primary action |
+| Transient surface | Short interruption or choice | Anchored popover, compact sheet or blocking dialog according to interruption semantics | One generic modal for every interaction |
+| Navigation | Change workspace or open global action | Shell-owned persistent platform navigation | Page-local duplicate navigation |
+| Data region | Inspect/edit business data | Purpose-fit table/list/form with explicit unit, identifier and row state | Metric cards used as a substitute for real data structure |
+
+### B2.3. Surface hierarchy — proposed use, existing semantic roles only
+
+This is a usage proposal over the current DS-02 and Surface contract, not a new token set.
+
+| Conceptual level | Intended purpose | Candidate existing role | Design rule |
+|---|---|---|---|
+| L0 — Canvas | Page/environment | DS-02 canvas | Owns the page background; no nested page-wide background competing with it |
+| L1 — Content grouping | Related content in the same plane | DS-02 panel / subtle | Prefer spacing and type; add a subtle boundary only when grouping needs reinforcement |
+| L2 — Interactive control | Inputs and actionable controls | DS-02 input/control | Focus, disabled, error and selected states must remain distinguishable |
+| L3 — Raised work object | A truly independent task object or selected/active region | DS-02 raised | Use selectively; not as the default for every section |
+| L4 — Transient foreground | Popover, sheet, dialog or temporary task | DS-02 raised/inverse plus overlay contract | Backdrop and foreground are separate responsibilities; match interruption level |
+| Special — Brand/inverse | Brand identity or intentional high-contrast region | DS-02 brand/inverse | Use only where it improves identity or readability; do not turn every page into a dark/light patchwork |
+
+**Important:** The conceptual levels describe relationships, not a requirement to create five nested DOM containers. A flat page may use only L0 and L1. A modal may use L0 + a backdrop + L4. Avoid building a component stack simply to represent every conceptual level.
+
+## B3. Representative page composition proposals
+
+These are design blueprints for exploration, not claims that every proposed control or data element exists in the current runtime. Current business operations and readiness remain authoritative.
+
+### B3.1. Login and Identity
+
+**Verified workflow:** employee-code authentication, identity recognition and authenticated handoff. The authenticated navigation shell is not shown during Login.
+
+**Proposed composition**
+- A focused entry composition with a clear RetailOS identity and one dominant authentication task.
+- Brand treatment is present but secondary to the active credential field and primary continuation action.
+- The employee-code field remains the primary focus. Error, submitting and recognized-identity states have distinct feedback.
+- The identity handoff is a deliberate transition state, not a second login page.
+- Keyboard-open and compact-landscape states are designed as first-class layouts. The field, validation and primary action remain reachable; decorative intro content yields first.
+- The Login canvas may retain a distinct identity treatment from authenticated workspaces, but it must not require the authenticated Shell background stack.
+
+**Do not change:** credential format, local authentication/session behavior, employee identity ownership, focus behavior or App-owned Login → Identity → authenticated handoff.
+
+**Validation:** keyboard open/close, invalid and recognized identity, short landscape, reduced motion, Vietnamese text and physical iOS/Android input behavior.
+
+### B3.2. Home — orientation and task discovery
+
+**Verified purpose:** orient the employee, surface supported notices and provide access to Home sections, ready modules and global actions. The Activity section is currently a placeholder, not an operational feed.
+
+**Proposed composition**
+- Home should read as a workspace, not a generic analytics dashboard.
+- Use a compact page identity and a deliberately selected focal region. The focal region may communicate current operational context only when its source and meaning are real.
+- Distinguish three information classes:
+  1. **Operational notices:** source-backed information requiring attention or action.
+  2. **Navigation/discovery:** categories and modules with their actual availability/readiness.
+  3. **Global actions:** Shell-owned entry points such as Scanner, Calendar, Notifications or Settings where current contracts permit.
+- Avoid presenting module readiness as business success or using decorative KPI tiles when no supported KPI contract exists.
+- Category identity may use DS-02 category accents, but category color must not be mistaken for status.
+- The lower part of Home should be intentionally composed: useful content, discovery or a genuine empty state—not filler panels added to balance the page.
+- Activity remains an explicit placeholder/empty state until a real activity feed, data source and business meaning are approved.
+
+**Desktop proposal:** a composed overview with a main information column and a secondary contextual/discovery region when content warrants it. Use the width for comparison and hierarchy, not for simply making every card wider.
+
+**Mobile proposal:** one clear reading sequence; reduce decorative hero height, preserve the most useful first-screen content and place navigation/actions where they do not obstruct the active content. Avoid a fixed multi-column layout that collapses into a long stack of equally weighted cards.
+
+**Do not change:** Home section identity, Module Library readiness, Home return context, global-action ownership, notification semantics or snapshot truth.
+
+### B3.3. Module Library — capability discovery, not a dashboard
+
+**Verified workflow:** Module Library reads the canonical module registry. Only modules with an implemented resolver and ready availability are navigable Pages. Integrating/placeholder entries must not be presented as working destinations.
+
+**Proposed composition**
+- Treat category as the browse structure and module as the actionable capability.
+- Make module name and purpose primary; readiness is explicit but visually subordinate to the name.
+- Ready, integrating, unavailable and platform-review states must not collapse into one generic disabled card.
+- Search and category selection should help find a capability without hiding its readiness.
+- Category color is identity, not status.
+- Use one concise module row/tile with a clear action affordance; avoid repeating category badge, count badge, status chip and outlined button if they all communicate the same thing.
+- Preserve Desktop's anchored Library relationship to the Shell and Mobile's browse-first full-height/large sheet. They share information architecture and registry truth, not identical geometry.
+
+**Future module guard:** Inventory, Price & Cost, Products, Orders, Delivery, Sales and Product Dates are currently integrating in the PS-06A registry audit. They may be shown as clearly labeled integration states if current product policy wants discovery, but must not receive invented page content, KPIs, filters or actions in PS-06B.
+
+**Do not change:** module IDs, registry ownership, availability/workStatus distinction, Journey resolver requirements or platform capability policy.
+
+### B3.4. Stocktake — high-frequency operational workflow
+
+**Verified workflow:** Stocktake is a ready Feature Page with feature-owned session/region state, scan/manual entry, quantity capture, review/history and export behavior. Scanner/camera lifecycle and local persistence remain protected. Camera-only scanning is Mobile-scoped by current capability policy; manual lookup remains shared.
+
+**Proposed composition**
+- Treat Stocktake as a working instrument, not a dashboard.
+- The active session/region identity and current task state must be visible without consuming the entire viewport.
+- Setup should prioritize the actual next operation: select/create the correct region/session, then begin counting. History/export and destructive clearing remain available but visually secondary.
+- During counting, the item identity and captured quantity are the primary content. Barcode/product description must be distinguishable from quantity input; quantity editing must not be confused with stock-on-hand or sales metrics.
+- Scanner controls should support the capture loop with immediate decoded/error feedback. Do not bury the viewfinder under decorative overlays or place nonessential cards over the optical area.
+- Recent captures and progress may support confidence, but only show values that are derived from actual session records. Do not invent completion percentages or expected totals.
+- Review/export should make the captured data and its revision/session context explicit. Destructive actions remain visually and interaction-wise separate from normal continuation.
+
+**Desktop proposal:** centered operational workspace or split layout where setup/session context and the active count region can coexist without excessive card nesting. Use available width for item context/review, not for decorative empty space.
+
+**Mobile proposal:** camera-first when scanning, compact task header, thumb-reachable controls and a clear manual fallback. When camera is unavailable/not offered, manual entry remains a first-class shared route where the existing policy allows it. Keep safe-area and keyboard behavior explicit.
+
+**Do not change:** quantity semantics, barcode-to-product resolution, session identity, revision/history, local persistence, export data, duplicate handling, camera lease or scanner decoder/runtime.
+
+### B3.5. Stocktake Import — staged data-processing workspace
+
+**Verified workflow:** Stocktake Import is a ready Journey Page but its workStatus remains in-progress. It owns a separate local import/edit/history/export workflow. Existing workbook compatibility and parser behavior are protected. The workflow includes source-file intake, zone mapping, validation, excluded-row recovery, editable data, preview, history and export.
+
+**Proposed composition**
+- Present the process as a staged data workflow, not a collection of unrelated cards.
+- Keep the selected source/workbook context visible while the user navigates zones and edits rows.
+- Separate these concepts clearly:
+  1. Source files and their identity.
+  2. Zones/sections and their mapping/selection.
+  3. Parsed and editable rows.
+  4. Validation, excluded rows and recoverable issues.
+  5. Save/dirty/persisted state.
+  6. Preview and export result.
+  7. Import history and recovery.
+- Validation should be close to the affected row or zone. A global summary may help orientation, but must not hide row-level evidence.
+- Dirty edits, unsaved state, excluded rows and parse warnings need different semantics. Do not use one generic warning color/badge for all of them.
+- Preview must be visually distinguishable from the editable source. Export success must not be implied before the file is actually created.
+- Use compact table/list density on Desktop while preserving row identity, units, source fields and editing affordances.
+- On Mobile, reorganize into a clear sequence or focused subviews; do not compress the desktop multi-region workspace into unreadable columns or a horizontally scrolling card maze.
+- The export step should be intentionally sparse when there is no additional task. Do not add decorative dashboards to fill unused space.
+
+**Do not change:** parser input/output contracts, legacy workbook compatibility, quantity resolution precedence, excluded-row recovery, row identity, zone mapping, local history/persistence, TXT/ZIP behavior or export format. Any visual affordance must map to a real state/operation.
+
+**Required source-contract references:** STOCKTAKE_FILE_IMPORT.md and the current Stocktake Import implementation/acceptance records remain authoritative. PS-06B does not redefine business rules.
+
+### B3.6. Settings and Update Center — system configuration
+
+**Verified workflow:** Settings is a global transient surface; Update Center is a nested Settings view. PWA update safety includes staged/deferred/blocked/error states and must not be confused with immediate activation.
+
+**Proposed composition**
+- Settings is a configuration workspace, not a second Home dashboard.
+- Group controls by user intent and consequence. Keep current value, changed value and persistence/availability visible where relevant.
+- Update Center separates update discovery, download/progress, staged update, deferred state, blockers, error and safe activation.
+- A deferred update is not a failed update; a staged update is not an activated update; a blocker is not an ordinary informational notice.
+- Scanner preferences remain capability-gated and do not become a generic cross-platform setting merely because the visual panel is shared.
+- Keep modal/sheet geometry proportional to the task. Do not make every setting group a raised card.
+
+**Do not change:** Service Worker/update activation/rollback, update blockers, local preference persistence, platform capability policy or scanner settings semantics.
+
+### B3.7. Scanner, notification and calendar transient surfaces
+
+**Scanner:** optical task first. Preserve camera lifecycle, permission/error/decoded states, viewfinder geometry, feedback and manual fallback. Remove decorative surfaces only when they do not aid optical focus or control recognition.
+
+**Notification popover:** remain non-modal and anchored when its current contract says so. Distinguish operational notices from informational/system notices; preserve source, freshness and actionability. Do not silently turn a popover into a blocking modal.
+
+**Calendar:** optimize date selection and viewport-safe month navigation. Do not add a second navigation model or unrelated dashboard content.
+
+**Barcode lookup result:** keep product identity and lookup result clear, with the result connected to the invoking task. Do not imply a stock or price fact that is not in the returned source.
+
+**Journey exit confirmation:** preserve System-owned alertdialog semantics and guard transaction. Its visual style may be refined, but it is not a generic sheet or a Page-owned confirmation.
+
+## B4. Platform composition strategy
+
+Desktop and Mobile are distinct presentation contexts over shared product/domain semantics. Tablet remains review-required; a responsive breakpoint does not approve Tablet support.
+
+### B4.1. Desktop
+
+**Design objective:** use width for simultaneous context and efficient work, not for oversized cards.
+
+- Keep the authenticated Shell persistent and its destination identity consistent.
+- Evaluate the current narrow 76px rail as a composition choice, not an invariant visual style. Its 76px width and 88px content inset are source facts, not target dimensions.
+- The active Page owns the workspace. A Desktop Page may use a main region plus a contextual side region when the task genuinely benefits.
+- Dense data workspaces may use tables, filters, detail panes and preview regions. Only implement regions supported by the feature's actual workflow.
+- Keep anchored Library and global quick actions in Shell ownership.
+- Short-height laptops need bounded panels and internal scroll regions; avoid making the whole document scroll behind a fixed navigation frame.
+- Do not simply increase Mobile padding and card widths to create Desktop.
+
+### B4.2. Mobile
+
+**Design objective:** protect the active task, touch accuracy, reading order and viewport space.
+
+- Preserve the distinction between Home navigation and Feature Page shortcuts unless a reviewed information-architecture change proves a better pattern.
+- Bottom navigation must not obscure the final actionable content. Safe-area, actual dock height and Page bottom inset must agree.
+- Keyboard-open is a separate layout state for Login, manual entry, search and Import editing. Hiding the dock alone does not prove that focus, action and content remain visible.
+- Use vertical sequencing and focused subviews where simultaneous panes would be too small.
+- Camera experiences prioritize the optical region and controls; do not place decorative overlays over the viewfinder.
+- Keep important data labels and units visible. Never truncate an identifier or quantity in a way that changes business meaning.
+- Touch targets and focus indication are separate from small visual labels; test both.
+- Avoid full-screen sheets for every transient task; interruption level and workflow continuity determine the surface.
+
+### B4.3. Android and Tablet
+
+- Android is a required validation target, not an assumption that iOS CSS will behave identically. Validate Chrome/PWA system bars, dynamic viewport, safe areas, keyboard, camera permission, focus, font rendering and performance on representative hardware.
+- Tablet remains review-required under the platform policy. Do not create an implied Tablet layout merely by interpolating Desktop and Mobile breakpoints.
+- Any future Tablet direction requires an explicit product decision about shell, navigation, layout, touch/keyboard and supported workflows.
+
+## B5. Replacement, extension and retirement strategy
+
+This section turns PS-06A's candidate list into a controlled design replacement plan. It does not authorize source deletion.
+
+| Existing solution / owner | Proposed target | Change type | Required migration / retirement proof | Priority |
+|---|---|---|---|---|
+| ExperienceBackground + Login-local ambient + Authenticated AmbientBackground + PageGlassDock + Home canvas overrides | One clearly owned canvas per experience; optional local identity/task accent only when justified | Recompose; likely retire redundant decorative layers | Enumerate Login/authenticated routes and all consumers; identify BrandMark/motion dependencies; computed-style capture by theme/viewport/power mode; migrate each owner; remove retired markup/CSS; verify no dead selector | P0 |
+| Multiple .app-shell background declarations | One canonical canvas owner; Page-specific surface only where semantically needed | Consolidate/replace | CSSOM winning-declaration map; import-order/route inventory; responsive and theme regression; delete old declarations after consumer proof | P0 |
+| Surface base elevation applied broadly | Flat semantic grouping by default where appropriate; raised/floating reserved for true separation/interruption | Refine shared primitive usage/API only if consumer audit supports it | Inventory all Surface consumers/variants; verify focus/error/disabled/hover states; update tests and migrate consumers; no parallel "new Surface" | P0 |
+| LiquidDock composite material | A coherent navigation object with clear active, action and touch/focus affordances | Recompose | Preserve Shell registration, active-state timing, overlay suppression, keyboard state, safe area and reduced motion; remove old highlights/shadows after runtime proof | P1 |
+| Feature Home/Library shortcuts | A coherent Feature navigation treatment consistent with Shell identity but optimized for two destinations | Recompose | Preserve Page-to-Page navigation and return context; verify content inset, overlay and focus behavior; do not duplicate dock state | P1 |
+| Home Spotlight and notification pseudo-surfaces | One hierarchy for notice preview, popover and detail; distinguish priority and interruption | Recompose | Preserve notice source, freshness, unread/action state, anchor/dismissal, non-modal vs modal behavior; delete old pseudo-layers after regression | P1 |
+| Module Library category tiles/chips/counts/outlined actions | Category-led browse structure with one clear module action and explicit readiness | Simplify/recompose | Preserve module registry IDs, readiness, category identity and Desktop/Mobile composition; no invented ready pages | P1 |
+| Stocktake setup/count/review surfaces | Task-first setup and scan/count workspace with deliberate state hierarchy | Recompose | Preserve session, region, quantity, barcode, revision, history, export and scanner lifecycle contracts | P1 |
+| Stocktake Import nested workspaces | Staged source → zone → rows/validation → preview → export/history workspace | Recompose; retain semantically necessary regions | Full state/operation matrix; real workbook fixtures; dirty/invalid/excluded/recovered/history/export regression; do not flatten meaningful workflow boundaries | P1 |
+| Settings/Update Center modal layers | Coherent configuration surface and nested update lifecycle | Recompose | Preserve staged/deferred/blocked/error and PWA safety behavior, scroll/focus/keyboard and platform settings gates | P2 |
+| Legacy mobile-tuning.css presentation rules | Incremental owner-based migration into existing shared/platform/feature owners | Retire only after proof | Rule-to-consumer map; computed cascade; move or delete in bounded groups; no bulk file rewrite or blanket selector deletion | P0 governance |
+| DS-01 Be Vietnam Pro / DS-02 semantic color system | Retain canonical foundation; use contextually | Keep/extend only on evidence | Reuse existing token/type roles; record any actual semantic gap as a DS follow-up; no parallel namespaces | Foundation |
+
+### B5.1. Technical-debt prevention rules
+
+1. No second background manager, theme provider, token file, CSS namespace or page-shell framework.
+2. No duplicate Surface primitive to bypass the current consumer contract. If the existing API is inadequate, document the exact semantic gap and propose one bounded API evolution.
+3. No broad CSS selector override appended to mobile-tuning.css, home-redesign.css or another late-loaded stylesheet to imitate the concept.
+4. No global style migration based only on file size, age, screenshot appearance or a search-and-replace count.
+5. Every retired visual owner must have zero live consumers or an explicit remaining consumer/migration schedule.
+6. Every new visual role must map to an existing DS-02 semantic role or have a documented, evidence-backed DS change request.
+7. Shared CSS owns shared semantics; platform CSS owns platform composition; feature CSS owns feature-specific workflow presentation.
+8. Preserve lazy loading and feature style ownership. Do not flatten feature CSS imports into a global bundle for convenience.
+9. Keep one owner for navigation state, overlay lifecycle, Journey transitions and feature business state.
+10. No visual redesign may change module readiness, source truth, business meaning, data persistence or operation ordering.
+11. Each migration slice must remove/reconcile the superseded implementation rather than merely hide it behind a new class.
+12. Rollback must be possible at the phase boundary; do not leave an indefinite dual-path compatibility layer without an expiry/retirement condition.
+
+## B6. Risks, open questions and evidence needed
+
+| ID | Question / risk | Current evidence | Required resolution |
+|---|---|---|---|
+| B6-01 | Which current ambient layers are actually visible and winning by viewport/theme/power mode? | Source owners and declarations mapped in A1 | PS-07 browser CSSOM/computed-style capture and screenshot comparison |
+| B6-02 | Does Home have enough trustworthy current operational information for a focal summary? | Home hooks/notices and screenshot observations; no new KPI contract approved | Inspect exact source data fields/freshness and owner-approved operational priority; otherwise use discovery-first Home without invented KPIs |
+| B6-03 | What is the final Desktop navigation form? | Current 76px rail and 88px content inset verified | Prototype compact rail vs contextual/expandable treatment; test short laptop, keyboard and Page content width |
+| B6-04 | Is the current central Mobile dock action still the highest-value global action? | Existing Shell and Home action contracts mapped | Inspect actual action priority/frequency and platform capability; do not assume Scanner is universally primary |
+| B6-05 | Which module states should be visible in Library? | Registry availability/workStatus and Page resolver truth | Owner/product decision on how to present integrating entries; never label them ready |
+| B6-06 | Which Stocktake progress/context values are meaningful? | Session and row data contracts exist; no new progress metric approved | Derive only from actual persisted records and existing business rules |
+| B6-07 | What is the optimal Stocktake Import Desktop workspace split? | Multi-region editor/preview/history and Mobile full-screen workflow exist | Prototype with real workbook fixtures, actual row widths and editing actions |
+| B6-08 | Which modal/sheet pattern should each transient task use? | Overlay owner and interruption model mapped in A2 | Test context retention, focus, scroll lock, dismissal and short-height viewport per surface |
+| B6-09 | What does Hybrid mean in actual page composition? | DS-02 semantic pairings exist; runtime remains gated | Select only explicit foreground/surface pairs; verify composited contrast and theme runtime in PS-07 |
+| B6-10 | Is the proposed quieter canvas still sufficiently distinctive as RetailOS? | Owner direction asks for softer, less layered composition; DS identity is fixed | Compare concepts on actual Home/Login/Stocktake screenshots and seek owner selection |
+
+## B7. PS-06B decision package
+
+### B7.1. Current recommendation
+
+**Recommended to take into PS-06C/D exploration:** Contextual Retail Workspace:
+- Quiet Operational Canvas as the default restraint and surface philosophy.
+- Editorial Retail Workspace for Home, Library and Login where product identity/discovery benefits.
+- Command Surface for Stocktake Import and future data-intensive workspaces where real task density justifies it.
+- Stocktake uses a focused operational instrument composition, not a dashboard or generic table editor.
+- Scanner remains an optical task, not a decorated modal.
+- Settings remains a configuration workspace with explicit update lifecycle states.
+
+This is a compositional recommendation. It does not select final pixels, exact geometry, colors, typography scale, tokens, components or motion values.
+
+### B7.2. What must not be decided prematurely
+
+- Exact palette values or new semantic color tokens.
+- Exact type scale or an additional font family.
+- Universal radius, shadow, blur or spacing values.
+- A new navigation architecture, router, global action manager or overlay manager.
+- New business metrics, dashboard KPIs, notification severity rules or data fields.
+- A complete Tablet experience.
+- A new shared component before real equivalent consumers are proven.
+- Dark runtime activation or a blanket Hybrid theme rollout.
+- Any source deletion before cascade/consumer/runtime evidence.
+
+### B7.3. Exit criteria for PS-06B
+
+PS-06B is complete as a creative exploration document when:
+1. At least three materially distinct directions have been evaluated against actual RetailOS tasks.
+2. A recommended composition strategy explains where each direction is appropriate and why no single template fits all Pages.
+3. Representative Home, Library, Login, Stocktake, Stocktake Import, Settings and Scanner compositions are described without inventing workflow capabilities.
+4. Desktop and Mobile compositions are distinguished; Android and Tablet evidence boundaries are explicit.
+5. The replacement/extension/retirement ledger identifies old owners, target responsibility, migration proof and deletion conditions.
+6. Business/data/Journey/platform invariants are explicitly protected.
+7. Open questions and required evidence are recorded.
+8. No design proposal is represented as owner-approved.
+
+**PS-06B status after this document:** creative exploration and recommended direction package complete at documentation/concept level. Owner selection is pending. No runtime prototype, final art direction, implementation or device acceptance is claimed.
+
+### B7.4. Next phase
+
+**PS-06C — Representative Page Blueprints**
+
+Build concrete, side-by-side Desktop and Mobile blueprints for:
+1. Home + Module Library (including real readiness states and Home section behavior).
+2. Stocktake setup and active count (including scanner/manual capability split).
+3. Stocktake Import (source intake, zone, editable rows, validation/recovery, preview, export/history).
+4. Login + keyboard-open and identity handoff.
+5. Settings/Update Center and the overlay family.
+
+Each blueprint must show primary/secondary hierarchy, content order, state coverage, platform-specific composition, navigation/overlay relationship, DS semantic roles and mapping to existing source owners. Future modules may receive archetype guidance only until their workflows/data contracts are defined.
+
+**PS-06D — Cross-page coherence and migration map** follows the representative blueprints. PS-06E packages explicit owner decisions. PS-07 remains the runtime prototype/evaluation gate; PS-08 remains controlled source migration.
