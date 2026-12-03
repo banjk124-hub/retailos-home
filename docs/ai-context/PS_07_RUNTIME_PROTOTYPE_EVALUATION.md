@@ -340,7 +340,7 @@ The prototype does not authenticate real employees, access real files, parse wor
 ### Automated verification added
 - `scripts/test-ps-07-prototype.mjs`: source-level contract checks for the prototype boundary, variants, interactions and reduced motion.
 - `playwright.ps07.config.ts` and `tests/ps-07/prototype.spec.ts`: isolated Chromium tests for navigation/search, Import edit/save, Login validation/handoff, Settings/Update Center and Mobile/reduced-motion behavior.
-- `.github/workflows/ps-07-prototype.yml`: pull-request workflow scoped to the isolated prototype and its tests.
+- `.github/workflows/ci.yml`: pull-request workflow scoped to the isolated prototype and its tests.
 
 **Verification status:** these checks are authored but have not yet been observed passing. Do not mark P07-D/E browser verification complete until the workflow has run successfully. No screenshot, visual diff, CSSOM/computed-style capture, physical iOS/Android run, or performance profile is claimed.
 
@@ -358,4 +358,4 @@ The prototype does not authenticate real employees, access real files, parse wor
 **PS-07 cannot be truthfully closed as fully accepted yet.** The source audit and prototype artifact are complete, but rendered baseline and browser/device evidence are not available. This is an evidence gate, not a reason to alter production code or invent a pass result.
 
 ### Exact next action
-Run the new PR-scoped workflow. If it passes, use its test output as functional prototype evidence, then obtain matched screenshots on Desktop and iPhone/Android, inspect real computed styles and run the task/accessibility/performance matrix. Only then write P07-E/F and propose bounded PS-08 slices. Keep PS-08 unauthorized until the owner separately approves those exact slices.
+Run the new existing RetailOS CI workflow. If it passes, use its test output as functional prototype evidence, then obtain matched screenshots on Desktop and iPhone/Android, inspect real computed styles and run the task/accessibility/performance matrix. Only then write P07-E/F and propose bounded PS-08 slices. Keep PS-08 unauthorized until the owner separately approves those exact slices.
