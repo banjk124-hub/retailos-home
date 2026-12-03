@@ -328,3 +328,12 @@ This is not whole-app completion. Home, Library, Import/Stocktake, Login, Settin
 
 
 - **PS-07 latest source work:** Shell canvas, Home composition and Mobile Dock first visual slice are committed on PR #275 through `7ea603986fbdcbef3b16b7028e0dc2930e2f2ad2`. Current implementation changes presentation only: authenticated scene decoration, Home surfaces/spotlight/notice composition, Mobile Dock feedback. Generated photo remains reference-only and is not yet in the repository. Exact-head CI is pending; do not infer pass from prior commits.
+
+
+## PS-07 source continuation — 2026-12-03
+
+- Commit a8386a1f2d1d3d7571e61e8a5558ced4e65a1e84 changes the Contextual Home reduced-motion override from 1ms to 0.01ms and caps non-essential animation duration, matching the existing browser acceptance threshold (<= 0.02ms).
+- Commit 9acbcc6ddd742dfad663ceb6359135b4cf9c6215 adds src/assets/retailos-login-art.svg, a bespoke RetailOS retail-scene art visual.
+- Commit 9ff688456f7e3596c69d1146a45b4c1314754462 integrates that asset into the Login hero identity column, with reduced opacity on Mobile and no additional motion under reduced-motion preference.
+- The previously generated photographic supermarket asset is still not committed. The available text-file writer cannot upload image bytes; do not reference an absent photo path or claim photo integration until a binary-capable upload is verified.
+- Exact-head CI has not yet been observed for these follow-up commits. The last verified run remains failed on the earlier head; do not report the current branch as green.
