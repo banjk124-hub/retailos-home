@@ -437,10 +437,7 @@
     gap: 10px;
     padding: 0;
   }
-  .login-hero::before {
-    inset: -12% -10% -10% 34%;
-    opacity: .12;
-  }
+  .login-hero__visual { height: clamp(96px, 14vh, 124px); border-radius: 15px; }
   .login-hero__brand { min-height: 38px; }
   .login-hero__message { width: 100%; padding: 8px 0 0; }
   .login-hero__message h1 {
@@ -479,7 +476,8 @@
   }
   .login-hero__edition { padding: 6px 8px; font-size: 8px; }
   .login-hero__message h1 { font-size: clamp(27px, 7.2vw, 34px); }
-  .login-hero__message > p { font-size: 12px; }\n  .login-hero__visual { height: 104px; }
+  .login-hero__message > p { font-size: 12px; }
+  .login-hero__visual { height: 104px; }
   .login-experience__panel { padding: 18px 16px; border-radius: 18px; }
   .login-panel__icon { display: none; }
   .login-panel__heading h2 { margin-top: 5px; font-size: 27px; }
@@ -508,6 +506,7 @@
   .login-hero__message h1 { margin: 8px 0; font-size: clamp(28px, 3.6vw, 42px); }
   .login-hero__message > p,
   .login-hero__foot { display: none; }
+  .login-hero__visual { height: 76px; border-radius: 12px; }
   .login-experience__panel { padding: 15px 18px; border-radius: 18px; }
   .login-panel__icon { display: none; }
   .login-panel__heading h2 { margin: 4px 0; font-size: 26px; }
