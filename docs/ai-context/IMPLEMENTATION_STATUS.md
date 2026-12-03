@@ -15,7 +15,7 @@
 
 ## Current whole-application state
 
-**PS-06A/B checkpoint (documentation branch, not yet merged):** A1 background/surface ownership, A2 Shell/navigation/overlay, A3 Journey/readiness/workflow state, A4 platform source evidence, A5 whole-app priorities/replacement ledger, and B0–B7 creative direction exploration are documented in `PS_06_PAGE_WORKFLOW_PRESENTATION.md`. Three directions were evaluated; Contextual Retail Workspace is recommended but not owner-approved. No runtime prototype, computed-style/runtime/device validation or source migration is claimed.
+**PS-06A–D checkpoint (documentation branch, not yet merged):** A1–A5 audit, B0–B7 creative exploration, C0–C10 representative Page blueprints and D0–D8 cross-page coherence/migration planning are documented in `PS_06_PAGE_WORKFLOW_PRESENTATION.md`. Contextual Retail Workspace remains recommended but not owner-approved. No runtime prototype, computed-style/runtime/device validation or source migration is claimed.
 
 | Area | Current state | Next handling |
 |---|---|---|
