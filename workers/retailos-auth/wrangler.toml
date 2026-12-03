@@ -25,9 +25,7 @@ namespace_id = "2026120302"
 limit = 6
 period = 60
 
-# Configure secrets with Wrangler/Cloudflare dashboard; never add secret values here:
-# SUPABASE_URL
-# SUPABASE_PUBLISHABLE_KEY
+# Configure server-only secrets with Wrangler/Cloudflare dashboard; never add secret values here:
 # SUPABASE_SECRET_KEY
 # AUTH_IDENTITY_HMAC_SECRET
 # AUTH_BOOTSTRAP_SECRET
