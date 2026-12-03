@@ -13,12 +13,10 @@ npm run test:auth-worker
 ## DEV setup
 
 1. Create the DEV Worker from this directory using Wrangler. The connected personal Cloudflare account has workers.dev subdomain `banjk124`; the intended DEV endpoint is `https://retailos-auth-dev.banjk124.workers.dev` once deployment is completed.
-2. Configure the Worker secrets. The public Supabase URL and publishable key are already known for DEV; the server secret key and identity/bootstrap secrets still need secure injection. Never place secrets in `.env`, `VITE_*` variables, GitHub source, or the PWA build:
-   - `SUPABASE_URL`: DEV Supabase project URL
-   - `SUPABASE_PUBLISHABLE_KEY`: DEV publishable key
+2. Public DEV variables `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are already defined in `wrangler.toml`. Inject only the server-only secrets below. Never place these secrets in `.env`, `VITE_*` variables, GitHub source, or the PWA build:
    - `SUPABASE_SECRET_KEY`: DEV server-only secret API key (`sb_secret_...` preferred; legacy `service_role` JWT supported)
-   - `AUTH_IDENTITY_HMAC_SECRET`: random secret with at least 32 characters
-   - `AUTH_BOOTSTRAP_SECRET`: one-time bootstrap secret
+   - `AUTH_IDENTITY_HMAC_SECRET`: cryptographically random secret with at least 32 characters
+   - `AUTH_BOOTSTRAP_SECRET`: one-time cryptographically random bootstrap secret
 3. Keep `ALLOWED_ORIGINS` restricted to the exact DEV PWA origin(s).
 4. Keep both Cloudflare Rate Limiting bindings enabled. The IP limit is 120 requests/minute and the account limit is 6 requests/minute per Cloudflare location. These are approximate edge limits, not a globally strict counter.
 5. Disable public email/password sign-up in Supabase Auth settings. Admin-created users remain supported.
@@ -29,12 +27,14 @@ npm run test:auth-worker
 Example secret setup (run from this directory; values are prompted and should not be committed):
 
 ```bash
-npx wrangler secret put SUPABASE_URL
-npx wrangler secret put SUPABASE_PUBLISHABLE_KEY
+openssl rand -hex 32
 npx wrangler secret put SUPABASE_SECRET_KEY
 npx wrangler secret put AUTH_IDENTITY_HMAC_SECRET
+openssl rand -hex 32
 npx wrangler secret put AUTH_BOOTSTRAP_SECRET
 ```
+
+Generate each random value locally and paste it only into the Wrangler prompt. Do not commit or send these values in chat. The GitHub deployment workflow additionally needs the repository/environment secret `CLOUDFLARE_API_TOKEN` with Workers Scripts edit permission; the DEV account ID is `6a02370ec3f6cbba5cfce71f6eddcb55`.
 
 ## Routes
 
