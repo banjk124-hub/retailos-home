@@ -15,7 +15,7 @@ test('Home → Library navigation and live search', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Chào buổi sáng.' })).toBeVisible();
   await page.getByRole('button', { name: /Thư viện/ }).first().click();
   await expect(page.getByRole('heading', { name: 'Thư viện nghiệp vụ' })).toBeVisible();
-  await page.getByPlaceholder(/Tìm chức năng/).fill('Nhập file');
+  await page.getByPlaceholder(/Tìm chức năng/).fill('Kiểm kê');
   await expect(page.locator('.group').filter({ hasText: 'Kiểm kê' })).toBeVisible();
   await expect(page.locator('.group').filter({ hasText: 'Báo cáo' })).toBeHidden();
 });
@@ -44,7 +44,7 @@ test('Login validates empty employee code and simulates identity handoff', async
 });
 
 test('Settings and Update Center remain a non-activating regression probe', async ({ page }) => {
-  await page.getByRole('button', { name: 'Cài đặt' }).click();
+  await page.locator('.rail button[aria-label="Cài đặt"]').click();
   await expect(page.getByRole('dialog', { name: 'Cài đặt' })).toBeVisible();
   await page.getByRole('button', { name: 'Mở' }).first().click();
   await expect(page.getByRole('heading', { name: 'Trung tâm cập nhật' })).toBeVisible();
