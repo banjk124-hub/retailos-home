@@ -5,7 +5,7 @@ import type { EmployeeSession } from '../../../shared/domain/employee';
  * The employee code is intentionally never stored in browser storage.
  */
 const SESSION_KEY = 'retailos.session.v2';
-type StoredSession = Omit<EmployeeSession, 'employeeCode'>;
+type StoredSession = Omit<EmployeeSession, 'employeeCode' | 'role'>;
 
 export function readSession(): EmployeeSession | null {
   try {
