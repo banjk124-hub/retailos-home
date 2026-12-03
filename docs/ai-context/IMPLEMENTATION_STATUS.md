@@ -278,3 +278,13 @@ Canonical report: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). **Ne
 - Defined measurable evaluation across task completion/efficiency, discoverability, legibility, responsive fit, interaction continuity, data safety, visual coherence, performance/motion and accessibility.
 - Defined matched-baseline evidence requirements, Desktop/Mobile coverage, Tablet review-only boundary and five approval gates separating direction, prototype, evaluation, migration and completion.
 - Owner decisions E-01–E-06, PS-07 authorization/evaluation and PS-08 migration authorization remain pending. No prototype, source/runtime change, CI run or browser/device acceptance is claimed.
+
+
+## PS-06E owner decisions — 2026-12-03
+
+- E-01–E-04 approved: Contextual Retail Workspace working direction; distinct but related Login/authenticated canvas treatments; Desktop rail + Mobile bottom dock; approved PS-07 prototype target set.
+- E-05: PS-07 prototype/evaluation authorized. PS-08 production source migration is not authorized and requires a later explicit bounded approval.
+- E-06: DS-03 remains paused; reopen only for a measured semantic gap.
+- Reference IMG_1574(6).jpeg guides composition, warmth, contrast, rounded geometry and motion, not literal colors/content/layout. DS-01/DS-02 remain the foundation.
+- Owner's current-app quality assessment (visually unattractive, rigid, rough, not smooth) is the PS-07 problem statement. No runtime diagnosis or implementation is claimed by this decision record.
+- Next: PS-07 baseline capture, prototype, comparative evaluation and bounded migration recommendations.
