@@ -5,6 +5,8 @@ import LoginExperience from './features/auth/screens/LoginExperience';
 import './styles/auth-journey.css';
 import { clearLastLoginName, saveLastLoginName } from './features/auth/services/lastLoginStore';
 import { clearSession, readSession, saveSession } from './features/auth/services/sessionStore';
+import { getCurrentEmployeeProfile, signOutCurrentDevice, toEmployeeSession } from './features/auth/services/employeeAuthGateway';
+import { supabaseClient } from './features/auth/services/supabaseClient';
 import { clearCachedModuleData } from './features/data/moduleDataService';
 import type { EmployeeSession } from './shared/domain/employee';
 import { getDepartment } from './shared/config/departments';
@@ -27,8 +29,9 @@ type AuthJourney = 'login' | 'identity' | 'home';
 export default function App() {
   useAdaptiveAppearance();
   const { prefersReducedMotion } = useMotionState();
-  const [employee, setEmployee] = useState<EmployeeSession | null>(() => readSession());
-  const [authJourney, setAuthJourney] = useState<AuthJourney>(() => (readSession() ? 'home' : 'login'));
+  const [employee, setEmployee] = useState<EmployeeSession | null>(null);
+  const [authJourney, setAuthJourney] = useState<AuthJourney>('login');
+  const [authReady, setAuthReady] = useState(false);
   const [identityOrigin, setIdentityOrigin] = useState<MotionOrigin | null>(null);
   const [isEnteringHome, setIsEnteringHome] = useState(false);
   const [isLeavingHome, setIsLeavingHome] = useState(false);
@@ -37,6 +40,79 @@ export default function App() {
   const deferredPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
   const transitionStateRef = useRef({ isEnteringHome, isLeavingHome });
   transitionStateRef.current = { isEnteringHome, isLeavingHome };
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const validateSession = async () => {
+      if (!supabaseClient) {
+        const cachedEmployee = !navigator.onLine ? readSession() : null;
+        if (!cachedEmployee) clearSession();
+        if (!cancelled) {
+          setEmployee(cachedEmployee);
+          setAuthJourney(cachedEmployee ? 'home' : 'login');
+          setAuthReady(true);
+        }
+        return;
+      }
+
+      try {
+        const { data, error } = await supabaseClient.auth.getSession();
+        const authSession = data.session;
+        if (error || !authSession) {
+          const cachedEmployee = !navigator.onLine ? readSession() : null;
+          if (!cachedEmployee) clearSession();
+          if (!cancelled) {
+            setEmployee(cachedEmployee);
+            setAuthJourney(cachedEmployee ? 'home' : 'login');
+            setAuthReady(true);
+          }
+          return;
+        }
+
+        const profile = await getCurrentEmployeeProfile(authSession.access_token);
+        const restoredEmployee = profile && !profile.must_change_password
+          ? toEmployeeSession(profile)
+          : null;
+
+        if (!restoredEmployee) {
+          await signOutCurrentDevice();
+          clearSession();
+          if (!cancelled) {
+            setEmployee(null);
+            setAuthJourney('login');
+            setAuthReady(true);
+          }
+          return;
+        }
+
+        saveSession(restoredEmployee);
+        if (!cancelled) {
+          setEmployee(restoredEmployee);
+          setAuthJourney('home');
+          setAuthReady(true);
+        }
+      } catch {
+        // Preserve the existing offline-first PWA behavior, but only as a last-known
+        // local identity while the device has no network connection.
+        const cachedEmployee = !navigator.onLine ? readSession() : null;
+        if (!cancelled) {
+          setEmployee(cachedEmployee);
+          setAuthJourney(cachedEmployee ? 'home' : 'login');
+          setAuthReady(true);
+        }
+      }
+    };
+
+    void validateSession();
+    const handleOnline = () => { void validateSession(); };
+    window.addEventListener('online', handleOnline);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener('online', handleOnline);
+    };
+  }, []);
 
   const reportBootHealthy = useCallback(() => {
     document.documentElement.dataset.retailosBootHealthy = 'true';
@@ -58,6 +134,7 @@ export default function App() {
   }, []);
 
   const handleLogout = useCallback(() => {
+    void signOutCurrentDevice();
     releaseCameraStream();
     setIsLeavingHome(true);
     window.setTimeout(() => {
@@ -150,6 +227,15 @@ export default function App() {
   useEffect(() => {
     notifyPwaUpdateSafetyChanged();
   }, [isEnteringHome, isLeavingHome]);
+
+  if (!authReady) return <div className="retailos-scene">
+    <ExperienceBackground experience="login" />
+    <div className="retailos-interface">
+      <main className="login-experience" aria-live="polite">
+        <p>Đang kiểm tra phiên làm việc…</p>
+      </main>
+    </div>
+  </div>;
 
   if (!employee) return <div className="retailos-scene">
     <ExperienceBackground experience="login" />
