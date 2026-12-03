@@ -7,7 +7,7 @@ workers_dev = true
 ENVIRONMENT = "development"
 SUPABASE_URL = "https://vaqljqzriyhcdudpfupk.supabase.co"
 SUPABASE_PUBLISHABLE_KEY = "sb_publishable_s9p-jQgPQFOAofoUcrtAtg_snwomEv1"
-ALLOWED_ORIGINS = "https://banjk124-hub.github.io,https://retailos-home-eah.pages.dev,http://localhost:5173"
+ALLOWED_ORIGINS = "https://banjk124-hub.github.io,https://retailos-home-eah.pages.dev,https://feat-auth-foundation.retailos-home-eah.pages.dev,http://localhost:5173"
 
 [[ratelimits]]
 name = "LOGIN_IP_RATE_LIMIT"
