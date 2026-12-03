@@ -2205,3 +2205,50 @@ Capture the current baseline and candidate prototype under the same viewport, da
 **PS-06E status:** complete as a decision package; owner decisions and downstream phases remain pending. No final art direction, prototype execution, runtime/source change, CI pass, browser/device acceptance or migration approval is claimed.
 
 **Next:** owner decision on E-01–E-06 → authorized PS-07 prototype/evaluation → explicit acceptance → specifically scoped PS-08 migration. Keep PR #274 Draft and unmerged until separately instructed.
+
+
+### E0.8. Owner decision record — 2026-12-03
+
+**Decision authority:** The owner explicitly requested that PS-06E decisions be finalized using the supplied visual reference and current RetailOS condition, and authorized moving into PS-07 prototype work. The following are decisions, not pending recommendations.
+
+**Reference interpretation:** The supplied image IMG_1574(6).jpeg is accepted as a visual-direction reference for composition, warmth, contrast, depth, rounded geometry, asymmetric layouts and polished motion. It is not a request to clone the Health & Wellness product, its content model, navigation, exact colors or screen layouts. RetailOS keeps DS-01 Be Vietnam Pro and DS-02 Warm Neutral / Deep Ink / Retail Red / Cool Accents. No new amber palette or parallel token system is authorized.
+
+| ID | Final decision | Status | Scope / conditions |
+|---|---|---|---|
+| E-01 | APPROVE Contextual Retail Workspace as RetailOS's working visual direction. | APPROVED | Softer, more expressive, premium-feeling composition with page-specific character. Not a universal template or permission for wholesale source rewrite. |
+| E-02 | APPROVE two related scene treatments: expressive, welcoming Login identity scene; quieter, content-first authenticated Shell canvas. | APPROVED | Share DS semantics and brand identity, not identical decorative layers. Decorative canvas must not compete with data or task focus. Retire redundant layers only after source/consumer proof in PS-08. |
+| E-03 | APPROVE distinct platform navigation: refined persistent Desktop rail; compact, polished Mobile bottom dock. | APPROVED | Keep destination semantics and Journey contracts unchanged. Feature Home/Library shortcuts remain contextual and must not duplicate or obscure global navigation. Tablet remains review-required. |
+| E-04 | APPROVE PS-07 scope: Home + Module Library, Stocktake Import and Login/Identity as primary targets; Stocktake capture and Settings/Update as focused regression probes. | APPROVED | Cover Desktop and Mobile; Tablet exploratory only. Use real application contracts or clearly labeled fixtures. |
+| E-05 | APPROVE PS-07 prototype/evaluation only. Do not authorize blanket PS-08/source migration. | PROTOTYPE AUTHORIZED; MIGRATION NOT AUTHORIZED | PS-07 may create isolated prototype artifacts or bounded experimental implementation. Production source changes require later explicit approval naming exact migration slice, files, acceptance and rollback. |
+| E-06 | KEEP DS-03 closed/paused. | APPROVED / EVIDENCE-GATED | Do not reopen the color system to imitate the reference. Raise a narrow DS follow-up only if prototype evidence proves a semantic role, pairing or token cannot express a required state. |
+
+**Decision recording rule:** E-01–E-06 are resolved by this owner decision record. Any later change to scope requires a new explicit decision; prototype approval does not imply source-migration approval.
+
+#### Design quality bar — current RetailOS condition
+
+The owner describes the current app as visually unattractive, rigid, rough and lacking smoothness. This is accepted as the PS-07 product-quality problem statement. Existing PS-06 audits also identify risks around redundant canvas/background layers, nested surfaces, decorative Shell layers, dock composition, feature-specific density and keyboard-open behavior. These are audit findings and hypotheses to validate against current runtime—not proof that every listed element is defective today.
+
+PS-07 must address the experience at its roots:
+1. **Composition before decoration:** clear focal hierarchy, meaningful negative space, asymmetric layouts where they improve the task, and strong page-specific composition. Do not solve weak composition by adding cards, shadows or gradients.
+2. **Surface restraint:** reduce nested containers and competing elevations. Use a surface only for grouping, interaction, hierarchy or interruption. Operational data workspaces remain direct and inspectable.
+3. **Warmth without palette replacement:** use the reference's warmth through light, spatial rhythm and material restraint while preserving RetailOS semantic colors. Retail Red remains a brand/action accent; do not make every action or surface red.
+4. **Light/Dark expression:** allow meaningful contrast between light and dark page compositions where supported by the existing semantic system. Do not infer that a global Dark runtime switch is approved or supported.
+5. **Navigation as product chrome:** refine rail/dock proportions, icon-label balance, active state, safe-area and content insets. Navigation must feel integrated, not like a heavy floating object covering the page.
+6. **Motion as continuity:** define enter/exit choreography, easing, timing, interruption and reduced-motion behavior across page transitions and overlays. Motion communicates spatial continuity, not merely animation. Avoid blur-heavy effects and staggered decoration that delays frequent work.
+7. **Feature identity:** Home feels like an operational home/discovery surface; Stocktake Import like a precise data-processing workspace; Login like a confident identity handoff. Do not force them into one dashboard/card template.
+8. **Operational readability first:** product codes, barcodes, quantities, prices, statuses, errors and primary actions remain immediately scannable at real data density.
+
+**Anti-goals:** generic AI dashboard aesthetics; indiscriminate glassmorphism; excessive gradients/glows; nested cards inside cards; uniform rounded tiles for every content type; oversized hero blocks that push operational work below the fold; motion that slows input; color-only status; decorative background effects that reduce contrast or frame pacing.
+
+#### PS-07 execution directive
+
+Proceed with the approved prototype set and E0.4 evaluation protocol. Begin with matched baseline capture from the current app before changing presentation. Compare current and proposed direction under identical content, viewport and task conditions. Deliver:
+- Concise visual diagnosis tied to actual current screens and source owners.
+- At least two materially distinct composition explorations for Home/Shell and one for each feature-specific workspace where evidence warrants it.
+- Desktop and Mobile prototypes, with Tablet explicitly exploratory.
+- Motion/interaction prototype for page handoff, dock/rail, keyboard-open Login, Import editing and overlay return.
+- Decision report showing improvements, regressions, unresolved risks and exact bounded PS-08 slices that could be proposed next.
+
+Do not start by globally editing CSS or replacing all existing components. Prototype and validate composition first; when production migration is later authorized, replace old paths in bounded slices and retire them only after consumer/cascade/regression evidence.
+
+**Updated handoff:** PS-06E owner decisions are recorded. Next: PS-07 runtime prototype/evaluation. PS-08 remains unapproved.
