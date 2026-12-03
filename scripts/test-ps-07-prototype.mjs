@@ -21,7 +21,7 @@ const checks = [
   ['keyboard focus visibility', html.includes(':focus-visible')],
   ['no external scripts, stylesheets or network imports', !/<script[^>]+src=|<link[^>]+href=|@import\s|https?:\/\//i.test(html)],
   ['prototype remains outside production source tree', !html.includes('/src/') && !html.includes('from \'react\'')],
-  ['README documents local open and verification limits', readme.includes('python3 -m http.server') && readme.includes('Automated Chromium verification passed in CI run #2581')],
+  ['README documents local open and verification limits', readme.includes('python3 -m http.server') && readme.includes('Automated Chromium verification passed in CI run #2573')],
 ];
 
 let failed = 0;

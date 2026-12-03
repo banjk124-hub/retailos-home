@@ -1,6 +1,6 @@
 # PS-07 — Runtime Prototype & Evaluation
 
-**Status (post-CI review, 2026-12-03):** PS-07A source audit complete; P07-B production rendered baseline captured from CI artifacts; PS-07C static feature/overlay tracing complete; PS-07D prototype authored and automated Chromium checks passed 5/5; P07-E comparative evaluation is in progress; P07-F owner acceptance remains pending.  
+**Status (post-CI review, 2026-12-03):** PS-07A source audit complete; P07-B production rendered baseline captured; PS-07C static feature/overlay tracing complete; P07-D four composition variants and expanded 100-row Import fixture verified in Chromium CI (6/6); P07-E visual comparison is recorded, with real-device/user/accessibility/performance validation still open; P07-F owner acceptance remains pending.  
 **Audit baseline:** `main` at `16f7f8fc53b89a7d636c2d9700e01041075d1205` (2026-12-03).  
 **Direction:** Owner-approved Contextual Retail Workspace (PS-06E §E0.8).  
 **Authorization:** PS-07 prototype/evaluation only. PS-08 production source migration is not authorized.
@@ -260,7 +260,7 @@ For Stocktake Import, explicitly compare the current modal-like workspace with a
 - **Variant C — Editorial Retail Workspace:** stronger editorial hierarchy and larger typography, but denser data surfaces stay functional and compact.
 - **Variant D — Command Surface:** higher information density and stronger task/navigation framing; test whether it improves frequent operational work without becoming a generic admin dashboard.
 
-All variants use the same DS-01/DS-02 foundation and the same real data/state fixture. These are exploration variants, not three separate design systems.
+All variants share one isolated prototype palette aligned to DS-02 semantic intent; the CSS values are still prototype-local literals, not live RetailOS token bindings. Map any approved production treatment to existing DS-01/DS-02 tokens rather than copying prototype literals. The variants use common fixture content and are exploration treatments, not separate design systems.
 
 ### 6.3 Evaluation matrix
 
@@ -285,7 +285,7 @@ Safety/accessibility blockers are hard stops and cannot be averaged away.
 | P07-A | Source-level audit | Exact baseline, file owners, source-confirmed findings, protected contracts | COMPLETE |
 | P07-B | Rendered baseline capture | Production RetailOS screenshots and runtime/computed-style evidence at matched CI viewports | COMPLETE — CI #2573 artifact `retailos-ui-runtime-evidence` |
 | P07-C | Feature presentation audit | Home/Library, Import, Login/Identity, Settings/Update, Journey and overlay owners traced at static source level | COMPLETE (static) |
-| P07-D | Interactive prototype | Four isolated variants using common fixtures; automated Chromium interaction coverage | COMPLETE — authored; 5/5 CI tests passed |
+| P07-D | Interactive prototype | Four isolated variants using common fixtures; automated Chromium interaction coverage | COMPLETE — authored; 6/6 CI tests passed |
 | P07-E | Comparative evaluation | Matched variant screenshots, layout/computed-style evidence, task, accessibility and performance evaluation | IN PROGRESS — prototype screenshot evidence added to next CI; device/user evaluation remains |
 | P07-F | Owner review | Owner selection of final direction and exact PS-08 slices | PENDING OWNER REVIEW |
 
@@ -351,7 +351,7 @@ The prototype does not authenticate real employees, access real files, parse wor
 | P07-A Source audit | COMPLETE | Static source owners, issue register and protected contracts documented |
 | P07-B Rendered baseline | COMPLETE | CI #2573 artifact includes Desktop/Mobile production screenshots and runtime/computed-style JSON at 1440×900, 1280×800, 1024×768, 768×1024, 390×844, 360×740 and short-landscape contexts |
 | P07-C Feature-owner audit | COMPLETE (static) | Home/Library, Import, Login, Settings/Update and Journey/overlay contracts traced |
-| P07-D Isolated prototype | VERIFIED IN CI | Four variants and interaction probes implemented outside production; 5/5 Chromium tests passed in CI #2573 |
+| P07-D Isolated prototype | VERIFIED IN CI | Four variants and interaction probes implemented outside production; 6/6 Chromium/evidence tests passed in CI #2581 |
 | P07-E Comparative evaluation | IN PROGRESS | CI #2573 supplies production baseline; next CI adds matched prototype screenshots and computed-style/layout evidence. Physical-device, representative-user task and performance evidence remain outstanding |
 | P07-F Owner review | PENDING | Requires comparative report and explicit acceptance of exact PS-08 slices |
 
@@ -385,3 +385,50 @@ Run the new existing RetailOS CI workflow. If it passes, use its test output as 
 - P07-E remains open until the comparative record is completed and gaps are explicitly classified.
 - P07-F requires the owner's explicit selection and approval of exact PS-08 slices.
 - PS-08 production migration remains unauthorized; PR #275 must remain Draft until P07-E evidence and owner review are complete.
+
+
+## 12. P07-E — Comparative visual review (Chromium evidence, 2026-12-03)
+
+### Evidence provenance
+- Production baseline: CI #2573, run `47038660890`, artifact `15687716100`.
+- Prototype comparisons: CI #2581, run `47043489178`, artifact `15690320119`, exact tested HEAD `8c5eeecf533abd3f0aadd966e684b699a814d4c7`.
+- Matched Home viewports: Desktop 1440×900 and Mobile 390×844. Feature captures include Library, 100-row Import Desktop/Mobile, Login Desktop and Mobile focus state.
+- Screenshots are Chromium captures. The Mobile Login capture shows focused input state; it does not emulate the native iOS/Android software keyboard.
+
+### Production baseline observations
+- The captured production Home has no horizontal overflow at 1440×900, 1280×800, 1024×768, 768×1024, 390×844, 360×740 or short landscape.
+- Home document height ranges from 1,651px at 1440×900 to 2,295px at 360×740. This indicates substantial vertical content on Mobile, not a horizontal clipping defect.
+- The 390×844 Home runtime snapshot records 428 elements, 2 stylesheets, 1,870 CSS rules and 1,394 unmatched rules in the inspected CSSOM capture. These counts are diagnostic context only; unmatched rules are not automatically defects.
+- Visually, the current Home combines a large dark hero, grouped module cards, persistent Desktop rail and several decorative canvas layers. Mobile preserves a vertical rail in the captured baseline and presents a long stacked Home.
+
+### Variant comparison
+| Variant | Composition | Strength | Risk / limitation |
+|---|---|---|---|
+| A — Quiet | Single-column operational canvas, compact hero, flat continuation panel | Lowest visual noise; prioritizes quick scanning | Less expressive; may under-communicate page identity |
+| B — Contextual | Asymmetric hero + continuation panel, notice and quick-access hierarchy | Best balance of warmth, orientation and operational clarity; strongest match to E-01/E-02 | Needs real module/notice content and real responsive states before production mapping |
+| C — Editorial | Larger hero, stronger negative space and two-column module grouping | Distinctive identity and stronger hierarchy | Hero consumes more vertical space; risks pushing frequent tasks down, contrary to the E0.8 anti-goal |
+| D — Command | Compact horizontal hero and denser continuation/quick-action region | Highest operational density; promising for frequent desktop work | Can become crowded; needs real-data readability and short-height testing |
+
+**Working recommendation:** retain B — Contextual as the primary direction. Borrow A's restraint for data-heavy feature workspaces and selectively borrow D's density for frequent desktop operations. Do not carry C's larger hero into the default operational Home without task evidence.
+
+### Cross-screen findings
+- Home: the prototype improves first-screen hierarchy by separating operational notice, primary workspace and quick access. It is less decorative than the production baseline and keeps the main actions explicit.
+- Library: the prototype demonstrates search and grouped discovery, but group metadata and module inventory are fixtures, not the actual RetailOS registry.
+- Import: 100 rows and mixed statuses now provide a more credible density probe. The table remains horizontally scrollable; parser, excluded-row recovery, edit rollback, IndexedDB, preview and export behavior are not implemented.
+- Login: Desktop and Mobile compositions are captured; the Mobile focus screenshot is only a browser focus proxy, not a real keyboard-open device test.
+- Mobile dock: it now occupies its own layout row rather than overlaying the main scroll region. Playwright asserts the dock begins after the main region, reducing the risk of obscuring content in the prototype.
+
+### Remaining P07-E acceptance gaps
+1. Physical iPhone and Android viewport/safe-area/keyboard behavior.
+2. Representative-user task completion/time/wrong-turn observations using real workflows.
+3. Keyboard-only, focus return/containment, screen-reader names and status announcements; current automated tests are not a WCAG audit.
+4. Performance profiling: frame pacing, long tasks, blur/compositing and low-end device behavior.
+5. Full Import interaction coverage: cancel/rollback, excluded-row recovery, preview/export gating and realistic multi-zone data semantics.
+6. Journey page handoff and Settings overlay return/focus choreography need a dedicated interaction review; current prototype checks basic navigation and the non-activating Update Center probe only.
+
+### Gate decision
+- P07-B: COMPLETE (production Chromium baseline captured).
+- P07-D: COMPLETE for isolated visual prototype and automated 100-row fixture/browser checks; not production behavior.
+- P07-E: PARTIAL — visual comparison recorded; physical-device, user-task, accessibility and performance evidence remain open.
+- P07-F: PENDING — owner must accept the recommended direction and exact PS-08 migration slices.
+- PR #275 remains Draft/Open. PS-08 production migration remains unauthorized.
