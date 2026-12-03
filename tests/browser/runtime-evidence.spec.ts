@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { seedAuthenticatedSession } from './auth-fixtures';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
