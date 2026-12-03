@@ -171,3 +171,15 @@ Preserve employee lookup, local authentication result semantics, session persist
 - Browser auth fixtures default to Trương Dương / Owner and provide separate synthetic Admin (`90000001`), Manager (`90000002`) and Staff (`90000003`) personas. Do not reuse the Owner employee code with a Staff profile.
 - The actual Supabase Auth Owner account has not been created. Bootstrap must wait for DEV Worker deployment/secrets and authoritative employee-directory uniqueness/profile verification.
 - Worker authorization is server-side and must be tested independently of UI visibility. Preserve explicit tests for Owner→Admin provisioning, Admin→Staff/Manager provisioning, and Admin denial for Admin/Owner grants and Owner lifecycle mutations.
+
+## Auth DEV hardening continuation — 2026-12-04
+
+**Canonical remediation record:** [AUTH_HARDENING_READINESS.md](../architecture/AUTH_HARDENING_READINESS.md). PR #278 is already closed and merged at `9d9fee4f8c386242faf191e320c82539e450e787`; continue only on follow-up branch `fix/auth-hardening-readiness`.
+
+- DEV Owner bootstrap is complete. Supabase verification: 1 `auth.users`, 1 `employee_accounts`, exactly 1 Owner `20286233`, 1 audit event. Never bootstrap again or recreate this user.
+- Cloudflare Pages Preview has the three required public Vite build variables; Pages Production's stray bootstrap variable was removed.
+- DEV Worker has only the two persistent secrets `SUPABASE_SECRET_KEY` and `AUTH_IDENTITY_HMAC_SECRET`; bootstrap secret is absent.
+- Live Preview login remains blocked with “Dịch vụ xác thực chưa được cấu hình đầy đủ.” Worker source requires `LOGIN_IP_RATE_LIMIT` and `LOGIN_ACCOUNT_RATE_LIMIT`, but deployed bindings are absent.
+- Root cause: Auth Worker deployment workflow pins Wrangler 3.90.0; Cloudflare Rate Limiting binding docs require Wrangler >= 4.36.0. Existing /health does not validate readiness and allowed a false-positive deployment pass.
+- First action on this branch was documentation-only: created `docs/architecture/AUTH_HARDENING_READINESS.md` and indexed it. Then implement bounded Worker deploy/readiness fixes and tests, deploy DEV, verify live login and full account lifecycle. Exact acceptance gates are in the canonical remediation record.
+- DEV only. Do not touch departmental Production, rotate HMAC secret, change Owner identity, or merge without explicit approval.
