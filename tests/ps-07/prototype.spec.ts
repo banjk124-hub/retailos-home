@@ -60,6 +60,11 @@ test('responsive Mobile navigation, variant switching and reduced motion', async
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('.bottomnav')).toBeVisible();
   await expect(page.locator('.rail')).toBeHidden();
+  const mainBox = await page.locator('main').boundingBox();
+  const dockBox = await page.locator('.bottomnav').boundingBox();
+  expect(mainBox).not.toBeNull();
+  expect(dockBox).not.toBeNull();
+  expect(dockBox!.y).toBeGreaterThanOrEqual(mainBox!.y + mainBox!.height - 1);
   await page.getByLabel('Chọn phương án').selectOption('editorial');
   await expect(page.locator('body')).toHaveClass(/variant-editorial/);
   await page.emulateMedia({ reducedMotion: 'reduce' });
