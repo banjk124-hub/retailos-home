@@ -120,3 +120,12 @@ These are prioritized concerns, not approved implementation mandates. Revalidate
 - Desktop and Mobile compositions, state coverage, ownership boundaries, DS semantic roles, protected business/platform invariants and PS-07 acceptance evidence are recorded. Tablet remains review-required.
 - Documentation/design only; no runtime migration, prototype, CI or device acceptance is claimed. Owner selection of the proposed Contextual Retail Workspace direction remains pending.
 - Next: PS-06D cross-page coherence and migration map → PS-06E owner decision package → PS-07 runtime prototype/evaluation → PS-08 approved controlled migration.
+
+
+### PS-06D — Cross-page Coherence & Migration Map (complete, 2026-12-03)
+- Canonical record: `PS_06_PAGE_WORKFLOW_PRESENTATION.md` §D0–D8.
+- Cross-page coherence rules now distinguish shared product semantics from Page-specific composition and density. Shared foundation, Shell/platform and feature ownership are mapped against existing governance.
+- A 15-item replacement/extension/retirement ledger identifies current owners, target responsibilities and proof required before removal. CSS-01/AUDIT-03E retained-selector and cascade restrictions remain intact.
+- Seven dependency-aware PS-08 migration waves define prerequisites, acceptance and independent rollback. Stocktake and Import remain separate; scanner remains Mobile-only; manual lookup remains shared; Tablet remains review-required; PWA update safety is protected.
+- Documentation/planning only. No runtime migration, prototype, CI or device acceptance is claimed. Contextual Retail Workspace remains a proposal pending owner decision.
+- Next: PS-06E owner decision package → PS-07 runtime prototype/evaluation → explicit acceptance → PS-08 controlled source migration.
