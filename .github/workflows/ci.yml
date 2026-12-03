@@ -38,6 +38,7 @@ jobs:
         run: npm run preflight
 
       - name: Run Cloudflare Auth Worker security tests
+        if: hashFiles('workers/retailos-auth/test/*.test.js') != ''
         run: npm run test:auth-worker
 
       - name: Check out PR base for bundle baseline
