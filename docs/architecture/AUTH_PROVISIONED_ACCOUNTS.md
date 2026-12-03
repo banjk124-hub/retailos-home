@@ -137,3 +137,13 @@ The PWA uses the pinned `@supabase/supabase-js@2.120.0` client for session persi
 - First-use/reset accounts are routed to the password-change form. The Worker verifies the current temporary password, revokes global sessions, updates the password and credential epoch, and the user signs in again.
 - The existing `retailos.session.v2` snapshot continues to omit employee code. Offline cold-start therefore restores only the last-known local identity; the legacy employee directory remains a compatibility fallback for existing offline Stocktake flows, never an authentication or authorization source. New accounts should complete one online sign-in before relying on offline Stocktake after a cold start. This is a known offline identity limitation to address in a separate data-contract change, not by storing employee codes or credentials in local storage without review.
 - On reconnect, the PWA revalidates the Supabase session and employee profile through the Worker. Invalid or suspended sessions are cleared.
+
+
+## 13. Owner/Admin account-management surface
+
+- Settings exposes **Quản lý tài khoản** only when the in-memory employee profile returned by the Worker has role `owner` or `admin`. The offline identity snapshot deliberately omits role, so offline sessions do not expose administration UI.
+- The PWA provides account listing, staff/manager provisioning, one-time temporary-password display/copy, password reset, suspension and reactivation.
+- Owner can issue Admin accounts and manage Admin accounts. Admin can issue Staff/Manager accounts and manage non-Admin accounts. Neither can mutate Owner through this UI.
+- These UI restrictions are presentation only. The Worker re-verifies the Supabase JWT and server-owned profile/role on every operation; the client cannot grant itself privileges.
+- The account-management screen does not persist temporary passwords. Closing the view clears the in-memory value. Deliver the one-time password to the employee through an approved internal channel.
+- The first Owner still requires the one-time bootstrap endpoint. No account has been created yet because the DEV Worker has not been deployed with its server-only secrets.
