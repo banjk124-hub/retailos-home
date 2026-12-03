@@ -12,29 +12,72 @@ npm run test:auth-worker
 
 ## DEV setup
 
-1. Create the DEV Worker from this directory using Wrangler. The connected personal Cloudflare account has workers.dev subdomain `go-retailos` (rechecked against the connected Cloudflare account on 2026-12-03); the intended DEV endpoint is `https://retailos-auth-dev.go-retailos.workers.dev` once deployment is completed.
-2. Public DEV variables `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are already defined in `wrangler.toml`. Inject only the server-only secrets below. Never place these secrets in `.env`, `VITE_*` variables, GitHub source, or the PWA build:
-   - `SUPABASE_SECRET_KEY`: DEV server-only secret API key (`sb_secret_...` preferred; legacy `service_role` JWT supported)
-   - `AUTH_IDENTITY_HMAC_SECRET`: cryptographically random secret with at least 32 characters
-   - `AUTH_BOOTSTRAP_SECRET`: one-time cryptographically random bootstrap secret
-3. Keep `ALLOWED_ORIGINS` restricted to the exact DEV PWA origin(s).
-4. Keep both Cloudflare Rate Limiting bindings enabled. The IP limit is 120 requests/minute and the account limit is 6 requests/minute per Cloudflare location. These are approximate edge limits, not a globally strict counter.
-5. Disable public email/password sign-up in Supabase Auth settings. Admin-created users remain supported.
-6. Deploy the Worker, verify `GET /health`, then call the one-time `POST /auth/bootstrap` endpoint with `X-RetailOS-Bootstrap` and the first Owner's employee profile.
-7. Remove `AUTH_BOOTSTRAP_SECRET` from the Worker after Owner bootstrap succeeds.
-8. Bootstrap the single owner-confirmed first DEV identity: **Trương Dương**, employee code **20286233**, department `fmcg`, role `owner`. The project owner has confirmed this is the only current account; no authoritative employee directory exists yet, so do not block the initial Owner bootstrap on directory lookup or import the client-side mock directory. The Auth user has not yet been created. Future employee accounts will be provisioned by the Owner through RetailOS account administration (or a controlled Supabase administrative workflow that creates both Auth and employee profile records).
+### 1. Configure the three persistent GitHub Environment secrets
 
-Example secret setup (run from this directory; values are prompted and should not be committed):
+Open the DEV repository `Settings → Environments → retailos-auth-dev`. Create these **Environment secrets** (not repository variables):
 
-```bash
-openssl rand -hex 32
-npx wrangler secret put SUPABASE_SECRET_KEY
-npx wrangler secret put AUTH_IDENTITY_HMAC_SECRET
-openssl rand -hex 32
-npx wrangler secret put AUTH_BOOTSTRAP_SECRET
+- `CLOUDFLARE_API_TOKEN`: Cloudflare API token scoped to the DEV account with Workers Scripts Edit permission.
+- `SUPABASE_SECRET_KEY`: the DEV project's server-only Secret API key (`sb_secret_...`). Obtain it from the Supabase project API Keys page. Do not use the publishable/anon key.
+- `AUTH_IDENTITY_HMAC_SECRET`: a unique random value of at least 32 characters. Generate it locally in Windows PowerShell:
+
+```powershell
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+[BitConverter]::ToString($bytes).Replace("-", "").ToLowerInvariant()
+$rng.Dispose()
 ```
 
-Generate each random value locally and paste it only into the Wrangler prompt. Do not commit or send these values in chat. The GitHub deployment workflow additionally needs the repository/environment secret `CLOUDFLARE_API_TOKEN` with Workers Scripts edit permission; the DEV account ID is `6a02370ec3f6cbba5cfce71f6eddcb55`.
+Copy the generated output directly into the GitHub Environment secret. Keep the HMAC value stable across deployments; changing it changes the derived internal Auth identity for every employee code.
+
+The deployment workflow validates all three secrets, uploads the two Worker secrets, deploys the Worker and checks `GET /health`. Missing secrets now fail visibly instead of reporting a successful-but-skipped deployment.
+
+### 2. Disable public signup in Supabase
+
+In the DEV Supabase project, turn off public email/password sign-up (Allow new users / Enable signups). Auth users must be created only through the trusted Worker Admin API. Do not disable the Admin API or email/password sign-in itself.
+
+### 3. Deploy and verify
+
+Push a change to `workers/retailos-auth/**` or run the `Deploy RetailOS Auth Worker (DEV)` workflow manually on `feat/auth-foundation`. Expected endpoint:
+
+`https://retailos-auth-dev.go-retailos.workers.dev`
+
+The workflow must finish with a successful health check before proceeding.
+
+### 4. One-time Owner bootstrap
+
+Only after the Worker health check passes:
+
+1. Generate a second independent random value using the PowerShell command above. Do not reuse the HMAC value.
+2. In Cloudflare Dashboard → Workers & Pages → `retailos-auth-dev` → Settings → Variables and Secrets, add a **Secret** named `AUTH_BOOTSTRAP_SECRET` with that value, then deploy the setting.
+3. Send one POST request to `/auth/bootstrap` with header `X-RetailOS-Bootstrap: <one-time-secret>` and JSON body:
+
+```json
+{
+  "employeeCode": "20286233",
+  "displayName": "Trương Dương",
+  "departmentId": "fmcg"
+}
+```
+
+The Worker fixes the role to `owner`; the request cannot choose a role. A successful response is HTTP 201 and returns the generated temporary password once. Store it securely and use it for the first sign-in, then complete the mandatory password change.
+
+4. Immediately remove `AUTH_BOOTSTRAP_SECRET` from the Worker in Cloudflare Dashboard and deploy the change. Confirm a second bootstrap attempt is rejected and that the Owner profile exists exactly once.
+
+Never send any secret or temporary password in ChatGPT, commit it to source, put it in `VITE_*`, or store it in a plaintext project file.
+
+### 5. Acceptance checks
+
+- `GET /health` returns `200`.
+- Owner can sign in using employee code and temporary password, then must change password.
+- `/auth/me` returns the Owner profile.
+- Owner can provision Admin; Admin can provision Manager/Staff but cannot grant Admin or mutate Owner.
+- Staff/Manager cannot access account administration.
+- Suspend/reactivate/reset-password revoke old sessions as designed.
+- Supabase Auth user, `employee_accounts` row and audit row are consistent.
+- Bootstrap secret is absent after the first Owner is created.
+
+The DEV Supabase project currently has no Auth users, employee profiles or audit rows. The first Owner identity is owner-confirmed; there is no authoritative employee directory to import or query.
 
 ## Routes
 
