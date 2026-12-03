@@ -1,17 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { seedAuthenticatedSession } from './auth-fixtures';
 import { mkdir, writeFile } from 'node:fs/promises';
 
-const auditSession = {
-  name: 'Trương Dương',
-  department: 'FMCG',
-  departmentId: 'fmcg',
-  signedInAt: '2026-01-01T00:00:00.000Z',
-};
-
 async function seedSession(page: Page) {
-  await page.addInitScript((session) => {
-    localStorage.setItem('retailos.session.v2', JSON.stringify(session));
-  }, auditSession);
+  await seedAuthenticatedSession(page);
 }
 
 async function emulateMobilePlatform(page: Page, screenWidth: number, screenHeight: number) {

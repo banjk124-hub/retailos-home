@@ -1,13 +1,6 @@
 import JSZip from 'jszip';
 import { expect, test } from '@playwright/test';
-
-const auditSession = {
-  name: 'Trương Dương',
-  employeeCode: '20286233',
-  department: 'FMCG',
-  departmentId: 'fmcg',
-  signedInAt: '2026-01-01T00:00:00.000Z',
-};
+import { seedAuthenticatedSession } from './auth-fixtures';
 
 async function createWorkbook(rows: Array<[string, string]>, fileName: string) {
   const zip = new JSZip();
@@ -54,9 +47,7 @@ async function createWorkbook(rows: Array<[string, string]>, fileName: string) {
 
 test('Stocktake Import presentation preserves import, dirty edit, conflict review, TXT export and history workflows', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript((session) => {
-    localStorage.setItem('retailos.session.v2', JSON.stringify(session));
-  }, auditSession);
+  await seedAuthenticatedSession(page);
 
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.retailos-interface')).toBeVisible();
@@ -124,9 +115,7 @@ test('Stocktake Import presentation preserves import, dirty edit, conflict revie
 
 test('Stocktake Import Page exit guard preserves dirty edits and pending conflict review', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.addInitScript((session) => {
-    localStorage.setItem('retailos.session.v2', JSON.stringify(session));
-  }, auditSession);
+  await seedAuthenticatedSession(page);
 
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.retailos-interface')).toBeVisible();

@@ -1,12 +1,5 @@
 import { expect, test } from '@playwright/test';
-
-const auditSession = {
-  name: 'Trương Dương',
-  employeeCode: '20286233',
-  department: 'FMCG',
-  departmentId: 'fmcg',
-  signedInAt: '2026-01-01T00:00:00.000Z',
-};
+import { seedAuthenticatedSession } from './auth-fixtures';
 
 async function emulateMobilePlatform(page: import('@playwright/test').Page) {
   await page.addInitScript(() => {
@@ -47,7 +40,7 @@ async function openStocktakeFromHome(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: /^module$/i }).first().click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first().click({ force: true });
-  await page.getByRole('button', { name: /^kiểm kê/i }).first().click();
+  await page.locator('.app-library-modal').getByRole('button', { name: /kiểm kê/i }).first().click();
   await expect(page.locator('.stocktake-page-shell')).toBeVisible();
   await waitForActivePage(page, '.stocktake-page-shell');
 }
@@ -57,9 +50,7 @@ test('JRN-03D-D2 provides independent global shortcuts on Mobile Feature Pages a
   page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 390, height: 844 });
   await emulateMobilePlatform(page);
-  await page.addInitScript((session) => {
-    localStorage.setItem('retailos.session.v2', JSON.stringify(session));
-  }, auditSession);
+  await seedAuthenticatedSession(page);
   await page.addInitScript(() => {
     type Sample = {
       phase: 'start' | 'end';
@@ -156,9 +147,7 @@ test('JRN-03D-D3 Shell Module Library provides grouped navigation, search and ac
   page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 390, height: 844 });
   await emulateMobilePlatform(page);
-  await page.addInitScript((session) => {
-    localStorage.setItem('retailos.session.v2', JSON.stringify(session));
-  }, auditSession);
+  await seedAuthenticatedSession(page);
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await openStocktakeFromHome(page);
 

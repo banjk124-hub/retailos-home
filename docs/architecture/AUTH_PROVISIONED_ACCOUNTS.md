@@ -1,0 +1,162 @@
+# RetailOS — Provisioned Employee Authentication
+
+Status: proposed implementation contract for DEV; not production-ready.
+
+## 1. Product contract
+
+- Staff sign in with an issued employee code and password. Staff do not enter or need access to an email inbox.
+- There is no public sign-up. Accounts are created and managed by an authorized RetailOS administrator.
+- Account lifecycle: provision, issue one-time temporary password, force password change on first sign-in, suspend/reactivate, reset password, and audit each administrative action.
+- Authentication establishes identity. Authorization separately checks active account state, role and (later) module permissions.
+- Preserve the current Login → Identity → Home journey and employee/department presentation. Do not persist the employee code in browser storage.
+
+## 2. Provider constraint and identity bridge
+
+Supabase Auth password sign-in accepts email or phone credentials, not an arbitrary username. RetailOS therefore uses a private synthetic email identifier derived from the normalized employee code using HMAC-SHA-256:
+
+`staff-v1-<hex-digest>@auth.retailos.invalid`
+
+The `.invalid` top-level domain is reserved for non-routable identifiers. It is not a mailbox and must never be shown as a staff contact address.
+
+The HMAC secret is held only as a Cloudflare Worker secret. The browser sends employee code + password to the Worker; it never computes or receives the synthetic identifier. Treat this secret as an identity root key: back it up securely and do not rotate it without a versioned re-key migration for all existing Auth users. The Worker forwards the password grant to Supabase Auth and returns the resulting session. Refresh is handled by the Supabase client using the returned refresh token.
+
+## 3. Runtime boundaries
+
+### PWA
+- Uses the Supabase publishable key only.
+- Calls the Worker for employee-code password sign-in and privileged account actions.
+- Uses the Supabase client to persist/refresh the Auth session, verify the signed-in user, load the caller's own employee profile and sign out.
+- Does not contain service-role keys, HMAC secrets, bootstrap secrets or privileged account APIs.
+
+### Cloudflare Worker (BFF)
+- Owns employee-code → synthetic-identity derivation.
+- Proxies the password grant to Supabase Auth.
+- Verifies user JWTs server-side before administrative operations.
+- Uses the Supabase service-role key only in Worker secret storage for Auth Admin API and private account lifecycle operations.
+- Enforces request validation, generic login errors, per-IP/per-account throttling, CORS allowlists and security headers.
+- Never logs passwords, tokens, temporary passwords or service credentials.
+- Provides a one-time bootstrap path guarded by a separate Worker secret and disabled automatically after the first owner exists.
+
+### Supabase
+- Auth owns password hashes, identities, JWTs and refresh sessions.
+- `public.employee_accounts` owns the RetailOS account profile, employee code, display name, department, role, active/suspended state and forced-password-change flag.
+- `public.account_audit_log` records account lifecycle events. It is in the default API schema only for server-side PostgREST access; all privileges are revoked from `anon` and `authenticated`, with access granted only to `service_role`. The `private` schema remains unexposed for future internal mappings.
+- Future operational data belongs in a separate `retail` namespace; integration credentials and internal mappings belong in private schemas or server-side secret stores. Do not put ETL snapshots or integration secrets into the Auth profile table.
+
+## 4. Account lifecycle
+
+1. An authorized administrator creates an account using employee code, display name, department and role.
+2. Worker validates the administrator, creates a Supabase Auth user with email confirmation already satisfied, and inserts the profile. If profile creation fails, it compensates by deleting the newly created Auth user.
+3. Worker returns a cryptographically random temporary password once. It is not stored or logged in plaintext.
+4. First sign-in returns the employee profile with `must_change_password=true`. The app gates operational navigation until the user changes the password.
+5. Worker requires the current temporary/current password, revokes all active sessions, updates the password, and clears the forced-change flag using a privileged operation. The employee signs in again with the new password. Operational RLS checks the live session ID, so revoked access tokens cannot continue accessing protected tables even before their JWT expiry.
+6. Suspension changes profile state and bans the Auth user. RLS also checks active state so an already-issued JWT cannot continue accessing protected rows.
+7. Reset creates a new temporary password, revokes existing refresh sessions where supported, and forces a password change.
+
+## 5. Authorization and database rules
+
+- RLS is enabled on every exposed table.
+- A signed-in user may read only their own `employee_accounts` row.
+- Browser roles receive no direct INSERT, UPDATE or DELETE grants on employee account or audit tables.
+- Role and status are server-managed; never authorize from `user_metadata`.
+- Privileged account mutations run only through the Worker and are audited with actor, subject, action and timestamp.
+- Any future operational table must define its own least-privilege RLS policy before it is exposed to the Data API. The migration provides `private.retailos_can_access_operational_data()` to reject suspended accounts, forced-password-change sessions, revoked sessions and sessions created before the latest credential/account-state transition (`credential_updated_at`); feature policies must combine it with role/module authorization. The helper is in the unexposed `private` schema, uses a tightly scoped `SECURITY DEFINER` query filtered by `auth.uid()`, and has execute permission only for authenticated users.
+
+## 6. Environment separation
+
+| Environment | Repository/deployment owner | Supabase | Cloudflare |
+|---|---|---|---|
+| DEV | Personal development repo/account | Existing personal project `vaqljqzriyhcdudpfupk` | Development Worker/environment |
+| PROD | Departmental repo/account after handoff | Separate departmental project | Separate production Worker/environment and secrets |
+
+The PWA is published through the existing Cloudflare Pages project (`retailos-home-eah.pages.dev`), with the stable DEV branch preview at `feat-auth-foundation.retailos-home-eah.pages.dev`; the employee Auth BFF is deployed separately as the DEV Worker at `https://retailos-auth-dev.go-retailos.workers.dev`. The Auth Worker deployment workflow validates the required GitHub Environment secrets, uploads the server-only secrets, deploys the Worker and checks `GET /health`. This confirms DEV infrastructure deployment only; it does not mean an Owner account has been bootstrapped or that live employee login/account lifecycle acceptance is complete.
+
+Required public build variables:
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY`
+- `VITE_AUTH_API_BASE_URL`
+
+Required Worker secrets (never Vite variables or repository files):
+- `SUPABASE_SECRET_KEY`: preferably the modern `sb_secret_...` API key. The Worker sends it only as `apikey`; a legacy `service_role` JWT is also supported.
+- `SUPABASE_URL`
+- `SUPABASE_PUBLISHABLE_KEY`
+- `SUPABASE_SECRET_KEY` (or current Supabase secret key with required Admin API permissions)
+- `AUTH_IDENTITY_HMAC_SECRET`
+- `AUTH_BOOTSTRAP_SECRET` (temporary, remove after bootstrap)
+
+DEV and PROD must use distinct values. The production departmental identity must not be inferred from or copied out of the personal development environment.
+
+## 7. Free-plan and scale strategy
+
+The current Supabase Free plan includes a 500 MB database per project, 50,000 monthly active users, 5 GB uncached egress plus 5 GB cached egress, 1 GB storage and 500,000 Edge Function invocations; Free projects may pause after one week of inactivity and the organization is limited to two active Free projects. Keep the initial Auth workload lean:
+- Use Supabase Auth + Postgres only for this username/password bridge; no Supabase Storage, Realtime, scheduled jobs or Edge Functions are required for Auth.
+- Use Cloudflare Worker narrowly as the BFF for employee-code identity resolution and privileged account lifecycle operations. It is not the default runtime for feature calculations, Snapshot reads or general business workflows.
+- Avoid polling and broad Realtime subscriptions. Use on-demand session/profile verification at the existing authentication lifecycle boundaries; offline identity fallback remains non-authoritative and grants no role or administrative permission.
+- Keep operational Snapshots, lookup data and integrations separate from Auth so the Auth database does not become the operational data warehouse. Prefer local Snapshot/cache consumption for ordinary read workflows.
+- This Auth workstream does not authorize a global realtime channel, generic request queue or device-wide push system. Add those only for a separately justified business requirement.
+- Treat Free as DEV/pilot capacity, not a production availability guarantee. Recheck current quotas, inactivity/pause behavior, egress, invocation limits, storage, reliability and total cost before PROD or wider store rollout.
+- Follow [ADR-045](../ai-context/ARCHITECTURE.md#adr-045--frontend-first-snapshot-driven-and-cost-aware-data-architecture) for all future data/sync infrastructure decisions.
+
+## 8. Delivery sequence
+
+1. Keep PS-07 visual acceptance in PR #276.
+2. Implement this Auth workstream on a stacked branch with mocked Worker and browser tests.
+3. Add versioned SQL migration and verify the DEV database, RLS and Supabase issues/advisors.
+4. Integrate Login with the Worker/Supabase session without changing the Identity → Home choreography.
+5. Add account-management UI only after the secure lifecycle API and Login acceptance contract are stable.
+6. Configure Cloudflare DEV deployment; document secret injection and verify the live endpoint.
+7. Create separate departmental PROD Supabase/Cloudflare resources during the production handoff. Never copy DEV user records or secrets blindly.
+
+## 9. Explicit non-goals
+
+- No public email, magic-link, OAuth or phone/SMS sign-in.
+- No self-registration.
+- No production deployment or production credential setup in this PR.
+- No change to Scanner/camera, Journey motion, Import/Export, IndexedDB, Service Worker or ETL contracts.
+- No claim of production readiness until physical-device, abuse/rate-limit, account-recovery and operational handoff checks are complete.
+
+
+## 10. DEV migration status
+
+- `employee_auth_foundation` applied to the personal DEV project.
+- `employee_auth_hardening` applied: explicit deny policy on the audit table and index for the creator foreign key.
+- `employee_session_epoch` applied: session/credential epoch invalidates all pre-transition sessions.
+- Post-apply verification: both account tables have RLS; anon has no SELECT; authenticated can SELECT only through the own-active-profile policy and cannot INSERT/UPDATE; service_role has server-side mutation privileges; audit table has an explicit deny policy for anon/authenticated; private helper is SECURITY DEFINER owned by postgres and executable only by authenticated; security advisor reports no lints.
+- Performance advisor currently reports newly-created indexes as unused. This is expected before any employee accounts exist; reassess after realistic DEV traffic rather than removing indexes prematurely.
+- No employee Auth users have been created and no Owner bootstrap has been run.
+
+
+## 11. PWA client dependency
+
+The PWA uses the pinned `@supabase/supabase-js@2.120.0` client for session persistence, refresh-token rotation and local sign-out. The browser receives only the Supabase publishable key; employee-code resolution and privileged operations remain behind the Worker. The SDK is not used as a replacement for server-side profile verification through `GET /auth/me`.
+
+
+## 12. PWA Login integration contract
+
+- Login submits employee code + password to the Worker; it no longer calls the removed `authenticateLocally` prototype.
+- The Worker returns a Supabase session and the server-owned employee profile. The PWA installs the session through `@supabase/supabase-js` and does not derive the employee identity from a browser directory.
+- On application boot, the PWA restores the Supabase session, calls `GET /auth/me`, and only enters Home after the Worker verifies the current user and active employee profile.
+- First-use/reset accounts are routed to the password-change form. The Worker verifies the current temporary password, revokes global sessions, updates the password and credential epoch, and the user signs in again.
+- The existing `retailos.session.v2` snapshot continues to omit employee code and role. Offline cold-start therefore restores only the last-known local identity. Existing employees that are present in the legacy static directory can still use its name/department mapping for offline Stocktake exports; that directory is never an authentication or authorization source. Newly provisioned employees are not yet covered by that static fallback, so an offline cold-start may not have the employee code required for Stocktake TXT export. This is an explicit compatibility gap for a later server-synced offline directory/identity contract. Do not solve it by persisting passwords or silently adding employee codes to localStorage.
+- On reconnect, the PWA revalidates the Supabase session and employee profile through the Worker. Invalid or suspended sessions are cleared.
+
+
+## 13. Owner/Admin account-management surface
+
+- Settings exposes **Quản lý tài khoản** only when the in-memory employee profile returned by the Worker has role `owner` or `admin`. The offline identity snapshot deliberately omits role, so offline sessions do not expose administration UI.
+- The PWA provides account listing, staff/manager provisioning, one-time temporary-password display/copy, password reset, suspension and reactivation.
+- The first Owner is **Trương Dương**, employee code **20286233**, department FMCG. This is the owner-confirmed identity for the DEV bootstrap; the Auth user is not yet created.
+- Owner can provision Admin accounts and manage Admin accounts. Admin can provision Staff/Manager accounts and manage non-Admin accounts. Admin cannot create, reset, suspend, activate or otherwise mutate Owner.
+- Owner is a singleton bootstrap role: `POST /auth/bootstrap` may create the first Owner once; ordinary `POST /admin/accounts` must reject role `owner`, including when called by the existing Owner. A second Owner is not provisionable through account management.
+- Authorization is enforced by the Worker against the verified JWT and server-owned employee profile. UI visibility is not an authorization boundary.
+- These UI restrictions are presentation only. The Worker re-verifies the Supabase JWT and server-owned profile/role on every operation; the client cannot grant itself privileges.
+- The account-management screen does not persist temporary passwords. Closing the view clears the in-memory value. Deliver the one-time password to the employee through an approved internal channel.
+- The first Owner still requires the one-time bootstrap endpoint. The DEV Worker is deployed with its persistent server-only secrets; the Owner Auth account has not yet been created because the separate one-time bootstrap operation remains pending.
+
+## 14. Owner identity and role fixtures
+
+- Owner-confirmed first DEV identity: **Trương Dương**, employee code **20286233**, department `fmcg`, role `owner`.
+- This decision defines the intended bootstrap identity; it does not mean a Supabase Auth user has already been created. Bootstrap can proceed through the deployed DEV Worker using the owner-confirmed employee code, display name and department. There is no authoritative employee directory in this environment, and bootstrap must not depend on a directory lookup. Database uniqueness and the one-time bootstrap guard remain the authoritative duplicate-prevention controls.
+- Test personas are separate: Owner / Trương Dương (`20286233`); Admin (`90000001`); Manager (`90000002`); Staff (`90000003`). These latter codes are synthetic test fixtures, not real employee records.
+- Browser tests using `seedAuthenticatedSession()` default to Owner. Tests for another role must request the explicit role fixture. Login presentation tests must not silently assign `staff` to the Owner employee code.
+- Worker tests must cover Owner provisioning Admin, Admin provisioning Staff/Manager, Admin denial when provisioning Admin/Owner, Admin denial when mutating Owner, and the one-time-only Owner bootstrap boundary.

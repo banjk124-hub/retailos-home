@@ -1,12 +1,14 @@
-import { BellRing, ChevronLeft, ChevronRight, ScanBarcode, Settings, X, Download, RefreshCw, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { BellRing, ChevronLeft, ChevronRight, ScanBarcode, Settings, X, Download, RefreshCw, AlertCircle, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { readUpdateCenterEntry, UPDATE_CENTER_CHANGED_EVENT, type UpdateCenterEntry } from '../../../shared/pwa/updateCenterStore';
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
 import '../../../styles/settings-dialog.css';
 import '../../../styles/settings-hub.css';
 import TypographySpecimen from './TypographySpecimen';
+import { AccountManagementView } from './AccountManagementView';
 
 type Props = {
+  role?: 'owner' | 'admin' | 'manager' | 'staff';
   onClose: () => void;
   onOpenScannerSettings: () => void;
   showScannerSettings: boolean;
@@ -71,20 +73,22 @@ function UpdateCenterView({ entry, onBack }: { entry: UpdateCenterEntry | null; 
   </section>;
 }
 
-export default function SettingsHub({ onClose, onOpenScannerSettings, showScannerSettings }: Props) {
+export default function SettingsHub({ role, onClose, onOpenScannerSettings, showScannerSettings }: Props) {
   const [updateEntry, setUpdateEntry] = useState(readUpdateCenterEntry);
   const [showUpdateCenter, setShowUpdateCenter] = useState(false);
   const [showTypographySpecimen, setShowTypographySpecimen] = useState(false);
+  const [showAccountManagement, setShowAccountManagement] = useState(false);
   useEffect(() => { const sync = () => setUpdateEntry(readUpdateCenterEntry()); window.addEventListener(UPDATE_CENTER_CHANGED_EVENT, sync); window.addEventListener('storage', sync); return () => { window.removeEventListener(UPDATE_CENTER_CHANGED_EVENT, sync); window.removeEventListener('storage', sync); }; }, []);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   useBodyScrollLock(true);
   useEffect(() => {
     closeButtonRef.current?.focus();
-    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') { if (showTypographySpecimen) setShowTypographySpecimen(false); else if (showUpdateCenter) setShowUpdateCenter(false); else onClose(); } };
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') { if (showTypographySpecimen) setShowTypographySpecimen(false); else if (showAccountManagement) setShowAccountManagement(false); else if (showUpdateCenter) setShowUpdateCenter(false); else onClose(); } };
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [onClose, showUpdateCenter, showTypographySpecimen]);
+  }, [onClose, showAccountManagement, showUpdateCenter, showTypographySpecimen]);
   if (showTypographySpecimen) return <TypographySpecimen onBack={() => setShowTypographySpecimen(false)} />;
+  if (showAccountManagement && (role === 'owner' || role === 'admin')) return <div className="scanner-settings-backdrop"><AccountManagementView role={role} onBack={() => setShowAccountManagement(false)} /></div>;
   if (showUpdateCenter) return <div className="scanner-settings-backdrop" onClick={(event) => { if (event.target === event.currentTarget) setShowUpdateCenter(false); }}>
     <UpdateCenterView entry={updateEntry} onBack={() => setShowUpdateCenter(false)} />
   </div>;
@@ -95,6 +99,16 @@ export default function SettingsHub({ onClose, onOpenScannerSettings, showScanne
         <div><span className="scanner-settings-eyebrow">RETAILOS · PREFERENCES</span><h2 id="settings-hub-title">Cài đặt</h2><p>Quản lý cấu hình và công cụ hệ thống</p></div>
         <button ref={closeButtonRef} type="button" className="scanner-settings-close" onClick={onClose} aria-label="Đóng cài đặt"><X size={19} /></button>
       </header>
+      {(role === 'owner' || role === 'admin') && <>
+        <div className="scanner-settings-section-label">QUẢN TRỊ TRUY CẬP</div>
+        <div className="scanner-settings-menu">
+          <button type="button" className="scanner-settings-menu-item" onClick={() => setShowAccountManagement(true)}>
+            <span className="scanner-settings-menu-icon"><ShieldCheck size={20} /></span>
+            <span className="scanner-settings-menu-copy"><strong>Quản lý tài khoản</strong><small>Cấp nhân viên, đặt lại mật khẩu và kiểm soát quyền truy cập</small></span>
+            <ChevronRight size={18} />
+          </button>
+        </div>
+      </>}
       <div className="scanner-settings-section-label">CẬP NHẬT VÀ THÔNG BÁO</div>
       <div className="scanner-settings-menu">
         <button type="button" className={`scanner-settings-menu-item scanner-settings-menu-item--update ${updateEntry?.inCenter ? 'has-pending-update' : ''}`} onClick={() => setShowUpdateCenter(true)}>

@@ -15,7 +15,7 @@
 - Preserve Foundation Model intelligence, broad research, critical reasoning, creativity and proactive exploration. Harness/Skills provide context, tools, repeatable methods, verification and governance; they must not constrain model intelligence to rigid checklists.
 - Distinguish Constraint, Convention and Preference. Protect verified invariants and explicit owner decisions; challenge conventions with evidence; explore preferences in context.
 - Skills are reusable capabilities/methods shaped by RetailOS's overall business needs, not one Skill per file or module. Knowledge is derived from source, contracts, decisions and evidence.
-- The architecture remains cost-conscious and local-first by default where operationally appropriate. Do not force every workflow or dataset into a database/cloud sync model. Decide local-only, eventual-sync or realtime per business requirement.
+- **Owner-confirmed data architecture (ADR-045):** RetailOS is frontend-first and Snapshot-driven. Prefer device-side business logic, feature-owned IndexedDB/local persistence and Offline continuity; keep the last-known-good Snapshot usable when disconnected. Classify each dataset/workflow as local-only, Snapshot-distributed, eventual-sync, server-authoritative or realtime only when justified. Backend is a narrow control plane for trusted Auth/authorization, privileged mutations/audit, justified RQ dispatch, Snapshot/version publication and device update signals. Realtime carries small change/version signals, not whole datasets; avoid broad subscriptions and polling. Separate data refresh from application release. Evaluate current Free-tier quotas, egress, storage, invocation limits, pause behavior, reliability and total operating cost before provider expansion. Remote writes require idempotency, bounded retry/backoff, conflict/recovery rules and server confirmation. See `ARCHITECTURE.md` ADR-045.
 - The development environment and separate departmental Production environment remain distinct. Merge, deploy and Production promotion are separate approval gates.
 
 ## Verified repository state
@@ -41,7 +41,7 @@
 | HARNESS-A | Read-only audit completed; current system is a documentation/policy baseline, not an operational agent runtime | HA-00: research and design host-agnostic target architecture, boundaries and phased adoption |
 | JRN-06 | JRN-06A–06D merged; Pages own business/data, System owns navigation/exit/motion | JRN-06E system contract/documentation; coordinate with PS-04 without duplicating Journey ownership |
 | Stocktake Import | PR #259–#261 merged; new workbook quantity compatibility, excluded-row recovery and workspace editing are in main | Complete real workbook/history/TXT/ZIP/device acceptance; do not let this module own app-wide documentation |
-| Local-first Data Architecture | Deferred research direction; no provider/schema/sync contract approved | Separate research workstream; decide by dataset and workflow |
+| Local-first Data Architecture | Owner-confirmed principles recorded in `ARCHITECTURE.md` ADR-045; detailed per-dataset contracts and provider/transport choices remain open | Apply ADR-045 as the mandatory design basis for every new feature; research a specific dataset/workflow only when implementation requires it |
 | Production authorization | SRC-A risk: local frontend identity is not server authorization | Design before controlled/sensitive Production data |
 
 ## Whole-app architecture boundaries to preserve
@@ -50,7 +50,7 @@
 - Shell, platform presentation and destination identity.
 - Journey transaction lifecycle, Page-instance guards and Page ownership.
 - Feature-owned business state, IndexedDB and data contracts.
-- Snapshot/cache/offline behavior; cloud sync is selective, not universal.
+- Snapshot/cache/offline behavior under ADR-045; frontend-first processing and selective cloud sync, not universal synchronization.
 - Scanner Engine, camera acquisition/lease/lifecycle and decoder contracts.
 - Stocktake persistence/history/export and Stocktake Import's separate local database/output contract.
 - Overlay/body-scroll-lock/focus behavior and accessibility.
@@ -162,3 +162,12 @@ Follow-up source changes:
 **Next:** open the Draft PR, inspect exact-head CI logs and artifact screenshots, fix any failure on this branch, then re-run. Review the actual rendered result across Desktop/Tablet/Mobile/short landscape. Physical iOS/Android and assistive-technology checks must not be claimed from Chromium evidence. Login exits only after exact-head CI, state/responsive/accessibility review and owner visual acceptance. Home is next only after that gate.
  
 Preserve employee lookup, local authentication result semantics, session persistence (identity fields only; never persist employee code), Journey handoff, scanner/camera, Import/Export, IndexedDB and PWA lifecycle.
+
+## Auth owner decision — identity and role authority (2026-12-03)
+
+- Owner-confirmed first DEV Owner identity: **Trương Dương**, employee code **20286233**, department FMCG. Role is `owner`, not Admin or Staff.
+- Owner can provision/manage Admin; Admin can provision/manage Staff and Manager. Admin cannot create, reset, suspend, activate or otherwise mutate Owner.
+- Owner is a singleton bootstrap role. Only the one-time bootstrap endpoint may create the first Owner; ordinary account provisioning rejects `owner`, including when invoked by the Owner.
+- Browser auth fixtures default to Trương Dương / Owner and provide separate synthetic Admin (`90000001`), Manager (`90000002`) and Staff (`90000003`) personas. Do not reuse the Owner employee code with a Staff profile.
+- The actual Supabase Auth Owner account has not been created. Bootstrap must wait for DEV Worker deployment/secrets and authoritative employee-directory uniqueness/profile verification.
+- Worker authorization is server-side and must be tested independently of UI visibility. Preserve explicit tests for Owner→Admin provisioning, Admin→Staff/Manager provisioning, and Admin denial for Admin/Owner grants and Owner lifecycle mutations.

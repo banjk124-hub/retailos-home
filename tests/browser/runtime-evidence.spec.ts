@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { seedAuthenticatedSession } from './auth-fixtures';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -11,7 +12,40 @@ const viewports = [
   { name: '360x740', width: 360, height: 740 },
   { name: 'landscape-short', width: 844, height: 390 },
 ];
-const auditSession = { name: 'Trương Dương', department: 'FMCG', departmentId: 'fmcg', signedInAt: '2026-01-01T00:00:00.000Z' };
+const auditSession = { name: 'Nhân viên QA', department: 'FMCG', departmentId: 'fmcg', signedInAt: '2026-01-01T00:00:00.000Z' };
+const auditUserId = 'a9f4b3b0-5e7a-4a4e-a9f5-2e4d9c0a1001';
+const auditAccessToken = (() => {
+  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({
+    sub: auditUserId, aud: 'authenticated', role: 'authenticated',
+    session_id: 'a9f4b3b0-5e7a-4a4e-a9f5-2e4d9c0a1002',
+    exp: Math.floor(Date.now() / 1000) + 3600,
+  })).toString('base64url');
+  return `${header}.${payload}.test-signature`;
+})();
+const auditProfile = {
+  user_id: auditUserId,
+  employee_code: '20286233',
+  display_name: auditSession.name,
+  department_id: 'fmcg',
+  role: 'staff',
+  status: 'active',
+  must_change_password: false,
+  credential_updated_at: '2026-12-03T14:00:00.000Z',
+};
+const auditAuthSession = {
+  access_token: auditAccessToken,
+  refresh_token: 'runtime-evidence-refresh-token',
+  expires_in: 3600,
+  expires_at: Math.floor(Date.now() / 1000) + 3600,
+  token_type: 'bearer',
+  user: {
+    id: auditUserId, aud: 'authenticated', role: 'authenticated',
+    email: 'staff-test@auth.retailos.invalid',
+    app_metadata: { provider: 'email', providers: ['email'] },
+    user_metadata: {}, created_at: '2026-12-03T14:00:00.000Z',
+  },
+};
 
 async function emulatePlatform(page: Page, platform: 'desktop' | 'mobile' | 'tablet', screenWidth: number, screenHeight: number) {
   await page.addInitScript(({ platform, screenWidth, screenHeight }) => {
@@ -50,7 +84,15 @@ async function emulatePlatform(page: Page, platform: 'desktop' | 'mobile' | 'tab
 }
 
 async function seedSession(page: Page) {
-  await page.addInitScript((session) => localStorage.setItem('retailos.session.v2', JSON.stringify(session)), auditSession);
+  await page.route('**/auth/me', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ profile: auditProfile }),
+  }));
+  await page.addInitScript(({ session, authSession }) => {
+    localStorage.setItem('retailos.session.v2', JSON.stringify(session));
+    localStorage.setItem('retailos.supabase.auth.v1', JSON.stringify(authSession));
+  }, { session: auditSession, authSession: auditAuthSession });
 }
 
 async function waitForActivePage(page: Page, selector: string) {
