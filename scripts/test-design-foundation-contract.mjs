@@ -525,7 +525,9 @@ assert.ok(backgroundRegistry.includes("accent: 'var(--color-brand-primary)'"));
 assert.ok(journeyStyles.includes("var(--color-surface-spotlight)"));
 assert.ok(journeyStyles.includes("var(--color-on-surface-spotlight)"));
 
-assert.ok(loginStyles.includes("color: var(--color-on-surface-spotlight);"));
+assert.ok(loginStyles.includes("color: var(--color-text-primary, var(--text-primary));"));
+assert.ok(!loginStyles.includes("color: var(--color-on-surface-spotlight);"),
+  "Login utility help must use the standard panel text role after removing the inverse floating surface");
 assert.ok(journeyStyles.includes("var(--color-surface-spotlight) 72%"));
 
 
