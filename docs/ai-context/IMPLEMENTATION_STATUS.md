@@ -337,3 +337,24 @@ This is not whole-app completion. Home, Library, Import/Stocktake, Login, Settin
 - Commit 9ff688456f7e3596c69d1146a45b4c1314754462 integrates that asset into the Login hero identity column, with reduced opacity on Mobile and no additional motion under reduced-motion preference.
 - The previously generated photographic supermarket asset is still not committed. The available text-file writer cannot upload image bytes; do not reference an absent photo path or claim photo integration until a binary-capable upload is verified.
 - Exact-head CI has not yet been observed for these follow-up commits. The last verified run remains failed on the earlier head; do not report the current branch as green.
+
+ 
+## PS-07 Login completion continuation — 2026-12-03
+ 
+**Sequencing remains strict:** Login is the only active page. Home, Module Library and all feature-page work are blocked until Login is visually and functionally accepted by the owner.
+ 
+**PR lifecycle correction:** PR #275 was merged into `main` at merge commit `a61a740389f65b81353ef91862e1eb4d1a936505`. The next Login-only work is on branch `feat/ps-07-login-finish`; a new Draft PR is to be opened from this branch. Do not write further commits to the merged PR. No additional merge or deployment is authorized.
+ 
+**Baseline verification:** CI #2609 / run `47112377083` passed all 14 steps on the earlier source head `3c4f3bf41aa1d4020da0a47cd7887b0b96f0f48f`. That evidence validates the prior cleanup only; it does not validate the new work described below.
+ 
+**Login-only source continuation on `feat/ps-07-login-finish`:**
+- Added `src/assets/retailos-login-cinematic.webp`, a locally committed 480×270 optimized WebP (about 9.5 KB), derived from the approved cinematic supermarket produce/aisle visual. The photo is a distinct in-flow visual element, not a wallpaper behind the heading or form.
+- Updated `LoginHero.tsx` to render the art as a decorative figure with an empty alt, asynchronous decoding and high fetch priority. The visual remains below the message and above the employee-access note.
+- Updated `login-experience.css` for a bounded crop and responsive heights: Desktop, Tablet/Mobile, narrow Mobile and short landscape. Removed the old SVG background reference.
+- Added a Login-scoped disabled primary-action style using DS-02 semantic surface/text/border roles. It remains disabled and non-interactive, but no longer relies on the shared global 0.52 opacity washout. Loading/success states are excluded from this override.
+- Removed superseded `src/assets/retailos-login-art.svg`; no global button, Surface, theme, auth or business behavior was changed.
+- Expanded `tests/browser/login-responsive.spec.ts` to check local art loading, responsive art geometry, disabled-state legibility, matched employee recognition, local session handoff (including that employee code is not persisted), loading/error feedback, keyboard-operated Help disclosure and a short mobile keyboard-focus viewport.
+ 
+**Verification state:** the new source/test changes are committed to the follow-up branch but await exact-head CI. Do not mark Login complete until the run passes and the rendered evidence is reviewed. Chromium viewport coverage is not physical iOS/Android testing.
+ 
+**Remaining Login acceptance:** review all new screenshots/states; validate contrast in Light/Dark contexts against DS-02; check keyboard/focus and screen-reader semantics; record physical iPhone/Android safe-area/keyboard checks as open unless actually performed; owner must accept the rendered Login result. Only then proceed to Home.
