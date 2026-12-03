@@ -97,3 +97,16 @@ The existing `GET /health` check returns healthy without validating required run
 - Cloudflare Worker Settings API independently confirms both `LOGIN_IP_RATE_LIMIT` and `LOGIN_ACCOUNT_RATE_LIMIT` are attached with type `ratelimit`. Persistent secrets are present; bootstrap secret is absent.
 - Exact-head RetailOS CI run `47174763888` is still in progress at the last check. No CI pass is claimed yet.
 - Live Owner login, forced password change, re-login, `/auth/me` and account lifecycle/RBAC acceptance remain pending owner-side browser verification.
+
+
+## 7. Password form UX follow-up — 2026-12-04
+
+Observed during live Owner first-login acceptance: the first-password-change submit action was disabled until the new password reached 12 characters and the confirmation field was non-empty. This prevented users from invoking inline validation and made the action appear inert/grey. Both first-password-change fields and the regular Login password field also lacked visibility toggles.
+
+Follow-up branch: `fix/auth-password-form-ux` (PR #280).
+- First-password-change action remains enabled for validation; it is disabled only while submitting or after success. Existing handler remains authoritative for minimum 12 characters, maximum 128 characters, matching confirmation and requiring a password different from the temporary password.
+- Add independent show/hide controls to new password and confirmation fields.
+- Add show/hide control to standard Login password field for consistency.
+- Controls use accessible button labels and pressed state; password input autocomplete semantics are preserved.
+- No Auth API, password policy, session, role or database behavior changes.
+- Acceptance: exact-head CI, browser test of validation errors, visibility toggles, valid submit, and mobile/desktop layout. Keep PR Draft until browser acceptance passes.

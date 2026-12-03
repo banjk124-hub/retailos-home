@@ -1,11 +1,14 @@
 import {
   ArrowRight,
   Check,
+  Eye,
+  EyeOff,
   LoaderCircle,
   LockKeyhole,
   ShieldCheck,
   UserRound,
 } from 'lucide-react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { MotionButton, MotionPresence } from '../../../shared/motion';
 import { Surface } from '../../../shared/components/surface/Surface';
@@ -34,6 +37,7 @@ export function LoginForm({
   onPasswordChange,
   onSubmit,
 }: Props) {
+  const [showPassword, setShowPassword] = useState(false);
   const isPending = status === 'submitting' || status === 'success';
   return (
     <Surface
@@ -97,7 +101,7 @@ export function LoginForm({
             <input
               id="login-password"
               name="password"
-              type="password"
+              type={showPassword ? "text" : "password"}
               autoComplete="current-password"
               enterKeyHint="go"
               value={password}
@@ -107,6 +111,9 @@ export function LoginForm({
               aria-describedby={status === 'error' ? 'login-error' : undefined}
               required
             />
+            <button className="login-form__password-toggle" type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"} aria-pressed={showPassword}>
+              {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+            </button>
           </Surface>
         </div>
 

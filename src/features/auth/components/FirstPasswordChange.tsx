@@ -1,4 +1,5 @@
-import { ArrowRight, Check, LoaderCircle, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, Eye, EyeOff, LoaderCircle, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { MotionButton, MotionPresence } from '../../../shared/motion';
 import { Surface } from '../../../shared/components/surface/Surface';
@@ -26,6 +27,8 @@ export function FirstPasswordChange({
   onConfirmPasswordChange,
   onSubmit,
 }: Props) {
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const isPending = status === 'submitting' || status === 'success';
   return (
     <Surface as="section" variant="panel" className={`login-experience__panel${status === 'submitting' ? ' is-loading' : ''}`} aria-labelledby="password-change-title">
@@ -48,7 +51,7 @@ export function FirstPasswordChange({
             <input
               id="login-new-password"
               name="newPassword"
-              type="password"
+              type={showNewPassword ? "text" : "password"}
               autoComplete="new-password"
               value={newPassword}
               onChange={(event) => onNewPasswordChange(event.target.value)}
@@ -57,6 +60,9 @@ export function FirstPasswordChange({
               maxLength={128}
               required
             />
+            <button className="login-form__password-toggle" type="button" onClick={() => setShowNewPassword((visible) => !visible)} aria-label={showNewPassword ? "Ẩn mật khẩu mới" : "Hiện mật khẩu mới"} aria-pressed={showNewPassword}>
+              {showNewPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+            </button>
           </Surface>
         </div>
         <div className="login-form__field">
@@ -66,7 +72,7 @@ export function FirstPasswordChange({
             <input
               id="login-confirm-password"
               name="confirmPassword"
-              type="password"
+              type={showConfirmPassword ? "text" : "password"}
               autoComplete="new-password"
               value={confirmPassword}
               onChange={(event) => onConfirmPasswordChange(event.target.value)}
@@ -75,6 +81,9 @@ export function FirstPasswordChange({
               maxLength={128}
               required
             />
+            <button className="login-form__password-toggle" type="button" onClick={() => setShowConfirmPassword((visible) => !visible)} aria-label={showConfirmPassword ? "Ẩn mật khẩu xác nhận" : "Hiện mật khẩu xác nhận"} aria-pressed={showConfirmPassword}>
+              {showConfirmPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+            </button>
           </Surface>
         </div>
         <div className="login-form__feedback-slot" aria-live="polite">
@@ -95,11 +104,11 @@ export function FirstPasswordChange({
         </div>
         <MotionButton
           variant="brand"
-          motionState={status === 'submitting' ? 'loading' : status === 'error' || status === 'success' ? status : newPassword.length >= 12 && confirmPassword ? 'idle' : 'disabled'}
+          motionState={status === 'submitting' ? 'loading' : status === 'error' ? 'error' : 'idle'}
           motionPhase={status === 'submitting' ? 'activate' : 'press'}
           className="login-form__submit ro-button ro-button--primary"
           type="submit"
-          disabled={newPassword.length < 12 || !confirmPassword || isPending}
+          disabled={isPending}
           data-state={status}
           aria-busy={status === 'submitting'}
         >
