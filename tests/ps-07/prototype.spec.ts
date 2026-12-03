@@ -46,7 +46,7 @@ test('Login validates empty employee code and simulates identity handoff', async
 test('Settings and Update Center remain a non-activating regression probe', async ({ page }) => {
   await page.locator('.rail button[aria-label="Cài đặt"]').click();
   await expect(page.getByRole('dialog', { name: 'Cài đặt' })).toBeVisible();
-  await page.getByRole('button', { name: 'Mở', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Cài đặt' }).getByRole('button', { name: 'Mở' }).first().click();
   await expect(page.getByRole('heading', { name: 'Trung tâm cập nhật' })).toBeVisible();
   await page.getByRole('button', { name: 'Xác nhận cập nhật' }).click();
   await expect(page.getByText('Activation bị vô hiệu trong prototype')).toBeVisible();
