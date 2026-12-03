@@ -129,3 +129,19 @@ Next: implement Home composition, then Library and feature workspaces in bounded
 
 
 - **Latest PS-07 source slice:** commit `7ea603986fbdcbef3b16b7028e0dc2930e2f2ad2` refines Home canvas, topbar, spotlight, notice panel, Library card elevation, mobile stacking and reduced-motion feedback. Combined with the prior Shell/Dock slice, this is the first direct source implementation on PR #275. Generated cinematic supermarket image is not yet integrated as a repo asset. Check exact-head CI before reporting pass.
+
+
+## PS-07 continuation handoff — 2026-12-03
+
+Current branch: design/ps-07-source-audit, PR #275. Latest observed head at handoff: 9ff688456f7e3596c69d1146a45b4c1314754462.
+
+Completed after the first CI audit:
+1. Reduced-motion transition duration in src/styles/home-redesign.css reduced from 1ms to 0.01ms; non-essential animation duration is also bounded to 0.01ms.
+2. Added bespoke src/assets/retailos-login-art.svg.
+3. Integrated that asset into src/styles/login-experience.css on the Login identity column; Mobile opacity is restrained and reduced-motion disables animation/transition for the art layer.
+
+Still open:
+- Run exact-head CI and verify the reduced-motion assertion.
+- Add committed photographic assets for cinematic retail coverage after a binary repository upload path is available. Generated PNG/WebP files exist in the working session but are not repository assets.
+- Continue Home composition and Module Library refinement, then feature workspaces.
+- Do not merge or deploy. Preserve business, navigation, scanner, Import/Export and PWA lifecycle contracts.
