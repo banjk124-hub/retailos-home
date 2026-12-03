@@ -1,0 +1,454 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "../src/index.js";
+
+const ORIGIN = "https://retailos.example";
+const USER_ID = "a9f4b3b0-5e7a-4a4e-a9f5-2e4d9c0a1001";
+
+function makeEnv(overrides = {}) {
+  return {
+    ALLOWED_ORIGINS: ORIGIN,
+    SUPABASE_URL: "https://project.supabase.co",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+    SUPABASE_SECRET_KEY: "sb_secret_test_server_key",
+    AUTH_IDENTITY_HMAC_SECRET: "test-hmac-secret-not-for-production",
+    LOGIN_IP_RATE_LIMIT: { limit: async () => ({ success: true }) },
+    LOGIN_ACCOUNT_RATE_LIMIT: { limit: async () => ({ success: true }) },
+    ...overrides,
+  };
+}
+
+function loginRequest(body, origin = ORIGIN) {
+  return new Request("https://auth.example/auth/login", {
+    method: "POST",
+    headers: { origin, "content-type": "application/json", "cf-connecting-ip": "192.0.2.10" },
+    body: JSON.stringify(body),
+  });
+}
+
+test("health endpoint is public but does not allow an untrusted browser origin", async () => {
+  const ok = await worker.fetch(new Request("https://auth.example/health", { headers: { origin: ORIGIN } }), makeEnv());
+  assert.equal(ok.status, 200);
+  assert.deepEqual(await ok.json(), { ok: true, service: "retailos-auth" });
+
+  const denied = await worker.fetch(new Request("https://auth.example/health", { headers: { origin: "https://attacker.example" } }), makeEnv());
+  assert.equal(denied.status, 403);
+});
+
+test("invalid employee-code input is rejected before contacting Supabase", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("unexpected upstream request"); };
+  try {
+    const response = await worker.fetch(loginRequest({ employeeCode: "abc", password: "not-a-password" }), makeEnv());
+    assert.equal(response.status, 400);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("employee code is mapped to a private synthetic identity and a valid session is returned", async () => {
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    requests.push({ url, init });
+    if (url.includes("/auth/v1/token?grant_type=password")) {
+      const payload = JSON.parse(init.body);
+      assert.match(payload.email, /^staff-v1-[a-f0-9]{64}@auth\.retailos\.invalid$/);
+      assert.equal(payload.email.includes("20286233"), false);
+      assert.equal(payload.password, "employee-password");
+      return Response.json({
+        access_token: "access-token",
+        refresh_token: "refresh-token",
+        expires_in: 3600,
+        token_type: "bearer",
+        user: { id: USER_ID },
+      });
+    }
+    if (url.includes("/rest/v1/employee_accounts?")) {
+      return Response.json([{
+        user_id: USER_ID,
+        employee_code: "20286233",
+        display_name: "Nhân viên kiểm thử",
+        department_id: "fmcg",
+        role: "staff",
+        status: "active",
+        must_change_password: true,
+      }]);
+    }
+    throw new Error(`unexpected request: ${url}`);
+  };
+
+  try {
+    const response = await worker.fetch(loginRequest({ employeeCode: "20286233", password: "employee-password" }), makeEnv());
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.session.access_token, "access-token");
+    assert.equal(result.session.refresh_token, "refresh-token");
+    assert.equal(result.profile.user_id, USER_ID);
+    assert.equal(result.profile.must_change_password, true);
+    assert.equal(JSON.stringify(result).includes("@auth.retailos.invalid"), false);
+    assert.equal(requests.length, 2);
+    assert.equal(requests[0].init.headers.apikey, "sb_publishable_test");
+    assert.equal(requests[1].init.headers.apikey, "sb_secret_test_server_key");
+    assert.equal(requests[1].init.headers.authorization, undefined);
+    assert.match(response.headers.get("cache-control"), /no-store/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("login fails closed when Cloudflare rate-limit bindings are missing", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("unexpected upstream request"); };
+  try {
+    const env = makeEnv({ LOGIN_IP_RATE_LIMIT: undefined });
+    const response = await worker.fetch(loginRequest({ employeeCode: "20286233", password: "employee-password" }), env);
+    assert.equal(response.status, 503);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("suspended accounts receive the same generic login failure and are banned upstream", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    calls.push({ url, init });
+    if (url.includes("/auth/v1/token?grant_type=password")) {
+      return Response.json({ access_token: "access", refresh_token: "refresh", user: { id: USER_ID } });
+    }
+    if (url.includes("/rest/v1/employee_accounts?")) {
+      return Response.json([{
+        user_id: USER_ID, employee_code: "20286233", display_name: "Inactive",
+        department_id: "fmcg", role: "staff", status: "suspended", must_change_password: false,
+      }]);
+    }
+    if (url.includes("/auth/v1/admin/users/")) return Response.json({ id: USER_ID });
+    throw new Error(`unexpected request: ${url}`);
+  };
+  try {
+    const response = await worker.fetch(loginRequest({ employeeCode: "20286233", password: "employee-password" }), makeEnv());
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), { error: "Mã nhân viên hoặc mật khẩu không chính xác." });
+    assert.equal(calls.some((call) => call.url.includes("/auth/v1/admin/users/") && JSON.parse(call.init.body).ban_duration === "876000h"), true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("bootstrap creates the first Owner and returns a one-time temporary password", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    calls.push({ url, init });
+    if (url.includes("/rest/v1/employee_accounts?select=user_id&role=eq.owner")) return Response.json([]);
+    if (url.includes("/rest/v1/employee_accounts?select=user_id&employee_code=eq.20286233")) return Response.json([]);
+    if (url.endsWith("/auth/v1/admin/users") && init.method === "POST") return Response.json({ id: USER_ID });
+    if (url.endsWith("/rest/v1/employee_accounts") && init.method === "POST") return new Response(null, { status: 201 });
+    if (url.endsWith("/rest/v1/account_audit_log") && init.method === "POST") return new Response(null, { status: 201 });
+    throw new Error(`unexpected request: ${url} ${init.method}`);
+  };
+  try {
+    const request = new Request("https://auth.example/auth/bootstrap", {
+      method: "POST",
+      headers: {
+        origin: ORIGIN,
+        "content-type": "application/json",
+        "x-retailos-bootstrap": "bootstrap-secret",
+      },
+      body: JSON.stringify({ employeeCode: "20286233", displayName: "Owner", departmentId: "fmcg" }),
+    });
+    const response = await worker.fetch(request, makeEnv({ AUTH_BOOTSTRAP_SECRET: "bootstrap-secret" }));
+    assert.equal(response.status, 201);
+    const result = await response.json();
+    assert.equal(result.bootstrapComplete, true);
+    assert.equal(result.account.role, "owner");
+    assert.equal(result.temporaryPassword.length, 20);
+    const createProfile = calls.find((call) => call.url.endsWith("/rest/v1/employee_accounts") && call.init.method === "POST");
+    const profile = JSON.parse(createProfile.init.body);
+    assert.equal(profile.must_change_password, true);
+    assert.equal(profile.created_by, null);
+    assert.equal(profile.role, "owner");
+    const createAuth = calls.find((call) => call.url.endsWith("/auth/v1/admin/users"));
+    assert.equal(createAuth.init.headers.apikey, "sb_secret_test_server_key");
+    assert.equal(createAuth.init.headers.authorization, undefined);
+    assert.equal(JSON.parse(createAuth.init.body).email_confirm, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("admin can provision a staff account but never receives a real email identity", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  const adminId = "b8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1002";
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    calls.push({ url, init });
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: adminId });
+    if (url.includes(`/rest/v1/employee_accounts?select= user_id`)) return Response.json([]);
+    if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${adminId}`)) {
+      return Response.json([{
+        user_id: adminId, employee_code: "20000001", display_name: "Admin",
+        department_id: "fmcg", role: "admin", status: "active", must_change_password: false,
+      }]);
+    }
+    if (url.includes("/rest/v1/employee_accounts?select=user_id&employee_code=eq.20286233")) return Response.json([]);
+    if (url.endsWith("/auth/v1/admin/users") && init.method === "POST") return Response.json({ id: USER_ID });
+    if (url.endsWith("/rest/v1/employee_accounts") && init.method === "POST") return new Response(null, { status: 201 });
+    if (url.endsWith("/rest/v1/account_audit_log") && init.method === "POST") return new Response(null, { status: 201 });
+    throw new Error(`unexpected request: ${url} ${init.method}`);
+  };
+  try {
+    const request = new Request("https://auth.example/admin/accounts", {
+      method: "POST",
+      headers: { origin: ORIGIN, authorization: "Bearer admin-access-token", "content-type": "application/json" },
+      body: JSON.stringify({ employeeCode: "20286233", displayName: "Nhân viên mới", departmentId: "fmcg", role: "staff" }),
+    });
+    const response = await worker.fetch(request, makeEnv());
+    assert.equal(response.status, 201);
+    const result = await response.json();
+    assert.equal(result.account.employeeCode, "20286233");
+    assert.equal(result.account.role, "staff");
+    assert.equal(result.temporaryPassword.length, 20);
+    const authCreate = calls.find((call) => call.url.endsWith("/auth/v1/admin/users"));
+    const payload = JSON.parse(authCreate.init.body);
+    assert.match(payload.email, /^staff-v1-[a-f0-9]{64}@auth\.retailos\.invalid$/);
+    assert.equal(payload.email.includes("20286233"), false);
+    const profileCreate = calls.find((call) => call.url.endsWith("/rest/v1/employee_accounts") && call.init.method === "POST");
+    assert.equal(JSON.parse(profileCreate.init.body).created_by, adminId);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("admin cannot grant another administrator or Owner role", async () => {
+  const originalFetch = globalThis.fetch;
+  const adminId = "b8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1002";
+  let authUserCreated = false;
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: adminId });
+    if (url.includes(`/rest/v1/employee_accounts?select=`) && url.includes(`user_id=eq.${adminId}`)) {
+      return Response.json([{
+        user_id: adminId, employee_code: "20000001", display_name: "Admin",
+        department_id: "fmcg", role: "admin", status: "active", must_change_password: false,
+      }]);
+    }
+    if (url.endsWith("/auth/v1/admin/users")) authUserCreated = true;
+    throw new Error(`unexpected request: ${url}`);
+  };
+  try {
+    const request = new Request("https://auth.example/admin/accounts", {
+      method: "POST",
+      headers: { origin: ORIGIN, authorization: "Bearer admin-access-token", "content-type": "application/json" },
+      body: JSON.stringify({ employeeCode: "20286234", displayName: "New Admin", departmentId: "fmcg", role: "admin" }),
+    });
+    const response = await worker.fetch(request, makeEnv());
+    assert.equal(response.status, 403);
+    assert.equal(authUserCreated, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("password change refuses a wrong current credential", async () => {
+  const originalFetch = globalThis.fetch;
+  const urls = [];
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    urls.push(url);
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
+    if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
+      user_id: USER_ID, employee_code: "20286233", display_name: "Staff",
+      department_id: "fmcg", role: "staff", status: "active", must_change_password: true,
+    }]);
+    if (url.includes("/auth/v1/token?grant_type=password")) return new Response("{}", { status: 400 });
+    throw new Error("unexpected upstream request");
+  };
+  try {
+    const request = new Request("https://auth.example/auth/change-password", {
+      method: "POST",
+      headers: { origin: ORIGIN, authorization: "Bearer test-token", "content-type": "application/json", "cf-connecting-ip": "192.0.2.10" },
+      body: JSON.stringify({ currentPassword: "bad", password: "new-password-123456" }),
+    });
+    const response = await worker.fetch(request, makeEnv());
+    assert.equal(response.status, 400);
+    assert.equal(urls.some((url) => url.includes("/auth/v1/logout")), false);
+    assert.equal(urls.some((url) => url.includes("/auth/v1/admin/users/")), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("Owner reactivates a suspended employee and rotates the credential epoch", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  const ownerId = "c8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1003";
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    calls.push({ url, init });
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: ownerId });
+    if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${ownerId}`)) {
+      return Response.json([{
+        user_id: ownerId, employee_code: "20000001", display_name: "Owner",
+        department_id: "fmcg", role: "owner", status: "active", must_change_password: false,
+      }]);
+    }
+    if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${USER_ID}`)) {
+      return Response.json([{
+        user_id: USER_ID, employee_code: "20286233", display_name: "Staff",
+        department_id: "fmcg", role: "staff", status: "suspended", must_change_password: false,
+      }]);
+    }
+    if (url.includes("/rest/v1/employee_accounts?user_id=eq.") && init.method === "PATCH") {
+      const patch = JSON.parse(init.body);
+      assert.equal(patch.status, "active");
+      assert.ok(patch.credential_updated_at);
+      return new Response(null, { status: 204 });
+    }
+    if (url.endsWith(`/auth/v1/admin/users/${USER_ID}`) && init.method === "PUT") {
+      assert.equal(JSON.parse(init.body).ban_duration, "none");
+      return Response.json({ id: USER_ID });
+    }
+    if (url.endsWith("/rest/v1/account_audit_log") && init.method === "POST") return new Response(null, { status: 201 });
+    throw new Error(`unexpected request: ${url} ${init.method}`);
+  };
+  try {
+    const request = new Request(`https://auth.example/admin/accounts/${USER_ID}/activate`, {
+      method: "POST",
+      headers: { origin: ORIGIN, authorization: "Bearer owner-token" },
+    });
+    const response = await worker.fetch(request, makeEnv());
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { success: true });
+    assert.equal(calls.some((call) => call.url.endsWith("/rest/v1/account_audit_log")), true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Admin cannot reactivate another Admin account", async () => {
+  const originalFetch = globalThis.fetch;
+  const adminId = "b8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1002";
+  let mutationCalled = false;
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: adminId });
+    if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${adminId}`)) {
+      return Response.json([{
+        user_id: adminId, employee_code: "20000001", display_name: "Admin",
+        department_id: "fmcg", role: "admin", status: "active", must_change_password: false,
+      }]);
+    }
+    if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${USER_ID}`)) {
+      return Response.json([{
+        user_id: USER_ID, employee_code: "20000002", display_name: "Other Admin",
+        department_id: "fmcg", role: "admin", status: "suspended", must_change_password: false,
+      }]);
+    }
+    if (init.method === "PATCH" || url.includes("/auth/v1/admin/users/")) mutationCalled = true;
+    throw new Error(`unexpected request: ${url}`);
+  };
+  try {
+    const request = new Request(`https://auth.example/admin/accounts/${USER_ID}/activate`, {
+      method: "POST",
+      headers: { origin: ORIGIN, authorization: "Bearer admin-token" },
+    });
+    const response = await worker.fetch(request, makeEnv());
+    assert.equal(response.status, 403);
+    assert.equal(mutationCalled, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("current employee endpoint returns only the verified caller profile", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
+    if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
+      user_id: USER_ID, employee_code: "20286233", display_name: "Staff",
+      department_id: "fmcg", role: "staff", status: "active", must_change_password: false,
+      credential_updated_at: "2026-12-03T14:00:00Z",
+    }]);
+    throw new Error(`unexpected request: ${url}`);
+  };
+  try {
+    const request = new Request("https://auth.example/auth/me", {
+      method: "GET",
+      headers: { origin: ORIGIN, authorization: "Bearer valid-access-token" },
+    });
+    const response = await worker.fetch(request, makeEnv());
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.profile.user_id, USER_ID);
+    assert.equal(result.profile.employee_code, "20286233");
+    assert.equal(result.profile.role, "staff");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("first-use password change verifies the temporary password and rotates the session epoch", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    calls.push({ url, init });
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
+    if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
+      user_id: USER_ID, employee_code: "20286233", display_name: "Staff",
+      department_id: "fmcg", role: "staff", status: "active", must_change_password: true,
+      credential_updated_at: "2026-12-03T14:00:00.000Z",
+    }]);
+    if (url.includes("/auth/v1/token?grant_type=password")) {
+      const payload = JSON.parse(init.body);
+      assert.equal(payload.password, "temporary-password");
+      assert.match(payload.email, /^staff-v1-[a-f0-9]{64}@auth\.retailos\.invalid$/);
+      return Response.json({ access_token: "verified-access", refresh_token: "verified-refresh", user: { id: USER_ID } });
+    }
+    if (url.includes("/auth/v1/logout?scope=global")) {
+      assert.equal(init.headers.authorization, "Bearer verified-access");
+      return new Response(null, { status: 204 });
+    }
+    if (url.endsWith(`/auth/v1/admin/users/${USER_ID}`) && init.method === "PUT") {
+      assert.equal(JSON.parse(init.body).password, "A-new-strong-password-2026!");
+      return Response.json({ id: USER_ID });
+    }
+    if (url.includes("/rest/v1/employee_accounts?user_id=eq.") && init.method === "PATCH") {
+      const patch = JSON.parse(init.body);
+      assert.equal(patch.must_change_password, false);
+      assert.ok(patch.credential_updated_at);
+      return new Response(null, { status: 204 });
+    }
+    if (url.endsWith("/rest/v1/account_audit_log") && init.method === "POST") return new Response(null, { status: 201 });
+    throw new Error(`unexpected request: ${url} ${init.method}`);
+  };
+
+  try {
+    const request = new Request("https://auth.example/auth/change-password", {
+      method: "POST",
+      headers: { origin: ORIGIN, authorization: "Bearer current-session", "content-type": "application/json", "cf-connecting-ip": "192.0.2.10" },
+      body: JSON.stringify({
+        currentPassword: "temporary-password",
+        password: "A-new-strong-password-2026!",
+      }),
+    });
+    const response = await worker.fetch(request, makeEnv());
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { success: true, reauthenticate: true });
+    assert.equal(calls.some((call) => call.url.includes("/auth/v1/logout?scope=global")), true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
