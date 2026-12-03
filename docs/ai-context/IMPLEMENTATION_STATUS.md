@@ -252,3 +252,17 @@ Canonical report: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). **Ne
 - Source behavior was checked against existing Page/coordinator/presentation components, module registry, PWA update surfaces, platform policy and canonical Stocktake Import contract.
 - Documentation-only. No runtime/source, CSS, tokens, component, dependency, test, business logic, data contract, PWA or deployment changes. No CI run, prototype, browser/device acceptance or owner approval is claimed.
 - **Next:** PS-06D cross-page coherence and migration map; PS-07 runtime prototype/evaluation and PS-08 controlled source migration remain separate gates.
+
+
+## PS-06D — Cross-page Coherence & Migration Map — complete (2026-12-03)
+
+**Canonical record:** `PS_06_PAGE_WORKFLOW_PRESENTATION.md` §D0–D8. **PR:** #274, branch `docs/ps-06-page-workflow-presentation`.
+
+- Reconciled DS-01/02/03, PS-02–PS-05, Journey/Overlay, Platform Capability Matrix, CSS-01/AUDIT-03E and Component & Pattern Governance.
+- Defined cross-page invariants for identity, typography, semantic color, geometry/density, surfaces/effects and interaction continuity without prescribing a universal Page template.
+- Distinguished shared foundations, Shell/platform responsibilities and feature-owned compositions; added a component promotion gate aligned with existing governance.
+- Refined 15 replacement/extension/retirement dispositions with current owners, target responsibility and proof-before-deletion criteria.
+- Defined seven dependency-aware PS-08 migration waves, independent rollback and cross-platform/state/accessibility/performance regression requirements.
+- Explicitly preserves CSS-01 retained-selector/cascade evidence boundaries, Stocktake/Import storage separation, Mobile-only camera policy, shared manual lookup, PWA update safety and Tablet review-required.
+- Documentation/planning-only. No source/runtime, CSS, tokens, components, dependencies, tests, business/data/PWA contracts or deployment changes. No CI run, prototype, browser/device acceptance or owner approval is claimed.
+- **Next:** PS-06E owner decision package → PS-07 runtime prototype/evaluation → explicit acceptance → PS-08 controlled migration.
