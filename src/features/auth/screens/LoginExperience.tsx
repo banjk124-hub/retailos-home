@@ -7,6 +7,7 @@ import { LoginHero } from '../components/LoginHero';
 import { FirstPasswordChange } from '../components/FirstPasswordChange';
 import { authenticateEmployee, changeEmployeePassword, signOutCurrentDevice, type EmployeeAuthProfile } from '../services/employeeAuthGateway';
 import { supabaseClient } from '../services/supabaseClient';
+import { registerPwaUpdateBlocker } from '../../../shared/pwa/updateSafety';
 import { getMotionOrigin, MotionPage, useMotionState } from '../../../shared/motion';
 import type { MotionOrigin } from '../../../shared/motion';
 import '../../../styles/login-experience.css';
@@ -29,6 +30,13 @@ export default function LoginExperience({ onAuthenticated }: Props) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const transitionTimer = useRef<number | null>(null);
   const { prefersReducedMotion } = useMotionState();
+
+  useEffect(() => registerPwaUpdateBlocker('auth-login-flow', () => {
+    if (status === 'submitting') return 'Đang xử lý xác thực hoặc đổi mật khẩu. Hãy chờ thao tác hoàn tất trước khi cập nhật.';
+    if (status === 'success' || pendingSession) return 'Đang hoàn tất đăng nhập và mở RetailOS. Hãy chờ chuyển trang trước khi cập nhật.';
+    if (passwordChangeProfile) return 'Đang ở quy trình đổi mật khẩu bắt buộc. Hãy hoàn tất quy trình trước khi cập nhật.';
+    return null;
+  }), [passwordChangeProfile, pendingSession, status]);
 
   useEffect(() => {
     if (!pendingSession) return;
