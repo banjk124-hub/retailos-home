@@ -316,3 +316,12 @@ Canonical report: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). **Ne
 - No production React/CSS/token/component/business/data/PWA/runtime/deployment source was changed.
 - P07-B rendered baseline: complete from CI #2573 artifact `15687716100`. P07-D isolated prototype verification: complete for prototype scope (CI #2581, 6/6 Chromium/evidence tests; source contracts 17/17); 100-row Import fixture and four composition variants captured. P07-E visual comparison recorded in the canonical report: Contextual recommended as primary, with Quiet restraint and Command density as selective influences. Physical iPhone/Android/native keyboard, representative-user tasks, screen-reader/keyboard accessibility, full Import rollback/recovery/export gating, Journey/overlay motion and performance profiling remain open. P07-F owner acceptance remains pending.
 - PS-08 production source migration remains unauthorized. Keep PR #275 Draft/Open until remaining P07-E validation and P07-F owner review are complete.
+
+
+## PS-07 source implementation checkpoint — 2026-12-03
+
+Owner has explicitly authorized direct application-source implementation on PR #275, replacing the earlier prototype-only delivery boundary. PR #275 remains Draft/Open and is the review target; no merge or deployment is authorized.
+
+Current first source slice: authenticated Shell scene now has one scoped Contextual canvas owner; duplicate animated ambient orbs and decorative PageGlassDock are removed; the authenticated canvas uses DS-02 semantic roles; shared Mobile Dock material/active feedback and label legibility are refined. Regression assertions verify the new authenticated scene boundary. See `PS_07_RUNTIME_PROTOTYPE_EVALUATION.md` §13.
+
+This is not whole-app completion. Home, Library, Import/Stocktake, Login, Settings/Update, imagery, iconography and remaining motion refinement are next bounded implementation slices. Preserve DS-01/DS-02, business logic, auth/session, Journey, scanner, IndexedDB and PWA release contracts. CI must be checked against the exact latest HEAD before any pass claim.

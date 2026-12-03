@@ -115,3 +115,14 @@ At every handoff record: repository/branch/SHA (volatile GitHub state, rechecked
 - CI #2573 / run `47038660890` passed on exact HEAD `a4f1855e2d625628d6114d7c070ec8dc5927eb38`: production responsive/runtime 27/27, PS-07 source contracts 17/17, isolated Chromium interactions 5/5. Artifact `15687716100` contains production Desktop/Mobile screenshots and runtime/computed-style JSON.
 - P07-B production rendered baseline and P07-D automated prototype browser verification are complete. Follow-up CI now captures all four prototype variants at matched Desktop/Mobile viewports and Contextual feature screens for P07-E inspection.
 - Physical iPhone/Android, representative-user task observation, keyboard/screen-reader evaluation and performance profiling remain separate open evidence gates. P07-F owner selection remains pending; PS-08 production migration is not authorized.
+
+
+## PS-07 source implementation — owner authorized (2026-12-03)
+
+The owner directed that review happen on the actual RetailOS source build, not through a separately deployed prototype. This explicitly supersedes the earlier restriction against source migration for the bounded implementation on PR #275. Implement directly on `design/ps-07-source-audit`; do not merge or deploy.
+
+Approved direction: Contextual RetailOS with restrained cinematic retail imagery, DS-02 semantic colors, DS-01 Be Vietnam Pro, coherent icon/component feedback and soft high-quality motion. Preserve task focus and mid/low-device performance.
+
+First source slice: authenticated shell decoration was simplified; the full-screen decorative PageGlassDock and animated ambient orbs were removed; authenticated background now uses a scoped DS-02 canvas; Mobile Dock active surface/action and label legibility were refined. Runtime evidence assertions were added. Prototype is now reference-only.
+
+Next: implement Home composition, then Library and feature workspaces in bounded slices. Keep real notices/data and current business/lifecycle contracts. Recheck CI on the latest HEAD; run 47105317299 failed only because the README contract expected obsolete wording; the contract was corrected in e30526f. Do not claim the latest source commit passed until its exact-head run completes.

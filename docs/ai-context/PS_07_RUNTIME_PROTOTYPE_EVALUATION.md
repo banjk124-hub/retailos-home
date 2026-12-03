@@ -541,3 +541,46 @@ Generated or curated imagery is a supporting asset, not a replacement for produc
 
 ### 13.4 Approval boundary
 This owner decision closes the **art-direction choice** for PS-07F. It does not close outstanding P07-E field-validation gates, approve all details of a final design system, or authorize production changes. Prototype refinement and evidence gathering may continue inside PR #275. PS-08 still requires a separate scope and approval.
+
+
+## 13. Owner authorization — source implementation on PR #275 (2026-12-03)
+
+The owner has explicitly changed the delivery method: **do not require a separately deployed prototype for review. Implement the approved Contextual RetailOS presentation directly in the running application's source on PR #275, then evaluate the real application through the PR build and owner review.** This authorization supersedes the earlier PS-08-not-authorized statement for the bounded source implementation on this PR.
+
+### Approved art direction
+- Contextual RetailOS is the primary presentation direction.
+- Add a restrained cinematic retail character through purposeful imagery and composition, not a full-screen decorative layer.
+- Use DS-02 semantic palette and DS-01 Be Vietnam Pro typography; do not create a parallel palette or font system.
+- Refine icons, controls, navigation and shared components as coherent interaction surfaces.
+- Motion should feel soft, continuous and responsive, with Apple's interaction quality as a benchmark—not a visual clone or a mandate for Liquid Glass.
+- Keep the feature/task as the visual priority; effects must remain lightweight on mid/low-range devices.
+
+### First source slice committed
+
+Commit `8b556a3da49238e9440eeacd2be50d5a7b1fca92`:
+- `src/platform/shell/AuthenticatedAppShell.tsx`: removed the redundant animated AmbientBackground orbs and decorative full-viewport PageGlassDock; tagged the authenticated scene as the Contextual presentation owner.
+- `src/styles/native-experience.css`: added authenticated-only canvas treatment using DS-02 semantic roles; reduced ambient decoration, disabled the large orbit animation and removed the decorative halo on authenticated surfaces. Login background remains unaffected.
+- `src/shared/navigation/LiquidDock.css`: simplified the active indicator and primary action material, increased navigation label size to 10px, and softened indicator deformation.
+
+Commit `5b97f7314c2d2968ca00777291b2b81ca66ff767` adds runtime evidence assertions that authenticated Home uses the Contextual scene and does not mount the two redundant decorative layers.
+
+Commit `e30526f63b5d4ed6301724dda6b8242b293474bf` aligns the prototype documentation/contract test with the new source-first review model. The isolated prototype remains a reference, not the review deliverable.
+
+### Scope and safety
+- Implementation is on `design/ps-07-source-audit` / PR #275 only.
+- No changes are intended to employee/session semantics, Journey transitions, feature business logic, IndexedDB, scanner/camera lifecycle, Import/Export contracts, PWA update/release behavior or production deployment.
+- The current source slice is a foundation, not completion of the whole presentation system. Home composition, feature workspaces, Login, Settings/overlays, iconography, imagery and cross-platform interaction refinement remain to be implemented in bounded slices.
+- The owner explicitly authorizes the source work on this PR. This does not authorize merge, Pages/Production deployment or departmental account promotion.
+
+### Verification boundary
+CI run `47105317299` on commit `168bcccb` failed only at the legacy prototype README contract because the README wording was updated; the production browser evidence step completed successfully. The contract and README were corrected in `e30526f`. CI run `47106421683` on `5b97f73` was in progress when this record was written. The exact latest HEAD must be rechecked before claiming final validation.
+
+### Next implementation order
+1. Authenticated canvas and Shell navigation visual foundation.
+2. Home composition: operational context, real notices and module discovery; no fabricated data.
+3. Module Library and feature entry surfaces.
+4. Import and Stocktake workspaces, preserving data density and every existing action.
+5. Login, Settings and Update Center.
+6. Icon/component consistency, image assets and final motion/accessibility/performance refinement.
+
+Each slice must build and pass its relevant regression checks before proceeding. Physical-device, representative-user and assistive-technology validation remain separate acceptance gates.

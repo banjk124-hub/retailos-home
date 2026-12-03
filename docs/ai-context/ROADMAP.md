@@ -163,3 +163,10 @@ These are prioritized concerns, not approved implementation mandates. Revalidate
 - PS-07A static source audit and PS-07C static feature/overlay tracing are complete. PS-07D isolated prototype is authored with four comparable variants and Home/Library, Import, Login/Identity and Settings/Update probes.
 - P07-B production rendered baseline is captured in CI #2573 artifact `15687716100`; P07-D prototype/evidence suite passed 6/6 in CI #2581 and source contracts passed 17/17. Artifact `15690320119` captures four composition variants at matched Desktop/Mobile viewports, Contextual Library/Import (100-row fixture)/Login and computed-style/layout evidence. P07-E visual comparison recommends Contextual as primary, borrowing Quiet restraint for data workspaces and Command density for frequent desktop operations. Physical-device/native keyboard, representative-user tasks, accessibility, full Import recovery/export behavior, Journey/overlay motion and performance remain open; P07-F owner review pending. PS-08 migration is not authorized.
 - Next: inspect workflow after the reconciled branch is pushed, fix any test failures, then obtain matched Desktop/iPhone/Android evidence and complete P07-E/F. No PS-08 migration or merge is implied.
+
+
+## PS-07 — owner-authorized source implementation (2026-12-03)
+
+The owner has directed review against the real RetailOS application source, not a separately deployed prototype. Direct source implementation is authorized on PR #275 and supersedes the earlier prototype-only/PS-08-not-authorized boundary for this PR. Merge, Pages deployment and Production promotion remain unapproved.
+
+First source slice: simplify authenticated canvas ownership, remove redundant animated shell decoration, refine the Mobile Dock surface/feedback and add runtime assertions. Next slices: Home, Library, Import/Stocktake, Login, Settings/Update, icon/component consistency, imagery and motion/performance validation. All changes must preserve existing business and lifecycle contracts and be delivered incrementally with exact-head CI evidence.
