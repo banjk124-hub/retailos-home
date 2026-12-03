@@ -162,3 +162,12 @@ Follow-up source changes:
 **Next:** open the Draft PR, inspect exact-head CI logs and artifact screenshots, fix any failure on this branch, then re-run. Review the actual rendered result across Desktop/Tablet/Mobile/short landscape. Physical iOS/Android and assistive-technology checks must not be claimed from Chromium evidence. Login exits only after exact-head CI, state/responsive/accessibility review and owner visual acceptance. Home is next only after that gate.
  
 Preserve employee lookup, local authentication result semantics, session persistence (identity fields only; never persist employee code), Journey handoff, scanner/camera, Import/Export, IndexedDB and PWA lifecycle.
+
+## Auth owner decision — identity and role authority (2026-12-03)
+
+- Owner-confirmed first DEV Owner identity: **Trương Dương**, employee code **20286233**, department FMCG. Role is `owner`, not Admin or Staff.
+- Owner can provision/manage Admin; Admin can provision/manage Staff and Manager. Admin cannot create, reset, suspend, activate or otherwise mutate Owner.
+- Owner is a singleton bootstrap role. Only the one-time bootstrap endpoint may create the first Owner; ordinary account provisioning rejects `owner`, including when invoked by the Owner.
+- Browser auth fixtures default to Trương Dương / Owner and provide separate synthetic Admin (`90000001`), Manager (`90000002`) and Staff (`90000003`) personas. Do not reuse the Owner employee code with a Staff profile.
+- The actual Supabase Auth Owner account has not been created. Bootstrap must wait for DEV Worker deployment/secrets and authoritative employee-directory uniqueness/profile verification.
+- Worker authorization is server-side and must be tested independently of UI visibility. Preserve explicit tests for Owner→Admin provisioning, Admin→Staff/Manager provisioning, and Admin denial for Admin/Owner grants and Owner lifecycle mutations.
