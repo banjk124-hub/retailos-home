@@ -598,3 +598,16 @@ Together with §13, the source implementation now covers the authenticated scene
 **Not yet included:** cinematic photographic asset integration, detailed Library/feature workspaces, Import/Stocktake, Login, Settings/Update and full icon/component audit. The generated supermarket image is a visual direction reference only at this point; it has not been committed as a repository asset.
 
 Current verification must be taken from CI on the exact latest branch HEAD; do not use an earlier green run as evidence for these later CSS changes.
+
+
+## 15. Follow-up implementation — Login art and reduced motion (2026-12-03)
+
+The source implementation continued after the first exact-head CI failure:
+
+- src/styles/home-redesign.css: reduced-motion override now uses 0.01ms rather than 1ms, with animation duration and iteration capped. This is aligned with the existing 0.02ms acceptance threshold for Home logout and other shared controls.
+- src/assets/retailos-login-art.svg: added an original RetailOS art visual using the approved red/neutral visual language and a restrained supermarket/produce motif.
+- src/styles/login-experience.css: art visual is scoped to the Login identity column; Mobile opacity is reduced; reduced-motion disables animation and transitions for the art layer.
+
+The change is source implementation, not a screenshot-only prototype. The Login form, authentication validation, employee lookup and session handoff are unchanged.
+
+Verification boundary: the latest observed CI run (47107229628) predates these follow-up commits and failed the earlier 1ms reduced-motion assertion. No exact-head green CI result is currently available. The generated photographic supermarket PNG/WebP is not yet committed; no photo URL is referenced by the application. A binary-capable repository upload remains required before photographic assets can be called integrated.
