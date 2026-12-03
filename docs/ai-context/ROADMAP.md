@@ -57,7 +57,7 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 - PS-01/02/03 merged in PR #271 at `15310f8`; post-merge CI #2532 and Pages deployment succeeded.
 - PS-04 Navigation, Dock & Persistent Actions is documented as a source-grounded behavior/presentation contract; no source migration or final visual direction is approved.
 - PR #273 records PS-05 Typography & Icon Composition and is merged into `docs/ps-04-navigation-dock` at `cc76c16`; it is not yet integrated into `main`.
-- PS-06 Page & Workflow Presentation is active on `docs/ps-06-page-workflow-presentation`, based on the PS-05 merge commit. PS-06A1–A5 source-grounded audit and PS-06B creative exploration are complete on PR #274 branch. PS-06B compares Quiet Operational Canvas, Editorial Retail Workspace and Command Surface; it recommends Contextual Retail Workspace as a task-specific composition strategy pending owner selection. Next: PS-06C representative Page blueprints, PS-06D cross-page coherence/migration map, PS-06E owner decision package.
+- PS-06 Page & Workflow Presentation is active on `docs/ps-06-page-workflow-presentation`, based on the PS-05 merge commit. PS-06A1–A5 audit, PS-06B creative exploration, PS-06C representative Page blueprints and PS-06D cross-page coherence/migration map are complete on PR #274 branch. Contextual Retail Workspace remains a task-specific proposal pending owner selection. Next: PS-06E owner decision package.
 - DS is intentionally paused at DS-03 while PS establishes page-level design direction. PS may propose additions, replacements or retirements across tokens, effects, components, iconography, imagery, layout and motion, with explicit replacement/extension tracking.
 - PS-06 remains discovery/design documentation. The current audit/concepts do not claim computed-style, runtime prototype, Desktop/Android/Tablet or physical-device acceptance; PS-06B is not an owner-approved art direction. PS-07 owns prototype/runtime evaluation; PS-08 owns approved controlled migration.
 
@@ -119,7 +119,7 @@ These are prioritized concerns, not approved implementation mandates. Revalidate
 - Five source-grounded blueprint groups are documented in `PS_06_PAGE_WORKFLOW_PRESENTATION.md` §C0–C10: Home/Library, Stocktake, Stocktake Import, Login/Identity, Settings/Update/overlays.
 - Desktop and Mobile compositions, state coverage, ownership boundaries, DS semantic roles, protected business/platform invariants and PS-07 acceptance evidence are recorded. Tablet remains review-required.
 - Documentation/design only; no runtime migration, prototype, CI or device acceptance is claimed. Owner selection of the proposed Contextual Retail Workspace direction remains pending.
-- Next: PS-06D cross-page coherence and migration map → PS-06E owner decision package → PS-07 runtime prototype/evaluation → PS-08 approved controlled migration.
+- Next: PS-06E owner decision package → PS-07 runtime prototype/evaluation → PS-08 approved controlled migration.
 
 
 ### PS-06D — Cross-page Coherence & Migration Map (complete, 2026-12-03)
