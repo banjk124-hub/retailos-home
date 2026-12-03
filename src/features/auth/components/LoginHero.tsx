@@ -1,5 +1,5 @@
 import { Sparkles } from 'lucide-react';
-import loginArt from '../../../assets/retailos-login-cinematic.webp';
+import loginArt from '../../../assets/retailos-login-cinematic.jpg';
 import { Brand, BrandMotion } from '../../../shared/brand';
 import { Icon } from '../../../shared/icons';
 
