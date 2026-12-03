@@ -5,6 +5,8 @@ workers_dev = true
 
 [vars]
 ENVIRONMENT = "development"
+SUPABASE_URL = "https://vaqljqzriyhcdudpfupk.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_s9p-jQgPQFOAofoUcrtAtg_snwomEv1"
 ALLOWED_ORIGINS = "https://banjk124-hub.github.io,https://retailos-home.pages.dev,http://localhost:5173"
 
 [[ratelimits]]
