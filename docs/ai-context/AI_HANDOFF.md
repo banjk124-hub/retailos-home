@@ -145,3 +145,27 @@ Still open:
 - Add committed photographic assets for cinematic retail coverage after a binary repository upload path is available. Generated PNG/WebP files exist in the working session but are not repository assets.
 - Continue Home composition and Module Library refinement, then feature workspaces.
 - Do not merge or deploy. Preserve business, navigation, scanner, Import/Export and PWA lifecycle contracts.
+
+
+## PS-07 active handoff — Login is the only active page (2026-12-03)
+
+**Do not start Home or any other page yet.** The owner has clarified that the work must proceed sequentially: finish Login to an accepted state first, then Home, then Module Library and feature pages one at a time. CI passing is necessary but not sufficient for visual acceptance.
+
+- PR: #275 — `design/ps-07-source-audit`; keep Draft/Open. Do not merge, deploy or promote.
+- Exact observed HEAD: `3c4f3bf41aa1d4020da0a47cd7887b0b96f0f48f`.
+- CI #2609 / run `47112377083`: **passed all 14 steps** on that head, including production build, bundle baseline comparison, responsive/runtime evidence, PS-07 contracts and isolated browser checks.
+- Login cleanup already applied: flattened the canvas; removed redundant ambient layers, decorative scroll arrow, focus ripple/energy elements and floating glass dock; consolidated Login styles; retained the compact-landscape stylesheet and authentication/session logic. Bespoke Login art is currently `src/assets/retailos-login-art.svg` (vector). Do not claim a photographic asset is integrated.
+- Active files for the next review: `src/features/auth/screens/LoginExperience.tsx`, `src/features/auth/components/LoginHero.tsx`, `src/features/auth/components/LoginForm.tsx`, `src/features/auth/components/LoginDock.tsx`, `src/styles/login-experience.css`, `src/styles/login-compact-landscape.css`, `src/assets/retailos-login-art.svg`, and Login browser/contract tests.
+
+### Login completion criteria
+1. Finish removing unnecessary content/layers and resolve layout, alignment, spacing and asset issues before adding visual polish.
+2. Validate all meaningful form states: idle, focus, invalid, loading, success/identity handoff and keyboard-open; preserve current auth behavior.
+3. Validate Desktop, Tablet, Mobile, compact landscape, iOS safe-area/keyboard and Android viewport behavior. Mark physical-device cases unverified unless actually tested.
+4. Apply DS-02 semantic Light/Dark roles and DS-01 Be Vietnam Pro typography; keep RetailOS red intentional; use restrained brand art and coherent icons/components.
+5. Validate focus visibility, contrast, touch target size, reduced-motion and no layout/scroll obstruction.
+6. Run exact-head CI after every source change. Review the rendered Login output and obtain owner acceptance before starting Home.
+
+### Visual-art guardrails
+Contextual is the primary page grammar; Quiet is for data-heavy workspaces; Command density is selective for frequent Desktop tasks. Do not turn these into one universal template. RetailOS art should be restrained cinematic retail context, not generic SaaS decoration. Use DS-02 and DS-01 only; no parallel palette/font. Prefer a small number of optimized assets, never background imagery behind operational controls/data. No emoji placeholders, stacked glass/shadows, persistent blur, parallax or decorative animation. Motion is short and state-explanatory, with a reduced-motion path. Simplify first, then art-direct.
+
+**After Login is explicitly accepted:** proceed to Home only. Re-audit Home for redundant layers, effects, assets, CSS and spacing before rebuilding its operational hierarchy. Do not work ahead on Library or feature pages.
