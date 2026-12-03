@@ -69,7 +69,7 @@ The HMAC secret is held only as a Cloudflare Worker secret. The browser sends em
 | DEV | Personal development repo/account | Existing personal project `vaqljqzriyhcdudpfupk` | Development Worker/environment |
 | PROD | Departmental repo/account after handoff | Separate departmental project | Separate production Worker/environment and secrets |
 
-The PWA is published through the existing Cloudflare Pages project (`retailos-home-eah.pages.dev`); the employee Auth BFF is deployed separately as the DEV Worker at `https://retailos-auth-dev.go-retailos.workers.dev`. The Auth Worker deployment workflow validates the required GitHub Environment secrets, uploads the server-only secrets, deploys the Worker and checks `GET /health`. This confirms DEV infrastructure deployment only; it does not mean an Owner account has been bootstrapped or that live employee login/account lifecycle acceptance is complete.
+The PWA is published through the existing Cloudflare Pages project (`retailos-home-eah.pages.dev`), with the stable DEV branch preview at `feat-auth-foundation.retailos-home-eah.pages.dev`; the employee Auth BFF is deployed separately as the DEV Worker at `https://retailos-auth-dev.go-retailos.workers.dev`. The Auth Worker deployment workflow validates the required GitHub Environment secrets, uploads the server-only secrets, deploys the Worker and checks `GET /health`. This confirms DEV infrastructure deployment only; it does not mean an Owner account has been bootstrapped or that live employee login/account lifecycle acceptance is complete.
 
 Required public build variables:
 - `VITE_SUPABASE_URL`
