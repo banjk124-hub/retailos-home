@@ -1,8 +1,10 @@
 import type { DepartmentId } from '../../../shared/domain/department';
 
 /**
- * Add or update employee accounts here. Set active to false to disable an account.
- * This frontend list is visible to users and is not secure authorization.
+ * Legacy offline export fallback only.
+ * This list is never used to authenticate, provision, authorize or disable employee accounts.
+ * New sign-ins and online sessions always use the server-verified employee profile.
+ * Keep only while older offline Stocktake sessions still need their employee-code mapping.
  */
 export type LocalEmployeeRecord = {
   name: string;
