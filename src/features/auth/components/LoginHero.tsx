@@ -29,9 +29,6 @@ export function LoginHero() {
 
       <div className="login-hero__foot">
         <span><i aria-hidden="true" /> TRUY CẬP DÀNH CHO NHÂN VIÊN</span>
-        <span className="login-hero__scroll" aria-hidden="true">
-          <MotionIcon icon={ArrowDown} variant="navigation" size={15} />
-        </span>
       </div>
     </section>
   );
