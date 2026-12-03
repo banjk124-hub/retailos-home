@@ -22,7 +22,7 @@ npm run test:auth-worker
 5. Disable public email/password sign-up in Supabase Auth settings. Admin-created users remain supported.
 6. Deploy the Worker, verify `GET /health`, then call the one-time `POST /auth/bootstrap` endpoint with `X-RetailOS-Bootstrap` and the first Owner's employee profile.
 7. Remove `AUTH_BOOTSTRAP_SECRET` from the Worker after Owner bootstrap succeeds.
-8. Bootstrap the owner-confirmed first DEV identity: **Trương Dương**, employee code **20286233**, department `fmcg`, role `owner`. Before bootstrap, confirm this code resolves to exactly one active employee in the authoritative employee directory and reconcile the display name/department. The Auth user has not yet been created. Do not import the client-side mock directory wholesale.
+8. Bootstrap the single owner-confirmed first DEV identity: **Trương Dương**, employee code **20286233**, department `fmcg`, role `owner`. The project owner has confirmed this is the only current account; no authoritative employee directory exists yet, so do not block the initial Owner bootstrap on directory lookup or import the client-side mock directory. The Auth user has not yet been created. Future employee accounts will be provisioned by the Owner through RetailOS account administration (or a controlled Supabase administrative workflow that creates both Auth and employee profile records).
 
 Example secret setup (run from this directory; values are prompted and should not be committed):
 
