@@ -1,0 +1,31 @@
+name = "retailos-auth-dev"
+main = "src/index.js"
+compatibility_date = "2026-12-03"
+workers_dev = true
+
+[vars]
+ENVIRONMENT = "development"
+ALLOWED_ORIGINS = "https://banjk124-hub.github.io,https://retailos-home.pages.dev,http://localhost:5173"
+
+[[ratelimits]]
+name = "LOGIN_IP_RATE_LIMIT"
+namespace_id = "2026120301"
+
+[ratelimits.simple]
+limit = 30
+period = 60
+
+[[ratelimits]]
+name = "LOGIN_ACCOUNT_RATE_LIMIT"
+namespace_id = "2026120302"
+
+[ratelimits.simple]
+limit = 6
+period = 60
+
+# Configure secrets with Wrangler/Cloudflare dashboard; never add secret values here:
+# SUPABASE_URL
+# SUPABASE_PUBLISHABLE_KEY
+# SUPABASE_SERVICE_ROLE_KEY
+# AUTH_IDENTITY_HMAC_SECRET
+# AUTH_BOOTSTRAP_SECRET
