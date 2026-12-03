@@ -1,6 +1,6 @@
 # PS-07 — Runtime Prototype & Evaluation
 
-**Status:** PS-07A static source audit complete; PS-07C source tracing complete for approved target and regression-probe owners; PS-07D isolated interactive prototype authored; P07-B rendered baseline and P07-E browser/device evaluation remain pending evidence.  
+**Status (post-CI review, 2026-12-03):** PS-07A source audit complete; P07-B production rendered baseline captured from CI artifacts; PS-07C static feature/overlay tracing complete; PS-07D prototype authored and automated Chromium checks passed 5/5; P07-E comparative evaluation is in progress; P07-F owner acceptance remains pending.  
 **Audit baseline:** `main` at `16f7f8fc53b89a7d636c2d9700e01041075d1205` (2026-12-03).  
 **Direction:** Owner-approved Contextual Retail Workspace (PS-06E §E0.8).  
 **Authorization:** PS-07 prototype/evaluation only. PS-08 production source migration is not authorized.
@@ -283,11 +283,11 @@ Safety/accessibility blockers are hard stops and cannot be averaged away.
 | Gate | Work | Exit evidence | Status |
 |---|---|---|---|
 | P07-A | Source-level audit | Exact baseline, file owners, source-confirmed findings, protected contracts | COMPLETE |
-| P07-B | Rendered baseline capture | Matched screenshots and browser/device/viewport metadata | BLOCKED — no browser capture in this chat |
-| P07-C | Feature presentation audit | Full Import presentation/styles and remaining Home/Library/Login/Navigation states traced | IN PROGRESS |
-| P07-D | Interactive prototype | Three comparable variants using real contracts/fixtures | NOT STARTED |
-| P07-E | Comparative evaluation | Task, responsive, accessibility, data-safety and performance evidence | NOT STARTED |
-| P07-F | Owner review | Selected direction and exact PS-08 slices | NOT STARTED |
+| P07-B | Rendered baseline capture | Production RetailOS screenshots and runtime/computed-style evidence at matched CI viewports | COMPLETE — CI #2573 artifact `retailos-ui-runtime-evidence` |
+| P07-C | Feature presentation audit | Home/Library, Import, Login/Identity, Settings/Update, Journey and overlay owners traced at static source level | COMPLETE (static) |
+| P07-D | Interactive prototype | Four isolated variants using common fixtures; automated Chromium interaction coverage | COMPLETE — authored; 5/5 CI tests passed |
+| P07-E | Comparative evaluation | Matched variant screenshots, layout/computed-style evidence, task, accessibility and performance evaluation | IN PROGRESS — prototype screenshot evidence added to next CI; device/user evaluation remains |
+| P07-F | Owner review | Owner selection of final direction and exact PS-08 slices | PENDING OWNER REVIEW |
 
 **Tooling constraint:** the current chat has GitHub source access but does not expose the Product Design Work-mode browser/Sites workflow. Therefore this pass can complete source-grounded audit and prototype specification, but cannot truthfully claim rendered browser capture, interactive prototype verification or physical-device acceptance. Do not substitute an unverified HTML mock or image for those gates.
 
@@ -342,20 +342,46 @@ The prototype does not authenticate real employees, access real files, parse wor
 - `playwright.ps07.config.ts` and `tests/ps-07/prototype.spec.ts`: isolated Chromium tests for navigation/search, Import edit/save, Login validation/handoff, Settings/Update Center and Mobile/reduced-motion behavior.
 - `.github/workflows/ci.yml`: pull-request workflow scoped to the isolated prototype and its tests.
 
-**Verification status:** these checks are authored but have not yet been observed passing. Do not mark P07-D/E browser verification complete until the workflow has run successfully. No screenshot, visual diff, CSSOM/computed-style capture, physical iOS/Android run, or performance profile is claimed.
+**Verification status:** CI #2573 passed on exact PR HEAD `a4f1855e2d625628d6114d7c070ec8dc5927eb38`: source contract 17/17 and isolated Chromium interaction tests 5/5. CI also captured production RetailOS screenshots and runtime/computed-style JSON. This establishes automated browser behavior and a rendered baseline, not physical-device QA, user task completion, cross-browser compatibility or a performance profile.
 
 ## 10. PS-07 completion gates and decision
 
 | Gate | Result | Evidence / remaining condition |
 |---|---|---|
 | P07-A Source audit | COMPLETE | Static source owners, issue register and protected contracts documented |
-| P07-B Rendered baseline | BLOCKED | Browser extension context unavailable in this execution; baseline screenshots/computed styles not captured |
+| P07-B Rendered baseline | COMPLETE | CI #2573 artifact includes Desktop/Mobile production screenshots and runtime/computed-style JSON at 1440×900, 1280×800, 1024×768, 768×1024, 390×844, 360×740 and short-landscape contexts |
 | P07-C Feature-owner audit | COMPLETE (static) | Home/Library, Import, Login, Settings/Update and Journey/overlay contracts traced |
-| P07-D Isolated prototype | AUTHORED | Four variants and interaction probes implemented outside production; browser verification pending |
-| P07-E Comparative evaluation | PENDING | Requires passing Chromium run, matched screenshots, task observations, accessibility and device/performance evidence |
+| P07-D Isolated prototype | VERIFIED IN CI | Four variants and interaction probes implemented outside production; 5/5 Chromium tests passed in CI #2573 |
+| P07-E Comparative evaluation | IN PROGRESS | CI #2573 supplies production baseline; next CI adds matched prototype screenshots and computed-style/layout evidence. Physical-device, representative-user task and performance evidence remain outstanding |
 | P07-F Owner review | PENDING | Requires comparative report and explicit acceptance of exact PS-08 slices |
 
-**PS-07 cannot be truthfully closed as fully accepted yet.** The source audit and prototype artifact are complete, but rendered baseline and browser/device evidence are not available. This is an evidence gate, not a reason to alter production code or invent a pass result.
+**PS-07 cannot be truthfully closed as fully accepted yet.** Source audit, static feature tracing, production rendered baseline and automated prototype interaction verification are evidenced. Comparative prototype inspection, representative-user task evaluation, physical iOS/Android QA, performance profiling and owner acceptance remain open evidence gates.
 
 ### Exact next action
 Run the new existing RetailOS CI workflow. If it passes, use its test output as functional prototype evidence, then obtain matched screenshots on Desktop and iPhone/Android, inspect real computed styles and run the task/accessibility/performance matrix. Only then write P07-E/F and propose bounded PS-08 slices. Keep PS-08 unauthorized until the owner separately approves those exact slices.
+
+
+## 11. Post-CI evidence reconciliation — 2026-12-03
+
+### P07-B production baseline evidence
+- Source: RetailOS CI run #2573, run ID `47038660890`, exact head `a4f1855e2d625628d6114d7c070ec8dc5927eb38`.
+- Artifact: `retailos-ui-runtime-evidence`, artifact ID `15687716100`.
+- Captured production contexts include Home at 1440×900, 1280×800, 1024×768, 768×1024, 390×844, 360×740 and short landscape; additional captures include Library, Import, Login, Stocktake, Settings, Scanner Preferences and Update Center.
+- Artifact contains PNG screenshots and JSON runtime/computed-style evidence. This is a Chromium CI render, not a physical-device capture.
+- Initial visual inspection confirms the current Home composition combines a persistent narrow Desktop rail, stacked Mobile content, multiple decorative canvas layers and nested panel treatments. These are observations to compare, not a final aesthetic verdict.
+
+### P07-D automated browser evidence
+- CI #2573: production runtime/responsive suite 27/27; PS-07 source contract 17/17; isolated Chromium interaction suite 5/5.
+- Automated interaction coverage includes Home/Library search, Import fixture editing/save feedback, Login validation/handoff, Settings/Update non-activation, Mobile navigation, variant switching and reduced motion.
+- Automated interaction success does not prove task usability, real authentication/import behavior, accessibility conformance or production readiness.
+
+### P07-E current status
+- Follow-up Playwright evidence captures all four variants at matched 1440×900 and 390×844 viewports, plus Contextual Library/Import/Login states and computed layout/style snapshots.
+- Compare those captures against the production baseline using identical viewport dimensions. Record overflow, hierarchy, legibility, surface depth, navigation obstruction and layout shifts.
+- Physical iPhone/Android, representative-user task observation, keyboard/screen-reader checks and performance profiling remain outstanding.
+
+### Acceptance boundary
+- P07-A/B/C/D have source or CI evidence as described above.
+- P07-E remains open until the comparative record is completed and gaps are explicitly classified.
+- P07-F requires the owner's explicit selection and approval of exact PS-08 slices.
+- PS-08 production migration remains unauthorized; PR #275 must remain Draft until P07-E evidence and owner review are complete.

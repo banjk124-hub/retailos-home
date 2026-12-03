@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 const prototype = '/docs/prototypes/ps-07/';
@@ -61,4 +62,73 @@ test('responsive Mobile navigation, variant switching and reduced motion', async
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const duration = await page.locator('.page').evaluate((el) => getComputedStyle(el).animationDuration);
   expect(duration).toMatch(/1ms|0.001s/);
+});
+
+
+test('captures matched Desktop and Mobile visual evidence for all four variants', async ({ page }, testInfo) => {
+  const variants = ['quiet', 'contextual', 'editorial', 'command'];
+  const evidence = [];
+
+  for (const variant of variants) {
+    await page.getByLabel('Chọn phương án').selectOption(variant);
+    await expect(page.locator('body')).toHaveClass(new RegExp(`variant-${variant}`));
+
+    for (const viewport of [
+      { name: 'desktop-1440x900', width: 1440, height: 900 },
+      { name: 'mobile-390x844', width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.screenshot({
+        path: testInfo.outputPath(`visual-evidence/${variant}-home-${viewport.name}.png`),
+        fullPage: true,
+        animations: 'disabled',
+      });
+      const metrics = await page.evaluate(() => {
+        const selectors = ['.app', '.rail', '.bottomnav', '.topbar', '.stage', '.feature', '.quickpanel', '.module'];
+        return {
+          viewport: { width: window.innerWidth, height: window.innerHeight },
+          document: {
+            scrollWidth: document.documentElement.scrollWidth,
+            scrollHeight: document.documentElement.scrollHeight,
+            clientWidth: document.documentElement.clientWidth,
+          },
+          elements: Object.fromEntries(selectors.map((selector) => {
+            const element = document.querySelector(selector);
+            if (!element) return [selector, null];
+            const rect = element.getBoundingClientRect();
+            const style = getComputedStyle(element);
+            return [selector, {
+              x: Math.round(rect.x), y: Math.round(rect.y),
+              width: Math.round(rect.width), height: Math.round(rect.height),
+              display: style.display, position: style.position,
+              backgroundColor: style.backgroundColor, color: style.color,
+              borderRadius: style.borderRadius, boxShadow: style.boxShadow,
+              fontSize: style.fontSize, animationDuration: style.animationDuration,
+            }];
+          })),
+        };
+      });
+      evidence.push({ variant, viewport: viewport.name, ...metrics });
+    }
+  }
+
+  await page.getByLabel('Chọn phương án').selectOption('contextual');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const state of [
+    { name: 'library', action: () => page.getByRole('button', { name: /Thư viện/ }).first().click() },
+    { name: 'import', action: () => page.getByRole('button', { name: /Nhập dữ liệu/ }).first().click() },
+    { name: 'login', action: () => page.getByRole('button', { name: 'Login scene' }).click() },
+  ]) {
+    await state.action();
+    await page.screenshot({
+      path: testInfo.outputPath(`visual-evidence/contextual-${state.name}-desktop-1440x900.png`),
+      fullPage: true,
+      animations: 'disabled',
+    });
+  }
+
+  await writeFile(
+    testInfo.outputPath('visual-evidence/computed-styles-and-layout.json'),
+    JSON.stringify(evidence, null, 2),
+  );
 });
