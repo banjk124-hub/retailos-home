@@ -1,4 +1,4 @@
-import { BellRing, ChevronLeft, ChevronRight, ScanBarcode, Settings, X, Download, RefreshCw, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { BellRing, ChevronLeft, ChevronRight, ScanBarcode, Settings, X, Download, RefreshCw, AlertCircle, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { readUpdateCenterEntry, UPDATE_CENTER_CHANGED_EVENT, type UpdateCenterEntry } from '../../../shared/pwa/updateCenterStore';
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
