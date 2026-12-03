@@ -299,7 +299,7 @@ Canonical report: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). **Ne
 - PS-07A static source audit: complete.
 - PS-07C feature/overlay source tracing: complete at static-source level for Home/Library, Stocktake Import, Login/Identity, Settings/Update, Journey and shared overlay contracts.
 - PS-07D isolated prototype: authored at `docs/prototypes/ps-07/`, with Quiet, Contextual, Editorial and Command variants; Home/Library navigation/search, Import fixture editing, Login validation/identity simulation, Settings/Update probe, responsive layout and reduced-motion support.
-- Added standalone source contract check `scripts/test-ps-07-prototype.mjs`, Playwright config/spec and PR-scoped GitHub Actions workflow `.github/workflows/ps-07-prototype.yml`.
+- Added standalone source contract check `scripts/test-ps-07-prototype.mjs`, Playwright config/spec and existing RetailOS CI workflow `.github/workflows/ci.yml`.
 - No production React/CSS/token/component/business/data/PWA/runtime/deployment source was changed.
 - P07-B rendered baseline and P07-E/F browser/device comparative acceptance remain pending. Do not claim PS-07 fully accepted until workflow passes and matched rendered/device evidence is recorded.
 - PS-08 production source migration remains unauthorized. Keep PR #275 Draft/Open until all PS-07 gates are evidenced and owner-reviewed.
