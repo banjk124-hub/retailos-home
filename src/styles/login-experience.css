@@ -575,3 +575,36 @@
   .login-form__submit { min-height: 38px; }
   .login-dock { position: relative; right: auto; bottom: auto; left: auto; margin: 8px auto 0; }
 }
+
+
+/* PS-07: restrained RetailOS art visual, scoped to the Login identity column. */
+.login-hero {
+  position: relative;
+  isolation: isolate;
+}
+.login-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 2% -7% 5% 18%;
+  pointer-events: none;
+  background: url("../assets/retailos-login-art.svg") center / contain no-repeat;
+  opacity: .48;
+}
+.login-hero__message,
+.login-hero__brand,
+.login-hero__foot {
+  position: relative;
+}
+@media (max-width: 760px) {
+  .login-hero::before {
+    inset: -8% -16% 0 22%;
+    opacity: .13;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-hero::before {
+    transition: none !important;
+    animation: none !important;
+  }
+}
