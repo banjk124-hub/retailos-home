@@ -237,3 +237,5 @@ Audit-only phase. Runtime implementation followed in JRN-06B; see the implementa
 - Physical iOS Safari / Android Chrome acceptance and post-merge deployment verification remain separate, unverified gates.
 
 Canonical report: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). **Next: JRN-06C — Journey Direction & Motion.**
+
+- PS-06 visual baseline update: owner supplied ten iPhone screenshots of current RetailOS. They are current-state evidence, not the external inspiration. The accepted DS-02 palette and DS-01 Be Vietnam Pro remain the shared foundation. PS-06 is now explicitly investigating redundant canvas/background layers, nested surface framing/elevation, modal/dock composition, task-specific geometry and keyboard-open behavior. No source/runtime changes have been made; Desktop and Android visual acceptance have not been performed.
