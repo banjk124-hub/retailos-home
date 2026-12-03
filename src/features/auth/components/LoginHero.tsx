@@ -1,4 +1,4 @@
-import { ArrowDown, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { Brand, BrandMotion } from '../../../shared/brand';
 import { Icon, MotionIcon } from '../../../shared/icons';
 
