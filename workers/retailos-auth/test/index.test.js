@@ -265,6 +265,69 @@ test("admin can provision a staff account but never receives a real email identi
   }
 });
 
+test("Owner cannot create a second Owner through account management", async () => {
+  const originalFetch = globalThis.fetch;
+  const ownerId = "c8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1003";
+  let authUserCreated = false;
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: ownerId });
+    if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${ownerId}`)) {
+      return Response.json([{
+        user_id: ownerId, employee_code: "20286233", display_name: "Trương Dương",
+        department_id: "fmcg", role: "owner", status: "active", must_change_password: false,
+      }]);
+    }
+    if (url.endsWith("/auth/v1/admin/users")) authUserCreated = true;
+    throw new Error(`unexpected request: ${url}`);
+  };
+  try {
+    const request = new Request("https://auth.example/admin/accounts", {
+      method: "POST",
+      headers: { origin: ORIGIN, authorization: "Bearer owner-access-token", "content-type": "application/json" },
+      body: JSON.stringify({ employeeCode: "90000004", displayName: "Owner thứ hai", departmentId: "fmcg", role: "owner" }),
+    });
+    const response = await worker.fetch(request, makeEnv());
+    assert.equal(response.status, 403);
+    assert.equal(authUserCreated, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Admin can provision a Manager account", async () => {
+  const originalFetch = globalThis.fetch;
+  const adminId = "b8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1002";
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: adminId });
+    if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${adminId}`)) {
+      return Response.json([{
+        user_id: adminId, employee_code: "90000001", display_name: "Nhân viên Admin QA",
+        department_id: "fmcg", role: "admin", status: "active", must_change_password: false,
+      }]);
+    }
+    if (url.includes("/rest/v1/employee_accounts?select=user_id&employee_code=eq.90000002")) return Response.json([]);
+    if (url.endsWith("/auth/v1/admin/users") && init.method === "POST") return Response.json({ id: USER_ID });
+    if (url.endsWith("/rest/v1/employee_accounts") && init.method === "POST") return new Response(null, { status: 201 });
+    if (url.endsWith("/rest/v1/account_audit_log") && init.method === "POST") return new Response(null, { status: 201 });
+    throw new Error(`unexpected request: ${url} ${init.method}`);
+  };
+  try {
+    const request = new Request("https://auth.example/admin/accounts", {
+      method: "POST",
+      headers: { origin: ORIGIN, authorization: "Bearer admin-access-token", "content-type": "application/json" },
+      body: JSON.stringify({ employeeCode: "90000002", displayName: "Nhân viên Quản lý QA", departmentId: "fmcg", role: "manager" }),
+    });
+    const response = await worker.fetch(request, makeEnv());
+    assert.equal(response.status, 201);
+    const result = await response.json();
+    assert.equal(result.account.role, "manager");
+    assert.equal(result.account.employeeCode, "90000002");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
 test("admin cannot grant another administrator or Owner role", async () => {
   const originalFetch = globalThis.fetch;
   const adminId = "b8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1002";
