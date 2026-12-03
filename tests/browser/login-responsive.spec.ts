@@ -35,12 +35,16 @@ for (const viewport of viewports) {
       documentHeight: document.documentElement.scrollHeight,
       loginPanelBottom: document.querySelector('.login-experience__panel')?.getBoundingClientRect().bottom ?? 0,
       dockTop: document.querySelector('.login-dock')?.getBoundingClientRect().top ?? 0,
+      dockPosition: getComputedStyle(document.querySelector('.login-dock')!).position,
+      ambientLayerCount: document.querySelectorAll('.login-experience__ambient').length,
       rootFontSize: getComputedStyle(document.documentElement).fontSize,
       employeeInputFontSize: getComputedStyle(document.querySelector('.login-form__input-wrap input')!).fontSize,
       employeeLabelFontSize: getComputedStyle(document.querySelector('.login-form__field > label')!).fontSize,
     }));
     expect(layout.documentWidth, 'document must not overflow horizontally').toBeLessThanOrEqual(layout.viewportWidth + 1);
     expect(layout.bodyWidth, 'body must not overflow horizontally').toBeLessThanOrEqual(layout.viewportWidth + 1);
+    expect(layout.dockPosition, 'Login help/security row must stay in document flow, not float over the form').not.toBe('fixed');
+    expect(layout.ambientLayerCount, 'redundant ambient background layers must be removed').toBe(0);
     expect(layout.rootFontSize).toBe('16px');
     expect(layout.employeeInputFontSize).toBe('16px');
     expect(layout.employeeLabelFontSize).toBe('12px');
