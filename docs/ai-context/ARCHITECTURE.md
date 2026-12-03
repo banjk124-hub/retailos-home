@@ -473,3 +473,58 @@ JRN-06A completed this source audit; findings and the JRN-06B replacement plan a
 - BLOCK is not represented as a discard confirmation.
 - One authoritative owner and mechanism exist for each system responsibility; superseded paths are removed.
 - New Page integration automatically receives the shared contract and regression coverage.
+
+
+## ADR-045 — Frontend-first, snapshot-driven and cost-aware data architecture (2026-12-03)
+
+**Status:** Owner-confirmed architecture principles. The operating model is accepted; per-dataset schemas, providers, transports and synchronization mechanisms remain subject to source audit and evidence. This ADR does not authorize a new database, realtime subscription, queue service, synchronization engine or deployment.
+
+### Context
+
+RetailOS is an operational PWA used across store devices, where connectivity and device capability may vary. Infrastructure and recurring operating cost must remain low, with free-tier services preferred where their current limits and reliability are suitable. Operational work should continue from locally available data when connectivity is absent. Cloud services should coordinate and distribute shared state only where the business requirement justifies them.
+
+### Decision
+
+1. **Frontend-first execution.** Prefer the device for presentation, filtering, search, validation, calculations, aggregation and workflow interaction when the operation can be performed safely with locally available data. Do not move routine business computation to a server merely because a backend exists.
+2. **Local persistence and Offline continuity.** Use the existing feature-owned persistence and IndexedDB contracts where appropriate. A workflow must define what remains usable Offline, what data may be stale, and which actions must wait for connectivity. Never imply that every operation is Offline-capable without evidence.
+3. **Snapshot-driven distribution.** Shared, read-mostly operational datasets should normally be distributed as versioned Snapshots. Devices retain the last-known-good Snapshot, expose its version/freshness state, and continue using it Offline. A failed or partial refresh must not destroy the last-known-good data. Use delta/incremental transfer only when measured payload or bandwidth savings justify its complexity; otherwise prefer a simple, verifiable full Snapshot.
+4. **Choose synchronization per dataset and workflow.** Classify each data/workflow contract as one of:
+   - local-only;
+   - centrally published Snapshot / read-only distribution;
+   - local mutable work with eventual synchronization;
+   - server-authoritative transaction;
+   - realtime coordination where a demonstrated latency requirement exists.
+
+   Do not infer that a module needs a database or cloud synchronization because it is a registered module or uses shared reference data.
+5. **Backend as a narrow control plane.** Use server infrastructure for responsibilities that require trusted authority or shared coordination: authentication/session verification, server-side authorization, privileged account/data mutations, audit, request/queue dispatch where justified, Snapshot manifests/version publication, and device update/invalidation signals. Do not turn Workers or Supabase into the default execution environment for all feature logic.
+6. **Realtime is opt-in, not the default.** Avoid broad table subscriptions, continuous polling and streaming full business datasets. When low-latency coordination is necessary, send a small event/invalidation/version signal; the client then fetches the required Snapshot or resource on demand. Use push/update signals only for a concrete device-wide notification or safe update need. Realtime must not be a prerequisite for ordinary cached read workflows.
+7. **Separate data refresh from application release.** Snapshot, lookup-data and existing-logic recalculation updates must not trigger an application release, BUILD_ID change, page reload or release-cache reset. Application code/runtime changes continue through the existing consent, staging, integrity and safe-activation lifecycle.
+8. **Safe mutation and recovery.** Any workflow that writes remotely must define ownership, conflict resolution, idempotency (repeated requests do not duplicate effects), retry/backoff, cancellation, and recovery after an Offline interruption. Use a local outbox/queue only where a real write workflow needs it; do not introduce a universal queue pre-emptively. A device must not report a remote write as successful before the server confirms it.
+9. **Cost and quota are design inputs.** Before selecting or expanding a provider, check current Free-tier limits, inactivity/pause behavior, request/invocation quotas, database/storage/egress limits, pricing and operational reliability. Minimize unnecessary requests and transferred bytes through local cache, batching, on-demand fetch, bounded retries and version checks. Free-tier suitability is not a production availability guarantee; reassess with observed usage before wider rollout.
+10. **Security remains server-authoritative.** Local data and cached identity improve continuity but do not grant authentication, authorization or privileged access. Sensitive mutations and role checks must be enforced by trusted server/database policies, not by hidden UI controls or client-supplied roles.
+
+### Design review checklist
+
+For every new feature or infrastructure proposal, first answer:
+
+- What data does the workflow need, who is authoritative for it, and how often does it actually change?
+- Can the task run from a local Snapshot/cache? What is the acceptable data age?
+- What must work Offline, and what must be queued or blocked?
+- Is the operation read-only, locally mutable, eventually synchronized or server-authoritative?
+- Is realtime latency genuinely required, or is a version/change signal plus on-demand fetch sufficient?
+- What are the expected request count, payload size, device count, storage use and provider quota/cost?
+- How are duplicate requests, conflicts, retries, partial failures and recovery handled?
+- What security boundary prevents a modified client from performing unauthorized work?
+
+### Implementation boundary
+
+Preserve the current ETL, Apps Script, Snapshot, IndexedDB, Service Worker, PWA release and feature-owned persistence contracts. Do not add or expand Supabase Realtime, polling, Workers, queues, databases, global stores or sync frameworks without a source-grounded use case, a bounded design and cost/operational comparison. Provider selection and detailed per-dataset contracts remain open for a separate, evidence-based workstream. Existing architecture decisions such as local-only Stocktake Import and the separation of `RetailModuleId` from `ModuleDataId` remain valid.
+
+### Acceptance
+
+- New feature proposals identify their data ownership and synchronization class before infrastructure is selected.
+- Offline behavior, stale-data semantics and last-known-good recovery are explicit.
+- Data lifecycle remains separate from application release lifecycle.
+- Realtime/polling is justified by a measurable business requirement.
+- Cost, quotas, security, idempotency and recovery are reviewed before implementation.
+- No existing workflow, file format, persistence schema or production behavior is narrowed without explicit approval and regression evidence.
