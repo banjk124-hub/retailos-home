@@ -359,7 +359,6 @@
 }
 @keyframes login-hero-out { to { opacity: 0; transform: translateX(-8px); } }
 @keyframes login-panel-out { to { opacity: 0; transform: translateY(8px) scale(.99); } }
-}
 
 
 /* Phase 2 — brand, employee recognition and interaction refinement.
