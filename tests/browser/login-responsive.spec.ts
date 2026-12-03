@@ -176,7 +176,7 @@ test('Login keeps loading and invalid-code feedback explicit', async ({ page }) 
   });
 
   const employeeCode = page.getByLabel('Mã nhân viên');
-  const submit = page.getByRole('button', { name: /Đăng nhập/ });
+  const submit = page.locator('.login-form__submit');
   await employeeCode.fill('00000000');
   await submit.click();
   await expect(submit).toContainText('Đang xác thực');
