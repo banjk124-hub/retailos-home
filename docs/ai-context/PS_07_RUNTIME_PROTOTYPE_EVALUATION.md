@@ -385,3 +385,128 @@ Run the new existing RetailOS CI workflow. If it passes, use its test output as 
 - P07-E remains open until the comparative record is completed and gaps are explicitly classified.
 - P07-F requires the owner's explicit selection and approval of exact PS-08 slices.
 - PS-08 production migration remains unauthorized; PR #275 must remain Draft until P07-E evidence and owner review are complete.
+
+
+## 12. P07-E — Comparative evaluation record (2026-12-03)
+
+**Evaluation status:** CI-backed comparative evidence and engineering review completed for the prototype scope. Field acceptance remains explicitly open for physical devices, representative users, assistive technology and real runtime performance. This is a completed evaluation dossier, not a claim that every validation environment was available.
+
+### 12.1 Evidence set and provenance
+
+| Evidence | Exact source | What it establishes | What it does not establish |
+|---|---|---|---|
+| Production rendered baseline | CI #2573, run `47038660890`, artifact `15687716100` | Chromium screenshots and runtime/computed-style JSON across Desktop, Tablet, Mobile and short-landscape viewports; Home plus key feature/overlay screens | Physical device rendering or user acceptance |
+| Matched prototype captures | CI #2586, run `47045439056`, artifact `15689958108`, HEAD `6d3ad51329faf0403910fa04881974bfa2b3575f` | Four Home variants at 1440×900 and 390×844; Contextual Library, Import Desktop/Mobile and Login Desktop/Mobile-focus captures; computed layout/style JSON | Native iOS/Android keyboard, safe-area, touch and rendering behavior |
+| Production regression suite | CI #2586, same exact HEAD | Responsive/runtime Playwright suite 27/27 passed | Full real-world task usability |
+| Prototype contract suite | CI #2586, same exact HEAD | Source boundary and behavior contracts 17/17 passed | Accessibility conformance |
+| Prototype interaction suite | CI #2586, same exact HEAD | Isolated Chromium suite 6/6 passed, including Home/Library, 100-row Import fixture, Login, Settings/Update, responsive/reduced-motion and evidence capture | Real parser/store/auth/export behavior |
+| Bundle comparison | CI #2586, same exact HEAD | Entrypoint raw/gzip unchanged; aggregate raw unchanged; gzip +1 byte versus PR base | Runtime frame pacing, interaction latency, memory or low-end device performance |
+
+### 12.2 Comparative direction assessment
+
+The four variants hold content and task scope constant while changing composition. The evidence supports this design decision:
+
+| Variant | Strength | Trade-off / risk | Evaluation |
+|---|---|---|---|
+| Quiet | Lowest visual noise; useful restraint for dense operational work | Can under-signal hierarchy, identity and primary actions if applied globally | Retain as a feature-workspace treatment, not the whole-app direction |
+| Contextual | Balances operational hierarchy, brand warmth and differentiated page composition | Requires disciplined surface ownership so contextual variation does not become another layer/cascade | **Recommended primary direction** |
+| Editorial | Strong identity and first-screen emphasis | Large hero consumes vertical space and can push frequent work below the fold | Do not use as the default operational Home |
+| Command | Supports dense, frequent desktop work and stronger task framing | Risks becoming visually compressed and generic if used across all pages | Borrow density selectively for frequent Desktop operations |
+
+**Decision:** Continue with Contextual as the primary presentation direction. Use Quiet's restrained surface treatment in data-heavy workspaces and borrow Command's density only where frequent Desktop task throughput benefits. Do not combine all four into a hybrid theme or create four separate design systems. Editorial remains a selective composition reference, not the default Home.
+
+This is a comparative design recommendation based on the controlled prototype set and captured browser evidence. It is not a statistically measured user preference result.
+
+### 12.3 Cross-surface evaluation
+
+| Surface | Evaluation finding | Direction / constraint |
+|---|---|---|
+| Authenticated canvas | Source audit identifies stacked scene decoration as a strong source of visual busyness; prototype comparison supports simplifying the authenticated frame | One clear canvas owner; remove duplicate ambient/decorative layers before adding new effects |
+| Home | Contextual composition gives the strongest balance between orientation, operational notice and module discovery | First-screen priority: identity/context → genuine notices when present → primary module discovery; no fabricated KPI/activity feed |
+| Library | Keep discovery distinct from Home content; preserve registry truth and search/filter behavior | Avoid wrapping every group in another elevated panel; retain clear group metadata and full interaction target |
+| Import Desktop | Must behave as a data workspace, not a dashboard or nested modal stack | Favor a spacious task surface with explicit zones, review state and action hierarchy; preserve all data columns/actions |
+| Import Mobile | High-density table and zone navigation are the highest-risk responsive area | Use staged/focused presentation only if no row, field or action is lost; maintain explicit return/context and horizontal table access until an equivalent is proven |
+| Login / Identity | Login may be expressive, but employee-code task must remain dominant | Reduce ambient layers; keyboard-open is a first-class state; preserve validation and identity handoff ownership |
+| Settings / Update | Safety-sensitive overlay and update lifecycle are regression probes, not a design playground | Preserve status truth, consent, activation blockers, scroll lock and return-to-invoker; do not imply download means activation |
+| Navigation | Desktop rail and Mobile dock remain separate renderers with shared destination truth | Improve legibility and reduce ornament; do not alter destination semantics, Journey registrations or feature shortcuts in PS-07 |
+
+### 12.4 Responsive and layout review
+
+Verified in CI:
+- Matched Home captures exist at 1440×900 and 390×844 for all four variants.
+- Contextual Import captures exist at 1440×900 and 390×844 with a 100-row fixture.
+- The Mobile dock occupies a reserved layout row; Playwright verifies its geometry rather than allowing it to cover the primary scroll region.
+- Computed-style/layout JSON records viewport dimensions, document overflow dimensions and key element bounds/styles.
+- Current PR HEAD has 27/27 production browser checks and 6/6 isolated prototype browser checks passing.
+
+Not verified:
+- Actual iPhone home-indicator safe-area behavior and iOS software keyboard resize/pan.
+- Android browser/keyboard variation and real touch target comfort.
+- Tablet interaction quality beyond Chromium viewport rendering.
+- Browser zoom, text scaling and landscape keyboard scenarios on physical hardware.
+
+### 12.5 Accessibility review
+
+**Positive evidence**
+- Prototype includes semantic labels/roles used by Playwright, visible `:focus-visible` styling and a reduced-motion path.
+- Reduced-motion behavior is automatically exercised in Chromium.
+- Settings/Update and Login controls are addressable by accessible names in the current interaction suite.
+
+**Open blockers**
+- No keyboard-only end-to-end traversal audit has been recorded for every state.
+- No verified focus containment/return audit for Settings/Update and all overlay exit paths.
+- No screen-reader test (VoiceOver, TalkBack or desktop screen reader) has been run.
+- No automated axe/WCAG scan or manual contrast calculation has been recorded.
+- No WCAG 2.2 AA conformance claim is made.
+
+Accessibility remains a hard acceptance gate for any PS-08 production slice; passing semantic Playwright selectors is not equivalent to assistive-technology validation.
+
+### 12.6 Performance and bundle review
+
+CI #2586 produced a bundle comparison against the PR base:
+- Entrypoint raw: 478,549 bytes → 478,549 bytes (0 delta).
+- Entrypoint gzip: 115,099 bytes → 115,099 bytes (0 delta).
+- Aggregate raw: 2,405,424 bytes → 2,405,424 bytes (0 delta).
+- Aggregate gzip: 1,047,646 bytes → 1,047,647 bytes (+1 byte; effectively unchanged).
+
+This is a useful regression guard: the isolated prototype did not enter the production bundle and the production build footprint remained effectively unchanged.
+
+It is **not** a runtime performance profile. No frame-time distribution, dropped-frame rate, long-task trace, memory profile, blur/compositing benchmark or low-end physical-device measurement is available. Avoid claims that the prototype is “smooth”, “60fps” or performant on low-end devices until measured.
+
+### 12.7 Import workflow coverage gap
+
+The current 100-row prototype validates zone navigation, row visibility, excluded/review status visibility, quantity edit, dirty count and save feedback. It does not yet validate all acceptance-critical transitions:
+- Cancel/discard edits and rollback to the last saved fixture.
+- Recover an excluded row and preserve its identity/data.
+- Prevent preview/export while unresolved review or dirty state remains.
+- Confirm output readiness only after all required zones are valid.
+- Verify row/field preservation across Desktop and Mobile representations.
+
+These are explicit prototype-scope gaps. Do not treat the existing save test as full Import workflow acceptance.
+
+### 12.8 P07-E exit matrix
+
+| Evaluation dimension | Status | Exit condition |
+|---|---|---|
+| Matched visual variants and baseline | **COMPLETE — CI evidence** | Four variants and matched Home/feature captures recorded |
+| Responsive geometry / dock obstruction | **COMPLETE — Chromium scope** | Layout evidence and dock-row assertion pass |
+| Automated regression and prototype interactions | **COMPLETE — CI** | Production 27/27, prototype contracts 17/17, prototype browser 6/6 |
+| Bundle regression | **COMPLETE — static bundle scope** | Entrypoint unchanged; aggregate gzip +1 byte |
+| Comparative design recommendation | **COMPLETE — engineering review** | Contextual primary; Quiet/Command selective; Editorial not default |
+| Import cancel/rollback/recovery/export gating | **OPEN** | Add and pass explicit fixture transitions |
+| Keyboard/focus/contrast/screen reader | **OPEN** | Manual keyboard and assistive-technology review; document findings |
+| Physical iPhone and Android | **OPEN** | Test safe-area, keyboard, touch and landscape on real devices |
+| Runtime performance on representative/low-end devices | **OPEN** | Record browser performance trace and device measurements |
+| Representative-user task observation | **OPEN** | Observe real staff completing agreed Home/Library/Import tasks; record completion, time, errors and wrong turns |
+
+### 12.9 P07-E conclusion
+
+P07-E is **complete as a comparative engineering evaluation of the available CI evidence**, with its evidence boundaries and unresolved acceptance gates explicitly documented. It is **not complete as field validation**. The remaining items are not silently waived and must be closed before any production migration that depends on them.
+
+Recommended next sequence:
+1. Owner inspects the prototype and this evaluation record, then confirms or rejects the Contextual direction.
+2. If the direction is accepted, finish the bounded Import recovery/export-gating tests and the accessibility review.
+3. Perform physical iPhone/Android and representative-user checks when those environments/participants are available.
+4. Convert only the accepted, evidence-backed slices into a PS-08 proposal. PS-08 remains unauthorized until separately approved.
+
+No production source, tokens, shared components, Journey behavior, Import business logic, PWA lifecycle or deployment behavior is changed by this evaluation. PR #275 remains Draft/Open pending owner review and the outstanding field-validation gates.
