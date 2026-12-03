@@ -43,7 +43,7 @@ async function openStocktakeFromHome(page: import('@playwright/test').Page) {
   const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
   await expect(library).toBeVisible();
   await library.click({ force: true });
-  const launch = page.getByRole('button', { name: /^kiểm kê/i }).first();
+  const launch = page.getByRole('button', { name: /kiểm kê/i }).first();
   await expect(launch).toBeVisible();
   // The launcher captures HomeReturnContext at dispatch time. Read the actual
   // scroll position immediately before that action, not before Home navigation.
@@ -273,7 +273,7 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
   await expect(library).toBeVisible();
   await library.click({ force: true });
-  const launch = page.getByRole('button', { name: /^kiểm kê/i }).first();
+  const launch = page.getByRole('button', { name: /kiểm kê/i }).first();
   await expect(launch).toBeVisible();
   await launch.click();
   await expect(page.locator('.stocktake-page-shell')).toBeVisible();
@@ -316,7 +316,7 @@ test('JRN-05C aborts a failed lazy Page load and keeps the source Page usable', 
     const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
     await expect(library).toBeVisible();
     await library.click({ force: true });
-    const launch = page.getByRole('button', { name: /^kiểm kê/i }).first();
+    const launch = page.getByRole('button', { name: /kiểm kê/i }).first();
     await expect(launch).toBeVisible();
     const sourceHomeScrollY = await waitForStableWindowScroll(page);
     expect(sourceHomeScrollY).toBeGreaterThan(0);
@@ -397,7 +397,7 @@ test('Desktop Shell navigation stays fixed and cross-fades its Page-owned model 
   const launch = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
   await expect(launch).toBeVisible();
   await launch.click({ force: true });
-  const stocktakeLaunch = page.getByRole('button', { name: /^kiểm kê/i }).first();
+  const stocktakeLaunch = page.getByRole('button', { name: /kiểm kê/i }).first();
   await expect(stocktakeLaunch).toBeVisible();
   await stocktakeLaunch.click();
 
