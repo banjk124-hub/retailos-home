@@ -611,3 +611,74 @@ The source implementation continued after the first exact-head CI failure:
 The change is source implementation, not a screenshot-only prototype. The Login form, authentication validation, employee lookup and session handoff are unchanged.
 
 Verification boundary: the latest observed CI run (47107229628) predates these follow-up commits and failed the earlier 1ms reduced-motion assertion. No exact-head green CI result is currently available. The generated photographic supermarket PNG/WebP is not yet committed; no photo URL is referenced by the application. A binary-capable repository upload remains required before photographic assets can be called integrated.
+
+
+## 16. Login-first source implementation and acceptance gate — 2026-12-03
+
+### 16.1 Owner sequencing decision
+
+The owner has set a strict page-by-page delivery order. Login is the active page and must reach an accepted state before Home work begins. Home then becomes the next page; Module Library and feature pages follow sequentially. Do not redesign multiple pages in parallel. Passing CI establishes technical regression evidence, not visual sign-off.
+
+### 16.2 Exact-head verification
+
+PR #275 / `design/ps-07-source-audit`, observed HEAD `3c4f3bf41aa1d4020da0a47cd7887b0b96f0f48f`.
+
+CI #2609 / run `47112377083` passed all 14 steps on that HEAD, including:
+- locked dependency installation and local-equivalent preflight;
+- TypeScript and production build;
+- PR-base bundle baseline build and comparison;
+- responsive and runtime evidence against the Pages build;
+- PS-07 source contracts;
+- isolated interactive browser checks;
+- evidence artifact uploads.
+
+This verifies the current Login cleanup against the automated suite. It does not establish physical-device, assistive-technology or owner visual acceptance.
+
+### 16.3 Login simplification delivered in source
+
+- `src/styles/login-experience.css` was rewritten as a flatter composition: one canvas, one main form surface and one in-flow utility/help region. Redundant gradient/ambient/glass layers and excess elevation were removed.
+- `LoginExperience.tsx`: removed two ambient background layers.
+- `LoginHero.tsx`: removed the decorative scroll arrow and unused motion-icon wiring.
+- `LoginForm.tsx`: removed decorative focus-ripple and energy elements; focus feedback now reflects the actual focused field.
+- `LoginDock.tsx`: replaced floating/inverse dock treatment with an in-flow panel and normal help surface.
+- Retained `login-compact-landscape.css` and the existing authentication, employee lookup and session handoff behavior.
+- Updated responsive browser assertions and the design-foundation contract to match the new non-glass, standard-surface treatment.
+- `src/assets/retailos-login-art.svg` remains the bespoke vector identity art. No generated supermarket photograph is claimed as a committed repository asset.
+
+### 16.4 Remaining Login work (open)
+
+The source cleanup and automated verification are complete for this slice, but Login itself is not yet marked visually complete. Review and refine only this page:
+- visual hierarchy, hero/form proportion, alignment, spacing and responsive composition;
+- employee-code/password field geometry and all interaction/validation/loading/identity states;
+- keyboard-open, compact landscape and scroll behavior;
+- Desktop, Tablet and Mobile presentation, including iOS safe area and Android viewport differences;
+- DS-02 semantic Light/Dark pairings and DS-01 Be Vietnam Pro hierarchy;
+- icon family, component state grammar, focus visibility, contrast and touch targets;
+- restrained RetailOS art placement/cropping and fallback when the artwork is unavailable;
+- purposeful motion, reduced-motion behavior and performance on modest devices.
+
+Do not add decorative layers or photographic art before layout and spacing are resolved. Keep authentication validation, employee lookup, identity/session handoff and navigation contracts unchanged.
+
+### 16.5 Visual-art and page grammar standard
+
+- Contextual is the primary presentation grammar. Quiet is a restraint mode for data-heavy workspaces; Command is selectively used for frequent Desktop actions. They are not universal templates.
+- Page structure follows the real task, information priority and state. Login is identity entry; Home is operational orientation and module discovery; Library is navigation/discovery; data workspaces prioritize data and task actions.
+- Cleanup precedes polish: remove redundant layers, surfaces, decorative motion, broken/stale asset references, duplicated styles and excess spacing before adding art.
+- DS-02 semantic tokens are the color source of truth; DS-01 Be Vietnam Pro roles/self-hosted font assets are the typography source of truth. RetailOS red is a controlled brand/action accent. No parallel palette/font without evidence and approval.
+- RetailOS art direction is restrained cinematic retail context, using purposeful real retail/merchandising cues rather than generic SaaS stock art. Keep image count low, optimize and lazy-load non-critical assets, provide useful alt text and ensure the UI remains complete without imagery. Never use decorative imagery behind forms, operational data, scanner/camera surfaces or status-critical content.
+- Use a consistent semantic icon family; no emoji/Unicode placeholders. Define component states for rest, hover, focus-visible, pressed, disabled, loading, error and success.
+- Motion should explain transitions and feedback, not decorate. Prefer transform/opacity, short easing and bounded compositing; avoid persistent blur/glass, parallax, large spring overshoot and layout-heavy animation. Honor reduced motion.
+- Distinct Desktop/Tablet/Mobile compositions are allowed where task ergonomics require them, while preserving shared semantics and business behavior.
+
+### 16.6 Login exit criteria and next-page gate
+
+Login closes only when all of the following are true:
+1. Redundant content/layers and spacing problems are resolved before visual additions.
+2. All meaningful Login states are reviewed and regression-tested.
+3. Responsive layout is verified across relevant viewport classes; physical iOS/Android checks are either completed or explicitly retained as open limitations.
+4. Auth, employee lookup, session handoff and Journey contracts remain unchanged and pass regression checks.
+5. DS-02/DS-01 alignment, icon/component states, accessibility basics and reduced-motion behavior are reviewed.
+6. Exact-head CI passes after the final Login source change.
+7. The owner reviews and accepts the rendered Login page.
+
+Only after this gate may Home begin. No Home, Library or feature-page redesign is included in this Login phase.
