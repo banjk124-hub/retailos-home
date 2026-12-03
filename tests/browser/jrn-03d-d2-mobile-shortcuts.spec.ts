@@ -40,7 +40,7 @@ async function openStocktakeFromHome(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: /^module$/i }).first().click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first().click({ force: true });
-  await page.getByRole('button', { name: /^kiểm kê/i }).first().click();
+  await page.getByRole('button', { name: /kiểm kê/i }).first().click();
   await expect(page.locator('.stocktake-page-shell')).toBeVisible();
   await waitForActivePage(page, '.stocktake-page-shell');
 }
