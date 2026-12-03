@@ -241,3 +241,14 @@ Audit-only phase. Runtime implementation followed in JRN-06B; see the implementa
 Canonical report: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). **Next: JRN-06C — Journey Direction & Motion.**
 
 - PS-06 visual baseline update: owner supplied ten iPhone screenshots of current RetailOS. They are current-state evidence, not the external inspiration. The accepted DS-02 palette and DS-01 Be Vietnam Pro remain the shared foundation. PS-06 is now explicitly investigating redundant canvas/background layers, nested surface framing/elevation, modal/dock composition, task-specific geometry and keyboard-open behavior. No source/runtime changes have been made; Desktop and Android visual acceptance have not been performed.
+
+
+## PS-06C — Representative Page Blueprints — complete (2026-12-03)
+
+**Canonical record:** `PS_06_PAGE_WORKFLOW_PRESENTATION.md` §C0–C10. **PR:** #274, branch `docs/ps-06-page-workflow-presentation`.
+
+- Completed five source-grounded blueprint groups: Home + Module Library; Stocktake setup/count/review; Stocktake Import staged data workspace; Login/keyboard/identity handoff; Settings/Update Center/overlay family.
+- Each records Desktop/Mobile composition, real workflow states, ownership/navigation/overlay boundaries, DS-01/DS-02 semantic roles, protected invariants and PS-07 validation requirements. Tablet remains review-required.
+- Source behavior was checked against existing Page/coordinator/presentation components, module registry, PWA update surfaces, platform policy and canonical Stocktake Import contract.
+- Documentation-only. No runtime/source, CSS, tokens, component, dependency, test, business logic, data contract, PWA or deployment changes. No CI run, prototype, browser/device acceptance or owner approval is claimed.
+- **Next:** PS-06D cross-page coherence and migration map; PS-07 runtime prototype/evaluation and PS-08 controlled source migration remain separate gates.
