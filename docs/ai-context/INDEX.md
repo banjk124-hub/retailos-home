@@ -33,6 +33,7 @@
 | Durable facts / future work / navigation | PROJECT_CONTEXT.md / ROADMAP.md / PROJECT_MAP.md |
 | Cross-feature acceptance | ACCEPTANCE_CHECKLIST.md |
 | PWA release lifecycle | PWA_RUNTIME_RELEASE.md |
+| Employee Auth and DEV hardening/readiness | [AUTH_PROVISIONED_ACCOUNTS.md](../architecture/AUTH_PROVISIONED_ACCOUNTS.md) / [AUTH_HARDENING_READINESS.md](../architecture/AUTH_HARDENING_READINESS.md) |
 | Scanner contracts/history | SCANNER_ENGINE.md / SCANNER_HISTORY.md |
 | Existing Overlay architecture / scroll-lock lifecycle | UI_OVERLAY_ARCHITECTURE.md |
 | Unified System Journey / exit confirmation roadmap | JRN_06_SYSTEM_JOURNEY_ROADMAP.md |
