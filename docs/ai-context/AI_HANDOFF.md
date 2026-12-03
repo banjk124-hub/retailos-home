@@ -1,11 +1,11 @@
 # AI handoff — RetailOS
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Verified main baseline:** `fd683358ee16b85851dfeb0f1a4015308750b0a1` (PR #268 merge, 2026-12-02)  
+**Verified main baseline:** `15310f876529ec1462b811e2acf5c89f4e5a5929` (PR #271 merge, 2026-12-02)  
 **Latest merged application work:** PR #261; PR #260 and #259 are also merged and update the Stocktake Import parser/workspace.  
 **Latest merged Design System work:** DS-03B/03C PR #268 at `fd683358ee16b85851dfeb0f1a4015308750b0a1`; PR-head CI #2527 passed (27/27 browser tests), post-merge CI #2528 passed.  
 **Latest Pages deployment:** run `46921210853` succeeded on the PR #268 merge baseline.  
-**Documentation snapshot:** whole-application state reconciliation based on the verified main baseline. The active branch/PR is intentionally not embedded here because it changes as work is consolidated; verify live GitHub state before continuing.  
+**Documentation snapshot:** PS-01/02/03 are merged; PS-04 is active as a documentation-only branch/PR. Verify live GitHub state before continuing.  
 **Scope:** documentation/state reconciliation only. No application source, dependencies, tests, deployment configuration or runtime behavior are changed.
 
 ## Current owner direction
@@ -20,8 +20,9 @@
 
 ## Verified repository state
 
-- Current `main`: `fd683358ee16b85851dfeb0f1a4015308750b0a1` (PR #268 merge).
+- Current `main`: `15310f876529ec1462b811e2acf5c89f4e5a5929` (PR #271 merge).
 - PR #268 merged DS-03B/03C. PR-head CI #2527 / run `46916168045` passed (27/27 Playwright tests); post-merge CI #2528 / run `46921210873` and Pages deployment run `46921210853` succeeded.
+- PR #271 merged PS-01/02/03 at `15310f876529ec1462b811e2acf5c89f4e5a5929`; post-merge RetailOS CI #2532 / run `46997471504` and Pages deployment run `46997471231` succeeded.
 - DS-01 Typography Specimen is accepted by owner without manual inspection. Manual offline cold/warm and physical-device visual acceptance are not claimed complete.
 - PR #258 is closed unmerged; it predates PRs #259–#261 and was superseded by PR #263. Do not revive the stale branch.
 - GitHub branch metadata reports `main` unprotected; ruleset enforcement is not independently verified.
@@ -32,12 +33,12 @@
 
 | Workstream | State | Continuation |
 |---|---|---|
-| Design System | DS-00, DS-01 and DS-02 merged. PR #266 delivered the semantic Light/Dark/Hybrid token foundation and first Home/Shell/Login/Settings migration wave. | DS-03A documentation reconciliation; then residual color inventory, feature migration, chart/data roles, visual/compositing QA and device validation. Dark runtime remains gated. |
+| Design System | DS-00 through DS-03B/03C merged; PR #268 completed residual color audit and bounded semantic migration. | Continue remaining feature/color acceptance and keep Dark runtime gated; PS-03 separately owns cross-app surface/depth/effects grammar. |
 | Application development | Active product work should resume; no global freeze is intended | Select the next owner-prioritized app capability/defect and implement in a bounded branch |
-| Documentation integrity | Repository/knowledge reconciliation merged in PR #263 | Keep current status, handoff and roadmap aligned with live main |
+| Presentation System | PS-01/02/03 merged in PR #271; PS-04 navigation/dock/persistent-action contract documented in PR #272 | Review PS-04 contract; continue to PS-05 Typography & Icon Composition |\n| Documentation integrity | Repository/knowledge reconciliation merged in PR #263 | Keep current status, handoff and roadmap aligned with live main |
 | SRC-A | Read-only source/architecture reconciliation completed on its recorded baseline; findings remain open proposals/risks | Revalidate only findings affected by later source changes; do not silently convert recommendations into accepted architecture |
 | HARNESS-A | Read-only audit completed; current system is a documentation/policy baseline, not an operational agent runtime | HA-00: research and design host-agnostic target architecture, boundaries and phased adoption |
-| JRN-06 | JRN-06A–06D merged; current principle: Pages own business/data, System owns navigation/exit/motion | JRN-06E system contract/documentation, coordinated with whole-app docs |
+| JRN-06 | JRN-06A–06D merged; Pages own business/data, System owns navigation/exit/motion | JRN-06E system contract/documentation; coordinate with PS-04 without duplicating Journey ownership |
 | Stocktake Import | PR #259–#261 merged; new workbook quantity compatibility, excluded-row recovery and workspace editing are in main | Complete real workbook/history/TXT/ZIP/device acceptance; do not let this module own app-wide documentation |
 | Local-first Data Architecture | Deferred research direction; no provider/schema/sync contract approved | Separate research workstream; decide by dataset and workflow |
 | Production authorization | SRC-A risk: local frontend identity is not server authorization | Design before controlled/sensitive Production data |
@@ -65,16 +66,15 @@ HARNESS-A findings HAR-01–HAR-07 remain the audit baseline. HA-00 should explo
 
 ## Current Presentation System continuation
 
-- PS-01 whole-app audit: `PS_01_WHOLE_APP_PRESENTATION_AUDIT.md`.
-- PS-02 spatial/presentation grammar: `PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md`.
-- PS-03 surface/depth/effects contract: `PS_03_SURFACE_DEPTH_EFFECTS.md`.
-- These phases are consolidated in one documentation-only branch/PR against `main`; the two earlier stacked Draft PRs are being superseded, not merged in sequence.
-- PS-03 is grounded in the existing six-variant opaque Surface primitive, elevation-0–4 tokens, overlay/backdrop contracts, Motion system, Dock treatments and performance simplification rules.
-- The main gap is not missing primitives: it is the lack of explicit nested-surface, elevation, alpha-compositing and effect-selection rules across contexts.
-- Do not introduce a parallel Glass/material API, global backdrop-filter, new elevation namespace, universal Page/Card component or broad CSS override layer.
-- Keep opaque semantic surfaces as the default for forms, data and operational workspaces; reserve translucency and ambient effects for contextual uses with fallback, contrast and performance evidence.
-- No source/CSS/token/component/test/dependency/runtime change or Dark runtime activation is included or approved.
-- Next proposed phase: PS-04 Navigation, Dock & Persistent Actions. Validate against Shell/Journey ownership and PS-02 geometry before any source migration.
+- PS-01 whole-app presentation/ownership audit, PS-02 geometry grammar and PS-03 surface/depth/effects contract are merged to `main` through PR #271.
+- PS-04 Navigation, Dock & Persistent Actions: `PS_04_NAVIGATION_DOCK_PERSISTENT_ACTIONS.md`.
+- PS-04 is source-grounded and documentation-only. It maps Home/Feature registrations, Desktop rail, Mobile dock/Feature shortcuts, Library, task actions, Journey handoff and accessibility/viewport acceptance.
+- Current architecture already has Page-instance navigation registrations, JourneyController, persistent Shell transition layers and platform-specific renderers. Do not replace these with a second router, global nav store, duplicate overlay manager or global hotkey framework.
+- Keep Desktop/Mobile presentation distinct; Tablet remains review-required and its renderer is compatibility-only.
+- Preserve Home section state/return context, module registry/readiness, manual lookup shared policy, Mobile-only camera scanning, scanner lease and full-screen overlay suppression.
+- PS-04 review candidates include nav landmark/action semantics, Home section vs Settings selected state, Home/Feature composition differences, persistent content insets, Tablet threshold, overlay-owner lifecycle and short-height Desktop rail reachability.
+- No source/CSS/token/component/test/dependency/runtime change or final visual direction is included or approved.
+- Next proposed phase: PS-05 Typography & Icon Composition. Source migration remains a separate later approval gate.
 
 ## Continuity protocol
 

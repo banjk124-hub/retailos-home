@@ -1,4 +1,4 @@
-# RetailOS Roadmap — whole-application view (2026-12-02, PS-01–PS-03 consolidated)
+# RetailOS Roadmap — whole-application view (2026-12-03, PS-01–PS-04)
 
 This is the cross-app sequencing authority. Domain documents own detailed implementation contracts and acceptance criteria; they do not independently define the entire RetailOS roadmap.
 
@@ -15,7 +15,7 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 
 ## Current verified baseline
 
-- `main`: `fd683358ee16b85851dfeb0f1a4015308750b0a1` (PR #268 merge, 2026-12-02).
+- `main`: `15310f876529ec1462b811e2acf5c89f4e5a5929` (PR #271 merge, 2026-12-02).
 - Latest merged application capability work remains PR #261 (Stocktake Import); PR #260/#259 are also merged.
 - Latest merged Design System implementation: PR #268 / DS-03B residual color audit + DS-03C semantic migration. PR-head CI #2527 / run `46916168045` passed (27/27 Playwright tests); post-merge CI #2528 / run `46921210873` and Pages deployment run `46921210853` succeeded. DS-01/02 remain merged.
 - DS-01's in-app Typography Specimen is accepted by owner without manual inspection. This is not a claim of physical-device visual QA or manual cold/warm offline verification.
@@ -29,7 +29,7 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 | Product capability development | Active; should resume without waiting for Harness completion | Prioritize the next business workflow/defect with the owner; use bounded source-first branches |
 | Application foundation / PWA | Existing React + TypeScript + Vite PWA, IndexedDB, Service Worker and Pages deployment | Preserve startup/offline/update/release contracts; validate relevant lifecycle changes |
 | Auth and Production authorization | Existing local identity model; SRC-A identified server-authorization limitations | Design production-grade authorization before controlled Production data |
-| Shell / platform presentation | SH-01 and UI-04 work merged; platform capability matrix exists | Build new experiences by task and platform context; avoid broad redesign without evidence |
+| Shell / platform presentation | SH-01 and UI-04 work merged; PS-04 maps navigation, dock, Library and persistent-action ownership | Review PS-04 contract and validate candidate risks before source changes |
 | Design System | DS-00 through DS-03B/03C merged. PR #268 completed residual color audit and bounded semantic color migration; exact-head CI #2527, post-merge CI #2528 and Pages deployment passed. | Continue remaining color-system work and keep Dark runtime gated; route cross-feature surface/depth/effect grammar through PS-03 and compositing QA through Presentation System. |
 | Journey / navigation | JRN-06A–06D merged; Pages own business/data, System owns navigation/exit/motion | JRN-06E system contract/documentation and targeted runtime QA |
 | Scanner / camera | SC-00–SC-05 stabilization closed; camera capability policy documented | Reopen only on reproducible defect, measured bottleneck or new requirement |
@@ -54,8 +54,9 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 - PS-01: source-grounded whole-app presentation/ownership audit.
 - PS-02: page archetypes, width/container roles, spacing, density, radius and responsive geometry.
 - PS-03: surface hierarchy, elevation, alpha compositing, gradients, overlays, inverse/optical surfaces and performance guardrails.
-- PS-01/02/03 are consolidated in one documentation-only branch/PR; source implementation remains a separate review/approval gate.
-- Next: PS-04 Navigation, Dock & Persistent Actions.
+- PS-01/02/03 merged in PR #271 at `15310f8`; post-merge CI #2532 and Pages deployment succeeded.
+- PS-04 Navigation, Dock & Persistent Actions is documented as a source-grounded behavior/presentation contract; no source migration or final visual direction is approved.
+- Next: PS-05 Typography & Icon Composition, while preserving open creative exploration and the later PS-07/08 prototype/migration gates.
 
 ### R-02 — Resume application development
 - Select the next owner-prioritized capability or reproducible defect.

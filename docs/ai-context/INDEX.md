@@ -25,7 +25,7 @@
 | Product/cross-domain decisions and superseded direction | DECISIONS.md |
 | Shared components, patterns and feature ownership | COMPONENT_AND_PATTERN_GOVERNANCE.md |
 | Design System current source baseline and audit | DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md / DS_01_TYPOGRAPHY_BRAND.md / DS_02_SEMANTIC_COLOR_SYSTEM.md / DS_03B_RESIDUAL_COLOR_AUDIT.md |
-| Whole-app Presentation System audit and contracts | PS_01_WHOLE_APP_PRESENTATION_AUDIT.md / PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md / PS_03_SURFACE_DEPTH_EFFECTS.md |
+| Whole-app Presentation System audit and contracts | PS_01_WHOLE_APP_PRESENTATION_AUDIT.md / PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md / PS_03_SURFACE_DEPTH_EFFECTS.md / PS_04_NAVIGATION_DOCK_PERSISTENT_ACTIONS.md |
 | Technology evaluation | TECHNOLOGY_RADAR.md |
 | Terminology/status vocabulary | TERMINOLOGY_GLOSSARY.md |
 | Deprecation/removal lifecycle | DEPRECATION_REGISTER.md |
@@ -48,12 +48,12 @@
 - **DS-01 — merged:** PR #265 merged at `2a77ae9`; exact-head CI #2455 passed. The owner accepts the Typography Specimen without manual inspection. Manual offline and physical-device QA remain distinct, unclaimed evidence. See [DS_01_TYPOGRAPHY_BRAND.md](./DS_01_TYPOGRAPHY_BRAND.md).
 - **DS-02 — merged:** PR #266 at `681ae80`; semantic Light/Dark/Hybrid token foundation and first Home/Shell/Login/Settings migration wave. See [DS_02_SEMANTIC_COLOR_SYSTEM.md](./DS_02_SEMANTIC_COLOR_SYSTEM.md).
 - **DS-03B/03C — merged:** PR #268 completed the residual color audit and bounded semantic migration. Exact-head CI #2527 passed 27/27 browser tests; post-merge CI #2528 and Pages deployment succeeded. Dark runtime and broader physical-device/compositing acceptance remain separately gated.
-- **DS-03B/03C — merged:** residual color audit and bounded semantic color migration are in PR #268. Exact-head CI #2527 passed 27/27 browser tests; post-merge CI #2528 and Pages deployment run `46921210853` succeeded.
 - **PS-01 — audit complete:** whole-app presentation architecture and ownership audit.
 - **PS-02 — documented:** page archetypes, geometry, responsive bands and density grammar.
-- **PS-03 — documented:** surface hierarchy, depth/elevation, translucency/compositing, overlays, decorative effects and performance guardrails. These three PS records are consolidated into one Draft PR against `main`; documentation-only, no source migration.
+- **PS-03 — merged:** surface hierarchy, depth/elevation, translucency/compositing, overlays, decorative effects and performance guardrails. PR #271 merged the integrated PS-01/02/03 documentation into `main` at `15310f8`.
+- **PS-04 — documented:** source-grounded navigation taxonomy, Desktop rail, Mobile dock/Feature shortcuts, Module Library, quick actions, persistent-action ownership, Journey handoff and acceptance matrix. Documentation-only; no runtime migration.
 
-**Current repository state (verified 2026-12-02):** `main` at `fd683358ee16b85851dfeb0f1a4015308750b0a1` (PR #268 merge). PR #266 merged DS-02; PRs #259–#261 contain the latest merged Stocktake Import application work. PR #258 is closed unmerged and superseded; do not revive its branch. `IMPLEMENTATION_STATUS.md` and `AI_HANDOFF.md` are the volatile whole-repository status/continuation authorities. Domain status files describe their owning capability but must not become the app-wide roadmap.
+**Current repository state (verified 2026-12-03):** `main` at `15310f876529ec1462b811e2acf5c89f4e5a5929` (PR #271 merge). PR #271 integrated PS-01/02/03; PRs #259–#261 contain the latest merged Stocktake Import application work. PR #258 is closed unmerged and superseded; do not revive its branch. `IMPLEMENTATION_STATUS.md` and `AI_HANDOFF.md` are the volatile whole-repository status/continuation authorities. Domain status files describe their owning capability but must not become the app-wide roadmap.
 - **SH-01 and camera capability enforcement — merged:** SH-01 PR #193 merged at `58d478cf6e8d6e5277c7ca2b60b274731670dfd0`; follow-up PR #195 closed the Stocktake Mobile-only camera policy gap at `a64a49fe516b03cc7c8641a6e23c54a3391a6887`. Exact-head CI #1948 and #1968 passed on their respective PR heads. Physical-device acceptance remains PW-01; CSS ownership migration remains CSS-01. See [SH-01_SHELL_PRESENTATION_OWNERSHIP.md](./SH-01_SHELL_PRESENTATION_OWNERSHIP.md) and [PLATFORM_CAPABILITY_MATRIX.md](./PLATFORM_CAPABILITY_MATRIX.md).
 - **UI-04 feature presentation migration — complete:** UI-04A–F are merged. UI-04F closure is PR #191; exact-head CI #1909 passed with 9 browser tests. See [UI_UX_PHASE_04_FEATURE_PRESENTATION.md](./UI_UX_PHASE_04_FEATURE_PRESENTATION.md).
 - **AUDIT-03 CSS & Design Foundation — static audit complete:** PR #185 is merged; AUDIT-03A production CSS delivery baseline remains proposed. No source cleanup is implied.
