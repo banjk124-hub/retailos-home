@@ -2,7 +2,7 @@ name: RetailOS CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/ps-07-login-finish]
   push:
     branches: [main]
 
@@ -17,6 +17,10 @@ jobs:
   preflight:
     name: TypeScript and production builds
     runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: https://retailos-auth-ci.invalid
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+      VITE_AUTH_API_BASE_URL: https://retailos-auth-ci.invalid
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -32,6 +36,9 @@ jobs:
 
       - name: Run local-equivalent preflight
         run: npm run preflight
+
+      - name: Run Cloudflare Auth Worker security tests
+        run: npm run test:auth-worker
 
       - name: Check out PR base for bundle baseline
         if: github.event_name == 'pull_request'
