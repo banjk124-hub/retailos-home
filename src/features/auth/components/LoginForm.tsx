@@ -7,40 +7,39 @@ import {
   UserRound,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
-import type { LocalEmployeeRecord } from '../services/employeeDirectory';
-import type { DepartmentConfig } from '../../../shared/config/departments';
 import { MotionButton, MotionPresence } from '../../../shared/motion';
 import { Surface } from '../../../shared/components/surface/Surface';
-import { getDepartmentIcon, MotionIcon } from '../../../shared/icons';
+import { MotionIcon } from '../../../shared/icons';
 
 export type LoginStatus = 'idle' | 'submitting' | 'success' | 'error';
 
 type Props = {
   employeeCode: string;
+  password: string;
   status: LoginStatus;
   error: string;
-  matchedEmployee?: LocalEmployeeRecord;
-  matchedDepartment?: DepartmentConfig;
+  notice?: string;
   onEmployeeCodeChange: (value: string) => void;
+  onPasswordChange: (value: string) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 };
 
 export function LoginForm({
   employeeCode,
+  password,
   status,
   error,
-  matchedEmployee,
-  matchedDepartment,
+  notice,
   onEmployeeCodeChange,
+  onPasswordChange,
   onSubmit,
 }: Props) {
   const isPending = status === 'submitting' || status === 'success';
-  const EmployeeDepartmentIcon = getDepartmentIcon(matchedDepartment?.id);
   return (
     <Surface
       as="section"
       variant="panel"
-      className={`login-experience__panel${matchedEmployee && matchedDepartment ? ' has-employee' : ''}${status === 'submitting' ? ' is-loading' : ''}`}
+      className={`login-experience__panel${status === 'submitting' ? ' is-loading' : ''}`}
       aria-labelledby="login-title"
     >
       <div className="login-panel__heading">
@@ -55,35 +54,20 @@ export function LoginForm({
         <span className="login-panel__eyebrow">CHÀO MỪNG TRỞ LẠI</span>
         <h2 id="login-title">Đăng nhập</h2>
         <div className="login-panel__identity-slot" aria-live="polite">
-          {matchedEmployee && matchedDepartment && EmployeeDepartmentIcon ? (
-            <MotionPresence
-              key={matchedEmployee.employeeCode}
-              preset="presence"
-              className="login-panel__employee-presence"
-            >
-              <Surface variant="panel" className="login-panel__employee">
-                <span className="login-panel__employee-icon">
-                  <MotionIcon icon={EmployeeDepartmentIcon} variant="department" state="success" size={19} />
-                </span>
-                <span className="login-panel__employee-copy">
-                  <strong>{matchedEmployee.name}</strong>
-                  <small>{matchedDepartment.label} · {matchedDepartment.tagline}</small>
-                </span>
-                <span className="login-panel__employee-check">
-                  <MotionIcon icon={Check} variant="secure" state="success" size={15} />
-                </span>
-              </Surface>
-            </MotionPresence>
-          ) : (
-            <p>Nhập mã nhân viên được cấp để tiếp tục.</p>
-          )}
+          <p>Sử dụng mã nhân viên và mật khẩu được cấp.</p>
         </div>
       </div>
 
       <form className="login-form" onSubmit={onSubmit} noValidate>
         <div className="login-form__field">
           <label htmlFor="login-employee-code"><span>Mã nhân viên</span></label>
-          <Surface variant="control" className="login-form__input-wrap" interactive data-surface-state={status === 'error' ? 'error' : undefined} aria-invalid={status === 'error' || undefined}>
+          <Surface
+            variant="control"
+            className="login-form__input-wrap"
+            interactive
+            data-surface-state={status === 'error' ? 'error' : undefined}
+            aria-invalid={status === 'error' || undefined}
+          >
             <MotionIcon icon={UserRound} variant="secure" state={status === 'error' ? 'error' : undefined} size={18} />
             <input
               id="login-employee-code"
@@ -91,10 +75,34 @@ export function LoginForm({
               type="text"
               inputMode="numeric"
               autoComplete="username"
-              enterKeyHint="go"
+              enterKeyHint="next"
               value={employeeCode}
               onChange={(event) => onEmployeeCodeChange(event.target.value.replace(/\D/g, ''))}
               placeholder="Nhập mã được cấp"
+              aria-invalid={status === 'error'}
+              required
+            />
+          </Surface>
+        </div>
+
+        <div className="login-form__field">
+          <label htmlFor="login-password"><span>Mật khẩu</span></label>
+          <Surface
+            variant="control"
+            className="login-form__input-wrap"
+            interactive
+            data-surface-state={status === 'error' ? 'error' : undefined}
+          >
+            <MotionIcon icon={LockKeyhole} variant="secure" size={18} />
+            <input
+              id="login-password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              enterKeyHint="go"
+              value={password}
+              onChange={(event) => onPasswordChange(event.target.value)}
+              placeholder="Nhập mật khẩu"
               aria-invalid={status === 'error'}
               aria-describedby={status === 'error' ? 'login-error' : undefined}
               required
@@ -119,6 +127,12 @@ export function LoginForm({
               </div>
             </MotionPresence>
           )}
+          {notice && status === 'idle' && (
+            <div className="login-form__success" role="status">
+              <MotionIcon icon={Check} variant="secure" state="success" size={17} />
+              <span>{notice}</span>
+            </div>
+          )}
         </div>
 
         <MotionButton
@@ -127,11 +141,11 @@ export function LoginForm({
             ? 'loading'
             : status === 'error' || status === 'success'
               ? status
-              : employeeCode.trim() ? 'idle' : 'disabled'}
+              : employeeCode.trim() && password ? 'idle' : 'disabled'}
           motionPhase={status === 'submitting' ? 'activate' : 'press'}
           className="login-form__submit ro-button ro-button--primary"
           type="submit"
-          disabled={!employeeCode.trim() || isPending}
+          disabled={!employeeCode.trim() || !password || isPending}
           data-state={status}
           aria-busy={status === 'submitting'}
         >
