@@ -89,11 +89,13 @@ DEV and PROD must use distinct values. The production departmental identity must
 ## 7. Free-plan and scale strategy
 
 The current Supabase Free plan includes a 500 MB database per project, 50,000 monthly active users, 5 GB uncached egress plus 5 GB cached egress, 1 GB storage and 500,000 Edge Function invocations; Free projects may pause after one week of inactivity and the organization is limited to two active Free projects. Keep the initial Auth workload lean:
-- Use Supabase Auth + Postgres only; no Supabase Storage, Realtime, scheduled jobs or Edge Functions are required for this username/password bridge.
-- Use Cloudflare Worker for the small BFF and privileged lifecycle operations.
-- Avoid polling; use on-demand profile/session checks and existing app lifecycle.
-- Keep future operational snapshots and integrations separate so Auth does not become the data warehouse.
-- Treat Free as DEV/pilot capacity, not a production availability guarantee. Reassess before PROD or wider store rollout.
+- Use Supabase Auth + Postgres only for this username/password bridge; no Supabase Storage, Realtime, scheduled jobs or Edge Functions are required for Auth.
+- Use Cloudflare Worker narrowly as the BFF for employee-code identity resolution and privileged account lifecycle operations. It is not the default runtime for feature calculations, Snapshot reads or general business workflows.
+- Avoid polling and broad Realtime subscriptions. Use on-demand session/profile verification at the existing authentication lifecycle boundaries; offline identity fallback remains non-authoritative and grants no role or administrative permission.
+- Keep operational Snapshots, lookup data and integrations separate from Auth so the Auth database does not become the operational data warehouse. Prefer local Snapshot/cache consumption for ordinary read workflows.
+- This Auth workstream does not authorize a global realtime channel, generic request queue or device-wide push system. Add those only for a separately justified business requirement.
+- Treat Free as DEV/pilot capacity, not a production availability guarantee. Recheck current quotas, inactivity/pause behavior, egress, invocation limits, storage, reliability and total cost before PROD or wider store rollout.
+- Follow [ADR-045](../ai-context/ARCHITECTURE.md#adr-045--frontend-first-snapshot-driven-and-cost-aware-data-architecture) for all future data/sync infrastructure decisions.
 
 ## 8. Delivery sequence
 
