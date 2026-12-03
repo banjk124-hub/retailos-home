@@ -38,8 +38,8 @@ for (const viewport of viewports) {
         frameHeight: image.parentElement?.getBoundingClientRect().height ?? 0,
       };
     });
-    expect(artMetrics.naturalHeight, 'cinematic RetailOS art must decode at its source height').toBe(270);
-    expect(artMetrics.naturalWidth, 'cinematic RetailOS art must load from the committed local asset').toBeGreaterThan(0);
+    expect(artMetrics.naturalHeight, 'cinematic RetailOS art must decode at its source height').toBe(180);
+    expect(artMetrics.naturalWidth, 'cinematic RetailOS art must load from the committed local asset').toBe(320);
     expect(artMetrics.frameHeight, 'art must retain a useful responsive visual area').toBeGreaterThanOrEqual(72);
 
     expect(submit).toBeDisabled();
