@@ -22,19 +22,54 @@ jobs:
     environment: retailos-auth-dev
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      AUTH_IDENTITY_HMAC_SECRET: ${{ secrets.AUTH_IDENTITY_HMAC_SECRET }}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Deploy DEV Worker
-        if: env.CLOUDFLARE_API_TOKEN != ''
+      - name: Validate DEV deployment secrets
+        shell: bash
+        run: |
+          missing=()
+          [[ -n "$CLOUDFLARE_API_TOKEN" ]] || missing+=("CLOUDFLARE_API_TOKEN")
+          [[ -n "$SUPABASE_SECRET_KEY" ]] || missing+=("SUPABASE_SECRET_KEY")
+          [[ -n "$AUTH_IDENTITY_HMAC_SECRET" ]] || missing+=("AUTH_IDENTITY_HMAC_SECRET")
+          if (( ${#missing[@]} )); then
+            printf '::error::Missing secrets in GitHub Environment retailos-auth-dev: %s\n' "${missing[*]}"
+            exit 1
+          fi
+          if (( ${#AUTH_IDENTITY_HMAC_SECRET} < 32 )); then
+            echo "::error::AUTH_IDENTITY_HMAC_SECRET must contain at least 32 characters."
+            exit 1
+          fi
+
+      - name: Deploy DEV Worker and upload server secrets
+        id: deploy
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: 6a02370ec3f6cbba5cfce71f6eddcb55
           workingDirectory: workers/retailos-auth
+          wranglerVersion: "3.90.0"
+          secrets: |
+            SUPABASE_SECRET_KEY
+            AUTH_IDENTITY_HMAC_SECRET
           command: deploy
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          AUTH_IDENTITY_HMAC_SECRET: ${{ secrets.AUTH_IDENTITY_HMAC_SECRET }}
 
-      - name: Explain skipped deployment
-        if: env.CLOUDFLARE_API_TOKEN == ''
-        run: echo "Deployment skipped. Add CLOUDFLARE_API_TOKEN to the retailos-auth-dev GitHub environment."
+      - name: Verify DEV Worker health
+        shell: bash
+        run: |
+          url="https://retailos-auth-dev.go-retailos.workers.dev/health"
+          for attempt in {1..10}; do
+            if curl --fail --silent --show-error "$url"; then
+              echo
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "::error::DEV Auth Worker did not become healthy at $url"
+          exit 1
