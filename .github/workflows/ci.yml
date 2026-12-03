@@ -33,6 +33,9 @@ jobs:
       - name: Run local-equivalent preflight
         run: npm run preflight
 
+      - name: Run Cloudflare Auth Worker security tests
+        run: npm run test:auth-worker
+
       - name: Check out PR base for bundle baseline
         if: github.event_name == 'pull_request'
         uses: actions/checkout@v4
