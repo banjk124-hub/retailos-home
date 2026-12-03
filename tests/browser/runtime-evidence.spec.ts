@@ -199,6 +199,9 @@ test('RetailOS runtime evidence capture', async ({ page }, info) => {
   await seedSession(page);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('.retailos-interface')).toBeVisible();
+  await expect(page.locator('.retailos-scene--authenticated')).toHaveAttribute('data-retailos-presentation', 'contextual');
+  await expect(page.locator('.retailos-scene--authenticated > .ambient-background')).toHaveCount(0);
+  await expect(page.locator('.retailos-scene--authenticated > .page-floating-dock')).toHaveCount(0);
   await page.waitForTimeout(500);
   await capture(page, info, 'home-1440x900');
 
