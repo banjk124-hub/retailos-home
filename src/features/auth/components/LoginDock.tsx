@@ -24,7 +24,7 @@ export function LoginDock() {
           <MotionIcon icon={CircleHelp} variant="navigation" size={18} />
           <span>Trợ giúp</span>
         </Surface>
-        <Surface as="div" variant="inverse" className="login-dock__help-content motion-presence" data-motion-preset="presence">
+        <Surface as="div" variant="panel" className="login-dock__help-content">
           <h3><Icon icon={BookOpenText} size="sm" /> Hướng dẫn nhanh</h3>
           <p>Nhập mã nhân viên do quản trị viên cấp. Nếu tài khoản chưa được kích hoạt, hãy liên hệ người quản lý.</p>
           <p><Icon icon={Camera} size="sm" /> Quyền camera chỉ được yêu cầu khi bạn mở chức năng quét barcode.</p>
