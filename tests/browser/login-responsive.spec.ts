@@ -90,7 +90,8 @@ for (const viewport of viewports) {
     const login = page.locator('main.login-experience');
     const form = page.locator('form.login-form');
     const employeeCode = page.getByLabel('Mã nhân viên');
-    const password = page.getByLabel('Mật khẩu');
+    const password = page.getByLabel('Mật khẩu', { exact: true });
+    const passwordToggle = page.getByRole('button', { name: 'Hiện mật khẩu', exact: true });
     const submit = page.getByRole('button', { name: /Đăng nhập/ });
 
     await expect(login).toBeVisible();
@@ -98,6 +99,7 @@ for (const viewport of viewports) {
     await expect(form).toBeVisible();
     await expect(employeeCode).toBeVisible();
     await expect(password).toBeVisible();
+    await expect(passwordToggle).toBeVisible();
     await expect(submit).toBeVisible();
 
     const retailArt = page.locator('.login-hero__visual img');
@@ -170,6 +172,12 @@ for (const viewport of viewports) {
     await expect(password).toBeFocused();
     await password.fill('temporary-password');
     await page.keyboard.press('Tab');
+    await expect(passwordToggle).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(password).toHaveAttribute('type', 'text');
+    await page.keyboard.press('Enter');
+    await expect(password).toHaveAttribute('type', 'password');
+    await page.keyboard.press('Tab');
     await expect(submit).toBeFocused();
     const focusStyle = await submit.evaluate((element) => {
       const style = getComputedStyle(element);
@@ -231,7 +239,7 @@ test('Login authenticates employee credentials and completes the existing sessio
   await mockEmployeeLogin(page);
   await page.goto('./', { waitUntil: 'networkidle' });
   await page.getByLabel('Mã nhân viên').fill('20286233');
-  await page.getByLabel('Mật khẩu').fill('temporary-password');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('temporary-password');
   await page.getByRole('button', { name: /Đăng nhập/ }).click();
   await page.waitForFunction(() => Boolean(localStorage.getItem('retailos.session.v2')));
 
@@ -254,7 +262,7 @@ test('Login requires a first-use password change before opening Home', async ({ 
 
   await page.goto('./', { waitUntil: 'networkidle' });
   await page.getByLabel('Mã nhân viên').fill('20286233');
-  await page.getByLabel('Mật khẩu').fill('temporary-password');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('temporary-password');
   await page.getByRole('button', { name: /Đăng nhập/ }).click();
 
   await expect(page.getByRole('heading', { name: 'Tạo mật khẩu mới' })).toBeVisible();
@@ -279,7 +287,7 @@ test('Login keeps loading and invalid-code feedback explicit', async ({ page }) 
   });
 
   const employeeCode = page.getByLabel('Mã nhân viên');
-  const password = page.getByLabel('Mật khẩu');
+  const password = page.getByLabel('Mật khẩu', { exact: true });
   const submit = page.locator('.login-form__submit');
   await employeeCode.fill('00000000');
   await password.fill('wrong-password');
