@@ -263,7 +263,7 @@
   font: inherit;
   font-size: var(--font-size-body, 16px);
 }
-.login-form__input-wrap input::placeholder { color: var(--color-text-muted, var(--text-secondary)); }
+.login-form__input-wrap input::placeholder { color: var(--color-text-muted, var(--color-text-secondary, var(--text-secondary))); }
 .login-form__feedback-slot {
   display: flex;
   min-height: 42px;
