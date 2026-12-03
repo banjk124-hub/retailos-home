@@ -100,3 +100,12 @@ Historical audits, retired proposals, phase records and session logs preserve ev
 - Check DECISIONS, ARCHITECTURE, DEPRECATION and TECHNOLOGY_RADAR before material changes.
 - Load only the context needed for the current task; do not bulk-load the archive.
 - Keep one current status and one current handoff.
+
+
+## Current presentation continuation
+
+- PS-06E owner decisions are resolved in `PS_06_PAGE_WORKFLOW_PRESENTATION.md` §E0.8: Contextual Retail Workspace; Desktop rail + Mobile dock; PS-07 prototype/evaluation authorized; PS-08 migration not authorized.
+- PS-07 current report: `PS_07_RUNTIME_PROTOTYPE_EVALUATION.md`.
+- Interactive prototype: `docs/prototypes/ps-07/index.html`; guide: `docs/prototypes/ps-07/README.md`.
+- Verification: `scripts/test-ps-07-prototype.mjs`, `playwright.ps07.config.ts`, `tests/ps-07/prototype.spec.ts`; PR workflow: `.github/workflows/ps-07-prototype.yml`.
+- Static audit/feature tracing and prototype authoring are complete. Rendered baseline and browser/device evaluation remain pending. PS-08 migration is not authorized.
