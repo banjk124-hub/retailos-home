@@ -44,6 +44,7 @@ export function toEmployeeSession(profile: EmployeeAuthProfile): EmployeeSession
   return {
     name: profile.display_name,
     employeeCode: profile.employee_code,
+    role: profile.role,
     department: department.label,
     departmentId: department.id,
     signedInAt: new Date().toISOString(),
