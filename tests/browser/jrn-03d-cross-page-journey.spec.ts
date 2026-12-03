@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { seedAuthenticatedSession } from './auth-fixtures';
+import { seedAuthenticatedSession } from './auth-fixtures';
 
 async function expectTransitionSettled(page: import('@playwright/test').Page) {
   await expect(page.locator('.journey-page-host')).toHaveAttribute('data-journey-phase', 'idle');
