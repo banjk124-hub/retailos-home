@@ -499,6 +499,12 @@
   .login-dock { width: min(100%, 430px); justify-self: center; margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .login-hero__message,
+  .login-experience__panel,
+  .login-dock,
+  .login-form__error,
+  .login-form__success,
+  .login-dock__help-content,
   .login-experience *,
   .login-experience *::before,
   .login-experience *::after {
