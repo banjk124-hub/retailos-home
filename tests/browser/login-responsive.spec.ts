@@ -27,6 +27,29 @@ for (const viewport of viewports) {
     await expect(employeeCode).toBeVisible();
     await expect(submit).toBeVisible();
 
+    const retailArt = page.locator('.login-hero__visual img');
+    await expect(retailArt).toBeVisible();
+    const artMetrics = await retailArt.evaluate((image) => ({
+      naturalWidth: (image as HTMLImageElement).naturalWidth,
+      frameHeight: image.parentElement?.getBoundingClientRect().height ?? 0,
+    }));
+    expect(artMetrics.naturalWidth, 'cinematic RetailOS art must load from the committed local asset').toBeGreaterThan(0);
+    expect(artMetrics.frameHeight, 'art must retain a useful responsive visual area').toBeGreaterThanOrEqual(72);
+
+    expect(submit).toBeDisabled();
+    const disabledAction = await submit.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        opacity: style.opacity,
+        color: style.color,
+        backgroundColor: style.backgroundColor,
+        backgroundImage: style.backgroundImage,
+      };
+    });
+    expect(disabledAction.opacity, 'disabled Login action must remain legible').toBe('1');
+    expect(disabledAction.backgroundImage, 'disabled Login action must use a semantic neutral surface, not the active gradient').toBe('none');
+    expect(disabledAction.color, 'disabled Login action must use a readable semantic foreground').not.toBe('rgb(255, 255, 255)');
+
     const layout = await page.evaluate(() => ({
       viewportWidth: document.documentElement.clientWidth,
       viewportHeight: document.documentElement.clientHeight,
@@ -125,4 +148,70 @@ test('Login respects reduced-motion and power-conserve presentation', async ({ p
 
   expect(powerConserve.panelBackdrop).toBe('none');
   expect(powerConserve.controlBackdrop).toBe('none');
+});
+
+
+test('Login exposes matched employee identity and completes the existing session handoff', async ({ page }) => {
+  await page.goto('./', { waitUntil: 'networkidle' });
+  const employeeCode = page.getByLabel('Mã nhân viên');
+  await employeeCode.fill('20286233');
+  await expect(page.locator('.login-panel__employee')).toContainText('Trương Dương');
+
+  await page.getByRole('button', { name: /Đăng nhập/ }).click();
+  await page.waitForFunction(() => Boolean(localStorage.getItem('retailos.session.v2')));
+
+  const storedSession = await page.evaluate(() => JSON.parse(localStorage.getItem('retailos.session.v2') || 'null'));
+  expect(storedSession.name).toBe('Trương Dương');
+  expect(storedSession.departmentId).toBeTruthy();
+  expect(storedSession.employeeCode).toBeUndefined();
+  await expect(page.locator('.login-experience')).toHaveCount(0);
+});
+
+test('Login keeps loading and invalid-code feedback explicit', async ({ page }) => {
+  await page.goto('./', { waitUntil: 'networkidle' });
+  await page.evaluate(() => {
+    const nativeSetTimeout = window.setTimeout.bind(window);
+    window.setTimeout = ((handler: TimerHandler, timeout?: number, ...args: unknown[]) =>
+      nativeSetTimeout(handler, timeout === 120 ? 700 : timeout, ...args)) as typeof window.setTimeout;
+  });
+
+  const employeeCode = page.getByLabel('Mã nhân viên');
+  const submit = page.getByRole('button', { name: /Đăng nhập/ });
+  await employeeCode.fill('00000000');
+  await submit.click();
+  await expect(submit).toContainText('Đang xác thực');
+  await expect(submit).toBeDisabled();
+  await expect(submit).toHaveAttribute('aria-busy', 'true');
+
+  await expect(page.getByRole('alert')).toContainText('Mã nhân viên không khớp', { timeout: 3000 });
+  await expect(employeeCode).toHaveAttribute('aria-invalid', 'true');
+  await expect(submit).toContainText('Đăng nhập');
+});
+
+test('Login help disclosure remains keyboard accessible and in flow', async ({ page }) => {
+  await page.goto('./', { waitUntil: 'networkidle' });
+  const help = page.locator('.login-dock__help');
+  const trigger = help.locator('summary');
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  await expect(help).toHaveAttribute('open', '');
+  await expect(help.locator('.login-dock__help-content')).toBeVisible();
+  await expect(help.locator('.login-dock__help-content')).toContainText('Quyền camera');
+});
+
+test('Login remains usable at a short mobile viewport with the software-keyboard focus path', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 520 });
+  await page.goto('./', { waitUntil: 'networkidle' });
+  const employeeCode = page.getByLabel('Mã nhân viên');
+  await employeeCode.focus();
+  await expect(employeeCode).toBeFocused();
+
+  const geometry = await page.evaluate(() => ({
+    viewportWidth: document.documentElement.clientWidth,
+    documentWidth: document.documentElement.scrollWidth,
+    inputBottom: document.querySelector('#login-employee-code')?.getBoundingClientRect().bottom ?? 0,
+    dockTop: document.querySelector('.login-dock')?.getBoundingClientRect().top ?? 0,
+  }));
+  expect(geometry.documentWidth).toBeLessThanOrEqual(geometry.viewportWidth + 1);
+  expect(geometry.inputBottom).toBeLessThan(geometry.dockTop);
 });
