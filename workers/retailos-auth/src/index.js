@@ -32,6 +32,17 @@ function getIp(request) {
   return request.headers.get("CF-Connecting-IP") || "unknown";
 }
 
+function readinessMissing(env) {
+  const missing = [];
+  if (!env.SUPABASE_URL) missing.push("SUPABASE_URL");
+  if (!env.SUPABASE_PUBLISHABLE_KEY) missing.push("SUPABASE_PUBLISHABLE_KEY");
+  if (!env.SUPABASE_SECRET_KEY) missing.push("SUPABASE_SECRET_KEY");
+  if (!env.AUTH_IDENTITY_HMAC_SECRET || env.AUTH_IDENTITY_HMAC_SECRET.length < 32) missing.push("AUTH_IDENTITY_HMAC_SECRET");
+  if (typeof env.LOGIN_IP_RATE_LIMIT?.limit !== "function") missing.push("LOGIN_IP_RATE_LIMIT");
+  if (typeof env.LOGIN_ACCOUNT_RATE_LIMIT?.limit !== "function") missing.push("LOGIN_ACCOUNT_RATE_LIMIT");
+  return missing;
+}
+
 async function authEmail(employeeCode, secret) {
   const key = await crypto.subtle.importKey(
     "raw",
@@ -353,6 +364,12 @@ export default {
     }
     try {
       if (request.method === "GET" && url.pathname === "/health") return json({ ok: true, service: "retailos-auth" }, 200, cors);
+      if (request.method === "GET" && url.pathname === "/ready") {
+        const missing = readinessMissing(env);
+        return missing.length
+          ? json({ ok: false, service: "retailos-auth", missing }, 503, cors)
+          : json({ ok: true, service: "retailos-auth", ready: true }, 200, cors);
+      }
       if (request.method === "POST" && url.pathname === "/auth/login") return await handleLogin(request, env).then((response) => withCors(response, cors));
       if (request.method === "GET" && url.pathname === "/auth/me") {
         const caller = await verifyCaller(env, request);
