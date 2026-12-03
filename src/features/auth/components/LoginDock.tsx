@@ -1,6 +1,5 @@
 import { BookOpenText, Camera, CircleHelp, ShieldCheck } from 'lucide-react';
 import { Surface } from '../../../shared/components/surface/Surface';
-import { MOTION_PRESETS } from '../../../shared/motion';
 import { Icon, MotionIcon } from '../../../shared/icons';
 
 export function LoginDock() {
