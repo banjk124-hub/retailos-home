@@ -149,7 +149,7 @@ Still open:
  
 ## Active PS-07 handoff — Login completion only (2026-12-03)
  
-PR #275 has already merged into `main` at `a61a740389f65b81353ef91862e1eb4d1a936505`. Continue only on `feat/ps-07-login-finish` and open a new Draft PR for review. The earlier instruction to keep PR #275 Draft/Open is superseded by the actual GitHub merge state; do not attempt to rewrite or reverse that merge.
+PR #275 has already merged into `main` at `a61a740389f65b81353ef91862e1eb4d1a936505`. Continue only on `feat/ps-07-login-finish` under Draft PR #276: https://github.com/banjk124-hub/retailos-home/pull/276. The earlier instruction to keep PR #275 Draft/Open is superseded by the actual GitHub merge state; do not attempt to rewrite or reverse that merge.
  
 **Do not begin Home.** Login remains the only active page until the owner accepts the rendered result. CI #2609 passed the prior cleanup head, but the follow-up photo asset, Login-only disabled state and expanded tests still require exact-head CI.
  
