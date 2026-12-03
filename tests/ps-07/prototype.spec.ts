@@ -24,6 +24,9 @@ test('Home → Library navigation and live search', async ({ page }) => {
 test('Stocktake Import supports zone navigation, edit, dirty and save feedback', async ({ page }) => {
   await page.getByRole('button', { name: /Nhập dữ liệu/ }).first().click();
   await expect(page.getByRole('heading', { name: 'Nhập file kiểm kê' })).toBeVisible();
+  await expect(page.locator('tbody tr')).toHaveCount(100);
+  await expect(page.locator('tbody')).toContainText('Loại trừ');
+  await expect(page.locator('tbody')).toContainText('Cần kiểm tra');
   await page.getByRole('button', { name: 'Chỉnh sửa' }).click();
   const quantity = page.locator('tbody input[type="number"]').first();
   await quantity.fill('25');
@@ -117,11 +120,15 @@ test('captures matched Desktop and Mobile visual evidence for all four variants'
   await page.getByLabel('Chọn phương án').selectOption('contextual');
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const state of [
-    { name: 'library', action: () => page.getByRole('button', { name: /Thư viện/ }).first().click() },
-    { name: 'import', action: () => page.getByRole('button', { name: /Nhập dữ liệu/ }).first().click() },
-    { name: 'login', action: () => page.getByRole('button', { name: 'Login scene' }).click() },
+    { name: 'library', width: 1440, height: 900, action: () => page.getByRole('button', { name: /Thư viện/ }).first().click() },
+    { name: 'import', width: 1440, height: 900, action: () => page.getByRole('button', { name: /Nhập dữ liệu/ }).first().click() },
+    { name: 'import-mobile', width: 390, height: 844, action: () => page.getByRole('button', { name: /Nhập dữ liệu/ }).first().click() },
+    { name: 'login', width: 1440, height: 900, action: () => page.getByRole('button', { name: 'Login scene' }).click() },
+    { name: 'login-mobile-keyboard-focus', width: 390, height: 844, action: () => page.getByRole('button', { name: 'Login scene' }).click() },
   ]) {
+    await page.setViewportSize({ width: state.width, height: state.height });
     await state.action();
+    if (state.name === 'login-mobile-keyboard-focus') await page.getByLabel('Mã nhân viên').focus();
     const prototypeControls = await page.addStyleTag({ content: '.prototypebar { display: none !important; }' });
     await page.screenshot({
       path: testInfo.outputPath(`visual-evidence/contextual-${state.name}-desktop-1440x900.png`),
