@@ -22,7 +22,7 @@ npm run test:auth-worker
 5. Disable public email/password sign-up in Supabase Auth settings. Admin-created users remain supported.
 6. Deploy the Worker, verify `GET /health`, then call the one-time `POST /auth/bootstrap` endpoint with `X-RetailOS-Bootstrap` and the first Owner's employee profile.
 7. Remove `AUTH_BOOTSTRAP_SECRET` from the Worker after Owner bootstrap succeeds.
-8. Keep the first Owner code/profile sourced from the authoritative employee directory; do not reuse a test identity or import the client-side mock directory without reconciling duplicate codes.
+8. Bootstrap the owner-confirmed first DEV identity: **Trương Dương**, employee code **20286233**, department `fmcg`, role `owner`. Before bootstrap, confirm this code resolves to exactly one active employee in the authoritative employee directory and reconcile the display name/department. The Auth user has not yet been created. Do not import the client-side mock directory wholesale.
 
 Example secret setup (run from this directory; values are prompted and should not be committed):
 
@@ -43,7 +43,7 @@ Generate each random value locally and paste it only into the Wrangler prompt. D
 - `POST /auth/bootstrap` — one-time Owner creation, protected by the bootstrap secret.
 - `POST /auth/change-password` — requires the current temporary/current password, revokes existing sessions, updates the password and forces a fresh sign-in.
 - `GET /admin/accounts` — list accounts for Owner/Admin.
-- `POST /admin/accounts` — provision account and return one-time temporary password.
+- `POST /admin/accounts` — Owner may provision Admin, Manager and Staff; Admin may provision Manager and Staff. Reject `owner` role on this route; Owner creation is bootstrap-only. Returns a one-time temporary password.
 - `POST /admin/accounts/:userId/reset-password` — issue a new temporary password.
 - `POST /admin/accounts/:userId/suspend` — suspend account, rotate the credential epoch and ban the Auth user.
 - `POST /admin/accounts/:userId/activate` — reactivate a non-Owner account, lift its Auth ban and rotate the credential epoch so old sessions cannot regain access.
@@ -53,3 +53,14 @@ The Worker does not expose an endpoint to enumerate employee codes or reveal syn
 ## Environment separation
 
 This `wrangler.toml` is DEV-only. PROD must use a different Worker, a different Supabase project, different secrets, a production-specific origin allowlist and a separately reviewed deployment workflow. Do not copy the personal DEV secrets into the departmental production environment.
+
+## Role authority
+
+| Caller | May provision | May manage |
+|---|---|---|
+| Owner | Admin, Manager, Staff | Admin, Manager, Staff |
+| Admin | Manager, Staff | Manager, Staff |
+| Manager | None | None |
+| Staff | None | None |
+
+Owner is a singleton bootstrap role. The one-time bootstrap endpoint creates the first Owner; normal account provisioning must never create another Owner. Admin cannot create, reset, suspend, activate or otherwise mutate Owner. These checks are enforced in Worker routes after JWT verification and profile lookup, not only by the PWA interface. Regression tests cover Owner → Admin provisioning and Admin denial for privileged role grants and Owner mutations.
