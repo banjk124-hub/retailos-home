@@ -14,7 +14,7 @@ function normalizeCode(value) {
 function corsHeaders(request, env) {
   const origin = request.headers.get("Origin");
   const allowed = (env.ALLOWED_ORIGINS || "").split(",").map((item) => item.trim()).filter(Boolean);
-  if (!origin || !allowed.includes(origin)) return null;
+  if (origin && !allowed.includes(origin)) return null;
   return {
     "access-control-allow-origin": origin,
     "access-control-allow-methods": "GET,POST,PATCH,OPTIONS",
@@ -121,6 +121,7 @@ async function createAccount(env, actorId, payload, role) {
 
   const password = temporaryPassword();
   let authUser;
+  let profileCreated = false;
   try {
     authUser = await createAuthUser(env, employeeCode, password);
     const { response } = await supabaseRequest(env, "/rest/v1/employee_accounts", {
@@ -137,9 +138,15 @@ async function createAccount(env, actorId, payload, role) {
       },
     });
     if (!response.ok) throw new Error("profile_create_failed");
+    profileCreated = true;
     await recordAudit(env, actorId, authUser.id, "account.created", { employeeCode, role, departmentId });
     return { account: { userId: authUser.id, employeeCode, displayName, departmentId, role }, temporaryPassword: password };
   } catch {
+    if (profileCreated && authUser?.id) {
+      await supabaseRequest(env, `/rest/v1/employee_accounts?user_id=eq.${encodeURIComponent(authUser.id)}`, {
+        method: "DELETE", admin: true,
+      });
+    }
     if (authUser?.id) await deleteAuthUser(env, authUser.id);
     return { error: "account_provision_failed", status: 500 };
   }
@@ -164,13 +171,14 @@ async function handleLogin(request, env) {
   if (!STAFF_CODE_PATTERN.test(employeeCode) || password.length < 1 || password.length > 128) {
     return json({ error: "Thông tin đăng nhập không hợp lệ." }, 400);
   }
-  if (env.LOGIN_RATE_LIMIT) {
-    const [byIp, byAccount] = await Promise.all([
-      env.LOGIN_RATE_LIMIT.limit({ key: `ip:${ip}` }),
-      env.LOGIN_RATE_LIMIT.limit({ key: `account:${employeeCode}` }),
-    ]);
-    if (!byIp.success || !byAccount.success) return json({ error: "Bạn thao tác quá nhanh. Vui lòng thử lại sau." }, 429);
+  if (!env.LOGIN_IP_RATE_LIMIT || !env.LOGIN_ACCOUNT_RATE_LIMIT) {
+    return json({ error: "Dịch vụ xác thực chưa được cấu hình đầy đủ." }, 503);
   }
+  const [byIp, byAccount] = await Promise.all([
+    env.LOGIN_IP_RATE_LIMIT.limit({ key: ip }),
+    env.LOGIN_ACCOUNT_RATE_LIMIT.limit({ key: employeeCode }),
+  ]);
+  if (!byIp.success || !byAccount.success) return json({ error: "Bạn thao tác quá nhanh. Vui lòng thử lại sau." }, 429);
 
   const email = await authEmail(employeeCode, env.AUTH_IDENTITY_HMAC_SECRET);
   const auth = await supabaseRequest(env, "/auth/v1/token?grant_type=password", {
@@ -285,6 +293,15 @@ export default {
     if (!cors) return json({ error: "Origin không được phép." }, 403);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     const url = new URL(request.url);
+    const isHealthCheck = request.method === "GET" && url.pathname === "/health";
+    if (!isHealthCheck && (
+      !env.SUPABASE_URL
+      || !env.SUPABASE_PUBLISHABLE_KEY
+      || !env.SUPABASE_SERVICE_ROLE_KEY
+      || !env.AUTH_IDENTITY_HMAC_SECRET
+    )) {
+      return json({ error: "Dịch vụ xác thực chưa được cấu hình đầy đủ." }, 503, cors);
+    }
     try {
       if (request.method === "GET" && url.pathname === "/health") return json({ ok: true, service: "retailos-auth" }, 200, cors);
       if (request.method === "POST" && url.pathname === "/auth/login") return await handleLogin(request, env).then((response) => withCors(response, cors));
