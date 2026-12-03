@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { getDepartment } from '../../../shared/config/departments';
 import type { EmployeeSession } from '../../../shared/domain/employee';
-import { authenticateLocally } from '../services/localAuth';
-import { findLocalEmployeeByCode } from '../services/employeeDirectory';
 import { LoginDock } from '../components/LoginDock';
 import { LoginForm, type LoginStatus } from '../components/LoginForm';
 import { LoginHero } from '../components/LoginHero';
+import { FirstPasswordChange } from '../components/FirstPasswordChange';
+import { authenticateEmployee, changeEmployeePassword, signOutCurrentDevice, type EmployeeAuthProfile } from '../services/employeeAuthGateway';
+import { supabaseClient } from '../services/supabaseClient';
 import { getMotionOrigin, MotionPage, useMotionState } from '../../../shared/motion';
 import type { MotionOrigin } from '../../../shared/motion';
 import '../../../styles/login-experience.css';
@@ -18,16 +18,17 @@ type Props = {
 
 export default function LoginExperience({ onAuthenticated }: Props) {
   const [employeeCode, setEmployeeCode] = useState('');
+  const [password, setPassword] = useState('');
   const [status, setStatus] = useState<LoginStatus>('idle');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [pendingSession, setPendingSession] = useState<EmployeeSession | null>(null);
   const [pendingOrigin, setPendingOrigin] = useState<MotionOrigin | null>(null);
+  const [passwordChangeProfile, setPasswordChangeProfile] = useState<EmployeeAuthProfile | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const transitionTimer = useRef<number | null>(null);
   const { prefersReducedMotion } = useMotionState();
-  const matchedEmployee = findLocalEmployeeByCode(employeeCode);
-  const matchedDepartment = matchedEmployee
-    ? getDepartment(matchedEmployee.departmentId)
-    : undefined;
 
   useEffect(() => {
     if (!pendingSession) return;
@@ -44,39 +45,119 @@ export default function LoginExperience({ onAuthenticated }: Props) {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (status === 'submitting' || status === 'success') return;
+    if (status === 'submitting' || status === 'success' || passwordChangeProfile) return;
 
     setStatus('submitting');
     setError('');
+    setNotice('');
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     const submitButton = submitter instanceof HTMLElement
       ? submitter
       : event.currentTarget.querySelector<HTMLButtonElement>('.login-form__submit');
     setPendingOrigin(submitButton ? getMotionOrigin(submitButton) : null);
     const submittedCode = employeeCode.trim();
+    const submittedPassword = password;
 
-    // Allow React to paint the pressed/loading state before local validation runs.
+    // Let the pressed/loading state paint before the network request starts.
     window.setTimeout(() => {
-      const result = authenticateLocally({ employeeCode: submittedCode });
-      if (result.ok === false) {
-        setError(result.message);
-        setStatus('error');
-        setPendingSession(null);
-        setPendingOrigin(null);
-        return;
-      }
+      void (async () => {
+        const result = await authenticateEmployee({
+          employeeCode: submittedCode,
+          password: submittedPassword,
+        });
+        if (!result.ok) {
+          setError(result.message);
+          setStatus('error');
+          setPendingSession(null);
+          setPendingOrigin(null);
+          return;
+        }
 
-      setStatus('success');
-      setPendingSession(result.session);
-      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        if (result.mustChangePassword) {
+          setPasswordChangeProfile(result.profile);
+          setStatus('idle');
+          setError('');
+          return;
+        }
+
+        setStatus('success');
+        setPendingSession(result.employee);
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      })();
     }, 120);
   };
 
+  const handlePasswordChange = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (status === 'submitting' || !passwordChangeProfile) return;
+    if (newPassword.length < 12 || newPassword.length > 128) {
+      setError('Mật khẩu mới phải có từ 12 đến 128 ký tự.');
+      setStatus('error');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError('Mật khẩu xác nhận không khớp.');
+      setStatus('error');
+      return;
+    }
+    if (newPassword === password) {
+      setError('Mật khẩu mới phải khác mật khẩu tạm hiện tại.');
+      setStatus('error');
+      return;
+    }
+
+    setStatus('submitting');
+    setError('');
+    void (async () => {
+      const { data } = await supabaseClient?.auth.getSession() ?? { data: { session: null } };
+      if (!data.session?.access_token) {
+        setError('Phiên xác thực đã hết hạn. Hãy đăng nhập lại bằng mật khẩu tạm.');
+        setStatus('error');
+        setPasswordChangeProfile(null);
+        await signOutCurrentDevice();
+        return;
+      }
+
+      const result = await changeEmployeePassword({
+        accessToken: data.session.access_token,
+        currentPassword: password,
+        newPassword,
+      });
+      if (!result.ok) {
+        setError(result.message);
+        setStatus('error');
+        return;
+      }
+
+      await signOutCurrentDevice();
+      setPasswordChangeProfile(null);
+      setPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setStatus('idle');
+      setNotice('Mật khẩu đã được cập nhật. Hãy đăng nhập lại bằng mật khẩu mới.');
+      setPendingSession(null);
+      setPendingOrigin(null);
+    })();
+  };
+
   const updateEmployeeCode = (value: string) => {
-    if (status === 'success' || status === 'submitting') return;
+    if (status === 'success' || status === 'submitting' || passwordChangeProfile) return;
     setEmployeeCode(value);
+    setPassword('');
     setStatus('idle');
     setError('');
+    setNotice('');
+    setPendingSession(null);
+    setPendingOrigin(null);
+  };
+
+  const updatePassword = (value: string) => {
+    if (status === 'success' || status === 'submitting') return;
+    setPassword(value);
+    setStatus('idle');
+    setError('');
+    setNotice('');
     setPendingSession(null);
     setPendingOrigin(null);
   };
@@ -85,15 +166,37 @@ export default function LoginExperience({ onAuthenticated }: Props) {
     <main className={`login-experience${status === 'success' ? ' is-authenticating' : ''}`}>
       <MotionPage phase={status === 'success' ? 'reveal' : 'travel'} className="login-experience__layout">
         <LoginHero />
-        <LoginForm
-          employeeCode={employeeCode}
-          matchedEmployee={matchedEmployee}
-          matchedDepartment={matchedDepartment}
-          status={status}
-          error={error}
-          onEmployeeCodeChange={updateEmployeeCode}
-          onSubmit={handleSubmit}
-        />
+        {passwordChangeProfile ? (
+          <FirstPasswordChange
+            employeeName={passwordChangeProfile.display_name}
+            newPassword={newPassword}
+            confirmPassword={confirmPassword}
+            status={status}
+            error={error}
+            onNewPasswordChange={(value) => {
+              setNewPassword(value);
+              setStatus('idle');
+              setError('');
+            }}
+            onConfirmPasswordChange={(value) => {
+              setConfirmPassword(value);
+              setStatus('idle');
+              setError('');
+            }}
+            onSubmit={handlePasswordChange}
+          />
+        ) : (
+          <LoginForm
+            employeeCode={employeeCode}
+            password={password}
+            status={status}
+            error={error}
+            notice={notice}
+            onEmployeeCodeChange={updateEmployeeCode}
+            onPasswordChange={updatePassword}
+            onSubmit={handleSubmit}
+          />
+        )}
       </MotionPage>
       <LoginDock />
     </main>
