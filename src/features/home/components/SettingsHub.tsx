@@ -7,6 +7,7 @@ import '../../../styles/settings-hub.css';
 import TypographySpecimen from './TypographySpecimen';
 
 type Props = {
+  role?: 'owner' | 'admin' | 'manager' | 'staff';
   onClose: () => void;
   onOpenScannerSettings: () => void;
   showScannerSettings: boolean;
@@ -71,7 +72,7 @@ function UpdateCenterView({ entry, onBack }: { entry: UpdateCenterEntry | null; 
   </section>;
 }
 
-export default function SettingsHub({ onClose, onOpenScannerSettings, showScannerSettings }: Props) {
+export default function SettingsHub({ role, onClose, onOpenScannerSettings, showScannerSettings }: Props) {
   const [updateEntry, setUpdateEntry] = useState(readUpdateCenterEntry);
   const [showUpdateCenter, setShowUpdateCenter] = useState(false);
   const [showTypographySpecimen, setShowTypographySpecimen] = useState(false);
