@@ -6,9 +6,8 @@ export function LoginDock() {
   return (
     <Surface
       as="aside"
-      variant="floating"
-      className="login-dock motion-presence"
-      data-motion-preset={MOTION_PRESETS.dock}
+      variant="panel"
+      className="login-dock"
       aria-label="Hướng dẫn đăng nhập"
     >
       <div className="login-dock__identity">
