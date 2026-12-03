@@ -129,3 +129,12 @@ These are prioritized concerns, not approved implementation mandates. Revalidate
 - Seven dependency-aware PS-08 migration waves define prerequisites, acceptance and independent rollback. Stocktake and Import remain separate; scanner remains Mobile-only; manual lookup remains shared; Tablet remains review-required; PWA update safety is protected.
 - Documentation/planning only. No runtime migration, prototype, CI or device acceptance is claimed. Contextual Retail Workspace remains a proposal pending owner decision.
 - Next: PS-06E owner decision package → PS-07 runtime prototype/evaluation → explicit acceptance → PS-08 controlled source migration.
+
+
+### PS-06E — Owner Decision Package (complete as proposal, 2026-12-03)
+- Canonical record: `PS_06_PAGE_WORKFLOW_PRESENTATION.md` §E0 on PR #274.
+- Converts D7 open items into six explicit owner decisions: working art direction, Login/authenticated canvas, Desktop/Mobile navigation, prototype target set, prototype-vs-migration authorization and evidence-gated DS-03 follow-up.
+- Recommends Home/Library, Stocktake Import and Login as PS-07 prototype targets; Stocktake capture and Settings/Update are regression probes.
+- Adds measurable evaluation and matched-baseline evidence requirements for task completion, efficiency, responsive fit, accessibility, data safety, coherence and performance.
+- **Owner decisions remain pending.** No final art direction, PS-07 authorization, prototype, source migration, CI or device acceptance is claimed.
+- Next: owner records E-01–E-06 → PS-07 authorized prototype/evaluation → explicit acceptance → specifically scoped PS-08 migration.
