@@ -69,7 +69,7 @@ The HMAC secret is held only as a Cloudflare Worker secret. The browser sends em
 | DEV | Personal development repo/account | Existing personal project `vaqljqzriyhcdudpfupk` | Development Worker/environment |
 | PROD | Departmental repo/account after handoff | Separate departmental project | Separate production Worker/environment and secrets |
 
-The current repository deploy workflow targets GitHub Pages. Cloudflare deployment is not configured yet. Do not describe the current build as running on Cloudflare until a Worker/Pages deployment workflow and live environment have been verified.
+The PWA is published through the existing Cloudflare Pages project (`retailos-home-eah.pages.dev`); the employee Auth BFF is deployed separately as the DEV Worker at `https://retailos-auth-dev.go-retailos.workers.dev`. The Auth Worker deployment workflow validates the required GitHub Environment secrets, uploads the server-only secrets, deploys the Worker and checks `GET /health`. This confirms DEV infrastructure deployment only; it does not mean an Owner account has been bootstrapped or that live employee login/account lifecycle acceptance is complete.
 
 Required public build variables:
 - `VITE_SUPABASE_URL`
@@ -151,12 +151,12 @@ The PWA uses the pinned `@supabase/supabase-js@2.120.0` client for session persi
 - Authorization is enforced by the Worker against the verified JWT and server-owned employee profile. UI visibility is not an authorization boundary.
 - These UI restrictions are presentation only. The Worker re-verifies the Supabase JWT and server-owned profile/role on every operation; the client cannot grant itself privileges.
 - The account-management screen does not persist temporary passwords. Closing the view clears the in-memory value. Deliver the one-time password to the employee through an approved internal channel.
-- The first Owner still requires the one-time bootstrap endpoint. No account has been created yet because the DEV Worker has not been deployed with its server-only secrets.
+- The first Owner still requires the one-time bootstrap endpoint. The DEV Worker is deployed with its persistent server-only secrets; the Owner Auth account has not yet been created because the separate one-time bootstrap operation remains pending.
 
 ## 14. Owner identity and role fixtures
 
 - Owner-confirmed first DEV identity: **Trương Dương**, employee code **20286233**, department `fmcg`, role `owner`.
-- This decision defines the intended bootstrap identity; it does not mean a Supabase Auth user has already been created. Bootstrap remains blocked until the DEV Worker is deployed with server-only secrets and the employee directory confirms the code is unique and the profile is correct.
+- This decision defines the intended bootstrap identity; it does not mean a Supabase Auth user has already been created. Bootstrap can proceed through the deployed DEV Worker using the owner-confirmed employee code, display name and department. There is no authoritative employee directory in this environment, and bootstrap must not depend on a directory lookup. Database uniqueness and the one-time bootstrap guard remain the authoritative duplicate-prevention controls.
 - Test personas are separate: Owner / Trương Dương (`20286233`); Admin (`90000001`); Manager (`90000002`); Staff (`90000003`). These latter codes are synthetic test fixtures, not real employee records.
 - Browser tests using `seedAuthenticatedSession()` default to Owner. Tests for another role must request the explicit role fixture. Login presentation tests must not silently assign `staff` to the Owner employee code.
 - Worker tests must cover Owner provisioning Admin, Admin provisioning Staff/Manager, Admin denial when provisioning Admin/Owner, Admin denial when mutating Owner, and the one-time-only Owner bootstrap boundary.
