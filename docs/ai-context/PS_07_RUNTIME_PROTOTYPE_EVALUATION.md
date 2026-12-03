@@ -1,0 +1,361 @@
+# PS-07 — Runtime Prototype & Evaluation
+
+**Status:** PS-07A static source audit complete; PS-07C source tracing complete for approved target and regression-probe owners; PS-07D isolated interactive prototype authored; P07-B rendered baseline and P07-E browser/device evaluation remain pending evidence.  
+**Audit baseline:** `main` at `16f7f8fc53b89a7d636c2d9700e01041075d1205` (2026-12-03).  
+**Direction:** Owner-approved Contextual Retail Workspace (PS-06E §E0.8).  
+**Authorization:** PS-07 prototype/evaluation only. PS-08 production source migration is not authorized.
+
+## 1. Scope and evidence boundary
+
+This audit follows the actual source path from application entry → App/authentication → Shell → Page host → feature composition → shared components → imported stylesheets and semantic tokens.
+
+Files inspected on the exact baseline include:
+
+- `src/main.tsx`, `src/App.tsx`, `src/platform/shell/AuthenticatedAppShell.tsx`, `AuthenticatedShellPresentationRoot.tsx`
+- `src/shared/components/ExperienceBackground.tsx`, `src/shared/components/surface/Surface.tsx`, `surface.css`
+- `src/shared/navigation/ShellNavigation.tsx`, Desktop/Mobile/Tablet renderers, `LiquidDock.tsx`, `LiquidDock.css`
+- `src/platform/journey/ActivePageHost.tsx`, `ActivePageHost.css`
+- `src/features/home/HomeScreen.tsx`, Home stylesheet family, `HomeModuleLibrarySection.tsx`
+- `src/features/auth/screens/LoginExperience.tsx`, Login/auth journey styles
+- `src/features/stocktake-import/StocktakeImportModule.tsx`, `StocktakeImportPage.tsx`
+- `src/features/home/components/SettingsHub.tsx`
+- `src/styles/theme.css`, `native-experience.css`, `mobile-tuning.css`, `responsive.css`, `performance.css`
+- `src/shared/config/backgrounds.ts`
+
+This is a static source audit, not a rendered visual audit. No browser session, CSSOM/computed-style trace, current screenshot capture, local build, Playwright run, physical-device run or performance profile was available in this pass. Therefore visual conclusions below distinguish confirmed source facts from hypotheses that require runtime comparison.
+
+## 2. Executive diagnosis
+
+The main problem is not a missing token or a lack of animation. The current presentation has accumulated multiple overlapping visual systems and competing composition owners:
+
+1. Scene-level background and decoration are stacked across App/Shell and global styles.
+2. Home has a multi-generation stylesheet cascade with several later overrides.
+3. Surface applies border, background and elevation by default, making nested use capable of producing repeated panel framing.
+4. Navigation is functionally separated by platform, but visual styling is highly ornamented on Mobile and extremely compact on Desktop.
+5. Motion is distributed across App authentication, Journey Page transitions, navigation indicator, Home components and ambient decoration. The source contains both purposeful motion and decorative motion with different timing/ownership.
+6. Login has a rich composition but combines root background, Login ambient, hero, form panel and Login dock; the identity handoff adds another full-screen reveal composition.
+7. Stocktake Import is a dense, stateful data workspace; it must be redesigned as a feature-owned work surface, not forced into a generic dashboard/card layout.
+
+**Working hypothesis:** the perceived “rough / rigid / not smooth” quality is caused by composition and cascade accumulation more than by any one bad component. Reducing visual layers, clarifying ownership, and tuning a smaller number of coordinated transitions is more promising than adding effects.
+
+## 3. Detailed source findings
+
+### 3.1 Application entry and global foundation
+
+**Confirmed**
+- `src/main.tsx` imports eight global style layers: `base.css`, `responsive.css`, `theme.css`, `interactions.css`, `mobile-tuning.css`, `performance.css`, `adaptive-appearance.css`, and `native-experience.css`.
+- It also imports Brand, Motion and `LiquidDock.css` at the application root.
+- Be Vietnam Pro is loaded at weights 400–900 with Latin and Vietnamese subsets.
+- `theme.css` contains canonical semantic roles as well as older compatibility aliases (for example `--surface-page`, `--surface-card`, `--ink`, and the `--color-*` roles).
+
+**Assessment**
+- The number of global layers is not inherently wrong, but the later overrides mean source order is part of the visual behavior. A component-only redesign can be silently overridden by global rules.
+- Typography foundation is already present; do not attempt to solve density by replacing the font or introducing a second type scale.
+- DS-03 remains paused. This audit has not proven a semantic token gap.
+
+**Prototype implication**
+- Prototype should consume existing semantic roles. It must not create a competing theme or token system.
+- Before any production migration, capture computed-style winners for the scene, Page, surface, navigation and overlay at matched viewports.
+
+### 3.2 Scene canvas and authenticated Shell
+
+**Confirmed**
+- Login is wrapped by `ExperienceBackground experience="login"` in `App.tsx`.
+- Authenticated Shell is wrapped by `ExperienceBackground experience="home"` in `AuthenticatedAppShell.tsx`.
+- Authenticated Shell additionally mounts `AmbientBackground` (three animated orbs) and `PageGlassDock` (a decorative full-viewport frame with animated breathing/sheen/highlights).
+- `ExperienceBackground` itself renders two glows, a halo and BrandMark, with its own radial/linear canvas and orbit animation in `native-experience.css`.
+- `native-experience.css` also contains broad `.app-shell`, topbar, notification, spotlight and mobile presentation overrides.
+
+**Assessment**
+- The authenticated scene currently has multiple independently-authored decorative background systems at once. Their combined contribution is a high-confidence source-level cause of visual busyness and layered/glassy appearance.
+- The full-viewport PageGlassDock is decorative-only in the inspected component (aria-hidden, no interaction); its visual value must be justified against its extra border, shadows, sheen and perpetual animation.
+- Login and authenticated Shell already have distinct scene identity entry points; the next design should preserve that capability while simplifying authenticated framing.
+
+**Prototype implication**
+- Test one scene canvas owner per experience. For authenticated Shell, use a quiet neutral canvas with at most one restrained brand/environmental gesture.
+- Remove visual decoration from the prototype first; add back only if it improves orientation, depth or identity in comparative testing.
+- Keep Login more expressive, but let the employee-code form remain the focal task.
+
+### 3.3 Home composition and stylesheet cascade
+
+**Confirmed**
+- `HomeScreen.tsx` imports `home.css`, `home-ux.css`, `home-engine.css` and `home-redesign.css` in sequence.
+- `home.css` contains an older application dashboard vocabulary (sidebar, topbar, welcome section, content-wrap, cards and metrics).
+- `home-redesign.css` adds another presentation layer with its own app-shell canvas, spotlight treatment, card radius/elevation, modal treatment and responsive rules. It also contains a comment indicating that some Home architecture rules were consolidated into this layer.
+- `home-ux.css` changes behavior for the spotlight and notification layers, including disabling some animations while retaining other visual overrides.
+- `HomeScreen.tsx` owns a broad set of real operational states: notices, snapshot status, scanner/manual lookup, Library, Calendar, Settings, offline/install status, navigation and Home return context.
+
+**Assessment**
+- Home is not simply one CSS file that needs polishing. It is a composition with several cascade generations and many live behaviors.
+- Repeated class names across sequential stylesheets make it difficult to reason about a visual change without inspecting computed styles and exact DOM state.
+- The UI should not become a generic KPI dashboard: the real Home job is operational orientation, current notices and module discovery.
+
+**Prototype implication**
+- Recompose Home around a clear first-screen hierarchy: identity/context → genuine operational notices when present → primary module discovery / Library. Keep secondary utilities accessible but visually quiet.
+- Test Home with real notice-present and notice-empty fixtures; no fabricated metrics or Activity feed.
+- Keep Library as a distinct discovery surface with its own density and search behavior.
+
+### 3.4 Shared Surface primitive
+
+**Confirmed**
+- `Surface.tsx` exposes semantic variants `panel`, `control`, `raised`, `floating`, `inverse`, and `brand`.
+- `surface.css` gives the base `.surface` a border, inherited radius, panel background and elevation-1 shadow. Variants then change some background/elevation roles.
+- Interactive Surface adds hover elevation, active scale and focus-within shadow.
+
+**Assessment**
+- The primitive is semantically useful, but its base styling means a nested Surface can receive a border and shadow even when the consumer only needs a structural wrapper. This can amplify card-within-card framing.
+- Do not globally flatten Surface: that could regress controls, dialogs and meaningful raised surfaces.
+
+**Prototype implication**
+- Use Surface only at meaningful semantic boundaries. Use layout containers for structure.
+- Evaluate a consumer-level “flat / panel / raised / floating” treatment without changing the global API in PS-07.
+- Any future shared primitive change must be supported by at least two equivalent consumers and a regression matrix.
+
+### 3.5 Navigation and persistent action
+
+**Confirmed**
+- `ShellNavigation` selects Desktop, Mobile or Tablet renderer based on the platform.
+- Desktop renderer uses a fixed 76px vertical rail, 9px labels and a floating Surface. It includes Library utility and feature action slots.
+- Mobile renderer wraps the shared `LiquidDock` contract.
+- `LiquidDock` includes active-slot deformation, a floating indicator, central action slot, optional expanding quick choices, notice badges and keyboard-aware hiding.
+- `LiquidDock.css` contains gradient highlights, inset borders, layered shadows, a 280ms deformation animation and 360–380ms quick-choice entrance animations. The label size is 9px (8px at very narrow widths).
+- Tablet currently has a distinct renderer but remains review-required.
+
+**Assessment**
+- Destination semantics and platform renderer separation are sound and must remain.
+- Mobile Dock currently combines several visual ideas in one object: raised glass surface, animated active indicator, raised primary action, expanding choices and badge motion. This can feel ornamental or busy when combined with the rest of the Shell.
+- Desktop rail labels are source-defined at 9px, a likely legibility weakness for a primary navigation system; verify in actual device/browser before final sizing.
+- The PR's earlier proposal to refine navigation should not be interpreted as approval to change destinations, Journey registrations or feature shortcuts.
+
+**Prototype implication**
+- Keep the Desktop rail and Mobile Dock as distinct renderers with identical destination truth.
+- Explore a quieter dock: fewer simultaneous layers, more legible labels, clearer active state, and primary action prominence only when it represents a real high-value action.
+- Test keyboard-open suppression, safe-area, overlay suppression, short-height Desktop and feature-specific navigation.
+
+### 3.6 Journey transitions and motion system
+
+**Confirmed**
+- `ActivePageHost` owns paired outgoing/incoming Page surfaces and directional transitions.
+- Source CSS uses coordinated full-Page transforms: Forward incoming +100%→0 and outgoing 0→-100%; Back is the inverse. Current CSS values include a 370ms base transition and 400ms at desktop widths, with separate reduced-motion behavior.
+- App authentication uses a different lifecycle for Login → Identity → Home and logout.
+- Login submit currently paints a loading state before local validation, then delays handoff; identity uses a clip-path reveal and panel entrance.
+- Motion is also used in LiquidDock and Home feature components.
+
+**Assessment**
+- There are separate motion owners; do not combine App auth transition and Journey Page transition into a single new manager.
+- A consistent motion language should align easing, spatial continuity and feedback timing, not force all interactions to share one duration.
+- Decorative infinite animations are a separate concern from task feedback and Page navigation; reduce them before tuning critical transitions.
+- The current transition CSS has an intentional paired-surface contract. Rewriting it from visual preference without checking JRN-06 source/tests would be unsafe.
+
+**Prototype implication**
+- Use a small motion vocabulary: spatial Page navigation, contextual element continuity where source geometry supports it, direct-interaction feedback, and short state feedback.
+- Avoid blur, shimmer, breathing or spring deformation unless comparative evidence shows a clear benefit and device profiling supports it.
+- Preserve reduced-motion and power-conserve behavior.
+
+### 3.7 Login / Identity
+
+**Confirmed**
+- Login is split into `LoginExperience`, `LoginHero`, `LoginForm` and `LoginDock`.
+- `LoginExperience` also renders two ambient shapes and imports Login-specific and compact-landscape styles.
+- The page uses a two-column hero/form layout with a large display headline and a bounded form panel; keyboard-open and compact landscape have dedicated styles.
+- App then transitions through a separate Identity recognition scene before Home.
+
+**Assessment**
+- Login already has a deliberate identity composition. Its issue is not lack of visual material; the risk is over-layering (root canvas + ambient + hero + form panel + dock + identity reveal) and the amount of viewport space reserved for the hero.
+- The login flow should feel distinctive but get to the employee-code task quickly, especially on phones.
+
+**Prototype implication**
+- Keep expressive brand identity in the composition, but simplify ambient layers and reduce unnecessary panel framing.
+- Compare Desktop split layout against Mobile single-column layout; keyboard-open is a first-class state, not a fallback.
+- Preserve local authentication, validation, employee matching and App-owned session handoff.
+
+### 3.8 Stocktake Import
+
+**Confirmed**
+- Page shell is thin and delegates to `StocktakeImportModule`.
+- The module is a stateful 891-line workflow owner and delegates visual rendering to `StocktakeImportPresentation`.
+- The module owns parsing, session merge, history, validation, pagination, dirty-zone tracking, output readiness, edit/save/cancel, exit guard and PWA update blockers.
+- The canonical parser, accepted workbook formats, quantity resolution, row identity, IndexedDB persistence and export behavior are protected.
+
+**Assessment**
+- Import must be treated as a high-density data-processing workspace, not a dashboard and not a card grid.
+- The current desktop composition is a modal-like bounded workspace rather than a persistent full Page canvas. That may constrain wide-screen work area and make the editor feel like a dialog; test a full-workspace alternative rather than assuming the current shell is correct.
+- The mobile full-screen presentation combines horizontal zone navigation, a vertically scrolling Page and a horizontally overflowing table. This is a likely interaction-density problem, but needs measured user/task evidence before redesign.
+- The stateful owner/presentation split is a useful boundary. Do not move workflow logic into presentation while redesigning.
+- Need inspect the full `StocktakeImportPresentation` and its styles in the next audit slice before any visual prototype can claim coverage of all states.
+
+**Prototype implication**
+- Prototype the high-risk editing surface with a representative 100-row page, invalid/excluded recovery, dirty edits, save/cancel and preview/export gating.
+- Desktop may use multi-region workspace; Mobile should use focused staged views with explicit context and back path.
+- Use fixture data only for presentation; never modify parser or persistence contracts.
+
+### 3.9 Settings / Update Center
+
+**Additional overlay evidence**
+- `SettingsHub` calls `useBodyScrollLock(true)`, moves initial focus to its close button, and handles Escape according to the active subview (Typography Specimen → Update Center → Settings → close).
+- Settings and Update Center share `scanner-settings-backdrop` / `scanner-settings-panel` from `settings-dialog.css`; Settings menu content remains in `settings-hub.css`. Scanner Preferences is the other consumer of the shared dialog shell.
+- Update Center status is read from the existing update-center store and refreshed from the store-change and storage events. Activation dispatch remains separate from presentation.
+- The current shared overlay architecture explicitly states that a reusable global focus-trap/overlay-stack manager is not implemented. The JRN-06B exit confirmation has its own local two-action focus trap; this does not imply Settings has one.
+
+**Confirmed**
+- `SettingsHub` is the presentation entry for Settings and Update Center.
+- It reads the existing update-center store and dispatches existing download/activate actions.
+- Update status, consent and activation blockers belong to the PWA runtime; the UI must not imply download equals activation.
+- Settings currently reuses scanner-settings panel/backdrop classes for the dialog shell.
+
+**Assessment**
+- The shared dialog stylesheet is intentionally shared with Scanner Preferences and has a clear common-shell boundary; the `scanner-settings-*` naming is legacy vocabulary, not sufficient evidence to rename or split it.
+- Settings does not implement a local focus trap in the inspected component. This is a known accessibility boundary already recorded by `UI_OVERLAY_ARCHITECTURE.md`, not a newly discovered regression. Evaluate focus containment and return against the accepted modal behavior before proposing a change.
+- The Update Center is safety-critical and should be a focused task surface, not a decorative system dashboard.
+
+**Prototype implication**
+- Keep Update Center as a regression probe for modal hierarchy, focus, scroll lock, status truth and return-to-invoker.
+- No PWA lifecycle or update action changes in PS-07.
+
+## 4. Prioritized issue register
+
+| ID | Area | Finding | Confidence | Priority | PS-07 response |
+|---|---|---|---|---|---|
+| P07-01 | Authenticated canvas | ExperienceBackground + AmbientBackground + PageGlassDock stack multiple decorative scene layers | High (source-confirmed) | P0 | Prototype one canvas owner; remove decorative duplicates in prototype only |
+| P07-02 | Global/Home CSS | Eight global stylesheets plus four Home layers create cascade complexity and competing visual ownership | High (source-confirmed) | P0 | Map cascade and compare composition; no blanket stylesheet deletion |
+| P07-03 | Surface | Base Surface adds border/background/elevation to every variant | High (source-confirmed) | P0 | Consumer-level flat/panel/raised/floating evaluation |
+| P07-04 | Mobile Dock | Multiple simultaneous material and motion treatments | High (source-confirmed) | P1 | Explore reduced-layer dock and simpler active indicator |
+| P07-05 | Desktop rail | 76px width and 8–9px labels may reduce discoverability/readability | Medium (source-confirmed dimensions; impact unverified) | P1 | Test at realistic desktop/narrow laptop and short-height viewports |
+| P07-06 | Home | Multi-generation CSS cascade and broad state ownership | High (source-confirmed) | P0 | Recompose information hierarchy while preserving real state |
+| P07-07 | Login | Root scene + Login ambient + hero/form/dock + identity reveal | High (source-confirmed) | P1 | Simplify layered framing and test keyboard-first |
+| P07-08 | Motion | Decorative infinite motion coexists with task and navigation motion | High (source-confirmed) | P1 | Remove decorative motion from concept; evaluate task continuity separately |
+| P07-09 | Stocktake Import | Modal-like Desktop workspace, full-screen Mobile sheet, horizontal zone rail and 690px table minimum width; later refinement overrides | High (source-confirmed) | P0 | Prototype full workspace vs current bounded panel; test Mobile staged flow and table handling |
+| P07-10 | Settings/Update | Settings reuses scanner dialog classes; PWA state safety must remain external | Medium | P2 | Probe only; trace CSS and lifecycle before any change |
+
+## 5. Protected contracts
+
+- DS-01 Be Vietnam Pro and DS-02 semantic color palette; no parallel tokens or unapproved Dark activation.
+- Existing spacing/geometry tokens remain the baseline.
+- JourneyController, ActivePageHost, Page-instance guard, transaction, direction and abort/rollback lifecycle.
+- App-owned authentication/session/Logout and Login→Identity→Home orchestration.
+- Shared destination IDs and separate Desktop/Mobile/Tablet renderers.
+- Stocktake and Stocktake Import remain separate workflows/stores.
+- Stocktake Import parser, legacy workbook compatibility, quantity resolution, source fingerprint, row identity, dirty/save/cancel, IndexedDB, TXT/ZIP export.
+- Mobile-only camera scanner, scanner lease/decoder/ROI lifecycle, shared manual lookup.
+- Existing overlay, focus, Escape/backdrop, body-scroll-lock and return-to-invoker contracts.
+- PWA Update Center store, download/activation consent, blockers and Service Worker safety.
+- Tablet remains review-required.
+
+## 6. PS-07 prototype plan
+
+### 6.1 Prototype slices
+
+1. **Canvas + Shell frame:** Login scene and authenticated scene; compare single-owner canvas and simplified frame.
+2. **Home + Library:** first-screen hierarchy, notices present/empty, discovery, rail/dock, Library open/close and Home return context.
+3. **Stocktake Import:** Desktop multi-region editor and Mobile focused sequence, with representative fixtures and dirty/invalid/excluded states.
+4. **Login / Identity:** employee-code task, validation, keyboard-open, compact landscape and identity handoff.
+5. **Regression probes:** Stocktake capture navigation/manual fallback and Settings/Update modal state/return behavior.
+
+For Stocktake Import, explicitly compare the current modal-like workspace with a full authenticated Page workspace on Desktop. On Mobile, compare the current horizontally scrollable zone/table model with a focused staged view; preserve all fields and row actions, and do not remove horizontal table access unless an equally reliable alternative is proven.
+
+### 6.2 Required visual variants
+
+- **Variant A — Quiet Operational Canvas:** lowest visual layering; clear type hierarchy; restrained accent and flat work surfaces.
+- **Variant B — Contextual Retail Workspace (recommended):** soft scene canvas, selective asymmetric composition, context-specific surfaces, expressive Login and restrained authenticated Shell.
+- **Variant C — Editorial Retail Workspace:** stronger editorial hierarchy and larger typography, but denser data surfaces stay functional and compact.
+- **Variant D — Command Surface:** higher information density and stronger task/navigation framing; test whether it improves frequent operational work without becoming a generic admin dashboard.
+
+All variants use the same DS-01/DS-02 foundation and the same real data/state fixture. These are exploration variants, not three separate design systems.
+
+### 6.3 Evaluation matrix
+
+Run baseline and candidates with matched viewport, browser, theme, input method and fixture.
+
+- Task completion and failure/recovery points.
+- Median task time, interaction count and wrong turns.
+- Item/quantity/status/error legibility.
+- Content overflow, dock/rail obstruction, safe-area and keyboard overlap.
+- Focus entry/return, keyboard order, Escape/backdrop and touch reachability.
+- Fixture assertions for save/cancel/export; zero unintended mutation or row loss.
+- Coherence rubric (1–5) for identity, type/color semantics, geometry/density, surface depth and feature hierarchy.
+- Interaction latency, frame pacing/jank, long tasks, blur/compositing cost and reduced-motion path.
+- Keyboard-only, visible focus, accessible names/roles, contrast and screen-reader critical-state feedback.
+
+Safety/accessibility blockers are hard stops and cannot be averaged away.
+
+## 7. PS-07 execution gates
+
+| Gate | Work | Exit evidence | Status |
+|---|---|---|---|
+| P07-A | Source-level audit | Exact baseline, file owners, source-confirmed findings, protected contracts | COMPLETE |
+| P07-B | Rendered baseline capture | Matched screenshots and browser/device/viewport metadata | BLOCKED — no browser capture in this chat |
+| P07-C | Feature presentation audit | Full Import presentation/styles and remaining Home/Library/Login/Navigation states traced | IN PROGRESS |
+| P07-D | Interactive prototype | Three comparable variants using real contracts/fixtures | NOT STARTED |
+| P07-E | Comparative evaluation | Task, responsive, accessibility, data-safety and performance evidence | NOT STARTED |
+| P07-F | Owner review | Selected direction and exact PS-08 slices | NOT STARTED |
+
+**Tooling constraint:** the current chat has GitHub source access but does not expose the Product Design Work-mode browser/Sites workflow. Therefore this pass can complete source-grounded audit and prototype specification, but cannot truthfully claim rendered browser capture, interactive prototype verification or physical-device acceptance. Do not substitute an unverified HTML mock or image for those gates.
+
+## 8. Recommendation
+
+Start PS-07 with the highest-leverage, lowest-business-risk visual question: **remove duplicated authenticated scene decoration in an isolated prototype and compare one quiet canvas against the current stack**. Then validate the shared Surface usage and Home hierarchy. Do not start by changing global tokens, Journey timing, navigation destination semantics or Stocktake Import workflow code.
+
+After P07-B and P07-C evidence is available, implement the interactive prototype as a separate, non-production artifact. Only after P07-E should a PS-08 proposal identify exact production source slices. This document does not authorize production source migration.
+
+
+## 9. Follow-up source tracing completed after initial audit
+
+The next source slice confirmed:
+- `HomeModuleLibrarySection` filters the real module registry and groups only existing module IDs; it must retain registry truth and search behavior.
+- `ModuleLibraryEngine` wraps each group in `MotionCard` and a `Surface` button, then renders group icon/count/title/description/module list/open action. This is a valid candidate to test flatter group composition, but do not remove the click/focus target or group metadata.
+- `LoginForm` uses a semantic `Surface` for the form and another `Surface` for the employee-match preview. This nested surface usage should be tested for unnecessary panel-within-panel framing. Employee-code local authentication, matched employee/department preview and existing status feedback are protected.
+- Stocktake Import presentation has a clear typed model/action boundary. The visual prototype can replace its presentation only; parser/session/store/export/guard remain coordinator-owned.
+- Existing CSS-01 and UI-04 evidence already records retained selector groups and import presentation ownership. Do not reinterpret historical CSS audit findings as permission for broad selector deletion.
+
+**PS-07C status:** Home/Library, Login and Stocktake Import presentation owners have been traced at component/CSS level. Settings/Update remains a regression probe; its modal/focus/scroll-lock and update safety owners still require exact style/overlay tracing before final evaluation.
+
+
+## 9. PS-07D — isolated interactive prototype authored
+
+**Artifact:** `docs/prototypes/ps-07/index.html`  
+**Guide:** `docs/prototypes/ps-07/README.md`
+
+The prototype is a dependency-free, self-contained HTML artifact outside the production application source tree. It is not imported into RetailOS and does not change PWA behavior.
+
+### Included variants
+- A — Quiet Operational Canvas
+- B — Contextual Retail Workspace (selected working direction)
+- C — Editorial Retail Workspace
+- D — Command Surface
+
+All variants use the same page fixtures so composition can be compared without changing content or task scope. The variants are exploration treatments, not separate design systems and do not introduce a replacement semantic-token system.
+
+### Included interactive coverage
+- Desktop persistent rail and Mobile bottom dock; Home, Library and Import navigation.
+- Home operational notice, primary workspace and module discovery.
+- Module Library search/filtering.
+- Stocktake Import zone navigation, editable quantity fixture, dirty-state indicator and save feedback.
+- Login employee-code empty validation and simulated identity handoff.
+- Settings / Update Center overlay and explicit non-activating update probe.
+- Responsive layout, viewport constraint toggle and browser reduced-motion handling.
+
+### Fixture safety
+The prototype does not authenticate real employees, access real files, parse workbooks, persist to IndexedDB, export business data, open a camera, or download/activate a PWA update. All counts, products, quantities and update states are labeled as fixtures or simulated actions.
+
+### Automated verification added
+- `scripts/test-ps-07-prototype.mjs`: source-level contract checks for the prototype boundary, variants, interactions and reduced motion.
+- `playwright.ps07.config.ts` and `tests/ps-07/prototype.spec.ts`: isolated Chromium tests for navigation/search, Import edit/save, Login validation/handoff, Settings/Update Center and Mobile/reduced-motion behavior.
+- `.github/workflows/ps-07-prototype.yml`: pull-request workflow scoped to the isolated prototype and its tests.
+
+**Verification status:** these checks are authored but have not yet been observed passing. Do not mark P07-D/E browser verification complete until the workflow has run successfully. No screenshot, visual diff, CSSOM/computed-style capture, physical iOS/Android run, or performance profile is claimed.
+
+## 10. PS-07 completion gates and decision
+
+| Gate | Result | Evidence / remaining condition |
+|---|---|---|
+| P07-A Source audit | COMPLETE | Static source owners, issue register and protected contracts documented |
+| P07-B Rendered baseline | BLOCKED | Browser extension context unavailable in this execution; baseline screenshots/computed styles not captured |
+| P07-C Feature-owner audit | COMPLETE (static) | Home/Library, Import, Login, Settings/Update and Journey/overlay contracts traced |
+| P07-D Isolated prototype | AUTHORED | Four variants and interaction probes implemented outside production; browser verification pending |
+| P07-E Comparative evaluation | PENDING | Requires passing Chromium run, matched screenshots, task observations, accessibility and device/performance evidence |
+| P07-F Owner review | PENDING | Requires comparative report and explicit acceptance of exact PS-08 slices |
+
+**PS-07 cannot be truthfully closed as fully accepted yet.** The source audit and prototype artifact are complete, but rendered baseline and browser/device evidence are not available. This is an evidence gate, not a reason to alter production code or invent a pass result.
+
+### Exact next action
+Run the new PR-scoped workflow. If it passes, use its test output as functional prototype evidence, then obtain matched screenshots on Desktop and iPhone/Android, inspect real computed styles and run the task/accessibility/performance matrix. Only then write P07-E/F and propose bounded PS-08 slices. Keep PS-08 unauthorized until the owner separately approves those exact slices.
