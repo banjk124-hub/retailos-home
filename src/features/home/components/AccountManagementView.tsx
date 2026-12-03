@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import { ArrowLeft, Check, Copy, KeyRound, Plus, RefreshCw, Shield, UserRound, UserRoundCheck, UserRoundX } from 'lucide-react';
 import { DEPARTMENTS } from '../../../shared/config/departments';
 import type { DepartmentId } from '../../../shared/domain/department';
@@ -65,7 +66,7 @@ export function AccountManagementView({ role, onBack }: Props) {
     await refresh();
   };
 
-  const handleCreate = async (event: React.FormEvent<HTMLFormElement>) => {
+  const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBusyId('create');
     setError('');
