@@ -1,6 +1,11 @@
 name: Deploy RetailOS Auth Worker (DEV)
 
 on:
+  push:
+    branches: [feat/auth-foundation]
+    paths:
+      - workers/retailos-auth/**
+      - .github/workflows/deploy-auth-worker-dev.yml
   workflow_dispatch:
 
 permissions:
@@ -20,9 +25,16 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Deploy DEV Worker
+        if: env.CLOUDFLARE_API_TOKEN != ''
         uses: cloudflare/wrangler-action@v3
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          accountId: 6a02370ec3f6cbba5cfce71f6eddcb55
           workingDirectory: workers/retailos-auth
           command: deploy
+
+      - name: Explain skipped deployment
+        if: env.CLOUDFLARE_API_TOKEN == ''
+        run: echo "Deployment skipped. Add CLOUDFLARE_API_TOKEN to the retailos-auth-dev GitHub environment."
