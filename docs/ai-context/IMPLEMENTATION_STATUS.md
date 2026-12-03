@@ -343,7 +343,7 @@ This is not whole-app completion. Home, Library, Import/Stocktake, Login, Settin
  
 **Sequencing remains strict:** Login is the only active page. Home, Module Library and all feature-page work are blocked until Login is visually and functionally accepted by the owner.
  
-**PR lifecycle correction:** PR #275 was merged into `main` at merge commit `a61a740389f65b81353ef91862e1eb4d1a936505`. The next Login-only work is on branch `feat/ps-07-login-finish`; a new Draft PR is to be opened from this branch. Do not write further commits to the merged PR. No additional merge or deployment is authorized.
+**PR lifecycle correction:** PR #275 was merged into `main` at merge commit `a61a740389f65b81353ef91862e1eb4d1a936505`. The Login-only continuation is on branch `feat/ps-07-login-finish`, reviewed in Draft PR #276: https://github.com/banjk124-hub/retailos-home/pull/276. Do not write further commits to the merged PR. No additional merge or deployment is authorized.
  
 **Baseline verification:** CI #2609 / run `47112377083` passed all 14 steps on the earlier source head `3c4f3bf41aa1d4020da0a47cd7887b0b96f0f48f`. That evidence validates the prior cleanup only; it does not validate the new work described below.
  
