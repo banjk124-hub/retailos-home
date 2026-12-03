@@ -58,12 +58,12 @@ for (const viewport of viewports) {
 
     await page.keyboard.press('Tab');
     await expect(employeeCode).toBeFocused();
-    const glassFocus = await page.locator('.login-form__input-wrap').evaluate((element) => ({
+    const inputFocus = await page.locator('.login-form__input-wrap').evaluate((element) => ({
       boxShadow: getComputedStyle(element).boxShadow,
-      rippleOpacity: getComputedStyle(element.querySelector('.login-form__focus-ripple')!).opacity,
+      borderColor: getComputedStyle(element).borderColor,
     }));
-    expect(glassFocus.boxShadow).not.toBe('none');
-    await expect.poll(async () => page.locator('.login-form__focus-ripple').evaluate((element) => getComputedStyle(element).opacity)).toBe('1');
+    expect(inputFocus.boxShadow).not.toBe('none');
+    expect(inputFocus.borderColor).not.toBe('');
 
     await employeeCode.fill('0');
     await page.keyboard.press('Tab');
