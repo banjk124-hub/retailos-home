@@ -394,3 +394,118 @@
     font-size: 11px;
   }
 }
+
+
+/* PS-07 Contextual Home — restrained retail identity, task-first hierarchy. */
+.app-shell {
+  background: var(--color-surface-canvas);
+}
+
+.app-shell::before {
+  display: none;
+}
+
+.app-shell .topbar {
+  border-color: var(--color-border-subtle);
+  border-radius: 0 0 20px 20px;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--color-text-primary) 4%, transparent);
+}
+
+.app-shell .home-spotlight {
+  border: 1px solid color-mix(in srgb, var(--color-brand-primary) 14%, var(--color-border-subtle));
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 94% 4%, color-mix(in srgb, var(--color-brand-primary) 18%, transparent), transparent 38%),
+    linear-gradient(132deg, var(--color-surface-spotlight), color-mix(in srgb, var(--color-surface-spotlight) 82%, var(--color-brand-strong)));
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+}
+
+.app-shell .spotlight-brand-scene {
+  opacity: .1;
+  border-color: color-mix(in srgb, var(--color-on-surface-spotlight) 18%, transparent);
+  box-shadow: none;
+}
+
+.app-shell .spotlight-brand-scene::before,
+.app-shell .spotlight-brand-scene::after {
+  border-color: color-mix(in srgb, var(--color-on-surface-spotlight) 12%, transparent);
+}
+
+.app-shell .spotlight-main-content {
+  gap: clamp(18px, 2.2vw, 28px);
+}
+
+.app-shell .spotlight-copy h2 {
+  letter-spacing: -.035em;
+}
+
+.app-shell .spotlight-notifications {
+  border-radius: 18px;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, .12);
+}
+
+.app-shell .app-library-card,
+.app-shell .panel-card,
+.app-shell .metric-card {
+  border-radius: 18px;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+  transition:
+    transform 160ms var(--motion-ease-standard, cubic-bezier(.2,.75,.25,1)),
+    border-color 160ms var(--motion-ease-standard, cubic-bezier(.2,.75,.25,1)),
+    box-shadow 160ms var(--motion-ease-standard, cubic-bezier(.2,.75,.25,1));
+}
+
+.app-shell .app-library-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+}
+
+.app-shell .spotlight-button,
+.app-shell .topbar-action-button,
+.app-shell .icon-button {
+  transition:
+    transform 150ms var(--motion-ease-standard, cubic-bezier(.2,.75,.25,1)),
+    color 150ms var(--motion-ease-standard, cubic-bezier(.2,.75,.25,1)),
+    background-color 150ms var(--motion-ease-standard, cubic-bezier(.2,.75,.25,1)),
+    border-color 150ms var(--motion-ease-standard, cubic-bezier(.2,.75,.25,1)),
+    box-shadow 150ms var(--motion-ease-standard, cubic-bezier(.2,.75,.25,1));
+}
+
+@media (max-width: 700px) {
+  .app-shell .home-spotlight {
+    border-radius: 20px;
+    box-shadow: 0 9px 24px color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+  }
+
+  .app-shell .spotlight-main-content {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 22px 18px;
+  }
+
+  .app-shell .spotlight-notifications {
+    max-height: min(260px, 34vh);
+    border-radius: 16px;
+  }
+
+  .app-shell .spotlight-brand-scene {
+    right: -38px;
+    width: 180px;
+    opacity: .07;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .app-library-card,
+  .app-shell .panel-card,
+  .app-shell .metric-card,
+  .app-shell .spotlight-button,
+  .app-shell .topbar-action-button,
+  .app-shell .icon-button {
+    transition-duration: 1ms !important;
+  }
+
+  .app-shell .app-library-card:hover {
+    transform: none;
+  }
+}
