@@ -1,6 +1,6 @@
 # PS-06 — Page & Workflow Presentation
 
-**Status:** PS-06A1–A5 source-grounded audit, PS-06B creative exploration and PS-06C representative page blueprints complete at documentation/design level. PS-06D cross-page coherence and migration map is next. No runtime implementation or final visual direction is owner-approved by this record.
+**Status:** PS-06A1–A5 source-grounded audit, PS-06B creative exploration, PS-06C representative page blueprints and PS-06D cross-page coherence/migration map complete at documentation/design level. PS-06E owner decision package is next. No runtime implementation or final visual direction is owner-approved by this record.
 **Date:** 2026-12-03
 **Repository:** `banjk124-hub/retailos-home`
 **Main baseline:** `16f7f8fc53b89a7d636c2d9700e01041075d1205` (PR #272 merge)
@@ -1672,3 +1672,437 @@ These are not missing business definitions. They are design/prototype decisions 
 - Produce a bounded, dependency-aware migration sequence with explicit rollback, consumer tests and deletion conditions.
 - Resolve conflicts with DS-02/DS-03, PS-02/PS-03, PS-04/PS-05 and Journey/Overlay contracts.
 - Keep PS-07 as the runtime prototype/evaluation gate and PS-08 as approved controlled source migration. Do not implement source changes in PS-06D.
+
+---
+
+# PS-06D — Cross-page Coherence & Migration Map
+
+**Status:** Complete at cross-page architecture/design-governance and migration-planning level. No runtime migration is authorized by this section.
+**Date:** 2026-12-03
+**Repository / branch:** banjk124-hub/retailos-home / docs/ps-06-page-workflow-presentation
+**PR:** #274 (open, Draft; not merged at the time of this update).
+**Application source baseline:** 16f7f8fc53b89a7d636c2d9700e01041075d1205 (main / PR #272 merge).
+**Scope:** Cross-page consistency rules, shared-vs-feature ownership, replacement/extension/retirement disposition, dependency-aware migration waves, regression/rollback gates and decision readiness.
+**Non-scope:** Source/CSS/token/component/test/dependency/business/data/PWA/runtime changes; final pixel specifications; owner selection of art direction; prototype/device acceptance; merge/deployment.
+
+## D0. Purpose and evidence boundary
+
+PS-06D consolidates the five PS-06C blueprints into one system-level contract. It answers four questions that must not be conflated:
+
+1. What must feel coherent everywhere: product identity, type semantics, status meaning, navigation continuity, focus/feedback quality and shared interaction behavior.
+2. What may look different: Page geometry, density, composition, surface grouping, Desktop/Mobile layout and feature-specific controls where the task requires it.
+3. Who owns each responsibility: App, Shell, Journey, platform renderer, shared foundation, global overlay, Home, feature coordinator or feature presentation.
+4. In what order can a future approved redesign migrate safely: establish runtime evidence, choose one owner, migrate a bounded slice, prove behavior, retire the superseded path, then proceed.
+
+### D0.1. Evidence labels
+
+- **Source-confirmed at baseline:** supported by source and owning contracts inspected for PS-06A/C.
+- **Contract-confirmed:** supported by active cross-domain contracts such as PS-04, Platform Capability Matrix, Journey/Overlay, CSS-01 or Component & Pattern Governance.
+- **Design disposition:** recommended target responsibility or composition; proposal until owner approval.
+- **Runtime proof required:** cannot be decided from static declarations; requires computed styles, screenshots, interaction testing or device profiling.
+- **Migration gate:** condition that must pass before source replacement/removal is safe.
+
+PS-06D is a synthesis and migration plan, not a claim that every CSS rule has been traced to its final computed winner. No current-turn browser CSSOM, route-by-route screenshot capture, Android/Desktop physical-device review or performance profile was executed.
+
+### D0.2. Authorities reconciled
+
+| Authority | PS-06D takes from it | Must not override |
+|---|---|---|
+| DS-01 | Be Vietnam Pro and role-based typography | Font loading, type roles and attribution without a DS decision |
+| DS-02 / DS-03 | Warm Neutral / Deep Ink / Retail Red / Cool Accents; semantic Light/Dark/Hybrid pairings; status/data/category separation | Dark runtime activation, page-specific color invention or parallel token namespace |
+| PS-02 | Page archetypes, geometry, spacing, density and responsive adaptation | Universal card/page template, mandatory grid framework or fixed breakpoint normalization |
+| PS-03 | Canvas/panel/control/raised/floating/overlay/inverse/brand roles; compositing, performance and reduced-motion guardrails | Global Glass/backdrop-filter framework, z-index derived from elevation or generic overlay manager |
+| PS-04 | Shell navigation, platform renderers, destination identity, persistent actions and overlay suppression | Second router, duplicate navigation state or changing Page/Journey ownership as a styling shortcut |
+| PS-05 | Typography/icon semantics, numeric/identifier legibility and accessible icon behavior | New font/icon package or mandatory wrapper for every glyph |
+| Journey / Overlay | Page instance, transition, guard transaction, focus/scroll-lock and overlay ownership | Feature-local duplicate exit prompt, second body-scroll-lock or lifecycle manager |
+| Platform Capability Matrix | Shared operation with distinct Desktop/Mobile presentation; camera scanner Mobile-only; Tablet review-required | Capability inferred from CSS breakpoint or User-Agent alone |
+| CSS-01 / AUDIT-03E | Bounded CSS ownership migration, cascade proof and retained-selector caution | Broad stylesheet rewrite or deletion of retained selectors without evidence |
+| Component & Pattern Governance | Reuse only for proven equivalent responsibility, semantics and lifecycle | Universal shared component created because two surfaces look alike |
+
+## D1. Cross-page coherence contract
+
+The goal is a coherent RetailOS experience, not a uniform Page template.
+
+### D1.1. Product identity and visual semantics
+
+1. Keep DS-01 Be Vietnam Pro as the typography foundation. Use existing roles for identity, Page title, task title, body, metadata, numeric values and technical identifiers.
+2. Keep DS-02 as the color foundation. Reuse semantic roles; do not create page-local palette namespaces or treat brand/category/status/data as interchangeable.
+3. Preserve the distinction between brand/primary action, operational status, department/module/zone identity, data meaning, focus/selection and destructive action.
+4. A color, badge, icon, shadow or animation is not evidence of business state. Consequential state needs an authoritative source and explicit accessible text/semantics.
+5. Use Light/Dark/Hybrid pairings only within actual runtime and DS activation gates. DS-02's semantic foundation does not imply complete Dark runtime support or approve a blanket Hybrid rollout.
+6. Use icons consistently by meaning and accessibility role. Decorative icons remain hidden from assistive technology; icon-only controls require an accessible name. Do not add an icon library or force all icons through one wrapper.
+
+### D1.2. Geometry and density
+
+- Establish Page identity, primary task, supporting context and action hierarchy before adding surfaces.
+- Use existing spacing/geometry foundations as starting points; current implementation values remain truth until an approved, measured migration changes them.
+- Density follows the operation: discovery is scannable; optical capture maximizes useful viewfinder area; count entry prioritizes speed and immediate feedback; staged import prioritizes stable rows, provenance, validation and recovery; configuration prioritizes compact grouping.
+- Desktop can use parallel context regions where useful. Mobile sequences or focuses the same workflow instead of shrinking a multi-pane Desktop layout.
+- Breakpoints respond to available content geometry. They do not decide capability or approve Tablet.
+- Keep the final row, focused field, validation message and primary action reachable around docks, fixed controls, keyboard and safe areas.
+- Do not force common radius, card, border, shadow or hero patterns across every Page.
+
+### D1.3. Surface and effect semantics
+
+| Role | Cross-page rule | Examples |
+|---|---|---|
+| Canvas | One intentional owner per Page/Shell context; quiet base by default | Login and authenticated Shell may have distinct scene identity |
+| Panel | Use for a meaningful content group; whitespace/type may be enough | Home notice group, form group, Import regions |
+| Control | Stable opaque surface with visible focus/error/disabled state | Search, barcode, quantity, employee code, row editor |
+| Raised | Separation where selection or interaction requires it | Selected context region or anchored panel |
+| Floating | Independently layered transient context | Popover, menu, dock/feature shortcuts |
+| Overlay | Clear interruption with separate backdrop and foreground | Settings, Calendar, workflow confirmation, Journey exit |
+| Inverse/optical | Controlled contrast for an intentional optical/dark context | Camera preview controls |
+| Brand | Identity/action emphasis, not generic container | RetailOS identity and primary action |
+
+Rules:
+- Prefer one meaningful content plane. Avoid default panel → card → raised card → floating card nesting.
+- A control inside a panel may retain its control surface; it should not gain an unnecessary card shadow.
+- A row in a dense operational table is not automatically a card.
+- A modal's content groups should generally be flatter than the modal shell.
+- Translucency, blur, glow, gradients, shadow and decorative animation each need a named purpose and stable fallback.
+- Keep overlay stacking, portal placement, z-index, body-scroll-lock and focus restoration with current owners. Surface role is not z-index.
+- Preserve reduced-motion, power-conserve and constrained-device behavior.
+
+### D1.4. Interaction continuity
+
+- Shared controls should have consistent meaning, keyboard/touch feedback, focus visibility and disabled/error semantics.
+- Page transitions and exit confirmation remain Journey/System responsibilities.
+- Feature workflow confirmations remain feature-owned.
+- Global overlays preserve the invoking Page and its domain state when closed.
+- Backdrop/Escape dismissal follows each existing surface contract; do not normalize distinct interruption models into one generic modal behavior.
+- Animation is subordinate to task completion. High-frequency scanning/counting/editing must not wait for decorative motion.
+- Do not duplicate Home/Library navigation inside a Page when Shell already owns the destination path.
+
+## D2. Shared foundation versus feature-owned composition
+
+A common visual resemblance is insufficient to promote a component.
+
+| Responsibility | Canonical owner | Reuse level | Allowed variation | Guardrail |
+|---|---|---|---|---|
+| Typography and semantic colors | DS-01 / DS-02 | Shared foundation | Contextual role use | No parallel font/palette/token system |
+| Spacing, geometry and density | PS-02 + existing theme tokens | Shared design contract | Per-Page layout/task density | No global breakpoint or density rewrite by default |
+| Surface semantics | Shared Surface primitive + PS-03 | Shared primitive | Consumer-owned padding/layout/composition | Not a universal Page/Card wrapper |
+| Brand identity | Shared Brand configuration/components | Shared identity | Login/Home/identity scale and arrangement | No mandatory BrandMotion |
+| Icon semantics | Shared icon registry/wrapper where it owns meaning | Shared mapping; local use allowed | Feature-specific direct icon usage | No package replacement or wrapper mandate |
+| Motion/reduced motion | Shared Motion foundation | Shared policy | Local transition composition | No competing Motion provider |
+| Page stack/transitions | Journey + ActivePageHost | System-owned | Page content may differ | No second router/Page-local stack |
+| Desktop navigation | Desktop Shell renderer | Platform-owned | Rail geometry after approval | Preserve registrations and keyboard access |
+| Mobile navigation | Mobile Shell renderer / LiquidDock | Platform-owned | Dock/shortcut composition after approval | Preserve safe area, active state, keyboard suppression and overlay behavior |
+| Tablet navigation | Tablet compatibility renderer | Temporary compatibility | No approved product variation yet | Review-required |
+| Persistent Feature shortcuts | Shell / FeatureMobileShortcuts | Shared Shell capability, context-specific composition | Feature Page shortcut layout | Preserve Home/Library destinations and task reachability |
+| App canvas | App/Shell scene owner + Page context | Shared ownership contract, distinct scenes | Login vs authenticated context | One effective canvas owner per scene after cascade proof |
+| Home sections/notices/Calendar/Library | Home | Feature-owned composition/state | Home discovery layout | Do not move Home business state into Shell |
+| Stocktake session/count/review | Stocktake coordinator/store | Feature-owned workflow | Scan/count/review composition | No generic editor or cross-store state |
+| Import parser/session/rows/history/export | Import coordinator/IndexedDB contract | Feature-owned workflow | Desktop multi-region / Mobile staged composition | Never merge with Stocktake store or snapshot sync |
+| Login authentication/employee preview | LoginExperience + App auth/session owner | Feature-owned auth + App session | Desktop split / Mobile keyboard-safe | No invented credentials or remote identity |
+| Settings / Update Center | SettingsHub + PWA update lifecycle | Feature-owned UI; PWA owns update state/safety | Dialog/nested detail | No fake activation state |
+| Camera scanner / lease | Scanner integration/coordinator | Mobile-only capability | Optical controls by context | No Desktop camera UI; preserve lease/decoder/permission lifecycle |
+| Manual barcode lookup | Shared lookup operation | Shared capability | Entry point may differ | Do not hide manual route behind camera |
+| Overlay/backdrop/scroll lock | Existing overlay owners + bodyScrollLock/Journey | Shared behavior contracts, distinct interruption types | Popover/sheet/dialog/alertdialog | No duplicate global overlay/focus/scroll manager |
+| Data table/editor | Owning feature | Local by default | Feature-specific columns and editing | No generic table before semantics/lifecycle match |
+| Notifications/Activity | Home notice owner; Activity currently empty | Feature-owned | Preview/detail/popover | No invented activity feed/severity/metrics |
+
+### D2.1. Component promotion gate
+
+Apply the existing governance lifecycle:
+
+LOCAL → CANDIDATE → SHARED → DEPRECATED → RETIRED
+
+A candidate may become shared only when all conditions are evidenced:
+1. At least two real consumers exist in current product scope.
+2. Responsibility, data semantics, state transitions, errors and accessibility behavior are equivalent.
+3. Async behavior, focus, cleanup and lifecycle are compatible.
+4. The shared API reduces total complexity and does not create unrelated extension points.
+5. Consumers, tests, owner, fallback and migration path are documented.
+6. Desktop and Mobile regressions are covered when the shared contract affects both.
+
+Examples:
+- A shared dialog shell may own backdrop geometry and bounded content surface while Settings and Scanner Preferences keep distinct controls and lifecycle.
+- A shared input primitive may be appropriate; a shared Stocktake/Import row editor is not justified merely because both display barcode and quantity.
+- A common status label contract may be shared; each feature still owns the meaning and source of its status.
+- Home hero, Stocktake capture panel and Import data workspace remain feature-owned compositions.
+
+## D3. Cross-page consistency matrix
+
+| Concern | Home / Library | Stocktake | Stocktake Import | Login / Identity | Settings / Update |
+|---|---|---|---|---|---|
+| Product identity | Clear, not a marketing dashboard | Compact context | Compact task identity | Strong entry identity | Quiet system identity |
+| Primary focal point | Notices or discovery, from real state | Current zone + input/capture | Active source/zone/editor | Employee-code form | Current setting/update task |
+| Density | Browse/scannable | High-frequency entry | Data-dense/inspectable | Focused form | Compact configuration |
+| Main content plane | Home canvas + Library browse | Mostly flat operational workspace | Opaque table/editor workspace | Focused form plane | Opaque configuration plane |
+| Raised content | Popover/dialog only | Scanner/confirmation only | Conflict/preview/recovery only | Only if help/overlay requires | Dialog/alertdialog |
+| Status semantics | Snapshot/connectivity/push/readiness | Draft/exported/busy/error | Invalid/dirty/saved/excluded/exported | Match/error/submitting/success | Available/downloading/staged/deferred/blocked/error |
+| Desktop arrangement | Rail + contextual workspace | Manual-first workspace | Source + zone + editor | Brand/form split where space permits | Bounded configuration/detail |
+| Mobile arrangement | Vertical discovery/focused Library | Camera optional + manual fallback | Staged focused subviews | Single column; keyboard-first | Viewport-safe sheet/dialog |
+| Protected state | Home return context and registry truth | Session/zone/revision/entry history | Source fingerprint/dirty edits/IndexedDB | Local auth and App identity handoff | PWA update store/safety |
+
+**Coherence criterion:** the same semantic role means the same thing across Pages; its visual expression may vary where task and platform justify it.
+
+## D4. Replacement / extension / retirement disposition
+
+This ledger refines A1/A5 and PS-06B. It distinguishes a design target from a safe source deletion. Nothing below authorizes code changes in PS-06D.
+
+| ID | Current source / owner | Recommended disposition | Target responsibility | Priority | Required proof before source change |
+|---|---|---|---|---|---|
+| D4-01 | ExperienceBackground + native-experience.css | Recompose, do not blanket-delete | One scene-level canvas owner with optional purposeful Login/authenticated identity treatment | P0 | Trace all App/Shell consumers, BrandMark/motion, route coverage, adaptive appearance, reduced motion/performance; compare Login/Home/Feature routes |
+| D4-02 | Shell AmbientBackground and PageGlassDock decorative elements | Candidate retirement or merge into scene/navigation composition | Remove only decorative duplicates; keep functional Shell navigation independent | P0 | Prove decorative-only use, CSS consumers and no hidden navigation/transition/lifecycle behavior |
+| D4-03 | Multiple .app-shell canvas declarations across theme/Home styles | Consolidate ownership by cascade proof | One effective background authority per scene/platform context | P0 | Browser computed-style winner trace across Home/Login/Feature, Desktop/Mobile, theme/adaptive/power states |
+| D4-04 | Shared Surface default elevation/border and variants | Extend/recompose at consumer level; do not globally flatten first | Semantic panel/control default and deliberate raised/floating roles | P0 | Enumerate consumers; classify role; test hover/focus/error/disabled/selected/nested/modal states and contrast |
+| D4-05 | LiquidDock.css + LiquidDock | Recompose as one navigation object; preserve API/interaction until approved | Clear active indicator, readable destination labels, intentional primary action and bounded material | P0 | Desktop/Mobile renderer contract, active destination, keyboard, touch, safe area, hidden/suppressed state, reduced motion/performance |
+| D4-06 | Desktop rail, Mobile dock, Tablet compatibility, FeatureMobileShortcuts | Preserve separate platform owners; selectively recompose each | Shared destination semantics with distinct Desktop/Mobile geometry; Tablet compatibility only | P0 | Journey registration, transition sync, overlay suppression, Page insets, keyboard, short-height and safe-area regression |
+| D4-07 | Home stylesheet family and Home presentation | Recompose/migrate in bounded Home-owned slices; do not merge files as a cosmetic goal | One clear owner per Home region/behavior | P1 | Selector-to-JSX map, import/cascade map, computed-style before/after, Home notice/Calendar/Library tests |
+| D4-08 | Global mobile-tuning.css | Retain mixed compatibility layer until each selector has an owner and regression proof | Shared foundation, platform or feature owner according to actual consumer | P1 | Exact selector/grouped-selector trace, source-order/cascade trace, Desktop/Mobile regression; no blind deletion |
+| D4-09 | Login styles + shared ExperienceBackground | Recompose Login presentation; retain authentication coordinator | Focused identity/form composition, keyboard-open first-class | P1 | Employee-code flow, match preview, error/success, reduced motion, iOS/Android keyboard, compact landscape and App handoff |
+| D4-10 | Stocktake feature-owned shell/panels/styles | Recompose local task regions; retain workflow/storage | Flat high-frequency workspace with clear zone/session/capture/review | P1 | Scanner/manual split, quantity/duplicate rows, revisions, exit guard, export lock/history and clear scope |
+| D4-11 | Stocktake Import feature-owned workspace/table/preview/history/dialogs | Recompose local data workspace; preserve workflow/data owners | Desktop multi-region editor and Mobile focused sequence | P1 | Workbook fixtures, parser/quantity contract, row identity, dirty/save/cancel, invalid/excluded recovery, preview/export/history/IndexedDB/keyboard |
+| D4-12 | Settings dialog shell + SettingsHub + PWA Update Center | Extend shared dialog shell only for equivalent behavior; keep settings/update lifecycle local | Configuration interruption with nested Update Center detail | P2 | Overlay/focus/scroll lock, update store event, download/staged/deferred/blocked/error/activation safety and return-to-invoker |
+| D4-13 | Home notification popover, Calendar and notice detail | Recompose each interruption type separately | Anchored non-modal notice preview; focused Calendar/detail modal only where contract says modal | P2 | Anchor positioning, count/status/freshness, focus semantics, dismissal, scroll and dock coexistence |
+| D4-14 | ActivePageHost loading backdrop/panel and Home loading styles | Align material with PS-03 transient hierarchy; keep lifecycle owner | Minimal accessible Page handoff feedback | P2 | Page transition overlap, loading fallback, reduced motion, no false delay or lifecycle regression |
+| D4-15 | responsive.css, performance.css, adaptive-appearance.css and motion foundation | Preserve shared policies; modify only with measured evidence | Separate geometry, performance, appearance and motion responsibilities | P1 | Actual media-query consumer, reduced-motion/power behavior, compositing and device frame pacing |
+
+### D4.1. Explicit keep / do-not-reopen list
+
+- Keep DS-01 Be Vietnam Pro and DS-02 semantic palette as shared foundations.
+- Keep existing spacing/geometry tokens as the starting authority; do not add a second token namespace.
+- Keep Surface as a semantic primitive; do not replace it with a generic Card/Glass framework.
+- Keep existing Motion preference and reduced-motion ownership.
+- Keep separate Desktop and Mobile Shell renderers and shared destination semantics.
+- Keep Journey/ActivePageHost Page stack, Page-instance registrations, exit confirmation and transition lifecycle.
+- Keep existing body-scroll-lock/focus contracts; no generic overlay stack or second lock service.
+- Keep Stocktake and Stocktake Import persistence/workflow owners separate.
+- Keep camera scanning Mobile-only and manual barcode lookup shared.
+- Keep PWA update store, blockers and Service Worker activation safety outside Settings presentation.
+- Keep Tablet review-required.
+- Do not reopen CSS-01 as blanket stylesheet consolidation. CSS-01/AUDIT-03E retained selectors and grouped rules were intentionally not deleted without isolation proof. PS-06D visual migration is not a waiver of that evidence.
+- Do not treat superseded UI_UX/M0 audits or concepts as current visual authority.
+
+### D4.2. Retirement evidence standard
+
+A visual path may move through ACTIVE → DEPRECATED → RETIRED only when:
+1. Every consumer/import/selector and grouped selector is enumerated.
+2. Replacement coverage exists for all real consumers and required states.
+3. Cascade/computed-style evidence shows which declaration wins before and after migration.
+4. Interaction, accessibility, platform and feature regressions pass.
+5. No hidden runtime behavior, lifecycle, data, focus, navigation or Brand dependency remains.
+6. Rollback or restoration is possible for the affected slice.
+7. Documentation, import sites and deprecation register are reconciled.
+8. The old path is removed in the same bounded migration slice when safe; otherwise explicitly deprecated with owner, reason and removal trigger.
+
+File age, byte size, naming, duplicate-looking selectors or a green build alone are not retirement evidence.
+
+## D5. Dependency-aware migration sequence (PS-08 planning input)
+
+This is an ordered plan for a later approved implementation phase, not an instruction to start code migration now.
+
+### D5.0. Gate 0 — Establish exact implementation baseline
+
+**Inputs:** owner-approved direction/scope from PS-06E; source baseline reconciled with current main; relevant DS/PS/Journey/Overlay/Platform contracts.
+
+Required:
+- Reconcile source changes since the recorded PS-06 baseline.
+- Capture route/state/viewport baselines for Login, Home, Library, Stocktake, Stocktake Import, Settings/Update and representative overlays.
+- Capture CSSOM/computed styles for canvas, Surface variants, dock, Home canvas, Login, feature workspace, dialogs and loading surfaces.
+- Inventory selector consumers, imports, cascade order, pseudo-elements, media queries and active state branches.
+- Record accessibility/task behavior before changing appearance.
+- Confirm target browsers/devices and realistic data fixtures.
+
+**Exit:** baseline artifacts and owner-approved acceptance criteria exist; no source change is bundled into the audit.
+
+### D5.1. Wave 1 — Scene canvas and Shell framing (P0)
+
+**Scope:** App/Shell scene canvas, ExperienceBackground, AmbientBackground, PageGlassDock, .app-shell declarations, persistent navigation and content insets.
+
+Order:
+1. Choose one explicit scene canvas owner for unauthenticated Login and one for authenticated Shell context, reusing the same semantic foundation where appropriate.
+2. Decide whether authenticated ambient/orb and decorative PageGlassDock layers have a distinct identity/interaction purpose. Merge or retire decorative-only layers after tracing; never remove functional ShellNavigation.
+3. Consolidate .app-shell winning background ownership for each route/platform context; preserve intentional transparent contexts only with explicit owner.
+4. Recompose Desktop rail and Mobile dock/Feature shortcuts as separate renderers under the shared destination contract.
+5. Verify content insets, overlay suppression, active Page transition, keyboard-open and safe-area behavior.
+
+**Dependencies:** approved composition; DS-02 surface pairing; PS-04 navigation; Journey transition/overlay lifecycle; selector/computed-style baseline.
+
+**Acceptance:** Login and authenticated Home/Feature route matrix; Desktop and Mobile; short-height/keyboard; overlay suppression; Page navigation/return; focus/touch; reduced motion/power mode; visual compositing; no duplicate canvas or navigation owner.
+
+**Rollback:** restore previous scene owner/style import for the affected route/slice; keep navigation API and destination registrations unchanged so rollback is visual-only.
+
+### D5.2. Wave 2 — Shared surface and transient hierarchy (P0/P2)
+
+**Scope:** Surface base/variants, dialog shell, popover/sheet/dialog/alertdialog/loading presentation.
+
+Order:
+1. Inventory every Surface consumer and classify panel/control/raised/floating/inverse/brand role.
+2. Fix only demonstrated base/variant conflicts; do not flatten all consumers or change default elevation globally without evidence.
+3. Establish stable opaque content plane and pair-aware foreground/background treatment.
+4. Align shared dialog shell with PS-03 while preserving separate Settings, Scanner Preferences, feature confirmations and Journey alertdialog behavior.
+5. Align Page loading presentation with transient hierarchy without changing Journey timing or creating artificial loading.
+
+**Dependencies:** Wave 1 canvas baseline; consumer map; existing overlay/body-scroll-lock contracts; DS contrast and focus roles.
+
+**Acceptance:** nested surfaces, hover/focus/error/disabled/selected, supported theme pairings, dialog/popover semantics, focus entry/return, Escape/backdrop, body-scroll-lock, short viewport and keyboard. Camera optical geometry must not change as a side effect.
+
+**Rollback:** revert only affected Surface variant or consumer mapping; retain prior API and feature-owned fallback. No global variant rename.
+
+### D5.3. Wave 3 — Home and Module Library (P1)
+
+**Scope:** Home sections, notices, Calendar, Library, Activity empty state, Home styles and remaining global Home overrides.
+
+Order:
+1. Map every Home region and interactive state to its current owner/callback.
+2. Recompose Home focal hierarchy and Library discovery without changing registry, readiness or Journey destinations.
+3. Move only proven Home-owned selectors out of mixed global overrides; preserve grouped selectors and cascade until safe.
+4. Retire redundant Home hero/notice/card pseudo-surfaces and canvas declarations only after before/after captures.
+5. Verify Home section/return context, notification popover vs modal detail, Calendar, Library Desktop anchored panel and Mobile sheet, search and ready/integrating launch.
+
+**Dependencies:** Wave 1 canvas/Shell; Wave 2 surface semantics; Home state/registry/Journey contracts.
+
+**Acceptance:** no fabricated Activity feed/KPI; notice source/freshness/status; all registry states; Home scroll anchors; dock/content inset; search/no results; Library focus/dismissal; Desktop/Mobile behavior.
+
+**Rollback:** restore previous Home stylesheet/import for the bounded region or selector group; do not roll back shared DS/Shell contracts.
+
+### D5.4. Wave 4 — Login and identity handoff (P1)
+
+**Scope:** LoginHero/LoginForm/LoginDock and Login scene/keyboard composition.
+
+- Establish scene canvas from Wave 1.
+- Recompose brand/form hierarchy while keeping LoginExperience authentication orchestration.
+- Treat keyboard-open and compact landscape as first-class states.
+- Preserve App-owned session, Identity Recognition and logout transition.
+
+**Dependencies:** Wave 1 scene owner; DS-01 type roles; DS-02 semantic pairings; App/Login contracts.
+
+**Acceptance:** empty/partial/matched/invalid/submitting/success; numeric keyboard; iOS and Android keyboard; short landscape; focus/screen-reader feedback; reduced motion; no new password/remote identity/remember-login behavior.
+
+**Rollback:** restore Login-owned composition/styles while keeping auth and App session logic unchanged.
+
+### D5.5. Wave 5 — Stocktake and Stocktake Import (P1, separate slices)
+
+**Stocktake**
+- Recompose setup, active capture/count, review, history and export as a focused operational instrument.
+- Preserve zone/revision/session/entry ordering, duplicate barcode rows, local persistence, exported lock, history and destructive-clear scope.
+- Preserve Mobile camera optionality and Desktop manual-only behavior.
+
+**Stocktake Import**
+- Recompose source/session, zone navigation, editor, validation/excluded recovery, preview, history and export as a staged data workspace.
+- Preserve parser, accepted workbook compatibility, source fingerprint/duplicate detection, quantity resolution, row identity, dirty/save/cancel, IndexedDB isolation and TXT/ZIP output.
+- Keep Import store independent from Stocktake store and snapshot sync.
+
+**Dependencies:** Waves 1–2; each feature's canonical contract and fixtures; scanner capability/lease contract for Stocktake; keyboard/data-table evidence for Import.
+
+**Acceptance:** feature-specific state/fixture matrices in PS-06C §C2/C3. Run each slice independently; visual similarity must not combine stores/workflows.
+
+**Rollback:** revert each feature presentation slice independently. Data stores, parser and output contracts remain untouched.
+
+### D5.6. Wave 6 — Settings, Update Center and remaining overlays (P2)
+
+- Separate anchored non-modal, modal task and System alertdialog visual treatment.
+- Keep update lifecycle and blockers in PWA owner; Settings renders truthful state and sends existing actions only.
+- Keep notification popover and notice detail distinct.
+- Preserve Home/Feature context when a global overlay closes.
+- Do not add a shared overlay manager or change focus/scroll-lock ownership.
+
+**Dependencies:** Waves 1–2; PWA update-safety; Journey/Overlay; each overlay's current owner.
+
+**Acceptance:** status truth, no premature activation/false success, focus/scroll/Escape/dismissal, body lock, anchor position, short viewport and invoking Page retention.
+
+**Rollback:** revert the specific Settings/overlay presentation owner; update state and activation logic remain unchanged.
+
+### D5.7. Wave 7 — Cross-page cleanup and retirement
+
+- Remove only selectors, imports, decorative nodes and compatibility declarations proven to have no active consumers after relevant waves.
+- Update imports, CSS ownership map, component/pattern register, deprecation register, PS-06/PS-08 status and regression evidence.
+- Keep intentional platform/feature divergence; do not consolidate files solely to reduce file count.
+- Run full app regression across the complete route/state matrix.
+
+**Exit:** no duplicate active canvas/material/navigation path for migrated scope; no orphan consumer; retired paths have evidence; remaining exceptions have named owners and review triggers.
+
+## D6. Cross-cutting regression and rollback contract
+
+### D6.1. Minimum regression matrix
+
+| Dimension | Required cases |
+|---|---|
+| Routes | Login → Identity → Home; Home → Library; Home → Stocktake; Home → Stocktake Import; Settings/Update; return to invoking Page |
+| Page states | Loading, empty, ready/populated, error, offline/stale, dirty, busy, blocked, completion/locked |
+| Viewports | 360/375/390px Mobile; wider Mobile; representative laptop; wide Desktop; short-height/landscape |
+| Platform | iOS Safari/PWA, Android Chrome/PWA, Desktop browser; Tablet separately review-required |
+| Input | Touch, pointer, keyboard, numeric keyboard, scanner camera only where policy permits |
+| Overlay | Popover, sheet, dialog, feature confirmation, Journey alertdialog, Page loading |
+| Accessibility | Focus order/visibility, accessible names, live feedback, modal semantics, reduced motion, contrast, zoom |
+| Performance | Scroll, Page transition, dock interaction, overlay entrance, repeated scan/count/edit; low/mid-tier profiling |
+| Business safety | Stocktake revision/export lock; Import workbook/row/dirty/recovery/output; Login auth/session; PWA update blocker/activation |
+| Theme | Actual supported runtime theme and semantic pairings; Dark/Hybrid only where activation gates allow |
+
+### D6.2. Rollback design
+
+- Each migration wave is independently revertible; avoid a cross-feature mega-commit coupling Home, Login, Stocktake and Import.
+- Keep domain/data contracts untouched in visual-only waves so presentation rollback cannot alter stored business data.
+- Preserve component public APIs until consumers are migrated and compatibility tests pass.
+- When a shared primitive change is necessary, add a compatible variant/prop only for a proven semantic gap; migrate consumers in bounded slices, then remove old behavior after deprecation evidence.
+- Keep old CSS path only as a temporary explicit fallback during the same bounded rollout; do not leave dual active styles indefinitely.
+- A failed gate blocks the next wave. Revert the affected slice, document failing state/viewport and correct blueprint/implementation before continuing.
+- Rollback is not a substitute for deleting an obsolete path after a successful verified migration.
+
+### D6.3. Release and verification evidence
+
+Every PS-08 slice records:
+- Exact base/head SHA and source baseline.
+- Changed source owners and selectors/components.
+- Before/after route and state screenshots at matching viewport/theme.
+- Computed-style/cascade evidence for affected surfaces.
+- Automated tests actually run and exact result.
+- Physical device/browser evidence for platform-sensitive behavior.
+- Performance measurements where compositing/motion/frequency changed.
+- Regression, rollback and deprecation status.
+- Any new DS gap routed to DS governance rather than hidden in feature CSS.
+
+## D7. Risk register and unresolved decisions
+
+| Risk | Impact | Mitigation / decision gate |
+|---|---|---|
+| Static CSS inventory mistaken for winning runtime style | Wrong owner removed; visual regression | CSSOM/computed-style and route/viewport capture before migration |
+| One canvas owner interpreted as identical background for every Page | Login/Home identity flattened | One owner per scene context; purposeful Page-scoped treatment allowed |
+| Surface default flattened globally | Focus/error/selected/disabled feedback lost | Consumer map and state regression before shared primitive change |
+| Dock recompose treated as navigation rewrite | Destination/active/transition/overlay behavior breaks | Keep LiquidDock/Shell API and Journey registrations until separate approval |
+| Home CSS cleanup treated as global stylesheet consolidation | Cascade regressions and cross-feature style loss | Selector/consumer slices; preserve import order until proven safe |
+| mobile-tuning size treated as dead-code evidence | Live responsive rules removed | Retain mixed layer; move only selectors with exact consumer/cascade proof |
+| Shared component over-promotion | Generic API and feature coupling | Apply Component & Pattern Governance; local ownership remains valid |
+| Import and Stocktake merged | Data/persistence/workflow contamination | Separate stores, parser and feature coordinators |
+| Desktop/Mobile differences collapsed | Keyboard, camera, density and navigation regressions | Platform-owned composition; shared business result |
+| Tablet inferred from breakpoint | Unapproved product capability | Keep review-required until explicit decision |
+| Dark/Hybrid assumed runtime-ready | Contrast/theme mismatch | Follow DS-03 activation and compositing gates |
+| Update Center treated as ordinary settings toggle | Premature activation/data loss | Preserve PWA update store, blockers and explicit staged activation |
+| Motion/blur added without measurement | Jank or task latency | Reduced-motion, low/mid-tier profiling and frequent-task timing |
+| Historical audit treated as current source | Wrong selector/owner decisions | Reconcile each migration wave against current main |
+
+Open decisions for PS-06E:
+1. Select, modify or reject Contextual Retail Workspace and record approved scope.
+2. Decide which canvas treatments remain for Login and authenticated Shell after runtime comparisons.
+3. Select Desktop rail and Mobile dock/Feature shortcut composition without changing destination contracts by implication.
+4. Select first prototype Pages/states and measurable evaluation criteria.
+5. Approve which bounded source migration, if any, may proceed after PS-07.
+6. Decide whether a measured issue justifies DS-03 follow-up; do not reopen DS by preference alone.
+
+## D8. PS-06D completion and handoff
+
+PS-06D is complete at documentation/planning level when:
+1. Cross-page identity, type, color, surface, density and interaction invariants are explicit.
+2. Shared foundations, Shell/platform responsibilities and feature-owned compositions are distinguished.
+3. Component promotion criteria align with Component & Pattern Governance.
+4. Replacement/extension/retirement ledger names current owners, target responsibility and proof before deletion.
+5. Migration waves are ordered by dependency/risk with independent rollback.
+6. Business, data, navigation, scanner, overlay, PWA and platform invariants are protected.
+7. CSS-01/AUDIT-03E retained-selector and cascade-evidence boundaries are preserved.
+8. Runtime/device evidence limitations and unresolved owner decisions are explicit.
+9. No source migration, prototype, CI, device acceptance or owner approval is claimed.
+
+**PS-06D status:** complete as a cross-page coherence contract and dependency-aware migration plan. This is not final art direction and does not authorize source changes.
+
+**Next — PS-06E: Owner Decision Package**
+- Present Contextual Retail Workspace with per-Page variation and non-negotiable invariants.
+- Convert §D7 open decisions into a concise decision record with explicit approve/modify/reject outcomes and scope.
+- Select a small representative PS-07 prototype set and measurable evaluation criteria.
+- Record which changes remain proposals, which are approved for prototype only, and which require a separate DS/Journey/Platform decision.
+- Do not interpret concept approval as approval for broad source migration.
+
+**After PS-06E:** PS-07 runtime prototype/evaluation → explicit owner acceptance → PS-08 bounded source migration. Do not skip the prototype gate or combine all migration waves into one redesign PR.
