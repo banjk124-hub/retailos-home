@@ -131,3 +131,14 @@
   .account-management__identity { min-width: calc(100% - 52px); }
   .account-management__status { margin-left: 46px; }
 }
+
+.account-management__confirm-label { align-self: center; color: var(--color-text-secondary); font-size: 10px; font-weight: 700; white-space: nowrap; }
+.account-management__actions button.is-confirm,
+.account-management__actions button[aria-label="Hủy thao tác tài khoản"] {
+  width: auto;
+  min-width: 48px;
+  padding: 0 8px;
+  font-size: 10px;
+  font-weight: 750;
+}
+.account-management__actions button.is-confirm { border-color: var(--color-brand-primary); background: var(--color-brand-primary); color: var(--color-text-inverse, #fff); }
