@@ -57,9 +57,9 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 - PS-01/02/03 merged in PR #271 at `15310f8`; post-merge CI #2532 and Pages deployment succeeded.
 - PS-04 Navigation, Dock & Persistent Actions is documented as a source-grounded behavior/presentation contract; no source migration or final visual direction is approved.
 - PR #273 records PS-05 Typography & Icon Composition and is merged into `docs/ps-04-navigation-dock` at `cc76c16`; it is not yet integrated into `main`.
-- PS-06 Page & Workflow Presentation is active on `docs/ps-06-page-workflow-presentation`, based on the PS-05 merge commit. PS-06A maps real Pages, workflows, module readiness and screen states; PS-06B explores creative directions; PS-06C/D produce page blueprints and cross-page coherence; PS-06E records owner decisions.
+- PS-06 Page & Workflow Presentation is active on `docs/ps-06-page-workflow-presentation`, based on the PS-05 merge commit. PS-06A1–A5 source-grounded audit is complete on PR #274 branch: background/surface ownership, Shell/navigation/overlays, route/readiness/workflow states, platform source composition/evidence gaps and whole-app priorities/replacement ledger. Next is PS-06B Creative Direction Exploration, followed by PS-06C/D page blueprints and cross-page coherence, then PS-06E owner decision package.
 - DS is intentionally paused at DS-03 while PS establishes page-level design direction. PS may propose additions, replacements or retirements across tokens, effects, components, iconography, imagery, layout and motion, with explicit replacement/extension tracking.
-- PS-06 remains discovery/design documentation. PS-07 owns prototype/runtime evaluation; PS-08 owns approved controlled migration.
+- PS-06 remains discovery/design documentation. The current audit does not claim computed-style, Desktop/Android/Tablet runtime or physical-device acceptance. PS-07 owns prototype/runtime evaluation; PS-08 owns approved controlled migration.
 
 ### R-02 — Resume application development
 - Select the next owner-prioritized capability or reproducible defect.
