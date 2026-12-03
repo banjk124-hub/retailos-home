@@ -86,7 +86,8 @@ Existing source audits and blueprints remain evidence about the implementation a
 
 - PS-06A1–A5: whole-app source-grounded background/surface, Shell/navigation/overlay, Page/workflow/readiness and platform audit.
 - PS-06B: creative direction exploration; three directions compared and Contextual Retail Workspace recommended as a proposal, not an owner-approved art direction.
-- Next: PS-06C representative Page blueprints. Canonical record: PS_06_PAGE_WORKFLOW_PRESENTATION.md.
+- PS-06C: five source-grounded Page/workflow blueprint groups complete (Home/Library, Stocktake, Stocktake Import, Login/Identity, Settings/Update/overlays), including Desktop/Mobile composition, state matrices, DS role mapping, ownership and PS-07 evidence requirements.
+- Next: PS-06D cross-page coherence and migration map. Canonical record: PS_06_PAGE_WORKFLOW_PRESENTATION.md.
 - PS-06 is documentation/concept work only. PS-07 owns runtime prototype/evaluation; PS-08 owns approved controlled source migration.
 
 ## Historical/source evidence
