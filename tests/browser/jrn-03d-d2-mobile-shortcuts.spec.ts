@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
 import { seedAuthenticatedSession } from './auth-fixtures';
-import { seedAuthenticatedSession } from './auth-fixtures';
 
 async function emulateMobilePlatform(page: import('@playwright/test').Page) {
   await page.addInitScript(() => {
