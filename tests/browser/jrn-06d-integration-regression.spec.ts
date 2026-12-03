@@ -1,12 +1,5 @@
 import { expect, test } from '@playwright/test';
-
-const auditSession = {
-  name: 'Trương Dương',
-  employeeCode: '20286233',
-  department: 'FMCG',
-  departmentId: 'fmcg',
-  signedInAt: '2026-01-01T00:00:00.000Z',
-};
+import { seedAuthenticatedSession } from './auth-fixtures';
 
 async function openStocktake(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: /^thư viện$/i }).first().click();
@@ -21,9 +14,7 @@ async function openStocktake(page: import('@playwright/test').Page) {
 test('JRN-06D shared exit confirmation supports Escape, focus wrapping and keyboard Confirm', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript((session) => {
-    localStorage.setItem('retailos.session.v2', JSON.stringify(session));
-  }, auditSession);
+  await seedAuthenticatedSession(page);
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.home-main')).toBeVisible();
 
@@ -70,9 +61,7 @@ test('JRN-06D App-owned Logout exits the authenticated Journey without adding a 
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.addInitScript((session) => {
-    localStorage.setItem('retailos.session.v2', JSON.stringify(session));
-  }, auditSession);
+  await seedAuthenticatedSession(page);
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.home-main')).toBeVisible();
   await expect(page.locator('.journey-page-host')).toBeVisible();
