@@ -682,3 +682,32 @@ Login closes only when all of the following are true:
 7. The owner reviews and accepts the rendered Login page.
 
 Only after this gate may Home begin. No Home, Library or feature-page redesign is included in this Login phase.
+
+
+## 17. Login rendered-baseline review — 2026-12-03
+
+The Login screenshots from CI #2609 artifact `retailos-ui-runtime-evidence` were reviewed at Desktop 1440×900, Tablet 900×1024, Mobile 390×844, compact Mobile 360×740 and short landscape 844×390. These are Chromium captures of the current source commit, not physical-device evidence.
+
+### What is working
+- Desktop split composition gives the brand/identity message and employee sign-in form distinct ownership.
+- Tablet portrait changes to a centered single-column layout; Mobile keeps the form and utility/help row in normal document flow.
+- Short landscape retains a two-column task layout and the utility row does not cover the form.
+- Current responsive tests report no horizontal overflow, and assert the help row is not fixed over content.
+- The Login form remains a single employee-code entry flow, consistent with the current local-auth implementation; do not introduce an unimplemented password step.
+
+### Remaining visual review points
+- The current SVG motif is very low-contrast geometric retail artwork. It reads as a faint background illustration, not as the approved cinematic retail art direction. Treat it as a temporary brand accent; do not claim photographic/cinematic imagery is integrated.
+- The disabled primary action is visually washed out in the idle screenshot. Review its disabled-state contrast and affordance against DS-02; it must remain clearly disabled without making its label difficult to read. Do not change global button semantics to solve a Login-only issue.
+- Review the Desktop hero/form visual balance and Tablet vertical rhythm against actual content; avoid adding panels or extra decoration to fill whitespace.
+- The mobile edition chip and background art share the top brand region. Check their spacing and stacking at narrow widths and text scaling so they remain clearly separated.
+- The current screenshot set captures the idle state. Error, loading, matched-employee, success/handoff, help disclosure and software-keyboard states still need explicit visual assertions/captures in the production Login suite.
+- Existing Login responsive tests verify focus visibility and layout geometry, but passing those checks does not establish full keyboard-only traversal, screen-reader behavior, contrast conformance or real iOS/Android keyboard/safe-area behavior.
+
+### Next bounded Login iteration
+1. Refine only Login's brand/art placement and hero/form proportions; keep the layout cleanup-first and avoid adding decorative layers.
+2. Correct the Login disabled primary action's legibility using existing DS-02 semantic roles; do not introduce a new palette or alter shared button behavior globally.
+3. Add production-source browser coverage for error, loading, matched employee, success/handoff and help disclosure, including the mobile keyboard/short viewport path where feasible in Chromium.
+4. Capture and review each state at Desktop and Mobile; include Tablet and compact landscape in the geometry checks.
+5. Re-run exact-head CI and inspect the resulting artifact before asking the owner to accept Login.
+
+No next page is authorized by this review. Home remains blocked until Login exit criteria in §16.6 are met and the owner accepts the rendered result.
