@@ -288,3 +288,18 @@ Canonical report: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). **Ne
 - Reference IMG_1574(6).jpeg guides composition, warmth, contrast, rounded geometry and motion, not literal colors/content/layout. DS-01/DS-02 remain the foundation.
 - Owner's current-app quality assessment (visually unattractive, rigid, rough, not smooth) is the PS-07 problem statement. No runtime diagnosis or implementation is claimed by this decision record.
 - Next: PS-07 baseline capture, prototype, comparative evaluation and bounded migration recommendations.
+
+
+## PS-07 — Runtime Prototype & Evaluation — in progress (2026-12-03)
+
+**PR:** [#275 — feat(ps-07): audit and prototype RetailOS presentation](https://github.com/banjk124-hub/retailos-home/pull/275)  
+**Branch:** `design/ps-07-source-audit`  
+**Canonical report:** `PS_07_RUNTIME_PROTOTYPE_EVALUATION.md`
+
+- PS-07A static source audit: complete.
+- PS-07C feature/overlay source tracing: complete at static-source level for Home/Library, Stocktake Import, Login/Identity, Settings/Update, Journey and shared overlay contracts.
+- PS-07D isolated prototype: authored at `docs/prototypes/ps-07/`, with Quiet, Contextual, Editorial and Command variants; Home/Library navigation/search, Import fixture editing, Login validation/identity simulation, Settings/Update probe, responsive layout and reduced-motion support.
+- Added standalone source contract check `scripts/test-ps-07-prototype.mjs`, Playwright config/spec and PR-scoped GitHub Actions workflow `.github/workflows/ps-07-prototype.yml`.
+- No production React/CSS/token/component/business/data/PWA/runtime/deployment source was changed.
+- P07-B rendered baseline and P07-E/F browser/device comparative acceptance remain pending. Do not claim PS-07 fully accepted until workflow passes and matched rendered/device evidence is recorded.
+- PS-08 production source migration remains unauthorized. Keep PR #275 Draft/Open until all PS-07 gates are evidenced and owner-reviewed.
