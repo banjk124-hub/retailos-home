@@ -2106,3 +2106,102 @@ PS-06D is complete at documentation/planning level when:
 - Do not interpret concept approval as approval for broad source migration.
 
 **After PS-06E:** PS-07 runtime prototype/evaluation → explicit owner acceptance → PS-08 bounded source migration. Do not skip the prototype gate or combine all migration waves into one redesign PR.
+
+
+
+## E0. PS-06E — Owner Decision Package
+
+**Status:** Complete as a decision-ready proposal package. No visual direction, prototype, runtime implementation or source migration is owner-approved by this document. All decisions below remain **PENDING OWNER DECISION** until explicitly selected or amended by the owner.
+
+**Purpose:** Convert D7's unresolved decisions into bounded, understandable choices; recommend a practical prototype that tests the highest-risk composition questions; define evidence and approval gates. This section is not a substitute for owner selection.
+
+### E0.1. Decision principles and non-negotiable constraints
+
+1. DS-01 Be Vietnam Pro and DS-02 Warm Neutral / Deep Ink / Retail Red / Cool Accents remain the shared foundation. No parallel palette, typography or token namespace.
+2. Page composition remains contextual. Consistency means shared semantics and interaction quality, not identical cards, surfaces, page templates or density.
+3. The amber/cream/charcoal reference is inspiration for composition, hierarchy, rhythm and motion only; it is not RetailOS brand authority.
+4. No Liquid Glass dependency is proposed. Material treatment must earn its place through hierarchy, focus, state or interaction—not decoration.
+5. Preserve separate Desktop and Mobile compositions. Tablet remains review-required; no Tablet parity is implied.
+6. Preserve feature truth and workflow ownership: Stocktake and Stocktake Import remain separate; camera scanner remains Mobile-only; manual lookup remains shared; no Activity feed, KPI, module capability or data state may be invented.
+7. Preserve Journey, navigation, overlay/focus/scroll-lock, authentication, PWA update safety, IndexedDB and feature data contracts.
+8. A decision to prototype is not approval to migrate source. PS-07 evidence and explicit implementation authorization are required before PS-08.
+
+### E0.2. Owner decision register
+
+| ID | Decision required | Recommended default (proposal only) | Alternatives / scope boundary | Owner status |
+|---|---|---|---|---|
+| E-01 | Select the overall experience direction | **Approve Contextual Retail Workspace as the working direction for PS-07 only.** It combines a quiet scene canvas, strong task hierarchy, contextual density and restrained material; it is not a universal template. | Modify its name/characteristics, or reject and select a different direction. Does not approve source migration or final art direction. | PENDING |
+| E-02 | Login vs authenticated canvas | Test a focused identity scene for Login and a quieter authenticated Shell canvas using the same DS semantics. Avoid always-on decorative layers unless they add measurable identity or orientation. | One shared canvas treatment, two related treatments, or another evidence-backed composition. Decide only after prototype comparison. | PENDING |
+| E-03 | Desktop/Mobile persistent navigation | Keep the existing destination and Journey contracts. Explore a legible Desktop rail and a compact Mobile dock; treat Feature Home/Library shortcuts as contextual feature navigation, not an assumed duplicate global dock. | Modify geometry, prominence or visibility per context. Do not change registration, destination, transition, suppression or inset contracts in this decision. | PENDING |
+| E-04 | First PS-07 prototype scope | Prototype Home + Module Library, Stocktake Import, and Login. Add focused Stocktake capture and Settings/Update overlay scenarios as regression probes rather than full redesign targets. | Reduce to two targets only if owner prioritizes; expand only where a specific risk cannot be tested otherwise. | PENDING |
+| E-05 | Prototype approval vs source migration | Authorize PS-07 prototype/evaluation only after E-01/E-04 are selected. Require a separate explicit PS-08 approval naming the exact migration wave/slice. | Prototype-only approval; no approval; or later narrowly scoped migration approval after evidence review. | PENDING |
+| E-06 | DS-03 follow-up | Do not reopen DS-03 by aesthetic preference. Raise a narrowly scoped DS decision only if prototype evidence identifies a missing semantic role, pair, token or surface contract. | Record the observed gap, affected consumers, existing token insufficiency and migration/compatibility impact before proposing a DS change. | PENDING / EVIDENCE-GATED |
+
+**Decision recording rule:** For each E-ID, record one of APPROVE / MODIFY / REJECT, the owner's exact scope, any conditions, and the date. Silence, a prototype, a passing test or an assistant recommendation is not approval.
+
+### E0.3. Recommended PS-07 prototype set
+
+The prototype set is intentionally small but spans distinct task types and platform constraints:
+
+| Prototype target | Why it is representative | Required states / comparisons | What it must not change |
+|---|---|---|---|
+| Home + Module Library | Tests the authenticated canvas, information hierarchy, discovery, navigation and the balance between brand, notice and operational content | Home with/without real notices; Library browse/search/empty or readiness states that exist; Desktop rail vs Mobile dock/Library presentation; overlay open/close and return context | Module registry/readiness, Journey destinations, Home return/scroll context, notice source and freshness |
+| Stocktake Import | Tests a dense, staged data-processing workspace rather than a generic dashboard; exposes responsive table/editor trade-offs | Source/session, zone selection, valid/invalid/excluded rows, dirty edit/save/cancel, preview/export/history; Desktop multi-region vs Mobile focused sequence | Parser, accepted workbook formats, quantity resolution, row identity, source fingerprint, IndexedDB isolation, TXT/ZIP export and Stocktake separation |
+| Login / Identity | Tests unauthenticated scene identity, focused form hierarchy and keyboard-constrained viewport | Empty/partial/matched/invalid/submitting/success; keyboard-open, short-height and compact landscape; compare scene canvas alternatives | Authentication orchestration, local identity/session handoff, App-owned logout and existing validation |
+| Stocktake capture (probe only) | Validates that the design system does not compromise a high-frequency operational instrument | Mobile camera path and manual fallback; Desktop manual-only; count/edit/duplicate/review/exit guard | Mobile-only camera policy, scanner lease/lifecycle, session/revision/persistence/export semantics |
+| Settings / Update Center (probe only) | Validates transient hierarchy and safe system interruption | Settings entry, update states that actually exist, deferred/staged/blocked/error and close/return behavior | PWA update store, blockers, Service Worker activation safety, focus/scroll-lock/Journey ownership |
+
+Prototype fidelity should match the question being tested. Static composition is sufficient for hierarchy exploration; interactive behavior is required for keyboard, navigation, overlay, editing and lifecycle questions. A prototype must use real source contracts or clearly labeled fixtures—never simulated capabilities presented as live product behavior.
+
+### E0.4. Evaluation protocol and measurable criteria
+
+Capture the current baseline and candidate prototype under the same viewport, data fixture, browser and task instructions. Record device/browser/version, viewport dimensions, input method, theme, motion preference, data fixture and build/commit for every run. Do not compare screenshots from different conditions as if they were controlled evidence.
+
+| Dimension | Measurement | Acceptance rule |
+|---|---|---|
+| Task completion | Number of participants/test runs completing each critical task without facilitator intervention; record failure point and recovery | 100% completion for critical business-safe paths in the defined test script; any failure in data integrity, workflow ownership or update safety is a hard stop |
+| Discoverability | First action selected, wrong turns, backtracks and time-to-first-correct-action for Home/Library and Login | Candidate must not regress against baseline on critical navigation; explain any slower path with a verified usability benefit and owner acceptance |
+| Task efficiency | Median task completion time and interaction count, reported with sample size and range (not only averages) | Prefer improvement or parity on frequent tasks; no arbitrary universal time target before baseline measurement |
+| Information legibility | Correct identification of item, quantity, status, error and primary action at target viewport/density; record truncation/ambiguity | No critical field or status may be hidden, ambiguous or dependent on color alone |
+| Responsive fit | Content overflow, dock/rail occlusion, horizontal page scroll, clipped actions, safe-area and keyboard overlap | No blocked primary action or inaccessible content in the tested supported contexts |
+| Interaction continuity | Focus entry/return, keyboard order, Escape/backdrop semantics, touch target reachability, transition overlap and return context | Existing navigation/overlay contracts remain intact; no lost focus, trapped context or accidental dismissal |
+| Data/workflow safety | Fixture assertions before/after edit, save, cancel, export and recovery; compare row counts, identities and values | Zero unintended data mutation, row loss, cross-store contamination or unsupported action |
+| Visual coherence | Review shared type/color semantics, canvas ownership, surface depth and feature-specific hierarchy using a fixed rubric | Score each category 1–5 with evidence; no category may regress below baseline without explicit owner trade-off |
+| Performance and motion | Record interaction latency, frame pacing/jank, long tasks where available, blur/compositing cost and reduced-motion behavior | No new visible jank or blocking delay in frequent workflows; reduced-motion path must remain functional; quantify rather than infer from appearance |
+| Accessibility | Keyboard-only completion, visible focus, semantic names/roles, contrast and screen-reader announcement for critical states | No critical accessibility blocker; verify with automated checks plus manual keyboard/screen-reader review where applicable |
+
+**Scoring rubric (1–5):** 1 = blocks task or materially misleading; 2 = substantial friction/regression; 3 = usable with known friction; 4 = clear and reliable; 5 = materially improves clarity/efficiency without trade-off. Attach observations and evidence; do not collapse hard safety gates into an average score.
+
+**Evidence package:** baseline/candidate screenshots at matched viewports; task script and fixture; per-task completion/time/errors; state/interaction matrix; accessibility findings; browser/device details; performance traces where relevant; unresolved risks and owner decision. CI is supplementary and cannot replace visual, device or workflow evidence.
+
+### E0.5. Platform and viewport coverage
+
+- Desktop: primary workspace widths, narrow laptop width, short-height viewport, keyboard-only and mouse/trackpad.
+- Mobile: representative iPhone Safari/PWA and Android Chrome/PWA; compact viewport, safe-area, keyboard-open, portrait and compact landscape where supported.
+- Tablet: review-only exploratory observation. Do not claim support or parity until capability and layout ownership are explicitly accepted.
+- Theme: validate the currently supported runtime theme behavior. Do not assume Dark runtime activation merely because DS-02 defines Dark semantic roles.
+- Motion: standard and reduced-motion paths; do not use blur or animation as a substitute for clear state transitions.
+
+### E0.6. Approval gates and change boundaries
+
+1. **Gate A — Direction:** owner records E-01 through E-03 outcomes. Until then Contextual Retail Workspace and canvas/navigation treatments remain proposals.
+2. **Gate B — Prototype:** owner explicitly authorizes the PS-07 targets and test contexts. Prototype scope may use isolated prototype code/assets but must not silently modify production behavior.
+3. **Gate C — Evaluation:** report matched baseline/candidate evidence, critical task outcomes, accessibility, responsive behavior, performance and protected-invariant checks. Identify what failed and what remains untested.
+4. **Gate D — Migration authorization:** owner names the exact PS-08 wave/slice, permitted files/owners, protected contracts, acceptance tests and rollback. No blanket “redesign approved” interpretation.
+5. **Gate E — Completion:** source change, exact-head CI, browser/device evidence and documentation reconciliation are reported separately. Merge/deployment remain separate approval gates.
+
+### E0.7. PS-06E closeout checklist
+
+- [x] Reconciled the six D7 open decisions into E-01–E-06.
+- [x] Recorded a recommended default and meaningful alternatives for each decision.
+- [x] Separated recommendation, prototype authorization, migration authorization and DS follow-up.
+- [x] Selected a minimal representative prototype set with workflow probes.
+- [x] Defined measurable task, responsive, accessibility, safety, coherence and performance criteria.
+- [x] Defined evidence package, platform coverage and explicit approval gates.
+- [ ] Owner decision recorded for E-01–E-06.
+- [ ] PS-07 prototype authorized and completed.
+- [ ] PS-08 migration explicitly authorized.
+
+**PS-06E status:** complete as a decision package; owner decisions and downstream phases remain pending. No final art direction, prototype execution, runtime/source change, CI pass, browser/device acceptance or migration approval is claimed.
+
+**Next:** owner decision on E-01–E-06 → authorized PS-07 prototype/evaluation → explicit acceptance → specifically scoped PS-08 migration. Keep PR #274 Draft and unmerged until separately instructed.
