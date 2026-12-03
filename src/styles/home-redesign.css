@@ -502,7 +502,9 @@
   .app-shell .spotlight-button,
   .app-shell .topbar-action-button,
   .app-shell .icon-button {
-    transition-duration: 1ms !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 
   .app-shell .app-library-card:hover {
