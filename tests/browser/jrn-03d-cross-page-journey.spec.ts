@@ -63,7 +63,7 @@ async function openImportFromHome(page: import('@playwright/test').Page) {
   const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
   await expect(library).toBeVisible();
   await library.click({ force: true });
-  const launch = page.getByRole('button', { name: /^xuất file/i }).first();
+  const launch = page.locator('.app-library-modal').getByRole('button', { name: /^xuất file/i }).first();
   await expect(launch).toBeVisible();
   const homeScrollY = await page.evaluate(() => window.scrollY);
   await launch.click();
@@ -273,7 +273,7 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
   await expect(library).toBeVisible();
   await library.click({ force: true });
-  const launch = page.getByRole('button', { name: /kiểm kê/i }).first();
+  const launch = page.locator('.app-library-modal').getByRole('button', { name: /kiểm kê/i }).first();
   await expect(launch).toBeVisible();
   await launch.click();
   await expect(page.locator('.stocktake-page-shell')).toBeVisible();
@@ -316,7 +316,7 @@ test('JRN-05C aborts a failed lazy Page load and keeps the source Page usable', 
     const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
     await expect(library).toBeVisible();
     await library.click({ force: true });
-    const launch = page.getByRole('button', { name: /kiểm kê/i }).first();
+    const launch = page.locator('.app-library-modal').getByRole('button', { name: /kiểm kê/i }).first();
     await expect(launch).toBeVisible();
     const sourceHomeScrollY = await waitForStableWindowScroll(page);
     expect(sourceHomeScrollY).toBeGreaterThan(0);
@@ -397,7 +397,7 @@ test('Desktop Shell navigation stays fixed and cross-fades its Page-owned model 
   const launch = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
   await expect(launch).toBeVisible();
   await launch.click({ force: true });
-  const stocktakeLaunch = page.getByRole('button', { name: /kiểm kê/i }).first();
+  const stocktakeLaunch = page.locator('.app-library-modal').getByRole('button', { name: /kiểm kê/i }).first();
   await expect(stocktakeLaunch).toBeVisible();
   await stocktakeLaunch.click();
 
