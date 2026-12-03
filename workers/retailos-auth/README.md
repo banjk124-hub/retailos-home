@@ -12,7 +12,7 @@ npm run test:auth-worker
 
 ## DEV setup
 
-1. Create the DEV Worker from this directory using Wrangler. The connected personal Cloudflare account has workers.dev subdomain `banjk124`; the intended DEV endpoint is `https://retailos-auth-dev.banjk124.workers.dev` once deployment is completed.
+1. Create the DEV Worker from this directory using Wrangler. The connected personal Cloudflare account has workers.dev subdomain `go-retailos` (rechecked against the connected Cloudflare account on 2026-12-03); the intended DEV endpoint is `https://retailos-auth-dev.go-retailos.workers.dev` once deployment is completed.
 2. Public DEV variables `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are already defined in `wrangler.toml`. Inject only the server-only secrets below. Never place these secrets in `.env`, `VITE_*` variables, GitHub source, or the PWA build:
    - `SUPABASE_SECRET_KEY`: DEV server-only secret API key (`sb_secret_...` preferred; legacy `service_role` JWT supported)
    - `AUTH_IDENTITY_HMAC_SECRET`: cryptographically random secret with at least 32 characters
