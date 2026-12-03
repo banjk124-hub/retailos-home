@@ -266,3 +266,15 @@ Canonical report: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). **Ne
 - Explicitly preserves CSS-01 retained-selector/cascade evidence boundaries, Stocktake/Import storage separation, Mobile-only camera policy, shared manual lookup, PWA update safety and Tablet review-required.
 - Documentation/planning-only. No source/runtime, CSS, tokens, components, dependencies, tests, business/data/PWA contracts or deployment changes. No CI run, prototype, browser/device acceptance or owner approval is claimed.
 - **Next:** PS-06E owner decision package → PS-07 runtime prototype/evaluation → explicit acceptance → PS-08 controlled migration.
+
+
+## PS-06E — Owner Decision Package — complete (2026-12-03)
+
+**Canonical record:** `PS_06_PAGE_WORKFLOW_PRESENTATION.md` §E0. **PR:** #274, branch `docs/ps-06-page-workflow-presentation`.
+
+- Converted the six PS-06D §D7 open decisions into E-01–E-06 with recommended defaults, alternatives, scope boundaries and explicit PENDING owner status.
+- Recommended Contextual Retail Workspace only as a PS-07 working direction proposal; it is not final art direction or owner-approved.
+- Defined prototype targets: Home + Module Library, Stocktake Import and Login/Identity; Stocktake capture and Settings/Update are focused regression probes.
+- Defined measurable evaluation across task completion/efficiency, discoverability, legibility, responsive fit, interaction continuity, data safety, visual coherence, performance/motion and accessibility.
+- Defined matched-baseline evidence requirements, Desktop/Mobile coverage, Tablet review-only boundary and five approval gates separating direction, prototype, evaluation, migration and completion.
+- Owner decisions E-01–E-06, PS-07 authorization/evaluation and PS-08 migration authorization remain pending. No prototype, source/runtime change, CI run or browser/device acceptance is claimed.
