@@ -2,7 +2,7 @@ name: Deploy RetailOS Auth Worker (DEV)
 
 on:
   push:
-    branches: [feat/auth-foundation]
+    branches: [main, fix/auth-hardening-readiness]
     paths:
       - workers/retailos-auth/**
       - .github/workflows/deploy-auth-worker-dev.yml
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/feat/auth-foundation'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/auth-hardening-readiness'
     runs-on: ubuntu-latest
     environment: retailos-auth-dev
     env:
@@ -51,7 +51,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: 6a02370ec3f6cbba5cfce71f6eddcb55
           workingDirectory: workers/retailos-auth
-          wranglerVersion: "3.90.0"
+          wranglerVersion: "4.157.0"
           secrets: |
             SUPABASE_SECRET_KEY
             AUTH_IDENTITY_HMAC_SECRET
@@ -60,16 +60,16 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           AUTH_IDENTITY_HMAC_SECRET: ${{ secrets.AUTH_IDENTITY_HMAC_SECRET }}
 
-      - name: Verify DEV Worker health
+      - name: Verify DEV Worker readiness
         shell: bash
         run: |
-          url="https://retailos-auth-dev.go-retailos.workers.dev/health"
+          url="https://retailos-auth-dev.go-retailos.workers.dev/ready"
           for attempt in {1..10}; do
-            if curl --fail --silent --show-error "$url"; then
-              echo
+            if response="$(curl --fail --silent --show-error "$url")" && echo "$response" | jq -e '.ok == true and .ready == true' >/dev/null; then
+              echo "DEV Auth Worker is ready."
               exit 0
             fi
             sleep 3
           done
-          echo "::error::DEV Auth Worker did not become healthy at $url"
+          echo "::error::DEV Auth Worker did not become ready at $url"
           exit 1

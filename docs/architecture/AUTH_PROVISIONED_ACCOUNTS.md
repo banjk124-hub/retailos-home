@@ -1,6 +1,6 @@
 # RetailOS — Provisioned Employee Authentication
 
-Status: proposed implementation contract for DEV; not production-ready.
+Status: DEV implementation deployed; live acceptance remains blocked pending AUTH-HARDENING readiness and lifecycle gates. Not production-ready.
 
 ## 1. Product contract
 
@@ -69,7 +69,7 @@ The HMAC secret is held only as a Cloudflare Worker secret. The browser sends em
 | DEV | Personal development repo/account | Existing personal project `vaqljqzriyhcdudpfupk` | Development Worker/environment |
 | PROD | Departmental repo/account after handoff | Separate departmental project | Separate production Worker/environment and secrets |
 
-The PWA is published through the existing Cloudflare Pages project (`retailos-home-eah.pages.dev`), with the stable DEV branch preview at `feat-auth-foundation.retailos-home-eah.pages.dev`; the employee Auth BFF is deployed separately as the DEV Worker at `https://retailos-auth-dev.go-retailos.workers.dev`. The Auth Worker deployment workflow validates the required GitHub Environment secrets, uploads the server-only secrets, deploys the Worker and checks `GET /health`. This confirms DEV infrastructure deployment only; it does not mean an Owner account has been bootstrapped or that live employee login/account lifecycle acceptance is complete.
+The PWA is published through the existing Cloudflare Pages project (`retailos-home-eah.pages.dev`), with the stable DEV branch preview at `https://feat-auth-foundation.retailos-home-eah.pages.dev`; the employee Auth BFF is deployed separately as the DEV Worker at `https://retailos-auth-dev.go-retailos.workers.dev`. Preview build variables are configured in Cloudflare Pages. The DEV Worker deployment must use Wrangler >= 4.36.0 for Rate Limiting bindings and must gate on `GET /ready`; `GET /health` is liveness-only. See [AUTH_HARDENING_READINESS.md](./AUTH_HARDENING_READINESS.md) for current evidence and acceptance gates.
 
 Required public build variables:
 - `VITE_SUPABASE_URL`
@@ -82,7 +82,7 @@ Required Worker secrets (never Vite variables or repository files):
 - `SUPABASE_PUBLISHABLE_KEY`
 - `SUPABASE_SECRET_KEY` (or current Supabase secret key with required Admin API permissions)
 - `AUTH_IDENTITY_HMAC_SECRET`
-- `AUTH_BOOTSTRAP_SECRET` (temporary, remove after bootstrap)
+- `AUTH_BOOTSTRAP_SECRET` (one-time bootstrap only; it was used for DEV Owner creation and is now absent from the DEV Worker)
 
 DEV and PROD must use distinct values. The production departmental identity must not be inferred from or copied out of the personal development environment.
 
@@ -123,7 +123,7 @@ The current Supabase Free plan includes a 500 MB database per project, 50,000 mo
 - `employee_session_epoch` applied: session/credential epoch invalidates all pre-transition sessions.
 - Post-apply verification: both account tables have RLS; anon has no SELECT; authenticated can SELECT only through the own-active-profile policy and cannot INSERT/UPDATE; service_role has server-side mutation privileges; audit table has an explicit deny policy for anon/authenticated; private helper is SECURITY DEFINER owned by postgres and executable only by authenticated; security advisor reports no lints.
 - Performance advisor currently reports newly-created indexes as unused. This is expected before any employee accounts exist; reassess after realistic DEV traffic rather than removing indexes prematurely.
-- No employee Auth users have been created and no Owner bootstrap has been run.
+- DEV Owner bootstrap has been completed once for Trương Dương (`20286233`, `fmcg`, `owner`). Verified counts: 1 Auth user, 1 employee profile, 1 matching Owner and 1 audit event. Never bootstrap again or recreate this account.
 
 
 ## 11. PWA client dependency
@@ -151,12 +151,12 @@ The PWA uses the pinned `@supabase/supabase-js@2.120.0` client for session persi
 - Authorization is enforced by the Worker against the verified JWT and server-owned employee profile. UI visibility is not an authorization boundary.
 - These UI restrictions are presentation only. The Worker re-verifies the Supabase JWT and server-owned profile/role on every operation; the client cannot grant itself privileges.
 - The account-management screen does not persist temporary passwords. Closing the view clears the in-memory value. Deliver the one-time password to the employee through an approved internal channel.
-- The first Owner still requires the one-time bootstrap endpoint. The DEV Worker is deployed with its persistent server-only secrets; the Owner Auth account has not yet been created because the separate one-time bootstrap operation remains pending.
+- The first Owner bootstrap is complete in DEV. The bootstrap secret was removed immediately afterward; the two persistent Worker secrets remain. Do not repeat bootstrap.
 
 ## 14. Owner identity and role fixtures
 
 - Owner-confirmed first DEV identity: **Trương Dương**, employee code **20286233**, department `fmcg`, role `owner`.
-- This decision defines the intended bootstrap identity; it does not mean a Supabase Auth user has already been created. Bootstrap can proceed through the deployed DEV Worker using the owner-confirmed employee code, display name and department. There is no authoritative employee directory in this environment, and bootstrap must not depend on a directory lookup. Database uniqueness and the one-time bootstrap guard remain the authoritative duplicate-prevention controls.
+- This identity was bootstrapped once in DEV and verified in Supabase Auth + employee_accounts. There is no authoritative employee directory in this environment, and bootstrap did not depend on a directory lookup. Database uniqueness and the one-time bootstrap guard remain the authoritative duplicate-prevention controls.
 - Test personas are separate: Owner / Trương Dương (`20286233`); Admin (`90000001`); Manager (`90000002`); Staff (`90000003`). These latter codes are synthetic test fixtures, not real employee records.
 - Browser tests using `seedAuthenticatedSession()` default to Owner. Tests for another role must request the explicit role fixture. Login presentation tests must not silently assign `staff` to the Owner employee code.
 - Worker tests must cover Owner provisioning Admin, Admin provisioning Staff/Manager, Admin denial when provisioning Admin/Owner, Admin denial when mutating Owner, and the one-time-only Owner bootstrap boundary.
