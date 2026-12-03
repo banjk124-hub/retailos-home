@@ -10,7 +10,7 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 - Preserve verified data, identity, persistence, lifecycle, compatibility, accessibility, offline and deployment invariants. Challenge conventions where evidence supports a better approach.
 - Prefer cost-conscious, local-first behavior where it fits the workflow. Decide per dataset and business operation whether it is local-only, eventual-sync or realtime. No blanket cloud/database migration is approved.
 - Desktop, Tablet and Mobile are distinct product contexts. Share business semantics and contracts where appropriate; do not force identical feature parity or presentation.
-- A unified semantic color foundation is owner-approved and merged (DS-02). This does not prescribe one global layout or interaction style; continue exploring experience-specific creative directions while reusing shared color semantics and validating feasibility.
+- DS-00 through DS-03 establish the current foundation, but DS work is paused at DS-03 until page/workflow exploration identifies concrete needs. Existing DS decisions are reusable starting points, not a creative ceiling; any replacement or extension must be reconciled with the old system.
 - Merge, deployment and departmental Production promotion remain separate approval gates.
 
 ## Current verified baseline
