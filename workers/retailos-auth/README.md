@@ -62,6 +62,30 @@ Only after the Worker health check passes:
 
 The Worker fixes the role to `owner`; the request cannot choose a role. A successful response is HTTP 201 and returns the generated temporary password once. Store it securely and use it for the first sign-in, then complete the mandatory password change.
 
+For a Windows PowerShell client, use this local command after adding the temporary Worker secret. It prompts for the bootstrap secret without echoing it:
+
+```powershell
+$secure = Read-Host "One-time bootstrap secret" -AsSecureString
+$ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+try {
+  $bootstrapSecret = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)
+  $headers = @{ "X-RetailOS-Bootstrap" = $bootstrapSecret }
+  $body = @{
+    employeeCode = "20286233"
+    displayName = "Trương Dương"
+    departmentId = "fmcg"
+  } | ConvertTo-Json
+  $result = Invoke-RestMethod -Method Post -Uri "https://retailos-auth-dev.go-retailos.workers.dev/auth/bootstrap" -Headers $headers -ContentType "application/json" -Body $body
+  $result
+} finally {
+  if ($ptr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
+  $bootstrapSecret = $null
+  $secure.Dispose()
+}
+```
+
+Keep the PowerShell output private: it contains the one-time temporary Owner password.
+
 4. Immediately remove `AUTH_BOOTSTRAP_SECRET` from the Worker in Cloudflare Dashboard and deploy the change. Confirm a second bootstrap attempt is rejected and that the Owner profile exists exactly once.
 
 Never send any secret or temporary password in ChatGPT, commit it to source, put it in `VITE_*`, or store it in a plaintext project file.
