@@ -1,4 +1,4 @@
-# RetailOS Roadmap — whole-application view (2026-12-03, PS-01–PS-05)
+# RetailOS Roadmap — whole-application view (2026-12-03, PS-01–PS-06)
 
 This is the cross-app sequencing authority. Domain documents own detailed implementation contracts and acceptance criteria; they do not independently define the entire RetailOS roadmap.
 
@@ -15,7 +15,7 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 
 ## Current verified baseline
 
-- `main`: `15310f876529ec1462b811e2acf5c89f4e5a5929` (PR #271 merge, 2026-12-02).
+- `main`: `16f7f8fc53b89a7d636c2d9700e01041075d1205` (PR #272 merge, 2026-12-03).
 - Latest merged application capability work remains PR #261 (Stocktake Import); PR #260/#259 are also merged.
 - Latest merged Design System implementation: PR #268 / DS-03B residual color audit + DS-03C semantic migration. PR-head CI #2527 / run `46916168045` passed (27/27 Playwright tests); post-merge CI #2528 / run `46921210873` and Pages deployment run `46921210853` succeeded. DS-01/02 remain merged.
 - DS-01's in-app Typography Specimen is accepted by owner without manual inspection. This is not a claim of physical-device visual QA or manual cold/warm offline verification.
@@ -39,7 +39,7 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 | Overlay / accessibility | Existing local overlay and scroll-lock patterns; global focus/stack behavior not unified | Targeted keyboard, focus, screen-reader and overlay lifecycle audit |
 | Performance / device | CI/build evidence available; physical-device and low-end evidence separate | Measure on relevant hardware for affected workflows |
 | Harness Engineering | HARNESS-A audit complete; policy/docs baseline, not an operational agent runtime | HA-00 target architecture and host boundary, while app work continues |
-| Knowledge / documentation | Central status/handoff were stale relative to merged code | Complete this reconciliation and maintain one whole-app status/handoff |
+| Knowledge / documentation | PS-05 and PS-06 continuation now reconciled on the active PS branch; main still awaits PS-05/06 integration | Keep status, handoff, roadmap and index synchronized with the PR target/main baseline |
 
 ## Immediate sequence
 
@@ -56,8 +56,10 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 - PS-03: surface hierarchy, elevation, alpha compositing, gradients, overlays, inverse/optical surfaces and performance guardrails.
 - PS-01/02/03 merged in PR #271 at `15310f8`; post-merge CI #2532 and Pages deployment succeeded.
 - PS-04 Navigation, Dock & Persistent Actions is documented as a source-grounded behavior/presentation contract; no source migration or final visual direction is approved.
-- PS-05 Typography & Icon Composition is documented on the active PS-05 branch/PR; source-grounded audit only, with no new visual direction or source migration approved.
-- Next: PS-06 Page & Workflow Presentation, preserving open creative exploration and the later PS-07/08 prototype/migration gates.
+- PR #273 records PS-05 Typography & Icon Composition and is merged into `docs/ps-04-navigation-dock` at `cc76c16`; it is not yet integrated into `main`.
+- PS-06 Page & Workflow Presentation is active on `docs/ps-06-page-workflow-presentation`, based on the PS-05 merge commit. PS-06A maps real Pages, workflows, module readiness and screen states; PS-06B explores creative directions; PS-06C/D produce page blueprints and cross-page coherence; PS-06E records owner decisions.
+- DS is intentionally paused at DS-03 while PS establishes page-level design direction. PS may propose additions, replacements or retirements across tokens, effects, components, iconography, imagery, layout and motion, with explicit replacement/extension tracking.
+- PS-06 remains discovery/design documentation. PS-07 owns prototype/runtime evaluation; PS-08 owns approved controlled migration.
 
 ### R-02 — Resume application development
 - Select the next owner-prioritized capability or reproducible defect.
