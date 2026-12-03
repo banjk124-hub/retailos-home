@@ -1,4 +1,4 @@
-# RetailOS Roadmap — whole-application view (2026-12-03, PS-01–PS-04)
+# RetailOS Roadmap — whole-application view (2026-12-03, PS-01–PS-05)
 
 This is the cross-app sequencing authority. Domain documents own detailed implementation contracts and acceptance criteria; they do not independently define the entire RetailOS roadmap.
 
@@ -56,7 +56,8 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 - PS-03: surface hierarchy, elevation, alpha compositing, gradients, overlays, inverse/optical surfaces and performance guardrails.
 - PS-01/02/03 merged in PR #271 at `15310f8`; post-merge CI #2532 and Pages deployment succeeded.
 - PS-04 Navigation, Dock & Persistent Actions is documented as a source-grounded behavior/presentation contract; no source migration or final visual direction is approved.
-- Next: PS-05 Typography & Icon Composition, while preserving open creative exploration and the later PS-07/08 prototype/migration gates.
+- PS-05 Typography & Icon Composition is documented on the active PS-05 branch/PR; source-grounded audit only, with no new visual direction or source migration approved.
+- Next: PS-06 Page & Workflow Presentation, preserving open creative exploration and the later PS-07/08 prototype/migration gates.
 
 ### R-02 — Resume application development
 - Select the next owner-prioritized capability or reproducible defect.

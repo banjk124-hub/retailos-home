@@ -5,7 +5,7 @@
 **Latest merged application work:** PR #261; PR #260 and #259 are also merged and update the Stocktake Import parser/workspace.  
 **Latest merged Design System work:** DS-03B/03C PR #268 at `fd683358ee16b85851dfeb0f1a4015308750b0a1`; PR-head CI #2527 passed (27/27 browser tests), post-merge CI #2528 passed.  
 **Latest Pages deployment:** run `46921210853` succeeded on the PR #268 merge baseline.  
-**Documentation snapshot:** PS-01/02/03 are merged; PS-04 is active as a documentation-only branch/PR. Verify live GitHub state before continuing.  
+**Documentation snapshot:** PS-01/02/03 are merged; PS-04 PR #272 and PS-05 are documentation-only stacked workstreams. Verify live GitHub state before continuing.  
 **Scope:** documentation/state reconciliation only. No application source, dependencies, tests, deployment configuration or runtime behavior are changed.
 
 ## Current owner direction
@@ -35,7 +35,7 @@
 |---|---|---|
 | Design System | DS-00 through DS-03B/03C merged; PR #268 completed residual color audit and bounded semantic migration. | Continue remaining feature/color acceptance and keep Dark runtime gated; PS-03 separately owns cross-app surface/depth/effects grammar. |
 | Application development | Active product work should resume; no global freeze is intended | Select the next owner-prioritized app capability/defect and implement in a bounded branch |
-| Presentation System | PS-01/02/03 merged in PR #271; PS-04 navigation/dock/persistent-action contract documented in PR #272 | Review PS-04 contract; continue to PS-05 Typography & Icon Composition |\n| Documentation integrity | Repository/knowledge reconciliation merged in PR #263 | Keep current status, handoff and roadmap aligned with live main |
+| Presentation System | PS-01/02/03 merged in PR #271; PS-04 PR #272 and PS-05 Typography & Icon Composition are documentation-only stacked workstreams | Continue PS-06 Page & Workflow Presentation; PS-07/08 remain prototype and controlled-migration gates |\n| Documentation integrity | Repository/knowledge reconciliation merged in PR #263 | Keep current status, handoff and roadmap aligned with live main |
 | SRC-A | Read-only source/architecture reconciliation completed on its recorded baseline; findings remain open proposals/risks | Revalidate only findings affected by later source changes; do not silently convert recommendations into accepted architecture |
 | HARNESS-A | Read-only audit completed; current system is a documentation/policy baseline, not an operational agent runtime | HA-00: research and design host-agnostic target architecture, boundaries and phased adoption |
 | JRN-06 | JRN-06A–06D merged; Pages own business/data, System owns navigation/exit/motion | JRN-06E system contract/documentation; coordinate with PS-04 without duplicating Journey ownership |
@@ -74,7 +74,9 @@ HARNESS-A findings HAR-01–HAR-07 remain the audit baseline. HA-00 should explo
 - Preserve Home section state/return context, module registry/readiness, manual lookup shared policy, Mobile-only camera scanning, scanner lease and full-screen overlay suppression.
 - PS-04 review candidates include nav landmark/action semantics, Home section vs Settings selected state, Home/Feature composition differences, persistent content insets, Tablet threshold, overlay-owner lifecycle and short-height Desktop rail reachability.
 - No source/CSS/token/component/test/dependency/runtime change or final visual direction is included or approved.
-- Next proposed phase: PS-05 Typography & Icon Composition. Source migration remains a separate later approval gate.
+- PS-05 Typography & Icon Composition: `PS_05_TYPOGRAPHY_ICON_COMPOSITION.md`.
+- PS-05 maps DS-01 type semantics, Vietnamese retail text/numeric contexts, Icon/MotionIcon APIs, direct Lucide usage and icon accessibility roles. It is documentation-only; the consumer inventory and rendered/device acceptance remain open.
+- Next proposed phase: PS-06 Page & Workflow Presentation. Source migration remains a separate later approval gate.
 
 ## Continuity protocol
 
