@@ -85,3 +85,15 @@ The existing `GET /health` check returns healthy without validating required run
 - Do not bootstrap again, rotate HMAC identity secret, expose credentials, or recreate the Owner.
 - Keep the change bounded to Auth deployment/readiness/security correctness. Preserve Login presentation, Journey, Scanner, IndexedDB, offline identity, ETL and unrelated feature contracts.
 - PR #278 is already closed and merged. Continue on a new follow-up branch/PR; do not rewrite its history.
+
+
+## 6. Remediation implementation checkpoint — 2026-12-04
+
+- Follow-up PR #279: https://github.com/banjk124-hub/retailos-home/pull/279 (Draft/Open; not merged).
+- Source now provides `GET /ready`, distinct from liveness `GET /health`. Readiness checks Supabase URL, publishable key, service secret presence, HMAC key length, non-empty allowed-origin configuration, and callable `limit()` interfaces for both rate-limit bindings. It reports only missing variable/binding names, never values.
+- Worker unit tests cover complete readiness and fail-closed cases for missing Rate Limit bindings/configuration.
+- DEV deployment workflow pins Wrangler `4.157.0` (Cloudflare requires >= `4.36.0` for Rate Limiting bindings), deploys from `main` or the remediation branch, and requires `/ready` to return `ok=true, ready=true`.
+- DEV deployment run `47174757283` completed successfully; readiness verification step passed.
+- Cloudflare Worker Settings API independently confirms both `LOGIN_IP_RATE_LIMIT` and `LOGIN_ACCOUNT_RATE_LIMIT` are attached with type `ratelimit`. Persistent secrets are present; bootstrap secret is absent.
+- Exact-head RetailOS CI run `47174763888` is still in progress at the last check. No CI pass is claimed yet.
+- Live Owner login, forced password change, re-login, `/auth/me` and account lifecycle/RBAC acceptance remain pending owner-side browser verification.
