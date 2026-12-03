@@ -111,3 +111,5 @@ These are prioritized concerns, not approved implementation mandates. Revalidate
 - Knowledge governance: `DOCUMENTATION_AUTHORITY.md`, `KNOWLEDGE_PRESERVATION_MAP.md`, `IDEA_REGISTER.md`.
 - AI/Harness: `AI_CAPABILITY_SYSTEM.md`, `AI_CAPABILITY_EVALUATION.md`, repository Skills and entry instructions.
 - Domain contracts: see `INDEX.md` and `DOCUMENTATION_CATALOG.md`.
+
+- PS-06 owner clarification: the DS palette and Be Vietnam Pro are shared foundations, not open creative variables. Explore page-level composition freely within those foundations. Current iPhone screenshots are the RetailOS baseline; the amber reference informs composition/motion only. A new PS-06A subsection records observed background/surface stacking, nested card/elevation patterns, Home/overlay/navigation and keyboard-state issues. Desktop and Android evidence remains outstanding.
