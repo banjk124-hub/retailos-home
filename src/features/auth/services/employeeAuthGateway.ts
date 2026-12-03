@@ -156,3 +156,86 @@ export async function signOutCurrentDevice(): Promise<void> {
   if (!supabaseClient) return;
   await supabaseClient.auth.signOut({ scope: 'local' }).catch(() => undefined);
 }
+
+
+export type ManagedEmployeeAccount = {
+  user_id: string;
+  employee_code: string;
+  display_name: string;
+  department_id: DepartmentId;
+  role: 'owner' | 'admin' | 'manager' | 'staff';
+  status: 'active' | 'suspended';
+  must_change_password: boolean;
+  created_at: string;
+};
+
+type AdminAccountResult =
+  | { ok: true; accounts?: ManagedEmployeeAccount[]; temporaryPassword?: string }
+  | { ok: false; message: string };
+
+async function adminRequest<T>(path: string, init: RequestInit = {}): Promise<
+  | { ok: true; data: T }
+  | { ok: false; message: string }
+> {
+  if (!authApiBaseUrl || !supabaseClient) {
+    return { ok: false, message: 'Dịch vụ quản lý tài khoản chưa được cấu hình.' };
+  }
+  const { data, error } = await supabaseClient.auth.getSession();
+  const accessToken = data.session?.access_token;
+  if (error || !accessToken) return { ok: false, message: 'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.' };
+  try {
+    const response = await fetch(workerUrl(path), {
+      ...init,
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        ...(init.body ? { 'content-type': 'application/json' } : {}),
+        ...init.headers,
+      },
+      cache: 'no-store',
+    });
+    if (!response.ok) return { ok: false, message: await readWorkerError(response, 'Không thể thực hiện thao tác tài khoản.') };
+    const result = await response.json().catch(() => ({})) as T;
+    return { ok: true, data: result };
+  } catch {
+    return { ok: false, message: 'Không thể kết nối dịch vụ quản lý tài khoản.' };
+  }
+}
+
+export async function listEmployeeAccounts(): Promise<AdminAccountResult> {
+  const result = await adminRequest<{ accounts: ManagedEmployeeAccount[] }>('/admin/accounts');
+  return result.ok ? { ok: true, accounts: result.data.accounts ?? [] } : result;
+}
+
+export async function createEmployeeAccount(input: {
+  employeeCode: string;
+  displayName: string;
+  departmentId: DepartmentId;
+  role: ManagedEmployeeAccount['role'];
+}): Promise<AdminAccountResult> {
+  const result = await adminRequest<{ temporaryPassword: string }>('/admin/accounts', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+  return result.ok ? { ok: true, temporaryPassword: result.data.temporaryPassword } : result;
+}
+
+export async function resetEmployeePassword(userId: string): Promise<AdminAccountResult> {
+  const result = await adminRequest<{ temporaryPassword: string }>(`/admin/accounts/${encodeURIComponent(userId)}/reset-password`, {
+    method: 'POST',
+  });
+  return result.ok ? { ok: true, temporaryPassword: result.data.temporaryPassword } : result;
+}
+
+export async function suspendEmployeeAccount(userId: string): Promise<AdminAccountResult> {
+  const result = await adminRequest<{ success: boolean }>(`/admin/accounts/${encodeURIComponent(userId)}/suspend`, {
+    method: 'POST',
+  });
+  return result.ok ? { ok: true } : result;
+}
+
+export async function activateEmployeeAccount(userId: string): Promise<AdminAccountResult> {
+  const result = await adminRequest<{ success: boolean }>(`/admin/accounts/${encodeURIComponent(userId)}/activate`, {
+    method: 'POST',
+  });
+  return result.ok ? { ok: true } : result;
+}
