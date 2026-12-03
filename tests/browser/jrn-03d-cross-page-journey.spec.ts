@@ -43,7 +43,7 @@ async function openStocktakeFromHome(page: import('@playwright/test').Page) {
   const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
   await expect(library).toBeVisible();
   await library.click({ force: true });
-  const launch = page.getByRole('button', { name: /kiểm kê/i }).first();
+  const launch = page.locator('.app-library-modal').getByRole('button', { name: /kiểm kê/i }).first();
   await expect(launch).toBeVisible();
   // The launcher captures HomeReturnContext at dispatch time. Read the actual
   // scroll position immediately before that action, not before Home navigation.
