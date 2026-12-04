@@ -631,6 +631,8 @@ test("asymmetric Supabase JWT is verified locally through JWKS without calling A
     iss: "https://project.supabase.co/auth/v1",
     aud: "authenticated",
     sub: asymmetricUserId,
+    role: "authenticated",
+    iat: Math.floor(Date.now() / 1000),
     exp: Math.floor(Date.now() / 1000) + 300,
     nbf: Math.floor(Date.now() / 1000) - 5,
   });
@@ -741,6 +743,101 @@ test("Owner can permanently delete a non-Owner Auth identity with a retained aud
     assert.equal(auditBodies[1].action, "account.deleted");
     assert.equal(auditBodies[1].target_user_id, null);
     assert.equal(auditBodies[1].details.deletedUserId, targetId);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("asymmetric RS256 Supabase JWT accepts an authenticated audience array and verifies locally", async () => {
+  const originalFetch = globalThis.fetch;
+  const asymmetricUserId = "f4a4b3b0-5e7a-4a4e-a9f5-2e4d9c0a1998";
+  const pair = await crypto.subtle.generateKey({
+    name: "RSASSA-PKCS1-v1_5",
+    modulusLength: 2048,
+    publicExponent: new Uint8Array([1, 0, 1]),
+    hash: "SHA-256",
+  }, true, ["sign", "verify"]);
+  const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+  jwk.kid = "retailos-rs256-test-key";
+  jwk.alg = "RS256";
+  jwk.use = "sig";
+  const encode = (value) => btoa(typeof value === "string" ? value : JSON.stringify(value))
+    .replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  const now = Math.floor(Date.now() / 1000);
+  const header = encode({ alg: "RS256", typ: "JWT", kid: jwk.kid });
+  const payload = encode({
+    iss: "https://project.supabase.co/auth/v1",
+    aud: ["authenticated"],
+    role: "authenticated",
+    sub: asymmetricUserId,
+    iat: now,
+    exp: now + 300,
+  });
+  const signingInput = header + "." + payload;
+  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", pair.privateKey, new TextEncoder().encode(signingInput));
+  const token = signingInput + "." + btoa(String.fromCharCode(...new Uint8Array(signature)))
+    .replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  let authUserCalls = 0;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("/.well-known/jwks.json")) return Response.json({ keys: [jwk] });
+    if (url.endsWith("/auth/v1/user")) { authUserCalls += 1; return Response.json({ id: USER_ID }); }
+    if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
+      user_id: asymmetricUserId, employee_code: "20286234", display_name: "Employee RS256",
+      department_id: "pg", role: "employee", position_code: "staff", employment_type: "part_time",
+      status: "active", must_change_password: false, credential_updated_at: new Date().toISOString(),
+    }]);
+    throw new Error("unexpected request: " + url);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://auth.example/auth/me", {
+      headers: { origin: ORIGIN, authorization: "Bearer " + token },
+    }), makeEnv());
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.profile.employee_code, "20286234");
+    assert.equal(authUserCalls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("asymmetric JWT rejects non-authenticated roles before profile lookup", async () => {
+  const originalFetch = globalThis.fetch;
+  const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+  jwk.kid = "retailos-invalid-role-key";
+  jwk.alg = "ES256";
+  jwk.use = "sig";
+  const encode = (value) => btoa(JSON.stringify(value)).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  const now = Math.floor(Date.now() / 1000);
+  const header = encode({ alg: "ES256", typ: "JWT", kid: jwk.kid });
+  const payload = encode({
+    iss: "https://project.supabase.co/auth/v1",
+    aud: "authenticated",
+    role: "service_role",
+    sub: USER_ID,
+    iat: now,
+    exp: now + 300,
+  });
+  const signingInput = header + "." + payload;
+  const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, pair.privateKey, new TextEncoder().encode(signingInput));
+  const token = signingInput + "." + btoa(String.fromCharCode(...new Uint8Array(signature)))
+    .replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  let profileLookups = 0;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("/.well-known/jwks.json")) return Response.json({ keys: [jwk] });
+    if (url.includes("/rest/v1/employee_accounts?select=")) { profileLookups += 1; return Response.json([]); }
+    throw new Error("unexpected request: " + url);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://auth.example/auth/me", {
+      headers: { origin: ORIGIN, authorization: "Bearer " + token },
+    }), makeEnv());
+    assert.equal(response.status, 401);
+    assert.equal(profileLookups, 0);
   } finally {
     globalThis.fetch = originalFetch;
   }
