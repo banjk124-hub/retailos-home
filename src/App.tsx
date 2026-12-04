@@ -5,7 +5,8 @@ import LoginExperience from './features/auth/screens/LoginExperience';
 import './styles/auth-journey.css';
 import { clearLastLoginName, saveLastLoginName } from './features/auth/services/lastLoginStore';
 import { clearSession, readSession, saveSession } from './features/auth/services/sessionStore';
-import { getCurrentEmployeeProfile, signOutCurrentDevice, toEmployeeSession } from './features/auth/services/employeeAuthGateway';
+import { signOutCurrentDevice, toEmployeeSession } from './features/auth/services/employeeAuthGateway';
+import { validateEmployeeSession } from './features/auth/services/sessionProfileValidation';
 import { supabaseClient } from './features/auth/services/supabaseClient';
 import { clearCachedModuleData } from './features/data/moduleDataService';
 import type { EmployeeSession } from './shared/domain/employee';
@@ -32,6 +33,7 @@ export default function App() {
   const [employee, setEmployee] = useState<EmployeeSession | null>(null);
   const [authJourney, setAuthJourney] = useState<AuthJourney>('login');
   const [authReady, setAuthReady] = useState(false);
+  const [authStartupNotice, setAuthStartupNotice] = useState('');
   const [identityOrigin, setIdentityOrigin] = useState<MotionOrigin | null>(null);
   const [isEnteringHome, setIsEnteringHome] = useState(false);
   const [isLeavingHome, setIsLeavingHome] = useState(false);
@@ -39,78 +41,184 @@ export default function App() {
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   const deferredPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
   const transitionStateRef = useRef({ isEnteringHome, isLeavingHome });
+  const employeeRef = useRef<EmployeeSession | null>(employee);
+  const validationInFlightRef = useRef<Promise<void> | null>(null);
+  const retryValidationRef = useRef<() => void>(() => undefined);
   transitionStateRef.current = { isEnteringHome, isLeavingHome };
+  employeeRef.current = employee;
 
   useEffect(() => {
     let cancelled = false;
+    const validationController = new AbortController();
 
-    const validateSession = async () => {
-      if (!supabaseClient) {
-        const cachedEmployee = !navigator.onLine ? readSession() : null;
-        if (!cachedEmployee) clearSession();
-        if (!cancelled) {
-          setEmployee(cachedEmployee);
-          setAuthJourney(cachedEmployee ? 'home' : 'login');
-          setAuthReady(true);
-        }
-        return;
-      }
+    const validateSession = (): Promise<void> => {
+      if (validationInFlightRef.current) return validationInFlightRef.current;
 
-      try {
-        const { data, error } = await supabaseClient.auth.getSession();
-        const authSession = data.session;
-        if (error || !authSession) {
+      const task = (async () => {
+        if (!supabaseClient) {
           const cachedEmployee = !navigator.onLine ? readSession() : null;
           if (!cachedEmployee) clearSession();
           if (!cancelled) {
             setEmployee(cachedEmployee);
             setAuthJourney(cachedEmployee ? 'home' : 'login');
+            setAuthStartupNotice('');
             setAuthReady(true);
           }
           return;
         }
 
-        const profile = await getCurrentEmployeeProfile(authSession.access_token);
-        const restoredEmployee = profile && !profile.must_change_password
-          ? toEmployeeSession(profile)
-          : null;
+        try {
+          const { data, error } = await supabaseClient.auth.getSession();
+          if (cancelled) return;
+          const authSession = data.session;
+          if (error) {
+            // A storage/SDK failure is not proof that the server-side identity is invalid.
+            if (!cancelled) {
+              if (!navigator.onLine) {
+                const cachedEmployee = readSession();
+                setEmployee(cachedEmployee);
+                setAuthJourney(cachedEmployee ? 'home' : 'login');
+              }
+              if (!employeeRef.current && navigator.onLine) {
+                setAuthStartupNotice('Không thể kiểm tra phiên làm việc lúc này.');
+              }
+              setAuthReady(true);
+            }
+            return;
+          }
 
-        if (!restoredEmployee) {
-          await signOutCurrentDevice();
-          clearSession();
+          if (!authSession) {
+            const cachedEmployee = !navigator.onLine ? readSession() : null;
+            if (!cachedEmployee) clearSession();
+            if (!cancelled) {
+              setEmployee(cachedEmployee);
+              setAuthJourney(cachedEmployee ? 'home' : 'login');
+              setAuthStartupNotice('');
+              setAuthReady(true);
+            }
+            return;
+          }
+
+          if (!navigator.onLine) {
+            const cachedEmployee = readSession();
+            if (!cancelled) {
+              setEmployee(cachedEmployee);
+              setAuthJourney(cachedEmployee ? 'home' : 'login');
+              setAuthStartupNotice('');
+              setAuthReady(true);
+            }
+            return;
+          }
+
+          const validation = await validateEmployeeSession(authSession.access_token, validationController.signal);
+          if (cancelled) return;
+          if (validation.kind === 'unauthorized') {
+            await signOutCurrentDevice();
+            clearSession();
+            if (!cancelled) {
+              setEmployee(null);
+              setAuthJourney('login');
+              setAuthStartupNotice('');
+              setAuthReady(true);
+            }
+            return;
+          }
+
+          if (validation.kind === 'unavailable') {
+            // 429/5xx/network failures do not invalidate a locally persisted Supabase session.
+            // Keep an already authenticated in-memory identity; never promote an offline
+            // identity snapshot to an authenticated session during an online outage.
+            if (!cancelled) {
+              if (!employeeRef.current) {
+                setEmployee(null);
+                setAuthJourney('login');
+                setAuthStartupNotice('Không thể kiểm tra phiên làm việc lúc này.');
+              }
+              setAuthReady(true);
+            }
+            return;
+          }
+
+          const restoredEmployee = !validation.profile.must_change_password
+            ? toEmployeeSession(validation.profile)
+            : null;
+
+          if (!restoredEmployee) {
+            await signOutCurrentDevice();
+            clearSession();
+            if (!cancelled) {
+              setEmployee(null);
+              setAuthJourney('login');
+              setAuthStartupNotice('');
+              setAuthReady(true);
+            }
+            return;
+          }
+
+          saveSession(restoredEmployee);
           if (!cancelled) {
-            setEmployee(null);
-            setAuthJourney('login');
+            setEmployee(restoredEmployee);
+            setAuthJourney('home');
+            setAuthStartupNotice('');
             setAuthReady(true);
           }
-          return;
+        } catch {
+          // Keep the SDK session intact on transient errors. Offline identity is
+          // only a presentation fallback and never becomes an authorization source.
+          if (!cancelled) {
+            if (!navigator.onLine) {
+              const cachedEmployee = readSession();
+              setEmployee(cachedEmployee);
+              setAuthJourney(cachedEmployee ? 'home' : 'login');
+              setAuthStartupNotice('');
+            } else if (!employeeRef.current) {
+              setAuthStartupNotice('Không thể kiểm tra phiên làm việc lúc này.');
+            }
+            setAuthReady(true);
+          }
         }
+      })();
 
-        saveSession(restoredEmployee);
-        if (!cancelled) {
-          setEmployee(restoredEmployee);
-          setAuthJourney('home');
-          setAuthReady(true);
-        }
-      } catch {
-        // Preserve the existing offline-first PWA behavior, but only as a last-known
-        // local identity while the device has no network connection.
-        const cachedEmployee = !navigator.onLine ? readSession() : null;
-        if (!cancelled) {
-          setEmployee(cachedEmployee);
-          setAuthJourney(cachedEmployee ? 'home' : 'login');
-          setAuthReady(true);
-        }
-      }
+      validationInFlightRef.current = task;
+      void task.finally(() => {
+        if (validationInFlightRef.current === task) validationInFlightRef.current = null;
+      });
+      return task;
     };
 
+    retryValidationRef.current = () => { void validateSession(); };
     void validateSession();
-    const handleOnline = () => { void validateSession(); };
+    let wasOffline = !navigator.onLine;
+    let onlineValidationTimer: number | null = null;
+    const handleOffline = () => {
+      wasOffline = true;
+      if (onlineValidationTimer !== null) {
+        window.clearTimeout(onlineValidationTimer);
+        onlineValidationTimer = null;
+      }
+    };
+    const handleOnline = () => {
+      // The browser may emit repeated online events while already connected.
+      // Revalidate only after a real offline -> online transition.
+      if (!wasOffline) return;
+      wasOffline = false;
+      if (onlineValidationTimer !== null) window.clearTimeout(onlineValidationTimer);
+      onlineValidationTimer = window.setTimeout(() => {
+        onlineValidationTimer = null;
+        void validateSession();
+      }, 350);
+    };
+    window.addEventListener('offline', handleOffline);
     window.addEventListener('online', handleOnline);
 
     return () => {
       cancelled = true;
+      validationController.abort();
+      if (onlineValidationTimer !== null) window.clearTimeout(onlineValidationTimer);
+      validationInFlightRef.current = null;
+      window.removeEventListener('offline', handleOffline);
       window.removeEventListener('online', handleOnline);
+      retryValidationRef.current = () => undefined;
     };
   }, []);
 
@@ -126,6 +234,7 @@ export default function App() {
   const handleAuthenticated = useCallback((session: EmployeeSession, origin?: MotionOrigin) => {
     saveSession(session);
     saveLastLoginName(session.name);
+    setAuthStartupNotice('');
     setEmployee(session);
     setIdentityOrigin(origin ?? null);
     setAuthJourney('identity');
@@ -240,6 +349,10 @@ export default function App() {
   if (!employee) return <div className="retailos-scene">
     <ExperienceBackground experience="login" />
     <div className="retailos-interface">
+      {authStartupNotice && <div className="auth-startup-notice" role="status">
+        <p>{authStartupNotice}</p>
+        <button type="button" onClick={() => retryValidationRef.current()}>Thử kiểm tra lại</button>
+      </div>}
       <LoginExperience onAuthenticated={handleAuthenticated} />
     </div>
   </div>;
