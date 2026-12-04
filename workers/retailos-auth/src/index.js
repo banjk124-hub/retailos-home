@@ -274,7 +274,7 @@ async function verifyAsymmetricToken(env, token) {
 }
 
 async function verifyCaller(env, request, { requireAdmin = false } = {}) {
-  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return null;
   const tokenParts = token.split(".");
   let header;
