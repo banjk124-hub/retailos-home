@@ -44,9 +44,11 @@ Push a change to `workers/retailos-auth/**` or run the `Deploy RetailOS Auth Wor
 
 The workflow must finish with a successful health check before proceeding.
 
-### 4. One-time Owner bootstrap
+### 4. One-time Owner bootstrap (historical setup only)
 
-Only after the Worker health check passes:
+The DEV Owner bootstrap has already been completed exactly once. **Do not run this procedure again in DEV and never recreate or reset the existing Owner identity through bootstrap.** The following steps are retained only as setup documentation for a newly provisioned, isolated environment.
+
+Only after the Worker health check passes in that new environment:
 
 1. Generate a second independent random value using the PowerShell command above. Do not reuse the HMAC value.
 2. In Cloudflare Dashboard → Workers & Pages → `retailos-auth-dev` → Settings → Variables and Secrets, add a **Secret** named `AUTH_BOOTSTRAP_SECRET` with that value, then deploy the setting.
@@ -97,11 +99,11 @@ Never send any secret or temporary password in ChatGPT, commit it to source, put
 - `/auth/me` returns the Owner profile.
 - Only Owner can create, update, transfer, promote, suspend, reactivate, reset or delete employee accounts. Organizational positions never grant system administration authority.
 - All non-Owner employees cannot access account administration.
-- Suspend/reactivate/reset-password revoke old sessions as designed.
+- Suspended profiles are rejected by Worker profile checks; reset-password marks the account for a mandatory password change and rotates `credential_updated_at`. Verify session revocation behavior separately before claiming global session invalidation.
 - Supabase Auth user, `employee_accounts` row and audit row are consistent.
 - Bootstrap secret is absent after the first Owner is created.
 
-The DEV Supabase project currently has no Auth users, employee profiles or audit rows. The first Owner identity is owner-confirmed; there is no authoritative employee directory to import or query.
+DEV already contains the single provisioned Owner identity and its employee profile/audit record. Preserve this identity; do not rerun bootstrap. Legacy employee accounts, if present in another environment, must be reviewed before applying the authority migration.
 
 ## Routes
 
@@ -111,6 +113,8 @@ The DEV Supabase project currently has no Auth users, employee profiles or audit
 - `POST /auth/change-password` — requires the current temporary/current password, revokes existing sessions, updates the password and forces a fresh sign-in.
 - `GET /admin/accounts` — list accounts for Owner.
 - `POST /admin/accounts` — Owner provisions ordinary employee accounts with a position (`sm`, `dsm`, `tl`, `hs`, `staff`) and, for Staff only, an employment type (`full_time` or `part_time`). Owner creation is bootstrap-only. Returns a one-time temporary password.
+- `PATCH /admin/accounts/:userId` — update display name, department, organizational position and Staff employment type; Owner only.
+- `DELETE /admin/accounts/:userId` — permanently delete a non-Owner Supabase Auth identity and its cascading employee profile; audit details retain an identity snapshot.
 - `POST /admin/accounts/:userId/reset-password` — issue a new temporary password.
 - `POST /admin/accounts/:userId/suspend` — suspend account, rotate the credential epoch and ban the Auth user.
 - `POST /admin/accounts/:userId/activate` — reactivate a non-Owner account, lift its Auth ban and rotate the credential epoch so old sessions cannot regain access.
