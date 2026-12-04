@@ -177,9 +177,9 @@ Preserve employee lookup, local authentication result semantics, session persist
 
 ## AUTH policy update — 2026-12-04 (current owner direction)
 
-- Employee-defined password target: 8–128 characters, requiring lowercase + uppercase + digit + special character (e.g. `@`). Must differ from current/temporary password. Keep generated temporary passwords at 20 cryptographically random characters. This is documented policy; implementation and DEV Auth configuration are pending.
+- Employee-defined password is implemented in Worker and first-password-change UI: 8–128 characters, lowercase + uppercase + digit + symbol from `!@#$%^&*()_+-=`, and must differ from current/temporary password. Temporary passwords remain 20 cryptographically random characters. DEV Supabase Auth Dashboard strength settings still need alignment before Worker deployment.
 - Multi-device: allow one employee account to hold independent sessions on multiple devices by default. Normal logout is current-device only (`scope: local`); password change/reset, suspension and security incident response are account-wide revocation events.
 - Supabase Free does not count each device as a separate MAU; default active sessions are unlimited. Built-in session timebox, inactivity timeout and single-session controls are Pro+ only. More devices may increase request/egress volume but do not inherently require Pro.
 - RetailOS does not yet have device inventory or per-device revoke UI. Do not add it merely to support multi-device login.
-- New P1 closeout finding: Worker `verifyCaller()` locally validates asymmetric JWTs but does not confirm the associated Auth session is still live. Revoked access JWTs can remain valid until expiry. Sensitive service-role Worker routes must add live-session/revocation or equivalent session-epoch enforcement before AUTH is closed.
+- P1 remediation implemented in PR #287: service-role-only `retailos_is_session_live` RPC checks the `auth.sessions` row, active account, forced-password-change state and credential epoch. Worker `/auth/me`, password change and Owner account-management routes fail closed when the session is revoked. Migration must be applied and verified in DEV before Worker deployment.
 - Canonical detail: `docs/architecture/AUTH_PROVISIONED_ACCOUNTS.md`, sections 17–18.
