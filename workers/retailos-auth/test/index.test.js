@@ -994,7 +994,7 @@ test("Owner batch account endpoint creates and updates rows independently in one
     }), makeEnv());
     assert.equal(response.status, 200);
     const result = await response.json();
-    assert.deepEqual(result.summary, { total: 2, created: 1, updated: 1, failed: 0 });
+    assert.deepEqual(result.summary, { total: 2, created: 1, updated: 1, suspended: 0, activated: 0, failed: 0 });
     assert.equal(result.results[0].status, "updated");
     assert.equal(result.results[1].status, "created");
     assert.equal(typeof result.results[1].temporaryPassword, "string");
