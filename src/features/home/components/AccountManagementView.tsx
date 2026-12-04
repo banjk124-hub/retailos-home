@@ -16,11 +16,10 @@ import {
 import './account-management.css';
 
 type Props = {
-  role: 'owner';
   onBack: () => void;
 };
 
-export function AccountManagementView({ role, onBack }: Props) {
+export function AccountManagementView({ onBack }: Props) {
   const [accounts, setAccounts] = useState<ManagedEmployeeAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState('');
