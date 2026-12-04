@@ -194,3 +194,14 @@ Preserve employee lookup, local authentication result semantics, session persist
 - DEV Worker deployment run 47174757283 passed readiness. Cloudflare Settings API confirms both rate-limit bindings exist and are type ratelimit; persistent secrets remain and bootstrap secret is absent.
 - Exact-head CI run 47174763888 was still in progress at last observation; do not claim CI green until a final latest-head run passes.
 - Next: wait for exact-head CI; if green, ask owner to retry Owner login in Preview, then verify first-password-change/re-authentication and /auth/me. Continue with lifecycle/RBAC integration acceptance. No merge or Production action without explicit approval.
+
+
+
+## AUTH policy update — 2026-12-04 (current owner direction)
+
+- Employee-defined password target: 8–128 characters, requiring lowercase + uppercase + digit + special character (e.g. `@`). Must differ from current/temporary password. Keep generated temporary passwords at 20 cryptographically random characters. This is documented policy; implementation and DEV Auth configuration are pending.
+- Multi-device: allow one employee account to hold independent sessions on multiple devices by default. Normal logout is current-device only (`scope: local`); password change/reset, suspension and security incident response are account-wide revocation events.
+- Supabase Free does not count each device as a separate MAU; default active sessions are unlimited. Built-in session timebox, inactivity timeout and single-session controls are Pro+ only. More devices may increase request/egress volume but do not inherently require Pro.
+- RetailOS does not yet have device inventory or per-device revoke UI. Do not add it merely to support multi-device login.
+- New P1 closeout finding: Worker `verifyCaller()` locally validates asymmetric JWTs but does not confirm the associated Auth session is still live. Revoked access JWTs can remain valid until expiry. Sensitive service-role Worker routes must add live-session/revocation or equivalent session-epoch enforcement before AUTH is closed.
+- Canonical detail: `docs/architecture/AUTH_PROVISIONED_ACCOUNTS.md`, sections 17–18.
