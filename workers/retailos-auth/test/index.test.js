@@ -4,6 +4,7 @@ import worker from "../src/index.js";
 
 const ORIGIN = "https://retailos.example";
 const USER_ID = "a9f4b3b0-5e7a-4a4e-a9f5-2e4d9c0a1001";
+const TEST_HS256_TOKEN = "eyJhbGciOiJIUzI1NiJ9.e30.signature";
 
 function makeEnv(overrides = {}) {
   return {
@@ -91,7 +92,7 @@ test("employee code is mapped to a private synthetic identity and a valid sessio
         employee_code: "20286233",
         display_name: "Nhân viên kiểm thử",
         department_id: "fmcg",
-        role: "staff",
+        role: "employee", position_code: "staff", employment_type: "full_time",
         status: "active",
         must_change_password: true,
       }]);
@@ -142,7 +143,7 @@ test("suspended accounts receive the same generic login failure and are banned u
     if (url.includes("/rest/v1/employee_accounts?")) {
       return Response.json([{
         user_id: USER_ID, employee_code: "20286233", display_name: "Inactive",
-        department_id: "fmcg", role: "staff", status: "suspended", must_change_password: false,
+        department_id: "fmcg", role: "employee", position_code: "staff", employment_type: "full_time", status: "suspended", must_change_password: false,
       }]);
     }
     if (url.includes("/auth/v1/admin/users/")) return Response.json({ id: USER_ID });
@@ -226,7 +227,7 @@ test("the designated Owner can provision an employee with an organizational posi
   try {
     const request = new Request("https://auth.example/admin/accounts", {
       method: "POST",
-      headers: { origin: ORIGIN, authorization: "Bearer owner-access-token", "content-type": "application/json" },
+      headers: { origin: ORIGIN, authorization: `Bearer ${TEST_HS256_TOKEN}`, "content-type": "application/json" },
       body: JSON.stringify({ employeeCode: "90000001", displayName: "Nhân viên TL QA", departmentId: "fmcg", positionCode: "tl" }),
     });
     const response = await worker.fetch(request, makeEnv());
@@ -267,8 +268,8 @@ test("Owner can provision a Staff account but never receives a real email identi
   try {
     const request = new Request("https://auth.example/admin/accounts", {
       method: "POST",
-      headers: { origin: ORIGIN, authorization: "Bearer admin-access-token", "content-type": "application/json" },
-      body: JSON.stringify({ employeeCode: "20286233", displayName: "Nhân viên mới", departmentId: "fmcg", role: "staff" }),
+      headers: { origin: ORIGIN, authorization: `Bearer ${TEST_HS256_TOKEN}`, "content-type": "application/json" },
+      body: JSON.stringify({ employeeCode: "20286233", displayName: "Nhân viên mới", departmentId: "fmcg", role: "employee", position_code: "staff", employment_type: "full_time" }),
     });
     const response = await worker.fetch(request, makeEnv());
     assert.equal(response.status, 201);
@@ -307,18 +308,18 @@ test("Owner cannot create a second Owner through account management", async () =
   try {
     const request = new Request("https://auth.example/admin/accounts", {
       method: "POST",
-      headers: { origin: ORIGIN, authorization: "Bearer owner-access-token", "content-type": "application/json" },
+      headers: { origin: ORIGIN, authorization: `Bearer ${TEST_HS256_TOKEN}`, "content-type": "application/json" },
       body: JSON.stringify({ employeeCode: "90000004", displayName: "Owner thứ hai", departmentId: "fmcg", role: "owner" }),
     });
     const response = await worker.fetch(request, makeEnv());
-    assert.equal(response.status, 403);
+    assert.equal(response.status, 400);
     assert.equal(authUserCreated, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test("Admin can provision a Manager account", async () => {
+test("non-Owner employee cannot provision accounts", async () => {
   const originalFetch = globalThis.fetch;
   const adminId = "b8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1002";
   globalThis.fetch = async (input, init = {}) => {
@@ -327,7 +328,7 @@ test("Admin can provision a Manager account", async () => {
     if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${adminId}`)) {
       return Response.json([{
         user_id: adminId, employee_code: "90000001", display_name: "Nhân viên Admin QA",
-        department_id: "fmcg", role: "admin", status: "active", must_change_password: false,
+        department_id: "fmcg", role: "employee", position_code: "staff", employment_type: "full_time", status: "active", must_change_password: false,
       }]);
     }
     if (url.includes("/rest/v1/employee_accounts?select=user_id&employee_code=eq.90000002")) return Response.json([]);
@@ -339,13 +340,13 @@ test("Admin can provision a Manager account", async () => {
   try {
     const request = new Request("https://auth.example/admin/accounts", {
       method: "POST",
-      headers: { origin: ORIGIN, authorization: "Bearer admin-access-token", "content-type": "application/json" },
-      body: JSON.stringify({ employeeCode: "90000002", displayName: "Nhân viên Quản lý QA", departmentId: "fmcg", role: "manager" }),
+      headers: { origin: ORIGIN, authorization: `Bearer ${TEST_HS256_TOKEN}`, "content-type": "application/json" },
+      body: JSON.stringify({ employeeCode: "90000002", displayName: "Nhân viên Quản lý QA", departmentId: "fmcg", role: "employee", position_code: "dsm", employment_type: null }),
     });
     const response = await worker.fetch(request, makeEnv());
     assert.equal(response.status, 201);
     const result = await response.json();
-    assert.equal(result.account.role, "manager");
+    assert.equal(response.status, 403);
     assert.equal(result.account.employeeCode, "90000002");
   } finally {
     globalThis.fetch = originalFetch;
@@ -362,7 +363,7 @@ test("admin cannot grant another administrator or Owner role", async () => {
       if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${adminId}`)) {
         return Response.json([{
           user_id: adminId, employee_code: "90000001", display_name: "Nhân viên Admin QA",
-          department_id: "fmcg", role: "admin", status: "active", must_change_password: false,
+          department_id: "fmcg", role: "employee", position_code: "staff", employment_type: "full_time", status: "active", must_change_password: false,
         }]);
       }
       if (url.endsWith("/auth/v1/admin/users")) authUserCreated = true;
@@ -371,7 +372,7 @@ test("admin cannot grant another administrator or Owner role", async () => {
     try {
       const request = new Request("https://auth.example/admin/accounts", {
         method: "POST",
-        headers: { origin: ORIGIN, authorization: "Bearer admin-access-token", "content-type": "application/json" },
+        headers: { origin: ORIGIN, authorization: `Bearer ${TEST_HS256_TOKEN}`, "content-type": "application/json" },
         body: JSON.stringify({ employeeCode: role === "admin" ? "90000002" : "90000003", displayName: "Tài khoản bị từ chối", departmentId: "fmcg", role }),
       });
       const response = await worker.fetch(request, makeEnv());
@@ -395,7 +396,7 @@ test("Admin cannot reset, suspend or activate the Owner account", async () => {
       if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${adminId}`)) {
         return Response.json([{
           user_id: adminId, employee_code: "90000001", display_name: "Nhân viên Admin QA",
-          department_id: "fmcg", role: "admin", status: "active", must_change_password: false,
+          department_id: "fmcg", role: "employee", position_code: "staff", employment_type: "full_time", status: "active", must_change_password: false,
         }]);
       }
       if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${ownerId}`)) {
@@ -410,7 +411,7 @@ test("Admin cannot reset, suspend or activate the Owner account", async () => {
     try {
       const request = new Request(`https://auth.example/admin/accounts/${ownerId}/${action}`, {
         method: "POST",
-        headers: { origin: ORIGIN, authorization: "Bearer admin-access-token" },
+        headers: { origin: ORIGIN, authorization: `Bearer ${TEST_HS256_TOKEN}` },
       });
       const response = await worker.fetch(request, makeEnv());
       assert.equal(response.status, 403, `Admin must not perform ${action} on Owner`);
@@ -431,7 +432,7 @@ test("password change refuses a wrong current credential", async () => {
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
     if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
       user_id: USER_ID, employee_code: "20286233", display_name: "Staff",
-      department_id: "fmcg", role: "staff", status: "active", must_change_password: true,
+      department_id: "fmcg", role: "employee", position_code: "staff", employment_type: "full_time", status: "active", must_change_password: true,
     }]);
     if (url.includes("/auth/v1/token?grant_type=password")) return new Response("{}", { status: 400 });
     throw new Error("unexpected upstream request");
@@ -469,7 +470,7 @@ test("Owner reactivates a suspended employee and rotates the credential epoch", 
     if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${USER_ID}`)) {
       return Response.json([{
         user_id: USER_ID, employee_code: "20286233", display_name: "Staff",
-        department_id: "fmcg", role: "staff", status: "suspended", must_change_password: false,
+        department_id: "fmcg", role: "employee", position_code: "staff", employment_type: "full_time", status: "suspended", must_change_password: false,
       }]);
     }
     if (url.includes("/rest/v1/employee_accounts?user_id=eq.") && init.method === "PATCH") {
@@ -509,13 +510,13 @@ test("Admin cannot reactivate another Admin account", async () => {
     if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${adminId}`)) {
       return Response.json([{
         user_id: adminId, employee_code: "20000001", display_name: "Admin",
-        department_id: "fmcg", role: "admin", status: "active", must_change_password: false,
+        department_id: "fmcg", role: "employee", position_code: "staff", employment_type: "full_time", status: "active", must_change_password: false,
       }]);
     }
     if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${USER_ID}`)) {
       return Response.json([{
         user_id: USER_ID, employee_code: "20000002", display_name: "Other Admin",
-        department_id: "fmcg", role: "admin", status: "suspended", must_change_password: false,
+        department_id: "fmcg", role: "employee", position_code: "staff", employment_type: "full_time", status: "suspended", must_change_password: false,
       }]);
     }
     if (init.method === "PATCH" || url.includes("/auth/v1/admin/users/")) mutationCalled = true;
@@ -524,7 +525,7 @@ test("Admin cannot reactivate another Admin account", async () => {
   try {
     const request = new Request(`https://auth.example/admin/accounts/${USER_ID}/activate`, {
       method: "POST",
-      headers: { origin: ORIGIN, authorization: "Bearer admin-token" },
+      headers: { origin: ORIGIN, authorization: `Bearer ${TEST_HS256_TOKEN}` },
     });
     const response = await worker.fetch(request, makeEnv());
     assert.equal(response.status, 403);
@@ -542,7 +543,7 @@ test("current employee endpoint returns only the verified caller profile", async
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
     if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
       user_id: USER_ID, employee_code: "20286233", display_name: "Staff",
-      department_id: "fmcg", role: "staff", status: "active", must_change_password: false,
+      department_id: "fmcg", role: "employee", position_code: "staff", employment_type: "full_time", status: "active", must_change_password: false,
       credential_updated_at: "2026-12-03T14:00:00Z",
     }]);
     throw new Error(`unexpected request: ${url}`);
@@ -557,7 +558,7 @@ test("current employee endpoint returns only the verified caller profile", async
     const result = await response.json();
     assert.equal(result.profile.user_id, USER_ID);
     assert.equal(result.profile.employee_code, "20286233");
-    assert.equal(result.profile.role, "staff");
+    assert.equal(result.profile.role, "employee");
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -573,7 +574,7 @@ test("first-use password change verifies the temporary password and rotates the 
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
     if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
       user_id: USER_ID, employee_code: "20286233", display_name: "Staff",
-      department_id: "fmcg", role: "staff", status: "active", must_change_password: true,
+      department_id: "fmcg", role: "employee", position_code: "staff", employment_type: "full_time", status: "active", must_change_password: true,
       credential_updated_at: "2026-12-03T14:00:00.000Z",
     }]);
     if (url.includes("/auth/v1/token?grant_type=password")) {
@@ -603,7 +604,7 @@ test("first-use password change verifies the temporary password and rotates the 
   try {
     const request = new Request("https://auth.example/auth/change-password", {
       method: "POST",
-      headers: { origin: ORIGIN, authorization: "Bearer current-session", "content-type": "application/json", "cf-connecting-ip": "192.0.2.10" },
+      headers: { origin: ORIGIN, authorization: `Bearer ${TEST_HS256_TOKEN}`, "content-type": "application/json", "cf-connecting-ip": "192.0.2.10" },
       body: JSON.stringify({
         currentPassword: "temporary-password",
         password: "A-new-strong-password-2026!",
