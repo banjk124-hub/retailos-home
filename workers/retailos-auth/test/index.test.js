@@ -1025,3 +1025,49 @@ test("batch account endpoint rejects more than 50 rows before processing", async
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("Owner batch account lifecycle supports suspend and activate with session epoch updates", async () => {
+  const originalFetch = globalThis.fetch;
+  const ownerId = "a8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1061";
+  const activeId = "a8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1062";
+  const suspendedId = "a8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1063";
+  const calls = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    calls.push({ url, init });
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: ownerId });
+    if (url.includes("user_id=eq." + ownerId)) return Response.json([{
+      user_id: ownerId, employee_code: "20286233", display_name: "Owner",
+      department_id: "fmcg", role: "owner", status: "active", must_change_password: false,
+    }]);
+    if (url.includes("employee_code=eq.90000041")) return Response.json([{
+      user_id: activeId, role: "employee", status: "active", display_name: "Active",
+    }]);
+    if (url.includes("employee_code=eq.90000042")) return Response.json([{
+      user_id: suspendedId, role: "employee", status: "suspended", display_name: "Suspended",
+    }]);
+    if (url.includes("/rest/v1/employee_accounts?user_id=eq.") && init.method === "PATCH") return new Response(null, { status: 204 });
+    if (url.includes("/auth/v1/admin/users/") && init.method === "PUT") return Response.json({ id: url.split("/").pop() });
+    if (url.endsWith("/rest/v1/account_audit_log") && init.method === "POST") return new Response(null, { status: 201 });
+    throw new Error("unexpected request: " + url + " " + init.method);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://auth.example/admin/accounts/batch", {
+      method: "POST",
+      headers: { origin: ORIGIN, authorization: "Bearer " + TEST_HS256_TOKEN, "content-type": "application/json" },
+      body: JSON.stringify({ items: [
+        { action: "suspend", employeeCode: "90000041" },
+        { action: "activate", employeeCode: "90000042" },
+      ] }),
+    }), makeEnv());
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.deepEqual(result.summary, { total: 2, created: 0, updated: 0, suspended: 1, activated: 1, failed: 0 });
+    assert.equal(result.results[0].status, "suspended");
+    assert.equal(result.results[1].status, "activated");
+    assert.equal(calls.filter((call) => call.url.endsWith("/rest/v1/account_audit_log")).length, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
