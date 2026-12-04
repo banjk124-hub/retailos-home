@@ -702,7 +702,7 @@ export default {
       }
       if (request.method === "POST" && url.pathname === "/auth/login") return await handleLogin(request, env).then((response) => withCors(response, cors));
       if (request.method === "GET" && url.pathname === "/auth/me") {
-        const caller = await verifyCaller(env, request);
+        const caller = await verifyCaller(env, request, { requireLiveSession: true });
         if (!caller) return json({ error: "Phiên đăng nhập không hợp lệ." }, 401, cors);
         return json({ profile: caller.profile }, 200, cors);
       }
