@@ -1,11 +1,30 @@
 # AUTH-HARDENING — DEV readiness and completion record
 
-**Status:** Active remediation; not accepted for operational use.
+**Status (2026-12-04):** Source remediation is merged and the DEV Worker is deployed. Exact-head and post-merge CI are green. Full operational acceptance remains pending direct DEV browser and account-lifecycle verification.
 **Baseline:** Auth Foundation PR #278 merged at `9d9fee4f8c386242faf191e320c82539e450e787` (2026-12-03).
-**Follow-up branch:** `fix/auth-hardening-readiness`.
+**Current implementation:** PR #285 (AUTH-05A/05B) and PR #286 (AUTH-05C), both merged to `main`.
 **Environment:** Personal DEV only. Do not touch departmental Production.
 
-## 1. Current verified state
+## Current closeout status — authoritative
+
+- PR [#285](https://github.com/banjk124-hub/retailos-home/pull/285) merged: fast boot and Owner account-directory cache.
+- PR [#286](https://github.com/banjk124-hub/retailos-home/pull/286) merged: Owner-only batch account API/UI, maximum 50 rows, create/update/suspend/activate, Staff Full-time/Part-time.
+- Main HEAD after AUTH-05C: `db3643f8cc670bea8b16b9a156055228cf8fc8d4`.
+- Post-merge CI run [#2798](https://github.com/banjk124-hub/retailos-home/actions/runs/47275047253) completed successfully. TypeScript/build, Worker security tests, responsive/runtime Playwright and PS-07 checks passed.
+- DEV Worker `retailos-auth-dev` is deployed. `/ready` was verified successfully; `LOGIN_IP_RATE_LIMIT` and `LOGIN_ACCOUNT_RATE_LIMIT` bindings were independently confirmed. Persistent secrets remain server-side; bootstrap secret is absent. Never repeat Owner bootstrap.
+- Supabase DEV currently contains 2 Auth users, 2 employee profiles, 4 audit records and one `account_directory_revision` row. Migration `20261204051654_account_directory_revision` is applied and verified.
+- No Production resources were changed.
+
+### Remaining acceptance before AUTH can be closed
+
+1. Verify the existing Owner can sign in through the stable DEV Preview, complete the required password-change flow if still pending, sign in again and receive the current profile from `/auth/me`.
+2. With a disposable DEV employee identity only, verify create/update for Staff Full-time and Part-time, suspend/reactivate, session invalidation, non-Owner denial, and Auth/profile/audit consistency.
+3. Verify the Home handoff, Owner-only Account Management visibility, logout/session cleanup, and the relevant module entry behavior on the deployed Preview.
+4. Obtain owner visual/operational acceptance. CI does not substitute for this check.
+
+Do not create or mutate real employee records for acceptance. Do not mark the workstream closed until the remaining checks have evidence.
+
+## Historical baseline — initial AUTH-hardening state (superseded by current closeout status above)
 
 ### Supabase DEV
 Direct SQL verification after the one-time bootstrap returned:
@@ -27,7 +46,7 @@ The bootstrap endpoint returned `bootstrapComplete: true`. Do not run bootstrap 
 - Worker `retailos-auth-dev` retains `SUPABASE_SECRET_KEY` and `AUTH_IDENTITY_HMAC_SECRET`; `AUTH_BOOTSTRAP_SECRET` and the misspelled `UTH_BOOTSTRAP_SECRET` are absent.
 - Worker CORS allowlist includes the stable Auth preview origin.
 
-### Live failure
+### Resolved deployment failure at the original baseline
 The Preview Login screen displays “Dịch vụ xác thực chưa được cấu hình đầy đủ.” The PWA's gateway calls `POST /auth/login`; the Worker explicitly returns HTTP 503 when either `LOGIN_IP_RATE_LIMIT` or `LOGIN_ACCOUNT_RATE_LIMIT` is absent.
 
 The Worker source declares these bindings in `workers/retailos-auth/wrangler.toml`:
@@ -38,7 +57,7 @@ The existing DEV deployment workflow pins Wrangler `3.90.0`. Cloudflare's offici
 
 The existing `GET /health` check returns healthy without validating required runtime bindings. Therefore the current workflow can pass while login is unavailable. This is a deployment-readiness defect.
 
-## 2. Required remediation
+## Historical remediation checklist — implementation completed in subsequent PRs
 
 1. Upgrade the DEV Worker deployment workflow to a pinned Wrangler version >= 4.36.0 (use a current tested 4.x release; do not use floating latest).
 2. Preserve the existing two rate-limit namespaces and thresholds. Deploy and inspect the Worker deployment/bindings to prove both bindings are attached.
@@ -52,7 +71,7 @@ The existing `GET /health` check returns healthy without validating required run
 7. Complete lifecycle acceptance: forced first password change, reauthentication, `/auth/me`, Owner→Admin, Admin→Manager/Staff, privilege denials, reset, suspend/reactivate, session invalidation and Auth/profile/audit consistency.
 8. Update this record and `AUTH_PROVISIONED_ACCOUNTS.md` after evidence is available. Do not mark acceptance complete on CI alone.
 
-## 3. Additional audit observations — verify during remediation
+## 3. Remaining review items before full operational acceptance
 
 - Bootstrap is one-time and already completed. Bootstrap secret must remain absent from Worker and Pages.
 - Keep service-role/secret credentials server-side; Vite variables are public build-time configuration only.
@@ -67,16 +86,16 @@ The existing `GET /health` check returns healthy without validating required run
 
 | Gate | Required evidence | Current |
 |---|---|---|
-| Source/contract | Wrangler pin, readiness route, tests, deployment verification | Pending |
-| Worker deployment | DEV deployment completed with both rate-limit bindings | Failed at baseline |
-| Readiness | `GET /ready` returns 200 only when complete | Not implemented |
-| Preview configuration | Three public Vite variables in Preview build | Configured; rebuild evidence pending |
-| Live login | Owner signs in and completes forced password change | Blocked |
-| Session | Re-login and `/auth/me` return active Owner profile | Pending |
-| Lifecycle/RBAC | Positive and negative role/account lifecycle tests | Pending |
-| Security consistency | Auth/profile/audit/session epoch consistency | Partially verified; lifecycle pending |
-| Full CI | Exact-head CI green | Pending |
-| Owner acceptance | User confirms live behavior | Pending |
+| Source/contract | Worker JWT verification, account lifecycle, readiness, batch API and tests | Merged; CI green |
+| DEV deployment | Worker deployed with both rate-limit bindings | Verified in DEV |
+| Readiness | `GET /ready` validates required configuration/bindings | Verified in DEV |
+| Database | RLS, session epoch, audit protection, account-directory revision trigger | Migrations applied and inspected |
+| Automated CI | Exact-head and post-merge checks | Passed; run #2798 |
+| Live Owner journey | Login, forced password change if applicable, re-login, `/auth/me`, Home | Pending direct Preview acceptance |
+| Account lifecycle | Disposable Staff FT/PT create/update/suspend/reactivate and non-Owner denial | Pending safe DEV test identity |
+| UI / navigation | Login → Identity → Home → module entry → logout | Source and automated browser checks passed; live acceptance pending |
+| Security consistency | Auth user/profile/audit/session epoch consistency under lifecycle operations | Automated coverage exists; live lifecycle evidence pending |
+| Owner acceptance | User confirms deployed behavior | Pending |
 
 ## 5. Guardrails
 
@@ -87,7 +106,7 @@ The existing `GET /health` check returns healthy without validating required run
 - PR #278 is already closed and merged. Continue on a new follow-up branch/PR; do not rewrite its history.
 
 
-## 6. Remediation implementation checkpoint — 2026-12-04
+## 6. Remediation implementation evidence — historical checkpoint
 
 - Follow-up PR #279: https://github.com/banjk124-hub/retailos-home/pull/279 (Draft/Open; not merged).
 - Source now provides `GET /ready`, distinct from liveness `GET /health`. Readiness checks Supabase URL, publishable key, service secret presence, HMAC key length, non-empty allowed-origin configuration, and callable `limit()` interfaces for both rate-limit bindings. It reports only missing variable/binding names, never values.
@@ -99,7 +118,7 @@ The existing `GET /health` check returns healthy without validating required run
 - Live Owner login, forced password change, re-login, `/auth/me` and account lifecycle/RBAC acceptance remain pending owner-side browser verification.
 
 
-## 7. Password form UX follow-up — 2026-12-04
+## 7. Password form UX follow-up — completed source and CI checkpoint
 
 Observed during live Owner first-login acceptance: the first-password-change submit action was disabled until the new password reached 12 characters and the confirmation field was non-empty. This prevented users from invoking inline validation and made the action appear inert/grey. Both first-password-change fields and the regular Login password field also lacked visibility toggles.
 
