@@ -624,7 +624,7 @@ test("asymmetric Supabase JWT is verified locally through JWKS without calling A
   jwk.alg = "ES256";
   jwk.use = "sig";
   const encode = (value) => btoa(typeof value === "string" ? value : JSON.stringify(value))
-    .replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+    .replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
   const header = encode({ alg: "ES256", typ: "JWT", kid: jwk.kid });
   const payload = encode({
     iss: "https://project.supabase.co/auth/v1",
@@ -635,7 +635,7 @@ test("asymmetric Supabase JWT is verified locally through JWKS without calling A
   });
   const signingInput = header + "." + payload;
   const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, pair.privateKey, new TextEncoder().encode(signingInput));
-  const token = signingInput + "." + btoa(String.fromCharCode(...new Uint8Array(signature))).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  const token = signingInput + "." + btoa(String.fromCharCode(...new Uint8Array(signature))).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
   let authUserCalls = 0;
   globalThis.fetch = async (input) => {
     const url = String(input);
