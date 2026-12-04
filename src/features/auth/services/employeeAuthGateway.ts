@@ -1,5 +1,5 @@
 import type { DepartmentId } from '../../../shared/domain/department';
-import type { EmployeeSession } from '../../../shared/domain/employee';
+import type { EmployeeSession, EmployeePosition, EmploymentType } from '../../../shared/domain/employee';
 import { getDepartment } from '../../../shared/config/departments';
 import { supabaseClient } from './supabaseClient';
 
@@ -8,7 +8,9 @@ export type EmployeeAuthProfile = {
   employee_code: string;
   display_name: string;
   department_id: DepartmentId;
-  role: 'owner' | 'admin' | 'manager' | 'staff';
+  role: 'owner' | 'employee';
+  position_code: EmployeePosition | null;
+  employment_type: EmploymentType | null;
   status: 'active' | 'suspended';
   must_change_password: boolean;
   credential_updated_at: string;
@@ -44,7 +46,10 @@ export function toEmployeeSession(profile: EmployeeAuthProfile): EmployeeSession
   return {
     name: profile.display_name,
     employeeCode: profile.employee_code,
-    role: profile.role,
+    role: profile.role === 'owner' ? 'owner' : 'staff',
+    systemRole: profile.role,
+    positionCode: profile.position_code,
+    employmentType: profile.employment_type,
     department: department.label,
     departmentId: department.id,
     signedInAt: new Date().toISOString(),
@@ -163,7 +168,9 @@ export type ManagedEmployeeAccount = {
   employee_code: string;
   display_name: string;
   department_id: DepartmentId;
-  role: 'owner' | 'admin' | 'manager' | 'staff';
+  role: 'owner' | 'employee';
+  position_code: EmployeePosition | null;
+  employment_type: EmploymentType | null;
   status: 'active' | 'suspended';
   must_change_password: boolean;
   created_at: string;
