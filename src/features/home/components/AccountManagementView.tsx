@@ -178,7 +178,7 @@ export function AccountManagementView({ onBack }: Props) {
         <button type="button" className="account-management__secondary" onClick={() => void refresh()} disabled={loading}>
           <RefreshCw size={15} /> Làm mới
         </button>
-        <button type="button" className="account-management__primary" onClick={() => { setShowCreate((value) => !value); setError(''); setTemporaryPassword(''); }}>
+        <button type="button" className="account-management__primary" onClick={() => { setShowCreate((value) => !value); setError(''); setTemporaryPassword(''); }} disabled={!isOnline}>
           <Plus size={16} /> Cấp tài khoản
         </button>
       </div>
