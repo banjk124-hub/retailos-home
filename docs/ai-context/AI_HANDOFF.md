@@ -163,39 +163,17 @@ Follow-up source changes:
  
 Preserve employee lookup, local authentication result semantics, session persistence (identity fields only; never persist employee code), Journey handoff, scanner/camera, Import/Export, IndexedDB and PWA lifecycle.
 
-## Auth owner decision — identity and role authority (2026-12-03)
+## AUTH implementation and authority — current baseline (2026-12-04)
 
-- Owner-confirmed first DEV Owner identity: **Trương Dương**, employee code **20286233**, department FMCG. Role is `owner`, not Admin or Staff.
-- Owner can provision/manage Admin; Admin can provision/manage Staff and Manager. Admin cannot create, reset, suspend, activate or otherwise mutate Owner.
-- Owner is a singleton bootstrap role. Only the one-time bootstrap endpoint may create the first Owner; ordinary account provisioning rejects `owner`, including when invoked by the Owner.
-- Browser auth fixtures default to Trương Dương / Owner and provide separate synthetic Admin (`90000001`), Manager (`90000002`) and Staff (`90000003`) personas. Do not reuse the Owner employee code with a Staff profile.
-- The actual Supabase Auth Owner account has not been created. Bootstrap must wait for DEV Worker deployment/secrets and authoritative employee-directory uniqueness/profile verification.
-- Worker authorization is server-side and must be tested independently of UI visibility. Preserve explicit tests for Owner→Admin provisioning, Admin→Staff/Manager provisioning, and Admin denial for Admin/Owner grants and Owner lifecycle mutations.
-
-## Auth DEV hardening continuation — 2026-12-04
-
-**Canonical remediation record:** [AUTH_HARDENING_READINESS.md](../architecture/AUTH_HARDENING_READINESS.md). PR #278 is already closed and merged at `9d9fee4f8c386242faf191e320c82539e450e787`; continue only on follow-up branch `fix/auth-hardening-readiness`.
-
-- DEV Owner bootstrap is complete. Supabase verification: 1 `auth.users`, 1 `employee_accounts`, exactly 1 Owner `20286233`, 1 audit event. Never bootstrap again or recreate this user.
-- Cloudflare Pages Preview has the three required public Vite build variables; Pages Production's stray bootstrap variable was removed.
-- DEV Worker has only the two persistent secrets `SUPABASE_SECRET_KEY` and `AUTH_IDENTITY_HMAC_SECRET`; bootstrap secret is absent.
-- Live Preview login remains blocked with “Dịch vụ xác thực chưa được cấu hình đầy đủ.” Worker source requires `LOGIN_IP_RATE_LIMIT` and `LOGIN_ACCOUNT_RATE_LIMIT`, but deployed bindings are absent.
-- Root cause: Auth Worker deployment workflow pins Wrangler 3.90.0; Cloudflare Rate Limiting binding docs require Wrangler >= 4.36.0. Existing /health does not validate readiness and allowed a false-positive deployment pass.
-- First action on this branch was documentation-only: created `docs/architecture/AUTH_HARDENING_READINESS.md` and indexed it. Then implement bounded Worker deploy/readiness fixes and tests, deploy DEV, verify live login and full account lifecycle. Exact acceptance gates are in the canonical remediation record.
-- DEV only. Do not touch departmental Production, rotate HMAC secret, change Owner identity, or merge without explicit approval.
-
-
-### AUTH-HARDENING implementation update — 2026-12-04
-
-- PR #279 remains Draft/Open: https://github.com/banjk124-hub/retailos-home/pull/279.
-- Implemented GET /ready with checks for required Supabase configuration, HMAC key length, allowed origins and both Rate Limit binding interfaces; /health remains liveness-only.
-- Worker tests added for readiness success and missing required configuration/bindings.
-- DEV deployment workflow now pins Wrangler 4.157.0, triggers on main and the remediation branch, and gates deployment on /ready.
-- DEV Worker deployment run 47174757283 passed readiness. Cloudflare Settings API confirms both rate-limit bindings exist and are type ratelimit; persistent secrets remain and bootstrap secret is absent.
-- Exact-head CI run 47174763888 was still in progress at last observation; do not claim CI green until a final latest-head run passes.
-- Next: wait for exact-head CI; if green, ask owner to retry Owner login in Preview, then verify first-password-change/re-authentication and /auth/me. Continue with lifecycle/RBAC integration acceptance. No merge or Production action without explicit approval.
-
-
+- Current system roles are only `owner` and `employee`. Owner is the singleton account authority. All other accounts are `employee`; organizational position and Staff employment type are separate profile attributes, not system permissions.
+- DEV Owner bootstrap is complete. Preserve the existing Owner; never bootstrap again or recreate the identity.
+- AUTH-05A/05B PR #285 and AUTH-05C PR #286 are merged. DEV Worker is deployed and readiness verified. Post-merge CI #2798 passed.
+- PR #287 is the current documentation-only AUTH closeout/policy PR. It records the password-policy decision, multi-device behavior and a newly discovered P1 live-session validation gap.
+- The current password implementation still enforces 12 characters. Owner target is 8–128 characters with lowercase + uppercase + digit + special character; Worker, Supabase Auth settings and UI implementation are pending.
+- Multi-device sessions are allowed by default. Logout is current-device only (`scope: local`); password change/security revocation is account-wide. No device inventory or per-device revoke UI exists today.
+- P1: Worker locally verifies asymmetric JWTs but does not confirm the session remains live before privileged service-role operations. Resolve and test before AUTH closeout.
+- Canonical records: [AUTH_PROVISIONED_ACCOUNTS.md](../architecture/AUTH_PROVISIONED_ACCOUNTS.md) and [AUTH_HARDENING_READINESS.md](../architecture/AUTH_HARDENING_READINESS.md).
+- Do not use real employee accounts for lifecycle testing. Use a separately approved disposable DEV identity only. No Production changes without explicit approval.
 
 ## AUTH policy update — 2026-12-04 (current owner direction)
 
