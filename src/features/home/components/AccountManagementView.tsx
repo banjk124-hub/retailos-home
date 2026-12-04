@@ -168,7 +168,7 @@ export function AccountManagementView({ onBack }: Props) {
       const departmentId = departmentRaw?.trim().toLowerCase() as DepartmentId;
       const positionCode = positionRaw?.trim().toLowerCase() as NonNullable<ManagedEmployeeAccount['position_code']>;
       const employment = employmentRaw?.trim().toLowerCase();
-      if (extra.length || !['create', 'update'].includes(action) || !/^\\d{4,12}$/.test(employeeCode ?? '') || !displayName || !DEPARTMENTS.some((department) => department.id === departmentId) || !['sm', 'dsm', 'tl', 'hs', 'staff'].includes(positionCode) || (positionCode === 'staff' ? !['full_time', 'part_time'].includes(employment ?? '') : employment !== '-' && employment !== '')) {
+      if (extra.length || (action !== 'create' && action !== 'update') || !/^\\d{4,12}$/.test(employeeCode ?? '') || !displayName || !DEPARTMENTS.some((department) => department.id === departmentId) || !['sm', 'dsm', 'tl', 'hs', 'staff'].includes(positionCode) || (positionCode === 'staff' ? !['full_time', 'part_time'].includes(employment ?? '') : employment !== '-' && employment !== '')) {
         setError(`Dòng ${index + 1} không hợp lệ. Kiểm tra đủ 6 cột: action, employeeCode, displayName, departmentId, positionCode, employmentType.`);
         return;
       }
