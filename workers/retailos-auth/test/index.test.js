@@ -779,9 +779,13 @@ test("asymmetric RS256 Supabase JWT accepts an authenticated audience array and 
   const token = signingInput + "." + btoa(String.fromCharCode(...new Uint8Array(signature)))
     .replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
   let authUserCalls = 0;
+  let jwksCalls = 0;
   globalThis.fetch = async (input) => {
     const url = String(input);
-    if (url.endsWith("/.well-known/jwks.json")) return Response.json({ keys: [jwk] });
+    if (url.endsWith("/.well-known/jwks.json")) {
+      jwksCalls += 1;
+      return Response.json({ keys: jwksCalls === 1 ? [] : [jwk] });
+    }
     if (url.endsWith("/auth/v1/user")) { authUserCalls += 1; return Response.json({ id: USER_ID }); }
     if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
       user_id: asymmetricUserId, employee_code: "20286234", display_name: "Employee RS256",
@@ -798,6 +802,7 @@ test("asymmetric RS256 Supabase JWT accepts an authenticated audience array and 
     const result = await response.json();
     assert.equal(result.profile.employee_code, "20286234");
     assert.equal(authUserCalls, 0);
+    assert.equal(jwksCalls, 2, "unknown kid must trigger exactly one JWKS refresh");
   } finally {
     globalThis.fetch = originalFetch;
   }
