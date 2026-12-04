@@ -187,6 +187,20 @@ export default function App() {
     };
 
     retryValidationRef.current = () => { void validateSession(); };
+
+    // Fast boot: restore only the minimal, non-authoritative identity snapshot for
+    // immediate presentation. The server profile validation below remains mandatory;
+    // the snapshot intentionally contains no role, employee code, or permissions.
+    if (navigator.onLine && supabaseClient) {
+      const cachedEmployee = readSession();
+      if (cachedEmployee) {
+        setEmployee(cachedEmployee);
+        setAuthJourney('home');
+        setAuthStartupNotice('');
+        setAuthReady(true);
+      }
+    }
+
     void validateSession();
     let wasOffline = !navigator.onLine;
     let onlineValidationTimer: number | null = null;

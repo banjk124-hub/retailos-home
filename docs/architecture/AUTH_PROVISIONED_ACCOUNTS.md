@@ -135,7 +135,8 @@ The PWA uses the pinned `@supabase/supabase-js@2.120.0` client for session persi
 
 - Login submits employee code + password to the Worker; it no longer calls the removed `authenticateLocally` prototype.
 - The Worker returns a Supabase session and the server-owned employee profile. The PWA installs the session through `@supabase/supabase-js` and does not derive the employee identity from a browser directory.
-- On application boot, the PWA restores the Supabase session, calls `GET /auth/me`, and only enters Home after the Worker verifies the current user and active employee profile.
+- On application boot, the PWA may render the last-known minimal identity snapshot from `retailos.session.v2` immediately while Supabase session restoration and `GET /auth/me` run in the background. This is presentation-only fast boot: the snapshot omits employee code and role, does not expose Owner administration, and is never accepted by the Worker as identity or authorization.
+- The verified Worker profile replaces the cached presentation identity after successful validation. An explicit `401`, suspended/invalid profile, or forced-password-change state clears the local session and returns the user to Login. A transient network/Worker failure preserves the last-known shell but does not establish server verification; privileged requests remain independently verified by the Worker.
 - First-use/reset accounts are routed to the password-change form. The Worker verifies the current temporary password, revokes global sessions, updates the password and credential epoch, and the user signs in again.
 - The existing `retailos.session.v2` snapshot continues to omit employee code and role. Offline cold-start therefore restores only the last-known local identity. Existing employees that are present in the legacy static directory can still use its name/department mapping for offline Stocktake exports; that directory is never an authentication or authorization source. Newly provisioned employees are not yet covered by that static fallback, so an offline cold-start may not have the employee code required for Stocktake TXT export. This is an explicit compatibility gap for a later server-synced offline directory/identity contract. Do not solve it by persisting passwords or silently adding employee codes to localStorage.
 - On reconnect, the PWA revalidates the Supabase session and employee profile through the Worker. Invalid or suspended sessions are cleared.
@@ -152,6 +153,15 @@ The PWA uses the pinned `@supabase/supabase-js@2.120.0` client for session persi
 - These UI restrictions are presentation only. The Worker re-verifies the Supabase JWT and server-owned profile/role on every operation; the client cannot grant itself privileges.
 - The account-management screen does not persist temporary passwords. Closing the view clears the in-memory value. Deliver the one-time password to the employee through an approved internal channel.
 - The first Owner bootstrap is complete in DEV. The bootstrap secret was removed immediately afterward; the two persistent Worker secrets remain. Do not repeat bootstrap.
+
+## 15. Owner account-directory cache (AUTH-05B)
+
+- The Owner account list is cached per device in IndexedDB. The cache is presentation data only and never authorizes an account-management request.
+- On opening Account Management, the PWA renders the cached list first, then requests the compact server-owned `account_directory_revision`. It downloads and replaces the full list only when the revision differs or no cache exists.
+- A database trigger increments the revision on every `employee_accounts` INSERT, UPDATE or DELETE, so lifecycle and credential-state changes are included without relying on each Worker handler to maintain a manual counter.
+- The revision endpoint remains Owner-only and is verified by the Worker. The revision table is not writable/readable by browser roles; only the Worker service role can read it.
+- When offline or when revision verification fails, the last cached list is labelled stale/offline and account mutations are disabled. Reconnection or reopening the view performs the revision check.
+- DEV applied migration `20261204051654_account_directory_revision.sql` (Supabase migration history: `20261204051654/account_directory_revision`). Verified the revision table has RLS enabled, browser roles have no SELECT, service_role has SELECT, and exactly one employee_accounts revision trigger exists. The existing `/admin/accounts` endpoint remains available for full list retrieval.
 
 ## 14. Owner identity and role fixtures
 

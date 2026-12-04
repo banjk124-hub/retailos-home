@@ -896,3 +896,59 @@ test("Owner cannot create or leave a Staff account without an explicit employmen
     globalThis.fetch = originalFetch;
   }
 });
+
+test("Owner account-directory revision endpoint is authenticated and returns the compact server revision", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    calls.push(url);
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
+    if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${USER_ID}`)) {
+      return Response.json([{
+        user_id: USER_ID, employee_code: "20286233", display_name: "Owner",
+        department_id: "fmcg", role: "owner", status: "active", must_change_password: false,
+      }]);
+    }
+    if (url.includes("/rest/v1/account_directory_revision?")) {
+      return Response.json([{ revision: 17 }]);
+    }
+    throw new Error(`unexpected request: ${url} ${init.method}`);
+  };
+  try {
+    const request = new Request("https://auth.example/admin/accounts/revision", {
+      headers: { origin: ORIGIN, authorization: `Bearer ${TEST_HS256_TOKEN}` },
+    });
+    const response = await worker.fetch(request, makeEnv());
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { revision: "17" });
+    assert.equal(calls.filter((url) => url.includes("/rest/v1/account_directory_revision?")).length, 1);
+    assert.match(response.headers.get("cache-control"), /no-store/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("non-owner cannot read account-directory revision", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
+    if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${USER_ID}`)) {
+      return Response.json([{
+        user_id: USER_ID, employee_code: "90000003", display_name: "Staff",
+        department_id: "fmcg", role: "employee", status: "active", must_change_password: false,
+      }]);
+    }
+    throw new Error(`unexpected request: ${url}`);
+  };
+  try {
+    const request = new Request("https://auth.example/admin/accounts/revision", {
+      headers: { origin: ORIGIN, authorization: `Bearer ${TEST_HS256_TOKEN}` },
+    });
+    const response = await worker.fetch(request, makeEnv());
+    assert.equal(response.status, 403);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

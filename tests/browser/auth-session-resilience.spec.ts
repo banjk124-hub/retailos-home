@@ -36,7 +36,7 @@ test('session startup deduplicates concurrent online validation events', async (
   expect(validationCalls).toBe(1);
 });
 
-test('temporary Worker failure preserves the stored Supabase session and does not force sign-out', async ({ page }) => {
+test('temporary Worker failure preserves the cached shell and stored Supabase session', async ({ page }) => {
   await seedAuthenticatedSession(page);
   await page.route('**/auth/me', (route) => route.fulfill({
     status: 503,
@@ -45,10 +45,10 @@ test('temporary Worker failure preserves the stored Supabase session and does no
   }));
   await page.goto('./', { waitUntil: 'domcontentloaded' });
 
-  await expect(page.getByText('Không thể kiểm tra phiên làm việc lúc này.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
   const stored = await page.evaluate(() => localStorage.getItem('retailos.supabase.auth.v1'));
   expect(stored).not.toBeNull();
-  await expect(page.locator('main.login-experience')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
 });
 
 test('invalid session is cleared only when Worker explicitly returns 401', async ({ page }) => {
@@ -94,3 +94,27 @@ test('reconnect validation is debounced and transient failure keeps the authenti
   await expect(page.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('retailos.supabase.auth.v1'))).not.toBeNull();
 });
+
+test('cached Home renders before the online Worker session verification completes', async ({ page }) => {
+  await seedAuthenticatedSession(page);
+  let releaseValidation!: () => void;
+  const validationGate = new Promise<void>((resolve) => { releaseValidation = resolve; });
+  let validationStarted = false;
+  await page.route('**/auth/me', async (route) => {
+    validationStarted = true;
+    await validationGate;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ profile: ownerProfile }),
+    });
+  });
+
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect.poll(() => validationStarted).toBe(true);
+  // This assertion occurs while /auth/me is deliberately still pending.
+  await expect(page.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
+  releaseValidation();
+  await expect(page.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
+});
+

@@ -376,6 +376,14 @@ async function handleAdmin(request, env, url) {
   const caller = await verifyCaller(env, request, { requireAdmin: true });
   if (!caller) return json({ error: "Không có quyền thực hiện thao tác này." }, 403);
 
+  if (request.method === "GET" && url.pathname === "/admin/accounts/revision") {
+    const result = await supabaseRequest(env, "/rest/v1/account_directory_revision?select=revision&singleton=eq.true&limit=1", { admin: true });
+    if (!result.response.ok || !Array.isArray(result.data) || !result.data[0]) {
+      return json({ error: "Không thể kiểm tra phiên bản danh sách tài khoản." }, 503);
+    }
+    return json({ revision: String(result.data[0].revision) });
+  }
+
   if (request.method === "GET" && url.pathname === "/admin/accounts") {
     const query = new URLSearchParams({
       select: "user_id,employee_code,display_name,department_id,role,position_code,employment_type,status,must_change_password,created_at",
