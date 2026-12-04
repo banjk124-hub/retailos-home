@@ -1,7 +1,11 @@
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const STAFF_CODE_PATTERN = /^\d{4,12}$/;
-const ROLES = new Set(["owner", "admin", "manager", "staff"]);
-const DEPARTMENT_IDS = new Set(["fmcg", "fresh", "softline", "homeline", "warehouse"]);
+const ROLES = new Set(["owner", "employee"]);
+const POSITIONS = new Set(["sm", "dsm", "tl", "hs", "staff"]);
+const EMPLOYMENT_TYPES = new Set(["full_time", "part_time"]);
+const PROFILE_CACHE_TTL_MS = 5_000;
+const profileCache = new Map();
+const DEPARTMENT_IDS = new Set(["fmcg", "fresh", "softline", "homeline", "warehouse", "pg"]);
 const PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@$%*-_";
 
 function json(body, status = 200, headers = {}) {
@@ -85,7 +89,7 @@ async function supabaseRequest(env, path, { method = "GET", body, token, admin =
 
 async function getProfile(env, userId) {
   const query = new URLSearchParams({
-    select: "user_id,employee_code,display_name,department_id,role,status,must_change_password,credential_updated_at",
+    select: "user_id,employee_code,display_name,department_id,role,position_code,employment_type,status,must_change_password,credential_updated_at",
     user_id: `eq.${userId}`,
     limit: "1",
   });
@@ -130,7 +134,7 @@ async function createAccount(env, actorId, payload, role) {
   if (!STAFF_CODE_PATTERN.test(employeeCode) || !displayName || displayName.length > 120 || !DEPARTMENT_IDS.has(departmentId)) {
     return { error: "invalid_account_fields", status: 400 };
   }
-  if (!ROLES.has(role)) return { error: "invalid_role", status: 400 };
+  if (!ROLES.has(role)) return { error: "invalid_role", status: 400 };\n  const positionCode = typeof payload.positionCode === "string" ? payload.positionCode : (role === "owner" ? null : "staff");\n  const employmentType = typeof payload.employmentType === "string" ? payload.employmentType : null;\n  if (role === "owner" && positionCode !== null) return { error: "invalid_owner_position", status: 400 };\n  if (role === "employee" && !POSITIONS.has(positionCode)) return { error: "invalid_position", status: 400 };\n  if ((positionCode === "staff" && employmentType !== null && !EMPLOYMENT_TYPES.has(employmentType)) || (positionCode !== "staff" && employmentType !== null)) return { error: "invalid_employment_type", status: 400 };
 
   const existingQuery = new URLSearchParams({ select: "user_id", employee_code: `eq.${employeeCode}`, limit: "1" });
   const existing = await supabaseRequest(env, `/rest/v1/employee_accounts?${existingQuery}`, { admin: true });
@@ -160,7 +164,7 @@ async function createAccount(env, actorId, payload, role) {
     if (!response.ok) throw new Error("profile_create_failed");
     profileCreated = true;
     await recordAudit(env, actorId, authUser.id, "account.created", { employeeCode, role, departmentId });
-    return { account: { userId: authUser.id, employeeCode, displayName, departmentId, role }, temporaryPassword: password };
+    return { account: { userId: authUser.id, employeeCode, displayName, departmentId, role, positionCode, employmentType }, temporaryPassword: password };
   } catch {
     if (profileCreated && authUser?.id) {
       await supabaseRequest(env, `/rest/v1/employee_accounts?user_id=eq.${encodeURIComponent(authUser.id)}`, {
@@ -250,7 +254,7 @@ async function handleAdmin(request, env, url) {
 
   if (request.method === "GET" && url.pathname === "/admin/accounts") {
     const query = new URLSearchParams({
-      select: "user_id,employee_code,display_name,department_id,role,status,must_change_password,created_at",
+      select: "user_id,employee_code,display_name,department_id,role,position_code,employment_type,status,must_change_password,created_at",
       order: "created_at.desc",
       limit: "200",
     });
@@ -303,7 +307,7 @@ async function handleAdmin(request, env, url) {
     const target = await getProfile(env, targetId);
     if (!target) return json({ error: "Không tìm thấy tài khoản." }, 404);
     if (target.role === "owner") return json({ error: "Không thể khóa tài khoản Owner bằng thao tác này." }, 403);
-    if (target.role === "admin" && caller.profile.role !== "owner") return json({ error: "Chỉ Owner mới được khóa tài khoản Admin." }, 403);
+
     const credentialUpdatedAt = new Date().toISOString();
     const updated = await supabaseRequest(env, `/rest/v1/employee_accounts?user_id=eq.${encodeURIComponent(targetId)}`, {
       method: "PATCH", admin: true, body: { status: "suspended", credential_updated_at: credentialUpdatedAt, updated_at: credentialUpdatedAt },
@@ -322,7 +326,7 @@ async function handleAdmin(request, env, url) {
     const target = await getProfile(env, targetId);
     if (!target) return json({ error: "Không tìm thấy tài khoản." }, 404);
     if (target.role === "owner") return json({ error: "Không thể kích hoạt Owner bằng thao tác này." }, 403);
-    if (target.role === "admin" && caller.profile.role !== "owner") return json({ error: "Chỉ Owner mới được kích hoạt tài khoản Admin." }, 403);
+
     if (target.status === "active") return json({ success: true, alreadyActive: true });
 
     const credentialUpdatedAt = new Date().toISOString();
