@@ -5,6 +5,7 @@ const POSITIONS = new Set(["sm", "dsm", "tl", "hs", "staff"]);
 const EMPLOYMENT_TYPES = new Set(["full_time", "part_time"]);
 const PROFILE_CACHE_TTL_MS = 5_000;
 const profileCache = new Map();
+function invalidateProfileCache(userId) { profileCache.delete(userId); }
 const DEPARTMENT_IDS = new Set(["fmcg", "fresh", "softline", "homeline", "warehouse", "pg"]);
 const PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@$%*-_";
 
@@ -391,6 +392,7 @@ async function handleAdmin(request, env, url) {
       method: "PATCH", admin: true, body: { must_change_password: true, credential_updated_at: credentialUpdatedAt, updated_at: credentialUpdatedAt },
     });
     if (!profileUpdate.response.ok) return json({ error: "Không thể cập nhật trạng thái đặt lại mật khẩu." }, 503);
+    invalidateProfileCache(targetId);
     const updated = await supabaseRequest(env, `/auth/v1/admin/users/${encodeURIComponent(targetId)}`, {
       method: "PUT", admin: true, body: { password },
     });
@@ -416,6 +418,7 @@ async function handleAdmin(request, env, url) {
       method: "PATCH", admin: true, body: { status: "suspended", credential_updated_at: credentialUpdatedAt, updated_at: credentialUpdatedAt },
     });
     if (!updated.response.ok) return json({ error: "Không thể khóa tài khoản." }, 503);
+    invalidateProfileCache(targetId);
     const banned = await supabaseRequest(env, `/auth/v1/admin/users/${encodeURIComponent(targetId)}`, {
       method: "PUT", admin: true, body: { ban_duration: "876000h" },
     });
@@ -437,6 +440,7 @@ async function handleAdmin(request, env, url) {
       method: "PATCH", admin: true, body: { status: "active", credential_updated_at: credentialUpdatedAt, updated_at: credentialUpdatedAt },
     });
     if (!activated.response.ok) return json({ error: "Không thể kích hoạt tài khoản." }, 503);
+    invalidateProfileCache(targetId);
 
     const unbanned = await supabaseRequest(env, `/auth/v1/admin/users/${encodeURIComponent(targetId)}`, {
       method: "PUT", admin: true, body: { ban_duration: "none" },
