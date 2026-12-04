@@ -170,3 +170,13 @@ The PWA uses the pinned `@supabase/supabase-js@2.120.0` client for session persi
 - Test personas are separate: Owner / Trương Dương (`20286233`); Admin (`90000001`); Manager (`90000002`); Staff (`90000003`). These latter codes are synthetic test fixtures, not real employee records.
 - Browser tests using `seedAuthenticatedSession()` default to Owner. Tests for another role must request the explicit role fixture. Login presentation tests must not silently assign `staff` to the Owner employee code.
 - Worker tests must cover Owner provisioning Admin, Admin provisioning Staff/Manager, Admin denial when provisioning Admin/Owner, Admin denial when mutating Owner, and the one-time-only Owner bootstrap boundary.
+
+## 16. Owner batch account operations (AUTH-05C)
+
+- Owner can submit up to 50 account rows in one POST /admin/accounts/batch request. Supported row actions are create and update; update targets are resolved by employee code, not a client-supplied user UUID.
+- The PWA accepts tab-separated rows copied from a spreadsheet with the columns: action, employeeCode, displayName, departmentId, positionCode, employmentType. Staff requires full_time or part_time; non-Staff roles use - or an empty employment type.
+- Worker authorization is Owner-only for the entire batch. Each row is validated and processed independently; one row's failure does not stop later rows. The response includes per-row status and an aggregate summary.
+- New-account temporary passwords are returned only in the initial batch response and displayed in the Owner UI. Do not persist them in IndexedDB, browser storage or audit records; deliver them through an approved internal channel.
+- Creates continue through the existing single-account provisioning/compensation/audit path. Updates retain the existing server-owned profile patch and audit semantics. Owner identity is never a valid batch target.
+- Batch requests are sequentially processed to bound upstream Auth/PostgREST concurrency. The limit of 50 is a payload/workload ceiling, not a database transaction: partial success is expected and reported per row. Duplicate employee codes remain protected by the unique database constraint; retries after an uncertain response must be reconciled against the current directory before resubmitting create rows.
+- The account-directory revision trigger from AUTH-05B automatically invalidates the Owner device cache for each committed account profile change.
