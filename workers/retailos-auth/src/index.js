@@ -213,7 +213,13 @@ async function loadProjectJwks(env, forceRefresh = false) {
   const issuer = `${env.SUPABASE_URL.replace(/\/$/, "")}/auth/v1`;
   const cached = jwksCache.get(issuer);
   if (!forceRefresh && cached && cached.expiresAt > Date.now()) return cached.keys;
-  const response = await fetch(`${issuer}/.well-known/jwks.json`, { headers: { accept: "application/json" } });
+  const discoveryUrl = `${issuer}/.well-known/jwks.json${forceRefresh ? `?refresh=${Date.now()}` : ""}`;
+  const response = await fetch(discoveryUrl, {
+    headers: {
+      accept: "application/json",
+      ...(forceRefresh ? { "cache-control": "no-cache" } : {}),
+    },
+  });
   if (!response.ok) throw new Error("jwks_unavailable");
   const payload = await response.json();
   const keys = Array.isArray(payload?.keys) ? payload.keys : [];
