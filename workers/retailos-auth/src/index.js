@@ -419,16 +419,17 @@ async function handleAdmin(request, env, url) {
       else if ((positionCode === "staff" && !EMPLOYMENT_TYPES.has(employmentType)) || (positionCode !== "staff" && employmentType !== null)) error = "invalid_employment_type";
       else if (seenCodes.has(employeeCode)) error = "duplicate_employee_code_in_batch";
       seenCodes.add(employeeCode);
-      if (error) return { index, action, employeeCode, error };
+      if (error) { prepared.push({ index, action, employeeCode, error }); continue; }
 
       if (action === "update") {
         const query = new URLSearchParams({ select: "user_id,role,display_name,department_id,position_code,employment_type", employee_code: `eq.${employeeCode}`, limit: "1" });
         const lookup = await supabaseRequest(env, `/rest/v1/employee_accounts?${query}`, { admin: true });
-        if (!lookup.response.ok) return { index, action, employeeCode, error: "account_lookup_failed" };
+        if (!lookup.response.ok) { prepared.push({ index, action, employeeCode, error: "account_lookup_failed" }); continue; }
         const target = lookup.data?.[0];
-        if (!target) return { index, action, employeeCode, error: "account_not_found" };
-        if (target.role === "owner") return { index, action, employeeCode, error: "owner_is_not_mutable" };
-        return { index, action, employeeCode, displayName, departmentId, positionCode, employmentType, target };
+        if (!target) { prepared.push({ index, action, employeeCode, error: "account_not_found" }); continue; }
+        if (target.role === "owner") { prepared.push({ index, action, employeeCode, error: "owner_is_not_mutable" }); continue; }
+        prepared.push({ index, action, employeeCode, displayName, departmentId, positionCode, employmentType, target });
+        continue;
       }
       prepared.push({ index, action, employeeCode, displayName, departmentId, positionCode, employmentType });
     }
