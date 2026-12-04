@@ -49,6 +49,7 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
+    const validationController = new AbortController();
 
     const validateSession = (): Promise<void> => {
       if (validationInFlightRef.current) return validationInFlightRef.current;
@@ -68,6 +69,7 @@ export default function App() {
 
         try {
           const { data, error } = await supabaseClient.auth.getSession();
+          if (cancelled) return;
           const authSession = data.session;
           if (error) {
             // A storage/SDK failure is not proof that the server-side identity is invalid.
@@ -108,7 +110,8 @@ export default function App() {
             return;
           }
 
-          const validation = await validateEmployeeSession(authSession.access_token);
+          const validation = await validateEmployeeSession(authSession.access_token, validationController.signal);
+          if (cancelled) return;
           if (validation.kind === 'unauthorized') {
             await signOutCurrentDevice();
             clearSession();
@@ -197,6 +200,7 @@ export default function App() {
 
     return () => {
       cancelled = true;
+      validationController.abort();
       if (onlineValidationTimer !== null) window.clearTimeout(onlineValidationTimer);
       validationInFlightRef.current = null;
       window.removeEventListener('online', handleOnline);
