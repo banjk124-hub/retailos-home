@@ -16,7 +16,7 @@ Status (2026-12-04): AUTH source implementation merged; DEV Worker deployed; aut
 - Staff sign in with an issued employee code and password. Staff do not enter or need access to an email inbox.
 - There is no public sign-up. Accounts are created and managed by an authorized RetailOS administrator.
 - Account lifecycle: provision, issue one-time temporary password, force password change on first sign-in, suspend/reactivate, reset password, and audit each administrative action.
-- Authentication establishes identity. Authorization separately checks active account state, role and (later) module permissions.
+- Authentication establishes identity. Authorization separately checks active account state and system authority. Module-level permissions are not yet defined in the current product model; organizational position and employment type must not be treated as permission grants. When a module requires differentiated access, define its policy explicitly and enforce it at the protected data/API boundary, not only by hiding UI.
 - Preserve the current Login → Identity → Home journey and employee/department presentation. Do not persist the employee code in browser storage.
 
 ## 2. Provider constraint and identity bridge
@@ -153,8 +153,8 @@ The PWA uses the pinned `@supabase/supabase-js@2.120.0` client for session persi
 ## 13. Owner-only account-management surface
 
 - Settings exposes **Quản lý tài khoản** only when the verified in-memory employee profile returned by the Worker has system role `owner`. No `admin` system role exists in the current model. The offline identity snapshot deliberately omits role, so offline sessions do not expose administration UI.
-- The PWA provides account listing, staff/manager provisioning, one-time temporary-password display/copy, password reset, suspension and reactivation.
-- The first Owner is **Trương Dương**, employee code **20286233**, department FMCG. This is the owner-confirmed identity for the DEV bootstrap; the Auth user is not yet created.
+- The PWA provides account listing, employee provisioning by organizational position, Staff Full-time/Part-time classification, one-time temporary-password display/copy, password reset, suspension and reactivation.
+- The DEV Owner is **Trương Dương**, employee code **20286233**, department FMCG. The one-time bootstrap is complete; preserve the existing Auth identity and employee profile. Never bootstrap again or recreate this account.
 - Owner can provision and manage ordinary `employee` accounts. There is no Admin or Manager system authority. Position codes (`sm`, `dsm`, `tl`, `hs`, `staff`) describe organizational placement only and do not grant account-management authority.
 - Owner is a singleton bootstrap role: `POST /auth/bootstrap` may create the first Owner once; ordinary `POST /admin/accounts` must reject role `owner`, including when called by the existing Owner. A second Owner is not provisionable through account management.
 - Authorization is enforced by the Worker against the verified JWT and server-owned employee profile. UI visibility is not an authorization boundary.
