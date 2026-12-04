@@ -661,3 +661,87 @@ test("asymmetric Supabase JWT is verified locally through JWKS without calling A
     globalThis.fetch = originalFetch;
   }
 });
+
+test("Owner can transfer and promote an employee with an auditable profile patch", async () => {
+  const originalFetch = globalThis.fetch;
+  const ownerId = "a8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1011";
+  const targetId = "a8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1012";
+  const calls = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    calls.push({ url, init });
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: ownerId });
+    if (url.includes("user_id=eq." + ownerId)) return Response.json([{
+      user_id: ownerId, employee_code: "20286233", display_name: "Owner",
+      department_id: "fmcg", role: "owner", status: "active", must_change_password: false,
+    }]);
+    if (url.includes("user_id=eq." + targetId)) return Response.json([{
+      user_id: targetId, employee_code: "90000010", display_name: "Nhân viên",
+      department_id: "fmcg", role: "employee", position_code: "staff", employment_type: "part_time",
+      status: "active", must_change_password: false,
+    }]);
+    if (url.includes("/rest/v1/employee_accounts?user_id=eq.") && init.method === "PATCH") return new Response(null, { status: 204 });
+    if (url.endsWith("/rest/v1/account_audit_log") && init.method === "POST") return new Response(null, { status: 201 });
+    throw new Error("unexpected request: " + url);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://auth.example/admin/accounts/" + targetId, {
+      method: "PATCH",
+      headers: { origin: ORIGIN, authorization: "Bearer " + TEST_HS256_TOKEN, "content-type": "application/json" },
+      body: JSON.stringify({ displayName: "Nhân viên mới", departmentId: "pg", positionCode: "tl", employmentType: null }),
+    }), makeEnv());
+    assert.equal(response.status, 200);
+    const patch = calls.find((call) => call.url.includes("/rest/v1/employee_accounts?user_id=eq.") && call.init.method === "PATCH");
+    assert.deepEqual(JSON.parse(patch.init.body).department_id, "pg");
+    assert.equal(JSON.parse(patch.init.body).position_code, "tl");
+    assert.equal(JSON.parse(patch.init.body).employment_type, null);
+    assert.equal(calls.some((call) => call.url.endsWith("/rest/v1/account_audit_log")), true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Owner can permanently delete a non-Owner Auth identity with a retained audit snapshot", async () => {
+  const originalFetch = globalThis.fetch;
+  const ownerId = "a8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1021";
+  const targetId = "a8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1022";
+  const auditBodies = [];
+  let authDeleted = false;
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: ownerId });
+    if (url.includes("user_id=eq." + ownerId)) return Response.json([{
+      user_id: ownerId, employee_code: "20286233", display_name: "Owner",
+      department_id: "fmcg", role: "owner", status: "active", must_change_password: false,
+    }]);
+    if (url.includes("user_id=eq." + targetId)) return Response.json([{
+      user_id: targetId, employee_code: "90000011", display_name: "Xóa tài khoản",
+      department_id: "pg", role: "employee", position_code: "staff", employment_type: "part_time",
+      status: "suspended", must_change_password: false,
+    }]);
+    if (url.endsWith("/rest/v1/account_audit_log") && init.method === "POST") {
+      auditBodies.push(JSON.parse(init.body));
+      return new Response(null, { status: 201 });
+    }
+    if (url.endsWith("/auth/v1/admin/users/" + targetId) && init.method === "DELETE") {
+      authDeleted = true;
+      return new Response(null, { status: 204 });
+    }
+    throw new Error("unexpected request: " + url);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://auth.example/admin/accounts/" + targetId, {
+      method: "DELETE",
+      headers: { origin: ORIGIN, authorization: "Bearer " + TEST_HS256_TOKEN },
+    }), makeEnv());
+    assert.equal(response.status, 200);
+    assert.equal(authDeleted, true);
+    assert.equal(auditBodies.length, 2);
+    assert.equal(auditBodies[0].action, "account.delete_requested");
+    assert.equal(auditBodies[1].action, "account.deleted");
+    assert.equal(auditBodies[1].target_user_id, null);
+    assert.equal(auditBodies[1].details.deletedUserId, targetId);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
