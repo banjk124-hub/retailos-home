@@ -22,7 +22,7 @@ function corsHeaders(request, env) {
   const allowed = (env.ALLOWED_ORIGINS || "").split(",").map((item) => item.trim()).filter(Boolean);
   if (origin && !allowed.includes(origin)) return null;
   const headers = {
-    "access-control-allow-methods": "GET,POST,PATCH,OPTIONS",
+    "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
     "access-control-allow-headers": "content-type,authorization,x-retailos-bootstrap",
     "access-control-max-age": "86400",
     "vary": "Origin",
