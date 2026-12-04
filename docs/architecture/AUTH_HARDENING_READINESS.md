@@ -129,3 +129,29 @@ Follow-up branch: `fix/auth-password-form-ux` (PR #280).
 - Controls use accessible button labels and pressed state; password input autocomplete semantics are preserved.
 - No Auth API, password policy, session, role or database behavior changes.
 - Current source includes the validation-first submit behavior and accessible show/hide controls. The post-merge Playwright run #2798 passed. Direct DEV Owner visual acceptance remains part of the final operational gate.
+
+
+
+## 8. Additional P1 security gate — live session validation for Worker operations
+
+Source audit on 2026-12-04 found that `verifyCaller()` validates ES256/RS256 JWT signatures locally through JWKS and then loads the employee profile, but does not confirm that the JWT `session_id` still corresponds to a live Auth session. Supabase access JWTs can remain valid until expiry after session revocation.
+
+Operational-data RLS separately checks the session row and credential epoch. However, Owner account-administration routes use the Worker service-role key and bypass those RLS policies. RLS alone therefore does not protect privileged Worker operations from a still-unexpired token belonging to a revoked session.
+
+Before AUTH closeout:
+1. Define a server-side live-session/revocation check for sensitive Worker routes, at minimum all Owner account mutations and any privileged endpoint.
+2. Evaluate a supported Auth user/session verification call or a server-side session/credential epoch mechanism; do not directly expose or mutate `auth.sessions` from the browser.
+3. Ensure the check covers password change, password reset, suspension, global sign-out and token revocation.
+4. Add tests proving a revoked-but-not-yet-expired JWT cannot call privileged Worker endpoints, while a valid session can.
+5. Measure extra Auth/DB request cost and avoid adding a live lookup to every harmless UI render.
+
+Status: **Open — source remediation required before AUTH can be declared closed.**
+
+## 9. Password and multi-device policy
+
+- Owner-requested password target: 8–128 characters, at least one lowercase, uppercase, digit and supported special character (including `@`); must differ from current/temporary password. Implementation and Supabase DEV Auth configuration are pending.
+- Keep the 20-character random temporary-password generator.
+- Allow multiple independent device sessions by default. Normal logout is local-only; password change/reset, suspension and incident response are account-wide revocation events.
+- Supabase Free default active sessions are unlimited; built-in timebox, inactivity timeout and single-session controls are Pro+ only. Device count does not equal MAU.
+- No device registry or per-device UI is required for current multi-device login.
+- See `AUTH_PROVISIONED_ACCOUNTS.md` sections 17–18 for the full product policy and cost notes.
