@@ -780,10 +780,12 @@ test("asymmetric RS256 Supabase JWT accepts an authenticated audience array and 
     .replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
   let authUserCalls = 0;
   let jwksCalls = 0;
+  let refreshUrl = "";
   globalThis.fetch = async (input) => {
     const url = String(input);
-    if (url.endsWith("/.well-known/jwks.json")) {
+    if (url.includes("/.well-known/jwks.json")) {
       jwksCalls += 1;
+      if (jwksCalls === 2) refreshUrl = url;
       return Response.json({ keys: jwksCalls === 1 ? [] : [jwk] });
     }
     if (url.endsWith("/auth/v1/user")) { authUserCalls += 1; return Response.json({ id: USER_ID }); }
@@ -803,6 +805,7 @@ test("asymmetric RS256 Supabase JWT accepts an authenticated audience array and 
     assert.equal(result.profile.employee_code, "20286234");
     assert.equal(authUserCalls, 0);
     assert.equal(jwksCalls, 2, "unknown kid must trigger exactly one JWKS refresh");
+    assert.match(refreshUrl, /\\?refresh=/, "refresh must bypass a stale discovery cache");
   } finally {
     globalThis.fetch = originalFetch;
   }
