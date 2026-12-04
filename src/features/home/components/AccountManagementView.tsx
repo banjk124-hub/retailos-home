@@ -25,6 +25,7 @@ type Props = {
 export function AccountManagementView({ onBack }: Props) {
   const [accounts, setAccounts] = useState<ManagedEmployeeAccount[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   const [directoryFreshness, setDirectoryFreshness] = useState<'checking' | 'current' | 'stale' | 'offline'>('checking');
   const [busyId, setBusyId] = useState('');
   const [error, setError] = useState('');
@@ -82,6 +83,16 @@ export function AccountManagementView({ onBack }: Props) {
       setError(result.message);
     }
     setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    const updateOnlineState = () => setIsOnline(navigator.onLine);
+    window.addEventListener('online', updateOnlineState);
+    window.addEventListener('offline', updateOnlineState);
+    return () => {
+      window.removeEventListener('online', updateOnlineState);
+      window.removeEventListener('offline', updateOnlineState);
+    };
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
@@ -215,7 +226,7 @@ export function AccountManagementView({ onBack }: Props) {
           </label>}
           <div className="account-management__create-actions">
             <button type="button" className="account-management__secondary" onClick={() => { setShowCreate(false); setEditingId(null); }}>Hủy</button>
-            <button type="submit" className="account-management__primary" disabled={busyId === 'create' || (!editingId && employeeCode.trim().length < 4) || !displayName.trim() || (positionCode === 'staff' && !employmentType)}>
+            <button type="submit" className="account-management__primary" disabled={!isOnline || busyId === 'create' || (!editingId && employeeCode.trim().length < 4) || !displayName.trim() || (positionCode === 'staff' && !employmentType)}>
               {busyId === 'create' ? 'Đang xử lý…' : editingId ? 'Lưu thay đổi' : 'Tạo tài khoản'}
             </button>
           </div>
@@ -247,19 +258,19 @@ export function AccountManagementView({ onBack }: Props) {
                         <span className="account-management__confirm-label">
                           {confirmAction.action === 'reset' ? 'Cấp mật khẩu mới?' : confirmAction.action === 'suspend' ? 'Khóa tài khoản?' : confirmAction.action === 'delete' ? 'Xóa vĩnh viễn tài khoản?' : 'Mở khóa tài khoản?'}
                         </span>
-                        <button type="button" className="is-confirm" aria-label="Xác nhận thao tác tài khoản" disabled={busyId === account.user_id} onClick={() => void runAction(account.user_id, confirmAction.action)}>Xác nhận</button>
+                        <button type="button" className="is-confirm" aria-label="Xác nhận thao tác tài khoản" disabled={!isOnline || busyId === account.user_id} onClick={() => void runAction(account.user_id, confirmAction.action)}>Xác nhận</button>
                         <button type="button" aria-label="Hủy thao tác tài khoản" onClick={() => setConfirmAction(null)}>Hủy</button>
                       </>
                     ) : (
                       <>
                         <button type="button" title="Chỉnh sửa hồ sơ" aria-label={`Chỉnh sửa ${account.display_name}`} onClick={() => { setEditingId(account.user_id); setDisplayName(account.display_name); setDepartmentId(account.department_id); setPositionCode(account.position_code ?? 'staff'); setEmploymentType(account.employment_type ?? ''); setShowCreate(true); setTemporaryPassword(''); setError(''); }}><Pencil size={15} /></button>
-                        <button type="button" title="Cấp lại mật khẩu tạm" aria-label={`Cấp lại mật khẩu cho ${account.display_name}`} disabled={busyId === account.user_id} onClick={() => setConfirmAction({ userId: account.user_id, action: 'reset' })}>
+                        <button type="button" title="Cấp lại mật khẩu tạm" aria-label={`Cấp lại mật khẩu cho ${account.display_name}`} disabled={!isOnline || busyId === account.user_id} onClick={() => setConfirmAction({ userId: account.user_id, action: 'reset' })}>
                           <KeyRound size={15} />
                         </button>
-                        <button type="button" title="Xóa hoàn toàn tài khoản" aria-label={`Xóa tài khoản ${account.display_name}`} disabled={busyId === account.user_id} onClick={() => setConfirmAction({ userId: account.user_id, action: 'delete' })}><Trash2 size={15} /></button>
+                        <button type="button" title="Xóa hoàn toàn tài khoản" aria-label={`Xóa tài khoản ${account.display_name}`} disabled={!isOnline || busyId === account.user_id} onClick={() => setConfirmAction({ userId: account.user_id, action: 'delete' })}><Trash2 size={15} /></button>
                         {account.status === 'active'
-                          ? <button type="button" title="Khóa tài khoản" aria-label={`Khóa tài khoản ${account.display_name}`} disabled={busyId === account.user_id} onClick={() => setConfirmAction({ userId: account.user_id, action: 'suspend' })}><UserRoundX size={15} /></button>
-                          : <button type="button" title="Kích hoạt tài khoản" aria-label={`Kích hoạt tài khoản ${account.display_name}`} disabled={busyId === account.user_id} onClick={() => setConfirmAction({ userId: account.user_id, action: 'activate' })}><UserRoundCheck size={15} /></button>}
+                          ? <button type="button" title="Khóa tài khoản" aria-label={`Khóa tài khoản ${account.display_name}`} disabled={!isOnline || busyId === account.user_id} onClick={() => setConfirmAction({ userId: account.user_id, action: 'suspend' })}><UserRoundX size={15} /></button>
+                          : <button type="button" title="Kích hoạt tài khoản" aria-label={`Kích hoạt tài khoản ${account.display_name}`} disabled={!isOnline || busyId === account.user_id} onClick={() => setConfirmAction({ userId: account.user_id, action: 'activate' })}><UserRoundCheck size={15} /></button>}
                       </>
                     )}
                   </div>
