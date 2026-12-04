@@ -17,7 +17,7 @@ test('session startup deduplicates concurrent online validation events', async (
   let validationCalls = 0;
   await page.route('**/auth/me', async (route) => {
     validationCalls += 1;
-    await new Promise((resolve) => setTimeout(resolve, 180));
+    await new Promise((resolve) => setTimeout(resolve, 500));
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -27,6 +27,7 @@ test('session startup deduplicates concurrent online validation events', async (
 
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => {
+    window.dispatchEvent(new Event('offline'));
     window.dispatchEvent(new Event('online'));
     window.dispatchEvent(new Event('online'));
     window.dispatchEvent(new Event('online'));
@@ -82,6 +83,7 @@ test('reconnect validation is debounced and transient failure keeps the authenti
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
   await page.evaluate(() => {
+    window.dispatchEvent(new Event('offline'));
     window.dispatchEvent(new Event('online'));
     window.dispatchEvent(new Event('online'));
     window.dispatchEvent(new Event('online'));
