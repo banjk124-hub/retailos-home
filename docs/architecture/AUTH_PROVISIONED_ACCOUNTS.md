@@ -161,7 +161,7 @@ The PWA uses the pinned `@supabase/supabase-js@2.120.0` client for session persi
 - A database trigger increments the revision on every `employee_accounts` INSERT, UPDATE or DELETE, so lifecycle and credential-state changes are included without relying on each Worker handler to maintain a manual counter.
 - The revision endpoint remains Owner-only and is verified by the Worker. The revision table is not writable/readable by browser roles; only the Worker service role can read it.
 - When offline or when revision verification fails, the last cached list is labelled stale/offline and account mutations are disabled. Reconnection or reopening the view performs the revision check.
-- Apply migration `20261204051654_account_directory_revision.sql` before deploying the Worker route that reads the revision table. The existing `/admin/accounts` endpoint remains available for full list retrieval.
+- DEV applied migration `20261204051654_account_directory_revision.sql` (Supabase migration history: `20261204051654/account_directory_revision`). Verified the revision table has RLS enabled, browser roles have no SELECT, service_role has SELECT, and exactly one employee_accounts revision trigger exists. The existing `/admin/accounts` endpoint remains available for full list retrieval.
 
 ## 14. Owner identity and role fixtures
 
