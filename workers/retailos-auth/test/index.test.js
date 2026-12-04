@@ -269,7 +269,7 @@ test("Owner can provision a Staff account but never receives a real email identi
     const request = new Request("https://auth.example/admin/accounts", {
       method: "POST",
       headers: { origin: ORIGIN, authorization: `Bearer ${TEST_HS256_TOKEN}`, "content-type": "application/json" },
-      body: JSON.stringify({ employeeCode: "20286233", displayName: "Nhân viên mới", departmentId: "fmcg", role: "employee", position_code: "staff", employment_type: "full_time" }),
+      body: JSON.stringify({ employeeCode: "20286233", displayName: "Nhân viên mới", departmentId: "fmcg", positionCode: "staff", employmentType: "full_time" }),
     });
     const response = await worker.fetch(request, makeEnv());
     assert.equal(response.status, 201);
@@ -341,13 +341,10 @@ test("non-Owner employee cannot provision accounts", async () => {
     const request = new Request("https://auth.example/admin/accounts", {
       method: "POST",
       headers: { origin: ORIGIN, authorization: `Bearer ${TEST_HS256_TOKEN}`, "content-type": "application/json" },
-      body: JSON.stringify({ employeeCode: "90000002", displayName: "Nhân viên Quản lý QA", departmentId: "fmcg", role: "employee", position_code: "dsm", employment_type: null }),
+      body: JSON.stringify({ employeeCode: "90000002", displayName: "Nhân viên Quản lý QA", departmentId: "fmcg", positionCode: "dsm" }),
     });
     const response = await worker.fetch(request, makeEnv());
-    assert.equal(response.status, 201);
-    const result = await response.json();
     assert.equal(response.status, 403);
-    assert.equal(result.account.employeeCode, "90000002");
   } finally {
     globalThis.fetch = originalFetch;
   }
