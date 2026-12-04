@@ -290,7 +290,7 @@ async function verifyCaller(env, request, { requireAdmin = false } = {}) {
   } else {
     return null;
   }
-  const profile = await getProfile(env, verifiedUser.id, { useCache: !requireAdmin });
+  const profile = await getProfile(env, verifiedUser.id, { useCache: !requireAdmin && new URL(request.url).pathname === "/auth/me" });
   if (!profile || profile.status !== "active") return null;
   if (requireAdmin && (profile.role !== "owner" || profile.must_change_password)) return null;
   return { user: verifiedUser, profile, token };
