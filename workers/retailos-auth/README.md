@@ -95,8 +95,8 @@ Never send any secret or temporary password in ChatGPT, commit it to source, put
 - `GET /health` returns `200`.
 - Owner can sign in using employee code and temporary password, then must change password.
 - `/auth/me` returns the Owner profile.
-- Owner can provision Admin; Admin can provision Manager/Staff but cannot grant Admin or mutate Owner.
-- Staff/Manager cannot access account administration.
+- Only Owner can create, update, transfer, promote, suspend, reactivate, reset or delete employee accounts. Organizational positions never grant system administration authority.
+- All non-Owner employees cannot access account administration.
 - Suspend/reactivate/reset-password revoke old sessions as designed.
 - Supabase Auth user, `employee_accounts` row and audit row are consistent.
 - Bootstrap secret is absent after the first Owner is created.
@@ -109,8 +109,8 @@ The DEV Supabase project currently has no Auth users, employee profiles or audit
 - `GET /auth/me` — verifies the current Supabase access token and returns the caller's current employee profile.
 - `POST /auth/bootstrap` — one-time Owner creation, protected by the bootstrap secret.
 - `POST /auth/change-password` — requires the current temporary/current password, revokes existing sessions, updates the password and forces a fresh sign-in.
-- `GET /admin/accounts` — list accounts for Owner/Admin.
-- `POST /admin/accounts` — Owner may provision Admin, Manager and Staff; Admin may provision Manager and Staff. Reject `owner` role on this route; Owner creation is bootstrap-only. Returns a one-time temporary password.
+- `GET /admin/accounts` — list accounts for Owner.
+- `POST /admin/accounts` — Owner provisions ordinary employee accounts with a position (`sm`, `dsm`, `tl`, `hs`, `staff`) and, for Staff only, an employment type (`full_time` or `part_time`). Owner creation is bootstrap-only. Returns a one-time temporary password.
 - `POST /admin/accounts/:userId/reset-password` — issue a new temporary password.
 - `POST /admin/accounts/:userId/suspend` — suspend account, rotate the credential epoch and ban the Auth user.
 - `POST /admin/accounts/:userId/activate` — reactivate a non-Owner account, lift its Auth ban and rotate the credential epoch so old sessions cannot regain access.
@@ -121,13 +121,10 @@ The Worker does not expose an endpoint to enumerate employee codes or reveal syn
 
 This `wrangler.toml` is DEV-only. PROD must use a different Worker, a different Supabase project, different secrets, a production-specific origin allowlist and a separately reviewed deployment workflow. Do not copy the personal DEV secrets into the departmental production environment.
 
-## Role authority
+## System authority and employee positions
 
-| Caller | May provision | May manage |
-|---|---|---|
-| Owner | Admin, Manager, Staff | Admin, Manager, Staff |
-| Admin | Manager, Staff | Manager, Staff |
-| Manager | None | None |
-| Staff | None | None |
+System authority is separate from the organizational hierarchy. Only the singleton `owner` role can administer RetailOS accounts. Every other account has system role `employee`; position codes are `sm`, `dsm`, `tl`, `hs`, or `staff`. Staff may be `full_time` or `part_time`. The `pg` department represents vendor promoters / brand representatives.
 
-Owner is a singleton bootstrap role. The one-time bootstrap endpoint creates the first Owner; normal account provisioning must never create another Owner. Admin cannot create, reset, suspend, activate or otherwise mutate Owner. These checks are enforced in Worker routes after JWT verification and profile lookup, not only by the PWA interface. Regression tests cover Owner → Admin provisioning and Admin denial for privileged role grants and Owner mutations.
+Legacy `admin` and `manager` profiles are migrated to ordinary `employee` authority and default to Staff position pending Owner review. They do not retain system administration rights. Owner is protected from ordinary account lifecycle operations and can only be created through the one-time bootstrap path.
+
+Asymmetric Supabase JWTs are verified locally against the project's JWKS endpoint. The Worker accepts ES256 and RS256, validates issuer, audience, subject, expiry and not-before claims, refreshes unknown key IDs once, and bounds its JWKS cache to 10 minutes. Legacy HS256 tokens continue to use the Supabase Auth user endpoint; no shared JWT secret is stored in the Worker. Profile cache is isolate-local and limited to 5 seconds; Owner mutation routes bypass it and invalidate the local entry.
