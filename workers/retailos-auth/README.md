@@ -132,3 +132,12 @@ System authority is separate from the organizational hierarchy. Only the singlet
 Legacy `admin` and `manager` profiles are migrated to ordinary `employee` authority and default to Staff position pending Owner review. They do not retain system administration rights. Owner is protected from ordinary account lifecycle operations and can only be created through the one-time bootstrap path.
 
 Asymmetric Supabase JWTs are verified locally against the project's JWKS endpoint. The Worker accepts ES256 and RS256, validates issuer, authenticated audience, authenticated Postgres role, subject, issued-at, expiry and not-before claims, refreshes unknown key IDs once, and bounds its JWKS cache to 10 minutes. Legacy HS256 tokens continue to use the Supabase Auth user endpoint; no shared JWT secret is stored in the Worker. Profile cache is isolate-local and limited to 5 seconds; Owner mutation routes bypass it and invalidate the local entry.
+
+
+## Password policy and multi-device behavior
+
+The current Worker still enforces a 12-character minimum in `POST /auth/change-password`. The owner-requested target is 8–128 characters with at least one lowercase letter, uppercase letter, digit and supported special character (including `@`). This target is documented but **not implemented yet**. Keep the cryptographically random temporary password at 20 characters. Align Worker validation, Supabase Auth password settings and Login UI before enabling the new policy.
+
+RetailOS supports independent Supabase sessions for the same employee across devices. Normal PWA logout explicitly uses `scope: local` and should sign out only the current device. Password change uses `scope=global` in the Worker and is intended to revoke sessions across all devices. There is currently no device inventory/list/revoke UI or separate device registry.
+
+**Security closeout item:** asymmetric JWTs are locally verified by JWKS in `verifyCaller()`. A locally valid access JWT can remain usable until expiry after its refresh session is revoked. Before AUTH closeout, sensitive service-role Worker routes (especially Owner account mutations) must verify that the session is still live or enforce an equivalent session/credential epoch check. Do not assume operational-table RLS protects Worker service-role operations.
