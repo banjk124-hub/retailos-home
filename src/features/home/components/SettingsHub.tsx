@@ -88,7 +88,7 @@ export default function SettingsHub({ role, onClose, onOpenScannerSettings, show
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [onClose, showAccountManagement, showUpdateCenter, showTypographySpecimen]);
   if (showTypographySpecimen) return <TypographySpecimen onBack={() => setShowTypographySpecimen(false)} />;
-  if (showAccountManagement && role === 'owner') return <div className="scanner-settings-backdrop"><AccountManagementView role={role} onBack={() => setShowAccountManagement(false)} /></div>;
+  if (showAccountManagement && role === 'owner') return <div className="scanner-settings-backdrop"><AccountManagementView onBack={() => setShowAccountManagement(false)} /></div>;
   if (showUpdateCenter) return <div className="scanner-settings-backdrop" onClick={(event) => { if (event.target === event.currentTarget) setShowUpdateCenter(false); }}>
     <UpdateCenterView entry={updateEntry} onBack={() => setShowUpdateCenter(false)} />
   </div>;
