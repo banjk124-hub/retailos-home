@@ -363,9 +363,9 @@ This is not whole-app completion. Home, Library, Import/Stocktake, Login, Settin
 ## AUTH — current closeout and policy status (2026-12-04)
 
 - AUTH-05A/05B PR #285 and AUTH-05C PR #286 are merged. DEV Worker readiness is verified; post-merge CI run #2798 passed.
-- PR #287 is documentation-only and currently records the corrected Owner/Employee authority model, password policy decision, multi-device behavior and remaining security gate.
-- Password implementation still enforces a 12-character minimum. Owner target is 8–128 characters with lowercase + uppercase + digit + special character; Worker, Supabase Auth settings and UI changes remain pending.
+- PR #287 now includes documentation, password policy source/UI changes, live-session migration and Worker tests; DEV Auth settings and migration verification remain pre-deployment gates.
+- Password source implementation in PR #287 now enforces 8–128 characters, lowercase + uppercase + digit + symbol from `!@#$%^&*()_+-=` in Worker and UI. DEV Supabase Auth Dashboard settings still need alignment before deployment.
 - Multi-device login is allowed by default. Normal logout uses local session scope; password change/security events are intended to revoke all sessions. RetailOS has no device inventory or per-device revoke UI.
-- P1 source finding: Worker `verifyCaller()` locally verifies asymmetric JWT signatures but does not confirm the associated Auth session remains live before privileged service-role account operations. Add live-session/revocation or equivalent session-epoch enforcement and tests before declaring AUTH complete.
+- P1 source remediation in PR #287 adds a service-role-only live-session RPC and requires it for `/auth/me`, password change and Owner account-management routes. Apply migration to DEV and verify before Worker deployment.
 - Remaining acceptance: direct DEV Owner Login → Identity → Home → module → logout; disposable DEV employee lifecycle and RBAC tests; no real employee mutation and no Production changes.
 - Canonical details: [AUTH_PROVISIONED_ACCOUNTS.md](../architecture/AUTH_PROVISIONED_ACCOUNTS.md), [AUTH_HARDENING_READINESS.md](../architecture/AUTH_HARDENING_READINESS.md), [AI_HANDOFF.md](./AI_HANDOFF.md).
