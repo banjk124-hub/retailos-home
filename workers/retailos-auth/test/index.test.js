@@ -805,7 +805,7 @@ test("asymmetric RS256 Supabase JWT accepts an authenticated audience array and 
     assert.equal(result.profile.employee_code, "20286234");
     assert.equal(authUserCalls, 0);
     assert.equal(jwksCalls, 2, "unknown kid must trigger exactly one JWKS refresh");
-    assert.match(refreshUrl, /\\?refresh=/, "refresh must bypass a stale discovery cache");
+    assert.match(refreshUrl, /\?refresh=/, "refresh must bypass a stale discovery cache");
   } finally {
     globalThis.fetch = originalFetch;
   }
