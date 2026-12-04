@@ -403,7 +403,9 @@ async function handleAdmin(request, env, url) {
     }
 
     const seenCodes = new Set();
-    const prepared = await Promise.all(items.map(async (item, index) => {
+    const prepared = [];
+    for (let index = 0; index < items.length; index += 1) {
+      const item = items[index];
       const action = item?.action === "update" ? "update" : item?.action === "create" ? "create" : "";
       const employeeCode = normalizeCode(item?.employeeCode);
       const displayName = typeof item?.displayName === "string" ? item.displayName.trim().replace(/\s+/g, " ") : "";
@@ -428,8 +430,8 @@ async function handleAdmin(request, env, url) {
         if (target.role === "owner") return { index, action, employeeCode, error: "owner_is_not_mutable" };
         return { index, action, employeeCode, displayName, departmentId, positionCode, employmentType, target };
       }
-      return { index, action, employeeCode, displayName, departmentId, positionCode, employmentType };
-    }));
+      prepared.push({ index, action, employeeCode, displayName, departmentId, positionCode, employmentType });
+    }
 
     const results = [];
     for (const item of prepared) {
