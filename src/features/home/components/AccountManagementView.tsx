@@ -157,18 +157,18 @@ export function AccountManagementView({ onBack }: Props) {
 
   const handleBatchSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const lines = batchText.split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean);
+    const lines = batchText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
     if (!lines.length || lines.length > 50) { setError('Batch cần từ 1 đến 50 dòng dữ liệu.'); return; }
     const items: BatchAccountInput[] = [];
     for (let index = 0; index < lines.length; index += 1) {
-      const [actionRaw, codeRaw, nameRaw, departmentRaw, positionRaw, employmentRaw, ...extra] = lines[index].split('\\t');
+      const [actionRaw, codeRaw, nameRaw, departmentRaw, positionRaw, employmentRaw, ...extra] = lines[index].split('\t');
       const action = actionRaw?.trim().toLowerCase();
       const employeeCode = codeRaw?.trim();
       const displayName = nameRaw?.trim();
       const departmentId = departmentRaw?.trim().toLowerCase() as DepartmentId;
       const positionCode = positionRaw?.trim().toLowerCase() as NonNullable<ManagedEmployeeAccount['position_code']>;
       const employment = employmentRaw?.trim().toLowerCase();
-      if (extra.length || (action !== 'create' && action !== 'update') || !/^\\d{4,12}$/.test(employeeCode ?? '') || !displayName || !DEPARTMENTS.some((department) => department.id === departmentId) || !['sm', 'dsm', 'tl', 'hs', 'staff'].includes(positionCode) || (positionCode === 'staff' ? !['full_time', 'part_time'].includes(employment ?? '') : employment !== '-' && employment !== '')) {
+      if (extra.length || (action !== 'create' && action !== 'update') || !/^\d{4,12}$/.test(employeeCode ?? '') || !displayName || !DEPARTMENTS.some((department) => department.id === departmentId) || !['sm', 'dsm', 'tl', 'hs', 'staff'].includes(positionCode) || (positionCode === 'staff' ? !['full_time', 'part_time'].includes(employment ?? '') : employment !== '-' && employment !== '')) {
         setError(`Dòng ${index + 1} không hợp lệ. Kiểm tra đủ 6 cột: action, employeeCode, displayName, departmentId, positionCode, employmentType.`);
         return;
       }
