@@ -763,7 +763,7 @@ test("asymmetric RS256 Supabase JWT accepts an authenticated audience array and 
   jwk.alg = "RS256";
   jwk.use = "sig";
   const encode = (value) => btoa(typeof value === "string" ? value : JSON.stringify(value))
-    .replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+    .replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
   const now = Math.floor(Date.now() / 1000);
   const header = encode({ alg: "RS256", typ: "JWT", kid: jwk.kid });
   const payload = encode({
@@ -777,7 +777,7 @@ test("asymmetric RS256 Supabase JWT accepts an authenticated audience array and 
   const signingInput = header + "." + payload;
   const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", pair.privateKey, new TextEncoder().encode(signingInput));
   const token = signingInput + "." + btoa(String.fromCharCode(...new Uint8Array(signature)))
-    .replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+    .replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
   let authUserCalls = 0;
   globalThis.fetch = async (input) => {
     const url = String(input);
@@ -810,7 +810,7 @@ test("asymmetric JWT rejects non-authenticated roles before profile lookup", asy
   jwk.kid = "retailos-invalid-role-key";
   jwk.alg = "ES256";
   jwk.use = "sig";
-  const encode = (value) => btoa(JSON.stringify(value)).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  const encode = (value) => btoa(JSON.stringify(value)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
   const now = Math.floor(Date.now() / 1000);
   const header = encode({ alg: "ES256", typ: "JWT", kid: jwk.kid });
   const payload = encode({
@@ -824,7 +824,7 @@ test("asymmetric JWT rejects non-authenticated roles before profile lookup", asy
   const signingInput = header + "." + payload;
   const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, pair.privateKey, new TextEncoder().encode(signingInput));
   const token = signingInput + "." + btoa(String.fromCharCode(...new Uint8Array(signature)))
-    .replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+    .replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
   let profileLookups = 0;
   globalThis.fetch = async (input) => {
     const url = String(input);
