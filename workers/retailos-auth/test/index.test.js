@@ -974,7 +974,7 @@ test("Owner batch account endpoint creates and updates rows independently in one
     if (url.includes("employee_code=eq.90000032")) return Response.json([]);
     if (url.endsWith("/auth/v1/admin/users") && init.method === "POST") {
       const payload = JSON.parse(init.body);
-      assert.match(payload.email, /^staff-v1-[a-f0-9]{64}@auth\\.retailos\\.invalid$/);
+      assert.match(payload.email, /^staff-v1-[a-f0-9]{64}@auth\\.retailos\.invalid$/);
       return Response.json({ id: "a8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1053" }, { status: 201 });
     }
     if (url.endsWith("/rest/v1/employee_accounts") && init.method === "POST") return new Response(null, { status: 201 });
@@ -1005,7 +1005,15 @@ test("Owner batch account endpoint creates and updates rows independently in one
 
 test("batch account endpoint rejects more than 50 rows before processing", async () => {
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => { throw new Error("no upstream calls expected"); };
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
+    if (url.includes("user_id=eq." + USER_ID)) return Response.json([{
+      user_id: USER_ID, employee_code: "20286233", display_name: "Owner",
+      department_id: "fmcg", role: "owner", status: "active", must_change_password: false,
+    }]);
+    throw new Error("unexpected upstream call: " + url);
+  };
   try {
     const response = await worker.fetch(new Request("https://auth.example/admin/accounts/batch", {
       method: "POST",
