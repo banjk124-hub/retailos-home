@@ -217,7 +217,8 @@ export async function createEmployeeAccount(input: {
   employeeCode: string;
   displayName: string;
   departmentId: DepartmentId;
-  role: ManagedEmployeeAccount['role'];
+  positionCode: EmployeePosition;
+  employmentType?: EmploymentType | null;
 }): Promise<AdminAccountResult> {
   const result = await adminRequest<{ temporaryPassword: string }>('/admin/accounts', {
     method: 'POST',
