@@ -148,7 +148,12 @@ async function createAccount(env, actorId, payload, role) {
   if (!STAFF_CODE_PATTERN.test(employeeCode) || !displayName || displayName.length > 120 || !DEPARTMENT_IDS.has(departmentId)) {
     return { error: "invalid_account_fields", status: 400 };
   }
-  if (!ROLES.has(role)) return { error: "invalid_role", status: 400 };\n  const positionCode = typeof payload.positionCode === "string" ? payload.positionCode : (role === "owner" ? null : "staff");\n  const employmentType = typeof payload.employmentType === "string" ? payload.employmentType : null;\n  if (role === "owner" && positionCode !== null) return { error: "invalid_owner_position", status: 400 };\n  if (role === "employee" && !POSITIONS.has(positionCode)) return { error: "invalid_position", status: 400 };\n  if ((positionCode === "staff" && employmentType !== null && !EMPLOYMENT_TYPES.has(employmentType)) || (positionCode !== "staff" && employmentType !== null)) return { error: "invalid_employment_type", status: 400 };
+  if (!ROLES.has(role)) return { error: "invalid_role", status: 400 };
+  const positionCode = typeof payload.positionCode === "string" ? payload.positionCode : (role === "owner" ? null : "staff");
+  const employmentType = typeof payload.employmentType === "string" ? payload.employmentType : null;
+  if (role === "owner" && positionCode !== null) return { error: "invalid_owner_position", status: 400 };
+  if (role === "employee" && !POSITIONS.has(positionCode)) return { error: "invalid_position", status: 400 };
+  if ((positionCode === "staff" && employmentType !== null && !EMPLOYMENT_TYPES.has(employmentType)) || (positionCode !== "staff" && employmentType !== null)) return { error: "invalid_employment_type", status: 400 };
 
   const existingQuery = new URLSearchParams({ select: "user_id", employee_code: `eq.${employeeCode}`, limit: "1" });
   const existing = await supabaseRequest(env, `/rest/v1/employee_accounts?${existingQuery}`, { admin: true });
@@ -368,15 +373,51 @@ async function handleAdmin(request, env, url) {
 
   if (request.method === "POST" && url.pathname === "/admin/accounts") {
     const body = await request.json().catch(() => null);
-    const role = typeof body?.role === "string" ? body.role : "staff";
-    if (role === "owner") {
-      return json({ error: "Vai trò Owner chỉ được tạo qua quy trình bootstrap một lần." }, 403);
+    if (body?.role && body.role !== "employee") {
+      return json({ error: "Quyền hệ thống chỉ có Owner hoặc Employee; không thể cấp Owner qua thao tác này." }, 400);
     }
-    if (caller.profile.role !== "owner" && role === "admin") {
-      return json({ error: "Chỉ Owner mới được cấp vai trò Admin." }, 403);
-    }
-    const created = await createAccount(env, caller.user.id, body || {}, role);
+    const created = await createAccount(env, caller.user.id, body || {}, "employee");
     return created.error ? json({ error: created.error }, created.status) : json(created, 201);
+  }
+
+  const accountMatch = url.pathname.match(/^\/admin\/accounts\/([0-9a-f-]+)$/i);
+  if (request.method === "PATCH" && accountMatch) {
+    const targetId = accountMatch[1];
+    const target = await getProfile(env, targetId);
+    if (!target) return json({ error: "Không tìm thấy tài khoản." }, 404);
+    if (target.role === "owner") return json({ error: "Không thể chỉnh sửa hồ sơ Owner tại đây." }, 403);
+    const body = await request.json().catch(() => null);
+    const displayName = typeof body?.displayName === "string" ? body.displayName.trim().replace(/\\s+/g, " ") : target.display_name;
+    const departmentId = typeof body?.departmentId === "string" ? body.departmentId : target.department_id;
+    const positionCode = typeof body?.positionCode === "string" ? body.positionCode : target.position_code;
+    const employmentType = body?.employmentType === null ? null : (typeof body?.employmentType === "string" ? body.employmentType : target.employment_type);
+    if (!displayName || displayName.length > 120 || !DEPARTMENT_IDS.has(departmentId)) return json({ error: "Thông tin nhân viên không hợp lệ." }, 400);
+    if (!POSITIONS.has(positionCode)) return json({ error: "Chức danh không hợp lệ." }, 400);
+    if ((positionCode === "staff" && employmentType !== null && !EMPLOYMENT_TYPES.has(employmentType)) || (positionCode !== "staff" && employmentType !== null)) return json({ error: "Hình thức làm việc không hợp lệ." }, 400);
+    const patch = { display_name: displayName, department_id: departmentId, position_code: positionCode, employment_type: employmentType, updated_at: new Date().toISOString() };
+    const updated = await supabaseRequest(env, `/rest/v1/employee_accounts?user_id=eq.${encodeURIComponent(targetId)}`, { method: "PATCH", admin: true, body: patch });
+    if (!updated.response.ok) return json({ error: "Không thể cập nhật hồ sơ nhân viên." }, 503);
+    invalidateProfileCache(targetId);
+    await recordAudit(env, caller.user.id, targetId, "account.profile_updated", { before: { displayName: target.display_name, departmentId: target.department_id, positionCode: target.position_code, employmentType: target.employment_type }, after: { displayName, departmentId, positionCode, employmentType } });
+    return json({ success: true });
+  }
+
+  if (request.method === "DELETE" && accountMatch) {
+    const targetId = accountMatch[1];
+    if (targetId === caller.user.id) return json({ error: "Không thể tự xóa tài khoản Owner đang đăng nhập." }, 403);
+    const target = await getProfile(env, targetId);
+    if (!target) return json({ error: "Không tìm thấy tài khoản." }, 404);
+    if (target.role === "owner") return json({ error: "Không thể xóa tài khoản Owner." }, 403);
+    const snapshot = { employeeCode: target.employee_code, displayName: target.display_name, departmentId: target.department_id, positionCode: target.position_code, employmentType: target.employment_type, status: target.status };
+    await recordAudit(env, caller.user.id, targetId, "account.delete_requested", snapshot);
+    const deleted = await supabaseRequest(env, `/auth/v1/admin/users/${encodeURIComponent(targetId)}`, { method: "DELETE", admin: true });
+    if (!deleted.response.ok) {
+      await recordAudit(env, caller.user.id, targetId, "account.delete_failed", snapshot);
+      return json({ error: "Không thể xóa danh tính Auth. Tài khoản chưa được xóa hoàn toàn." }, 503);
+    }
+    invalidateProfileCache(targetId);
+    await recordAudit(env, caller.user.id, targetId, "account.deleted", snapshot);
+    return json({ success: true });
   }
 
   const resetMatch = url.pathname.match(/^\/admin\/accounts\/([0-9a-f-]+)\/reset-password$/i);
@@ -384,8 +425,7 @@ async function handleAdmin(request, env, url) {
     const targetId = resetMatch[1];
     const target = await getProfile(env, targetId);
     if (!target) return json({ error: "Không tìm thấy tài khoản." }, 404);
-    if (target.role === "owner" && caller.profile.role !== "owner") return json({ error: "Không đủ quyền." }, 403);
-    if (target.role === "admin" && caller.profile.role !== "owner") return json({ error: "Chỉ Owner mới được reset tài khoản Admin." }, 403);
+    if (target.role === "owner") return json({ error: "Không thể reset tài khoản Owner từ Account Management." }, 403);
     const password = temporaryPassword();
     const credentialUpdatedAt = new Date().toISOString();
     const profileUpdate = await supabaseRequest(env, `/rest/v1/employee_accounts?user_id=eq.${encodeURIComponent(targetId)}`, {
