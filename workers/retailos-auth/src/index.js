@@ -708,7 +708,7 @@ export default {
       }
       if (request.method === "POST" && url.pathname === "/auth/bootstrap") return await handleBootstrap(request, env).then((response) => withCors(response, cors));
       if (request.method === "POST" && url.pathname === "/auth/change-password") {
-        const caller = await verifyCaller(env, request);
+        const caller = await verifyCaller(env, request, { requireLiveSession: true });
         if (!caller) return json({ error: "Phiên đăng nhập không hợp lệ." }, 401, cors);
         const body = await request.json().catch(() => null);
         const currentPassword = typeof body?.currentPassword === "string" ? body.currentPassword : "";
