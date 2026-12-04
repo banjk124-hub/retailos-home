@@ -6,6 +6,13 @@ alter table public.employee_accounts
   add column if not exists position_code text,
   add column if not exists employment_type text;
 
+-- Remove legacy checks before transforming existing role values.
+alter table public.employee_accounts
+  drop constraint if exists employee_accounts_role_check,
+  drop constraint if exists employee_accounts_position_code_check,
+  drop constraint if exists employee_accounts_employment_type_check,
+  drop constraint if exists employee_accounts_department_length;
+
 alter table public.employee_accounts
   alter column role set default 'employee';
 
@@ -16,12 +23,6 @@ where role not in ('owner', 'employee');
 update public.employee_accounts
 set position_code = case when role = 'owner' then null else 'staff' end
 where position_code is null;
-
-alter table public.employee_accounts
-  drop constraint if exists employee_accounts_role_check,
-  drop constraint if exists employee_accounts_position_code_check,
-  drop constraint if exists employee_accounts_employment_type_check,
-  drop constraint if exists employee_accounts_department_length;
 
 alter table public.employee_accounts
   add constraint employee_accounts_role_check
