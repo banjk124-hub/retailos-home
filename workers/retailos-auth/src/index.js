@@ -406,7 +406,7 @@ async function handleAdmin(request, env, url) {
     const prepared = await Promise.all(items.map(async (item, index) => {
       const action = item?.action === "update" ? "update" : item?.action === "create" ? "create" : "";
       const employeeCode = normalizeCode(item?.employeeCode);
-      const displayName = typeof item?.displayName === "string" ? item.displayName.trim().replace(/\\s+/g, " ") : "";
+      const displayName = typeof item?.displayName === "string" ? item.displayName.trim().replace(/\s+/g, " ") : "";
       const departmentId = typeof item?.departmentId === "string" ? item.departmentId.trim() : "";
       const positionCode = typeof item?.positionCode === "string" ? item.positionCode : "";
       const employmentType = typeof item?.employmentType === "string" ? item.employmentType : null;
