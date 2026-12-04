@@ -247,3 +247,23 @@ export async function activateEmployeeAccount(userId: string): Promise<AdminAcco
   });
   return result.ok ? { ok: true } : result;
 }
+
+export async function updateEmployeeAccount(userId: string, input: {
+  displayName: string;
+  departmentId: DepartmentId;
+  positionCode: EmployeePosition;
+  employmentType?: EmploymentType | null;
+}): Promise<AdminAccountResult> {
+  const result = await adminRequest<{ success: boolean }>(`/admin/accounts/${encodeURIComponent(userId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+  return result.ok ? { ok: true } : result;
+}
+
+export async function deleteEmployeeAccount(userId: string): Promise<AdminAccountResult> {
+  const result = await adminRequest<{ success: boolean }>(`/admin/accounts/${encodeURIComponent(userId)}`, {
+    method: 'DELETE',
+  });
+  return result.ok ? { ok: true } : result;
+}
