@@ -88,7 +88,7 @@ export default function SettingsHub({ role, onClose, onOpenScannerSettings, show
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [onClose, showAccountManagement, showUpdateCenter, showTypographySpecimen]);
   if (showTypographySpecimen) return <TypographySpecimen onBack={() => setShowTypographySpecimen(false)} />;
-  if (showAccountManagement && (role === 'owner' || role === 'admin')) return <div className="scanner-settings-backdrop"><AccountManagementView role={role} onBack={() => setShowAccountManagement(false)} /></div>;
+  if (showAccountManagement && role === 'owner') return <div className="scanner-settings-backdrop"><AccountManagementView role={role} onBack={() => setShowAccountManagement(false)} /></div>;
   if (showUpdateCenter) return <div className="scanner-settings-backdrop" onClick={(event) => { if (event.target === event.currentTarget) setShowUpdateCenter(false); }}>
     <UpdateCenterView entry={updateEntry} onBack={() => setShowUpdateCenter(false)} />
   </div>;
@@ -99,7 +99,7 @@ export default function SettingsHub({ role, onClose, onOpenScannerSettings, show
         <div><span className="scanner-settings-eyebrow">RETAILOS · PREFERENCES</span><h2 id="settings-hub-title">Cài đặt</h2><p>Quản lý cấu hình và công cụ hệ thống</p></div>
         <button ref={closeButtonRef} type="button" className="scanner-settings-close" onClick={onClose} aria-label="Đóng cài đặt"><X size={19} /></button>
       </header>
-      {(role === 'owner' || role === 'admin') && <>
+      {role === 'owner' && <>
         <div className="scanner-settings-section-label">QUẢN TRỊ TRUY CẬP</div>
         <div className="scanner-settings-menu">
           <button type="button" className="scanner-settings-menu-item" onClick={() => setShowAccountManagement(true)}>
