@@ -437,7 +437,7 @@ test("password change refuses a wrong current credential", async () => {
   try {
     const request = new Request("https://auth.example/auth/change-password", {
       method: "POST",
-      headers: { origin: ORIGIN, authorization: "Bearer test-token", "content-type": "application/json", "cf-connecting-ip": "192.0.2.10" },
+      headers: { origin: ORIGIN, authorization: "Bearer " + TEST_HS256_TOKEN, "content-type": "application/json", "cf-connecting-ip": "192.0.2.10" },
       body: JSON.stringify({ currentPassword: "bad", password: "new-password-123456" }),
     });
     const response = await worker.fetch(request, makeEnv());
@@ -486,7 +486,7 @@ test("Owner reactivates a suspended employee and rotates the credential epoch", 
   try {
     const request = new Request(`https://auth.example/admin/accounts/${USER_ID}/activate`, {
       method: "POST",
-      headers: { origin: ORIGIN, authorization: "Bearer owner-token" },
+      headers: { origin: ORIGIN, authorization: "Bearer " + TEST_HS256_TOKEN },
     });
     const response = await worker.fetch(request, makeEnv());
     assert.equal(response.status, 200);
@@ -548,7 +548,7 @@ test("current employee endpoint returns only the verified caller profile", async
   try {
     const request = new Request("https://auth.example/auth/me", {
       method: "GET",
-      headers: { origin: ORIGIN, authorization: "Bearer valid-access-token" },
+      headers: { origin: ORIGIN, authorization: "Bearer " + TEST_HS256_TOKEN },
     });
     const response = await worker.fetch(request, makeEnv());
     assert.equal(response.status, 200);
