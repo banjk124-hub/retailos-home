@@ -14,7 +14,7 @@ import {
 import './account-management.css';
 
 type Props = {
-  role: 'owner' | 'admin';
+  role: 'owner';
   onBack: () => void;
 };
 
@@ -30,7 +30,8 @@ export function AccountManagementView({ role, onBack }: Props) {
   const [employeeCode, setEmployeeCode] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [departmentId, setDepartmentId] = useState<DepartmentId>('fmcg');
-  const [accountRole, setAccountRole] = useState<ManagedEmployeeAccount['role']>('staff');
+  const [positionCode, setPositionCode] = useState<NonNullable<ManagedEmployeeAccount['position_code']>>('staff');
+  const [employmentType, setEmploymentType] = useState<'full_time' | 'part_time'>('full_time');
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -78,7 +79,8 @@ export function AccountManagementView({ role, onBack }: Props) {
       employeeCode: employeeCode.trim(),
       displayName: displayName.trim(),
       departmentId,
-      role: accountRole,
+      positionCode,
+      employmentType: positionCode === 'staff' ? employmentType : null,
     });
     setBusyId('');
     if (!result.ok) {
@@ -89,7 +91,8 @@ export function AccountManagementView({ role, onBack }: Props) {
     setSuccess('Đã cấp tài khoản. Mật khẩu tạm chỉ hiển thị lần này; hãy chuyển cho nhân viên qua kênh nội bộ an toàn.');
     setEmployeeCode('');
     setDisplayName('');
-    setAccountRole('staff');
+    setPositionCode('staff');
+    setEmploymentType('full_time');
     setShowCreate(false);
     await refresh();
   };
@@ -104,8 +107,7 @@ export function AccountManagementView({ role, onBack }: Props) {
     }
   };
 
-  const canManage = (account: ManagedEmployeeAccount) =>
-    account.role !== 'owner' && (role === 'owner' || account.role !== 'admin');
+  const canManage = (account: ManagedEmployeeAccount) => account.role !== 'owner';
 
   return (
     <section className="scanner-settings-panel account-management" role="dialog" aria-modal="true" aria-labelledby="account-management-title">
@@ -116,7 +118,7 @@ export function AccountManagementView({ role, onBack }: Props) {
           <h2 id="account-management-title">Quản lý tài khoản</h2>
           <p>Cấp quyền truy cập và kiểm soát trạng thái nhân viên</p>
         </div>
-        <span className="account-management__role"><Shield size={14} /> {role === 'owner' ? 'OWNER' : 'ADMIN'}</span>
+        <span className="account-management__role"><Shield size={14} /> OWNER</span>
       </header>
 
       <div className="account-management__toolbar">
@@ -153,14 +155,22 @@ export function AccountManagementView({ role, onBack }: Props) {
                 {DEPARTMENTS.map((department) => <option key={department.id} value={department.id}>{department.label}</option>)}
               </select>
             </label>
-            <label>Vai trò
-              <select value={accountRole} onChange={(event) => setAccountRole(event.target.value as ManagedEmployeeAccount['role'])}>
+            <label>Chức danh
+              <select value={positionCode} onChange={(event) => setPositionCode(event.target.value as NonNullable<ManagedEmployeeAccount['position_code']>)}>
+                <option value="sm">SM · Store Manager</option>
+                <option value="dsm">DSM · Deputy Store Manager</option>
+                <option value="tl">TL · Team Lead</option>
+                <option value="hs">HS · Hỗ trợ TL</option>
                 <option value="staff">Staff</option>
-                <option value="manager">Manager</option>
-                {role === 'owner' && <option value="admin">Admin</option>}
               </select>
             </label>
           </div>
+          {positionCode === 'staff' && <label>Hình thức làm việc
+            <select value={employmentType} onChange={(event) => setEmploymentType(event.target.value as 'full_time' | 'part_time')}>
+              <option value="full_time">Full-time</option>
+              <option value="part_time">Part-time</option>
+            </select>
+          </label>}
           <div className="account-management__create-actions">
             <button type="button" className="account-management__secondary" onClick={() => setShowCreate(false)}>Hủy</button>
             <button type="submit" className="account-management__primary" disabled={busyId === 'create' || employeeCode.trim().length < 4 || !displayName.trim()}>
@@ -183,7 +193,7 @@ export function AccountManagementView({ role, onBack }: Props) {
                 <div className="account-management__identity">
                   <strong>{account.display_name}</strong>
                   <span>{account.employee_code} · {account.department_id.toUpperCase()}</span>
-                  <small>{account.role.toUpperCase()} · {account.must_change_password ? 'Chờ đổi mật khẩu' : 'Đã thiết lập mật khẩu'}</small>
+                  <small>{account.position_code?.toUpperCase() ?? 'OWNER'}{account.position_code === 'staff' && account.employment_type ? ` · ${account.employment_type === 'full_time' ? 'FULL-TIME' : 'PART-TIME'}` : ''} · {account.must_change_password ? 'Chờ đổi mật khẩu' : 'Đã thiết lập mật khẩu'}</small>
                 </div>
                 <span className={`account-management__status ${account.status === 'active' ? 'is-active' : 'is-suspended'}`}>
                   {account.status === 'active' ? 'Hoạt động' : 'Đã khóa'}
