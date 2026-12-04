@@ -202,7 +202,7 @@ test("bootstrap creates the first Owner and returns a one-time temporary passwor
   }
 });
 
-test("the designated Owner can provision an Admin account", async () => {
+test("the designated Owner can provision an employee with an organizational position", async () => {
   const originalFetch = globalThis.fetch;
   const calls = [];
   const ownerId = "c8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1003";
@@ -227,21 +227,23 @@ test("the designated Owner can provision an Admin account", async () => {
     const request = new Request("https://auth.example/admin/accounts", {
       method: "POST",
       headers: { origin: ORIGIN, authorization: "Bearer owner-access-token", "content-type": "application/json" },
-      body: JSON.stringify({ employeeCode: "90000001", displayName: "Nhân viên Admin QA", departmentId: "fmcg", role: "admin" }),
+      body: JSON.stringify({ employeeCode: "90000001", displayName: "Nhân viên TL QA", departmentId: "fmcg", positionCode: "tl" }),
     });
     const response = await worker.fetch(request, makeEnv());
     assert.equal(response.status, 201);
     const result = await response.json();
-    assert.equal(result.account.role, "admin");
+    assert.equal(result.account.role, "employee");
+    assert.equal(result.account.positionCode, "tl");
     assert.equal(result.account.employeeCode, "90000001");
     const profileCreate = calls.find((call) => call.url.endsWith("/rest/v1/employee_accounts") && call.init.method === "POST");
-    assert.equal(JSON.parse(profileCreate.init.body).role, "admin");
+    assert.equal(JSON.parse(profileCreate.init.body).role, "employee");
+    assert.equal(JSON.parse(profileCreate.init.body).position_code, "tl");
     assert.equal(JSON.parse(profileCreate.init.body).created_by, ownerId);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
-test("admin can provision a staff account but never receives a real email identity", async () => {
+test("Owner can provision a Staff account but never receives a real email identity", async () => {
   const originalFetch = globalThis.fetch;
   const calls = [];
   const adminId = "b8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1002";
@@ -252,8 +254,8 @@ test("admin can provision a staff account but never receives a real email identi
     if (url.includes(`/rest/v1/employee_accounts?select= user_id`)) return Response.json([]);
     if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${adminId}`)) {
       return Response.json([{
-        user_id: adminId, employee_code: "20000001", display_name: "Admin",
-        department_id: "fmcg", role: "admin", status: "active", must_change_password: false,
+        user_id: adminId, employee_code: "20000001", display_name: "Owner",
+        department_id: "fmcg", role: "owner", status: "active", must_change_password: false,
       }]);
     }
     if (url.includes("/rest/v1/employee_accounts?select=user_id&employee_code=eq.20286233")) return Response.json([]);
@@ -272,7 +274,8 @@ test("admin can provision a staff account but never receives a real email identi
     assert.equal(response.status, 201);
     const result = await response.json();
     assert.equal(result.account.employeeCode, "20286233");
-    assert.equal(result.account.role, "staff");
+    assert.equal(result.account.role, "employee");
+    assert.equal(result.account.positionCode, "staff");
     assert.equal(result.temporaryPassword.length, 20);
     const authCreate = calls.find((call) => call.url.endsWith("/auth/v1/admin/users"));
     const payload = JSON.parse(authCreate.init.body);
