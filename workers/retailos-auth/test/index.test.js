@@ -760,7 +760,7 @@ test("asymmetric RS256 Supabase JWT accepts an authenticated audience array and 
   }, true, ["sign", "verify"]);
   const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
   jwk.kid = "retailos-rs256-test-key";
-  jwk.alg = "RS256";
+  // alg is optional in JWK; this fixture exercises the unknown-kid refresh path.
   jwk.use = "sig";
   const encode = (value) => btoa(typeof value === "string" ? value : JSON.stringify(value))
     .replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
