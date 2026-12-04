@@ -68,7 +68,7 @@ The existing `GET /health` check returns healthy without validating required run
 4. Add automated tests for missing bindings/configuration and successful readiness; ensure missing required rate limit bindings fail closed with 503 before credential verification.
 5. Add deployment verification that checks the live deployed Worker has both rate-limit bindings and required persistent secret names; never print secret values.
 6. Re-run Worker unit/security tests, full repository CI, deploy only to DEV, and verify readiness and live login from the stable Preview.
-7. Complete lifecycle acceptance: forced first password change, reauthentication, `/auth/me`, Owner→Admin, Admin→Manager/Staff, privilege denials, reset, suspend/reactivate, session invalidation and Auth/profile/audit consistency.
+7. Complete lifecycle acceptance: forced first password change, reauthentication, `/auth/me`, Owner→employee provisioning, Staff Full-time/Part-time updates, non-Owner privilege denials, reset, suspend/reactivate, session invalidation and Auth/profile/audit consistency.
 8. Update this record and `AUTH_PROVISIONED_ACCOUNTS.md` after evidence is available. Do not mark acceptance complete on CI alone.
 
 ## 3. Remaining review items before full operational acceptance
@@ -108,13 +108,13 @@ The existing `GET /health` check returns healthy without validating required run
 
 ## 6. Remediation implementation evidence — historical checkpoint
 
-- Follow-up PR #279: https://github.com/banjk124-hub/retailos-home/pull/279 (Draft/Open; not merged).
+- Historical note: the readiness implementation from the earlier remediation branch is now present on `main`, deployed to DEV and verified. This old branch checkpoint is not the current implementation source; PRs #285 and #286 are the merged AUTH follow-ups.
 - Source now provides `GET /ready`, distinct from liveness `GET /health`. Readiness checks Supabase URL, publishable key, service secret presence, HMAC key length, non-empty allowed-origin configuration, and callable `limit()` interfaces for both rate-limit bindings. It reports only missing variable/binding names, never values.
 - Worker unit tests cover complete readiness and fail-closed cases for missing Rate Limit bindings/configuration.
 - DEV deployment workflow pins Wrangler `4.157.0` (Cloudflare requires >= `4.36.0` for Rate Limiting bindings), deploys from `main` or the remediation branch, and requires `/ready` to return `ok=true, ready=true`.
 - DEV deployment run `47174757283` completed successfully; readiness verification step passed.
 - Cloudflare Worker Settings API independently confirms both `LOGIN_IP_RATE_LIMIT` and `LOGIN_ACCOUNT_RATE_LIMIT` are attached with type `ratelimit`. Persistent secrets are present; bootstrap secret is absent.
-- Exact-head RetailOS CI run `47174763888` is still in progress at the last check. No CI pass is claimed yet.
+- At this historical checkpoint, exact-head CI run `47174763888` was still in progress. This is superseded by successful post-merge CI run #2798 recorded above.
 - Live Owner login, forced password change, re-login, `/auth/me` and account lifecycle/RBAC acceptance remain pending owner-side browser verification.
 
 
@@ -128,4 +128,4 @@ Follow-up branch: `fix/auth-password-form-ux` (PR #280).
 - Add show/hide control to standard Login password field for consistency.
 - Controls use accessible button labels and pressed state; password input autocomplete semantics are preserved.
 - No Auth API, password policy, session, role or database behavior changes.
-- Acceptance: exact-head CI, browser test of validation errors, visibility toggles, valid submit, and mobile/desktop layout. Keep PR Draft until browser acceptance passes.
+- Current source includes the validation-first submit behavior and accessible show/hide controls. The post-merge Playwright run #2798 passed. Direct DEV Owner visual acceptance remains part of the final operational gate.
