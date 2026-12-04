@@ -1,7 +1,12 @@
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const STAFF_CODE_PATTERN = /^\d{4,12}$/;
-const ROLES = new Set(["owner", "admin", "manager", "staff"]);
-const DEPARTMENT_IDS = new Set(["fmcg", "fresh", "softline", "homeline", "warehouse"]);
+const ROLES = new Set(["owner", "employee"]);
+const POSITIONS = new Set(["sm", "dsm", "tl", "hs", "staff"]);
+const EMPLOYMENT_TYPES = new Set(["full_time", "part_time"]);
+const PROFILE_CACHE_TTL_MS = 5_000;
+const profileCache = new Map();
+function invalidateProfileCache(userId) { profileCache.delete(userId); }
+const DEPARTMENT_IDS = new Set(["fmcg", "fresh", "softline", "homeline", "warehouse", "pg"]);
 const PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@$%*-_";
 
 function json(body, status = 200, headers = {}) {
@@ -17,7 +22,7 @@ function corsHeaders(request, env) {
   const allowed = (env.ALLOWED_ORIGINS || "").split(",").map((item) => item.trim()).filter(Boolean);
   if (origin && !allowed.includes(origin)) return null;
   const headers = {
-    "access-control-allow-methods": "GET,POST,PATCH,OPTIONS",
+    "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
     "access-control-allow-headers": "content-type,authorization,x-retailos-bootstrap",
     "access-control-max-age": "86400",
     "vary": "Origin",
@@ -83,15 +88,28 @@ async function supabaseRequest(env, path, { method = "GET", body, token, admin =
   return { response, data };
 }
 
-async function getProfile(env, userId) {
+async function getProfile(env, userId, { useCache = false } = {}) {
+  if (useCache) {
+    const cached = profileCache.get(userId);
+    if (cached && cached.expiresAt > Date.now()) return cached.profile;
+    if (cached) profileCache.delete(userId);
+  }
   const query = new URLSearchParams({
-    select: "user_id,employee_code,display_name,department_id,role,status,must_change_password,credential_updated_at",
+    select: "user_id,employee_code,display_name,department_id,role,position_code,employment_type,status,must_change_password,credential_updated_at",
     user_id: `eq.${userId}`,
     limit: "1",
   });
   const { response, data } = await supabaseRequest(env, `/rest/v1/employee_accounts?${query}`, { admin: true });
   if (!response.ok || !Array.isArray(data)) throw new Error("profile_lookup_failed");
-  return data[0] || null;
+  const profile = data[0] || null;
+  if (profile) {
+    profileCache.set(userId, { profile, expiresAt: Date.now() + PROFILE_CACHE_TTL_MS });
+    if (profileCache.size > 500) {
+      for (const [key, value] of profileCache) if (value.expiresAt <= Date.now()) profileCache.delete(key);
+      while (profileCache.size > 500) profileCache.delete(profileCache.keys().next().value);
+    }
+  } else profileCache.delete(userId);
+  return profile;
 }
 
 async function recordAudit(env, actorId, targetId, action, details = {}) {
@@ -131,6 +149,11 @@ async function createAccount(env, actorId, payload, role) {
     return { error: "invalid_account_fields", status: 400 };
   }
   if (!ROLES.has(role)) return { error: "invalid_role", status: 400 };
+  const positionCode = typeof payload.positionCode === "string" ? payload.positionCode : (role === "owner" ? null : "staff");
+  const employmentType = typeof payload.employmentType === "string" ? payload.employmentType : null;
+  if (role === "owner" && positionCode !== null) return { error: "invalid_owner_position", status: 400 };
+  if (role === "employee" && !POSITIONS.has(positionCode)) return { error: "invalid_position", status: 400 };
+  if ((positionCode === "staff" && !EMPLOYMENT_TYPES.has(employmentType)) || (positionCode !== "staff" && employmentType !== null)) return { error: "invalid_employment_type", status: 400 };
 
   const existingQuery = new URLSearchParams({ select: "user_id", employee_code: `eq.${employeeCode}`, limit: "1" });
   const existing = await supabaseRequest(env, `/rest/v1/employee_accounts?${existingQuery}`, { admin: true });
@@ -151,6 +174,8 @@ async function createAccount(env, actorId, payload, role) {
         display_name: displayName,
         department_id: departmentId,
         role,
+        position_code: positionCode,
+        employment_type: employmentType,
         status: "active",
         must_change_password: true,
         credential_updated_at: new Date().toISOString(),
@@ -160,7 +185,7 @@ async function createAccount(env, actorId, payload, role) {
     if (!response.ok) throw new Error("profile_create_failed");
     profileCreated = true;
     await recordAudit(env, actorId, authUser.id, "account.created", { employeeCode, role, departmentId });
-    return { account: { userId: authUser.id, employeeCode, displayName, departmentId, role }, temporaryPassword: password };
+    return { account: { userId: authUser.id, employeeCode, displayName, departmentId, role, positionCode, employmentType }, temporaryPassword: password };
   } catch {
     if (profileCreated && authUser?.id) {
       await supabaseRequest(env, `/rest/v1/employee_accounts?user_id=eq.${encodeURIComponent(authUser.id)}`, {
@@ -172,15 +197,118 @@ async function createAccount(env, actorId, payload, role) {
   }
 }
 
+const jwksCache = new Map();
+
+function decodeBase64Url(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
+}
+
+function decodeJwtPart(value) {
+  return JSON.parse(new TextDecoder().decode(decodeBase64Url(value)));
+}
+
+async function loadProjectJwks(env, forceRefresh = false) {
+  const issuer = `${env.SUPABASE_URL.replace(/\/$/, "")}/auth/v1`;
+  const cached = jwksCache.get(issuer);
+  if (!forceRefresh && cached && cached.expiresAt > Date.now()) return cached.keys;
+  const discoveryUrl = `${issuer}/.well-known/jwks.json${forceRefresh ? `?refresh=${Date.now()}` : ""}`;
+  const response = await fetch(discoveryUrl, {
+    headers: {
+      accept: "application/json",
+      ...(forceRefresh ? { "cache-control": "no-cache" } : {}),
+    },
+  });
+  if (!response.ok) throw new Error("jwks_unavailable");
+  const payload = await response.json();
+  const keys = Array.isArray(payload?.keys) ? payload.keys : [];
+  jwksCache.set(issuer, { keys, expiresAt: Date.now() + 600_000 });
+  return keys;
+}
+
+async function verifyAsymmetricToken(env, token) {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  let header, claims;
+  try {
+    header = decodeJwtPart(parts[0]);
+    claims = decodeJwtPart(parts[1]);
+  } catch {
+    return null;
+  }
+  if (!["ES256", "RS256"].includes(header?.alg) || typeof header.kid !== "string") return null;
+  const issuer = `${env.SUPABASE_URL.replace(/\/$/, "")}/auth/v1`;
+  const now = Math.floor(Date.now() / 1000);
+  const audiences = Array.isArray(claims?.aud) ? claims.aud : [claims?.aud];
+  if (
+    claims?.iss !== issuer
+    || !audiences.includes("authenticated")
+    || claims?.role !== "authenticated"
+    || typeof claims?.sub !== "string"
+    || !claims.sub
+    || !Number.isFinite(claims.iat)
+    || claims.iat > now + 60
+    || !Number.isFinite(claims.exp)
+    || claims.exp <= now
+    || (claims.nbf !== undefined && (!Number.isFinite(claims.nbf) || claims.nbf > now))
+  ) return null;
+
+  const matchesJwk = (key) => key.kid === header.kid
+    && (key.alg === undefined || key.alg === header.alg)
+    && (key.use === undefined || key.use === "sig")
+    && (key.key_ops === undefined || key.key_ops.includes("verify"));
+
+  let keys;
+  try { keys = await loadProjectJwks(env); } catch { return null; }
+  let jwk = keys.find(matchesJwk);
+  if (!jwk) {
+    try {
+      keys = await loadProjectJwks(env, true);
+      jwk = keys.find(matchesJwk);
+    } catch { return null; }
+  }
+  if (!jwk) return null;
+
+  try {
+    const algorithm = header.alg === "ES256"
+      ? { name: "ECDSA", namedCurve: "P-256" }
+      : { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
+    const key = await crypto.subtle.importKey("jwk", jwk, algorithm, false, ["verify"]);
+    const verifyAlgorithm = header.alg === "ES256" ? { name: "ECDSA", hash: "SHA-256" } : { name: "RSASSA-PKCS1-v1_5" };
+    const valid = await crypto.subtle.verify(
+      verifyAlgorithm,
+      key,
+      decodeBase64Url(parts[2]),
+      new TextEncoder().encode(`${parts[0]}.${parts[1]}`),
+    );
+    return valid ? { id: claims.sub, claims } : null;
+  } catch {
+    return null;
+  }
+}
+
 async function verifyCaller(env, request, { requireAdmin = false } = {}) {
   const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return null;
-  const verified = await supabaseRequest(env, "/auth/v1/user", { token });
-  if (!verified.response.ok || !verified.data?.id) return null;
-  const profile = await getProfile(env, verified.data.id);
+  const tokenParts = token.split(".");
+  let header;
+  try { header = decodeJwtPart(tokenParts[0] || ""); } catch { return null; }
+  let verifiedUser = null;
+  if (["ES256", "RS256"].includes(header?.alg) && typeof header.kid === "string") {
+    verifiedUser = await verifyAsymmetricToken(env, token);
+    if (!verifiedUser) return null;
+  } else if (header?.alg === "HS256") {
+    const verified = await supabaseRequest(env, "/auth/v1/user", { token });
+    if (!verified.response.ok || !verified.data?.id) return null;
+    verifiedUser = verified.data;
+  } else {
+    return null;
+  }
+  const profile = await getProfile(env, verifiedUser.id, { useCache: !requireAdmin && new URL(request.url).pathname === "/auth/me" });
   if (!profile || profile.status !== "active") return null;
-  if (requireAdmin && (!["owner", "admin"].includes(profile.role) || profile.must_change_password)) return null;
-  return { user: verified.data, profile, token };
+  if (requireAdmin && (profile.role !== "owner" || profile.must_change_password)) return null;
+  return { user: verifiedUser, profile, token };
 }
 
 async function handleLogin(request, env) {
@@ -250,7 +378,7 @@ async function handleAdmin(request, env, url) {
 
   if (request.method === "GET" && url.pathname === "/admin/accounts") {
     const query = new URLSearchParams({
-      select: "user_id,employee_code,display_name,department_id,role,status,must_change_password,created_at",
+      select: "user_id,employee_code,display_name,department_id,role,position_code,employment_type,status,must_change_password,created_at",
       order: "created_at.desc",
       limit: "200",
     });
@@ -260,15 +388,51 @@ async function handleAdmin(request, env, url) {
 
   if (request.method === "POST" && url.pathname === "/admin/accounts") {
     const body = await request.json().catch(() => null);
-    const role = typeof body?.role === "string" ? body.role : "staff";
-    if (role === "owner") {
-      return json({ error: "Vai trò Owner chỉ được tạo qua quy trình bootstrap một lần." }, 403);
+    if (body?.role && body.role !== "employee") {
+      return json({ error: "Quyền hệ thống chỉ có Owner hoặc Employee; không thể cấp Owner qua thao tác này." }, 400);
     }
-    if (caller.profile.role !== "owner" && role === "admin") {
-      return json({ error: "Chỉ Owner mới được cấp vai trò Admin." }, 403);
-    }
-    const created = await createAccount(env, caller.user.id, body || {}, role);
+    const created = await createAccount(env, caller.user.id, body || {}, "employee");
     return created.error ? json({ error: created.error }, created.status) : json(created, 201);
+  }
+
+  const accountMatch = url.pathname.match(/^\/admin\/accounts\/([0-9a-f-]+)$/i);
+  if (request.method === "PATCH" && accountMatch) {
+    const targetId = accountMatch[1];
+    const target = await getProfile(env, targetId);
+    if (!target) return json({ error: "Không tìm thấy tài khoản." }, 404);
+    if (target.role === "owner") return json({ error: "Không thể chỉnh sửa hồ sơ Owner tại đây." }, 403);
+    const body = await request.json().catch(() => null);
+    const displayName = typeof body?.displayName === "string" ? body.displayName.trim().replace(/\s+/g, " ") : target.display_name;
+    const departmentId = typeof body?.departmentId === "string" ? body.departmentId : target.department_id;
+    const positionCode = typeof body?.positionCode === "string" ? body.positionCode : target.position_code;
+    const employmentType = body?.employmentType === null ? null : (typeof body?.employmentType === "string" ? body.employmentType : target.employment_type);
+    if (!displayName || displayName.length > 120 || !DEPARTMENT_IDS.has(departmentId)) return json({ error: "Thông tin nhân viên không hợp lệ." }, 400);
+    if (!POSITIONS.has(positionCode)) return json({ error: "Chức danh không hợp lệ." }, 400);
+    if ((positionCode === "staff" && !EMPLOYMENT_TYPES.has(employmentType)) || (positionCode !== "staff" && employmentType !== null)) return json({ error: "Hình thức làm việc không hợp lệ." }, 400);
+    const patch = { display_name: displayName, department_id: departmentId, position_code: positionCode, employment_type: employmentType, updated_at: new Date().toISOString() };
+    const updated = await supabaseRequest(env, `/rest/v1/employee_accounts?user_id=eq.${encodeURIComponent(targetId)}`, { method: "PATCH", admin: true, body: patch });
+    if (!updated.response.ok) return json({ error: "Không thể cập nhật hồ sơ nhân viên." }, 503);
+    invalidateProfileCache(targetId);
+    await recordAudit(env, caller.user.id, targetId, "account.profile_updated", { before: { displayName: target.display_name, departmentId: target.department_id, positionCode: target.position_code, employmentType: target.employment_type }, after: { displayName, departmentId, positionCode, employmentType } });
+    return json({ success: true });
+  }
+
+  if (request.method === "DELETE" && accountMatch) {
+    const targetId = accountMatch[1];
+    if (targetId === caller.user.id) return json({ error: "Không thể tự xóa tài khoản Owner đang đăng nhập." }, 403);
+    const target = await getProfile(env, targetId);
+    if (!target) return json({ error: "Không tìm thấy tài khoản." }, 404);
+    if (target.role === "owner") return json({ error: "Không thể xóa tài khoản Owner." }, 403);
+    const snapshot = { employeeCode: target.employee_code, displayName: target.display_name, departmentId: target.department_id, positionCode: target.position_code, employmentType: target.employment_type, status: target.status };
+    await recordAudit(env, caller.user.id, targetId, "account.delete_requested", snapshot);
+    const deleted = await supabaseRequest(env, `/auth/v1/admin/users/${encodeURIComponent(targetId)}`, { method: "DELETE", admin: true });
+    if (!deleted.response.ok) {
+      await recordAudit(env, caller.user.id, targetId, "account.delete_failed", snapshot);
+      return json({ error: "Không thể xóa danh tính Auth. Tài khoản chưa được xóa hoàn toàn." }, 503);
+    }
+    invalidateProfileCache(targetId);
+    await recordAudit(env, caller.user.id, null, "account.deleted", { ...snapshot, deletedUserId: targetId });
+    return json({ success: true });
   }
 
   const resetMatch = url.pathname.match(/^\/admin\/accounts\/([0-9a-f-]+)\/reset-password$/i);
@@ -276,14 +440,14 @@ async function handleAdmin(request, env, url) {
     const targetId = resetMatch[1];
     const target = await getProfile(env, targetId);
     if (!target) return json({ error: "Không tìm thấy tài khoản." }, 404);
-    if (target.role === "owner" && caller.profile.role !== "owner") return json({ error: "Không đủ quyền." }, 403);
-    if (target.role === "admin" && caller.profile.role !== "owner") return json({ error: "Chỉ Owner mới được reset tài khoản Admin." }, 403);
+    if (target.role === "owner") return json({ error: "Không thể reset tài khoản Owner từ Account Management." }, 403);
     const password = temporaryPassword();
     const credentialUpdatedAt = new Date().toISOString();
     const profileUpdate = await supabaseRequest(env, `/rest/v1/employee_accounts?user_id=eq.${encodeURIComponent(targetId)}`, {
       method: "PATCH", admin: true, body: { must_change_password: true, credential_updated_at: credentialUpdatedAt, updated_at: credentialUpdatedAt },
     });
     if (!profileUpdate.response.ok) return json({ error: "Không thể cập nhật trạng thái đặt lại mật khẩu." }, 503);
+    invalidateProfileCache(targetId);
     const updated = await supabaseRequest(env, `/auth/v1/admin/users/${encodeURIComponent(targetId)}`, {
       method: "PUT", admin: true, body: { password },
     });
@@ -303,12 +467,13 @@ async function handleAdmin(request, env, url) {
     const target = await getProfile(env, targetId);
     if (!target) return json({ error: "Không tìm thấy tài khoản." }, 404);
     if (target.role === "owner") return json({ error: "Không thể khóa tài khoản Owner bằng thao tác này." }, 403);
-    if (target.role === "admin" && caller.profile.role !== "owner") return json({ error: "Chỉ Owner mới được khóa tài khoản Admin." }, 403);
+
     const credentialUpdatedAt = new Date().toISOString();
     const updated = await supabaseRequest(env, `/rest/v1/employee_accounts?user_id=eq.${encodeURIComponent(targetId)}`, {
       method: "PATCH", admin: true, body: { status: "suspended", credential_updated_at: credentialUpdatedAt, updated_at: credentialUpdatedAt },
     });
     if (!updated.response.ok) return json({ error: "Không thể khóa tài khoản." }, 503);
+    invalidateProfileCache(targetId);
     const banned = await supabaseRequest(env, `/auth/v1/admin/users/${encodeURIComponent(targetId)}`, {
       method: "PUT", admin: true, body: { ban_duration: "876000h" },
     });
@@ -322,7 +487,7 @@ async function handleAdmin(request, env, url) {
     const target = await getProfile(env, targetId);
     if (!target) return json({ error: "Không tìm thấy tài khoản." }, 404);
     if (target.role === "owner") return json({ error: "Không thể kích hoạt Owner bằng thao tác này." }, 403);
-    if (target.role === "admin" && caller.profile.role !== "owner") return json({ error: "Chỉ Owner mới được kích hoạt tài khoản Admin." }, 403);
+
     if (target.status === "active") return json({ success: true, alreadyActive: true });
 
     const credentialUpdatedAt = new Date().toISOString();
@@ -330,6 +495,7 @@ async function handleAdmin(request, env, url) {
       method: "PATCH", admin: true, body: { status: "active", credential_updated_at: credentialUpdatedAt, updated_at: credentialUpdatedAt },
     });
     if (!activated.response.ok) return json({ error: "Không thể kích hoạt tài khoản." }, 503);
+    invalidateProfileCache(targetId);
 
     const unbanned = await supabaseRequest(env, `/auth/v1/admin/users/${encodeURIComponent(targetId)}`, {
       method: "PUT", admin: true, body: { ban_duration: "none" },
