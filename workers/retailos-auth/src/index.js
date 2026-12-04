@@ -8,6 +8,18 @@ const profileCache = new Map();
 function invalidateProfileCache(userId) { profileCache.delete(userId); }
 const DEPARTMENT_IDS = new Set(["fmcg", "fresh", "softline", "homeline", "warehouse", "pg"]);
 const PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@$%*-_";
+const PASSWORD_SPECIAL_CHARACTERS = "!@#$%^&*()_+-=[]{};':" + '"' + "\\\\|<>?,./`~";
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function isValidEmployeePassword(password) {
+  return typeof password === "string"
+    && password.length >= 8
+    && password.length <= 128
+    && /[a-z]/.test(password)
+    && /[A-Z]/.test(password)
+    && /[0-9]/.test(password)
+    && [...password].some((character) => PASSWORD_SPECIAL_CHARACTERS.includes(character));
+}
 
 function json(body, status = 200, headers = {}) {
   return new Response(JSON.stringify(body), { status, headers: { ...JSON_HEADERS, ...headers } });
@@ -288,12 +300,25 @@ async function verifyAsymmetricToken(env, token) {
   }
 }
 
-async function verifyCaller(env, request, { requireAdmin = false } = {}) {
+async function isSessionLive(env, userId, sessionId) {
+  if (!UUID_PATTERN.test(sessionId || "")) return false;
+  const { response, data } = await supabaseRequest(env, "/rest/v1/rpc/retailos_is_session_live", {
+    method: "POST",
+    admin: true,
+    body: { p_user_id: userId, p_session_id: sessionId },
+  });
+  return response.ok && data === true;
+}
+
+async function verifyCaller(env, request, { requireAdmin = false, requireLiveSession = false } = {}) {
   const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return null;
   const tokenParts = token.split(".");
-  let header;
-  try { header = decodeJwtPart(tokenParts[0] || ""); } catch { return null; }
+  let header, claims;
+  try {
+    header = decodeJwtPart(tokenParts[0] || "");
+    claims = decodeJwtPart(tokenParts[1] || "");
+  } catch { return null; }
   let verifiedUser = null;
   if (["ES256", "RS256"].includes(header?.alg) && typeof header.kid === "string") {
     verifiedUser = await verifyAsymmetricToken(env, token);
@@ -308,6 +333,9 @@ async function verifyCaller(env, request, { requireAdmin = false } = {}) {
   const profile = await getProfile(env, verifiedUser.id, { useCache: !requireAdmin && new URL(request.url).pathname === "/auth/me" });
   if (!profile || profile.status !== "active") return null;
   if (requireAdmin && (profile.role !== "owner" || profile.must_change_password)) return null;
+  if (requireAdmin || requireLiveSession) {
+    if (!await isSessionLive(env, verifiedUser.id, claims?.session_id)) return null;
+  }
   return { user: verifiedUser, profile, token };
 }
 
@@ -686,7 +714,7 @@ export default {
         const currentPassword = typeof body?.currentPassword === "string" ? body.currentPassword : "";
         const password = typeof body?.password === "string" ? body.password : "";
         if (!currentPassword || currentPassword.length > 128) return json({ error: "Cần xác minh mật khẩu hiện tại." }, 400, cors);
-        if (password.length < 12 || password.length > 128) return json({ error: "Mật khẩu mới phải có ít nhất 12 ký tự." }, 400, cors);
+        if (!isValidEmployeePassword(password)) return json({ error: "Mật khẩu mới phải có từ 8 đến 128 ký tự, gồm chữ thường, chữ in hoa, chữ số và ký tự đặc biệt." }, 400, cors);
         if (!env.LOGIN_IP_RATE_LIMIT || !env.LOGIN_ACCOUNT_RATE_LIMIT) {
           return json({ error: "Dịch vụ xác thực chưa được cấu hình đầy đủ." }, 503, cors);
         }
