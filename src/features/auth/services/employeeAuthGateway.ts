@@ -224,6 +224,40 @@ export async function listEmployeeAccounts(): Promise<AdminAccountResult> {
   return result.ok ? { ok: true, accounts: result.data.accounts ?? [] } : result;
 }
 
+
+export type BatchAccountInput = {
+  action: 'create' | 'update' | 'suspend' | 'activate';
+  employeeCode: string;
+  displayName?: string;
+  departmentId?: DepartmentId;
+  positionCode?: EmployeePosition;
+  employmentType?: EmploymentType | null;
+};
+
+export type BatchAccountRowResult = {
+  index: number;
+  employeeCode: string;
+  status: 'created' | 'updated' | 'suspended' | 'activated' | 'failed';
+  error?: string;
+  temporaryPassword?: string;
+};
+
+export async function batchEmployeeAccounts(items: BatchAccountInput[]): Promise<
+  | { ok: true; results: BatchAccountRowResult[]; summary: { total: number; created: number; updated: number; suspended: number; activated: number; failed: number } }
+  | { ok: false; message: string }
+> {
+  const result = await adminRequest<{
+    results: BatchAccountRowResult[];
+    summary: { total: number; created: number; updated: number; suspended: number; activated: number; failed: number };
+  }>('/admin/accounts/batch', {
+    method: 'POST',
+    body: JSON.stringify({ items }),
+  });
+  return result.ok
+    ? { ok: true, results: result.data.results ?? [], summary: result.data.summary }
+    : result;
+}
+
 export async function createEmployeeAccount(input: {
   employeeCode: string;
   displayName: string;

@@ -6,6 +6,8 @@ import type { DepartmentId } from '../../../shared/domain/department';
 import type { EmploymentType } from '../../../shared/domain/employee';
 import {
   activateEmployeeAccount,
+  batchEmployeeAccounts,
+  type BatchAccountInput,
   updateEmployeeAccount,
   deleteEmployeeAccount,
   createEmployeeAccount,
@@ -33,6 +35,9 @@ export function AccountManagementView({ onBack }: Props) {
   const [temporaryPassword, setTemporaryPassword] = useState('');
   const [confirmAction, setConfirmAction] = useState<{ userId: string; action: 'reset' | 'suspend' | 'activate' | 'delete' } | null>(null);
   const [showCreate, setShowCreate] = useState(false);
+  const [showBatch, setShowBatch] = useState(false);
+  const [batchText, setBatchText] = useState('');
+  const [batchResults, setBatchResults] = useState<Array<{ employeeCode: string; status: string; error?: string; temporaryPassword?: string }>>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [employeeCode, setEmployeeCode] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -149,6 +154,36 @@ export function AccountManagementView({ onBack }: Props) {
     await refresh();
   };
 
+
+  const handleBatchSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const lines = batchText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    if (!lines.length || lines.length > 50) { setError('Batch cần từ 1 đến 50 dòng dữ liệu.'); return; }
+    const items: BatchAccountInput[] = [];
+    for (let index = 0; index < lines.length; index += 1) {
+      const [actionRaw, codeRaw, nameRaw, departmentRaw, positionRaw, employmentRaw, ...extra] = lines[index].split('\t');
+      const action = actionRaw?.trim().toLowerCase();
+      const employeeCode = codeRaw?.trim();
+      const displayName = nameRaw?.trim();
+      const departmentId = departmentRaw?.trim().toLowerCase() as DepartmentId;
+      const positionCode = positionRaw?.trim().toLowerCase() as NonNullable<ManagedEmployeeAccount['position_code']>;
+      const employment = employmentRaw?.trim().toLowerCase();
+      const isLifecycleAction = action === 'suspend' || action === 'activate';
+      if (extra.length || !['create', 'update', 'suspend', 'activate'].includes(action ?? '') || !/^\d{4,12}$/.test(employeeCode ?? '') || (!isLifecycleAction && (!displayName || !DEPARTMENTS.some((department) => department.id === departmentId) || !['sm', 'dsm', 'tl', 'hs', 'staff'].includes(positionCode) || (positionCode === 'staff' ? !['full_time', 'part_time'].includes(employment ?? '') : employment !== '-' && employment !== '')))) {
+        setError(`Dòng ${index + 1} không hợp lệ. Create/update cần 6 cột; suspend/activate chỉ cần action và employeeCode.`);
+        return;
+      }
+      items.push({ action: action as BatchAccountInput['action'], employeeCode: employeeCode!, displayName: displayName ?? '', departmentId, positionCode, employmentType: positionCode === 'staff' ? employment as EmploymentType : null });
+    }
+    setBusyId('batch'); setError(''); setSuccess(''); setTemporaryPassword(''); setBatchResults([]);
+    const result = await batchEmployeeAccounts(items);
+    setBusyId('');
+    if (!result.ok) { setError(result.message); return; }
+    setBatchResults(result.results);
+    setSuccess(`Batch hoàn tất: ${result.summary.created} tạo mới, ${result.summary.updated} cập nhật, ${result.summary.suspended} khóa, ${result.summary.activated} kích hoạt, ${result.summary.failed} lỗi.`);
+    await refresh();
+  };
+
   const copyTemporaryPassword = async () => {
     if (!temporaryPassword) return;
     try {
@@ -181,6 +216,7 @@ export function AccountManagementView({ onBack }: Props) {
         <button type="button" className="account-management__primary" onClick={() => { setShowCreate((value) => !value); setError(''); setTemporaryPassword(''); }} disabled={!isOnline}>
           <Plus size={16} /> Cấp tài khoản
         </button>
+        <button type="button" className="account-management__secondary" onClick={() => { setShowBatch((value) => !value); setError(''); setBatchResults([]); }} disabled={!isOnline}>Batch · 50 dòng</button>
       </div>
 
       {error && <p className="account-management__message is-error" role="alert">{error}</p>}
@@ -190,6 +226,27 @@ export function AccountManagementView({ onBack }: Props) {
           <div><span>MẬT KHẨU TẠM · CHỈ HIỂN THỊ MỘT LẦN</span><strong>{temporaryPassword}</strong></div>
           <button type="button" onClick={() => void copyTemporaryPassword()} aria-label="Sao chép mật khẩu tạm"><Copy size={17} /></button>
         </div>
+      )}
+
+
+      {showBatch && (
+        <form className="account-management__create account-management__batch" onSubmit={handleBatchSubmit}>
+          <div className="account-management__section-title"><UserRound size={16} /> Batch cấp mới / cập nhật tài khoản</div>
+          <p>Dán dữ liệu từ bảng tính theo 6 cột TAB; tối đa 50 dòng. Mỗi dòng được xử lý độc lập.</p>
+          <div className="account-management__batch-format">action · employeeCode · displayName · departmentId · positionCode · employmentType</div>
+          <p className="account-management__batch-example">create [TAB] 90000021 [TAB] Nguyễn Văn A [TAB] pg [TAB] staff [TAB] full_time<br />update [TAB] 90000022 [TAB] Trần Văn B [TAB] fmcg [TAB] tl [TAB] -<br />suspend [TAB] 90000023<br />activate [TAB] 90000024</p>
+          <textarea value={batchText} onChange={(event) => setBatchText(event.target.value)} rows={7} spellCheck={false} placeholder="create&#9;90000021&#9;Nguyễn Văn A&#9;pg&#9;staff&#9;full_time" />
+          <div className="account-management__create-actions">
+            <button type="button" className="account-management__secondary" onClick={() => setShowBatch(false)}>Đóng</button>
+            <button type="submit" className="account-management__primary" disabled={!isOnline || busyId === 'batch' || !batchText.trim()}>{busyId === 'batch' ? 'Đang xử lý batch…' : 'Thực hiện batch'}</button>
+          </div>
+          {batchResults.length > 0 && <div className="account-management__batch-results">
+            {batchResults.map((result, index) => <div key={`${result.employeeCode}-${index}`}>
+              <span>{result.employeeCode} · {result.status === 'created' ? 'Đã tạo' : result.status === 'updated' ? 'Đã cập nhật' : result.status === 'suspended' ? 'Đã khóa' : result.status === 'activated' ? 'Đã kích hoạt' : `Lỗi: ${result.error ?? 'unknown'}`}</span>
+              {result.temporaryPassword && <strong>Mật khẩu tạm: {result.temporaryPassword}</strong>}
+            </div>)}
+          </div>}
+        </form>
       )}
 
       {showCreate && (
