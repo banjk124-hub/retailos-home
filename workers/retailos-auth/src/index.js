@@ -433,6 +433,10 @@ async function handleAdmin(request, env, url) {
         prepared.push({ index, action, employeeCode, displayName, departmentId, positionCode, employmentType, target });
         continue;
       }
+      const existingQuery = new URLSearchParams({ select: "user_id", employee_code: `eq.${employeeCode}`, limit: "1" });
+      const existing = await supabaseRequest(env, `/rest/v1/employee_accounts?${existingQuery}`, { admin: true });
+      if (!existing.response.ok) { prepared.push({ index, action, employeeCode, error: "account_lookup_failed" }); continue; }
+      if (existing.data?.length) { prepared.push({ index, action, employeeCode, error: "employee_code_already_exists" }); continue; }
       prepared.push({ index, action, employeeCode, displayName, departmentId, positionCode, employmentType });
     }
 
