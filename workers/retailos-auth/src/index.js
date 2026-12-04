@@ -715,6 +715,7 @@ export default {
         const password = typeof body?.password === "string" ? body.password : "";
         if (!currentPassword || currentPassword.length > 128) return json({ error: "Cần xác minh mật khẩu hiện tại." }, 400, cors);
         if (!isValidEmployeePassword(password)) return json({ error: "Mật khẩu mới phải có từ 8 đến 128 ký tự, gồm chữ thường, chữ in hoa, chữ số và ký tự đặc biệt." }, 400, cors);
+        if (password === currentPassword) return json({ error: "Mật khẩu mới phải khác mật khẩu hiện tại." }, 400, cors);
         if (!env.LOGIN_IP_RATE_LIMIT || !env.LOGIN_ACCOUNT_RATE_LIMIT) {
           return json({ error: "Dịch vụ xác thực chưa được cấu hình đầy đủ." }, 503, cors);
         }
