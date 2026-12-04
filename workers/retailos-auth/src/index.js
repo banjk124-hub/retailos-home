@@ -246,7 +246,7 @@ async function verifyAsymmetricToken(env, token) {
 
   let keys;
   try { keys = await loadProjectJwks(env); } catch { return null; }
-  let jwk = keys.find((key) => key.kid === header.kid && key.alg === header.alg && (key.key_ops === undefined || key.key_ops.includes("verify")));
+  let jwk = keys.find((key) => key.kid === header.kid && (key.alg === undefined || key.alg === header.alg) && (key.use === undefined || key.use === "sig") && (key.key_ops === undefined || key.key_ops.includes("verify")));
   if (!jwk) {
     try {
       keys = await loadProjectJwks(env, true);
@@ -283,7 +283,7 @@ async function verifyCaller(env, request, { requireAdmin = false } = {}) {
   if (["ES256", "RS256"].includes(header?.alg) && typeof header.kid === "string") {
     verifiedUser = await verifyAsymmetricToken(env, token);
     if (!verifiedUser) return null;
-  } else if (header?.alg === "HS256" || !header?.alg) {
+  } else if (header?.alg === "HS256") {
     const verified = await supabaseRequest(env, "/auth/v1/user", { token });
     if (!verified.response.ok || !verified.data?.id) return null;
     verifiedUser = verified.data;
