@@ -168,11 +168,12 @@ export function AccountManagementView({ onBack }: Props) {
       const departmentId = departmentRaw?.trim().toLowerCase() as DepartmentId;
       const positionCode = positionRaw?.trim().toLowerCase() as NonNullable<ManagedEmployeeAccount['position_code']>;
       const employment = employmentRaw?.trim().toLowerCase();
-      if (extra.length || (action !== 'create' && action !== 'update') || !/^\d{4,12}$/.test(employeeCode ?? '') || !displayName || !DEPARTMENTS.some((department) => department.id === departmentId) || !['sm', 'dsm', 'tl', 'hs', 'staff'].includes(positionCode) || (positionCode === 'staff' ? !['full_time', 'part_time'].includes(employment ?? '') : employment !== '-' && employment !== '')) {
+      const isLifecycleAction = action === 'suspend' || action === 'activate';
+      if (extra.length || !['create', 'update', 'suspend', 'activate'].includes(action ?? '') || !/^\d{4,12}$/.test(employeeCode ?? '') || (!isLifecycleAction && (!displayName || !DEPARTMENTS.some((department) => department.id === departmentId) || !['sm', 'dsm', 'tl', 'hs', 'staff'].includes(positionCode) || (positionCode === 'staff' ? !['full_time', 'part_time'].includes(employment ?? '') : employment !== '-' && employment !== '')))) {
         setError(`Dòng ${index + 1} không hợp lệ. Kiểm tra đủ 6 cột: action, employeeCode, displayName, departmentId, positionCode, employmentType.`);
         return;
       }
-      items.push({ action: action as BatchAccountInput['action'], employeeCode: employeeCode!, displayName: displayName!, departmentId, positionCode, employmentType: positionCode === 'staff' ? employment as EmploymentType : null });
+      items.push({ action: action as BatchAccountInput['action'], employeeCode: employeeCode!, displayName: displayName ?? '', departmentId, positionCode, employmentType: positionCode === 'staff' ? employment as EmploymentType : null });
     }
     setBusyId('batch'); setError(''); setSuccess(''); setTemporaryPassword(''); setBatchResults([]);
     const result = await batchEmployeeAccounts(items);
@@ -233,7 +234,7 @@ export function AccountManagementView({ onBack }: Props) {
           <div className="account-management__section-title"><UserRound size={16} /> Batch cấp mới / cập nhật tài khoản</div>
           <p>Dán dữ liệu từ bảng tính theo 6 cột TAB; tối đa 50 dòng. Mỗi dòng được xử lý độc lập.</p>
           <div className="account-management__batch-format">action · employeeCode · displayName · departmentId · positionCode · employmentType</div>
-          <p className="account-management__batch-example">create [TAB] 90000021 [TAB] Nguyễn Văn A [TAB] pg [TAB] staff [TAB] full_time<br />update [TAB] 90000022 [TAB] Trần Văn B [TAB] fmcg [TAB] tl [TAB] -</p>
+          <p className="account-management__batch-example">create [TAB] 90000021 [TAB] Nguyễn Văn A [TAB] pg [TAB] staff [TAB] full_time<br />update [TAB] 90000022 [TAB] Trần Văn B [TAB] fmcg [TAB] tl [TAB] -<br />suspend [TAB] 90000023<br />activate [TAB] 90000024</p>
           <textarea value={batchText} onChange={(event) => setBatchText(event.target.value)} rows={7} spellCheck={false} placeholder="create&#9;90000021&#9;Nguyễn Văn A&#9;pg&#9;staff&#9;full_time" />
           <div className="account-management__create-actions">
             <button type="button" className="account-management__secondary" onClick={() => setShowBatch(false)}>Đóng</button>
@@ -241,7 +242,7 @@ export function AccountManagementView({ onBack }: Props) {
           </div>
           {batchResults.length > 0 && <div className="account-management__batch-results">
             {batchResults.map((result, index) => <div key={`${result.employeeCode}-${index}`}>
-              <span>{result.employeeCode} · {result.status === 'created' ? 'Đã tạo' : result.status === 'updated' ? 'Đã cập nhật' : `Lỗi: ${result.error ?? 'unknown'}`}</span>
+              <span>{result.employeeCode} · {result.status === 'created' ? 'Đã tạo' : result.status === 'updated' ? 'Đã cập nhật' : result.status === 'suspended' ? 'Đã khóa' : result.status === 'activated' ? 'Đã kích hoạt' : `Lỗi: ${result.error ?? 'unknown'}`}</span>
               {result.temporaryPassword && <strong>Mật khẩu tạm: {result.temporaryPassword}</strong>}
             </div>)}
           </div>}
