@@ -7,14 +7,15 @@ export type SessionProfileValidation =
 
 const authApiBaseUrl = (import.meta.env.VITE_AUTH_API_BASE_URL?.trim() ?? '').replace(/\\/+$/, '');
 
-export async function validateEmployeeSession(accessToken: string): Promise<SessionProfileValidation> {
+export async function validateEmployeeSession(accessToken: string, signal?: AbortSignal): Promise<SessionProfileValidation> {
   if (!authApiBaseUrl) return { kind: 'unavailable' };
 
   try {
-    const response = await fetch(`${authApiBaseUrl}/auth/me`, {
+    const response = await fetch(authApiBaseUrl + '/auth/me', {
       method: 'GET',
-      headers: { authorization: `Bearer ${accessToken}` },
+      headers: { authorization: 'Bearer ' + accessToken },
       cache: 'no-store',
+      signal,
     });
 
     if (response.status === 401) return { kind: 'unauthorized' };
