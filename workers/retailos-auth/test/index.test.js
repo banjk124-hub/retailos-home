@@ -974,7 +974,8 @@ test("Owner batch account endpoint creates and updates rows independently in one
     if (url.includes("employee_code=eq.90000032")) return Response.json([]);
     if (url.endsWith("/auth/v1/admin/users") && init.method === "POST") {
       const payload = JSON.parse(init.body);
-      assert.match(payload.email, /^staff-v1-[a-f0-9]{64}@auth\\.retailos\.invalid$/);
+      assert.match(payload.email, /^staff-v1-[a-f0-9]{64}@/);
+      assert.equal(payload.email.endsWith("@auth.retailos.invalid"), true);
       return Response.json({ id: "a8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1053" }, { status: 201 });
     }
     if (url.endsWith("/rest/v1/employee_accounts") && init.method === "POST") return new Response(null, { status: 201 });
