@@ -767,7 +767,7 @@ test("asymmetric RS256 Supabase JWT accepts an authenticated audience array and 
   const now = Math.floor(Date.now() / 1000);
   const header = encode({ alg: "RS256", typ: "JWT", kid: jwk.kid });
   const payload = encode({
-    iss: "https://project.supabase.co/auth/v1",
+    iss: "https://rs256-project.supabase.co/auth/v1",
     aud: ["authenticated"],
     role: "authenticated",
     sub: asymmetricUserId,
@@ -799,7 +799,7 @@ test("asymmetric RS256 Supabase JWT accepts an authenticated audience array and 
   try {
     const response = await worker.fetch(new Request("https://auth.example/auth/me", {
       headers: { origin: ORIGIN, authorization: "Bearer " + token },
-    }), makeEnv());
+    }), makeEnv({ SUPABASE_URL: "https://rs256-project.supabase.co" }));
     assert.equal(response.status, 200);
     const result = await response.json();
     assert.equal(result.profile.employee_code, "20286234");
