@@ -387,7 +387,7 @@ async function handleAdmin(request, env, url) {
     if (!target) return json({ error: "Không tìm thấy tài khoản." }, 404);
     if (target.role === "owner") return json({ error: "Không thể chỉnh sửa hồ sơ Owner tại đây." }, 403);
     const body = await request.json().catch(() => null);
-    const displayName = typeof body?.displayName === "string" ? body.displayName.trim().replace(/\\s+/g, " ") : target.display_name;
+    const displayName = typeof body?.displayName === "string" ? body.displayName.trim().replace(/\s+/g, " ") : target.display_name;
     const departmentId = typeof body?.departmentId === "string" ? body.departmentId : target.department_id;
     const positionCode = typeof body?.positionCode === "string" ? body.positionCode : target.position_code;
     const employmentType = body?.employmentType === null ? null : (typeof body?.employmentType === "string" ? body.employmentType : target.employment_type);
