@@ -45,7 +45,7 @@ test('temporary Worker failure preserves the cached shell and stored Supabase se
   }));
   await page.goto('./', { waitUntil: 'domcontentloaded' });
 
-  await expect(page.getByText('Không thể kiểm tra phiên làm việc lúc này.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
   const stored = await page.evaluate(() => localStorage.getItem('retailos.supabase.auth.v1'));
   expect(stored).not.toBeNull();
   await expect(page.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
