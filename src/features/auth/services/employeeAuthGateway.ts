@@ -226,7 +226,7 @@ export async function listEmployeeAccounts(): Promise<AdminAccountResult> {
 
 
 export type BatchAccountInput = {
-  action: 'create' | 'update';
+  action: 'create' | 'update' | 'suspend' | 'activate';
   employeeCode: string;
   displayName: string;
   departmentId: DepartmentId;
@@ -237,13 +237,13 @@ export type BatchAccountInput = {
 export type BatchAccountRowResult = {
   index: number;
   employeeCode: string;
-  status: 'created' | 'updated' | 'failed';
+  status: 'created' | 'updated' | 'suspended' | 'activated' | 'failed';
   error?: string;
   temporaryPassword?: string;
 };
 
 export async function batchEmployeeAccounts(items: BatchAccountInput[]): Promise<
-  | { ok: true; results: BatchAccountRowResult[]; summary: { total: number; created: number; updated: number; failed: number } }
+  | { ok: true; results: BatchAccountRowResult[]; summary: { total: number; created: number; updated: number; suspended: number; activated: number; failed: number } }
   | { ok: false; message: string }
 > {
   const result = await adminRequest<{
