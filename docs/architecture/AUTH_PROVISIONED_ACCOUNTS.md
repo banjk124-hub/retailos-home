@@ -154,6 +154,15 @@ The PWA uses the pinned `@supabase/supabase-js@2.120.0` client for session persi
 - The account-management screen does not persist temporary passwords. Closing the view clears the in-memory value. Deliver the one-time password to the employee through an approved internal channel.
 - The first Owner bootstrap is complete in DEV. The bootstrap secret was removed immediately afterward; the two persistent Worker secrets remain. Do not repeat bootstrap.
 
+## 15. Owner account-directory cache (AUTH-05B)
+
+- The Owner account list is cached per device in IndexedDB. The cache is presentation data only and never authorizes an account-management request.
+- On opening Account Management, the PWA renders the cached list first, then requests the compact server-owned `account_directory_revision`. It downloads and replaces the full list only when the revision differs or no cache exists.
+- A database trigger increments the revision on every `employee_accounts` INSERT, UPDATE or DELETE, so lifecycle and credential-state changes are included without relying on each Worker handler to maintain a manual counter.
+- The revision endpoint remains Owner-only and is verified by the Worker. The revision table is not writable/readable by browser roles; only the Worker service role can read it.
+- When offline or when revision verification fails, the last cached list is labelled stale/offline and account mutations are disabled. Reconnection or reopening the view performs the revision check.
+- Apply migration `20261204050000_account_directory_revision.sql` before deploying the Worker route that reads the revision table. The existing `/admin/accounts` endpoint remains available for full list retrieval.
+
 ## 14. Owner identity and role fixtures
 
 - Owner-confirmed first DEV identity: **Trương Dương**, employee code **20286233**, department `fmcg`, role `owner`.
