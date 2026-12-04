@@ -170,7 +170,7 @@ export function AccountManagementView({ onBack }: Props) {
       const employment = employmentRaw?.trim().toLowerCase();
       const isLifecycleAction = action === 'suspend' || action === 'activate';
       if (extra.length || !['create', 'update', 'suspend', 'activate'].includes(action ?? '') || !/^\d{4,12}$/.test(employeeCode ?? '') || (!isLifecycleAction && (!displayName || !DEPARTMENTS.some((department) => department.id === departmentId) || !['sm', 'dsm', 'tl', 'hs', 'staff'].includes(positionCode) || (positionCode === 'staff' ? !['full_time', 'part_time'].includes(employment ?? '') : employment !== '-' && employment !== '')))) {
-        setError(`Dòng ${index + 1} không hợp lệ. Kiểm tra đủ 6 cột: action, employeeCode, displayName, departmentId, positionCode, employmentType.`);
+        setError(`Dòng ${index + 1} không hợp lệ. Create/update cần 6 cột; suspend/activate chỉ cần action và employeeCode.`);
         return;
       }
       items.push({ action: action as BatchAccountInput['action'], employeeCode: employeeCode!, displayName: displayName ?? '', departmentId, positionCode, employmentType: positionCode === 'staff' ? employment as EmploymentType : null });
@@ -180,7 +180,7 @@ export function AccountManagementView({ onBack }: Props) {
     setBusyId('');
     if (!result.ok) { setError(result.message); return; }
     setBatchResults(result.results);
-    setSuccess(`Batch hoàn tất: ${result.summary.created} tạo mới, ${result.summary.updated} cập nhật, ${result.summary.failed} lỗi.`);
+    setSuccess(`Batch hoàn tất: ${result.summary.created} tạo mới, ${result.summary.updated} cập nhật, ${result.summary.suspended} khóa, ${result.summary.activated} kích hoạt, ${result.summary.failed} lỗi.`);
     await refresh();
   };
 
