@@ -406,7 +406,8 @@ async function handleAdmin(request, env, url) {
     const prepared = [];
     for (let index = 0; index < items.length; index += 1) {
       const item = items[index];
-      const action = item?.action === "update" ? "update" : item?.action === "create" ? "create" : "";
+      const action = ["create", "update", "suspend", "activate"].includes(item?.action) ? item.action : "";
+      const isLifecycleAction = action === "suspend" || action === "activate";
       const employeeCode = normalizeCode(item?.employeeCode);
       const displayName = typeof item?.displayName === "string" ? item.displayName.trim().replace(/\s+/g, " ") : "";
       const departmentId = typeof item?.departmentId === "string" ? item.departmentId.trim() : "";
@@ -414,15 +415,16 @@ async function handleAdmin(request, env, url) {
       const employmentType = typeof item?.employmentType === "string" ? item.employmentType : null;
       let error = "";
       if (!action) error = "invalid_action";
-      else if (!STAFF_CODE_PATTERN.test(employeeCode) || !displayName || displayName.length > 120 || !DEPARTMENT_IDS.has(departmentId)) error = "invalid_account_fields";
-      else if (!POSITIONS.has(positionCode)) error = "invalid_position";
-      else if ((positionCode === "staff" && !EMPLOYMENT_TYPES.has(employmentType)) || (positionCode !== "staff" && employmentType !== null)) error = "invalid_employment_type";
+      else if (!STAFF_CODE_PATTERN.test(employeeCode)) error = "invalid_employee_code";
+      else if (!isLifecycleAction && (!displayName || displayName.length > 120 || !DEPARTMENT_IDS.has(departmentId))) error = "invalid_account_fields";
+      else if (!isLifecycleAction && !POSITIONS.has(positionCode)) error = "invalid_position";
+      else if (!isLifecycleAction && ((positionCode === "staff" && !EMPLOYMENT_TYPES.has(employmentType)) || (positionCode !== "staff" && employmentType !== null))) error = "invalid_employment_type";
       else if (seenCodes.has(employeeCode)) error = "duplicate_employee_code_in_batch";
       seenCodes.add(employeeCode);
       if (error) { prepared.push({ index, action, employeeCode, error }); continue; }
 
-      if (action === "update") {
-        const query = new URLSearchParams({ select: "user_id,role,display_name,department_id,position_code,employment_type", employee_code: `eq.${employeeCode}`, limit: "1" });
+      if (action === "update" || isLifecycleAction) {
+        const query = new URLSearchParams({ select: "user_id,role,status,display_name,department_id,position_code,employment_type", employee_code: `eq.${employeeCode}`, limit: "1" });
         const lookup = await supabaseRequest(env, `/rest/v1/employee_accounts?${query}`, { admin: true });
         if (!lookup.response.ok) { prepared.push({ index, action, employeeCode, error: "account_lookup_failed" }); continue; }
         const target = lookup.data?.[0];
@@ -445,6 +447,39 @@ async function handleAdmin(request, env, url) {
           const created = await createAccount(env, caller.user.id, item, "employee");
           if (created.error) results.push({ index: item.index, employeeCode: item.employeeCode, status: "failed", error: created.error });
           else results.push({ index: item.index, employeeCode: item.employeeCode, status: "created", account: created.account, temporaryPassword: created.temporaryPassword });
+        } else if (item.action === "suspend" || item.action === "activate") {
+          const target = item.target;
+          if (item.action === "activate" && target.status === "active") {
+            results.push({ index: item.index, employeeCode: item.employeeCode, status: "activated", alreadyActive: true });
+            continue;
+          }
+          if (item.action === "suspend" && target.status === "suspended") {
+            results.push({ index: item.index, employeeCode: item.employeeCode, status: "suspended", alreadySuspended: true });
+            continue;
+          }
+          const nextStatus = item.action === "suspend" ? "suspended" : "active";
+          const changedAt = new Date().toISOString();
+          const changed = await supabaseRequest(env, `/rest/v1/employee_accounts?user_id=eq.${encodeURIComponent(target.user_id)}`, {
+            method: "PATCH", admin: true, body: { status: nextStatus, credential_updated_at: changedAt, updated_at: changedAt },
+          });
+          if (!changed.response.ok) {
+            results.push({ index: item.index, employeeCode: item.employeeCode, status: "failed", error: "account_status_update_failed" });
+            continue;
+          }
+          invalidateProfileCache(target.user_id);
+          const authStatus = await supabaseRequest(env, `/auth/v1/admin/users/${encodeURIComponent(target.user_id)}`, {
+            method: "PUT", admin: true, body: { ban_duration: item.action === "suspend" ? "876000h" : "none" },
+          });
+          if (!authStatus.response.ok && item.action === "activate") {
+            await supabaseRequest(env, `/rest/v1/employee_accounts?user_id=eq.${encodeURIComponent(target.user_id)}`, {
+              method: "PATCH", admin: true, body: { status: "suspended", credential_updated_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+            });
+            invalidateProfileCache(target.user_id);
+            results.push({ index: item.index, employeeCode: item.employeeCode, status: "failed", error: "auth_activation_failed" });
+            continue;
+          }
+          await recordAudit(env, caller.user.id, target.user_id, item.action === "suspend" ? "account.suspended" : "account.activated", { source: "batch", authStatusApplied: authStatus.response.ok });
+          results.push({ index: item.index, employeeCode: item.employeeCode, status: item.action === "suspend" ? "suspended" : "activated", authStatusApplied: authStatus.response.ok });
         } else {
           const target = item.target;
           const patch = {
@@ -475,6 +510,8 @@ async function handleAdmin(request, env, url) {
       total: results.length,
       created: results.filter((result) => result.status === "created").length,
       updated: results.filter((result) => result.status === "updated").length,
+      suspended: results.filter((result) => result.status === "suspended").length,
+      activated: results.filter((result) => result.status === "activated").length,
       failed: results.filter((result) => result.status === "failed").length,
     } });
   }
