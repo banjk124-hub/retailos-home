@@ -6,6 +6,9 @@ alter table public.employee_accounts
   add column if not exists position_code text,
   add column if not exists employment_type text;
 
+alter table public.employee_accounts
+  alter column role set default 'employee';
+
 update public.employee_accounts
 set role = case when role = 'owner' then 'owner' else 'employee' end
 where role not in ('owner', 'employee');
