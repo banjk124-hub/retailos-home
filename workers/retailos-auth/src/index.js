@@ -416,7 +416,7 @@ async function handleAdmin(request, env, url) {
       return json({ error: "Không thể xóa danh tính Auth. Tài khoản chưa được xóa hoàn toàn." }, 503);
     }
     invalidateProfileCache(targetId);
-    await recordAudit(env, caller.user.id, targetId, "account.deleted", snapshot);
+    await recordAudit(env, caller.user.id, null, "account.deleted", { ...snapshot, deletedUserId: targetId });
     return json({ success: true });
   }
 
