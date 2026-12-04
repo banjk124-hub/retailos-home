@@ -55,8 +55,8 @@ export function FirstPasswordChange({
               autoComplete="new-password"
               value={newPassword}
               onChange={(event) => onNewPasswordChange(event.target.value)}
-              placeholder="Tối thiểu 12 ký tự"
-              minLength={12}
+              placeholder="Tối thiểu 8 ký tự"
+              minLength={8}
               maxLength={128}
               required
             />
@@ -86,6 +86,7 @@ export function FirstPasswordChange({
             </button>
           </Surface>
         </div>
+        <p className="login-form__hint">8–128 ký tự, gồm chữ thường, chữ in hoa, số và ký tự đặc biệt (ví dụ @).</p>
         <div className="login-form__feedback-slot" aria-live="polite">
           {status === 'error' && (
             <MotionPresence preset="presence" className="login-form__feedback-presence">
