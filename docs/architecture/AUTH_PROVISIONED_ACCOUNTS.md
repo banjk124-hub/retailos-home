@@ -189,3 +189,60 @@ The PWA uses the pinned `@supabase/supabase-js@2.120.0` client for session persi
 - Creates continue through the existing single-account provisioning/compensation/audit path. Updates retain the existing server-owned profile patch and audit semantics. Owner identity is never a valid batch target.
 - Batch requests are sequentially processed to bound upstream Auth/PostgREST concurrency. The limit of 50 is a payload/workload ceiling, not a database transaction: partial success is expected and reported per row. Create retries cannot duplicate an identity because employee_code is protected by the database unique constraint; a replayed create is reported as already existing and its one-time password is not recoverable. Profile updates set the same target values, and suspend/activate are state-aware no-ops when the account is already in the requested state. After an uncertain response, reconcile the directory before retrying create rows; use the single-account password-reset action if the initial temporary password was not received.
 - The account-directory revision trigger from AUTH-05B automatically invalidates the Owner device cache for each committed account profile change.
+
+
+
+## 17. Password policy — owner decision, implementation pending
+
+The owner has requested that the employee-defined password policy change from the current 12-character minimum to:
+
+- Minimum length: **8 characters**; maximum: **128 characters**.
+- At least one lowercase ASCII letter (a-z), one uppercase ASCII letter (A-Z), one digit (0-9) and one supported special character (including `@`).
+- The new password must differ from the current/temporary password.
+- Do not trim, lowercase, uppercase or otherwise normalize passwords before verification or storage.
+
+Apply the same validation at first-login forced change, password change and future reset/temporary-password flows. Browser validation is for immediate feedback; Worker and Supabase Auth remain authoritative. Keep the existing 20-character cryptographically random temporary-password generator. Align Supabase Auth minimum length/required character classes, Worker validation and Login UI before rollout. Leaked-password protection is a separate Pro+ feature and must not be claimed active on Free.
+
+This is a documented owner decision, not evidence that DEV Supabase Auth settings or Worker code have already changed.
+
+## 18. Multi-device sessions — current behavior and target policy
+
+### Current behavior verified from source
+
+- Each successful login creates a Supabase Auth session with its own `session_id`, access token and refresh token.
+- Different devices or independent browser profiles can hold separate sessions for the same employee account. Tabs in the same browser profile normally share the same persisted session.
+- `signOutCurrentDevice()` explicitly calls `signOut({ scope: 'local' })`; normal logout is intended to end only the current browser/device session.
+- Worker password change calls Supabase Auth `/logout?scope=global` before changing the password, intentionally revoking refresh sessions across devices and requiring a fresh login.
+- RetailOS currently has no signed-in-device list, per-device rename/revoke UI or separate device registry. Camera/Notification permission records are browser permissions, not authenticated-device inventory.
+
+### Product policy
+
+1. **Allow multiple devices per employee by default.** A staff member may use a phone and work computer without another employee account.
+2. **Logout means this device only.** Explicitly use local session scope; do not rely on SDK defaults.
+3. **Password change/reset, suspension and security incident response are account-wide security events.** They should revoke all existing sessions and require reauthentication. Verify Auth refresh sessions and protected Worker operations, not just UI state.
+4. Do not impose an arbitrary device/session cap on Supabase Free. Supabase defaults to unlimited active sessions per user. Built-in session timebox, inactivity timeout and single-session-per-user controls are Pro+ features.
+5. Device/browser labels are informational, not hardware identity. User-Agent/platform metadata can be spoofed or change. Use Auth `session_id` as the session key; never treat browser fingerprint as an authorization factor.
+
+### Free-plan and operating-cost implications
+
+- A second device does not create a second Auth user. MAU is based on distinct active users in the billing month, not device/session count.
+- Multiple sessions do not by themselves require Pro. Free includes 50,000 MAU but does not include the Pro+ built-in session-lifetime, inactivity-timeout or single-session controls.
+- More devices can increase actual network requests, refresh activity, Worker invocations and egress. Avoid polling/per-screen checks; keep token refresh in the Supabase client and verify at meaningful security boundaries.
+- Free projects may pause after inactivity and are not a production availability guarantee. Re-evaluate plan limits and cost before PROD/multi-branch rollout.
+
+### Future device-management capability — not in current scope
+
+If requirements later call for a “Thiết bị đang đăng nhập” screen, design it as session management, not a second employee-account system:
+
+- List sessions keyed by Supabase `session_id`, with best-effort device/browser label, first-seen/last-seen times and current-session marker.
+- Provide “Đăng xuất thiết bị này” and “Đăng xuất các thiết bị khác”, plus an account-wide emergency revoke path.
+- Never expose raw access/refresh tokens or synthetic Auth email identifiers.
+- Define reliable per-session revocation and enforcement before shipping the UI. A client-side list or a revoked label without server enforcement is not security.
+- Do not directly mutate Supabase internal `auth.sessions` from the browser. Prefer supported Auth APIs and/or a carefully designed server-owned session registry with RLS/Worker enforcement.
+- Register sessions at sign-in and update last-seen at bounded intervals, not on every render. Keep the capability separate from current multi-device support.
+
+### P1 security review gate discovered during this audit
+
+The current Worker `verifyCaller()` verifies ES256/RS256 access tokens locally through JWKS, then loads the employee profile. It does not confirm that the JWT `session_id` still corresponds to a live Auth session. Supabase documents that a revoked session access JWT can remain cryptographically valid until expiry; revoking refresh tokens alone does not immediately invalidate that JWT.
+
+The operational-data RLS helper checks `auth.sessions.id = JWT session_id` and the credential epoch. However, Worker account-administration endpoints use the service-role key and bypass those operational RLS policies. Before closing AUTH, add and test a live-session/revocation check for sensitive Worker routes (at minimum Owner account mutations), or an equivalently strong server-side session/epoch enforcement mechanism. Keep local JWKS verification for ordinary low-risk validation only if endpoint boundaries and threat model justify it. This is a security acceptance item, not a request to add a device registry now.
