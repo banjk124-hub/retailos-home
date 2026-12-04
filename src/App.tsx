@@ -185,11 +185,20 @@ export default function App() {
 
     retryValidationRef.current = () => { void validateSession(); };
     void validateSession();
-    const handleOnline = () => { void validateSession(); };
+    let onlineValidationTimer: number | null = null;
+    const handleOnline = () => {
+      if (onlineValidationTimer !== null) window.clearTimeout(onlineValidationTimer);
+      onlineValidationTimer = window.setTimeout(() => {
+        onlineValidationTimer = null;
+        void validateSession();
+      }, 350);
+    };
     window.addEventListener('online', handleOnline);
 
     return () => {
       cancelled = true;
+      if (onlineValidationTimer !== null) window.clearTimeout(onlineValidationTimer);
+      validationInFlightRef.current = null;
       window.removeEventListener('online', handleOnline);
       retryValidationRef.current = () => undefined;
     };
