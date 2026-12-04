@@ -1,6 +1,15 @@
 # RetailOS — Provisioned Employee Authentication
 
-Status: DEV implementation deployed; live acceptance remains blocked pending AUTH-HARDENING readiness and lifecycle gates. Not production-ready.
+Status (2026-12-04): AUTH source implementation merged; DEV Worker deployed; automated CI passed. Direct live Owner and disposable-account lifecycle acceptance remains pending. DEV only; not Production-approved.
+
+## Current authority model — authoritative
+
+- System roles are only `owner` and `employee`.
+- `owner` is a singleton bootstrap identity and the only system authority allowed to manage employee accounts.
+- Every other person has system role `employee`. Organizational position is stored separately in `position_code`: `sm`, `dsm`, `tl`, `hs`, or `staff`.
+- `employment_type` is required for Staff and is either `full_time` or `part_time`; it is not a system role or a permission by itself.
+- Legacy `admin` and `manager` system-role assumptions in older sections are historical and superseded. They must not be reintroduced in UI visibility or Worker authorization.
+- Current DEV evidence: 2 Auth users, 2 employee profiles, 4 audit rows; Owner bootstrap completed once. Never bootstrap again or recreate the Owner.
 
 ## 1. Product contract
 
@@ -97,15 +106,14 @@ The current Supabase Free plan includes a 500 MB database per project, 50,000 mo
 - Treat Free as DEV/pilot capacity, not a production availability guarantee. Recheck current quotas, inactivity/pause behavior, egress, invocation limits, storage, reliability and total cost before PROD or wider store rollout.
 - Follow [ADR-045](../ai-context/ARCHITECTURE.md#adr-045--frontend-first-snapshot-driven-and-cost-aware-data-architecture) for all future data/sync infrastructure decisions.
 
-## 8. Delivery sequence
+## 8. Delivery sequence — historical plan, now implemented through AUTH-05C
 
-1. Keep PS-07 visual acceptance in PR #276.
-2. Implement this Auth workstream on a stacked branch with mocked Worker and browser tests.
-3. Add versioned SQL migration and verify the DEV database, RLS and Supabase issues/advisors.
-4. Integrate Login with the Worker/Supabase session without changing the Identity → Home choreography.
-5. Add account-management UI only after the secure lifecycle API and Login acceptance contract are stable.
-6. Configure Cloudflare DEV deployment; document secret injection and verify the live endpoint.
-7. Create separate departmental PROD Supabase/Cloudflare resources during the production handoff. Never copy DEV user records or secrets blindly.
+1. Auth foundation, hardening, position/employment-type model, session epoch and account-directory revision migrations have been applied and verified in DEV.
+2. Login is integrated with the Worker/Supabase session while preserving Login → Identity → Home choreography.
+3. Owner account-management UI and batch operations are implemented; PRs #285 and #286 are merged.
+4. DEV Worker deployment/readiness and automated CI are verified.
+5. Remaining closeout is direct Preview acceptance of Owner login/session/Home/logout and lifecycle/RBAC using a disposable DEV identity. Do not use real employee accounts for destructive tests.
+6. Production resources remain a separate future handoff; never copy DEV user records or secrets blindly.
 
 ## 9. Explicit non-goals
 
@@ -142,12 +150,12 @@ The PWA uses the pinned `@supabase/supabase-js@2.120.0` client for session persi
 - On reconnect, the PWA revalidates the Supabase session and employee profile through the Worker. Invalid or suspended sessions are cleared.
 
 
-## 13. Owner/Admin account-management surface
+## 13. Owner-only account-management surface
 
-- Settings exposes **Quản lý tài khoản** only when the in-memory employee profile returned by the Worker has role `owner` or `admin`. The offline identity snapshot deliberately omits role, so offline sessions do not expose administration UI.
+- Settings exposes **Quản lý tài khoản** only when the verified in-memory employee profile returned by the Worker has system role `owner`. No `admin` system role exists in the current model. The offline identity snapshot deliberately omits role, so offline sessions do not expose administration UI.
 - The PWA provides account listing, staff/manager provisioning, one-time temporary-password display/copy, password reset, suspension and reactivation.
 - The first Owner is **Trương Dương**, employee code **20286233**, department FMCG. This is the owner-confirmed identity for the DEV bootstrap; the Auth user is not yet created.
-- Owner can provision Admin accounts and manage Admin accounts. Admin can provision Staff/Manager accounts and manage non-Admin accounts. Admin cannot create, reset, suspend, activate or otherwise mutate Owner.
+- Owner can provision and manage ordinary `employee` accounts. There is no Admin or Manager system authority. Position codes (`sm`, `dsm`, `tl`, `hs`, `staff`) describe organizational placement only and do not grant account-management authority.
 - Owner is a singleton bootstrap role: `POST /auth/bootstrap` may create the first Owner once; ordinary `POST /admin/accounts` must reject role `owner`, including when called by the existing Owner. A second Owner is not provisionable through account management.
 - Authorization is enforced by the Worker against the verified JWT and server-owned employee profile. UI visibility is not an authorization boundary.
 - These UI restrictions are presentation only. The Worker re-verifies the Supabase JWT and server-owned profile/role on every operation; the client cannot grant itself privileges.
@@ -163,13 +171,14 @@ The PWA uses the pinned `@supabase/supabase-js@2.120.0` client for session persi
 - When offline or when revision verification fails, the last cached list is labelled stale/offline and account mutations are disabled. Reconnection or reopening the view performs the revision check.
 - DEV applied migration `20261204051654_account_directory_revision.sql` (Supabase migration history: `20261204051654/account_directory_revision`). Verified the revision table has RLS enabled, browser roles have no SELECT, service_role has SELECT, and exactly one employee_accounts revision trigger exists. The existing `/admin/accounts` endpoint remains available for full list retrieval.
 
-## 14. Owner identity and role fixtures
+## 14. Owner identity and employee test fixtures
 
 - Owner-confirmed first DEV identity: **Trương Dương**, employee code **20286233**, department `fmcg`, role `owner`.
 - This identity was bootstrapped once in DEV and verified in Supabase Auth + employee_accounts. There is no authoritative employee directory in this environment, and bootstrap did not depend on a directory lookup. Database uniqueness and the one-time bootstrap guard remain the authoritative duplicate-prevention controls.
-- Test personas are separate: Owner / Trương Dương (`20286233`); Admin (`90000001`); Manager (`90000002`); Staff (`90000003`). These latter codes are synthetic test fixtures, not real employee records.
-- Browser tests using `seedAuthenticatedSession()` default to Owner. Tests for another role must request the explicit role fixture. Login presentation tests must not silently assign `staff` to the Owner employee code.
-- Worker tests must cover Owner provisioning Admin, Admin provisioning Staff/Manager, Admin denial when provisioning Admin/Owner, Admin denial when mutating Owner, and the one-time-only Owner bootstrap boundary.
+- The Owner identity is Trương Dương (`20286233`) and is a real DEV account; never use it for destructive lifecycle testing.
+- Other employee codes used by automated tests are synthetic fixtures only. They do not represent provisioned DEV users.
+- Browser tests using `seedAuthenticatedSession()` default to Owner. Tests for another persona must explicitly provide an employee profile with system role `employee` and the relevant `position_code` / `employment_type`.
+- Worker tests must cover Owner-only account administration, denial for non-Owner callers, Owner immutability, and the one-time-only Owner bootstrap boundary.
 
 ## 16. Owner batch account operations (AUTH-05C)
 
