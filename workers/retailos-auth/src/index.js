@@ -176,15 +176,103 @@ async function createAccount(env, actorId, payload, role) {
   }
 }
 
+const jwksCache = new Map();
+
+function decodeBase64Url(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
+}
+
+function decodeJwtPart(value) {
+  return JSON.parse(new TextDecoder().decode(decodeBase64Url(value)));
+}
+
+async function loadProjectJwks(env, forceRefresh = false) {
+  const issuer = `${env.SUPABASE_URL.replace(/\/$/, "")}/auth/v1`;
+  const cached = jwksCache.get(issuer);
+  if (!forceRefresh && cached && cached.expiresAt > Date.now()) return cached.keys;
+  const response = await fetch(`${issuer}/.well-known/jwks.json`, { headers: { accept: "application/json" } });
+  if (!response.ok) throw new Error("jwks_unavailable");
+  const payload = await response.json();
+  const keys = Array.isArray(payload?.keys) ? payload.keys : [];
+  jwksCache.set(issuer, { keys, expiresAt: Date.now() + 600_000 });
+  return keys;
+}
+
+async function verifyAsymmetricToken(env, token) {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  let header, claims;
+  try {
+    header = decodeJwtPart(parts[0]);
+    claims = decodeJwtPart(parts[1]);
+  } catch {
+    return null;
+  }
+  if (!["ES256", "RS256"].includes(header?.alg) || typeof header.kid !== "string") return null;
+  const issuer = `${env.SUPABASE_URL.replace(/\/$/, "")}/auth/v1`;
+  const now = Math.floor(Date.now() / 1000);
+  if (
+    claims?.iss !== issuer
+    || claims?.aud !== "authenticated"
+    || typeof claims?.sub !== "string"
+    || !claims.sub
+    || !Number.isFinite(claims.exp)
+    || claims.exp <= now
+    || (claims.nbf !== undefined && (!Number.isFinite(claims.nbf) || claims.nbf > now))
+  ) return null;
+
+  let keys;
+  try { keys = await loadProjectJwks(env); } catch { return null; }
+  let jwk = keys.find((key) => key.kid === header.kid && key.alg === header.alg && (key.key_ops === undefined || key.key_ops.includes("verify")));
+  if (!jwk) {
+    try {
+      keys = await loadProjectJwks(env, true);
+      jwk = keys.find((key) => key.kid === header.kid && key.alg === header.alg && (key.key_ops === undefined || key.key_ops.includes("verify")));
+    } catch { return null; }
+  }
+  if (!jwk) return null;
+
+  try {
+    const algorithm = header.alg === "ES256"
+      ? { name: "ECDSA", namedCurve: "P-256" }
+      : { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
+    const key = await crypto.subtle.importKey("jwk", jwk, algorithm, false, ["verify"]);
+    const verifyAlgorithm = header.alg === "ES256" ? { name: "ECDSA", hash: "SHA-256" } : { name: "RSASSA-PKCS1-v1_5" };
+    const valid = await crypto.subtle.verify(
+      verifyAlgorithm,
+      key,
+      decodeBase64Url(parts[2]),
+      new TextEncoder().encode(`${parts[0]}.${parts[1]}`),
+    );
+    return valid ? { id: claims.sub, claims } : null;
+  } catch {
+    return null;
+  }
+}
+
 async function verifyCaller(env, request, { requireAdmin = false } = {}) {
-  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
   if (!token) return null;
-  const verified = await supabaseRequest(env, "/auth/v1/user", { token });
-  if (!verified.response.ok || !verified.data?.id) return null;
-  const profile = await getProfile(env, verified.data.id);
+  const tokenParts = token.split(".");
+  let header;
+  try { header = decodeJwtPart(tokenParts[0] || ""); } catch { return null; }
+  let verifiedUser = null;
+  if (["ES256", "RS256"].includes(header?.alg) && typeof header.kid === "string") {
+    verifiedUser = await verifyAsymmetricToken(env, token);
+    if (!verifiedUser) return null;
+  } else if (header?.alg === "HS256") {
+    const verified = await supabaseRequest(env, "/auth/v1/user", { token });
+    if (!verified.response.ok || !verified.data?.id) return null;
+    verifiedUser = verified.data;
+  } else {
+    return null;
+  }
+  const profile = await getProfile(env, verifiedUser.id, { useCache: !requireAdmin });
   if (!profile || profile.status !== "active") return null;
-  if (requireAdmin && (!["owner", "admin"].includes(profile.role) || profile.must_change_password)) return null;
-  return { user: verified.data, profile, token };
+  if (requireAdmin && (profile.role !== "owner" || profile.must_change_password)) return null;
+  return { user: verifiedUser, profile, token };
 }
 
 async function handleLogin(request, env) {
