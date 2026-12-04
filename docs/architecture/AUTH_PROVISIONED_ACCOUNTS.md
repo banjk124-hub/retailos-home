@@ -219,7 +219,7 @@ This policy is now implemented in the Worker password-change endpoint and first-
 
 1. **Allow multiple devices per employee by default.** A staff member may use a phone and work computer without another employee account.
 2. **Logout means this device only.** Explicitly use local session scope; do not rely on SDK defaults.
-3. **Password change/reset, suspension and security incident response are account-wide security events.** They should revoke all existing sessions and require reauthentication. Verify Auth refresh sessions and protected Worker operations, not just UI state.
+3. **Password change/reset, suspension and security incident response are account-wide security events.** Password change performs Supabase global sign-out. Reset/suspension/activation rotate `credential_updated_at`; existing Auth refresh sessions may remain stored, but the live-session RPC and operational RLS reject their older session epoch at protected boundaries. Require reauthentication. Verify both refresh-session behavior and protected Worker/RLS operations, not just UI state.
 4. Do not impose an arbitrary device/session cap on Supabase Free. Supabase defaults to unlimited active sessions per user. Built-in session timebox, inactivity timeout and single-session-per-user controls are Pro+ features.
 5. Device/browser labels are informational, not hardware identity. User-Agent/platform metadata can be spoofed or change. Use Auth `session_id` as the session key; never treat browser fingerprint as an authorization factor.
 
