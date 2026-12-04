@@ -360,11 +360,12 @@ This is not whole-app completion. Home, Library, Import/Stocktake, Login, Settin
 **Remaining Login acceptance:** review all new screenshots/states; validate contrast in Light/Dark contexts against DS-02; check keyboard/focus and screen-reader semantics; record physical iPhone/Android safe-area/keyboard checks as open unless actually performed; owner must accept the rendered Login result. Only then proceed to Home.
 
 
-## AUTH-HARDENING — DEV remediation active (2026-12-04)
+## AUTH — current closeout and policy status (2026-12-04)
 
-PR #278 is merged; its follow-up must be a new PR. Owner bootstrap is complete and DEV contains exactly one Owner (employee code 20286233), one Auth user, one employee profile and one audit event. Pages Preview build variables are configured. The live Login failure is traced to missing Worker Rate Limit bindings: source expects LOGIN_IP_RATE_LIMIT and LOGIN_ACCOUNT_RATE_LIMIT, while the deploy workflow pins Wrangler 3.90.0 and Cloudflare requires >=4.36.0. Existing /health is liveness-only and is not a valid readiness gate. Canonical plan/evidence: [AUTH_HARDENING_READINESS.md](../architecture/AUTH_HARDENING_READINESS.md). Active branch: fix/auth-hardening-readiness. DEV only; do not bootstrap again or touch Production. Auth is not accepted until exact-head CI, Worker readiness, live Owner login/password-change/session verification and RBAC/account-lifecycle checks pass.
-
-
-### AUTH-HARDENING latest checkpoint — 2026-12-04
-
-PR #279 Draft/Open implements /ready versus /health, Worker readiness tests, Wrangler 4.157.0 and deployment gating. DEV Worker deploy run 47174757283 passed; Cloudflare Settings API confirms LOGIN_IP_RATE_LIMIT and LOGIN_ACCOUNT_RATE_LIMIT are attached as ratelimit bindings. Bootstrap secret remains absent. Exact-head CI run 47174763888 was in progress at last check. Live Owner sign-in and full lifecycle/RBAC acceptance are still pending. See [AUTH_HARDENING_READINESS.md](../architecture/AUTH_HARDENING_READINESS.md).
+- AUTH-05A/05B PR #285 and AUTH-05C PR #286 are merged. DEV Worker readiness is verified; post-merge CI run #2798 passed.
+- PR #287 is documentation-only and currently records the corrected Owner/Employee authority model, password policy decision, multi-device behavior and remaining security gate.
+- Password implementation still enforces a 12-character minimum. Owner target is 8–128 characters with lowercase + uppercase + digit + special character; Worker, Supabase Auth settings and UI changes remain pending.
+- Multi-device login is allowed by default. Normal logout uses local session scope; password change/security events are intended to revoke all sessions. RetailOS has no device inventory or per-device revoke UI.
+- P1 source finding: Worker `verifyCaller()` locally verifies asymmetric JWT signatures but does not confirm the associated Auth session remains live before privileged service-role account operations. Add live-session/revocation or equivalent session-epoch enforcement and tests before declaring AUTH complete.
+- Remaining acceptance: direct DEV Owner Login → Identity → Home → module → logout; disposable DEV employee lifecycle and RBAC tests; no real employee mutation and no Production changes.
+- Canonical details: [AUTH_PROVISIONED_ACCOUNTS.md](../architecture/AUTH_PROVISIONED_ACCOUNTS.md), [AUTH_HARDENING_READINESS.md](../architecture/AUTH_HARDENING_READINESS.md), [AI_HANDOFF.md](./AI_HANDOFF.md).
