@@ -234,23 +234,32 @@ async function verifyAsymmetricToken(env, token) {
   if (!["ES256", "RS256"].includes(header?.alg) || typeof header.kid !== "string") return null;
   const issuer = `${env.SUPABASE_URL.replace(/\/$/, "")}/auth/v1`;
   const now = Math.floor(Date.now() / 1000);
+  const audiences = Array.isArray(claims?.aud) ? claims.aud : [claims?.aud];
   if (
     claims?.iss !== issuer
-    || claims?.aud !== "authenticated"
+    || !audiences.includes("authenticated")
+    || claims?.role !== "authenticated"
     || typeof claims?.sub !== "string"
     || !claims.sub
+    || !Number.isFinite(claims.iat)
+    || claims.iat > now + 60
     || !Number.isFinite(claims.exp)
     || claims.exp <= now
     || (claims.nbf !== undefined && (!Number.isFinite(claims.nbf) || claims.nbf > now))
   ) return null;
 
+  const matchesJwk = (key) => key.kid === header.kid
+    && (key.alg === undefined || key.alg === header.alg)
+    && (key.use === undefined || key.use === "sig")
+    && (key.key_ops === undefined || key.key_ops.includes("verify"));
+
   let keys;
   try { keys = await loadProjectJwks(env); } catch { return null; }
-  let jwk = keys.find((key) => key.kid === header.kid && (key.alg === undefined || key.alg === header.alg) && (key.use === undefined || key.use === "sig") && (key.key_ops === undefined || key.key_ops.includes("verify")));
+  let jwk = keys.find(matchesJwk);
   if (!jwk) {
     try {
       keys = await loadProjectJwks(env, true);
-      jwk = keys.find((key) => key.kid === header.kid && key.alg === header.alg && (key.key_ops === undefined || key.key_ops.includes("verify")));
+      jwk = keys.find(matchesJwk);
     } catch { return null; }
   }
   if (!jwk) return null;
