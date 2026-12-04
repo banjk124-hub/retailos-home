@@ -1,0 +1,92 @@
+import { expect, test } from '@playwright/test';
+import { seedAuthenticatedSession } from './auth-fixtures';
+
+test('session startup deduplicates concurrent online validation events', async ({ page }) => {
+  let validationCalls = 0;
+  await page.route('**/auth/me', async (route) => {
+    validationCalls += 1;
+    await new Promise((resolve) => setTimeout(resolve, 180));
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ profile: {
+        user_id: '00000000-0000-4000-8000-000000000001',
+        employee_code: '20286233',
+        display_name: 'Trương Dương',
+        department_id: 'fmcg',
+        role: 'owner',
+        status: 'active',
+        must_change_password: false,
+        credential_updated_at: '2026-01-01T00:00:00.000Z',
+      } }),
+    });
+  });
+  await seedAuthenticatedSession(page);
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('online'));
+    window.dispatchEvent(new Event('online'));
+    window.dispatchEvent(new Event('online'));
+  });
+  await expect(page.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
+  expect(validationCalls).toBe(1);
+});
+
+test('temporary Worker failure preserves the stored Supabase session and does not force sign-out', async ({ page }) => {
+  await seedAuthenticatedSession(page);
+  await page.route('**/auth/me', (route) => route.fulfill({
+    status: 503,
+    contentType: 'application/json',
+    body: JSON.stringify({ error: 'Dịch vụ xác thực tạm thời không khả dụng.' }),
+  }));
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+
+  await expect(page.getByText('Không thể kiểm tra phiên làm việc lúc này.', { exact: true })).toBeVisible();
+  const stored = await page.evaluate(() => localStorage.getItem('retailos.supabase.auth.v1'));
+  expect(stored).not.toBeNull();
+  await expect(page.locator('main.login-experience')).toBeVisible();
+});
+
+test('invalid session is cleared only when Worker explicitly returns 401', async ({ page }) => {
+  await seedAuthenticatedSession(page);
+  await page.route('**/auth/me', (route) => route.fulfill({
+    status: 401,
+    contentType: 'application/json',
+    body: JSON.stringify({ error: 'Phiên đăng nhập không hợp lệ.' }),
+  }));
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+
+  await expect(page.locator('main.login-experience')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('retailos.supabase.auth.v1'))).toBeNull();
+});
+
+test('temporary reconnect failure keeps the already authenticated Home session', async ({ page }) => {
+  let validationCalls = 0;
+  await seedAuthenticatedSession(page);
+  await page.route('**/auth/me', async (route) => {
+    validationCalls += 1;
+    if (validationCalls === 1) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ profile: {
+          user_id: '00000000-0000-4000-8000-000000000001',
+          employee_code: '20286233',
+          display_name: 'Trương Dương',
+          department_id: 'fmcg',
+          role: 'owner',
+          status: 'active',
+          must_change_password: false,
+          credential_updated_at: '2026-01-01T00:00:00.000Z',
+        } }),
+      });
+      return;
+    }
+    await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'unavailable' }) });
+  });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(page.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('retailos.supabase.auth.v1'))).not.toBeNull();
+});
