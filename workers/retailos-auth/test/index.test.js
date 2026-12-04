@@ -463,6 +463,35 @@ test("password policy accepts the 8-character minimum only when all required cha
   globalThis.fetch = originalFetch;
 });
 
+test("password change rejects the current password before global sign-out", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    calls.push(url);
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
+    if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
+      user_id: USER_ID, employee_code: "20286233", display_name: "Employee",
+      department_id: "fmcg", role: "employee", position_code: "staff", employment_type: "full_time",
+      status: "active", must_change_password: true,
+    }]);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
+    throw new Error("same-password request must stop before upstream credential verification");
+  };
+  try {
+    const response = await worker.fetch(new Request("https://auth.example/auth/change-password", {
+      method: "POST",
+      headers: { origin: ORIGIN, authorization: `Bearer ${TEST_HS256_TOKEN}`, "content-type": "application/json" },
+      body: JSON.stringify({ currentPassword: "Aa1@bcde", password: "Aa1@bcde" }),
+    }), makeEnv());
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), { error: "Mật khẩu mới phải khác mật khẩu hiện tại." });
+    assert.equal(calls.some((url) => url.includes("/auth/v1/logout")), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("revoked sessions cannot call Owner-only Worker endpoints with an otherwise valid JWT", async () => {
   const originalFetch = globalThis.fetch;
   const calls = [];
