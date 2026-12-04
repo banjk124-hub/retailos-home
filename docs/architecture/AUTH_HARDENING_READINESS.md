@@ -120,10 +120,10 @@ The existing `GET /health` check returns healthy without validating required run
 
 ## 7. Password form UX follow-up — completed source and CI checkpoint
 
-Observed during live Owner first-login acceptance: the first-password-change submit action was disabled until the new password reached 12 characters and the confirmation field was non-empty. This prevented users from invoking inline validation and made the action appear inert/grey. Both first-password-change fields and the regular Login password field also lacked visibility toggles.
+Historical observation during live Owner first-login acceptance: the first-password-change submit action was disabled until the new password reached 12 characters and the confirmation field was non-empty. PR #287 changes the required minimum to 8 characters. This prevented users from invoking inline validation and made the action appear inert/grey. Both first-password-change fields and the regular Login password field also lacked visibility toggles.
 
 Follow-up branch: `fix/auth-password-form-ux` (PR #280).
-- First-password-change action remains enabled for validation; it is disabled only while submitting or after success. Existing handler remains authoritative for minimum 12 characters, maximum 128 characters, matching confirmation and requiring a password different from the temporary password.
+- First-password-change action remains enabled for validation; it is disabled only while submitting or after success. Existing handler remains authoritative for minimum 8 characters, maximum 128 characters, lowercase + uppercase + digit + supported symbol, matching confirmation and requiring a password different from the temporary password.
 - Add independent show/hide controls to new password and confirmation fields.
 - Add show/hide control to standard Login password field for consistency.
 - Controls use accessible button labels and pressed state; password input autocomplete semantics are preserved.
@@ -145,7 +145,15 @@ Before AUTH closeout:
 4. Add tests proving a revoked-but-not-yet-expired JWT cannot call privileged Worker endpoints, while a valid session can.
 5. Measure extra Auth/DB request cost and avoid adding a live lookup to every harmless UI render.
 
-Status: **Open — source remediation required before AUTH can be declared closed.**
+Implementation update in PR #287:
+- Added migration `20261204120000_retailos_live_auth_session_check.sql` with a service-role-only RPC that validates the live Auth session and employee credential epoch.
+- Worker `verifyCaller()` now requires live-session validation for `/auth/me`, password change and Owner account-management endpoints. The check fails closed.
+- Added Worker tests for revoked-session denial and password validation cases; test doubles explicitly model the session RPC.
+- Password validation is now 8–128 characters, requiring lowercase + uppercase + digit + a symbol from `!@#$%^&*()_+-=`; Login UI and both password fields use the 8-character minimum.
+- The DEV Supabase Auth Dashboard password-strength settings still need to be aligned to minimum 8 and the matching required character classes before deploying the Worker.
+- The migration must be applied to DEV, then run the DB verification and full exact-head CI. Worker DEV deployment remains gated on CI and migration verification.
+
+Status: **Source remediation implemented in PR; DEV migration/configuration and CI verification pending.**
 
 ## 9. Password and multi-device policy
 
