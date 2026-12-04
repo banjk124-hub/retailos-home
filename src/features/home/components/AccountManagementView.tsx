@@ -10,10 +10,12 @@ import {
   deleteEmployeeAccount,
   createEmployeeAccount,
   listEmployeeAccounts,
+  getEmployeeAccountsRevision,
   resetEmployeePassword,
   suspendEmployeeAccount,
   type ManagedEmployeeAccount,
 } from '../../auth/services/employeeAuthGateway';
+import { readCachedEmployeeDirectory, writeCachedEmployeeDirectory } from '../../auth/services/employeeAccountDirectoryCache';
 import './account-management.css';
 
 type Props = {
@@ -23,6 +25,7 @@ type Props = {
 export function AccountManagementView({ onBack }: Props) {
   const [accounts, setAccounts] = useState<ManagedEmployeeAccount[]>([]);
   const [loading, setLoading] = useState(true);
+  const [directoryFreshness, setDirectoryFreshness] = useState<'checking' | 'current' | 'stale' | 'offline'>('checking');
   const [busyId, setBusyId] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -37,11 +40,47 @@ export function AccountManagementView({ onBack }: Props) {
   const [employmentType, setEmploymentType] = useState<EmploymentType | ''>('');
 
   const refresh = useCallback(async () => {
-    setLoading(true);
     setError('');
+    const cached = await readCachedEmployeeDirectory();
+    if (cached) {
+      setAccounts(cached.accounts);
+      setLoading(false);
+      setDirectoryFreshness('checking');
+    } else {
+      setLoading(true);
+      setDirectoryFreshness('checking');
+    }
+
+    if (!navigator.onLine) {
+      setDirectoryFreshness('offline');
+      setLoading(false);
+      return;
+    }
+
+    const revisionResult = await getEmployeeAccountsRevision();
+    if (!revisionResult.ok) {
+      setDirectoryFreshness(cached ? 'stale' : 'offline');
+      setError(revisionResult.message);
+      setLoading(false);
+      return;
+    }
+
+    if (cached && cached.revision === revisionResult.revision) {
+      setDirectoryFreshness('current');
+      setLoading(false);
+      return;
+    }
+
     const result = await listEmployeeAccounts();
-    if (result.ok) setAccounts(result.accounts ?? []);
-    else setError(result.message);
+    if (result.ok) {
+      const nextAccounts = result.accounts ?? [];
+      setAccounts(nextAccounts);
+      await writeCachedEmployeeDirectory(revisionResult.revision, nextAccounts);
+      setDirectoryFreshness('current');
+    } else {
+      setDirectoryFreshness(cached ? 'stale' : 'offline');
+      setError(result.message);
+    }
     setLoading(false);
   }, []);
 
@@ -185,7 +224,7 @@ export function AccountManagementView({ onBack }: Props) {
 
       <div className="account-management__list-heading">
         <strong>Danh sách nhân viên</strong>
-        <span>Quyền thay đổi được máy chủ kiểm tra lại</span>
+        <span>{directoryFreshness === 'current' ? 'Đã đồng bộ' : directoryFreshness === 'checking' ? 'Đang kiểm tra thay đổi…' : directoryFreshness === 'offline' ? 'Đang ngoại tuyến · dữ liệu trên thiết bị' : 'Dữ liệu lưu trên thiết bị · chưa xác minh mới nhất'}</span>
       </div>
       <div className="account-management__list">
         {loading ? <p className="account-management__empty">Đang tải danh sách tài khoản…</p>
