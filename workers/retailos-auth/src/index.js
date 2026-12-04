@@ -153,7 +153,7 @@ async function createAccount(env, actorId, payload, role) {
   const employmentType = typeof payload.employmentType === "string" ? payload.employmentType : null;
   if (role === "owner" && positionCode !== null) return { error: "invalid_owner_position", status: 400 };
   if (role === "employee" && !POSITIONS.has(positionCode)) return { error: "invalid_position", status: 400 };
-  if ((positionCode === "staff" && employmentType !== null && !EMPLOYMENT_TYPES.has(employmentType)) || (positionCode !== "staff" && employmentType !== null)) return { error: "invalid_employment_type", status: 400 };
+  if ((positionCode === "staff" && !EMPLOYMENT_TYPES.has(employmentType)) || (positionCode !== "staff" && employmentType !== null)) return { error: "invalid_employment_type", status: 400 };
 
   const existingQuery = new URLSearchParams({ select: "user_id", employee_code: `eq.${employeeCode}`, limit: "1" });
   const existing = await supabaseRequest(env, `/rest/v1/employee_accounts?${existingQuery}`, { admin: true });
@@ -408,7 +408,7 @@ async function handleAdmin(request, env, url) {
     const employmentType = body?.employmentType === null ? null : (typeof body?.employmentType === "string" ? body.employmentType : target.employment_type);
     if (!displayName || displayName.length > 120 || !DEPARTMENT_IDS.has(departmentId)) return json({ error: "Thông tin nhân viên không hợp lệ." }, 400);
     if (!POSITIONS.has(positionCode)) return json({ error: "Chức danh không hợp lệ." }, 400);
-    if ((positionCode === "staff" && employmentType !== null && !EMPLOYMENT_TYPES.has(employmentType)) || (positionCode !== "staff" && employmentType !== null)) return json({ error: "Hình thức làm việc không hợp lệ." }, 400);
+    if ((positionCode === "staff" && !EMPLOYMENT_TYPES.has(employmentType)) || (positionCode !== "staff" && employmentType !== null)) return json({ error: "Hình thức làm việc không hợp lệ." }, 400);
     const patch = { display_name: displayName, department_id: departmentId, position_code: positionCode, employment_type: employmentType, updated_at: new Date().toISOString() };
     const updated = await supabaseRequest(env, `/rest/v1/employee_accounts?user_id=eq.${encodeURIComponent(targetId)}`, { method: "PATCH", admin: true, body: patch });
     if (!updated.response.ok) return json({ error: "Không thể cập nhật hồ sơ nhân viên." }, 503);

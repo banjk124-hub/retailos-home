@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { ArrowLeft, Check, Copy, KeyRound, Plus, RefreshCw, Shield, UserRound, UserRoundCheck, UserRoundX, Pencil, Trash2 } from 'lucide-react';
 import { DEPARTMENTS } from '../../../shared/config/departments';
 import type { DepartmentId } from '../../../shared/domain/department';
+import type { EmploymentType } from '../../../shared/domain/employee';
 import {
   activateEmployeeAccount,
   updateEmployeeAccount,
@@ -33,7 +34,7 @@ export function AccountManagementView({ onBack }: Props) {
   const [displayName, setDisplayName] = useState('');
   const [departmentId, setDepartmentId] = useState<DepartmentId>('fmcg');
   const [positionCode, setPositionCode] = useState<NonNullable<ManagedEmployeeAccount['position_code']>>('staff');
-  const [employmentType, setEmploymentType] = useState<'full_time' | 'part_time'>('full_time');
+  const [employmentType, setEmploymentType] = useState<EmploymentType | ''>('');
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -80,8 +81,8 @@ export function AccountManagementView({ onBack }: Props) {
     setSuccess('');
     setTemporaryPassword('');
     const result = editingId
-      ? await updateEmployeeAccount(editingId, { displayName: displayName.trim(), departmentId, positionCode, employmentType: positionCode === 'staff' ? employmentType : null })
-      : await createEmployeeAccount({ employeeCode: employeeCode.trim(), displayName: displayName.trim(), departmentId, positionCode, employmentType: positionCode === 'staff' ? employmentType : null });
+      ? await updateEmployeeAccount(editingId, { displayName: displayName.trim(), departmentId, positionCode, employmentType: positionCode === 'staff' ? (employmentType || null) : null })
+      : await createEmployeeAccount({ employeeCode: employeeCode.trim(), displayName: displayName.trim(), departmentId, positionCode, employmentType: positionCode === 'staff' ? (employmentType || null) : null });
     setBusyId('');
     if (!result.ok) {
       setError(result.message);
@@ -93,7 +94,7 @@ export function AccountManagementView({ onBack }: Props) {
     setEmployeeCode('');
     setDisplayName('');
     setPositionCode('staff');
-    setEmploymentType('full_time');
+    setEmploymentType('');
     setShowCreate(false);
     await refresh();
   };
@@ -167,14 +168,15 @@ export function AccountManagementView({ onBack }: Props) {
             </label>
           </div>
           {positionCode === 'staff' && <label>Hình thức làm việc
-            <select value={employmentType} onChange={(event) => setEmploymentType(event.target.value as 'full_time' | 'part_time')}>
+            <select required value={employmentType} onChange={(event) => setEmploymentType(event.target.value as EmploymentType | '')}>
+              <option value="" disabled>Chọn hình thức làm việc</option>
               <option value="full_time">Full-time</option>
               <option value="part_time">Part-time</option>
             </select>
           </label>}
           <div className="account-management__create-actions">
             <button type="button" className="account-management__secondary" onClick={() => { setShowCreate(false); setEditingId(null); }}>Hủy</button>
-            <button type="submit" className="account-management__primary" disabled={busyId === 'create' || (!editingId && employeeCode.trim().length < 4) || !displayName.trim()}>
+            <button type="submit" className="account-management__primary" disabled={busyId === 'create' || (!editingId && employeeCode.trim().length < 4) || !displayName.trim() || (positionCode === 'staff' && !employmentType)}>
               {busyId === 'create' ? 'Đang xử lý…' : editingId ? 'Lưu thay đổi' : 'Tạo tài khoản'}
             </button>
           </div>
@@ -211,7 +213,7 @@ export function AccountManagementView({ onBack }: Props) {
                       </>
                     ) : (
                       <>
-                        <button type="button" title="Chỉnh sửa hồ sơ" aria-label={`Chỉnh sửa ${account.display_name}`} onClick={() => { setEditingId(account.user_id); setDisplayName(account.display_name); setDepartmentId(account.department_id); setPositionCode(account.position_code ?? 'staff'); setEmploymentType(account.employment_type ?? 'full_time'); setShowCreate(true); setTemporaryPassword(''); setError(''); }}><Pencil size={15} /></button>
+                        <button type="button" title="Chỉnh sửa hồ sơ" aria-label={`Chỉnh sửa ${account.display_name}`} onClick={() => { setEditingId(account.user_id); setDisplayName(account.display_name); setDepartmentId(account.department_id); setPositionCode(account.position_code ?? 'staff'); setEmploymentType(account.employment_type ?? ''); setShowCreate(true); setTemporaryPassword(''); setError(''); }}><Pencil size={15} /></button>
                         <button type="button" title="Cấp lại mật khẩu tạm" aria-label={`Cấp lại mật khẩu cho ${account.display_name}`} disabled={busyId === account.user_id} onClick={() => setConfirmAction({ userId: account.user_id, action: 'reset' })}>
                           <KeyRound size={15} />
                         </button>

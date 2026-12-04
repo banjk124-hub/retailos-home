@@ -112,7 +112,7 @@ DEV already contains the single provisioned Owner identity and its employee prof
 - `POST /auth/bootstrap` — one-time Owner creation, protected by the bootstrap secret.
 - `POST /auth/change-password` — requires the current temporary/current password, revokes existing sessions, updates the password and forces a fresh sign-in.
 - `GET /admin/accounts` — list accounts for Owner.
-- `POST /admin/accounts` — Owner provisions ordinary employee accounts with a position (`sm`, `dsm`, `tl`, `hs`, `staff`) and, for Staff only, an employment type (`full_time` or `part_time`). Owner creation is bootstrap-only. Returns a one-time temporary password.
+- `POST /admin/accounts` — Owner provisions ordinary employee accounts with a position (`sm`, `dsm`, `tl`, `hs`, `staff`) and, for Staff only, a required employment type (`full_time` or `part_time`). Owner creation is bootstrap-only. Returns a one-time temporary password.
 - `PATCH /admin/accounts/:userId` — update display name, department, organizational position and Staff employment type; Owner only.
 - `DELETE /admin/accounts/:userId` — permanently delete a non-Owner Supabase Auth identity and its cascading employee profile; audit details retain an identity snapshot.
 - `POST /admin/accounts/:userId/reset-password` — issue a new temporary password.
@@ -127,7 +127,7 @@ This `wrangler.toml` is DEV-only. PROD must use a different Worker, a different 
 
 ## System authority and employee positions
 
-System authority is separate from the organizational hierarchy. Only the singleton `owner` role can administer RetailOS accounts. Every other account has system role `employee`; position codes are `sm`, `dsm`, `tl`, `hs`, or `staff`. Staff may be `full_time` or `part_time`. The `pg` department represents vendor promoters / brand representatives.
+System authority is separate from the organizational hierarchy. Only the singleton `owner` role can administer RetailOS accounts. Every other account has system role `employee`; position codes are `sm`, `dsm`, `tl`, `hs`, or `staff`. Staff must be classified as `full_time` or `part_time` when created or updated. Existing legacy Staff profiles may remain null until Owner explicitly classifies them; editing such a profile requires that selection. The `pg` department represents vendor promoters / brand representatives.
 
 Legacy `admin` and `manager` profiles are migrated to ordinary `employee` authority and default to Staff position pending Owner review. They do not retain system administration rights. Owner is protected from ordinary account lifecycle operations and can only be created through the one-time bootstrap path.
 

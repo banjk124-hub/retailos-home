@@ -850,3 +850,49 @@ test("asymmetric JWT rejects non-authenticated roles before profile lookup", asy
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("Owner cannot create or leave a Staff account without an explicit employment type", async () => {
+  const originalFetch = globalThis.fetch;
+  const ownerId = "a8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1031";
+  const targetId = "a8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1032";
+  let authUserCreated = false;
+  let profilePatched = false;
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: ownerId });
+    if (url.includes("/rest/v1/employee_accounts?select=") && url.includes("user_id=eq." + ownerId)) {
+      return Response.json([{
+        user_id: ownerId, employee_code: "20286233", display_name: "Owner",
+        department_id: "fmcg", role: "owner", status: "active", must_change_password: false,
+      }]);
+    }
+    if (url.includes("user_id=eq." + targetId)) return Response.json([{
+      user_id: targetId, employee_code: "90000012", display_name: "Legacy Staff",
+      department_id: "fmcg", role: "employee", position_code: "staff", employment_type: null,
+      status: "active", must_change_password: false,
+    }]);
+    if (url.endsWith("/auth/v1/admin/users") && init.method === "POST") authUserCreated = true;
+    if (url.includes("/rest/v1/employee_accounts?user_id=eq.") && init.method === "PATCH") profilePatched = true;
+    throw new Error("unexpected request: " + url);
+  };
+  try {
+    const createResponse = await worker.fetch(new Request("https://auth.example/admin/accounts", {
+      method: "POST",
+      headers: { origin: ORIGIN, authorization: "Bearer " + TEST_HS256_TOKEN, "content-type": "application/json" },
+      body: JSON.stringify({ employeeCode: "90000013", displayName: "Staff chưa phân loại", departmentId: "fmcg", positionCode: "staff" }),
+    }), makeEnv());
+    assert.equal(createResponse.status, 400);
+    assert.equal(authUserCreated, false);
+
+    const updateResponse = await worker.fetch(new Request("https://auth.example/admin/accounts/" + targetId, {
+      method: "PATCH",
+      headers: { origin: ORIGIN, authorization: "Bearer " + TEST_HS256_TOKEN, "content-type": "application/json" },
+      body: JSON.stringify({ displayName: "Legacy Staff", departmentId: "fmcg", positionCode: "staff", employmentType: null }),
+    }), makeEnv());
+    assert.equal(updateResponse.status, 400);
+    assert.equal(profilePatched, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
