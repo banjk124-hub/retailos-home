@@ -208,6 +208,17 @@ async function adminRequest<T>(path: string, init: RequestInit = {}): Promise<
   }
 }
 
+export async function getEmployeeAccountsRevision(): Promise<
+  | { ok: true; revision: string }
+  | { ok: false; message: string }
+> {
+  const result = await adminRequest<{ revision: string }>('/admin/accounts/revision');
+  if (!result.ok) return result;
+  return typeof result.data.revision === 'string'
+    ? { ok: true, revision: result.data.revision }
+    : { ok: false, message: 'Phản hồi phiên bản danh sách tài khoản không hợp lệ.' };
+}
+
 export async function listEmployeeAccounts(): Promise<AdminAccountResult> {
   const result = await adminRequest<{ accounts: ManagedEmployeeAccount[] }>('/admin/accounts');
   return result.ok ? { ok: true, accounts: result.data.accounts ?? [] } : result;
