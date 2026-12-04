@@ -394,6 +394,88 @@ async function handleAdmin(request, env, url) {
     return result.response.ok ? json({ accounts: result.data }) : json({ error: "Không thể tải danh sách tài khoản." }, 503);
   }
 
+
+  if (request.method === "POST" && url.pathname === "/admin/accounts/batch") {
+    const body = await request.json().catch(() => null);
+    const items = Array.isArray(body?.items) ? body.items : [];
+    if (!items.length || items.length > 50) {
+      return json({ error: "Batch phải có từ 1 đến 50 dòng." }, 400);
+    }
+
+    const seenCodes = new Set();
+    const prepared = await Promise.all(items.map(async (item, index) => {
+      const action = item?.action === "update" ? "update" : item?.action === "create" ? "create" : "";
+      const employeeCode = normalizeCode(item?.employeeCode);
+      const displayName = typeof item?.displayName === "string" ? item.displayName.trim().replace(/\\s+/g, " ") : "";
+      const departmentId = typeof item?.departmentId === "string" ? item.departmentId.trim() : "";
+      const positionCode = typeof item?.positionCode === "string" ? item.positionCode : "";
+      const employmentType = typeof item?.employmentType === "string" ? item.employmentType : null;
+      let error = "";
+      if (!action) error = "invalid_action";
+      else if (!STAFF_CODE_PATTERN.test(employeeCode) || !displayName || displayName.length > 120 || !DEPARTMENT_IDS.has(departmentId)) error = "invalid_account_fields";
+      else if (!POSITIONS.has(positionCode)) error = "invalid_position";
+      else if ((positionCode === "staff" && !EMPLOYMENT_TYPES.has(employmentType)) || (positionCode !== "staff" && employmentType !== null)) error = "invalid_employment_type";
+      else if (seenCodes.has(employeeCode)) error = "duplicate_employee_code_in_batch";
+      seenCodes.add(employeeCode);
+      if (error) return { index, action, employeeCode, error };
+
+      if (action === "update") {
+        const query = new URLSearchParams({ select: "user_id,role,display_name,department_id,position_code,employment_type", employee_code: `eq.${employeeCode}`, limit: "1" });
+        const lookup = await supabaseRequest(env, `/rest/v1/employee_accounts?${query}`, { admin: true });
+        if (!lookup.response.ok) return { index, action, employeeCode, error: "account_lookup_failed" };
+        const target = lookup.data?.[0];
+        if (!target) return { index, action, employeeCode, error: "account_not_found" };
+        if (target.role === "owner") return { index, action, employeeCode, error: "owner_is_not_mutable" };
+        return { index, action, employeeCode, displayName, departmentId, positionCode, employmentType, target };
+      }
+      return { index, action, employeeCode, displayName, departmentId, positionCode, employmentType };
+    }));
+
+    const results = [];
+    for (const item of prepared) {
+      if (item.error) {
+        results.push({ index: item.index, employeeCode: item.employeeCode, status: "failed", error: item.error });
+        continue;
+      }
+      try {
+        if (item.action === "create") {
+          const created = await createAccount(env, caller.user.id, item, "employee");
+          if (created.error) results.push({ index: item.index, employeeCode: item.employeeCode, status: "failed", error: created.error });
+          else results.push({ index: item.index, employeeCode: item.employeeCode, status: "created", account: created.account, temporaryPassword: created.temporaryPassword });
+        } else {
+          const target = item.target;
+          const patch = {
+            display_name: item.displayName,
+            department_id: item.departmentId,
+            position_code: item.positionCode,
+            employment_type: item.employmentType,
+            updated_at: new Date().toISOString(),
+          };
+          const updated = await supabaseRequest(env, `/rest/v1/employee_accounts?user_id=eq.${encodeURIComponent(target.user_id)}`, { method: "PATCH", admin: true, body: patch });
+          if (!updated.response.ok) {
+            results.push({ index: item.index, employeeCode: item.employeeCode, status: "failed", error: "account_update_failed" });
+            continue;
+          }
+          invalidateProfileCache(target.user_id);
+          await recordAudit(env, caller.user.id, target.user_id, "account.profile_updated", {
+            source: "batch",
+            before: { displayName: target.display_name, departmentId: target.department_id, positionCode: target.position_code, employmentType: target.employment_type },
+            after: { displayName: item.displayName, departmentId: item.departmentId, positionCode: item.positionCode, employmentType: item.employmentType },
+          });
+          results.push({ index: item.index, employeeCode: item.employeeCode, status: "updated" });
+        }
+      } catch {
+        results.push({ index: item.index, employeeCode: item.employeeCode, status: "failed", error: "batch_item_failed" });
+      }
+    }
+    return json({ results, summary: {
+      total: results.length,
+      created: results.filter((result) => result.status === "created").length,
+      updated: results.filter((result) => result.status === "updated").length,
+      failed: results.filter((result) => result.status === "failed").length,
+    } });
+  }
+
   if (request.method === "POST" && url.pathname === "/admin/accounts") {
     const body = await request.json().catch(() => null);
     if (body?.role && body.role !== "employee") {
