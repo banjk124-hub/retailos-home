@@ -188,14 +188,27 @@ export default function App() {
 
     retryValidationRef.current = () => { void validateSession(); };
     void validateSession();
+    let wasOffline = !navigator.onLine;
     let onlineValidationTimer: number | null = null;
+    const handleOffline = () => {
+      wasOffline = true;
+      if (onlineValidationTimer !== null) {
+        window.clearTimeout(onlineValidationTimer);
+        onlineValidationTimer = null;
+      }
+    };
     const handleOnline = () => {
+      // The browser may emit repeated online events while already connected.
+      // Revalidate only after a real offline -> online transition.
+      if (!wasOffline) return;
+      wasOffline = false;
       if (onlineValidationTimer !== null) window.clearTimeout(onlineValidationTimer);
       onlineValidationTimer = window.setTimeout(() => {
         onlineValidationTimer = null;
         void validateSession();
       }, 350);
     };
+    window.addEventListener('offline', handleOffline);
     window.addEventListener('online', handleOnline);
 
     return () => {
@@ -203,6 +216,7 @@ export default function App() {
       validationController.abort();
       if (onlineValidationTimer !== null) window.clearTimeout(onlineValidationTimer);
       validationInFlightRef.current = null;
+      window.removeEventListener('offline', handleOffline);
       window.removeEventListener('online', handleOnline);
       retryValidationRef.current = () => undefined;
     };
