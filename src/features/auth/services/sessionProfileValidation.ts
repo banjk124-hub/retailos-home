@@ -5,7 +5,7 @@ export type SessionProfileValidation =
   | { kind: 'unauthorized' }
   | { kind: 'unavailable'; status?: number };
 
-const authApiBaseUrl = (import.meta.env.VITE_AUTH_API_BASE_URL?.trim() ?? '').replace(/\\/+$/, '');
+const authApiBaseUrl = (import.meta.env.VITE_AUTH_API_BASE_URL?.trim() ?? '').replace(/\/+$/, '');
 
 export async function validateEmployeeSession(accessToken: string, signal?: AbortSignal): Promise<SessionProfileValidation> {
   if (!authApiBaseUrl) return { kind: 'unavailable' };
