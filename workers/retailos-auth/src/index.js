@@ -87,7 +87,12 @@ async function supabaseRequest(env, path, { method = "GET", body, token, admin =
   return { response, data };
 }
 
-async function getProfile(env, userId) {
+async function getProfile(env, userId, { useCache = false } = {}) {
+  if (useCache) {
+    const cached = profileCache.get(userId);
+    if (cached && cached.expiresAt > Date.now()) return cached.profile;
+    if (cached) profileCache.delete(userId);
+  }
   const query = new URLSearchParams({
     select: "user_id,employee_code,display_name,department_id,role,position_code,employment_type,status,must_change_password,credential_updated_at",
     user_id: `eq.${userId}`,
@@ -95,7 +100,15 @@ async function getProfile(env, userId) {
   });
   const { response, data } = await supabaseRequest(env, `/rest/v1/employee_accounts?${query}`, { admin: true });
   if (!response.ok || !Array.isArray(data)) throw new Error("profile_lookup_failed");
-  return data[0] || null;
+  const profile = data[0] || null;
+  if (profile) {
+    profileCache.set(userId, { profile, expiresAt: Date.now() + PROFILE_CACHE_TTL_MS });
+    if (profileCache.size > 500) {
+      for (const [key, value] of profileCache) if (value.expiresAt <= Date.now()) profileCache.delete(key);
+      while (profileCache.size > 500) profileCache.delete(profileCache.keys().next().value);
+    }
+  } else profileCache.delete(userId);
+  return profile;
 }
 
 async function recordAudit(env, actorId, targetId, action, details = {}) {
@@ -155,6 +168,8 @@ async function createAccount(env, actorId, payload, role) {
         display_name: displayName,
         department_id: departmentId,
         role,
+        position_code: positionCode,
+        employment_type: employmentType,
         status: "active",
         must_change_password: true,
         credential_updated_at: new Date().toISOString(),
@@ -262,7 +277,7 @@ async function verifyCaller(env, request, { requireAdmin = false } = {}) {
   if (["ES256", "RS256"].includes(header?.alg) && typeof header.kid === "string") {
     verifiedUser = await verifyAsymmetricToken(env, token);
     if (!verifiedUser) return null;
-  } else if (header?.alg === "HS256") {
+  } else if (header?.alg === "HS256" || !header?.alg) {
     const verified = await supabaseRequest(env, "/auth/v1/user", { token });
     if (!verified.response.ok || !verified.data?.id) return null;
     verifiedUser = verified.data;
