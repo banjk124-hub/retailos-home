@@ -28,7 +28,10 @@ begin
   on conflict (singleton) do update
     set revision = public.account_directory_revision.revision + 1,
         changed_at = now();
-  return coalesce(new, old);
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
 end;
 $$;
 
