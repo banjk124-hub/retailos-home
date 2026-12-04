@@ -75,9 +75,24 @@ async function authEmail(employeeCode, secret) {
 }
 
 function temporaryPassword() {
-  const bytes = new Uint8Array(20);
-  crypto.getRandomValues(bytes);
-  return [...bytes].map((byte) => PASSWORD_ALPHABET[byte % PASSWORD_ALPHABET.length]).join("");
+  const requiredGroups = [
+    "ABCDEFGHJKLMNPQRSTUVWXYZ",
+    "abcdefghijkmnopqrstuvwxyz",
+    "23456789",
+    PASSWORD_SPECIAL_CHARACTERS,
+  ];
+  const randomBytes = new Uint8Array(20);
+  crypto.getRandomValues(randomBytes);
+  const password = requiredGroups.map((group, index) => group[randomBytes[index] % group.length]);
+  for (let index = requiredGroups.length; index < randomBytes.length; index += 1) {
+    password.push(PASSWORD_ALPHABET[randomBytes[index] % PASSWORD_ALPHABET.length]);
+  }
+  // Shuffle the required characters so their positions are not predictable.
+  for (let index = password.length - 1; index > 0; index -= 1) {
+    const swapIndex = randomBytes[index] % (index + 1);
+    [password[index], password[swapIndex]] = [password[swapIndex], password[index]];
+  }
+  return password.join("");
 }
 
 async function supabaseRequest(env, path, { method = "GET", body, token, admin = false } = {}) {
