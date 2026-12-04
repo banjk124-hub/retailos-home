@@ -618,6 +618,7 @@ test("first-use password change verifies the temporary password and rotates the 
 
 test("asymmetric Supabase JWT is verified locally through JWKS without calling Auth user endpoint", async () => {
   const originalFetch = globalThis.fetch;
+  const asymmetricUserId = "f4a4b3b0-5e7a-4a4e-a9f5-2e4d9c0a1999";
   const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
   const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
   jwk.kid = "retailos-test-key";
@@ -629,7 +630,7 @@ test("asymmetric Supabase JWT is verified locally through JWKS without calling A
   const payload = encode({
     iss: "https://project.supabase.co/auth/v1",
     aud: "authenticated",
-    sub: USER_ID,
+    sub: asymmetricUserId,
     exp: Math.floor(Date.now() / 1000) + 300,
     nbf: Math.floor(Date.now() / 1000) - 5,
   });
@@ -642,7 +643,7 @@ test("asymmetric Supabase JWT is verified locally through JWKS without calling A
     if (url.endsWith("/.well-known/jwks.json")) return Response.json({ keys: [jwk] });
     if (url.endsWith("/auth/v1/user")) { authUserCalls += 1; return Response.json({ id: USER_ID }); }
     if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
-      user_id: USER_ID, employee_code: "20286233", display_name: "Employee",
+      user_id: asymmetricUserId, employee_code: "20286233", display_name: "Employee",
       department_id: "pg", role: "employee", position_code: "staff", employment_type: "part_time",
       status: "active", must_change_password: false, credential_updated_at: new Date().toISOString(),
     }]);
