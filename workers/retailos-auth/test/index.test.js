@@ -880,6 +880,7 @@ test("asymmetric RS256 Supabase JWT accepts an authenticated audience array and 
     aud: ["authenticated"],
     role: "authenticated",
     sub: asymmetricUserId,
+    session_id: TEST_SESSION_ID,
     iat: now,
     exp: now + 300,
   });
