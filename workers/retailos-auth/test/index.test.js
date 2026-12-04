@@ -615,3 +615,48 @@ test("first-use password change verifies the temporary password and rotates the 
     globalThis.fetch = originalFetch;
   }
 });
+
+test("asymmetric Supabase JWT is verified locally through JWKS without calling Auth user endpoint", async () => {
+  const originalFetch = globalThis.fetch;
+  const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+  jwk.kid = "retailos-test-key";
+  jwk.alg = "ES256";
+  jwk.use = "sig";
+  const encode = (value) => btoa(typeof value === "string" ? value : JSON.stringify(value))
+    .replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  const header = encode({ alg: "ES256", typ: "JWT", kid: jwk.kid });
+  const payload = encode({
+    iss: "https://project.supabase.co/auth/v1",
+    aud: "authenticated",
+    sub: USER_ID,
+    exp: Math.floor(Date.now() / 1000) + 300,
+    nbf: Math.floor(Date.now() / 1000) - 5,
+  });
+  const signingInput = header + "." + payload;
+  const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, pair.privateKey, new TextEncoder().encode(signingInput));
+  const token = signingInput + "." + btoa(String.fromCharCode(...new Uint8Array(signature))).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  let authUserCalls = 0;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("/.well-known/jwks.json")) return Response.json({ keys: [jwk] });
+    if (url.endsWith("/auth/v1/user")) { authUserCalls += 1; return Response.json({ id: USER_ID }); }
+    if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
+      user_id: USER_ID, employee_code: "20286233", display_name: "Employee",
+      department_id: "pg", role: "employee", position_code: "staff", employment_type: "part_time",
+      status: "active", must_change_password: false, credential_updated_at: new Date().toISOString(),
+    }]);
+    throw new Error("unexpected request: " + url);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://auth.example/auth/me", {
+      headers: { origin: ORIGIN, authorization: "Bearer " + token },
+    }), makeEnv());
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.profile.department_id, "pg");
+    assert.equal(authUserCalls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
