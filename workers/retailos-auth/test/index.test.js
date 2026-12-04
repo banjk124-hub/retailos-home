@@ -4,7 +4,8 @@ import worker from "../src/index.js";
 
 const ORIGIN = "https://retailos.example";
 const USER_ID = "a9f4b3b0-5e7a-4a4e-a9f5-2e4d9c0a1001";
-const TEST_HS256_TOKEN = "eyJhbGciOiJIUzI1NiJ9.e30.signature";
+const TEST_SESSION_ID = "a9f4b3b0-5e7a-4a4e-a9f5-2e4d9c0a1001";
+const TEST_HS256_TOKEN = `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({ session_id: TEST_SESSION_ID })).toString("base64url")}.signature`;
 
 function makeEnv(overrides = {}) {
   return {
@@ -72,6 +73,7 @@ test("employee code is mapped to a private synthetic identity and a valid sessio
   const requests = [];
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     requests.push({ url, init });
     if (url.includes("/auth/v1/token?grant_type=password")) {
       const payload = JSON.parse(init.body);
@@ -136,6 +138,7 @@ test("suspended accounts receive the same generic login failure and are banned u
   const calls = [];
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     calls.push({ url, init });
     if (url.includes("/auth/v1/token?grant_type=password")) {
       return Response.json({ access_token: "access", refresh_token: "refresh", user: { id: USER_ID } });
@@ -165,6 +168,7 @@ test("bootstrap creates the first Owner and returns a one-time temporary passwor
   const calls = [];
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     calls.push({ url, init });
     if (url.includes("/rest/v1/employee_accounts?select=user_id&role=eq.owner")) return Response.json([]);
     if (url.includes("/rest/v1/employee_accounts?select=user_id&employee_code=eq.20286233")) return Response.json([]);
@@ -189,6 +193,10 @@ test("bootstrap creates the first Owner and returns a one-time temporary passwor
     assert.equal(result.bootstrapComplete, true);
     assert.equal(result.account.role, "owner");
     assert.equal(result.temporaryPassword.length, 20);
+    assert.match(result.temporaryPassword, /[a-z]/);
+    assert.match(result.temporaryPassword, /[A-Z]/);
+    assert.match(result.temporaryPassword, /[0-9]/);
+    assert.match(result.temporaryPassword, /[!@$%*_-]/);
     const createProfile = calls.find((call) => call.url.endsWith("/rest/v1/employee_accounts") && call.init.method === "POST");
     const profile = JSON.parse(createProfile.init.body);
     assert.equal(profile.must_change_password, true);
@@ -210,6 +218,7 @@ test("the designated Owner can provision an employee with an organizational posi
   const adminId = "d8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1004";
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     calls.push({ url, init });
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: ownerId });
     if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${ownerId}`)) {
@@ -250,6 +259,7 @@ test("Owner can provision a Staff account but never receives a real email identi
   const adminId = "b8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1002";
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     calls.push({ url, init });
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: adminId });
     if (url.includes(`/rest/v1/employee_accounts?select= user_id`)) return Response.json([]);
@@ -295,6 +305,7 @@ test("Owner cannot create a second Owner through account management", async () =
   let authUserCreated = false;
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: ownerId });
     if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${ownerId}`)) {
       return Response.json([{
@@ -324,6 +335,7 @@ test("non-Owner employee cannot provision accounts", async () => {
   const adminId = "b8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1002";
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: adminId });
     if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${adminId}`)) {
       return Response.json([{
@@ -356,6 +368,7 @@ test("admin cannot grant another administrator or Owner role", async () => {
     let authUserCreated = false;
     globalThis.fetch = async (input, init = {}) => {
       const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
       if (url.endsWith("/auth/v1/user")) return Response.json({ id: adminId });
       if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${adminId}`)) {
         return Response.json([{
@@ -389,6 +402,7 @@ test("Admin cannot reset, suspend or activate the Owner account", async () => {
     let mutationCalled = false;
     globalThis.fetch = async (input, init = {}) => {
       const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
       if (url.endsWith("/auth/v1/user")) return Response.json({ id: adminId });
       if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${adminId}`)) {
         return Response.json([{
@@ -420,11 +434,98 @@ test("Admin cannot reset, suspend or activate the Owner account", async () => {
 });
 
 
+
+test("password policy accepts the 8-character minimum only when all required character classes exist", async () => {
+  const originalFetch = globalThis.fetch;
+  const rejected = ["12345678", "abcdefgh", "ABCDEFGH", "Abcdefg1", "Abcdef1", "Abcdefgh1"];
+  for (const password of rejected) {
+    const calls = [];
+    globalThis.fetch = async (input) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
+      if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
+        user_id: USER_ID, employee_code: "20286233", display_name: "Employee",
+        department_id: "fmcg", role: "employee", position_code: "staff", employment_type: "full_time",
+        status: "active", must_change_password: true,
+      }]);
+      if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
+      throw new Error("password validation must reject before credential verification");
+    };
+    const response = await worker.fetch(new Request("https://auth.example/auth/change-password", {
+      method: "POST",
+      headers: { origin: ORIGIN, authorization: `Bearer ${TEST_HS256_TOKEN}`, "content-type": "application/json" },
+      body: JSON.stringify({ currentPassword: "temporary", password }),
+    }), makeEnv());
+    assert.equal(response.status, 400, password);
+    assert.equal(calls.some((url) => url.includes("/auth/v1/token?grant_type=password")), false);
+  }
+  globalThis.fetch = originalFetch;
+});
+
+test("password change rejects the current password before global sign-out", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    calls.push(url);
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
+    if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
+      user_id: USER_ID, employee_code: "20286233", display_name: "Employee",
+      department_id: "fmcg", role: "employee", position_code: "staff", employment_type: "full_time",
+      status: "active", must_change_password: true,
+    }]);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
+    throw new Error("same-password request must stop before upstream credential verification");
+  };
+  try {
+    const response = await worker.fetch(new Request("https://auth.example/auth/change-password", {
+      method: "POST",
+      headers: { origin: ORIGIN, authorization: `Bearer ${TEST_HS256_TOKEN}`, "content-type": "application/json" },
+      body: JSON.stringify({ currentPassword: "Aa1@bcde", password: "Aa1@bcde" }),
+    }), makeEnv());
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), { error: "Mật khẩu mới phải khác mật khẩu hiện tại." });
+    assert.equal(calls.some((url) => url.includes("/auth/v1/logout")), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("revoked sessions cannot call Owner-only Worker endpoints with an otherwise valid JWT", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  const ownerId = "c8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1003";
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    calls.push(url);
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: ownerId });
+    if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
+      user_id: ownerId, employee_code: "20286233", display_name: "Owner",
+      department_id: "fmcg", role: "owner", status: "active", must_change_password: false,
+      credential_updated_at: "2026-12-03T14:00:00.000Z",
+    }]);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(false);
+    throw new Error("revoked session must be rejected before privileged data access");
+  };
+  try {
+    const response = await worker.fetch(new Request("https://auth.example/admin/accounts/revision", {
+      headers: { origin: ORIGIN, authorization: `Bearer ${TEST_HS256_TOKEN}` },
+    }), makeEnv());
+    assert.equal(response.status, 403);
+    assert.equal(calls.some((url) => url.endsWith("/rest/v1/rpc/retailos_is_session_live")), true);
+    assert.equal(calls.some((url) => url.includes("/rest/v1/account_directory_revision")), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("password change refuses a wrong current credential", async () => {
   const originalFetch = globalThis.fetch;
   const urls = [];
   globalThis.fetch = async (input) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     urls.push(url);
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
     if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
@@ -456,6 +557,7 @@ test("Owner reactivates a suspended employee and rotates the credential epoch", 
   const ownerId = "c8f9b3b0-5e7a-4a4e-a9f5-2e4d9c0a1003";
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     calls.push({ url, init });
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: ownerId });
     if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${ownerId}`)) {
@@ -503,6 +605,7 @@ test("Admin cannot reactivate another Admin account", async () => {
   let mutationCalled = false;
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: adminId });
     if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${adminId}`)) {
       return Response.json([{
@@ -537,6 +640,7 @@ test("current employee endpoint returns only the verified caller profile", async
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
     if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
       user_id: USER_ID, employee_code: "20286233", display_name: "Staff",
@@ -567,6 +671,7 @@ test("first-use password change verifies the temporary password and rotates the 
   const calls = [];
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     calls.push({ url, init });
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
     if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
@@ -585,7 +690,7 @@ test("first-use password change verifies the temporary password and rotates the 
       return new Response(null, { status: 204 });
     }
     if (url.endsWith(`/auth/v1/admin/users/${USER_ID}`) && init.method === "PUT") {
-      assert.equal(JSON.parse(init.body).password, "A-new-strong-password-2026!");
+      assert.equal(JSON.parse(init.body).password, "Aa1@bcde");
       return Response.json({ id: USER_ID });
     }
     if (url.includes("/rest/v1/employee_accounts?user_id=eq.") && init.method === "PATCH") {
@@ -604,7 +709,7 @@ test("first-use password change verifies the temporary password and rotates the 
       headers: { origin: ORIGIN, authorization: `Bearer ${TEST_HS256_TOKEN}`, "content-type": "application/json", "cf-connecting-ip": "192.0.2.10" },
       body: JSON.stringify({
         currentPassword: "temporary-password",
-        password: "A-new-strong-password-2026!",
+        password: "Aa1@bcde",
       }),
     });
     const response = await worker.fetch(request, makeEnv());
@@ -635,6 +740,7 @@ test("asymmetric Supabase JWT is verified locally through JWKS without calling A
     iat: Math.floor(Date.now() / 1000),
     exp: Math.floor(Date.now() / 1000) + 300,
     nbf: Math.floor(Date.now() / 1000) - 5,
+    session_id: TEST_SESSION_ID,
   });
   const signingInput = header + "." + payload;
   const signature = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, pair.privateKey, new TextEncoder().encode(signingInput));
@@ -642,6 +748,7 @@ test("asymmetric Supabase JWT is verified locally through JWKS without calling A
   let authUserCalls = 0;
   globalThis.fetch = async (input) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     if (url.endsWith("/.well-known/jwks.json")) return Response.json({ keys: [jwk] });
     if (url.endsWith("/auth/v1/user")) { authUserCalls += 1; return Response.json({ id: USER_ID }); }
     if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
@@ -671,6 +778,7 @@ test("Owner can transfer and promote an employee with an auditable profile patch
   const calls = [];
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     calls.push({ url, init });
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: ownerId });
     if (url.includes("user_id=eq." + ownerId)) return Response.json([{
@@ -711,6 +819,7 @@ test("Owner can permanently delete a non-Owner Auth identity with a retained aud
   let authDeleted = false;
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: ownerId });
     if (url.includes("user_id=eq." + ownerId)) return Response.json([{
       user_id: ownerId, employee_code: "20286233", display_name: "Owner",
@@ -771,6 +880,7 @@ test("asymmetric RS256 Supabase JWT accepts an authenticated audience array and 
     aud: ["authenticated"],
     role: "authenticated",
     sub: asymmetricUserId,
+    session_id: TEST_SESSION_ID,
     iat: now,
     exp: now + 300,
   });
@@ -783,6 +893,7 @@ test("asymmetric RS256 Supabase JWT accepts an authenticated audience array and 
   let refreshUrl = "";
   globalThis.fetch = async (input) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     if (url.includes("/.well-known/jwks.json")) {
       jwksCalls += 1;
       if (jwksCalls === 2) refreshUrl = url;
@@ -836,6 +947,7 @@ test("asymmetric JWT rejects non-authenticated roles before profile lookup", asy
   let profileLookups = 0;
   globalThis.fetch = async (input) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     if (url.endsWith("/.well-known/jwks.json")) return Response.json({ keys: [jwk] });
     if (url.includes("/rest/v1/employee_accounts?select=")) { profileLookups += 1; return Response.json([]); }
     throw new Error("unexpected request: " + url);
@@ -860,6 +972,7 @@ test("Owner cannot create or leave a Staff account without an explicit employmen
   let profilePatched = false;
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: ownerId });
     if (url.includes("/rest/v1/employee_accounts?select=") && url.includes("user_id=eq." + ownerId)) {
       return Response.json([{
@@ -902,6 +1015,7 @@ test("Owner account-directory revision endpoint is authenticated and returns the
   const calls = [];
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     calls.push(url);
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
     if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${USER_ID}`)) {
@@ -933,6 +1047,7 @@ test("non-owner cannot read account-directory revision", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
     if (url.includes("/rest/v1/employee_accounts?select=") && url.includes(`user_id=eq.${USER_ID}`)) {
       return Response.json([{
@@ -961,6 +1076,7 @@ test("Owner batch account endpoint creates and updates rows independently in one
   const calls = [];
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     calls.push({ url, init });
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: ownerId });
     if (url.includes("user_id=eq." + ownerId)) return Response.json([{
@@ -1008,6 +1124,7 @@ test("batch account endpoint rejects more than 50 rows before processing", async
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
     if (url.includes("user_id=eq." + USER_ID)) return Response.json([{
       user_id: USER_ID, employee_code: "20286233", display_name: "Owner",
@@ -1036,6 +1153,7 @@ test("Owner batch account lifecycle supports suspend and activate with session e
   const calls = [];
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
     calls.push({ url, init });
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: ownerId });
     if (url.includes("user_id=eq." + ownerId)) return Response.json([{

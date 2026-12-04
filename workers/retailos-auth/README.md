@@ -132,3 +132,12 @@ System authority is separate from the organizational hierarchy. Only the singlet
 Legacy `admin` and `manager` profiles are migrated to ordinary `employee` authority and default to Staff position pending Owner review. They do not retain system administration rights. Owner is protected from ordinary account lifecycle operations and can only be created through the one-time bootstrap path.
 
 Asymmetric Supabase JWTs are verified locally against the project's JWKS endpoint. The Worker accepts ES256 and RS256, validates issuer, authenticated audience, authenticated Postgres role, subject, issued-at, expiry and not-before claims, refreshes unknown key IDs once, and bounds its JWKS cache to 10 minutes. Legacy HS256 tokens continue to use the Supabase Auth user endpoint; no shared JWT secret is stored in the Worker. Profile cache is isolate-local and limited to 5 seconds; Owner mutation routes bypass it and invalidate the local entry.
+
+
+## Password policy and multi-device behavior
+
+The Worker and first-password-change UI now enforce an 8–128 character policy requiring lowercase, uppercase, digit and at least one symbol from `!@#$%^&*()_+-=`. The new password must differ from the current/temporary password. The existing 20-character cryptographically random temporary-password generator is unchanged. Before deploying this Worker, configure DEV Supabase Auth minimum length to 8 and required character classes to the matching strongest option in Authentication > Settings > Password. That project setting is not changed by this source PR.
+
+Normal PWA logout explicitly uses `scope: local` and signs out only the current device. Password change uses `scope=global`; account reset/suspension/activation rotate `credential_updated_at`, which invalidates older sessions at protected boundaries. RetailOS supports independent sessions across devices and has no device inventory/list/revoke UI or separate device registry.
+
+**Live-session enforcement:** migration `20261204120000_retailos_live_auth_session_check.sql` adds service-role-only RPC `public.retailos_is_session_live(user_id, session_id)`. Worker `/auth/me`, password change and Owner account-management routes require this RPC to confirm the session row is live, account is active, forced password change is complete and session creation is not older than `credential_updated_at`. The check fails closed. Apply the migration to DEV before deploying the updated Worker.

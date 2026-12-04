@@ -98,8 +98,8 @@ export default function LoginExperience({ onAuthenticated }: Props) {
   const handlePasswordChange = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (status === 'submitting' || !passwordChangeProfile) return;
-    if (newPassword.length < 12 || newPassword.length > 128) {
-      setError('Mật khẩu mới phải có từ 12 đến 128 ký tự.');
+    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[!@#$%^&*()_+=-])[\s\S]{8,128}$/.test(newPassword)) {
+      setError('Mật khẩu cần từ 8 đến 128 ký tự, gồm chữ thường, chữ in hoa, chữ số và ký tự đặc biệt.');
       setStatus('error');
       return;
     }

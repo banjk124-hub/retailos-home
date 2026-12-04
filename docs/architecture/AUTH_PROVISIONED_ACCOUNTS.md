@@ -1,13 +1,22 @@
 # RetailOS — Provisioned Employee Authentication
 
-Status: DEV implementation deployed; live acceptance remains blocked pending AUTH-HARDENING readiness and lifecycle gates. Not production-ready.
+Status (2026-12-04): AUTH source implementation merged; DEV Worker deployed; automated CI passed. Direct live Owner and disposable-account lifecycle acceptance remains pending. DEV only; not Production-approved.
+
+## Current authority model — authoritative
+
+- System roles are only `owner` and `employee`.
+- `owner` is a singleton bootstrap identity and the only system authority allowed to manage employee accounts.
+- Every other person has system role `employee`. Organizational position is stored separately in `position_code`: `sm`, `dsm`, `tl`, `hs`, or `staff`.
+- `employment_type` is required for Staff and is either `full_time` or `part_time`; it is not a system role or a permission by itself.
+- Legacy `admin` and `manager` system-role assumptions in older sections are historical and superseded. They must not be reintroduced in UI visibility or Worker authorization.
+- Current DEV evidence: 2 Auth users, 2 employee profiles, 4 audit rows; Owner bootstrap completed once. Never bootstrap again or recreate the Owner.
 
 ## 1. Product contract
 
 - Staff sign in with an issued employee code and password. Staff do not enter or need access to an email inbox.
 - There is no public sign-up. Accounts are created and managed by an authorized RetailOS administrator.
 - Account lifecycle: provision, issue one-time temporary password, force password change on first sign-in, suspend/reactivate, reset password, and audit each administrative action.
-- Authentication establishes identity. Authorization separately checks active account state, role and (later) module permissions.
+- Authentication establishes identity. Authorization separately checks active account state and system authority. Module-level permissions are not yet defined in the current product model; organizational position and employment type must not be treated as permission grants. When a module requires differentiated access, define its policy explicitly and enforce it at the protected data/API boundary, not only by hiding UI.
 - Preserve the current Login → Identity → Home journey and employee/department presentation. Do not persist the employee code in browser storage.
 
 ## 2. Provider constraint and identity bridge
@@ -97,15 +106,14 @@ The current Supabase Free plan includes a 500 MB database per project, 50,000 mo
 - Treat Free as DEV/pilot capacity, not a production availability guarantee. Recheck current quotas, inactivity/pause behavior, egress, invocation limits, storage, reliability and total cost before PROD or wider store rollout.
 - Follow [ADR-045](../ai-context/ARCHITECTURE.md#adr-045--frontend-first-snapshot-driven-and-cost-aware-data-architecture) for all future data/sync infrastructure decisions.
 
-## 8. Delivery sequence
+## 8. Delivery sequence — historical plan, now implemented through AUTH-05C
 
-1. Keep PS-07 visual acceptance in PR #276.
-2. Implement this Auth workstream on a stacked branch with mocked Worker and browser tests.
-3. Add versioned SQL migration and verify the DEV database, RLS and Supabase issues/advisors.
-4. Integrate Login with the Worker/Supabase session without changing the Identity → Home choreography.
-5. Add account-management UI only after the secure lifecycle API and Login acceptance contract are stable.
-6. Configure Cloudflare DEV deployment; document secret injection and verify the live endpoint.
-7. Create separate departmental PROD Supabase/Cloudflare resources during the production handoff. Never copy DEV user records or secrets blindly.
+1. Auth foundation, hardening, position/employment-type model, session epoch and account-directory revision migrations have been applied and verified in DEV.
+2. Login is integrated with the Worker/Supabase session while preserving Login → Identity → Home choreography.
+3. Owner account-management UI and batch operations are implemented; PRs #285 and #286 are merged.
+4. DEV Worker deployment/readiness and automated CI are verified.
+5. Remaining closeout is direct Preview acceptance of Owner login/session/Home/logout and lifecycle/RBAC using a disposable DEV identity. Do not use real employee accounts for destructive tests.
+6. Production resources remain a separate future handoff; never copy DEV user records or secrets blindly.
 
 ## 9. Explicit non-goals
 
@@ -142,12 +150,12 @@ The PWA uses the pinned `@supabase/supabase-js@2.120.0` client for session persi
 - On reconnect, the PWA revalidates the Supabase session and employee profile through the Worker. Invalid or suspended sessions are cleared.
 
 
-## 13. Owner/Admin account-management surface
+## 13. Owner-only account-management surface
 
-- Settings exposes **Quản lý tài khoản** only when the in-memory employee profile returned by the Worker has role `owner` or `admin`. The offline identity snapshot deliberately omits role, so offline sessions do not expose administration UI.
-- The PWA provides account listing, staff/manager provisioning, one-time temporary-password display/copy, password reset, suspension and reactivation.
-- The first Owner is **Trương Dương**, employee code **20286233**, department FMCG. This is the owner-confirmed identity for the DEV bootstrap; the Auth user is not yet created.
-- Owner can provision Admin accounts and manage Admin accounts. Admin can provision Staff/Manager accounts and manage non-Admin accounts. Admin cannot create, reset, suspend, activate or otherwise mutate Owner.
+- Settings exposes **Quản lý tài khoản** only when the verified in-memory employee profile returned by the Worker has system role `owner`. No `admin` system role exists in the current model. The offline identity snapshot deliberately omits role, so offline sessions do not expose administration UI.
+- The PWA provides account listing, employee provisioning by organizational position, Staff Full-time/Part-time classification, one-time temporary-password display/copy, password reset, suspension and reactivation.
+- The DEV Owner is **Trương Dương**, employee code **20286233**, department FMCG. The one-time bootstrap is complete; preserve the existing Auth identity and employee profile. Never bootstrap again or recreate this account.
+- Owner can provision and manage ordinary `employee` accounts. There is no Admin or Manager system authority. Position codes (`sm`, `dsm`, `tl`, `hs`, `staff`) describe organizational placement only and do not grant account-management authority.
 - Owner is a singleton bootstrap role: `POST /auth/bootstrap` may create the first Owner once; ordinary `POST /admin/accounts` must reject role `owner`, including when called by the existing Owner. A second Owner is not provisionable through account management.
 - Authorization is enforced by the Worker against the verified JWT and server-owned employee profile. UI visibility is not an authorization boundary.
 - These UI restrictions are presentation only. The Worker re-verifies the Supabase JWT and server-owned profile/role on every operation; the client cannot grant itself privileges.
@@ -163,13 +171,14 @@ The PWA uses the pinned `@supabase/supabase-js@2.120.0` client for session persi
 - When offline or when revision verification fails, the last cached list is labelled stale/offline and account mutations are disabled. Reconnection or reopening the view performs the revision check.
 - DEV applied migration `20261204051654_account_directory_revision.sql` (Supabase migration history: `20261204051654/account_directory_revision`). Verified the revision table has RLS enabled, browser roles have no SELECT, service_role has SELECT, and exactly one employee_accounts revision trigger exists. The existing `/admin/accounts` endpoint remains available for full list retrieval.
 
-## 14. Owner identity and role fixtures
+## 14. Owner identity and employee test fixtures
 
 - Owner-confirmed first DEV identity: **Trương Dương**, employee code **20286233**, department `fmcg`, role `owner`.
 - This identity was bootstrapped once in DEV and verified in Supabase Auth + employee_accounts. There is no authoritative employee directory in this environment, and bootstrap did not depend on a directory lookup. Database uniqueness and the one-time bootstrap guard remain the authoritative duplicate-prevention controls.
-- Test personas are separate: Owner / Trương Dương (`20286233`); Admin (`90000001`); Manager (`90000002`); Staff (`90000003`). These latter codes are synthetic test fixtures, not real employee records.
-- Browser tests using `seedAuthenticatedSession()` default to Owner. Tests for another role must request the explicit role fixture. Login presentation tests must not silently assign `staff` to the Owner employee code.
-- Worker tests must cover Owner provisioning Admin, Admin provisioning Staff/Manager, Admin denial when provisioning Admin/Owner, Admin denial when mutating Owner, and the one-time-only Owner bootstrap boundary.
+- The Owner identity is Trương Dương (`20286233`) and is a real DEV account; never use it for destructive lifecycle testing.
+- Other employee codes used by automated tests are synthetic fixtures only. They do not represent provisioned DEV users.
+- Browser tests using `seedAuthenticatedSession()` default to Owner. Tests for another persona must explicitly provide an employee profile with system role `employee` and the relevant `position_code` / `employment_type`.
+- Worker tests must cover Owner-only account administration, denial for non-Owner callers, Owner immutability, and the one-time-only Owner bootstrap boundary.
 
 ## 16. Owner batch account operations (AUTH-05C)
 
@@ -180,3 +189,60 @@ The PWA uses the pinned `@supabase/supabase-js@2.120.0` client for session persi
 - Creates continue through the existing single-account provisioning/compensation/audit path. Updates retain the existing server-owned profile patch and audit semantics. Owner identity is never a valid batch target.
 - Batch requests are sequentially processed to bound upstream Auth/PostgREST concurrency. The limit of 50 is a payload/workload ceiling, not a database transaction: partial success is expected and reported per row. Create retries cannot duplicate an identity because employee_code is protected by the database unique constraint; a replayed create is reported as already existing and its one-time password is not recoverable. Profile updates set the same target values, and suspend/activate are state-aware no-ops when the account is already in the requested state. After an uncertain response, reconcile the directory before retrying create rows; use the single-account password-reset action if the initial temporary password was not received.
 - The account-directory revision trigger from AUTH-05B automatically invalidates the Owner device cache for each committed account profile change.
+
+
+
+## 17. Password policy — owner decision, implementation pending
+
+The owner has requested that the employee-defined password policy change from the current 12-character minimum to:
+
+- Minimum length: **8 characters**; maximum: **128 characters**.
+- At least one lowercase ASCII letter (a-z), one uppercase ASCII letter (A-Z), one digit (0-9) and one supported special character (including `@`).
+- The new password must differ from the current/temporary password.
+- Do not trim, lowercase, uppercase or otherwise normalize passwords before verification or storage.
+
+Apply the same validation at first-login forced change, password change and future reset/temporary-password flows. Browser validation is for immediate feedback; Worker and Supabase Auth remain authoritative. Keep the existing 20-character cryptographically random temporary-password generator. Align Supabase Auth minimum length/required character classes, Worker validation and Login UI before rollout. Leaked-password protection is a separate Pro+ feature and must not be claimed active on Free.
+
+This policy is now implemented in the Worker password-change endpoint and first-password-change UI. The allowed special-character subset is `!@#$%^&*()_+-=` (all supported by Supabase Auth). The 20-character random temporary-password generator remains unchanged and its alphabet satisfies all four classes. **DEV Supabase Auth settings still require a separate Dashboard configuration step**: open Authentication → Settings → Password Security, set minimum password length to 8, and require digits, lowercase, uppercase and symbols (the strongest character-class option). The allowed symbol subset in RetailOS is `!@#$%^&*()_+-=`. Verify by inspecting project settings before deploying the Worker; do not assume source validation changes the hosted Auth policy.
+
+## 18. Multi-device sessions — current behavior and target policy
+
+### Current behavior verified from source
+
+- Each successful login creates a Supabase Auth session with its own `session_id`, access token and refresh token.
+- Different devices or independent browser profiles can hold separate sessions for the same employee account. Tabs in the same browser profile normally share the same persisted session.
+- `signOutCurrentDevice()` explicitly calls `signOut({ scope: 'local' })`; normal logout is intended to end only the current browser/device session.
+- Worker password change calls Supabase Auth `/logout?scope=global` before changing the password, intentionally revoking refresh sessions across devices and requiring a fresh login.
+- RetailOS currently has no signed-in-device list, per-device rename/revoke UI or separate device registry. Camera/Notification permission records are browser permissions, not authenticated-device inventory.
+
+### Product policy
+
+1. **Allow multiple devices per employee by default.** A staff member may use a phone and work computer without another employee account.
+2. **Logout means this device only.** Explicitly use local session scope; do not rely on SDK defaults.
+3. **Password change/reset, suspension and security incident response are account-wide security events.** Password change performs Supabase global sign-out. Reset/suspension/activation rotate `credential_updated_at`; existing Auth refresh sessions may remain stored, but the live-session RPC and operational RLS reject their older session epoch at protected boundaries. Require reauthentication. Verify both refresh-session behavior and protected Worker/RLS operations, not just UI state.
+4. Do not impose an arbitrary device/session cap on Supabase Free. Supabase defaults to unlimited active sessions per user. Built-in session timebox, inactivity timeout and single-session-per-user controls are Pro+ features.
+5. Device/browser labels are informational, not hardware identity. User-Agent/platform metadata can be spoofed or change. Use Auth `session_id` as the session key; never treat browser fingerprint as an authorization factor.
+
+### Free-plan and operating-cost implications
+
+- A second device does not create a second Auth user. MAU is based on distinct active users in the billing month, not device/session count.
+- Multiple sessions do not by themselves require Pro. Free includes 50,000 MAU but does not include the Pro+ built-in session-lifetime, inactivity-timeout or single-session controls.
+- More devices can increase actual network requests, refresh activity, Worker invocations and egress. Avoid polling/per-screen checks; keep token refresh in the Supabase client and verify at meaningful security boundaries.
+- Free projects may pause after inactivity and are not a production availability guarantee. Re-evaluate plan limits and cost before PROD/multi-branch rollout.
+
+### Future device-management capability — not in current scope
+
+If requirements later call for a “Thiết bị đang đăng nhập” screen, design it as session management, not a second employee-account system:
+
+- List sessions keyed by Supabase `session_id`, with best-effort device/browser label, first-seen/last-seen times and current-session marker.
+- Provide “Đăng xuất thiết bị này” and “Đăng xuất các thiết bị khác”, plus an account-wide emergency revoke path.
+- Never expose raw access/refresh tokens or synthetic Auth email identifiers.
+- Define reliable per-session revocation and enforcement before shipping the UI. A client-side list or a revoked label without server enforcement is not security.
+- Do not directly mutate Supabase internal `auth.sessions` from the browser. Prefer supported Auth APIs and/or a carefully designed server-owned session registry with RLS/Worker enforcement.
+- Register sessions at sign-in and update last-seen at bounded intervals, not on every render. Keep the capability separate from current multi-device support.
+
+### P1 security review gate discovered during this audit
+
+The current Worker `verifyCaller()` verifies ES256/RS256 access tokens locally through JWKS, then loads the employee profile. It does not confirm that the JWT `session_id` still corresponds to a live Auth session. Supabase documents that a revoked session access JWT can remain cryptographically valid until expiry; revoking refresh tokens alone does not immediately invalidate that JWT.
+
+The operational-data RLS helper checks `auth.sessions.id = JWT session_id` and the credential epoch. However, Worker account-administration endpoints use the service-role key and bypass those operational RLS policies. PR #287 now adds a service-role-only PostgREST RPC `public.retailos_is_session_live(user_id, session_id)` and makes `/auth/me`, password change and all Owner account-management routes fail closed when the session row is absent, account is inactive, forced password change is pending, or the session predates `credential_updated_at`. The migration must be applied to DEV before deploying the Worker. Automated tests cover revoked-token denial and normal active-session acceptance. This does not add a device registry.
