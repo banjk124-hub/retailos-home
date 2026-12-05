@@ -1,10 +1,14 @@
-# Current verified implementation status — 2026-12-03 (after PR #272; PS-05/PS-06 continuation)
+# Current verified implementation status — 2026-12-05 (DS-03E PR #290 in review)
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Verified branch:** `main`  
-**Verified main baseline:** `16f7f8fc53b89a7d636c2d9700e01041075d1205` (PR #272 merge)  
-**Latest merged application work:** PR #261 — Stocktake Import recoverable excluded rows, editable workspace operations and bounded feedback. PR #260 added flexible quantity resolution and Fresh Food workbook compatibility.  
-**Latest merged Design System work:** PR #268 — DS-03B residual color audit + DS-03C semantic color migration. DS-01/02 remain merged.  
+**Verified main baseline:** `6e3e2999e888928db21f63a60f43d5150eb02bfe` (PR #289 merge)  
+**Latest merged Design System work:** PR #289 — DS-03D Scanner inverse-context semantic color migration.  
+**Post-merge validation:** RetailOS CI #2834 / run `47473786553` succeeded on the PR #289 merge commit; the TypeScript/production build, local-equivalent preflight and responsive/runtime browser evidence steps passed. Bundle baseline comparison was skipped.  
+**Current Design System continuation:** Draft PR #290 — DS-03E Feature Color Migration, branch `feat/ds-03e-feature-color-migration`. The source audit enumerated 42 tracked CSS/SCSS stylesheets; bounded migrations cover Account Management, Typography Specimen, Adaptive Appearance and Home Barcode Scanner. No new token values or business/runtime changes are included.  
+**PR #290 validation:** exact-head CI is pending. Do not infer success from PR #289 or its post-merge run.  
+**Outstanding acceptance:** browser computed-style/alpha-compositing review and physical iOS/Android QA remain separate. Dark runtime is inactive; no Production promotion or deployment is included.  
+**Presentation System:** DS + PS remain one coordinated workstream. This continuation closes DS Feature Color Migration before resuming the next PS execution slice.  
+**Historical records:** dated sections below preserve their original baselines and evidence; they are not current-main claims unless explicitly reverified.
 **DS-03C validation:** CI #2527 / run `46916168045` passed on PR head with 27/27 Playwright tests; post-merge CI #2528 / run `46921210873` passed on main.  
 **Pages deployment:** run `46921210853` succeeded on the current main baseline. This confirms GitHub Pages deployment, not departmental Production promotion.  
 **Physical-device visual acceptance:** remains unverified; browser CI and source review do not certify iOS/Android hardware.  
