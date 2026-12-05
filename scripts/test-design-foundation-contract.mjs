@@ -23,7 +23,6 @@ const nativeStyles = readFileSync("src/styles/native-experience.css", "utf8");
 const adaptiveStyles = readFileSync("src/styles/adaptive-appearance.css", "utf8");
 const stocktakeImportStyles = readFileSync("src/features/stocktake-import/components/stocktake-import.css", "utf8");
 const accountManagementStyles = readFileSync("src/features/home/components/account-management.css", "utf8");
-const typographySpecimenStyles = readFileSync("src/styles/typography-specimen.css", "utf8");
 const homeScannerPresentationStyles = readFileSync("src/features/scanner/barcode-scanner-presentation.css", "utf8");
 
 const requiredThemeTokens = [
@@ -597,7 +596,7 @@ assert.ok(stocktakeImportStyles.includes("var(--focus-outline-shadow)"));
 assert.ok(stocktakeImportStyles.includes("border-left:3px solid var(--color-data-caution)"));
 assert.ok(stocktakeImportStyles.includes("border-left:3px solid var(--color-data-comparison)"));
 
-console.log("Design foundation contract passed: semantic tokens, Light/Dark/Hybrid foreground-surface pairs, Brand, status, data, category, shared surfaces and accessibility contracts.");
+
 
 
 // DS-03E feature color migration: account management, adaptive notices,
@@ -632,3 +631,5 @@ assert.ok(homeScannerPresentationStyles.includes("color-mix(in srgb, var(--color
 assert.ok(homeScannerPresentationStyles.includes("color-mix(in srgb, var(--color-on-surface-spotlight) 12%, transparent)"));
 assert.ok(homeScannerPresentationStyles.includes("radial-gradient(ellipse at 50% 42%, #403039"),
   "The inverse optical viewfinder gradient remains feature-owned and intentionally local");
+
+console.log("Design foundation contract passed: semantic tokens, Light/Dark/Hybrid foreground-surface pairs, Brand, status, data, category, shared surfaces and accessibility contracts.");
