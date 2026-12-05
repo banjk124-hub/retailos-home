@@ -1,23 +1,25 @@
 # AI handoff — RetailOS
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Verified main baseline:** `6e3e2999e888928db21f63a60f43d5150eb02bfe` (PR #289 merge, 2026-12-05)  
-**Latest merged Design System work:** PR #289 / DS-03D; post-merge RetailOS CI #2834 / run `47473786553` succeeded.  
-**Active continuation:** Draft PR #290 / DS-03E — `feat/ds-03e-feature-color-migration`, based on the verified main baseline above.  
-**Current task boundary:** complete feature semantic-color migration; do not activate Dark runtime, promote to Production, or alter business/runtime contracts.
+**Verified DEV main:** `7ec7d5232482ba4a21855694bd91e8afda10b3b1` (PR #290 / DS-03E merged)  
+**Post-merge CI:** RetailOS CI #2843 / run `47475653275` succeeded for TypeScript and production builds.  
+**Active branch:** `feat/ps-08-home-experience`, based on the verified main commit.
 
-## Current continuation — DS-03E
+## Current continuation — PS-08 Authenticated Home
 
-1. Review exact-head CI for PR #290 and remediate any failing build, contract or browser checks on the same branch.
-2. Review the final diff for semantic correctness and ensure the preserved scanner optical/material treatments remain unchanged.
-3. Complete browser computed-style and alpha-compositing review; record physical iOS/Android QA as pending until actually performed on devices.
-4. Close DS Feature Color Migration only when source, CI and visual acceptance evidence are recorded.
-5. Resume the coordinated DS + PS roadmap only after this DS closeout.
+1. Finish the Home source/cascade audit, including global Home selectors in `mobile-tuning.css`, `native-experience.css` and `theme.css`.
+2. Study shipped Home/workspace patterns and complete flows; translate only useful hierarchy, mixed-surface, navigation and interaction decisions to RetailOS.
+3. Define a single replacement architecture for Home presentation. Flatten the four ordered Home CSS generations and retire global Home-specific overrides where they can safely move to Home ownership. Do not add another override layer.
+4. Recompose Home around real employee context, source-backed snapshot notices, module discovery and contextual actions. Do not invent KPIs or activity.
+5. Keep Home orchestration and domain hooks as truth owners; move or replace presentation components/triggers as needed without changing business semantics.
+6. Validate existing Home performance, navigation, composition, overlay, snapshot and module-readiness contracts. Add responsive/browser evidence for Desktop and Mobile; Tablet remains separately review-required.
+7. Remove obsolete CSS/components after consumer and runtime evidence; update this handoff only with verified results.
 
-**Implementation scope:** Account Management semantic status/surface roles; canonical palette in the development-only Typography Specimen; Adaptive Appearance warning/danger pairs; remaining Home Barcode Scanner inverse foregrounds. Regression coverage is extended in `scripts/test-design-foundation-contract.mjs`.  
-**Canonical phase record:** `DS_03B_RESIDUAL_COLOR_AUDIT.md` §12.  
-**No new tokens:** reuse DS-02 roles. Preserve viewfinder gradients, reticle/mask, scan-line optics, translucent camera materials, brand artwork, Spotlight/Dock decoration, reduced-motion and power-mode behavior.  
-**Release boundary:** PR #290 is Draft/Open. Do not merge or deploy without exact-head CI and required visual acceptance. No departmental Production changes.
+**Current Home source facts:** `HomeScreen.tsx` imports `home.css`, `home-ux.css`, `home-engine.css` and `home-redesign.css` (~72.6 KB combined). Global Home overrides also exist. Current Home renders employee/department context, connectivity/notifications, Spotlight with source-backed notices and calendar, Module Library, an Activity placeholder and Home-owned transient surfaces.
+
+**Design research:** supplied image is a composition/material reference, not a palette/content template. DS-02 semantic palette and DS-01 Be Vietnam Pro remain the shared foundation. Research shipped screens/flows (e.g. Mobbin), Apple layout/motion guidance and Android adaptive layout guidance; verify against RetailOS's actual task/data/runtime.
+
+**Release boundary:** isolated DEV branch only. No merge, deployment, Production transfer or changes to business/data/auth/offline/scanner/Import-Export/PWA contracts without explicit approval.
 
 ## Historical handoff records
 
