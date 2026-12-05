@@ -1,11 +1,27 @@
 # AI handoff — RetailOS
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Verified main baseline:** `16f7f8fc53b89a7d636c2d9700e01041075d1205` (PR #272 merge, 2026-12-03)  
-**Latest merged application work:** PR #261; PR #260 and #259 are also merged and update the Stocktake Import parser/workspace.  
-**Latest merged Design System work:** DS-03B/03C PR #268 at `fd683358ee16b85851dfeb0f1a4015308750b0a1`; PR-head CI #2527 passed (27/27 browser tests), post-merge CI #2528 passed.  
-**Latest Pages deployment:** run `46921210853` succeeded on the PR #268 merge baseline.  
-**Documentation snapshot:** PS-01–PS-04 are on `main`; PR #273 is merged only into the PS-04 branch `docs/ps-04-navigation-dock` at `cc76c16`, not into `main`. PS-06 branch `docs/ps-06-page-workflow-presentation` continues from that PS-05 commit and is intended to integrate PS-05 + PS-06 through a PR to `main`. No runtime/source migration is included.  
+**Verified main baseline:** `6e3e2999e888928db21f63a60f43d5150eb02bfe` (PR #289 merge, 2026-12-05)  
+**Latest merged Design System work:** PR #289 / DS-03D; post-merge RetailOS CI #2834 / run `47473786553` succeeded.  
+**Active continuation:** Draft PR #290 / DS-03E — `feat/ds-03e-feature-color-migration`, based on the verified main baseline above.  
+**Current task boundary:** complete feature semantic-color migration; do not activate Dark runtime, promote to Production, or alter business/runtime contracts.
+
+## Current continuation — DS-03E
+
+1. Review exact-head CI for PR #290 and remediate any failing build, contract or browser checks on the same branch.
+2. Review the final diff for semantic correctness and ensure the preserved scanner optical/material treatments remain unchanged.
+3. Complete browser computed-style and alpha-compositing review; record physical iOS/Android QA as pending until actually performed on devices.
+4. Close DS Feature Color Migration only when source, CI and visual acceptance evidence are recorded.
+5. Resume the coordinated DS + PS roadmap only after this DS closeout.
+
+**Implementation scope:** Account Management semantic status/surface roles; canonical palette in the development-only Typography Specimen; Adaptive Appearance warning/danger pairs; remaining Home Barcode Scanner inverse foregrounds. Regression coverage is extended in `scripts/test-design-foundation-contract.mjs`.  
+**Canonical phase record:** `DS_03B_RESIDUAL_COLOR_AUDIT.md` §12.  
+**No new tokens:** reuse DS-02 roles. Preserve viewfinder gradients, reticle/mask, scan-line optics, translucent camera materials, brand artwork, Spotlight/Dock decoration, reduced-motion and power-mode behavior.  
+**Release boundary:** PR #290 is Draft/Open. Do not merge or deploy without exact-head CI and required visual acceptance. No departmental Production changes.
+
+## Historical handoff records
+
+
 **Scope:** documentation/state reconciliation only. No application source, dependencies, tests, deployment configuration or runtime behavior are changed.
 
 ## Current owner direction
