@@ -347,13 +347,10 @@ test('PS-08 baseline: Home property-level CSSOM and CDP matched-rule map', async
     await expect(page.locator('.library-engine__group').first()).toBeVisible();
 
     const client = await page.context().newCDPSession(page);
-    await client.send('DOM.enable');
-    await client.send('CSS.enable');
-    const [{ root }, stylesheetResponse] = await Promise.all([
-      client.send('DOM.getDocument', { depth: -1 }),
-      client.send('CSS.getAllStyleSheets'),
-    ]);
-    const stylesheetHeaders = (stylesheetResponse.headers ?? []).map((header: any) => ({
+    const stylesheetHeadersById = new Map<string, any>();
+    client.on('CSS.styleSheetAdded', (event: any) => {
+      const header = event.header;
+      stylesheetHeadersById.set(header.styleSheetId, {
       styleSheetId: header.styleSheetId,
       sourceURL: header.sourceURL,
       origin: header.origin,
@@ -363,7 +360,11 @@ test('PS-08 baseline: Home property-level CSSOM and CDP matched-rule map', async
       isMutable: header.isMutable ?? false,
       startLine: header.startLine,
       endLine: header.endLine,
-    }));
+      });
+    });
+    await client.send('DOM.enable');
+    await client.send('CSS.enable');
+    const { root } = await client.send('DOM.getDocument', { depth: -1 });
     const targets = [];
 
     for (const selector of profileSelectors) {
@@ -410,6 +411,7 @@ test('PS-08 baseline: Home property-level CSSOM and CDP matched-rule map', async
     const stylesheetHrefs = await page.evaluate(() =>
       [...document.styleSheets].map((sheet) => sheet.href).filter((href): href is string => Boolean(href)),
     );
+    const stylesheetHeaders = [...stylesheetHeadersById.values()];
     const evidence = {
       capturedAt: new Date().toISOString(),
       sourceBaseline: '7ec7d5232482ba4a21855694bd91e8afda10b3b1',
