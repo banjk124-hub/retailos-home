@@ -11,6 +11,15 @@
 8. Use [KNOWLEDGE_PRESERVATION_MAP.md](./KNOWLEDGE_PRESERVATION_MAP.md) to distinguish current Knowledge, History, proposals and continuity records.
 9. Use [IDEA_REGISTER.md](./IDEA_REGISTER.md) to recover owner-confirmed directions and open research opportunities.
 
+## Current Design System continuation — 2026-12-05
+
+- DEV `main` baseline: `6e3e2999e888928db21f63a60f43d5150eb02bfe`, PR #289 / DS-03D merged.
+- Post-merge RetailOS CI #2834 (run `47473786553`) succeeded on the DS-03D merge commit.
+- DS-03E is under review in Draft PR #290, branch `feat/ds-03e-feature-color-migration`, based directly on that main commit.
+- DS-03E migrates remaining bounded semantic-color consumers in Account Management, Typography Specimen, Adaptive Appearance and Home Barcode Scanner. It adds no token values and preserves optical scanner/material treatments.
+- The audit enumerated all 42 tracked CSS/SCSS stylesheets. See `DS_03B_RESIDUAL_COLOR_AUDIT.md` §12 for findings, implementation and acceptance boundaries.
+- Exact-head CI for PR #290 is pending. Browser computed-style/compositing review and physical iOS/Android QA remain separate gates. Dark runtime and Production promotion remain inactive/out of scope.
+
 ## Canonical ownership
 | Concern | Owner |
 |---|---|
@@ -24,7 +33,7 @@
 | Architecture ADRs and technical invariants | ARCHITECTURE.md |
 | Product/cross-domain decisions and superseded direction | DECISIONS.md |
 | Shared components, patterns and feature ownership | COMPONENT_AND_PATTERN_GOVERNANCE.md |
-| Design System current source baseline and audit | DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md / DS_01_TYPOGRAPHY_BRAND.md / DS_02_SEMANTIC_COLOR_SYSTEM.md / DS_03B_RESIDUAL_COLOR_AUDIT.md |
+| Design System current source baseline and audit | DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md / DS_01_TYPOGRAPHY_BRAND.md / DS_02_SEMANTIC_COLOR_SYSTEM.md / DS_03B_RESIDUAL_COLOR_AUDIT.md (§12 DS-03E) |
 | Whole-app Presentation System audit and contracts | PS_01_WHOLE_APP_PRESENTATION_AUDIT.md / PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md / PS_03_SURFACE_DEPTH_EFFECTS.md / PS_04_NAVIGATION_DOCK_PERSISTENT_ACTIONS.md / PS_05_TYPOGRAPHY_ICON_COMPOSITION.md / PS_06_PAGE_WORKFLOW_PRESENTATION.md / PS_07_RUNTIME_PROTOTYPE_EVALUATION.md |
 | Technology evaluation | TECHNOLOGY_RADAR.md |
 | Terminology/status vocabulary | TERMINOLOGY_GLOSSARY.md |
