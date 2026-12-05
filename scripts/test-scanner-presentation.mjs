@@ -77,3 +77,23 @@ assert.doesNotMatch(sharedControlsCss, /\.barcode-scanner|\.stocktake-scanner/,
   'shared controls must not absorb either feature surface');
 
 console.log('Scanner presentation ownership tests passed.');
+
+
+// Scanner colors use semantic foreground/status/surface pairs while preserving
+// the intentionally inverse optical viewfinder and its local reticle/material effects.
+assert.ok(homePresentationCss.includes('var(--color-on-surface-spotlight)'));
+assert.ok(homePresentationCss.includes('var(--color-on-surface-spotlight-secondary)'));
+assert.ok(homePresentationCss.includes('var(--color-status-danger-on-inverse)'));
+assert.ok(homePresentationCss.includes('var(--color-status-danger-surface-inverse)'));
+assert.ok(homePresentationCss.includes('radial-gradient(ellipse at 50% 42%'));
+assert.ok(stocktakePresentationCss.includes('var(--color-surface-panel)'));
+assert.ok(stocktakePresentationCss.includes('var(--color-text-primary)'));
+assert.ok(stocktakePresentationCss.includes('var(--color-text-secondary)'));
+assert.ok(stocktakePresentationCss.includes('var(--color-on-surface-spotlight)'));
+assert.ok(stocktakePresentationCss.includes('var(--color-status-danger-on-inverse)'));
+assert.ok(stocktakePresentationCss.includes('radial-gradient(ellipse at 50% 42%'));
+assert.ok(stocktakePresentationCss.includes('stocktake-scanner-reticle'));
+assert.ok(sharedControlsCss.includes('var(--color-border-inverse)'));
+assert.ok(sharedControlsCss.includes('var(--color-on-surface-spotlight)'));
+assert.ok(sharedControlsCss.includes('var(--color-surface-raised)'));
+assert.ok(sharedControlsCss.includes('var(--color-text-primary)'));

@@ -355,3 +355,23 @@ The latest mobile and desktop Home runtime captures were reviewed. This exposed 
 - Physical iOS/Android device QA and a full-site computed-style/alpha-compositing matrix remain separate acceptance work; the CI browser suite is not a substitute for physical-device review.
 - Dark token definitions are present and contract-tested, but Dark runtime remains inactive. Do not activate it as part of this PR.
 - No production promotion, merge or Ready-state transition was performed. PR #268 remains the review boundary for this work.
+
+
+## 11. DS-03D — Scanner inverse-context semantic color follow-up
+
+**Scope:** Home Barcode Scanner, Stocktake Scanner and their narrowly shared torch control.
+
+**Migration:**
+- Scanner header/controls and neutral camera messages now consume the existing inverse foreground and border roles.
+- Camera error feedback now uses the existing inverse danger foreground/surface pair.
+- Stocktake scanner's light configuration surface, heading and instruction text now consume canonical surface/text/elevation roles.
+- Shared torch-control active state now uses semantic raised-surface and primary-text roles.
+
+**Intentionally retained:**
+- Dark viewfinder radial gradients and camera fallback backgrounds.
+- Reticle mask, scan-line accent/glow and translucent control materials.
+- Scanner preview/video sizing, visibility, transition and reduced-motion rules.
+
+**Protected boundary:** No scanner engine, camera lease/session, focus recovery, decode, torch capability, stocktake workflow, persistence or navigation behavior changed. No new token namespace or stylesheet ownership was introduced.
+
+**Validation added:** `scripts/test-scanner-presentation.mjs` asserts semantic color consumers while preserving preview-readiness, feature stylesheet ownership and inverse optical treatment. Browser visual/compositing and physical-device QA remain required before claiming full visual acceptance.
