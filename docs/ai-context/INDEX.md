@@ -11,14 +11,15 @@
 8. Use [KNOWLEDGE_PRESERVATION_MAP.md](./KNOWLEDGE_PRESERVATION_MAP.md) to distinguish current Knowledge, History, proposals and continuity records.
 9. Use [IDEA_REGISTER.md](./IDEA_REGISTER.md) to recover owner-confirmed directions and open research opportunities.
 
-## Current Design System continuation — 2026-12-05
+## Current DS + PS continuation — 2026-12-05
 
-- DEV `main` baseline: `6e3e2999e888928db21f63a60f43d5150eb02bfe`, PR #289 / DS-03D merged.
-- Post-merge RetailOS CI #2834 (run `47473786553`) succeeded on the DS-03D merge commit.
-- DS-03E is under review in Draft PR #290, branch `feat/ds-03e-feature-color-migration`, based directly on that main commit.
-- DS-03E migrates remaining bounded semantic-color consumers in Account Management, Typography Specimen, Adaptive Appearance and Home Barcode Scanner. It adds no token values and preserves optical scanner/material treatments.
-- The audit enumerated all 42 tracked CSS/SCSS stylesheets. See `DS_03B_RESIDUAL_COLOR_AUDIT.md` §12 for findings, implementation and acceptance boundaries.
-- Exact-head CI for PR #290 is pending. Browser computed-style/compositing review and physical iOS/Android QA remain separate gates. Dark runtime and Production promotion remain inactive/out of scope.
+- DEV `main`: `7ec7d5232482ba4a21855694bd91e8afda10b3b1`; DS-03E / PR #290 merged.
+- Post-merge RetailOS CI #2843 / run `47475653275` succeeded on that merge commit (TypeScript and production builds).
+- DS-00 through DS-03E are the current merged Design System implementation baseline. This does not claim physical-device QA or Dark runtime activation.
+- Owner authorized screen-by-screen DS + PS implementation, with explicit permission to flatten/replace presentation CSS, component composition and interaction triggers while preserving protected business and technical contracts. See `RETAILOS_PRODUCT_SKILL.md` §3A and `PROJECT_CONTEXT.md`.
+- Active continuation: PS-08 Authenticated Home on branch `feat/ps-08-home-experience`, based on the merged DEV baseline.
+- Home source audit: four ordered CSS generations total ~72.6 KB; additional Home overrides exist in global `mobile-tuning.css`, `native-experience.css` and `theme.css`. See `PS_06_PAGE_WORKFLOW_PRESENTATION.md` §3A.2.
+- Screen-by-screen delivery requires source/runtime audit, real-product research, replacement/retirement plan, regression checks and browser evidence. No departmental Production promotion is included.
 
 ## Canonical ownership
 | Concern | Owner |
