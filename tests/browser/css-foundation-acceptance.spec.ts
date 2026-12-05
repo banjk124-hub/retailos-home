@@ -374,13 +374,20 @@ test('PS-08 baseline: Home property-level CSSOM and CDP matched-rule map', async
         client.send('CSS.getMatchedStylesForNode', { nodeId }),
         client.send('CSS.getComputedStyleForNode', { nodeId }),
       ]);
-      const matchedRules = (matched.matchedCSSRules ?? []).map((entry: any) => ({
+      const matchedRules = (matched.matchedCSSRules ?? []).map((entry: any) => {
+        const styleSheetId = entry.rule.style?.styleSheetId ?? null;
+        const stylesheetHeader = styleSheetId
+          ? stylesheetHeadersById.get(styleSheetId) ?? null
+          : null;
+        return {
         selector: entry.rule.selectorList?.text ?? '',
         matchingSelectors: entry.matchingSelectors ?? [],
         origin: entry.rule.origin,
         layer: entry.rule.layer?.name ?? null,
-        styleSheetId: entry.rule.style?.styleSheetId ?? null,
-        sourceRange: entry.rule.range ?? null,
+        styleSheetId,
+        sourceURL: stylesheetHeader?.sourceURL ?? null,
+        selectorRange: entry.rule.selectorList?.range ?? null,
+        sourceRange: entry.rule.style?.range ?? null,
         declarations: (entry.rule.style?.cssProperties ?? [])
           .filter((declaration: any) => properties.has(declaration.name))
           .map((declaration: any) => ({
@@ -391,7 +398,8 @@ test('PS-08 baseline: Home property-level CSSOM and CDP matched-rule map', async
             parsedOk: declaration.parsedOk ?? null,
             disabled: declaration.disabled ?? false,
           })),
-      })).filter((entry: any) => entry.declarations.length > 0);
+        };
+      }).filter((entry: any) => entry.declarations.length > 0);
       const computedProperties = (computed.computedStyle ?? [])
         .filter((entry: any) => properties.has(entry.name))
         .map((entry: any) => ({ property: entry.name, value: entry.value }));
@@ -419,7 +427,7 @@ test('PS-08 baseline: Home property-level CSSOM and CDP matched-rule map', async
       stylesheetHrefs,
       stylesheetHeaders,
       targets,
-      note: 'CDP matched rules include source ranges, stylesheet source URLs and declaration status where Chromium exposes them. Computed property values remain authoritative for this browser state; shorthand, cascade-layer and variable resolution still require contextual interpretation.',
+      note: 'CDP matched rules map stylesheet IDs to source URLs and capture CSSStyle.range / selectorList.range where Chromium exposes them. Computed property values remain authoritative for this browser state; bundled Vite CSS source URLs do not by themselves identify original imported source files, and shorthand, cascade-layer and variable resolution still require contextual interpretation.',
     };
     await page.screenshot({ path: outputDir + '/' + profile.id + '.png', fullPage: true, animations: 'disabled' });
     await writeFile(outputDir + '/' + profile.id + '.json', JSON.stringify(evidence, null, 2));
