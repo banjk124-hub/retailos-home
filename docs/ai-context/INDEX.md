@@ -18,8 +18,8 @@
 - DS-00 through DS-03E are the current merged Design System implementation baseline. This does not claim physical-device QA or Dark runtime activation.
 - Owner authorized screen-by-screen DS + PS implementation, with explicit permission to flatten/replace presentation CSS, component composition and interaction triggers while preserving protected business and technical contracts. See `RETAILOS_PRODUCT_SKILL.md` §3A and `PROJECT_CONTEXT.md`.
 - Active continuation: PS-08 Authenticated Home on branch `feat/ps-08-home-experience`, based on the merged DEV baseline.
-- Home source audit: four ordered CSS generations total ~72.6 KB; additional Home overrides exist in global `mobile-tuning.css`, `native-experience.css` and `theme.css`. See `PS_06_PAGE_WORKFLOW_PRESENTATION.md` §3A.2.
-- Screen-by-screen delivery requires source/runtime audit, real-product research, replacement/retirement plan, regression checks and browser evidence. No departmental Production promotion is included.
+- Home source audit: four ordered CSS generations total 72,630 source bytes; additional Home selectors are owned by mixed global stylesheets. Current owner map, boundary leaks and flattening plan: `PS_08_HOME_SOURCE_AUDIT.md`. Static audit only; computed-style winner map remains pending.
+- Screen-by-screen delivery requires source/runtime audit, real-product research, replacement/retirement plan, regression checks and browser evidence. PS-08 next gate is property-level Home CSSOM/CDP baseline before replacing any active cascade. No departmental Production promotion is included.
 
 ## Canonical ownership
 | Concern | Owner |
