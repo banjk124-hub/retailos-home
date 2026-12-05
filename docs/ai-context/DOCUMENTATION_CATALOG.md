@@ -109,6 +109,7 @@ This catalog records each document's primary responsibility and operational clas
 
 | `docs/ai-context/DS_01_TYPOGRAPHY_BRAND.md` | DS-01 shared Typography/Brand source audit, implementation scope, font-candidate evaluation and acceptance gates | Merged phase record; manual offline/device evidence remains separate |
 | `docs/ai-context/DS_02_SEMANTIC_COLOR_SYSTEM.md` | DS-02 semantic color source audit, selected palette, merge evidence, token contract and remaining completion gates | Merged phase record; DS-03 tracks remaining migration/runtime/visual acceptance |
+| `docs/ai-context/DS_03B_RESIDUAL_COLOR_AUDIT.md` | Residual semantic-color audit and implementation history for DS-03B/03C/03D/03E | Current Design System color-migration authority; §12 records DS-03E source audit, bounded migrations, regression coverage and remaining visual/device acceptance gates |
 
 ## Presentation System additions — 2026-12-02
 

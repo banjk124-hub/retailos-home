@@ -22,6 +22,8 @@ const brandStyles = readFileSync("src/shared/brand/brand.css", "utf8");
 const nativeStyles = readFileSync("src/styles/native-experience.css", "utf8");
 const adaptiveStyles = readFileSync("src/styles/adaptive-appearance.css", "utf8");
 const stocktakeImportStyles = readFileSync("src/features/stocktake-import/components/stocktake-import.css", "utf8");
+const accountManagementStyles = readFileSync("src/features/home/components/account-management.css", "utf8");
+const homeScannerPresentationStyles = readFileSync("src/features/scanner/barcode-scanner-presentation.css", "utf8");
 
 const requiredThemeTokens = [
   "--color-brand-primary", "--color-brand-subtle", "--color-text-primary", "--color-text-secondary",
@@ -152,7 +154,7 @@ assert.ok(homeRedesign.includes("--ro-red-soft: var(--color-brand-subtle, #fcebe
 assert.ok(mobile.includes("var(--color-brand-subtle, #FCEBED)"), "Mobile soft-red surfaces must use the canonical brand-subtle fallback");
 assert.ok(nativeStyles.includes("var(--color-status-success, var(--color-success))"));
 assert.ok(nativeStyles.includes("var(--color-status-danger, var(--color-error))"));
-assert.ok(adaptiveStyles.includes("var(--color-status-warning, var(--color-warning))"));
+assert.ok(adaptiveStyles.includes("var(--color-status-warning-text, #8c5a13)"));
 assert.ok(adaptiveStyles.includes("var(--color-status-danger, var(--color-error))"));
 
  // Brand, department and module identities are distinct from operational status.
@@ -593,5 +595,41 @@ assert.ok(stocktakeImportStyles.includes("var(--focus-outline-shadow)"));
 // Stocktake Import metric values intentionally use five distinct semantic accents.
 assert.ok(stocktakeImportStyles.includes("border-left:3px solid var(--color-data-caution)"));
 assert.ok(stocktakeImportStyles.includes("border-left:3px solid var(--color-data-comparison)"));
+
+
+
+
+// DS-03E feature color migration: account management, adaptive notices,
+// Typography Specimen and the remaining Home Scanner inverse foregrounds.
+assert.ok(accountManagementStyles.includes("background: var(--color-status-danger-surface); color: var(--color-status-danger);"));
+assert.ok(accountManagementStyles.includes("background: var(--color-status-success-surface); color: var(--color-status-success);"));
+assert.ok(accountManagementStyles.includes("background: var(--color-surface-panel);"));
+assert.ok(accountManagementStyles.includes("background: var(--color-surface-input);"));
+assert.ok(accountManagementStyles.includes("var(--color-text-secondary)"));
+assert.ok(accountManagementStyles.includes("var(--color-border-subtle)"));
+assert.doesNotMatch(accountManagementStyles, /--color-feedback-|#fff1f0|#eef8f0|--surface-subtle|--border-subtle|--text-strong|var\(--color-surface\)/,
+  "Account Management must not retain undefined or legacy semantic color aliases");
+
+assert.ok(typographySpecimenStyles.includes("var(--color-surface-canvas)"));
+assert.ok(typographySpecimenStyles.includes("var(--color-surface-spotlight)"));
+assert.ok(typographySpecimenStyles.includes("var(--color-on-surface-spotlight)"));
+assert.ok(typographySpecimenStyles.includes("var(--color-status-success-surface)"));
+assert.ok(typographySpecimenStyles.includes("var(--color-data-negative)"));
+assert.doesNotMatch(typographySpecimenStyles, /#[0-9a-f]{3,8}\b|rgba?\(/i,
+  "Typography Specimen must demonstrate the canonical semantic palette, not a parallel local palette");
+
+assert.ok(adaptiveStyles.includes("border-color: var(--color-status-warning-border);"));
+assert.ok(adaptiveStyles.includes("background: var(--color-status-warning-surface);"));
+assert.ok(adaptiveStyles.includes("border-color: var(--color-status-danger-border);"));
+assert.ok(adaptiveStyles.includes("background: var(--color-status-danger-surface);"));
+assert.ok(adaptiveStyles.includes("color-mix(in srgb, var(--color-status-warning-on-inverse)"));
+assert.ok(adaptiveStyles.includes("color-mix(in srgb, var(--color-status-danger-on-inverse)"));
+assert.doesNotMatch(adaptiveStyles, /linear-gradient\(145deg,rgba\(255,241,224|linear-gradient\(145deg,rgba\(255,235,237/);
+
+assert.ok(homeScannerPresentationStyles.includes("color: var(--color-on-surface-spotlight);"));
+assert.ok(homeScannerPresentationStyles.includes("color-mix(in srgb, var(--color-on-surface-spotlight) 25%, transparent)"));
+assert.ok(homeScannerPresentationStyles.includes("color-mix(in srgb, var(--color-on-surface-spotlight) 12%, transparent)"));
+assert.ok(homeScannerPresentationStyles.includes("radial-gradient(ellipse at 50% 42%, #403039"),
+  "The inverse optical viewfinder gradient remains feature-owned and intentionally local");
 
 console.log("Design foundation contract passed: semantic tokens, Light/Dark/Hybrid foreground-surface pairs, Brand, status, data, category, shared surfaces and accessibility contracts.");

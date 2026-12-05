@@ -375,3 +375,49 @@ The latest mobile and desktop Home runtime captures were reviewed. This exposed 
 **Protected boundary:** No scanner engine, camera lease/session, focus recovery, decode, torch capability, stocktake workflow, persistence or navigation behavior changed. No new token namespace or stylesheet ownership was introduced.
 
 **Validation added:** `scripts/test-scanner-presentation.mjs` asserts semantic color consumers while preserving preview-readiness, feature stylesheet ownership and inverse optical treatment. Browser visual/compositing and physical-device QA remain required before claiming full visual acceptance.
+
+
+## 12. DS-03E — Feature color migration and semantic consistency closeout
+
+**Source baseline:** main at 6e3e2999e888928db21f63a60f43d5150eb02bfe (DS-03D PR #289 merge, 2026-12-05).  
+**Implementation branch:** feat/ds-03e-feature-color-migration.  
+**Scope:** Close the remaining bounded semantic-color defects found in the current feature/shared stylesheet review. This is not a global literal purge or CSS ownership refactor.
+
+### 12.1 Source audit
+
+- Enumerated all **42 tracked CSS/SCSS stylesheets** from the recursive repository tree and inspected their color-bearing declarations.
+- Cross-checked affected feature owners and the existing Design Foundation contract test.
+- Confirmed that most residual values belong to deliberate materials, inverse contexts, brand art, optical scanner geometry, gradients, glows, shadows or CSS fallbacks. They are not automatically semantic-token defects.
+- The targeted implementation addresses semantic foreground/surface/status declarations, not decorative material values.
+
+### 12.2 Implemented migrations
+
+| Area | Change |
+|---|---|
+| Account Management | Replaced undefined --color-feedback-* references with existing success/danger status foreground/surface pairs |
+| Account Management controls | Replaced unresolved generic surface variables and legacy aliases with canonical panel/input/subtle/border/text roles |
+| Typography Specimen | Replaced its independent legacy palette with current DS-02 canvas, panel, spotlight, text, status and data roles |
+| Adaptive Appearance | Replaced partial/unavailable notification gradients and local status borders with existing warning/danger semantic pairs; inverse Spotlight borders now derive from inverse foreground roles |
+| Home Barcode Scanner | Migrated remaining inverse-context heading, close-control and retry-control foreground/border treatment to the existing Spotlight foreground role while retaining translucent material composition |
+
+### 12.3 Deliberately retained
+
+- Camera viewfinder fallback gradients/backgrounds, preview surfaces, reticle/mask and scan-line accent/glow remain local optical treatments.
+- Translucent camera controls retain their alpha/material behavior; only semantic foreground/border inputs are tokenized.
+- Brand illustration/mark highlights, Home Spotlight atmosphere, Dock materials, shadows and decorative gradients remain contextual visual treatments.
+- No new token namespace or token value was added.
+- No CSS file ownership, stylesheet import order, feature layout, business logic, scanner lifecycle, decoder, camera session, navigation, PWA, persistence, reduced-motion or power-mode behavior changed.
+- Dark runtime remains inactive.
+
+### 12.4 Regression coverage
+
+Extended scripts/test-design-foundation-contract.mjs to protect:
+- Account Management status pairs and canonical field/control surfaces.
+- Absence of unresolved --color-feedback-* and legacy semantic aliases in the migrated Account Management stylesheet.
+- Typography Specimen consumption of the canonical semantic palette and absence of a parallel local palette.
+- Adaptive partial/unavailable status pair consumption and inverse-context foreground-derived borders.
+- Home Scanner inverse foreground migration and preservation of its local optical viewfinder treatment.
+
+### 12.5 Acceptance boundary
+
+Source-level migration and contract coverage are included in this phase. CI must pass on the exact PR head. Browser CSSOM/computed-style and alpha-compositing review, physical iOS/Android QA and any later Dark runtime activation remain separate gates. No Production promotion is included.

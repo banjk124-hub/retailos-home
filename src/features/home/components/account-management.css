@@ -41,7 +41,7 @@
   font-weight: 700;
   cursor: pointer;
 }
-.account-management__primary { border: 1px solid var(--color-brand-primary); background: var(--color-brand-primary); color: white; }
+.account-management__primary { border: 1px solid var(--color-brand-primary); background: var(--color-brand-primary); color: var(--color-text-inverse); }
 .account-management__secondary { border: 1px solid var(--color-border-strong); background: var(--color-surface-subtle); color: var(--color-text-primary); }
 .account-management button:disabled { opacity: .5; cursor: not-allowed; }
 .account-management__message {
@@ -54,8 +54,8 @@
   font-size: 12px;
   line-height: 1.5;
 }
-.account-management__message.is-error { background: var(--color-feedback-danger-subtle, #fff1f0); color: var(--color-feedback-danger, #a61b1b); }
-.account-management__message.is-success { background: var(--color-feedback-success-subtle, #eef8f0); color: var(--color-feedback-success, #176b37); }
+.account-management__message.is-error { background: var(--color-status-danger-surface); color: var(--color-status-danger); }
+.account-management__message.is-success { background: var(--color-status-success-surface); color: var(--color-status-success); }
 .account-management__temporary {
   display: flex;
   align-items: center;
@@ -78,7 +78,7 @@
   flex: 0 0 auto;
   border: 1px solid var(--color-border-subtle);
   border-radius: 9px;
-  background: var(--color-surface);
+  background: var(--color-surface-panel);
   color: var(--color-text-primary);
 }
 .account-management__create {
@@ -99,7 +99,7 @@
   padding: 0 11px;
   border: 1px solid var(--color-border-strong);
   border-radius: 9px;
-  background: var(--color-surface);
+  background: var(--color-surface-input);
   color: var(--color-text-primary);
   font: inherit;
   font-size: 13px;
@@ -117,7 +117,7 @@
 .account-management__identity span,
 .account-management__identity small { color: var(--color-text-secondary); font-size: 10px; }
 .account-management__status { flex: 0 0 auto; padding: 5px 7px; border-radius: 999px; font-size: 9px; font-weight: 750; }
-.account-management__status.is-active { background: var(--color-feedback-success-subtle, #eef8f0); color: var(--color-feedback-success, #176b37); }
+.account-management__status.is-active { background: var(--color-status-success-surface); color: var(--color-status-success); }
 .account-management__status.is-suspended { background: var(--color-surface-subtle); color: var(--color-text-secondary); }
 .account-management__actions { display: flex; gap: 5px; }
 .account-management__empty { padding: 20px 0; color: var(--color-text-secondary); font-size: 12px; text-align: center; }
@@ -141,12 +141,12 @@
   font-size: 10px;
   font-weight: 750;
 }
-.account-management__actions button.is-confirm { border-color: var(--color-brand-primary); background: var(--color-brand-primary); color: var(--color-text-inverse, #fff); }
+.account-management__actions button.is-confirm { border-color: var(--color-brand-primary); background: var(--color-brand-primary); color: var(--color-text-inverse); }
 
-.account-management__batch > p { margin: 0; color: var(--text-muted, #68717d); font-size: .82rem; line-height: 1.45; }
-.account-management__batch-format { padding: .55rem .7rem; border-radius: 8px; background: var(--surface-subtle, #f3f4f6); font-size: .75rem; font-weight: 650; overflow-wrap: anywhere; }
+.account-management__batch > p { margin: 0; color: var(--color-text-secondary); font-size: .82rem; line-height: 1.45; }
+.account-management__batch-format { padding: .55rem .7rem; border-radius: 8px; background: var(--color-surface-subtle); font-size: .75rem; font-weight: 650; overflow-wrap: anywhere; }
 .account-management__batch-example { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .75rem !important; }
-.account-management__batch textarea { width: 100%; min-height: 150px; resize: vertical; border: 1px solid var(--border-subtle, #d7dbe0); border-radius: 10px; padding: .75rem; font: .82rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: inherit; background: var(--surface, #fff); }
+.account-management__batch textarea { width: 100%; min-height: 150px; resize: vertical; border: 1px solid var(--color-border-subtle); border-radius: 10px; padding: .75rem; font: .82rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: inherit; background: var(--color-surface-input); }
 .account-management__batch-results { display: grid; gap: .45rem; max-height: 260px; overflow: auto; }
-.account-management__batch-results > div { display: grid; gap: .2rem; padding: .55rem .7rem; border: 1px solid var(--border-subtle, #d7dbe0); border-radius: 8px; font-size: .8rem; }
-.account-management__batch-results strong { overflow-wrap: anywhere; color: var(--text-strong, #252a31); }
+.account-management__batch-results > div { display: grid; gap: .2rem; padding: .55rem .7rem; border: 1px solid var(--color-border-subtle); border-radius: 8px; font-size: .8rem; }
+.account-management__batch-results strong { overflow-wrap: anywhere; color: var(--color-text-primary); }

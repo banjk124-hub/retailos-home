@@ -1,17 +1,15 @@
-# Current verified implementation status — 2026-12-03 (after PR #272; PS-05/PS-06 continuation)
+# Current verified implementation status — 2026-12-05 (DS-03E PR #290 in review)
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Verified branch:** `main`  
-**Verified main baseline:** `16f7f8fc53b89a7d636c2d9700e01041075d1205` (PR #272 merge)  
-**Latest merged application work:** PR #261 — Stocktake Import recoverable excluded rows, editable workspace operations and bounded feedback. PR #260 added flexible quantity resolution and Fresh Food workbook compatibility.  
-**Latest merged Design System work:** PR #268 — DS-03B residual color audit + DS-03C semantic color migration. DS-01/02 remain merged.  
-**DS-03C validation:** CI #2527 / run `46916168045` passed on PR head with 27/27 Playwright tests; post-merge CI #2528 / run `46921210873` passed on main.  
-**Pages deployment:** run `46921210853` succeeded on the current main baseline. This confirms GitHub Pages deployment, not departmental Production promotion.  
-**Physical-device visual acceptance:** remains unverified; browser CI and source review do not certify iOS/Android hardware.  
-**Presentation System:** PS-01–PS-04 are integrated into `main`. PR #273 (PS-05) is merged into `docs/ps-04-navigation-dock` at `cc76c16`, but has not been integrated into `main`; PR #274 continues from that commit and targets `main`. PS-06A1–A5 audit, PS-06B creative exploration, PS-06C page blueprints and PS-06D cross-page coherence/migration map are complete at documentation/planning level on the PR branch. Contextual Retail Workspace remains a proposal pending owner selection. No runtime prototype, computed-style/browser/desktop/Android/Tablet acceptance, art-direction approval or source migration is claimed.
+**Verified main baseline:** `6e3e2999e888928db21f63a60f43d5150eb02bfe` (PR #289 merge)  
+**Latest merged Design System work:** PR #289 — DS-03D Scanner inverse-context semantic color migration.  
+**Post-merge validation:** RetailOS CI #2834 / run `47473786553` succeeded on the PR #289 merge commit; the TypeScript/production build, local-equivalent preflight and responsive/runtime browser evidence steps passed. Bundle baseline comparison was skipped.  
+**Current Design System continuation:** Draft PR #290 — DS-03E Feature Color Migration, branch `feat/ds-03e-feature-color-migration`. The source audit enumerated 42 tracked CSS/SCSS stylesheets; bounded migrations cover Account Management, Typography Specimen, Adaptive Appearance and Home Barcode Scanner. No new token values or business/runtime changes are included.  
+**PR #290 validation:** exact-head CI is pending. Do not infer success from PR #289 or its post-merge run.  
+**Outstanding acceptance:** browser computed-style/alpha-compositing review and physical iOS/Android QA remain separate. Dark runtime is inactive; no Production promotion or deployment is included.  
+**Presentation System:** PS-01–PS-07 are integrated in the current DEV baseline per the workstream handoff. DS + PS remain one coordinated workstream; this continuation closes DS Feature Color Migration before the next PS execution slice.  
+**Historical records:** dated sections below preserve their original baselines and evidence; they are not current-main claims unless explicitly reverified.
 
-**PR #271 verification:** post-merge RetailOS CI #2532 / run `46997471504` passed; Pages deployment run `46997471231` succeeded.  
-**Historical records:** older sections below retain their original baselines and acceptance evidence. They are not rewritten to imply verification on the current main commit.
 
 
 
@@ -80,7 +78,6 @@ The following SRC-A items are historical audit findings from their recorded sour
 **Latest merged Journey integration:** PR #256, merge commit `7e4e0d11fc3abdb5995fdde050eb407e95031197`.  
 **Exact-head CI:** RetailOS CI #2359 / run `46273329925` passed on PR head `c865ef60c587acf7caadc929081901efe1fcb09a`.  
 **Post-merge main CI:** RetailOS CI #2360 / run `46273811366` passed on the verified main HEAD.  
-**Pages deployment:** Build and deploy PWA #248 / run `46273811445` succeeded on the same main HEAD.  
 **Repository governance observation:** GitHub branch metadata reports `main` as unprotected (`protected: false`). Repository ruleset enforcement was not independently verified through the available repository interface; treat branch governance as a review item rather than claiming no required checks exist. DOC-A does not change branch protection or rulesets.
 
 **Open documentation change:** PR #257 (branch `docs/doc-a-knowledge-integrity`) contains DOC-A1–DOC-A5 and is not merged. Check the PR's latest GitHub Actions status for the exact current head and validation result; intermediate runs may be cancelled when the documentation branch advances.
