@@ -8,7 +8,7 @@ const profileCache = new Map();
 function invalidateProfileCache(userId) { profileCache.delete(userId); }
 const DEPARTMENT_IDS = new Set(["fmcg", "fresh", "softline", "homeline", "warehouse", "pg"]);
 const PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@$%*-_";
-const PASSWORD_SPECIAL_CHARACTERS = "!@#$%^&*()_+-=";
+const PASSWORD_SPECIAL_CHARACTERS = "!@$%*_-";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function isValidEmployeePassword(password) {
