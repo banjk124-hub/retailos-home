@@ -318,7 +318,7 @@ test('PS-08 baseline: Home property-level CSSOM and CDP matched-rule map', async
     '.home-search-field',
     '.library-engine',
     '.library-engine__group',
-    '.liquid-dock',
+    profile.platform === 'desktop' ? '.desktop-shell-navigation' : '.liquid-dock',
   ];
   const properties = new Set([
     'display', 'position', 'width', 'min-width', 'min-height', 'height',
