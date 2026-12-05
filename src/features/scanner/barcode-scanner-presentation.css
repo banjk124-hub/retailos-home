@@ -84,15 +84,15 @@
   gap: 4px;
   min-width: 0;
   padding: 10px 13px;
-  border: 1px solid rgba(255,255,255,.18);
+  border: 1px solid var(--color-border-inverse);
   border-radius: 14px;
   background: rgba(18,14,17,.48);
   
   
-  color: #fff;
+  color: var(--color-on-surface-spotlight);
 }
 .barcode-scanner-header-copy > span {
-  color: rgba(255,255,255,.72);
+  color: var(--color-on-surface-spotlight-secondary);
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 1.15px;
@@ -140,10 +140,10 @@
   display: grid;
   gap: 10px;
   padding: 13px;
-  border: 1px solid rgba(255,190,198,.28);
+  border: 1px solid color-mix(in srgb, var(--color-status-danger-on-inverse) 30%, transparent);
   border-radius: 14px;
-  background: rgba(25,13,18,.78);
-  color: #ffe0e4;
+  background: var(--color-status-danger-surface-inverse);
+  color: var(--color-status-danger-on-inverse);
   font-size: 12px;
   
   
