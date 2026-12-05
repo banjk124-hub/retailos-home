@@ -154,7 +154,7 @@ assert.ok(homeRedesign.includes("--ro-red-soft: var(--color-brand-subtle, #fcebe
 assert.ok(mobile.includes("var(--color-brand-subtle, #FCEBED)"), "Mobile soft-red surfaces must use the canonical brand-subtle fallback");
 assert.ok(nativeStyles.includes("var(--color-status-success, var(--color-success))"));
 assert.ok(nativeStyles.includes("var(--color-status-danger, var(--color-error))"));
-assert.ok(adaptiveStyles.includes("var(--color-status-warning, var(--color-warning))"));
+assert.ok(adaptiveStyles.includes("var(--color-status-warning-text, #8c5a13)"));
 assert.ok(adaptiveStyles.includes("var(--color-status-danger, var(--color-error))"));
 
  // Brand, department and module identities are distinct from operational status.
