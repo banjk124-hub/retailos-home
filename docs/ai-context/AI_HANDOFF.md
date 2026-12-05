@@ -7,15 +7,15 @@
 
 ## Current continuation — PS-08 Authenticated Home
 
-1. Finish the Home source/cascade audit, including global Home selectors in `mobile-tuning.css`, `native-experience.css` and `theme.css`.
+1. **Complete:** static Home source ownership/cascade map is recorded in `PS_08_HOME_SOURCE_AUDIT.md`. Do not repeat the static inventory; next capture property-level computed styles and CDP matched rules on the exact baseline.
 2. Study shipped Home/workspace patterns and complete flows; translate only useful hierarchy, mixed-surface, navigation and interaction decisions to RetailOS.
-3. Define a single replacement architecture for Home presentation. Flatten the four ordered Home CSS generations and retire global Home-specific overrides where they can safely move to Home ownership. Do not add another override layer.
+3. After the property-level baseline, define one replacement architecture for Home presentation. Flatten the four ordered Home CSS generations and retire global Home-specific overrides only where matched-rule and route-parity evidence supports it. Do not add another override layer.
 4. Recompose Home around real employee context, source-backed snapshot notices, module discovery and contextual actions. Do not invent KPIs or activity.
 5. Keep Home orchestration and domain hooks as truth owners; move or replace presentation components/triggers as needed without changing business semantics.
 6. Validate existing Home performance, navigation, composition, overlay, snapshot and module-readiness contracts. Add responsive/browser evidence for Desktop and Mobile; Tablet remains separately review-required.
 7. Remove obsolete CSS/components after consumer and runtime evidence; update this handoff only with verified results.
 
-**Current Home source facts:** `HomeScreen.tsx` imports `home.css`, `home-ux.css`, `home-engine.css` and `home-redesign.css` (~72.6 KB combined). Global Home overrides also exist. Current Home renders employee/department context, connectivity/notifications, Spotlight with source-backed notices and calendar, Module Library, an Activity placeholder and Home-owned transient surfaces.
+**Current Home source facts:** `HomeScreen.tsx` imports `home.css`, `home-ux.css`, `home-engine.css` and `home-redesign.css` (72,630 source bytes combined). Global Home selectors also exist in mixed-owner global stylesheets. The three Home platform roots currently contain only `display: contents` markers. Current Home renders employee/department context, connectivity/notifications, Spotlight with source-backed notices and calendar, Module Library, an Activity placeholder and Home-owned transient surfaces. Static ownership map: `PS_08_HOME_SOURCE_AUDIT.md`.
 
 **Design research:** supplied image is a composition/material reference, not a palette/content template. DS-02 semantic palette and DS-01 Be Vietnam Pro remain the shared foundation. Research shipped screens/flows (e.g. Mobbin), Apple layout/motion guidance and Android adaptive layout guidance; verify against RetailOS's actual task/data/runtime.
 
