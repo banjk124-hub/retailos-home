@@ -23,6 +23,14 @@ The owner has withdrawn previous global aesthetic constraints. No global visual 
 
 For each experience, discover the problem and explore creative directions. Color, type, imagery, composition, density, layout, components, materials, icons and motion are open creative decisions until explicitly approved for that scope. Existing code and design tokens are resources to inspect, not boundaries that limit exploration.
 
+## Current owner execution direction — screen-by-screen DS + PS (2026-12-05)
+
+The owner authorizes a source-first, experience-led redesign one screen at a time. Flatten obsolete CSS/component/presentation layers before upgrading; substantially replace CSS, component structure, layout and interaction triggers when evidence supports it. Reuse is selective: retain proven capabilities and business contracts, but add custom components, typography roles, SVG, imagery, icon systems or external libraries where they materially improve the real product. Study shipped apps and full flows, then validate the adaptation in RetailOS source/runtime. A replacement must fully migrate consumers and retire the old path; do not leave parallel systems or design debt. Do not force screens into one template, card grammar or visual style.
+
+Presentation triggers, navigation entry points, UI ownership and UX sequences may be moved or replaced without changing underlying business semantics. Protected data, identity/security, persistence/offline, scanner engine/camera lifecycle, Import/Export correctness, PWA release and Production contracts remain explicit invariants. Work proceeds screen by screen, with browser/runtime evidence and relevant device checks; avoid creating a new document per screen.
+
+DS-02 semantic color foundations and DS-01 Be Vietnam Pro remain the current shared starting points unless a concrete screen-level gap justifies a deliberate, reconciled extension or replacement. The supplied app image is a composition/material reference, not a RetailOS palette or business-content template.
+
 ## Decision classification
 
 - **Technical invariants:** stable data, identity, persistence, lifecycle, API, deployment, accessibility and compatibility contracts. Change only through evidence and an approved migration.
