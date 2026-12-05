@@ -87,31 +87,31 @@
 }
 
 .topbar-action-button.notification-button.notice-state-partial:not(.selected) {
-  border-color: rgba(180,83,38,.3);
-  background: linear-gradient(145deg,rgba(255,241,224,.96),rgba(250,224,199,.88));
-  color: var(--color-status-warning, var(--color-warning));
+  border-color: var(--color-status-warning-border);
+  background: var(--color-status-warning-surface);
+  color: var(--color-status-warning-text);
 }
 
 .topbar-action-button.notification-button.notice-state-unavailable:not(.selected) {
-  border-color: rgba(180,35,50,.28);
-  background: linear-gradient(145deg,rgba(255,235,237,.96),rgba(250,215,220,.9));
-  color: var(--color-status-danger, var(--color-error));
+  border-color: var(--color-status-danger-border);
+  background: var(--color-status-danger-surface);
+  color: var(--color-status-danger);
 }
 
 .spotlight-notification-empty--partial {
-  border-color: rgba(255,211,154,.4);
+  border-color: color-mix(in srgb, var(--color-status-warning-on-inverse) 40%, transparent);
   background: var(--color-status-warning-surface-inverse, rgba(101,57,27,.38));
   color: var(--color-status-warning-on-inverse, #f2cb83);
 }
 
 .spotlight-notification-empty--unavailable {
-  border-color: rgba(255,174,181,.42);
+  border-color: color-mix(in srgb, var(--color-status-danger-on-inverse) 42%, transparent);
   background: var(--color-status-danger-surface-inverse, rgba(104,24,34,.48));
   color: var(--color-status-danger-on-inverse, #ff9aa3);
 }
 
 .spotlight-notification-empty--loading {
-  border-color: rgba(255,255,255,.22);
+  border-color: color-mix(in srgb, var(--color-status-neutral-on-inverse) 22%, transparent);
   background: var(--color-status-neutral-surface-inverse, rgba(42,24,28,.3));
   color: var(--color-status-neutral-on-inverse, rgba(255,255,255,.9));
 }
