@@ -1,5 +1,7 @@
 # RetailOS Auth Worker
 
+> **Current AUTH specification:** See [docs/architecture/AUTH_SYSTEM.md](../../docs/architecture/AUTH_SYSTEM.md) for the consolidated system contract and closeout. This README is operational setup/reference; older intermediate status notes below are historical where they conflict with that specification.
+
 This Worker is the trusted boundary between the public PWA and Supabase Auth Admin APIs.
 
 ## Local checks
@@ -30,7 +32,7 @@ $rng.Dispose()
 
 Copy the generated output directly into the GitHub Environment secret. Keep the HMAC value stable across deployments; changing it changes the derived internal Auth identity for every employee code.
 
-The deployment workflow validates all three secrets, uploads the two Worker secrets, deploys the Worker and checks `GET /health`. Missing secrets now fail visibly instead of reporting a successful-but-skipped deployment.
+The deployment workflow validates all three secrets, uploads the two Worker secrets, deploys the Worker and checks `GET /ready`. Missing secrets or required bindings fail the deployment readiness gate.
 
 ### 2. Disable public signup in Supabase
 
@@ -38,7 +40,7 @@ In the DEV Supabase project, turn off public email/password sign-up (Allow new u
 
 ### 3. Deploy and verify
 
-Push a change to `workers/retailos-auth/**` or run the `Deploy RetailOS Auth Worker (DEV)` workflow manually on `feat/auth-foundation`. Expected endpoint:
+Push a change to `workers/retailos-auth/**` on `main` (or the explicitly configured remediation branch), or run the `Deploy RetailOS Auth Worker (DEV)` workflow manually. Expected endpoint:
 
 `https://retailos-auth-dev.go-retailos.workers.dev`
 
@@ -136,8 +138,8 @@ Asymmetric Supabase JWTs are verified locally against the project's JWKS endpoin
 
 ## Password policy and multi-device behavior
 
-The Worker and first-password-change UI now enforce an 8–128 character policy requiring lowercase, uppercase, digit and at least one symbol from `!@#$%^&*()_+-=`. The new password must differ from the current/temporary password. The existing 20-character cryptographically random temporary-password generator is unchanged. Before deploying this Worker, configure DEV Supabase Auth minimum length to 8 and required character classes to the matching strongest option in Authentication > Settings > Password. That project setting is not changed by this source PR.
+The Worker and first-password-change UI now enforce an 8–128 character policy requiring lowercase, uppercase, digit and at least one symbol from `!@#$%^&*()_+-=`. The new password must differ from the current/temporary password. The existing 20-character cryptographically random temporary-password generator is unchanged. DEV Supabase Auth password-strength settings have been aligned to the same minimum length and required character classes.
 
 Normal PWA logout explicitly uses `scope: local` and signs out only the current device. Password change uses `scope=global`; account reset/suspension/activation rotate `credential_updated_at`, which invalidates older sessions at protected boundaries. RetailOS supports independent sessions across devices and has no device inventory/list/revoke UI or separate device registry.
 
-**Live-session enforcement:** migration `20261204120000_retailos_live_auth_session_check.sql` adds service-role-only RPC `public.retailos_is_session_live(user_id, session_id)`. Worker `/auth/me`, password change and Owner account-management routes require this RPC to confirm the session row is live, account is active, forced password change is complete and session creation is not older than `credential_updated_at`. The check fails closed. Apply the migration to DEV before deploying the updated Worker.
+**Live-session enforcement:** migration `20261204141751_retailos_live_auth_session_check.sql` adds service-role-only RPC `public.retailos_is_session_live(user_id, session_id)`. Worker `/auth/me`, password change and Owner account-management routes require this RPC to confirm the session row is live, account is active, forced password change is complete and session creation is not older than `credential_updated_at`. The check fails closed. The migration is applied in DEV and the Worker update has been deployed. See AUTH_SYSTEM.md for verified closeout evidence.
