@@ -99,7 +99,7 @@
 }
 .barcode-scanner-header-copy h2 {
   margin: 0;
-  color: #fff;
+  color: var(--color-on-surface-spotlight);
   font-size: 16px;
   line-height: 1.2;
 }
@@ -111,12 +111,12 @@
   flex: 0 0 auto;
   padding: 0;
   place-items: center;
-  border: 1px solid rgba(255,255,255,.25);
+  border: 1px solid color-mix(in srgb, var(--color-on-surface-spotlight) 25%, transparent);
   border-radius: 15px;
   background: rgba(18,14,17,.5);
   
   
-  color: #fff;
+  color: var(--color-on-surface-spotlight);
   pointer-events: auto;
 }
 .barcode-scanner.scanner-home-transition .barcode-scan-frame {
@@ -150,10 +150,10 @@
 }
 .barcode-scanner.scanner-home-transition .barcode-scanner-retry {
   min-height: 42px;
-  border: 1px solid rgba(255,255,255,.2);
+  border: 1px solid color-mix(in srgb, var(--color-on-surface-spotlight) 20%, transparent);
   border-radius: 11px;
-  background: rgba(255,255,255,.12);
-  color: #fff;
+  background: color-mix(in srgb, var(--color-on-surface-spotlight) 12%, transparent);
+  color: var(--color-on-surface-spotlight);
 }
 @keyframes scanner-home-open {
   from { opacity: 0; transform: scale(.94); }
