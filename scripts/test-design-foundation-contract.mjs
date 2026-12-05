@@ -615,7 +615,7 @@ assert.ok(typographySpecimenStyles.includes("var(--color-surface-spotlight)"));
 assert.ok(typographySpecimenStyles.includes("var(--color-on-surface-spotlight)"));
 assert.ok(typographySpecimenStyles.includes("var(--color-status-success-surface)"));
 assert.ok(typographySpecimenStyles.includes("var(--color-data-negative)"));
-assert.doesNotMatch(typographySpecimenStyles, /#[0-9a-f]{3,8}\\b|rgba?\\(/i,
+assert.doesNotMatch(typographySpecimenStyles, /#[0-9a-f]{3,8}\b|rgba?\(/i,
   "Typography Specimen must demonstrate the canonical semantic palette, not a parallel local palette");
 
 assert.ok(adaptiveStyles.includes("border-color: var(--color-status-warning-border);"));
@@ -624,7 +624,7 @@ assert.ok(adaptiveStyles.includes("border-color: var(--color-status-danger-borde
 assert.ok(adaptiveStyles.includes("background: var(--color-status-danger-surface);"));
 assert.ok(adaptiveStyles.includes("color-mix(in srgb, var(--color-status-warning-on-inverse)"));
 assert.ok(adaptiveStyles.includes("color-mix(in srgb, var(--color-status-danger-on-inverse)"));
-assert.doesNotMatch(adaptiveStyles, /linear-gradient\\(145deg,rgba\\(255,241,224|linear-gradient\\(145deg,rgba\\(255,235,237/);
+assert.doesNotMatch(adaptiveStyles, /linear-gradient\(145deg,rgba\(255,241,224|linear-gradient\(145deg,rgba\(255,235,237/);
 
 assert.ok(homeScannerPresentationStyles.includes("color: var(--color-on-surface-spotlight);"));
 assert.ok(homeScannerPresentationStyles.includes("color-mix(in srgb, var(--color-on-surface-spotlight) 25%, transparent)"));
