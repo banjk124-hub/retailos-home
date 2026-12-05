@@ -318,7 +318,6 @@ test('PS-08 baseline: Home property-level CSSOM and CDP matched-rule map', async
     '.home-search-field',
     '.library-engine',
     '.library-engine__group',
-    profile.platform === 'desktop' ? '.desktop-shell-navigation' : '.liquid-dock',
   ];
   const properties = new Set([
     'display', 'position', 'width', 'min-width', 'min-height', 'height',
@@ -332,6 +331,10 @@ test('PS-08 baseline: Home property-level CSSOM and CDP matched-rule map', async
   const profileEvidence = [];
 
   for (const profile of profiles) {
+    const profileSelectors = [
+      ...selectors,
+      profile.platform === 'desktop' ? '.desktop-shell-navigation' : '.liquid-dock',
+    ];
     const page = await context.newPage();
     await page.setViewportSize({ width: profile.width, height: profile.height });
     if (profile.platform === 'mobile') {
@@ -349,7 +352,7 @@ test('PS-08 baseline: Home property-level CSSOM and CDP matched-rule map', async
     const { root } = await client.send('DOM.getDocument', { depth: -1 });
     const targets = [];
 
-    for (const selector of selectors) {
+    for (const selector of profileSelectors) {
       const { nodeId } = await client.send('DOM.querySelector', { nodeId: root.nodeId, selector });
       expect(nodeId, profile.id + ': expected Home target ' + selector).toBeGreaterThan(0);
       const [matched, computed] = await Promise.all([
@@ -410,7 +413,7 @@ test('PS-08 baseline: Home property-level CSSOM and CDP matched-rule map', async
     profiles: profileEvidence,
   }, null, 2));
   expect(profileEvidence).toHaveLength(2);
-  expect(profileEvidence.every((profile) => profile.targets === selectors.length)).toBe(true);
+  expect(profileEvidence.every((profile) => profile.targets === selectors.length + 1)).toBe(true);
 });
 
 test('AUDIT-03C keyboard focus contract: Home, Settings, Stocktake and Stocktake Import', async ({ page }) => {
