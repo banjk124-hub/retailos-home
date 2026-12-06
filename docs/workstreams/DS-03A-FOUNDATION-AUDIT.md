@@ -777,3 +777,45 @@ The script was inspected but **not executed** in this pass. No pass/fail result 
 ### 30.5 Disposition
 
 No alias is approved for deletion or remapping. No Dark runtime behavior is authorized. No Surface API change is justified yet. The next audit slice is a bounded semantic consumer matrix by feature and role, with exact source paths and fallback classification; complete counts require a local repository scan or equivalent full-source retrieval, not capped GitHub search results.
+
+
+## 31. Interaction-state coverage — representative feature evidence
+
+**Source ref:** DEV main 732fdba74c1f5f63595ad683edd3bcab90e8bde2. Directly reviewed ActivePageHost.tsx, AppErrorBoundary.tsx, LoginForm.tsx, BarcodeScanner.tsx, StocktakeScanner.tsx, StocktakeImportPresentation.tsx, SettingsHub.tsx, Surface.tsx/surface.css and shared motion CSS. This is a representative state-owner audit, not a complete source-wide state inventory.
+
+### 31.1 Observed state coverage
+
+| State / condition | Source evidence | Audit assessment |
+|---|---|---|
+| Loading / busy | Login submit aria-busy; Journey Page Suspense role=status aria-busy; Stocktake Import panel aria-busy; Update Center download progress | Present in major workflow boundaries |
+| Success / completed | Login success role=status; Stocktake Import noticeTone success; Update Center staged state | Present, but each feature has its own presentation vocabulary |
+| Error / failure | Login role=alert; AppErrorBoundary fallback; Journey unavailable page; Scanner retry alert; Stocktake Import error; Update Center lastError | Present with recovery paths in several flows |
+| Invalid input / validation | Login aria-invalid and described error; Stocktake Import invalidCount/row issues | Present; inspect per-field association and table row announcements in feature QA |
+| Disabled / unavailable action | Login submit disabled; scanner torch disabled while pending/closing; Surface native disabled and aria-disabled | Shared primitive and feature controls both implement this |
+| Empty / no result | Update Center empty state; Home empty states documented in prior audit | Present in selected features; do not infer all features covered |
+| Permission denied / unsupported | Home push setup denied/unsupported/needs-install; camera error and retry | Explicitly modeled for notification and camera capability |
+| Partial / stale / offline | Home snapshot partial/offline notices documented; not fully re-traced in this pass | Requires dedicated snapshot state mapping |
+| Retry / recovery | Scanner retry, AppErrorBoundary reload, Journey return Home, auth validation retry | Present, but retryability is not yet classified as transient vs terminal |
+| Cancel / discard / conflict | Stocktake Import has pendingImport, dirtyZones, clear/new-session confirmation, cancel actions and merge-conflict decision | Strong workflow-specific coverage; preserve distinct semantics |
+| Processing / queued / staged / deferred | Update Center downloading/staged/deferred/error and progress; import busyAction | Explicit operational lifecycle states exist |
+| Focus / dialog | Settings Update Center focuses back button; Scanner and Update Center declare modal dialogs | Focus restoration, trapping and screen-reader behavior require runtime verification |
+
+### 31.2 Specific design-system concerns
+
+1. Surface handles hover, active, focus-within, error, native disabled and aria-disabled. However, the interactive Surface focus-within rule uses a shadow that combines elevation and focus; global button/input/select focus adds outline plus shadow. The final visible focus treatment depends on element nesting and cascade, so source presence is not enough to prove a consistent ring.
+2. Login input errors are associated to the password input through aria-describedby; employee code uses aria-invalid but the shared status error is not specifically described by that field. Confirm whether the same error text applies to both fields before altering association.
+3. Scanner camera errors are announced with role=alert and a retry button. The scanner runtime's camera/decoder lifecycle remains protected; DS-03A must not alter engine behavior.
+4. Stocktake Import deliberately distinguishes invalid rows, excluded rows, dirty unsaved zones, pending file conflicts and busy actions. A generic universal status badge must not collapse these domain states.
+5. Update Center differentiates download, staged, deferred, error and blocked activation. Downloading does not mean activation; keep that operational distinction.
+
+### 31.3 Coverage gaps to close
+
+- No complete component/state matrix yet for Settings, Account Management, Stocktake, Stocktake Import, Scanner, Home, PWA Update Prompt and Journey Page.
+- No verified visual or assistive-technology behavior for status announcement timing, repeated updates, focus trap/restoration, keyboard dismissal, touch target size or focus visibility.
+- No common classification of transient/retryable vs terminal/non-retryable errors.
+- Snapshot freshness states (fresh, stale, partial, unavailable, offline, last-updated) need to remain distinct from generic network connectivity.
+- Queued, processing, saved/persisted, cancelled and conflict resolution need owner-specific wording and visuals; do not infer a single shared lifecycle from similar labels.
+
+### 31.4 Disposition
+
+The current system already contains meaningful state semantics and must be preserved. The audit should not trigger a universal status-component refactor. Next step is a state-to-owner inventory using exact source components and existing tests, then browser/keyboard/assistive-tech validation for the shared patterns with the highest reuse. No state logic or presentation source changed in this pass.
