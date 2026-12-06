@@ -481,7 +481,7 @@ assert.ok(homeUxStyles.includes("background: linear-gradient(110deg, var(--color
 assert.ok(homeEngineStyles.includes("var(--library-tint,var(--color-brand-subtle))"));
 assert.ok(homeEngineStyles.includes("var(--library-accent,var(--color-brand-primary))"));
 assert.ok(homeUxStyles.includes("border-color: var(--focus-color);"));
-assert.ok(homeRedesign.includes("background: var(--color-surface-subtle);"));
+assert.ok(homeRedesign.includes(".app-shell .home-overview__notices") && homeRedesign.includes("background:var(--color-surface-subtle);"), "Home Overview notices must retain their semantic subtle surface");
 assert.ok(homeRedesign.includes("background: var(--color-surface-raised);"));
 assert.ok(homeRedesign.includes("color: var(--color-text-primary);"));
 
