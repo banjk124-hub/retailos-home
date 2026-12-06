@@ -501,7 +501,7 @@ export default function HomeScreen({
             <div>
               <span className="home-overview__eyebrow">RETAIL OPERATIONS</span>
               <h1>Tổng quan vận hành</h1>
-              <p>Dữ liệu snapshot và các nghiệp vụ đang sẵn sàng.</p>
+              <p>Dữ liệu snapshot và lối vào các nghiệp vụ.</p>
             </div>
             <span className="home-overview__date">
               {calendarNow.toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
