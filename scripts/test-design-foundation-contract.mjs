@@ -314,8 +314,10 @@ const inventoryReport = {
   consumerWithoutLocalDeclaration,
   pictographs,
 };
-mkdirSync("test-results", { recursive: true });
-writeFileSync("test-results/ds-03a-source-inventory.json", JSON.stringify(inventoryReport, null, 2) + "\n");
+// Keep audit evidence outside Playwright's outputDir (test-results), which
+// Playwright may clean before browser execution.
+mkdirSync("audit-evidence", { recursive: true });
+writeFileSync("audit-evidence/ds-03a-source-inventory.json", JSON.stringify(inventoryReport, null, 2) + "\n");
 console.log("[DS-03A INVENTORY SUMMARY] " + JSON.stringify({
   sourceFileCount: inventoryReport.sourceFileCount,
   cssFileCount: inventoryReport.cssFileCount,
@@ -326,7 +328,7 @@ console.log("[DS-03A INVENTORY SUMMARY] " + JSON.stringify({
   repeatedSelectorCount: inventoryReport.repeatedSelectorCount,
   selectorsAcrossMultipleFilesCount: inventoryReport.selectorsAcrossMultipleFilesCount,
   pictographCount: inventoryReport.pictographs.length,
-  report: "test-results/ds-03a-source-inventory.json",
+  report: "audit-evidence/ds-03a-source-inventory.json",
 }, null, 2));
 
 // Retired Glass Material APIs/tokens remain forbidden. Blur itself is a
