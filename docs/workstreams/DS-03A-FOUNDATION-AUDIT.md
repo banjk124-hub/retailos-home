@@ -819,3 +819,26 @@ No alias is approved for deletion or remapping. No Dark runtime behavior is auth
 ### 31.4 Disposition
 
 The current system already contains meaningful state semantics and must be preserved. The audit should not trigger a universal status-component refactor. Next step is a state-to-owner inventory using exact source components and existing tests, then browser/keyboard/assistive-tech validation for the shared patterns with the highest reuse. No state logic or presentation source changed in this pass.
+
+
+## 32. Reconciliation of the earlier selector-risk statement and compact status typography
+
+### 32.1 Superseding correction to §26.2–§26.3
+
+Sections 27–29 added later evidence and therefore refine the earlier statement in §26.2 that Home Redesign .topbar may leak into Login/Settings:
+
+- Direct Login markup inspection shows no Login .topbar or .content-wrap consumer.
+- Targeted current-main TSX consumer searches surfaced HomeScreen as the only production TSX consumer for these class families.
+- No non-Home consumer was established by the available source evidence.
+
+Accordingly, the phrase "confirmed static scope leak" in §26.2/§26.3 is too strong if read as a demonstrated cross-route consumer collision. The correct current disposition is the one in §29: **generic selector ownership hygiene; no non-Home TSX consumer found in targeted search; no runtime regression demonstrated**. This does not certify a complete absence of dynamic consumers because no full AST scan was possible. Retain the rules; no remediation is authorized by this evidence.
+
+### 32.2 Compact Update Center status tag
+
+Direct component/CSS pairing confirms .scanner-settings-update-tag is only rendered when updateEntry.inCenter is true, and the adjacent menu copy independently describes the actual lifecycle state (staged/deferred/downloading/error/pending). The tag itself is the short "ĐANG CHỜ" label.
+
+The 8px font is a genuine small-text legibility risk, but it is not the sole carrier of state meaning. The adjacent 11px description provides the state detail. Keep this as a visual QA candidate, not an automatic defect. Check at 360px and 390px mobile widths and desktop; if the tag is difficult to read, increase its type size or remove the redundant tag while preserving the adjacent lifecycle description and icon semantics. Do not alter Update Center state logic.
+
+### 32.3 Current confidence boundary
+
+The current audit has progressed through representative source inspection and indexed consumer checks. It has not obtained a complete local repository AST scan, computed CSS cascade capture, actual browser screenshots, screen-reader evidence or physical-device results. The report must keep these as open gates rather than presenting targeted searches as exhaustive proof.
