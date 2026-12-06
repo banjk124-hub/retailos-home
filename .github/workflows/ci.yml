@@ -15,9 +15,6 @@ on:
       - 'package-lock.json'
       - 'playwright.config.ts'
       - 'docs/**'
-      - 'docs/workstreams/DS-03A-FOUNDATION-AUDIT.md'
-      - 'docs/workstreams/DS-03-RETAILOS-DESIGN-FOUNDATION.md'
-      - 'docs/decisions/RETAILOS-UI-UX-DECISION-LOG.md'
       - '.github/workflows/ci.yml'
 
 permissions:
