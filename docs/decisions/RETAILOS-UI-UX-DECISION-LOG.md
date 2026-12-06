@@ -67,3 +67,10 @@ For each new decision, record:
 - Superseded decision, if any.
 
 Only decisions explicitly marked **Accepted** are binding implementation requirements.
+
+### D-009 — Adaptive Shell navigation composition
+- **Status:** Accepted direction; reconcile against current Shell implementation during UI-01B.
+- **Decision:** Desktop navigation should use a full-width navigation composition rather than assuming a narrow fixed vertical sidebar. Mobile should use two distinct corner-anchored navigation docks for Home and module/App Space access, rather than forcing every navigation action into one crowded bottom dock.
+- **Reason:** Keep the primary operational surface uncluttered and make the two high-level destinations independently reachable.
+- **Implication:** Reuse the existing shared navigation destination/action contract and shell ownership where possible, but redesign the presentation layer. Do not duplicate route/business logic.
+- **Audit note:** Current source has an 84px fixed left Desktop rail and a single bottom-centered Mobile LiquidDock. These are existing implementation facts, not the accepted final UX. UI-01B must reconcile the implementation with this decision and verify route/overlay/focus parity.
