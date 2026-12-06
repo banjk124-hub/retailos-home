@@ -175,6 +175,38 @@ async function sampleGlobalStyles(page: Page) {
           rect: { width: rect.width, height: rect.height },
         };
       })(),
+      loginTargets: (() => {
+        const selectors = [
+          'main.login-experience',
+          '.login-experience__layout',
+          '.login-experience__panel',
+          '.login-form',
+          '.login-form__input-wrap',
+          '.login-form__password-toggle',
+          '.login-form__submit',
+          '.login-dock',
+        ];
+        return Object.fromEntries(selectors.map((selector) => {
+          const element = document.querySelector(selector);
+          if (!element) return [selector, null];
+          const style = getComputedStyle(element);
+          const rect = element.getBoundingClientRect();
+          return [selector, {
+            display: style.display,
+            position: style.position,
+            fontFamily: style.fontFamily,
+            fontSize: style.fontSize,
+            lineHeight: style.lineHeight,
+            color: style.color,
+            backgroundColor: style.backgroundColor,
+            borderColor: style.borderColor,
+            borderRadius: style.borderRadius,
+            boxShadow: style.boxShadow,
+            width: rect.width,
+            height: rect.height,
+          }];
+        }));
+      })(),
       wrappers: (() => {
         const read = (selector: string) => {
           const element = document.querySelector(selector);
@@ -203,7 +235,7 @@ async function sampleGlobalStyles(page: Page) {
 
 function styleDifferences(before: any, after: any) {
   const differences: Array<{ target: string; property: string; before: string; after: string }> = [];
-  for (const target of ['html', 'body', 'button', 'wrappers']) {
+  for (const target of ['html', 'body', 'topbarLogout', 'loginTargets', 'wrappers']) {
     for (const property of Object.keys(before[target])) {
       const beforeValue = before[target][property];
       const afterValue = after[target][property];
