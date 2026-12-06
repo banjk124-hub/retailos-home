@@ -10,6 +10,7 @@
 - Workstream: DS-03 / DS-03A
 - Primary specification: `docs/workstreams/DS-03-RETAILOS-DESIGN-FOUNDATION.md`
 - Source audit: `docs/workstreams/DS-03A-FOUNDATION-AUDIT.md`
+- Persistent decision record: `docs/decisions/RETAILOS-UI-UX-DECISION-LOG.md`
 - This work is DEV-only. Do not access or modify PROD unless the user explicitly requests it.
 - PR #295 (`ui/home-experience-replacement`) remains a separate Home proposal and must not be merged without explicit authorization.
 
@@ -141,7 +142,8 @@ Start by reading, in this order:
 1. `docs/UI-UX-SESSION-HANDOFF.md`
 2. `docs/workstreams/DS-03-RETAILOS-DESIGN-FOUNDATION.md`
 3. `docs/workstreams/DS-03A-FOUNDATION-AUDIT.md`
-4. Current source at the current branch head (do not assume the branch has not moved).
+4. `docs/decisions/RETAILOS-UI-UX-DECISION-LOG.md`
+5. Current source at the current branch head (do not assume the branch has not moved).
 
 Then:
 - Confirm current branch/commit and worktree status.
@@ -153,7 +155,20 @@ Then:
 ## 10. Current known state at handoff creation
 
 - Foundation branch created from DEV `main`: `ui/retailos-design-foundation`.
-- Initial foundation document and audit report are being committed to this branch.
+- Foundation contract: commit `e7e53d5`.
+- DS-03A source audit: commit `3a767c3`.
+- Session handoff guide: commit `74562e5`.
+- UI/UX decision log: commit `a79596b`.
+- This branch currently contains documentation and source-audit findings only; no UI implementation changes have been made.
 - No UI implementation changes have been made on this Foundation branch yet; it currently captures the contract and audit evidence.
 - PR #295 is not the Foundation branch and is not approved for merge.
 - No Cloudflare live visual QA or production deployment is claimed by this handoff.
+
+## 11. Immediate next actions
+
+1. Complete the full CSS selector/import ownership inventory and duplicate/override map.
+2. Build token alias/consumer and raw-value inventory.
+3. Complete repository-wide icon/emoji and interaction-state inventories.
+4. Capture Light/Dark contrast and Desktop/Mobile visual baselines.
+5. Resolve open decisions in the decision log with the user before DS-03B.
+6. Update this guide, audit report and decision log as evidence/decisions are completed.
