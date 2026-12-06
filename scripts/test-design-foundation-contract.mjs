@@ -246,10 +246,10 @@ for (const path of sourceFiles) {
   for (const pattern of obsoleteMaterialPatterns) {
     assert.ok(!pattern.test(source), `Obsolete glass material contract remains in ${path}: ${pattern}`);
   }
-  assert.ok(!/backdrop-filter\\s*:/i.test(source), `Home and shared UI must not rely on backdrop blur: ${path}`);
+  assert.ok(!/backdrop-filter\s*:/i.test(source), `Home and shared UI must not rely on backdrop blur: ${path}`);
 }
 assert.equal(
-  [...sourceFiles].reduce((count, path) => count + [...readFileSync(path, "utf8").matchAll(/(?:-webkit-)?backdrop-filter\\s*:/g)].length, 0),
+  [...sourceFiles].reduce((count, path) => count + [...readFileSync(path, "utf8").matchAll(/(?:-webkit-)?backdrop-filter\s*:/g)].length, 0),
   0,
   "The interface uses solid semantic surfaces rather than a backdrop-blur material layer"
 );
