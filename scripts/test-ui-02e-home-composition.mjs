@@ -8,13 +8,13 @@ const homeStyles = readFileSync(new URL('../src/styles/home-redesign.css', impor
 
 assert.match(home, /useHomePushNotifications\(\)/);
 assert.match(home, /useHomeUpdateNoticeCount\(\)/);
-assert.match(home, /className="home-overview"/);
-assert.match(home, /className="home-overview__notices"/);
+assert.match(home, /className="home-command"/);
+assert.match(home, /className="home-command__briefing"/);
 assert.match(home, /priorityNotices\.map\(\(notice\)/);
 assert.match(home, /snapshotNoticeStatusMessage/);
 assert.match(home, /notice\.category/);
 assert.match(home, /notice\.snapshotDate/);
-assert.match(home, /className="home-overview__calendar"/);
+assert.match(home, /className="home-command__date"/);
 assert.match(home, /<HomeModuleLibrarySection/);
 assert.match(home, /className="home-activity"/);
 assert.doesNotMatch(home, /home-spotlight|useHomeSpotlightViewport/);
