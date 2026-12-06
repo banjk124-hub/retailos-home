@@ -89,6 +89,7 @@ jobs:
         with:
           name: retailos-ui-runtime-evidence
           path: |
+            test-results/
             test-results/**/*.png
             test-results/**/*.json
             test-results/**/*.zip
