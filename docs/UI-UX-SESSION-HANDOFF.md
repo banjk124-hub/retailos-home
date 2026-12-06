@@ -1,0 +1,159 @@
+# RetailOS UI/UX — Session Handoff & Restart Guide
+
+> Read this file first when resuming RetailOS UI/UX work in a new ChatGPT session. It is the durable entry point; do not rely on previous chat history.
+
+## 1. Current project identity
+
+- Repository: `banjk124-hub/retailos-home`
+- Development branch for current Foundation work: `ui/retailos-design-foundation`
+- DEV base: `main`
+- Workstream: DS-03 / DS-03A
+- Primary specification: `docs/workstreams/DS-03-RETAILOS-DESIGN-FOUNDATION.md`
+- Source audit: `docs/workstreams/DS-03A-FOUNDATION-AUDIT.md`
+- This work is DEV-only. Do not access or modify PROD unless the user explicitly requests it.
+- PR #295 (`ui/home-experience-replacement`) remains a separate Home proposal and must not be merged without explicit authorization.
+
+## 2. Product direction — decisions already established
+
+### Architecture
+RetailOS is **one application**:
+- One application runtime and lifecycle.
+- One shared business/domain model, data contracts, validation, authorization, routing, cache and synchronization.
+- Desktop and Mobile are adaptive presentations and interaction models over shared capabilities, not separate applications.
+- Platform capability is a separate policy from whether a visual feature is shown.
+- Tablet must be an explicit product/capability decision; never assume it is simply Desktop or Mobile.
+
+### Visual language
+**Retail Editorial + Operational Precision + Soft Technology.**
+
+- Clear, creative, professional, calm and operationally useful.
+- RetailOS red is brand identity and focused emphasis, not a page-wide dominant background.
+- 60/30/10 composition guideline: 60% foundation surfaces, 30% supporting structure, 10% accent/semantic emphasis. This is a hierarchy guide, not pixel arithmetic.
+- Support Light, Dark and intentional mixed light/dark composition through semantic tokens.
+- Typography should have roles (display, UI/body, reading, data); preserve Vietnamese glyph coverage and numeric readability.
+- SVG/vector icons only for UI iconography; no emoji icons.
+- Use spacing, hierarchy, typography and tonal surfaces instead of putting borders/cards around everything.
+- Avoid blanket Liquid Glass, backdrop blur, heavy shadow, excessive gradient and decorative motion.
+- Focus-visible should be subtle but unmistakable and keyboard-accessible; do not remove the focus indicator.
+- Feedback is contextual and truthful: loading, partial, completed, unavailable, failed, selected, disabled and validation states must be distinct.
+- Optimize for fast, low-friction workflows and immediate acknowledgement like a professional POS, not animation density.
+
+### Adaptive UX
+- Desktop must be a purpose-designed operational workspace: wider information hierarchy, data comparison, tables/charts, multi-region work and efficient mouse/keyboard operation.
+- Mobile must be a purpose-designed compact workflow: priority information, concise copy, touch-first controls and reduced visual framing.
+- Do not shrink Desktop into Mobile or duplicate business logic.
+- Preserve native iOS/Android browser/PWA constraints, safe areas, keyboard, viewport, camera and installation behavior.
+
+## 3. Required workstream order
+
+1. **DS-03A — Foundation audit and contract** (current)
+2. **DS-03B — Foundation implementation**
+3. **UI-01B — Shared Shell and adaptive Desktop/Mobile presentation**
+4. **UI-02 — Home Workspace**
+5. **UI-03 — App Space / discovery**
+6. **UI-04+ — Feature pages, one group at a time**
+7. **ARCH-APP — On-demand application/runtime model**, only after catalog, permissions, lifecycle and shared services are stable.
+
+Do not jump directly to Home visual implementation while Foundation ownership is unresolved.
+
+## 4. Home and App Space are different products
+
+### Home Workspace
+The operational command surface for the employee:
+- current operational context
+- priority notices and actionable signals
+- snapshot freshness and offline status
+- calendar/shift context where useful
+- high-frequency actions and search/lookup
+- recent activity/task continuity
+- direct entry into workflows
+
+Home is not a marketing landing page and should not become a long catalog.
+
+### App Space
+The place to discover and launch capabilities:
+- Tools
+- Applications
+- Connected Services
+- readiness/lifecycle/platform capability
+- installable/on-demand experiences if later runtime architecture supports them
+
+The existing `moduleRegistry.ts` is a compatibility input, not the final information architecture.
+
+## 5. Source architecture to preserve
+
+Known useful existing foundations:
+- `src/App.tsx` and `src/main.tsx`: shared app lifecycle and global bootstrap.
+- `src/styles/theme.css`: semantic token foundation and dark palette.
+- `src/shared/hooks/useAdaptiveAppearance.ts`: reduced-motion/power-mode signals (but currently forces light theme; see audit).
+- `src/shared/platform/platformCapabilities.ts`: platform capability policy.
+- `src/shared/navigation/ShellNavigation.tsx`: platform-specific renderer selection over shared navigation contract.
+- `src/platform/shell/shellNavigationContext.tsx`: page-owned navigation registration and journey-aware persistent shell navigation.
+- `src/shared/components/surface/Surface.tsx`: semantic surface primitive (default treatment needs revision).
+- `src/shared/icons/Icon.tsx` and `icon.registry.ts`: typed SVG icon wrapper and partial department registry.
+- `src/shared/motion/*`: shared motion foundation.
+
+Preserve these foundations unless audit evidence proves they are structurally wrong. Prefer minimum necessary complexity.
+
+## 6. Audit findings already established
+
+See `DS-03A-FOUNDATION-AUDIT.md` for details. Highest priority:
+1. Dark token palette exists, but appearance hook currently writes `data-theme=light` and removes the old appearance key. Runtime theme behavior must be explicitly designed.
+2. `theme.css` mixes canonical semantic roles and legacy aliases. Build consumer/deprecation map before removing aliases.
+3. `mobile-tuning.css` is very large (1,591 lines) and contains successive responsive overrides; global CSS ownership is fragmented.
+4. `responsive.css`, `adaptive-appearance.css`, `performance.css`, `interactions.css` and `native-experience.css` overlap in responsive, interaction and surface behavior.
+5. Home is a large component with feature-specific CSS layers; adaptive composition is not yet a fully separate Desktop/Mobile presentation.
+6. Surface defaults to border + panel + elevation, encouraging card-first UI.
+7. Typography roles all resolve to Be Vietnam Pro; no intentional family pairing yet.
+8. Focus styling is duplicated and currently uses a strong red outline/ring in global and navigation CSS.
+9. Icon registry exists but direct Lucide imports remain widespread; repository-wide emoji/icon audit is still pending.
+
+## 7. DS-03A work remaining
+
+- Full CSS selector/import ownership inventory and duplicate/override map.
+- Token consumer/deprecation map and raw-value inventory.
+- Repository-wide emoji/icon inventory.
+- Shared component and representative feature state inventory (hover, focus, active, selected, disabled, loading, validation, success, warning, error, empty, offline, partial).
+- Light/Dark contrast verification and semantic-role coverage.
+- Desktop/Mobile baseline screenshots and interaction evidence.
+- Actual iOS Safari/PWA and Android behavior verification.
+- Freeze DS-03B scope and acceptance criteria with user.
+
+Do not claim DS-03A complete until evidence is captured or a remaining item is explicitly waived.
+
+## 8. Engineering rules
+
+- Inspect current DEV source and current branch head before editing; never rely on a stale PR or prior assistant summary.
+- Keep changes incremental and scoped to the current workstream.
+- Do not add another stylesheet override layer.
+- Do not remove aliases/selectors until all consumers are identified and migrated.
+- Preserve authentication, authorization, navigation, scanner, stocktake, snapshot cache, real-time sync, update flows and offline behavior.
+- Separate presentation from business logic; use shared hooks/services/contracts.
+- Validate with TypeScript, production build, source contract tests, Playwright/responsive tests and visual QA.
+- Test Desktop and Mobile separately, including 360/390/430px mobile and 1280/1440px desktop; Tablet after explicit product decision.
+- Check accessibility, focus, touch targets, reduced motion, contrast and Vietnamese typography.
+- No merge, production deploy or PROD changes without explicit user authorization.
+- Do not introduce dependencies unless there is a clear, measured need and license/maintenance/performance review.
+
+## 9. How to resume in a new session
+
+Start by reading, in this order:
+1. `docs/UI-UX-SESSION-HANDOFF.md`
+2. `docs/workstreams/DS-03-RETAILOS-DESIGN-FOUNDATION.md`
+3. `docs/workstreams/DS-03A-FOUNDATION-AUDIT.md`
+4. Current source at the current branch head (do not assume the branch has not moved).
+
+Then:
+- Confirm current branch/commit and worktree status.
+- Revalidate any status claims against GitHub.
+- Continue the first unchecked DS-03A item.
+- Update the audit checklist and this handoff document after meaningful decisions/commits.
+- If a design decision is not recorded here or in the decision log, treat it as unresolved and ask before making a disruptive assumption.
+
+## 10. Current known state at handoff creation
+
+- Foundation branch created from DEV `main`: `ui/retailos-design-foundation`.
+- Initial foundation document and audit report are being committed to this branch.
+- No UI implementation changes have been made on this Foundation branch yet; it currently captures the contract and audit evidence.
+- PR #295 is not the Foundation branch and is not approved for merge.
+- No Cloudflare live visual QA or production deployment is claimed by this handoff.
