@@ -184,6 +184,7 @@ Next action: PS-08C — Home composition. Continue using the recorded Home CSSOM
 - `src/features/home/HomeScreen.tsx` — Home composition only; removed the now-unused Spotlight viewport hook from this screen.
 - `src/styles/home-redesign.css` — updated the existing PS-07 Home presentation section in place; no new stylesheet or override file.
 - `scripts/test-ui-02e-home-composition.mjs` — extended source contract checks for the new composition, preserved notice provenance, Calendar action, Library callbacks and responsive grid breakpoints.
+- `tests/browser/runtime-evidence.spec.ts` — assert Home overview/Calendar visibility and the 390px two-column / 360px one-column Library breakpoints.
 
 ### Preserved boundaries
 - No change to snapshot calculation/rules, module registry/readiness, search behavior, Calendar state/modal, notification popover/push setup, Scanner/camera lifecycle, Settings, Journey lifecycle/scroll restoration, persistence, offline behavior or PWA lifecycle.
