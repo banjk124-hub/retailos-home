@@ -183,3 +183,19 @@ Do not mark DS-03A complete until remaining evidence is captured or explicitly w
 - No mass CSS deletion or broad refactor before ownership inventory and regression baseline.
 - No theme behavior changes until product preference/runtime contract is explicit.
 - No PR merge or deployment without explicit user authorization.
+
+
+## 10. DS-03A continuation checkpoint — 2026-12-07
+
+The audit has advanced through additional source-level review, but its exit gate remains open.
+
+- Home .topbar/.content-wrap: targeted current-main TSX searches and direct Login markup inspection did not establish a non-Home consumer. Treat as ownership hygiene, not a demonstrated route regression. Full AST scan remains open.
+- Token aliases: representative consumers and legacy fallback paths identified; no complete consumer counts or deprecation approvals.
+- Dark appearance: semantic CSS palette exists; current runtime hook forces Light. Runtime Dark remains a separate product decision and is not part of this audit implementation.
+- Surface: six semantic variants exist, but base styles still impose border/panel/elevation defaults. Callsite classification and a neutral/open-group decision remain open.
+- Interaction states: representative coverage mapped; complete feature matrix and browser accessibility verification remain open.
+- Iconography: typed Lucide wrapper and department registry exist; direct feature-local Lucide imports are not automatically defects. Complete Unicode/emoji scan remains open.
+- Automated contract: source inspected, not executed on this audit head. Exact-head push-run lookup returned no runs.
+- Browser/device: no computed-style, screenshot, screen-reader, offline-font or physical-device evidence claimed.
+
+The Foundation branch is documentation-only. Latest handoff records the exact branch head, evidence and remaining gates. Do not mark any unchecked item below complete based on targeted source searches alone.
