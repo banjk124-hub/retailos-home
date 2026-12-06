@@ -460,7 +460,7 @@ assert.ok(homeRedesign.includes("background: var(--color-overlay-backdrop);"));
 assert.ok(homeRedesign.includes("background: var(--color-surface-raised);"));
 assert.ok(homeRedesign.includes("color: var(--color-status-warning-text);"));
 assert.ok(homeRedesign.includes("background: var(--color-status-warning-surface);"));
-assert.ok(homeRedesign.includes("color: var(--color-brand-strong);"));
+assert.ok(homeEngineStyles.includes("color: var(--color-brand-strong);"), "Home command actions must use the semantic strong brand role");
 assert.ok(homeEngineStyles.includes("var(--color-brand-primary)"));
 
 
