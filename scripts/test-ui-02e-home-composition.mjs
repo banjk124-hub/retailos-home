@@ -6,6 +6,7 @@ const home = read('../src/features/home/HomeScreen.tsx');
 const push = read('../src/features/home/hooks/useHomePushNotifications.ts');
 const updates = read('../src/features/home/hooks/useHomeUpdateNoticeCount.ts');
 const homeStyles = read('../src/styles/home-engine.css');
+const librarySection = read('../src/features/home/components/HomeModuleLibrarySection.tsx');
 
 assert.match(home, /useHomePushNotifications\(\)/);
 assert.match(home, /useHomeUpdateNoticeCount\(\)/);
@@ -32,7 +33,7 @@ assert.match(home, /onOpen=\{openLibrary\}/);
 assert.match(home, /onSelect: handleNav/);
 assert.match(home, /useShellNavigationRegistration\('home', shellNavigationConfig\)/);
 assert.match(home, /id="home"/);
-assert.match(home, /id="modules"/);
+assert.match(librarySection, /id="modules"/);
 assert.match(home, /id="activity"/);
 assert.match(home, /launchFeaturePage/);
 assert.match(home, /journeyController\.dispatch/);
