@@ -27,6 +27,9 @@
   border: 1px solid var(--home-line);
   border-radius: 18px;
   background: var(--color-surface-panel);
+  background: color-mix(in srgb, var(--color-surface-panel) 92%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   box-shadow: 0 8px 28px color-mix(in srgb, var(--color-text-primary) 5%, transparent);
 }
 .app-shell .home-topbar-identity { gap: 14px; }
