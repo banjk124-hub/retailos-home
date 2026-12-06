@@ -244,6 +244,9 @@ test('RetailOS runtime evidence capture', async ({ page }, info) => {
   await expect(page.locator('.retailos-scene--authenticated')).toHaveAttribute('data-retailos-presentation', 'contextual');
   await expect(page.locator('.retailos-scene--authenticated > .ambient-background')).toHaveCount(0);
   await expect(page.locator('.retailos-scene--authenticated > .page-floating-dock')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Tổng quan vận hành' })).toBeVisible();
+  await expect(page.locator('.home-overview__notices')).toBeVisible();
+  await expect(page.locator('.home-overview__calendar')).toBeVisible();
   await page.waitForTimeout(500);
   await capture(page, info, 'home-1440x900');
 
@@ -287,6 +290,13 @@ test('RetailOS runtime evidence capture', async ({ page }, info) => {
   expect(parseFloat(homeBottomReserve), 'Home reserves space for the persistent Dock').toBeGreaterThanOrEqual(94);
   await expect(page.locator('.mobile-shell-navigation .liquid-dock__label').first()).toHaveCSS('font-size', '11px');
   await expect(page.locator('.desktop-shell-navigation')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Tổng quan vận hành' })).toBeVisible();
+  const libraryColumns390 = await page.locator('.library-engine').evaluate((node) => getComputedStyle(node).gridTemplateColumns.split(' ').length);
+  expect(libraryColumns390, 'Mobile Library uses two columns at 390px').toBe(2);
+  await page.setViewportSize({ width: 360, height: 740 });
+  const libraryColumns360 = await page.locator('.library-engine').evaluate((node) => getComputedStyle(node).gridTemplateColumns.split(' ').length);
+  expect(libraryColumns360, 'Very narrow Library uses one column at 360px').toBe(1);
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(350);
   await capture(page, info, 'home-mobile-390x844');
 
