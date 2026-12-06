@@ -263,6 +263,7 @@ test('RetailOS runtime evidence capture', async ({ page }, info) => {
       main: document.querySelector('.home-main')!.getBoundingClientRect().toJSON(),
     }));
     expect(layout.rail.right, `Desktop rail must not overlap Home content at ${v.name}`).toBeLessThanOrEqual(layout.main.left + 1);
+    expect(layout.rail.width, `Desktop rail width at ${v.name}`).toBe(84);
   }
 
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -282,6 +283,9 @@ test('RetailOS runtime evidence capture', async ({ page }, info) => {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-retailos-platform="mobile"]')).toHaveCount(1);
   await expect(page.locator('.mobile-shell-navigation .liquid-dock')).toBeVisible();
+  const homeBottomReserve = await page.locator('.home-main').evaluate((node) => getComputedStyle(node.closest('.app-shell')!).paddingBottom);
+  expect(parseFloat(homeBottomReserve), 'Home reserves space for the persistent Dock').toBeGreaterThanOrEqual(94);
+  await expect(page.locator('.mobile-shell-navigation .liquid-dock__label').first()).toHaveCSS('font-size', '11px');
   await expect(page.locator('.desktop-shell-navigation')).toHaveCount(0);
   await page.waitForTimeout(350);
   await capture(page, info, 'home-mobile-390x844');
@@ -406,6 +410,8 @@ test('Tablet remains review-required and does not inherit camera scanner capabil
   await stocktake.click();
   await expect(page.getByRole('heading', { name: 'Kiểm kê' })).toBeVisible();
   await waitForActivePage(page, '.stocktake-page-shell');
+  const tabletBottomReserve = await page.locator('.stocktake-page-shell').evaluate((node) => getComputedStyle(node).paddingBottom);
+  expect(parseFloat(tabletBottomReserve), 'Tablet compatibility Dock reserve is Shell-owned').toBeGreaterThanOrEqual(94);
   await page.locator('#stocktake-zone').fill('AT01');
   await page.getByRole('button', { name: 'Bắt đầu vùng' }).click();
   await expect(page.getByRole('heading', { name: 'Quét hàng hóa' })).toBeVisible();

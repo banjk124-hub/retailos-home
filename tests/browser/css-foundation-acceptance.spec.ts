@@ -302,6 +302,149 @@ test('AUDIT-03C P0 diagnostic: same-document Home lazy CSS leakage after logout'
   expect(Array.isArray(evidence.stylesheetsRemainingAfterLogout), 'Remaining lazy stylesheet evidence must be captured').toBe(true);
 });
 
+test('PS-08 baseline: Home property-level CSSOM and CDP matched-rule map', async ({ context }, testInfo) => {
+  const profiles = [
+    { id: 'desktop-1440x900', width: 1440, height: 900, platform: 'desktop' as const },
+    { id: 'mobile-390x844', width: 390, height: 844, platform: 'mobile' as const },
+  ];
+  const selectors = [
+    '.app-shell',
+    '.topbar.home-topbar',
+    '.home-spotlight',
+    '.spotlight-main-content',
+    '.spotlight-notifications',
+    '.spotlight-art',
+    '.app-library-section',
+    '.home-search-field',
+    '.library-engine',
+    '.library-engine__group',
+  ];
+  const properties = new Set([
+    'display', 'position', 'width', 'min-width', 'min-height', 'height',
+    'margin', 'padding', 'gap', 'grid-template-columns', 'flex-direction',
+    'background-color', 'background-image', 'color', 'border', 'border-radius',
+    'box-shadow', 'font-size', 'line-height', 'transform', 'opacity',
+    'transition-duration', 'outline', 'overflow', 'z-index',
+  ]);
+  const outputDir = testInfo.outputPath('ps-08-home-cssom-baseline');
+  await mkdir(outputDir, { recursive: true });
+  const profileEvidence = [];
+
+  for (const profile of profiles) {
+    const profileSelectors = [
+      ...selectors,
+      profile.platform === 'desktop' ? '.desktop-shell-navigation' : '.liquid-dock',
+    ];
+    const page = await context.newPage();
+    await page.setViewportSize({ width: profile.width, height: profile.height });
+    if (profile.platform === 'mobile') {
+      await emulateMobilePlatform(page, profile.width, profile.height);
+    }
+    await seedSession(page);
+    await page.goto('./', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.app-shell')).toBeVisible();
+    await expect(page.locator('[data-retailos-platform="' + profile.platform + '"]')).toHaveCount(1);
+    await expect(page.locator('.library-engine__group').first()).toBeVisible();
+
+    const client = await page.context().newCDPSession(page);
+    const stylesheetHeadersById = new Map<string, any>();
+    client.on('CSS.styleSheetAdded', (event: any) => {
+      const header = event.header;
+      stylesheetHeadersById.set(header.styleSheetId, {
+      styleSheetId: header.styleSheetId,
+      sourceURL: header.sourceURL,
+      origin: header.origin,
+      title: header.title,
+      disabled: header.disabled ?? false,
+      isInline: header.isInline ?? false,
+      isMutable: header.isMutable ?? false,
+      startLine: header.startLine,
+      endLine: header.endLine,
+      });
+    });
+    await client.send('DOM.enable');
+    await client.send('CSS.enable');
+    const { root } = await client.send('DOM.getDocument', { depth: -1 });
+    const targets = [];
+
+    for (const selector of profileSelectors) {
+      const { nodeId } = await client.send('DOM.querySelector', { nodeId: root.nodeId, selector });
+      expect(nodeId, profile.id + ': expected Home target ' + selector).toBeGreaterThan(0);
+      const [matched, computed] = await Promise.all([
+        client.send('CSS.getMatchedStylesForNode', { nodeId }),
+        client.send('CSS.getComputedStyleForNode', { nodeId }),
+      ]);
+      const matchedRules = (matched.matchedCSSRules ?? []).map((entry: any) => {
+        const styleSheetId = entry.rule.style?.styleSheetId ?? null;
+        const stylesheetHeader = styleSheetId
+          ? stylesheetHeadersById.get(styleSheetId) ?? null
+          : null;
+        return {
+        selector: entry.rule.selectorList?.text ?? '',
+        matchingSelectors: entry.matchingSelectors ?? [],
+        origin: entry.rule.origin,
+        layer: entry.rule.layer?.name ?? null,
+        styleSheetId,
+        sourceURL: stylesheetHeader?.sourceURL ?? null,
+        selectorRange: entry.rule.selectorList?.range ?? null,
+        sourceRange: entry.rule.style?.range ?? null,
+        declarations: (entry.rule.style?.cssProperties ?? [])
+          .filter((declaration: any) => properties.has(declaration.name))
+          .map((declaration: any) => ({
+            property: declaration.name,
+            value: declaration.value,
+            important: declaration.important ?? false,
+            status: declaration.status ?? null,
+            parsedOk: declaration.parsedOk ?? null,
+            disabled: declaration.disabled ?? false,
+          })),
+        };
+      }).filter((entry: any) => entry.declarations.length > 0);
+      const computedProperties = (computed.computedStyle ?? [])
+        .filter((entry: any) => properties.has(entry.name))
+        .map((entry: any) => ({ property: entry.name, value: entry.value }));
+      const geometry = await page.locator(selector).first().evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return {
+          tag: element.tagName.toLowerCase(),
+          className: typeof element.className === 'string' ? element.className : '',
+          rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+        };
+      });
+      expect(computedProperties.length, profile.id + ': computed styles for ' + selector).toBeGreaterThan(0);
+      expect(matchedRules.length, profile.id + ': matched CSS rules for ' + selector).toBeGreaterThan(0);
+      targets.push({ selector, geometry, computedProperties, matchedRules });
+    }
+
+    const stylesheetHrefs = await page.evaluate(() =>
+      [...document.styleSheets].map((sheet) => sheet.href).filter((href): href is string => Boolean(href)),
+    );
+    const stylesheetHeaders = [...stylesheetHeadersById.values()];
+    const evidence = {
+      capturedAt: new Date().toISOString(),
+      sourceBaseline: '7ec7d5232482ba4a21855694bd91e8afda10b3b1',
+      profile,
+      stylesheetHrefs,
+      stylesheetHeaders,
+      targets,
+      note: 'CDP matched rules map stylesheet IDs to source URLs and capture CSSStyle.range / selectorList.range where Chromium exposes them. Computed property values remain authoritative for this browser state; bundled Vite CSS source URLs do not by themselves identify original imported source files, and shorthand, cascade-layer and variable resolution still require contextual interpretation.',
+    };
+    await page.screenshot({ path: outputDir + '/' + profile.id + '.png', fullPage: true, animations: 'disabled' });
+    await writeFile(outputDir + '/' + profile.id + '.json', JSON.stringify(evidence, null, 2));
+    profileEvidence.push({ profile: profile.id, targets: targets.length, stylesheetCount: stylesheetHrefs.length });
+    await client.detach();
+    await page.close();
+  }
+
+  await writeFile(outputDir + '/summary.json', JSON.stringify({
+    capturedAt: new Date().toISOString(),
+    sourceBaseline: '7ec7d5232482ba4a21855694bd91e8afda10b3b1',
+    profiles: profileEvidence,
+  }, null, 2));
+  expect(profileEvidence).toHaveLength(2);
+  expect(profileEvidence.every((profile) => profile.targets === selectors.length + 1)).toBe(true);
+});
+
 test('AUDIT-03C keyboard focus contract: Home, Settings, Stocktake and Stocktake Import', async ({ page }) => {
   await openHome(page);
   await keyboardFocus(page, page.getByRole('button', { name: 'Đăng xuất' }), 'Home logout action');

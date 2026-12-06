@@ -1,6 +1,6 @@
 # PS-06 — Page & Workflow Presentation
 
-**Status:** PS-06A1–A5 source-grounded audit, PS-06B creative exploration, PS-06C representative page blueprints and PS-06D cross-page coherence/migration map complete at documentation/design level. PS-06E owner decision package is next. No runtime implementation or final visual direction is owner-approved by this record.
+**Status:** PS-06A1–A5 source-grounded audit, PS-06B creative exploration, PS-06C representative page blueprints and PS-06D cross-page coherence/migration map complete. Owner direction on 2026-12-05 authorizes screen-by-screen implementation, beginning with PS-08 Authenticated Home. The current Home visual composition remains a working implementation target; this record does not claim code or runtime acceptance.
 **Date:** 2026-12-03
 **Repository:** `banjk124-hub/retailos-home`
 **Main baseline:** `16f7f8fc53b89a7d636c2d9700e01041075d1205` (PR #272 merge)
@@ -117,6 +117,45 @@ Use the following target grammar as a review lens:
 6. **Motion:** transitions should feel continuous and settled, with clear start/end states and prompt feedback. Avoid motion or blur that merely decorates or delays a frequent retail task.
 
 This grammar is a PS-06 design target for exploration and audit, not permission to change runtime code in PS-06.
+
+### 3A.1 Owner execution update — screen-by-screen DS + PS (2026-12-05)
+
+The owner accepts the existing DS + PS foundation and authorizes moving from page-level exploration into screen-by-screen implementation. The supplied reference is a composition/craft reference; retain DS-02 Warm Neutral / Deep Ink / Retail Red / Cool Accents and DS-01 Be Vietnam Pro unless a concrete screen-level need justifies a reconciled change.
+
+Execution authority for this workstream:
+- Flatten obsolete CSS/component/presentation paths before building their replacements. Do not append a new generation over the old one.
+- Replace or reorganize page CSS, component trees, layout, visual assets and interaction triggers when the actual workflow benefits. This includes moving navigation/action entry points and changing UX sequence without changing business semantics.
+- Add purpose-built SVG, imagery, icons, typography roles or external components/libraries when the implementation is real, accessible, licensed, offline/PWA-compatible and performant on lower-end devices.
+- Study shipped apps and complete user flows, not only concept imagery. Translate useful decisions into RetailOS rather than copying unrelated product semantics.
+- Each replacement must migrate its consumers and retire the superseded path. No parallel design systems, duplicate component ownership, dead CSS or compatibility layers left solely to avoid cleanup.
+- Desktop and Mobile are separate experience compositions; Tablet requires its own evidence. Do not force visual parity.
+- Protected business/data/security/persistence/offline/scanner-engine/import-export/PWA contracts remain unchanged unless separately approved.
+
+The prior PS-06 creative recommendation remains the working direction: Contextual Retail Workspace, combining Quiet Operational Canvas restraint, Editorial composition where discovery/identity benefits, and Command density only for genuinely data-intensive tasks. This is a compositional strategy, not a universal screen template.
+
+### 3A.2 First implementation target — Authenticated Home
+
+**Workstream:** PS-08 / Home Experience.  
+**Branch:** `feat/ps-08-home-experience`.  
+**Baseline:** DEV `main` at `7ec7d5232482ba4a21855694bd91e8afda10b3b1` (PR #290 / DS-03E merged).
+
+**Source-grounded findings:**
+- `HomeScreen.tsx` is the composition owner for the authenticated Home and its Home-level transient surfaces.
+- The current screen imports four ordered presentation generations: `home.css` (23,139 bytes), `home-ux.css` (21,523), `home-engine.css` (12,427) and `home-redesign.css` (15,541), approximately **72.6 KB** total.
+- Static source inventory finds 562 selector blocks across these four stylesheets, with repeated declarations including `.app-shell`, `.content-wrap`, `.home-spotlight`, `.spotlight-main-content`, `.app-library-card`, `.library-engine` and modal surfaces.
+- Home-specific presentation overrides also exist in global `mobile-tuning.css`, `native-experience.css` and `theme.css`; these must be traced before any retirement or consolidation.
+- Home currently renders employee/department identity, connectivity and notification controls, a brand Spotlight with snapshot notices and calendar, Module Library discovery, an Activity placeholder, and Home-owned calendar/notice/library/manual lookup/scanner/settings surfaces.
+- The Activity section has no operational feed source and must not be filled with fabricated metrics or activity.
+- The existing module registry/readiness and snapshot notice rules are the truth sources. Do not invent KPIs or treat readiness as business success.
+
+**Home target hypothesis:**
+- A real operational workspace, not a generic analytics dashboard.
+- Distinct but coherent zones for employee context, source-backed attention, contextual/global actions and module discovery.
+- Use asymmetric composition and mixed semantic surfaces where they improve information hierarchy; do not copy the reference's amber palette or health/wellness semantics.
+- Retire or simplify decorative backgrounds, nested borders/shadows and repeated surface layers only after tracing their owners and runtime consumers.
+- Keep Desktop and Mobile compositions intentionally different. Do not assume Tablet inherits either.
+
+**Acceptance boundary:** no Home implementation is claimed by this source audit. The implementation must preserve Home section IDs/readiness, snapshot truth, notification semantics, calendar behavior, global action ownership, Home return context and all protected domain contracts. CSS consolidation must be validated by exact-head preflight/build, Home performance/navigation/overlay contracts and browser evidence at representative desktop/mobile viewports.
 
 ### Required platform evidence
 

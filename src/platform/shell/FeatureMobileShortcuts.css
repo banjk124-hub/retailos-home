@@ -44,9 +44,6 @@
   from { opacity: 0; transform: translateY(9px) scale(.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-.authenticated-shell-root--mobile:has(.feature-mobile-shortcuts) .app-shell.has-shell-navigation {
-  padding-bottom: calc(82px + env(safe-area-inset-bottom));
-}
 @media (max-width: 370px) {
   .feature-mobile-shortcuts { right: max(12px,env(safe-area-inset-right)); left: max(12px,env(safe-area-inset-left)); }
   .feature-mobile-shortcut { min-width: 104px; min-height: 50px; gap: 7px; padding-inline: 10px; font-size: 11px; }

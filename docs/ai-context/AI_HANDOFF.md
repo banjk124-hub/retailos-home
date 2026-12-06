@@ -1,23 +1,38 @@
+# Current handoff — PS-08A / PS-08B (2026-12-06)
+
+- Active DEV branch: `feat/ps-08-home-experience`; Draft PR #291.
+- Latest completed implementation before this documentation/test follow-up: `d4ba776652be4a1d1b870a7ed5c8d5e4fbd451b7`.
+- PS-08A Navigation Presentation and PS-08B Shell Layout & Scroll Contract are implemented. Exact-head RetailOS CI #2852 / run `47639263158` passed on that implementation head.
+- CI evidence: responsive/runtime Playwright, TypeScript and production/Pages builds, Auth Worker security tests, PS-07 source contracts and isolated interactive browser checks. Runtime artifact `15982962473`; bundle artifact `15983022161`.
+- Mobile Dock and Feature shortcuts remain fixed Shell overlays. The Shell reserves page-end space so final content can scroll above them. This does not create a non-overlapping viewport while earlier content is being viewed.
+- Physical iOS/Android safe-area and keyboard acceptance remains open. Tablet remains compatibility-only/review-required.
+- Next authorized slice: PS-08C Home composition. Do not begin broad Home CSS flattening or remove retained selectors without matched-style and route-parity evidence.
+- PR #291 remains Draft/Open. Do not merge or deploy to Production without explicit owner approval.
+
+Historical handoff notes below are preserved as dated records and are superseded where they conflict with this current status.
+
 # AI handoff — RetailOS
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Verified main baseline:** `6e3e2999e888928db21f63a60f43d5150eb02bfe` (PR #289 merge, 2026-12-05)  
-**Latest merged Design System work:** PR #289 / DS-03D; post-merge RetailOS CI #2834 / run `47473786553` succeeded.  
-**Active continuation:** Draft PR #290 / DS-03E — `feat/ds-03e-feature-color-migration`, based on the verified main baseline above.  
-**Current task boundary:** complete feature semantic-color migration; do not activate Dark runtime, promote to Production, or alter business/runtime contracts.
+**Verified DEV main:** `7ec7d5232482ba4a21855694bd91e8afda10b3b1` (PR #290 / DS-03E merged)  
+**Post-merge CI:** RetailOS CI #2843 / run `47475653275` succeeded for TypeScript and production builds.  
+**Active branch:** `feat/ps-08-home-experience`, based on the verified main commit.
 
-## Current continuation — DS-03E
+## Current continuation — PS-08 Authenticated Home
 
-1. Review exact-head CI for PR #290 and remediate any failing build, contract or browser checks on the same branch.
-2. Review the final diff for semantic correctness and ensure the preserved scanner optical/material treatments remain unchanged.
-3. Complete browser computed-style and alpha-compositing review; record physical iOS/Android QA as pending until actually performed on devices.
-4. Close DS Feature Color Migration only when source, CI and visual acceptance evidence are recorded.
-5. Resume the coordinated DS + PS roadmap only after this DS closeout.
+1. **Complete:** static Home source ownership/cascade map is recorded in `PS_08_HOME_SOURCE_AUDIT.md`. Do not repeat the static inventory; next capture property-level computed styles and CDP matched rules on the exact baseline.
+2. Study shipped Home/workspace patterns and complete flows; translate only useful hierarchy, mixed-surface, navigation and interaction decisions to RetailOS.
+3. After the property-level baseline, define one replacement architecture for Home presentation. Flatten the four ordered Home CSS generations and retire global Home-specific overrides only where matched-rule and route-parity evidence supports it. Do not add another override layer.
+4. Recompose Home around real employee context, source-backed snapshot notices, module discovery and contextual actions. Do not invent KPIs or activity.
+5. Keep Home orchestration and domain hooks as truth owners; move or replace presentation components/triggers as needed without changing business semantics.
+6. Validate existing Home performance, navigation, composition, overlay, snapshot and module-readiness contracts. Add responsive/browser evidence for Desktop and Mobile; Tablet remains separately review-required.
+7. Remove obsolete CSS/components after consumer and runtime evidence; update this handoff only with verified results.
 
-**Implementation scope:** Account Management semantic status/surface roles; canonical palette in the development-only Typography Specimen; Adaptive Appearance warning/danger pairs; remaining Home Barcode Scanner inverse foregrounds. Regression coverage is extended in `scripts/test-design-foundation-contract.mjs`.  
-**Canonical phase record:** `DS_03B_RESIDUAL_COLOR_AUDIT.md` §12.  
-**No new tokens:** reuse DS-02 roles. Preserve viewfinder gradients, reticle/mask, scan-line optics, translucent camera materials, brand artwork, Spotlight/Dock decoration, reduced-motion and power-mode behavior.  
-**Release boundary:** PR #290 is Draft/Open. Do not merge or deploy without exact-head CI and required visual acceptance. No departmental Production changes.
+**Current Home source facts:** `HomeScreen.tsx` imports `home.css`, `home-ux.css`, `home-engine.css` and `home-redesign.css` (72,630 source bytes combined). Global Home selectors also exist in mixed-owner global stylesheets. The three Home platform roots currently contain only `display: contents` markers. Current Home renders employee/department context, connectivity/notifications, Spotlight with source-backed notices and calendar, Module Library, an Activity placeholder and Home-owned transient surfaces. Static ownership map: `PS_08_HOME_SOURCE_AUDIT.md`.
+
+**Design research:** supplied image is a composition/material reference, not a palette/content template. DS-02 semantic palette and DS-01 Be Vietnam Pro remain the shared foundation. Research shipped screens/flows (e.g. Mobbin), Apple layout/motion guidance and Android adaptive layout guidance; verify against RetailOS's actual task/data/runtime.
+
+**Release boundary:** isolated DEV branch only. No merge, deployment, Production transfer or changes to business/data/auth/offline/scanner/Import-Export/PWA contracts without explicit approval.
 
 ## Historical handoff records
 

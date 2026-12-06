@@ -1,17 +1,27 @@
-# Current verified implementation status — 2026-12-05 (DS-03E PR #290 in review)
+# Current handoff — PS-08A / PS-08B (2026-12-06)
+
+- Active DEV branch: `feat/ps-08-home-experience`; Draft PR #291.
+- Latest completed implementation before this documentation/test follow-up: `d4ba776652be4a1d1b870a7ed5c8d5e4fbd451b7`.
+- PS-08A Navigation Presentation and PS-08B Shell Layout & Scroll Contract are implemented. Exact-head RetailOS CI #2852 / run `47639263158` passed on that implementation head.
+- CI evidence: responsive/runtime Playwright, TypeScript and production/Pages builds, Auth Worker security tests, PS-07 source contracts and isolated interactive browser checks. Runtime artifact `15982962473`; bundle artifact `15983022161`.
+- Mobile Dock and Feature shortcuts remain fixed Shell overlays. The Shell reserves page-end space so final content can scroll above them. This does not create a non-overlapping viewport while earlier content is being viewed.
+- Physical iOS/Android safe-area and keyboard acceptance remains open. Tablet remains compatibility-only/review-required.
+- Next authorized slice: PS-08C Home composition. Do not begin broad Home CSS flattening or remove retained selectors without matched-style and route-parity evidence.
+- PR #291 remains Draft/Open. Do not merge or deploy to Production without explicit owner approval.
+
+Historical handoff notes below are preserved as dated records and are superseded where they conflict with this current status.
+
+# Current verified implementation status — 2026-12-05 (PS-08 Home Experience active)
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Verified main baseline:** `6e3e2999e888928db21f63a60f43d5150eb02bfe` (PR #289 merge)  
-**Latest merged Design System work:** PR #289 — DS-03D Scanner inverse-context semantic color migration.  
-**Post-merge validation:** RetailOS CI #2834 / run `47473786553` succeeded on the PR #289 merge commit; the TypeScript/production build, local-equivalent preflight and responsive/runtime browser evidence steps passed. Bundle baseline comparison was skipped.  
-**Current Design System continuation:** Draft PR #290 — DS-03E Feature Color Migration, branch `feat/ds-03e-feature-color-migration`. The source audit enumerated 42 tracked CSS/SCSS stylesheets; bounded migrations cover Account Management, Typography Specimen, Adaptive Appearance and Home Barcode Scanner. No new token values or business/runtime changes are included.  
-**PR #290 validation:** exact-head CI is pending. Do not infer success from PR #289 or its post-merge run.  
-**Outstanding acceptance:** browser computed-style/alpha-compositing review and physical iOS/Android QA remain separate. Dark runtime is inactive; no Production promotion or deployment is included.  
-**Presentation System:** PS-01–PS-07 are integrated in the current DEV baseline per the workstream handoff. DS + PS remain one coordinated workstream; this continuation closes DS Feature Color Migration before the next PS execution slice.  
-**Historical records:** dated sections below preserve their original baselines and evidence; they are not current-main claims unless explicitly reverified.
-
-
-
+**Verified DEV main:** `7ec7d5232482ba4a21855694bd91e8afda10b3b1` (PR #290 / DS-03E merge)  
+**Latest merged Design System work:** PR #290 — DS-03E Feature Color Migration. DS-00 through DS-03E are merged.  
+**Post-merge CI:** RetailOS CI #2843 / run `47475653275` succeeded on the merge commit; the reported job completed TypeScript and production builds. This is not physical-device or full visual acceptance.  
+**Current active workstream:** PS-08 Authenticated Home, branch `feat/ps-08-home-experience`, based on the verified main commit above. The branch currently contains owner-direction and Home source-audit documentation; no Home runtime redesign is yet claimed.  
+**Owner execution authority:** screen-by-screen DS + PS redesign; flatten obsolete presentation layers before replacing them; CSS, component structure, layout, navigation/interaction triggers and assets may be changed where evidence supports it. Preserve business semantics and protected data, identity, persistence/offline, scanner-engine/camera, Import/Export and PWA contracts.  
+**Home static source audit:** completed and recorded in `PS_08_HOME_SOURCE_AUDIT.md`. The four ordered Home stylesheets total 72,630 source bytes; the cascade also crosses `theme.css`, `responsive.css`, `mobile-tuning.css`, `native-experience.css` and `adaptive-appearance.css`. Home controller/Library/Shell ownership and the global-selector boundary are mapped. Property-level computed-style/CDP winner evidence remains pending. The current composition contains source-backed notices, module readiness, employee/department context and calendar; Activity is only a placeholder. No unsupported KPI or fabricated activity is permitted.  
+**Outstanding evidence:** property-level Home CSSOM/CDP matched-rule baseline, Desktop/Mobile browser captures and runtime interactions, then Android/physical-device acceptance. No source migration or visual acceptance is claimed by the static audit. No merge, deployment or departmental Production promotion is included.  
+**Historical records:** dated sections below retain their original baselines and evidence; they are not current-main claims unless explicitly reverified.
 
 **Owner art-direction decision (2026-12-03, PR #275 branch):** Contextual approved as primary; Quiet is selective for data-heavy workspaces; Command density is selective for frequent Desktop tasks. Owner requests restrained cinematic supermarket imagery, DS-02 semantic palette, DS-01 Be Vietnam Pro, coherent icon/component grammar and soft performant Apple-like motion. Avoid heavy blur/glass, excessive decoration and unapproved palette/font additions. This is art-direction approval, not PS-08 production authorization.
 

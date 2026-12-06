@@ -63,6 +63,23 @@ For meaningful UI/UX work, use this sequence. Scale the depth to the task; do no
 
 For routine, narrowly scoped fixes with an already-approved local direction, proceed directly after checking source and acceptance criteria. Do not ask for approval of every implementation detail.
 
+## 3A. Owner-confirmed execution direction — screen-by-screen experience rebuild (2026-12-05)
+
+The owner explicitly authorizes a more ambitious, screen-by-screen DS + PS execution model:
+
+1. **Flatten before upgrading.** Trace current owners, cascade, consumers and runtime behavior; retire obsolete presentation paths before introducing their replacement. Do not stack another patch layer over an obsolete foundation.
+2. **Presentation architecture is replaceable.** CSS, component trees, layout, page composition, interaction triggers and UI/UX ownership may be substantially redesigned when evidence supports a better result.
+3. **Reuse is selective, not compulsory.** Preserve useful capabilities and contracts; add or replace components, typography roles, iconography, SVG, imagery, external UI assets/libraries or focused custom primitives when they materially improve the result.
+4. **Research real products.** Study shipped apps and complete flows, not only isolated concept shots. Use references to understand hierarchy, interaction, state handling and craft; translate those decisions to RetailOS rather than copying unrelated semantics or pixels.
+5. **Business semantics remain authoritative; presentation triggers may move.** A non-business-logic scope does not freeze navigation, entry points, component placement, triggers, sequence or interaction design. Rewire presentation to existing business capabilities without changing their underlying rules or data truth.
+6. **One replacement, no parallel debt.** A new implementation must connect to existing DS/PS foundations or deliberately extend them, migrate all relevant consumers and retire the old path. Do not leave duplicate styles, competing components, dead CSS or a second token system.
+7. **Design for the actual task and platform.** Avoid generic dashboard/card templates, uniform screens, decorative AI-looking output and unrealistic concept-only effects. Permit distinct, asymmetric, mixed-surface and image-rich compositions when they improve the real workflow.
+8. **Prototype in the running product.** Use source, browser/runtime, real data and real interactions to validate feasibility. Every added dependency or asset must pass compatibility, accessibility, licensing, offline/PWA, performance, maintenance and low-end-device review.
+
+This authorization applies to presentation, composition, navigation/interaction wiring and supporting design foundations. It does not silently authorize changes to business rules, data contracts, identity/security, persistence, offline truth, scanner engine/camera lifecycle, Import/Export correctness, PWA release contracts or Production deployment. If one of those invariants must change, perform explicit impact analysis and obtain the required approval.
+
+**Delivery cadence:** work one screen/workflow at a time. For each screen: source/runtime audit → task and state model → real-product reference research → composition/interaction decision → flatten/replace implementation → regression/browser/device evidence → retire obsolete paths → update the owning record. Do not create a new document for every screen; extend the existing PS page-workflow authority and canonical handoff.
+
 ## 4. Decision lifecycle
 Use these statuses when tracking a material creative or product decision:
 

@@ -104,6 +104,12 @@ test('JRN-03D-D2 provides independent global shortcuts on Mobile Feature Pages a
   expect(incomingForwardStart?.overflow).toBe('clip');
   const shortcuts = page.getByRole('navigation', { name: 'Lối tắt chức năng' });
   await expect(shortcuts).toBeVisible();
+  const featureBottomReserve = await page.locator('.stocktake-page-shell').evaluate((node) => getComputedStyle(node).paddingBottom);
+  expect(parseFloat(featureBottomReserve), 'Feature Page reserves space for persistent Shell shortcuts').toBeGreaterThanOrEqual(82);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const stocktakeFooterBottom = await page.locator('.stocktake-footer').evaluate((node) => node.getBoundingClientRect().bottom);
+  const shortcutsTop = (await shortcuts.boundingBox())?.y ?? 0;
+  expect(stocktakeFooterBottom, 'Stocktake final content remains above persistent Feature shortcuts').toBeLessThanOrEqual(shortcutsTop - 4);
   const shortcutsNode = await shortcuts.elementHandle();
   await expect(shortcuts.getByRole('button', { name: 'Về trang chủ' })).toBeVisible();
   await expect(shortcuts.getByRole('button', { name: 'Mở thư viện nghiệp vụ' })).toBeVisible();

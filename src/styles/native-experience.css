@@ -219,13 +219,6 @@
   background-clip: padding-box;
 }
 
-@media (max-width: 700px) {
-  .app-shell .home-content {
-    padding-bottom: calc(132px + env(safe-area-inset-bottom));
-  }
-
-}
-
 .push-notification-setup {
   display: grid;
   gap: 8px;

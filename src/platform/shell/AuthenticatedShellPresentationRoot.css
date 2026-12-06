@@ -4,6 +4,30 @@
   display: contents;
 }
 
+/* Persistent navigation owns the space reserved at the end of each Page.
+   Fixed controls remain overlays; Page content can scroll completely above them. */
+.authenticated-shell-root--mobile {
+  --shell-home-bottom-reserve: calc(94px + env(safe-area-inset-bottom));
+  --shell-feature-bottom-reserve: calc(82px + env(safe-area-inset-bottom));
+}
+.authenticated-shell-root--mobile .journey-page-surface[data-page-kind="home"] .app-shell.has-shell-navigation {
+  box-sizing: border-box;
+  padding-bottom: var(--shell-home-bottom-reserve);
+}
+.authenticated-shell-root--mobile .journey-page-surface[data-page-kind="feature"] .app-shell.has-shell-navigation {
+  box-sizing: border-box;
+  padding-bottom: var(--shell-feature-bottom-reserve);
+}
+@media (max-width: 900px) {
+  .authenticated-shell-root--tablet {
+    --shell-tablet-bottom-reserve: calc(94px + env(safe-area-inset-bottom));
+  }
+  .authenticated-shell-root--tablet .app-shell.has-shell-navigation {
+    box-sizing: border-box;
+    padding-bottom: var(--shell-tablet-bottom-reserve);
+  }
+}
+
 /* Persistent Shell navigation handoff: fixed in place, never part of Page pan. */
 .shell-navigation-transition-layer {
   position: fixed;

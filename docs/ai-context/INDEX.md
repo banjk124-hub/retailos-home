@@ -11,14 +11,15 @@
 8. Use [KNOWLEDGE_PRESERVATION_MAP.md](./KNOWLEDGE_PRESERVATION_MAP.md) to distinguish current Knowledge, History, proposals and continuity records.
 9. Use [IDEA_REGISTER.md](./IDEA_REGISTER.md) to recover owner-confirmed directions and open research opportunities.
 
-## Current Design System continuation — 2026-12-05
+## Current DS + PS continuation — 2026-12-05
 
-- DEV `main` baseline: `6e3e2999e888928db21f63a60f43d5150eb02bfe`, PR #289 / DS-03D merged.
-- Post-merge RetailOS CI #2834 (run `47473786553`) succeeded on the DS-03D merge commit.
-- DS-03E is under review in Draft PR #290, branch `feat/ds-03e-feature-color-migration`, based directly on that main commit.
-- DS-03E migrates remaining bounded semantic-color consumers in Account Management, Typography Specimen, Adaptive Appearance and Home Barcode Scanner. It adds no token values and preserves optical scanner/material treatments.
-- The audit enumerated all 42 tracked CSS/SCSS stylesheets. See `DS_03B_RESIDUAL_COLOR_AUDIT.md` §12 for findings, implementation and acceptance boundaries.
-- Exact-head CI for PR #290 is pending. Browser computed-style/compositing review and physical iOS/Android QA remain separate gates. Dark runtime and Production promotion remain inactive/out of scope.
+- DEV `main`: `7ec7d5232482ba4a21855694bd91e8afda10b3b1`; DS-03E / PR #290 merged.
+- Post-merge RetailOS CI #2843 / run `47475653275` succeeded on that merge commit (TypeScript and production builds).
+- DS-00 through DS-03E are the current merged Design System implementation baseline. This does not claim physical-device QA or Dark runtime activation.
+- Owner authorized screen-by-screen DS + PS implementation, with explicit permission to flatten/replace presentation CSS, component composition and interaction triggers while preserving protected business and technical contracts. See `RETAILOS_PRODUCT_SKILL.md` §3A and `PROJECT_CONTEXT.md`.
+- Active continuation: PS-08 Authenticated Home on branch `feat/ps-08-home-experience`, based on the merged DEV baseline.
+- Home source audit: four ordered CSS generations total 72,630 source bytes; additional Home selectors are owned by mixed global stylesheets. Current owner map, boundary leaks and flattening plan: `PS_08_HOME_SOURCE_AUDIT.md`. Static audit only; computed-style winner map remains pending.
+- Screen-by-screen delivery requires source/runtime audit, real-product research, replacement/retirement plan, regression checks and browser evidence. PS-08 next gate is property-level Home CSSOM/CDP baseline before replacing any active cascade. No departmental Production promotion is included.
 
 ## Canonical ownership
 | Concern | Owner |
@@ -119,3 +120,11 @@ Historical audits, retired proposals, phase records and session logs preserve ev
 - Interactive prototype: `docs/prototypes/ps-07/index.html`; guide: `docs/prototypes/ps-07/README.md`.
 - Verification: `scripts/test-ps-07-prototype.mjs`, `playwright.ps07.config.ts`, `tests/ps-07/prototype.spec.ts`; CI workflow: `.github/workflows/ci.yml`.
 - Static audit/feature tracing, production rendered baseline capture and automated prototype Chromium verification are complete. Comparative visual review recommends Contextual as primary; physical-device/native keyboard, representative-user task, accessibility, full Import workflow, Journey/overlay motion and performance acceptance remain pending. Owner review and PS-08 migration approval are separate gates.
+
+
+## PS-08 current implementation status — 2026-12-06
+
+- PS-08A Navigation Presentation and PS-08B Shell Layout & Scroll Contract are implemented on `feat/ps-08-home-experience`, Draft PR #291.
+- Exact-head RetailOS CI #2852 / run `47639263158` passed on HEAD `d4ba776652be4a1d1b870a7ed5c8d5e4fbd451b7`. Runtime artifact `15982962473`; bundle artifact `15983022161`.
+- See `PS_08_HOME_SOURCE_AUDIT.md` §8 for source scope, Shell reservation values, browser evidence, bundle delta and outstanding physical-device limits.
+- Next: PS-08C Home composition. PR remains Draft/Open; no merge or Production deployment.
