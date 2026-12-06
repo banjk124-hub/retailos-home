@@ -1,11 +1,7 @@
 
 :root[data-power-mode="conserve"] .ambient-background,
-:root[data-power-mode="conserve"] .page-floating-dock,
-:root[data-power-mode="conserve"] .spotlight-brand-scene,
-:root[data-power-mode="conserve"] .spotlight-orbit,
-:root[data-power-mode="conserve"] .spotlight-glow,
-:root[data-power-mode="conserve"] .hero-orb,
-:root[data-power-mode="conserve"] .dept-wave {
+  :root[data-power-mode="conserve"] .page-floating-dock,
+  :root[data-power-mode="conserve"] .dept-wave {
   animation: none !important;
 }
 
@@ -13,24 +9,12 @@
   display: none;
 }
 
-:root[data-power-mode="conserve"] .app-library-page-card {
-  will-change: auto;
-  transition-duration: 140ms;
-}
-
-.app-library-track {
-  overscroll-behavior-x: contain;
-  scroll-behavior: smooth;
-  scroll-padding-inline: 4px;
-  touch-action: pan-x pan-y;
-}
-
-.app-shell :is(button, a, .app-library-page-card) {
+.app-shell :is(button,  a) {
   -webkit-tap-highlight-color: transparent;
   transition-timing-function: var(--brand-motion-ease);
 }
 
-.app-shell :is(button, .app-library-page-card):active {
+.app-shell :is(button):active {
   transform: scale(.975);
   transition-duration: var(--brand-motion-interaction);
 }
@@ -38,11 +22,9 @@
 @media (max-width: 700px) {
   .app-shell { min-width: 0; overflow-x: clip; }
   .content-wrap { width: 100%; min-width: 0; }
-  .app-shell :is(button, a, input, select, .filter-pill) { min-height: 44px; }
+  .app-shell :is(button,  a,  input,  select,  .filter-pill) { min-height: 44px; }
   .app-shell .topbar-actions { gap: 6px; }
   .app-shell .topbar-action-button { width: 42px; height: 42px; }
-  .app-shell .app-library-track { scroll-snap-type: x mandatory; cursor: auto; }
-  .app-shell .app-library-page-card { flex-basis: min(88vw, 390px); scroll-snap-stop: always; }
   .barcode-flow-steps { padding: 8px; }
   .barcode-flow-steps li { gap: 5px; font-size: 9px; }
   .barcode-flow-steps li:not(:last-child)::after { margin-inline: 5px; }
@@ -51,7 +33,6 @@
 @media (max-width: 380px) {
   .app-shell .topbar-actions { gap: 3px; }
   .app-shell .topbar-action-button { width: 38px; height: 38px; }
-  .app-shell .app-library-page-card { flex-basis: 86vw; }
 }
 
 .notification-status-notice {
@@ -98,26 +79,7 @@
   color: var(--color-status-danger);
 }
 
-.spotlight-notification-empty--partial {
-  border-color: color-mix(in srgb, var(--color-status-warning-on-inverse) 40%, transparent);
-  background: var(--color-status-warning-surface-inverse, rgba(101,57,27,.38));
-  color: var(--color-status-warning-on-inverse, #f2cb83);
-}
-
-.spotlight-notification-empty--unavailable {
-  border-color: color-mix(in srgb, var(--color-status-danger-on-inverse) 42%, transparent);
-  background: var(--color-status-danger-surface-inverse, rgba(104,24,34,.48));
-  color: var(--color-status-danger-on-inverse, #ff9aa3);
-}
-
-.spotlight-notification-empty--loading {
-  border-color: color-mix(in srgb, var(--color-status-neutral-on-inverse) 22%, transparent);
-  background: var(--color-status-neutral-surface-inverse, rgba(42,24,28,.3));
-  color: var(--color-status-neutral-on-inverse, rgba(255,255,255,.9));
-}
-
 @media (hover: hover) and (pointer: fine) {
-  .app-library-page-card:hover { transform: translateY(-4px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

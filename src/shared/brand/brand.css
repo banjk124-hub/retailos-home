@@ -161,41 +161,18 @@
   animation: retailos-brand-mark-enter var(--motion-duration-transition) var(--motion-ease-spatial) both;
 }
 
-.app-shell .spotlight-brand-scene .retailos-brand-glyph {
-  width: 67%;
-  height: 67%;
-  filter: drop-shadow(0 8px 18px rgba(20,4,9,.22));
-}
-
-.app-shell .spotlight-brand-scene .retailos-brand-glyph__spine,
-.app-shell .spotlight-brand-scene .retailos-brand-glyph__letter,
-.app-shell .spotlight-brand-scene .retailos-brand-glyph__shelf {
-  stroke-dasharray: 100;
-  stroke-dashoffset: 0;
-  animation: retailos-brand-draw var(--motion-duration-transition) var(--motion-ease-spatial) both;
-}
-
-.app-shell .spotlight-brand-scene .retailos-brand-glyph__letter { animation-delay: var(--motion-stagger-medium); }
-.app-shell .spotlight-brand-scene .retailos-brand-glyph__shelf { animation-delay: var(--motion-stagger-long); }
-
 @media (prefers-reduced-motion: reduce) {
   .retailos-background__mark,
   .retailos-brand-glyph__signal,
   .brand-mark .retailos-brand-glyph__spine,
   .brand-mark .retailos-brand-glyph__letter,
-  .brand-mark .retailos-brand-glyph__shelf,
-  .app-shell .spotlight-brand-scene .retailos-brand-glyph__spine,
-  .app-shell .spotlight-brand-scene .retailos-brand-glyph__letter,
-  .app-shell .spotlight-brand-scene .retailos-brand-glyph__shelf {
+  .brand-mark .retailos-brand-glyph__shelf {
     animation: none !important;
   }
 
   .brand-mark .retailos-brand-glyph__spine,
   .brand-mark .retailos-brand-glyph__letter,
-  .brand-mark .retailos-brand-glyph__shelf,
-  .app-shell .spotlight-brand-scene .retailos-brand-glyph__spine,
-  .app-shell .spotlight-brand-scene .retailos-brand-glyph__letter,
-  .app-shell .spotlight-brand-scene .retailos-brand-glyph__shelf {
+  .brand-mark .retailos-brand-glyph__shelf {
     stroke-dasharray: none;
     stroke-dashoffset: 0;
   }
@@ -209,11 +186,8 @@
 }
 
 :root[data-power-mode="conserve"] .brand-mark .retailos-brand-glyph__spine,
-:root[data-power-mode="conserve"] .brand-mark .retailos-brand-glyph__letter,
-:root[data-power-mode="conserve"] .brand-mark .retailos-brand-glyph__shelf,
-:root[data-power-mode="conserve"] .app-shell .spotlight-brand-scene .retailos-brand-glyph__spine,
-:root[data-power-mode="conserve"] .app-shell .spotlight-brand-scene .retailos-brand-glyph__letter,
-:root[data-power-mode="conserve"] .app-shell .spotlight-brand-scene .retailos-brand-glyph__shelf {
+  :root[data-power-mode="conserve"] .brand-mark .retailos-brand-glyph__letter,
+  :root[data-power-mode="conserve"] .brand-mark .retailos-brand-glyph__shelf {
   animation: none;
   stroke-dasharray: none;
   stroke-dashoffset: 0;

@@ -427,25 +427,23 @@ assert.ok(homeStyles.includes("color:var(--color-text-primary)"), "Home typograp
 assert.ok(homeStyles.includes("var(--color-module-group-blue)"), "Home module identity must use module-group tokens");
 assert.ok(homeStyles.includes("var(--color-module-group-cyan)"), "Cyan modules must retain a distinct module-group identity");
 assert.ok(homeStyles.includes("var(--color-status-success)"), "Home operational status must use status tokens");
-assert.ok(mobile.includes("var(--color-on-surface-spotlight)"), "Spotlight inverse text must use the explicit inverse foreground role");
-assert.ok(mobile.includes("outline: 3px solid var(--color-on-surface-spotlight)"), "Spotlight keyboard focus must use the inverse foreground role");
-assert.ok(mobile.includes(".spotlight-notifications-heading > i") && mobile.includes("background: var(--color-status-warning)"), "Spotlight warning indicator must use the warning role");
-assert.ok(mobile.includes("background: var(--color-surface-subtle)") && mobile.includes("border: 1px solid var(--color-border-subtle)"), "Spotlight notice cards and mobile toggle must use nested light-surface roles");
-assert.ok(mobile.includes("color: var(--color-text-secondary)"), "Spotlight notice controls must use readable text on their light panel");
-assert.ok(homeUxStyles.includes(".spotlight-notification-empty") && homeUxStyles.includes("background: var(--color-surface-subtle)") && homeUxStyles.includes("color: var(--color-text-secondary)"), "Spotlight empty state must use readable neutral surface and text roles");
+assert.ok(homeRedesign.includes(".app-shell .home-overview"), "The replacement operational Overview must retain its Home-owned presentation");
+assert.ok(homeRedesign.includes(".app-shell .home-overview__notices"), "The replacement snapshot notice panel must retain its Home-owned presentation");
+assert.ok(homeRedesign.includes(".app-shell .home-overview__calendar"), "The replacement Calendar action must retain its Home-owned presentation");
+assert.ok(homeRedesign.includes(".app-shell .home-activity"), "The replacement Activity empty state must retain its Home-owned presentation");
 assert.ok(mobile.includes("var(--color-overlay-backdrop)"), "Home modal backdrops must consume the shared overlay role");
 assert.ok(mobile.includes("var(--color-status-success-surface)"), "Home notifications must use paired success surfaces");
 assert.ok(scannerPreferenceStyles.includes("var(--color-control-enabled"), "Scanner symbology enabled state must remain distinct from success feedback");
 assert.ok(journeyPageHostStyles.includes("var(--color-surface-canvas"), "Journey loading surfaces must consume shared surface roles");
 assert.ok(journeyExitStyles.includes("var(--color-status-danger,"), "Journey exit confirmation must consume the danger role");
-assert.ok(homeEngineStyles.includes("linear-gradient(125deg,#16212B,var(--color-surface-spotlight) 56%,#2B3E4E)"));
+assert.ok(homeEngineStyles.includes(".app-shell .library-engine__group"), "The active registry-backed Library Engine must retain its grouped-card presentation");
 assert.ok(homeEngineStyles.includes("background: var(--color-surface-panel);"));
 assert.ok(homeRedesign.includes("--ro-red: var(--color-brand-primary);"));
 assert.ok(homeRedesign.includes("background: var(--color-surface-panel);"));
 assert.ok(homeRedesign.includes("background: var(--color-surface-input);"));
 
 
-// Home Slice 2: pagination, module availability and lazy-module overlay use semantic roles.
+// Home Slice 2: active Home module access, modal availability and overlays use semantic roles.
 assert.ok(theme.includes("--color-overlay-backdrop: rgba(18,26,35,.48);"));
 assert.ok(homeUxStyles.includes("color: var(--color-text-muted);"));
 assert.ok(homeUxStyles.includes("background: var(--color-surface-panel);"));
@@ -458,11 +456,11 @@ assert.ok(homeRedesign.includes("color: var(--color-brand-strong);"));
 assert.ok(homeEngineStyles.includes("var(--library-accent,var(--color-brand-primary))"));
 
 
-// Home Slice 3: module-library page cards and numeric metadata use shared surface/data roles.
-assert.ok(homeUxStyles.includes("box-shadow: var(--elevation-2);"));
-assert.ok(homeUxStyles.includes("background: var(--color-surface-subtle);"));
-assert.ok(homeUxStyles.includes("color: var(--color-text-muted);"));
-assert.ok(homeUxStyles.includes("background: linear-gradient(90deg,rgba(18,26,35,.12),rgba(36,55,72,.06) 70%,rgba(201,43,58,.08));"));
+// Home Slice 3: the current registry-backed Library Engine owns group, count and module metadata.
+assert.ok(homeEngineStyles.includes(".app-shell .library-engine__group"));
+assert.ok(homeEngineStyles.includes(".app-shell .library-engine__count"));
+assert.ok(homeEngineStyles.includes(".app-shell .library-engine__modules > span"));
+assert.ok(homeEngineStyles.includes("outline: var(--focus-outline);"));
 
 
 // Home barcode lookup result flow uses explicit Brand, status, overlay and data surface roles.

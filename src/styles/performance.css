@@ -18,18 +18,14 @@
     animation: none;
   }
 
-  .app-shell :is(.spotlight-orbit, .spotlight-glow, .hero-orb, .dept-wave) {
+  .app-shell :is( .dept-wave) {
     animation: none !important;
-  }
-
-  .app-shell .spotlight-tile-main {
-    animation: none;
   }
 
 }
 
 @media (max-width: 700px) {
-  .app-shell :is(.metric-card, .panel-card, .spotlight-notification) {
+  .app-shell :is( .panel-card) {
     box-shadow: 0 5px 16px rgba(74, 32, 38, .055), inset 0 1px 0 rgba(255, 255, 255, .72);
   }
 }
@@ -37,7 +33,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ambient-background,
   .page-floating-dock,
-  .app-shell :is(.spotlight-orbit, .spotlight-glow, .hero-orb, .dept-wave, .spotlight-tile-main) {
+  .app-shell :is( .dept-wave) {
     animation: none !important;
   }
 }
