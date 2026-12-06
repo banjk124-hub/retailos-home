@@ -166,3 +166,32 @@ Next action: PS-08C — Home composition. Continue using the recorded Home CSSOM
 - The fixed Dock/shortcuts remain viewport overlays while scrolling. The Shell reserve ensures final Page content can scroll above them; it does not make the Dock disappear while the user is viewing earlier content. Physical iOS Safari/Android Chrome safe-area and keyboard behavior remain unverified.
 
 **Boundary:** PS-08A/B are complete on this branch. PS-08C Home composition and later Home CSS retirement are not part of this slice. PR #291 remains Draft/Open; no merge or Production deployment is authorized.
+
+
+## 9. PS-08C Home composition — 2026-12-06
+
+**Branch:** `feat/ps-08c-home-composition` · based on DEV `main` merge commit `063fbfff15ab457eb2db38b256f88934886ba938`.
+
+### Composition changes
+- Replaced the oversized decorative Spotlight with a compact operational overview: current date, snapshot-check state, priority notice count, and source-backed notice rows.
+- Notice rows retain their source category, priority tone, summary and original snapshot date. Selecting a row continues through the existing `openNotice` flow.
+- Calendar remains a direct action into the existing Calendar modal; the date is derived from the existing Home calendar clock.
+- Module Discovery remains owned by `HomeModuleLibrarySection` / `ModuleLibraryEngine` and the existing registry. Search, group IDs, module IDs, readiness, platform availability and launch callbacks are unchanged.
+- Mobile group cards remain two columns through 361–420px and switch to one column at 360px and below; card density is reduced for narrow screens.
+- Activity remains an honest empty state, presented as a compact secondary row. No fabricated KPI, activity feed, snapshot freshness timestamp or operational status was introduced.
+
+### Changed files
+- `src/features/home/HomeScreen.tsx` — Home composition only; removed the now-unused Spotlight viewport hook from this screen.
+- `src/styles/home-redesign.css` — updated the existing PS-07 Home presentation section in place; no new stylesheet or override file.
+- `scripts/test-ui-02e-home-composition.mjs` — extended source contract checks for the new composition, preserved notice provenance, Calendar action, Library callbacks and responsive grid breakpoints.
+
+### Preserved boundaries
+- No change to snapshot calculation/rules, module registry/readiness, search behavior, Calendar state/modal, notification popover/push setup, Scanner/camera lifecycle, Settings, Journey lifecycle/scroll restoration, persistence, offline behavior or PWA lifecycle.
+- The ordered Home stylesheet imports remain unchanged. No global Home CSS flattening, broad selector migration or legacy selector retirement is claimed.
+- Fixed Shell Dock remains a viewport overlay; PS-08C does not introduce nested scrolling or alter Shell scroll ownership.
+
+### Validation status
+- Source changes and contract-test updates are committed on the PS-08C branch.
+- Exact-head CI, TypeScript/production builds, browser screenshots and runtime interaction assertions are pending PR validation.
+- Physical iOS Safari / Android Chrome and final Tablet acceptance remain pending.
+- PS-08A/B PR #291 is merged at `063fbfff15ab457eb2db38b256f88934886ba938`. Owner reports the deployment check showed no visible regression or error.
