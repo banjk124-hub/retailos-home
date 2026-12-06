@@ -437,7 +437,7 @@ assert.ok(scannerPreferenceStyles.includes("var(--color-control-enabled"), "Scan
 assert.ok(journeyPageHostStyles.includes("var(--color-surface-canvas"), "Journey loading surfaces must consume shared surface roles");
 assert.ok(journeyExitStyles.includes("var(--color-status-danger,"), "Journey exit confirmation must consume the danger role");
 assert.ok(homeEngineStyles.includes(".app-shell .library-engine__group"), "The active registry-backed Library Engine must retain its grouped-card presentation");
-assert.ok(homeEngineStyles.includes("background: var(--color-surface-panel);"));
+assert.ok(homeEngineStyles.includes("--retail-surface: var(--color-surface-panel);"), "The active Library Engine must retain its semantic panel surface token");
 assert.ok(homeRedesign.includes("--ro-red: var(--color-brand-primary);"));
 assert.ok(homeRedesign.includes("background: var(--color-surface-panel);"));
 assert.ok(homeRedesign.includes("background: var(--color-surface-input);"));
