@@ -244,7 +244,7 @@ test('RetailOS runtime evidence capture', async ({ page }, info) => {
   await expect(page.locator('.retailos-scene--authenticated')).toHaveAttribute('data-retailos-presentation', 'contextual');
   await expect(page.locator('.retailos-scene--authenticated > .ambient-background')).toHaveCount(0);
   await expect(page.locator('.retailos-scene--authenticated > .page-floating-dock')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Tổng quan vận hành' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vận hành trong tầm kiểm soát.' })).toBeVisible();
   await expect(page.locator('.home-command__briefing')).toBeVisible();
   await expect(page.locator('.home-command__date')).toBeVisible();
   await page.waitForTimeout(500);
@@ -290,7 +290,7 @@ test('RetailOS runtime evidence capture', async ({ page }, info) => {
   expect(parseFloat(homeBottomReserve), 'Home reserves space for the persistent Dock').toBeGreaterThanOrEqual(94);
   await expect(page.locator('.mobile-shell-navigation .liquid-dock__label').first()).toHaveCSS('font-size', '11px');
   await expect(page.locator('.desktop-shell-navigation')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Tổng quan vận hành' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vận hành trong tầm kiểm soát.' })).toBeVisible();
   for (const width of [390, 360]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 740 });
     const columns = await page.locator('.library-engine').evaluate((node) => getComputedStyle(node).gridTemplateColumns.split(' ').length);
