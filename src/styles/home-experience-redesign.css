@@ -266,11 +266,6 @@
   .app-shell .home-activity > p { font-size: 11px; }
   .app-shell .app-footer { padding: 25px 2px 0; }
 }
-/* Preserve the established compact-phone breakpoint: 360px uses one
-   Library column, while standard mobile widths such as 390px remain two. */
-@media (max-width: 380px) {
-  .app-shell .library-engine { grid-template-columns: minmax(0, 1fr); }
-}
 @media (prefers-reduced-motion: reduce) {
   .app-shell .library-engine__group,
   .app-shell .home-overview__notice { transition: none; }
