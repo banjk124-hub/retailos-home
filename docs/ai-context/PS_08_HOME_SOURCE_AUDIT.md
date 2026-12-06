@@ -193,8 +193,8 @@ Next action: PS-08C — Home composition. Continue using the recorded Home CSSOM
 
 ### Validation status
 - Source changes and contract-test updates are committed on the PS-08C branch.
-- Exact-head CI, TypeScript/production builds, browser screenshots and runtime interaction assertions are pending PR validation.
-- Physical iOS Safari / Android Chrome and final Tablet acceptance remain pending.
+- Exact-head CI run `47642510804` passed on HEAD `1781ac789043a071674668c36eaf3d5609762add`: preflight, TypeScript/production builds, Auth Worker security tests, bundle comparison, responsive/runtime Playwright, PS-07 source contracts and isolated interactive browser checks all completed successfully.
+- Physical iOS Safari / Android Chrome and final Tablet acceptance remain pending; Chromium CI is not a substitute for device acceptance.
 - PS-08A/B PR #291 is merged at `063fbfff15ab457eb2db38b256f88934886ba938`. Owner reports the deployment check showed no visible regression or error.
 
 
