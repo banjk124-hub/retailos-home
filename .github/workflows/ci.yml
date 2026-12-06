@@ -89,6 +89,7 @@ jobs:
         with:
           name: retailos-ui-runtime-evidence
           path: |
+            audit-evidence/ds-03a-source-inventory.json
             test-results/
             test-results/**/*.png
             test-results/**/*.json
