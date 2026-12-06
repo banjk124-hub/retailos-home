@@ -435,10 +435,10 @@ assert.ok(homeStyles.includes("color:var(--color-text-primary)"), "Home typograp
 assert.ok(homeStyles.includes("var(--color-module-group-blue)"), "Home module identity must use module-group tokens");
 assert.ok(homeStyles.includes("var(--color-module-group-cyan)"), "Cyan modules must retain a distinct module-group identity");
 assert.ok(homeStyles.includes("var(--color-status-success)"), "Home operational status must use status tokens");
-assert.ok(homeRedesign.includes(".app-shell .home-overview"), "The replacement operational Overview must retain its Home-owned presentation");
-assert.ok(homeRedesign.includes(".app-shell .home-overview__notices"), "The replacement snapshot notice panel must retain its Home-owned presentation");
-assert.ok(homeRedesign.includes(".app-shell .home-overview__calendar"), "The replacement Calendar action must retain its Home-owned presentation");
-assert.ok(homeRedesign.includes(".app-shell .home-activity"), "The replacement Activity empty state must retain its Home-owned presentation");
+assert.ok(homeEngineStyles.includes(".app-shell .home-command"), "The replacement operational command surface must own Home presentation");
+assert.ok(homeEngineStyles.includes(".app-shell .home-command__briefing"), "The replacement operational briefing must own snapshot presentation");
+assert.ok(homeEngineStyles.includes(".app-shell .home-command__date"), "The replacement date action must retain calendar access");
+assert.ok(homeEngineStyles.includes(".app-shell .home-activity"), "The replacement Activity empty state must be styled by the Home layout owner");
 assert.ok(mobile.includes("var(--color-overlay-backdrop)"), "Home modal backdrops must consume the shared overlay role");
 assert.ok(mobile.includes("var(--color-status-success-surface)"), "Home notifications must use paired success surfaces");
 assert.ok(scannerPreferenceStyles.includes("var(--color-control-enabled"), "Scanner symbology enabled state must remain distinct from success feedback");
@@ -461,13 +461,13 @@ assert.ok(homeRedesign.includes("background: var(--color-surface-raised);"));
 assert.ok(homeRedesign.includes("color: var(--color-status-warning-text);"));
 assert.ok(homeRedesign.includes("background: var(--color-status-warning-surface);"));
 assert.ok(homeRedesign.includes("color: var(--color-brand-strong);"));
-assert.ok(homeEngineStyles.includes("var(--library-accent,var(--color-brand-primary))"));
+assert.ok(homeEngineStyles.includes("var(--color-brand-primary)"));
 
 
 // Home Slice 3: the current registry-backed Library Engine owns group, count and module metadata.
 assert.ok(homeEngineStyles.includes(".app-shell .library-engine__group"));
-assert.ok(homeEngineStyles.includes(".app-shell .library-engine__count"));
-assert.ok(homeEngineStyles.includes(".app-shell .library-engine__modules > span"));
+assert.ok(homeEngineStyles.includes(".app-shell .library-engine__preview span"));
+assert.ok(homeEngineStyles.includes(".app-shell .library-engine__module-count"));
 assert.ok(homeEngineStyles.includes("outline: var(--focus-outline);"));
 
 
@@ -486,10 +486,9 @@ assert.ok(homeUxStyles.includes("background: linear-gradient(110deg, var(--color
 
 
 // Home interaction/notification surfaces and module fallback identities remain theme-aware.
-assert.ok(homeEngineStyles.includes("var(--library-tint,var(--color-brand-subtle))"));
-assert.ok(homeEngineStyles.includes("var(--library-accent,var(--color-brand-primary))"));
+assert.ok(homeEngineStyles.includes("var(--color-brand-subtle)"), "Library icon surfaces must use the semantic brand role");
 assert.ok(homeUxStyles.includes("border-color: var(--focus-color);"));
-assert.ok(homeRedesign.includes(".app-shell .home-overview__notices") && homeRedesign.includes("background:var(--color-surface-subtle);"), "Home Overview notices must retain their semantic subtle surface");
+assert.ok(homeEngineStyles.includes(".app-shell .home-command__clear-state"), "Home empty and unavailable data states must have an explicit presentation");
 assert.ok(homeRedesign.includes("background: var(--color-surface-raised);"));
 assert.ok(homeRedesign.includes("color: var(--color-text-primary);"));
 
