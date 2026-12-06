@@ -233,6 +233,70 @@ function collectSourceFiles(directory) {
 const sourceFiles = collectSourceFiles("src").filter((path) =>
   [".css", ".ts", ".tsx"].includes(extname(path))
 );
+
+// Full-source inventory: token declarations/consumers, raw color literals,
+// CSS selector occurrences and Unicode pictographs. This is diagnostic output,
+// not an automatic ban: comments, tests and user-facing examples need review.
+const inventoryFiles = sourceFiles.slice().sort();
+const tokenDeclarations = new Map();
+const tokenConsumers = new Map();
+const rawColors = new Map();
+const selectors = new Map();
+const pictographs = [];
+for (const path of inventoryFiles) {
+  const source = readFileSync(path, "utf8");
+  for (const match of source.matchAll(/(--[a-z][a-z0-9-]+)\s*:\s*([^;{}]+);/gi)) {
+    const key = match[1];
+    if (!tokenDeclarations.has(key)) tokenDeclarations.set(key, []);
+    tokenDeclarations.get(key).push(path);
+  }
+  for (const match of source.matchAll(/var\(\s*(--[a-z][a-z0-9-]+)/gi)) {
+    const key = match[1];
+    if (!tokenConsumers.has(key)) tokenConsumers.set(key, []);
+    tokenConsumers.get(key).push(path);
+  }
+  for (const match of source.matchAll(/#[0-9a-f]{3,8}\b/gi)) {
+    const key = match[0].toLowerCase();
+    if (!rawColors.has(key)) rawColors.set(key, []);
+    rawColors.get(key).push(path);
+  }
+  if (extname(path) === ".css") {
+    for (const match of source.matchAll(/([^{}]+)\{/g)) {
+      const selector = match[1].trim().replace(/\s+/g, " ");
+      if (!selector || selector.startsWith("@")) continue;
+      if (!selectors.has(selector)) selectors.set(selector, []);
+      selectors.get(selector).push(path);
+    }
+  }
+  let line = 1;
+  for (const character of source) {
+    if (/\p{Extended_Pictographic}/u.test(character)) {
+      pictographs.push({ path, line, codePoint: "U+" + character.codePointAt(0).toString(16).toUpperCase() });
+    }
+    if (character === "\n") line++;
+  }
+}
+const duplicateSelectors = [...selectors.entries()]
+  .filter(([, paths]) => paths.length > 1)
+  .sort((a, b) => b[1].length - a[1].length);
+const declarationWithoutConsumer = [...tokenDeclarations.keys()]
+  .filter((token) => !tokenConsumers.has(token)).sort();
+const consumerWithoutLocalDeclaration = [...tokenConsumers.keys()]
+  .filter((token) => !tokenDeclarations.has(token)).sort();
+console.log("[DS-03A INVENTORY] " + JSON.stringify({
+  sourceFileCount: inventoryFiles.length,
+  cssFileCount: inventoryFiles.filter((path) => extname(path) === ".css").length,
+  uniqueTokenDeclarations: tokenDeclarations.size,
+  uniqueTokenConsumers: tokenConsumers.size,
+  uniqueRawColorLiterals: rawColors.size,
+  uniqueCssSelectors: selectors.size,
+  duplicateSelectorCount: duplicateSelectors.length,
+  duplicateSelectors: duplicateSelectors.slice(0, 100).map(([selector, paths]) => ({ selector, paths: [...new Set(paths)] })),
+  declarationWithoutConsumer,
+  consumerWithoutLocalDeclaration,
+  pictographs,
+}, null, 2));
+
 // Retired Glass Material APIs/tokens remain forbidden. Blur itself is a
 // compositing technique, not a material system: allow it only at explicitly
 // approved, purpose-built surfaces with a bounded visual role.
