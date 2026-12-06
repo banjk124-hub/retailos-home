@@ -643,3 +643,40 @@ Capture matched element, property, state, media query, winning rule and styleshe
 5. Keyboard focus on button, input, select, navigation item, dialog action and Home action in both pre-Home and post-Home document states.
 
 **Disposition:** selector source trace is advanced for the highest-risk shared families. The Home Redesign `.topbar` scope leak is now a confirmed static finding and elevated to a runtime verification priority. Computed winners, route parity and safe remediation remain open. No source/CSS change, PR, merge or deployment.
+
+## 27. Review of the existing same-document CSS leakage probe
+
+**Source refs:** audit branch ui/retailos-design-foundation; test source reviewed at the same branch ref. The source implementation under test remains the DEV main baseline recorded above.
+
+The existing Playwright test "AUDIT-03C P0 diagnostic: same-document Home lazy CSS leakage after logout" is useful infrastructure, but its current assertions do **not** close the specific .topbar / .content-wrap leakage question.
+
+### 27.1 What the test actually observes
+
+- It captures a fresh Login page, loads Home in a second page, logs out in that page, then compares selected computed-style snapshots.
+- sampleGlobalStyles() captures html, body, the first button, .retailos-scene, .retailos-interface, .topbar-logout and stylesheet hrefs.
+- However, styleDifferences() iterates only html, body, button and wrappers. It never compares the captured topbarLogout object.
+- It does not sample or compare a Login .topbar or .content-wrap target. The Home-only CSSOM test later captures .topbar.home-topbar, not the Login route's corresponding shared selector consumers.
+- homeLoadDifferences is written to the artifact but has no acceptance assertion. The final parity assertion therefore covers only the subset selected by styleDifferences().
+
+### 27.2 Consequence
+
+The test can pass while a post-Home stylesheet changes the Login topbar or content wrapper, provided the sampled html/body/button/wrapper properties remain unchanged. It therefore cannot currently disprove the static scope-leak candidate identified in §26.2.
+
+This is a **test-coverage gap**, not proof that a visible Login regression exists. It also does not invalidate the broader CSS-01 / PS-08 evidence; it narrows what this particular test can claim.
+
+### 27.3 Required bounded correction before using this probe as acceptance evidence
+
+1. Add explicit Login targets that exist in the rendered Login DOM (first inspect the actual markup): the Login header/topbar if present, the main content wrapper, Login panel, and one representative form control.
+2. Capture a stable property set for each target: display, position, width/max-width, margin, padding, background/color, border/radius, box-shadow, font-size/line-height, transform and outline where applicable.
+3. Compare each target before Home and after Logout in the **same document**; compare equivalent target identity and visibility, not only selector strings.
+4. Capture CDP matched rules for changed properties so a regression can be attributed to the lazy Home stylesheet and exact source rule.
+5. Keep stylesheet residue as diagnostic evidence only. A lazy stylesheet remaining loaded is expected; only a changed non-Home computed result is a leak.
+6. Assert the intended route state and target presence before comparison. If a target legitimately differs because the Login component has a dynamic state, normalize or explicitly exclude that property with a documented reason.
+
+Do not fix this by deleting the unscoped Home selectors before the strengthened test establishes their actual impact. If the Login DOM has no shared .topbar / .content-wrap consumers, record that result and test the real non-Home consumers instead.
+
+### 27.4 Execution boundary
+
+The repository Playwright config runs tests/browser against a locally built Pages preview. The CI workflow runs npm run test:browser, but its triggers are pull requests targeting main or feat/ps-07-login-finish, and pushes to main; it has no manual workflow_dispatch trigger. The current Foundation branch has no PR and its latest commit has no push run. The available connected browser interface can read open tabs but cannot drive the local Playwright sequence. Consequently, this review is source-level only: no browser result, screenshot, CSSOM capture or runtime pass is claimed.
+
+**Disposition:** the existing probe is a diagnostic starting point, not acceptance proof for the identified .topbar / .content-wrap boundary risk. Next bounded action is to inspect actual Login markup and strengthen the target/property comparator on a dedicated test branch, then run the exact-head browser suite through an authorized CI path. No application CSS or runtime source was changed in this pass.
