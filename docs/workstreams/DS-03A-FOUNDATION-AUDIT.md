@@ -733,3 +733,47 @@ The available evidence does **not** establish a cross-route runtime leak from th
 Retain the declarations for now. Do not rename or scope them as a cosmetic cleanup: selector changes can affect the intentional Home cascade and would need exact CSSOM evidence. If a later source-wide scan discovers a non-Home consumer, re-open the leak classification for that consumer.
 
 **Disposition:** downgrade the earlier Home .topbar/.content-wrap concern from "likely route-leak candidate" to **"generic selector ownership hygiene; no non-Home TSX consumer found in targeted search"**. Confidence is moderate, not exhaustive, because GitHub indexing is not a substitute for a complete local source scan. No CSS changes are justified by current evidence.
+
+
+## 30. Semantic-token consumer and runtime-boundary review
+
+**Source ref:** DEV main 732fdba74c1f5f63595ad683edd3bcab90e8bde2. Reviewed theme.css, the existing design-foundation contract script, Surface.tsx/surface.css, useAdaptiveAppearance.ts, and targeted current-main code-search results. Search results are representative and capped; no complete consumer counts are asserted.
+
+### 30.1 Compatibility aliases — retain, do not mass-replace
+
+The theme declares historical names and then remaps selected compatibility aliases to canonical semantic roles. Existing source and prior DS-02 / AUDIT-03B records show the aliases remain part of active fallback paths. In particular:
+- --text-muted deliberately resolves to --color-text-tertiary (#918890), not the stronger canonical --color-text-muted. The contract explicitly checks that tertiary does not meet 4.5:1 on white. Treating this legacy alias as ordinary helper/body text would be an accessibility defect; deleting or silently remapping it would be a behavior change.
+- --surface-raised is self-aliased to --color-surface-raised in the compatibility block. This is redundant indirection, but must not be removed until consumers/fallback semantics are completely mapped.
+- --surface-page, --surface-card, --surface-muted, --surface-input, --border-soft and the legacy status/text aliases remain in a compatibility layer. Current indexed searches surfaced multiple feature/global fallback references. Keep them until a complete consumer inventory and fallback-equivalence review is available.
+- --retail-red / --retail-ink and --blue / --blue-dark are older brand vocabulary. The Home Engine and Home Redesign now also have their own scoped aliases delegating to canonical roles. Their declaration presence alone does not establish whether all downstream consumers are migrated.
+
+### 30.2 Important runtime distinction: Dark tokens are not a Dark user setting
+
+theme.css contains a complete :root[data-theme="dark"] semantic palette and the contract parses and validates selected Dark foreground/background pairs. However, useAdaptiveAppearance.ts currently forces data-theme="light" and removes the retired retailos.appearance.v1 storage key. DS-02 explicitly records that Dark runtime activation is a separate Settings decision and must not be silently reintroduced by Foundation work.
+
+Therefore:
+- Dark token completeness is a source-level contract, not proof that users can select Dark at runtime.
+- Current production-like runtime path remains Light plus selected Hybrid spotlight surfaces.
+- Do not change useAdaptiveAppearance or add a theme selector as part of DS-03A. This would be a separate product/runtime decision after feature surface migration.
+
+### 30.3 Surface primitive contract — useful base, but default treatment is still opinionated
+
+Surface.tsx currently defaults variant to panel. surface.css applies border, panel background and elevation-1 to every .surface before variant overrides; panel/control/raised/floating/inverse/brand then change selected properties. This means the semantic variant API exists, but the base primitive still imposes a panel-like border/elevation baseline on every use.
+
+This is not automatically wrong for existing callsites. It is a Foundation design question: future DS-03B should decide whether canvas/open-group surfaces need a neutral/no-chrome variant or whether callers should use non-Surface layout elements. Do not change the default or add variants during this audit without callsite classification and parity evidence.
+
+### 30.4 Contract strengths and limits reaffirmed
+
+The existing script does more than check token presence: it validates selected Light/Dark paired contrast, alpha-composited focus outlines, category/module distinction, status pairs, selected semantic consumer contracts, Surface states, Be Vietnam Pro package/weights/subsets/license, retired Glass/backdrop-filter patterns and selected Home/Shell/feature consumers.
+
+However it is still a finite static contract:
+- selected pair checks do not cover every rendered consumer, overlay, disabled state or composite surface;
+- the source-file list and consumer assertions are explicit rather than generated from every source file;
+- token presence and CSS block existence do not establish runtime theme activation or winning computed styles;
+- static pattern checks do not replace keyboard, touch, assistive-technology, offline-font or physical-device QA.
+
+The script was inspected but **not executed** in this pass. No pass/fail result is claimed.
+
+### 30.5 Disposition
+
+No alias is approved for deletion or remapping. No Dark runtime behavior is authorized. No Surface API change is justified yet. The next audit slice is a bounded semantic consumer matrix by feature and role, with exact source paths and fallback classification; complete counts require a local repository scan or equivalent full-source retrieval, not capped GitHub search results.
