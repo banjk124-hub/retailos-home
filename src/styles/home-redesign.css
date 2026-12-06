@@ -456,6 +456,7 @@
   border-radius:10px; background:var(--color-surface-subtle); color:var(--color-text-secondary);
 }
 .app-shell .home-overview__notice-copy { display:grid; flex:1 1 auto; gap:3px; min-width:0; }
+.app-shell .home-overview__notice-meta { color:var(--color-text-muted); font-size:9px; font-weight:750; letter-spacing:.045em; text-transform:uppercase; }
 .app-shell .home-overview__notice-copy strong {
   overflow:hidden; color:var(--color-text-primary); font-size:12px; font-weight:700;
   text-overflow:ellipsis; white-space:nowrap;
