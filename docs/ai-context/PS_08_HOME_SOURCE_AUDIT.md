@@ -203,4 +203,4 @@ Next action: PS-08C — Home composition. Continue using the recorded Home CSSOM
 - Failure 1: CSSOM baseline still required removed Spotlight selectors. Updated the target inventory to `.home-overview`, `.home-overview__notices`, `.home-overview__calendar` and `.home-activity`, while retaining Library and Search targets.
 - Failure 2: AUDIT-03C still required the deleted `.spotlight-art::after`. Updated the pseudo-element capture to the retained `.app-shell::before`; the Shell pseudo-element remains in source and is intentionally visually suppressed by the new Home presentation.
 - Updated the CSSOM evidence source baseline to the PS-08C PR base merge commit `063fbfff15ab457eb2db38b256f88934886ba938`.
-- Correction committed on the same PS-08C branch. New exact-head CI is pending; do not treat the correction as validated until the browser suite and full workflow pass.
+- Correction committed on the same PS-08C branch. Exact-head run `47642510804` subsequently passed in full on `1781ac789043a071674668c36eaf3d5609762add`, including the browser suite. The later documentation-only commit is validated separately by its own exact-head run.
