@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
 
 const theme = readFileSync("src/styles/theme.css", "utf8");
@@ -277,25 +277,56 @@ for (const path of inventoryFiles) {
     });
   }
 }
-const duplicateSelectors = [...selectors.entries()]
-  .filter(([, paths]) => paths.length > 1)
-  .sort((a, b) => b[1].length - a[1].length);
 const declarationWithoutConsumer = [...tokenDeclarations.keys()]
   .filter((token) => !tokenConsumers.has(token)).sort();
 const consumerWithoutLocalDeclaration = [...tokenConsumers.keys()]
   .filter((token) => !tokenDeclarations.has(token)).sort();
-console.log("[DS-03A INVENTORY] " + JSON.stringify({
+const asOccurrenceIndex = (index) => Object.fromEntries(
+  [...index.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, paths]) => [
+    key,
+    { occurrenceCount: paths.length, files: [...new Set(paths)].sort() },
+  ])
+);
+const selectorIndex = asOccurrenceIndex(selectors);
+const repeatedSelectors = Object.entries(selectorIndex)
+  .filter(([, value]) => value.occurrenceCount > 1)
+  .sort((a, b) => b[1].occurrenceCount - a[1].occurrenceCount);
+const selectorsAcrossFiles = Object.entries(selectorIndex)
+  .filter(([, value]) => value.files.length > 1)
+  .sort((a, b) => b[1].files.length - a[1].files.length);
+const inventoryReport = {
+  generatedFor: "DS-03A Foundation source inventory",
   sourceFileCount: inventoryFiles.length,
   cssFileCount: inventoryFiles.filter((path) => extname(path) === ".css").length,
   uniqueTokenDeclarations: tokenDeclarations.size,
   uniqueTokenConsumers: tokenConsumers.size,
   uniqueRawColorLiterals: rawColors.size,
   uniqueCssSelectors: selectors.size,
-  duplicateSelectorCount: duplicateSelectors.length,
-  duplicateSelectors: duplicateSelectors.slice(0, 100).map(([selector, paths]) => ({ selector, paths: [...new Set(paths)] })),
+  repeatedSelectorCount: repeatedSelectors.length,
+  selectorsAcrossMultipleFilesCount: selectorsAcrossFiles.length,
+  tokenDeclarations: asOccurrenceIndex(tokenDeclarations),
+  tokenConsumers: asOccurrenceIndex(tokenConsumers),
+  rawColorLiterals: asOccurrenceIndex(rawColors),
+  selectors: selectorIndex,
+  repeatedSelectors,
+  selectorsAcrossMultipleFiles: selectorsAcrossFiles,
   declarationWithoutConsumer,
   consumerWithoutLocalDeclaration,
   pictographs,
+};
+mkdirSync("test-results", { recursive: true });
+writeFileSync("test-results/ds-03a-source-inventory.json", JSON.stringify(inventoryReport, null, 2) + "\\n");
+console.log("[DS-03A INVENTORY SUMMARY] " + JSON.stringify({
+  sourceFileCount: inventoryReport.sourceFileCount,
+  cssFileCount: inventoryReport.cssFileCount,
+  uniqueTokenDeclarations: inventoryReport.uniqueTokenDeclarations,
+  uniqueTokenConsumers: inventoryReport.uniqueTokenConsumers,
+  uniqueRawColorLiterals: inventoryReport.uniqueRawColorLiterals,
+  uniqueCssSelectors: inventoryReport.uniqueCssSelectors,
+  repeatedSelectorCount: inventoryReport.repeatedSelectorCount,
+  selectorsAcrossMultipleFilesCount: inventoryReport.selectorsAcrossMultipleFilesCount,
+  pictographCount: inventoryReport.pictographs.length,
+  report: "test-results/ds-03a-source-inventory.json",
 }, null, 2));
 
 // Retired Glass Material APIs/tokens remain forbidden. Blur itself is a
