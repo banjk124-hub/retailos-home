@@ -5,6 +5,13 @@ on:
     branches: [main, feat/ps-07-login-finish]
   push:
     branches: [main]
+    paths:
+      - 'src/**'
+      - 'scripts/**'
+      - 'docs/workstreams/DS-03A-FOUNDATION-AUDIT.md'
+      - 'docs/workstreams/DS-03-RETAILOS-DESIGN-FOUNDATION.md'
+      - 'docs/decisions/RETAILOS-UI-UX-DECISION-LOG.md'
+      - '.github/workflows/ci.yml'
 
 permissions:
   contents: read
