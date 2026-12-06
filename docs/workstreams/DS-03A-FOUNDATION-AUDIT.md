@@ -337,7 +337,7 @@ The first DS-03A draft did not fully reconcile earlier work already present in t
 ### 17.1 Current source baseline
 
 - DEV main: 732fdba74c1f5f63595ad683edd3bcab90e8bde2.
-- ui/retailos-design-foundation compares as 9 commits ahead, 0 behind; merge base is the same main SHA.
+- ui/retailos-design-foundation compares as 11 commits ahead, 0 behind; merge base is the same main SHA.
 - DS-03A branch remains documentation-only; no runtime source was changed by this workstream.
 - Home CSS order is home.css → home-ux.css → home-engine.css → home-redesign.css. The earlier draft listed the final two in reverse order; corrected here.
 - All 34 stylesheet paths listed in CSS-01 were fetched from current main during this continuation pass.
@@ -407,7 +407,7 @@ This refresh supersedes older file-size figures only for this exact current-main
 
 | Audit domain | Current evidence | Status | Remaining requirement |
 |---|---|---|---|
-| Main/branch baseline | main 732fdba; branch +9 / -0 | Verified | Recheck before final closeout |
+| Main/branch baseline | main 732fdba; branch +11 / -0 | Verified | Recheck before final closeout |
 | CSS file inventory | All 34 CSS-01 paths fetched from current main; current source lengths recorded | Verified static inventory | Emitted chunk map remains separate |
 | CSS import ownership | CSS-01 import-owner map and current source review | Verified source map | Runtime chunk composition only if import boundaries change |
 | Selector/consumer ownership | CSS-01B maps primary global/Home/Login/navigation families and retained unknown groups | Partially verified | Refresh current-ref map including dynamic classes, pseudo states, portals, tests and generated markup |
@@ -511,3 +511,47 @@ Outstanding mandatory evidence:
 8. Verify font cold/warm/offline/failure behavior and layout shift.
 9. Complete physical iOS Safari/PWA and Android checks, or obtain explicit owner waiver with consequences recorded.
 10. Reconcile with ROADMAP's current DS pause condition: page/workflow exploration must establish concrete needs before DS-03B implementation is authorized. DS-03A completion does not itself authorize DS-03B implementation.
+
+
+## 24. Continuation verification — 2026-12-07
+
+### 24.1 Branch and automation state
+
+- Rechecked `ui/retailos-design-foundation` against `main` through the DEV GitHub comparison endpoint.
+- `main` remains `732fdba74c1f5f63595ad683edd3bcab90e8bde2`; branch head remains `727d720c1c11f9307dedeb9ad82ba058a838ce8a`.
+- Actual comparison is **11 commits ahead, 0 behind**, 11 total commits. The delta remains exactly four added documentation files; no runtime source or CSS changes.
+- Queried workflow runs for the exact branch head with event `push`; the endpoint returned no runs. This is not evidence of a passing test. The design-foundation contract script remains inspected but unexecuted in this session.
+- Corrected the earlier +9 references in the baseline and evidence ledger above.
+
+### 24.2 Settings small-label context
+
+Current-main `src/styles/settings-hub.css` and `src/features/home/components/SettingsHub.tsx` were fetched together to resolve the earlier 8px finding.
+
+- `.scanner-settings-update-tag` styles the text **“ĐANG CHỜ”** inside the Update Center entry when an update is in the center.
+- The tag uses `font-size: 8px`, `font-weight: 900`, 0.5px letter spacing, 5px × 7px padding and a pill radius.
+- The adjacent explanatory copy uses 11px. The 8px rule is therefore a compact status badge, not a body paragraph or general metadata label.
+- Audit disposition: **legibility risk / review candidate**, not an automatic defect and not a source-change authorization. Validate rendered badge dimensions and readability at mobile 360px/390px and desktop before changing it. Consider the semantic urgency and whether the adjacent 11px copy already carries the status meaning.
+
+### 24.3 Legacy tertiary token search boundary
+
+A current-main GitHub code search for `color-text-tertiary` returned:
+- The canonical declaration and historical alias in `src/styles/theme.css`.
+- The documented contrast distinction in `docs/ai-context/DS_02_SEMANTIC_COLOR_SYSTEM.md`.
+- The explicit compatibility assertions in `scripts/test-design-foundation-contract.mjs`.
+- The CSS cascade ownership documentation.
+
+The search response did not expose a complete consumer list. GitHub code search is indexed search, not a repository-wide AST scan; **consumer count remains unverified**. Do not infer zero consumers or remove/change the legacy alias. The required declaration → canonical role → consumer → removal-gate matrix remains open.
+
+### 24.4 Remaining work — no false closure
+
+The following still require repository-complete or runtime evidence unavailable from the current GitHub file/search surface:
+1. Complete source scan for Unicode pictographs/emoji and icon semantics/accessibility.
+2. Complete token/raw-literal consumer matrix and selector/dynamic-class ownership trace.
+3. Execute the existing design-foundation test and relevant preflight on the exact head, with CI logs or a reproducible local result.
+4. Browser computed-style and same-document route sequence evidence, including the PS-08 Login → Home lazy CSS load → Logout → Login regression.
+5. Complete interaction-state matrix and actual consumer contrast pairs.
+6. Desktop/Mobile screenshots and keyboard/touch/reduced-motion/power-conserve browser evidence.
+7. Cold/warm/offline/failed font loading and layout-shift verification.
+8. Physical iOS Safari/PWA and Android validation, or an explicit owner waiver.
+
+**Disposition:** DS-03A remains open. No source code was changed, no PR was created, no merge or deployment was performed, and PR #295 remains outside this workstream.
