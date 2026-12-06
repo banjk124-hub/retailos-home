@@ -177,9 +177,9 @@ Then:
 
 ## 12. DS-03A continuation checkpoint — 2026-12-07
 
-**Verified branch head:** 199062a8981ced9c95a5cabe0afd0e3b61c0fe0e  
+**Historical source head at checkpoint:** 199062a8981ced9c95a5cabe0afd0e3b61c0fe0e  
 **Base:** DEV main 732fdba74c1f5f63595ad683edd3bcab90e8bde2  
-**Comparison:** 21 commits ahead, 0 behind. The branch delta remains four documentation files only.
+**Comparison:** 21 commits ahead, 0 behind. The branch delta at that checkpoint was four documentation files only.
 
 Latest audit additions:
 - §27–29: review of the same-document CSS leakage probe, direct Login DOM inspection, and targeted TSX consumer search for Home .topbar/.content-wrap.
@@ -195,7 +195,7 @@ Important corrections:
 - Surface has a semantic variant API, but the base class still applies border/panel/elevation defaults. No API change is approved.
 - Interaction states are meaningfully represented in current features; avoid collapsing workflow-specific semantics into a universal status abstraction.
 
-**Execution boundary:** GitHub Actions push-run lookup for exact head 199062a8981ced9c95a5cabe0afd0e3b61c0fe0e returned no runs. The existing design-foundation contract and preflight have not been executed in this continuation. The connected browser interface is read-only and cannot drive local Playwright; no runtime, screenshot, computed-style, screen-reader or physical-device result is claimed.
+**Execution boundary at checkpoint:** GitHub Actions push-run lookup for exact head 199062a8981ced9c95a5cabe0afd0e3b61c0fe0e returned no runs. The existing design-foundation contract and preflight have not been executed in this continuation. The connected browser interface is read-only and cannot drive local Playwright; no runtime, screenshot, computed-style, screen-reader or physical-device result is claimed.
 
 **Next open gates, in order:**
 1. Complete selector/token/Unicode consumer inventories with a full local source scan or equivalent exact-source CI job.
@@ -212,3 +212,17 @@ No application source/CSS, production repository, PR #295, merge or deployment w
 ### 12.1 Head refresh after checkpoint documentation
 
 The checkpoint above was written before the final DS-03A/contract status reconciliation commits. The current verified branch head is now **55bf7994a32f77671f33b1e0f73c633de52f02af**, still based on DEV main **732fdba74c1f5f63595ad683edd3bcab90e8bde2** and **23 commits ahead, 0 behind**. The branch delta remains four documentation files only. Push-run lookup for this refreshed exact head returned no workflow runs. Treat this as the authoritative current ref until the next verification.
+
+
+### 12.2 DS-03A automation continuation — 2026-12-07
+
+- Current work branch remains `ui/retailos-design-foundation`, based on DEV `main`.
+- Exact latest implementation sequence:
+  - `05292ccb8ce8569c91dc2377d7b2631aa842be9e`: added diagnostic full-source token/consumer, raw hex color, CSS selector occurrence and Unicode Extended_Pictographic inventory to the existing Foundation contract script. Results include path and line for pictographs; output is diagnostic for manual classification, not an auto-fail on all matches.
+  - `1b99eda18ceb1d402e5de71edf6a3376c415b37d`: expanded CI push path filters to include this audit's source/script/docs/workflow changes so the dedicated branch can trigger CI.
+  - `fe99c8bab818944bcdfe61bdcdfe2fdcf79aa580`: documented the added inventory and remaining execution boundary.
+- These are additive audit/CI changes; no application source, CSS runtime, feature behavior or data/business logic changed.
+- The workflow trigger is now configured for matching pushes on this branch. The connector's exact-head workflow lookup must still be used to confirm that a run was created and then inspect jobs/logs.
+- The automated inventory and preflight are **not yet verified as passing**. Browser visual/computed-style evidence, font network/cache failure evidence, screen-reader interaction evidence and physical iOS/Android QA remain open.
+- The branch now includes CI, audit-script and audit-document changes; the previous "four documentation files only" delta no longer describes its current state.
+- Do not merge, deploy, or mark DS-03A complete until CI output and remaining manual evidence are reviewed.
