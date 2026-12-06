@@ -59,12 +59,12 @@ Global imports in `src/main.tsx`:
 10. `motion.css`
 11. `LiquidDock.css`
 
-Home imports, in `HomeScreen.tsx`:
+Home imports, in `HomeScreen.tsx` (corrected against the CSS-01 import-owner map):
 
 1. `home.css`
 2. `home-ux.css`
-3. `home-redesign.css`
-4. `home-engine.css)
+3. `home-engine.css`
+4. `home-redesign.css`
 
 CSS import order is therefore a real runtime dependency. Do not reorder imports or delete a stylesheet until the selectors it owns have been migrated and visual/functional parity has been checked.
 
@@ -319,3 +319,119 @@ This pass directly inspected the named source files and their contents at DEV `m
 - Statements about overlap/fragmentation are evidence-based findings from inspected files, but exact duplicate-selector counts and complete consumer lists remain unmeasured.
 - No contrast report, automated emoji scan, screenshot baseline or device QA has been produced yet.
 - Do not treat this audit as an exhaustive repository-wide certification until the unchecked DS-03A checklist is completed.
+
+
+## 17. Reconciliation with prior RetailOS audits
+
+The first DS-03A draft did not fully reconcile earlier work already present in the repository. These records are now upstream evidence and must not be duplicated or contradicted:
+
+- docs/ai-context/DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md — prior design-system source inventory and evidence boundary.
+- docs/ai-context/CSS_01_CSS_OWNERSHIP_MIGRATION.md — 34-file ownership/import inventory, CSS-01B selector-consumer classification, bounded retirement history and retained-selector safety boundary.
+- docs/ai-context/AUDIT_03_CSS_DESIGN_FOUNDATION.md and its 03C/03D/03E addenda — token authority, selector ownership and cascade policy.
+- docs/ai-context/DS_01_TYPOGRAPHY_BRAND.md and docs/ai-context/DS_02_SEMANTIC_COLOR_SYSTEM.md — accepted Be Vietnam Pro and Warm Neutral / Deep Ink / Retail Red / Cool Accents foundation. DS-03A audits current consumers and residual gaps; it does not reopen accepted choices without measured evidence.
+- docs/ai-context/PS_05_TYPOGRAPHY_ICON_COMPOSITION.md — typography hierarchy, Vietnamese retail content, numeric/identifier treatment, icon semantics and accessibility.
+- docs/ai-context/PS_08_HOME_SOURCE_AUDIT.md — Home-specific ownership and import/cascade evidence.
+
+**Reconciliation rule:** earlier audit records are evidence with their own exact baseline and date, not automatic proof of the current main commit. Revalidate relevant source at the declared audit ref before carrying historical classifications forward. CSS-01B legacy selector classifications do not authorize selector deletion in this workstream.
+
+### 17.1 Current source baseline
+
+- DEV main: 732fdba74c1f5f63595ad683edd3bcab90e8bde2.
+- ui/retailos-design-foundation compares as 9 commits ahead, 0 behind; merge base is the same main SHA.
+- DS-03A branch remains documentation-only; no runtime source was changed by this workstream.
+- Home CSS order is home.css → home-ux.css → home-engine.css → home-redesign.css. The earlier draft listed the final two in reverse order; corrected here.
+- All 34 stylesheet paths listed in CSS-01 were fetched from current main during this continuation pass.
+
+### 17.2 Current-main CSS inventory refresh
+
+Measurements below were taken by fetching each of the 34 paths listed in CSS-01 from main at 732fdba74c1f5f63595ad683edd3bcab90e8bde2. “Characters” means the fetched decoded source-string length, not UTF-8 byte count, compressed bundle size, CSSOM size or performance metric. Line counts are newline-split source counts.
+
+| CSS path | Lines | Source characters |
+|---|---:|---:|
+| src/styles/base.css | 4 | 1,477 |
+| src/styles/theme.css | 503 | 25,108 |
+| src/styles/interactions.css | 43 | 1,405 |
+| src/styles/responsive.css | 8 | 5,194 |
+| src/styles/mobile-tuning.css | 1,591 | 49,280 |
+| src/styles/performance.css | 40 | 775 |
+| src/styles/adaptive-appearance.css | 96 | 3,075 |
+| src/styles/native-experience.css | 351 | 9,393 |
+| src/styles/auth-journey.css | 105 | 3,281 |
+| src/styles/login-experience.css | 555 | 16,363 |
+| src/styles/login-compact-landscape.css | 146 | 2,852 |
+| src/styles/home.css | 7 | 17,866 |
+| src/styles/home-ux.css | 423 | 13,144 |
+| src/styles/home-engine.css | 233 | 17,455 |
+| src/styles/home-redesign.css | 247 | 7,830 |
+| src/platform/home/presentations/DesktopHomePresentation.css | 2 | 56 |
+| src/platform/home/presentations/MobileHomePresentation.css | 2 | 55 |
+| src/platform/home/presentations/TabletHomeCompatibilityPresentation.css | 2 | 55 |
+| src/shared/navigation/DesktopShellNavigation.css | 132 | 4,912 |
+| src/shared/navigation/MobileShellNavigation.css | 12 | 620 |
+| src/shared/navigation/TabletShellNavigation.css | 100 | 3,892 |
+| src/shared/navigation/LiquidDock.css | 316 | 8,847 |
+| src/shared/brand/brand.css | 213 | 5,482 |
+| src/shared/motion/motion.css | 349 | 11,112 |
+| src/shared/components/surface/surface.css | 58 | 2,361 |
+| src/shared/pwa/pwa-update-prompt.css | 122 | 11,989 |
+| src/styles/settings-dialog.css | 60 | 2,307 |
+| src/styles/settings-hub.css | 58 | 2,267 |
+| src/styles/scanner-preferences.css | 40 | 4,436 |
+| src/features/scanner/barcode-scanner-presentation.css | 180 | 5,214 |
+| src/features/scanner/scanner-shared-controls.css | 26 | 640 |
+| src/features/stocktake/components/stocktake-scanner-presentation.css | 131 | 6,770 |
+| src/features/stocktake/components/stocktake.css | 112 | 12,279 |
+| src/features/stocktake-import/components/stocktake-import.css | 1,114 | 66,245 |
+
+**Current-main totals:** 34/34 paths fetched; 324,037 source characters. Largest owners are Stocktake Import (66,245 / 1,114 lines), global mobile tuning (49,280 / 1,591), theme (25,108 / 503), Home base (17,866 / 7 newline-split lines), Home engine (17,455 / 233) and Login (16,363 / 555). The low line count of compact CSS files does not imply low selector complexity.
+
+This refresh supersedes older file-size figures only for this exact current-main snapshot. It does not change CSS-01 ownership policy or justify moving/deleting any stylesheet.
+
+### 17.3 What prior audits already establish
+
+- CSS-01 supplies the 34-path import-owner inventory and static mapping for high-risk global/Home selector families, including the rule that grouped selectors, pseudo-states, media queries, generated class names and portal content must be checked before retirement.
+- CSS-01 records bounded legacy Login selector retirement and .mobile-nav / .mobile-nav-icon history. Remaining legacy groups were retained because safe block isolation was not proven. DS-03A does not reopen their deletion.
+- AUDIT-03 records canonical token ownership and the requirement to retain compatibility aliases until consumers are migrated.
+- DS-01 and DS-02 provide accepted font and semantic color foundations. Remaining work is consumer coverage, real pair contrast, mixed/invariant roles and current feature exceptions.
+- PS-05 defines icon semantics and accessibility policy. The outstanding task is an exhaustive current-source inventory of emoji/Unicode and icon consumers, not a new icon-family decision.
+
+### 17.4 Current-main CSS risk interpretation
+
+- mobile-tuning.css remains a large global mixed-ownership override layer; 1,591 lines / 49,280 source characters are confirmed at current main. Repeated media blocks do not prove each repeated selector is redundant.
+- stocktake-import.css is the largest individual stylesheet by source characters but remains feature-owned and lazy-feature scoped. Size alone is not a reason to split or globalize it.
+- Home's four CSS files are ordered and imported from its feature entry. Their order is a cascade contract.
+- Platform Home root stylesheets remain tiny root markers; their existence does not prove substantial Desktop/Mobile feature CSS migration.
+- Static inventory does not reveal Vite-emitted CSS chunks or runtime cascade winners. Those require a built artifact and browser evidence.
+
+## 18. DS-03A remaining evidence ledger (updated)
+
+| Audit domain | Current evidence | Status | Remaining requirement |
+|---|---|---|---|
+| Main/branch baseline | main 732fdba; branch +9 / -0 | Verified | Recheck before final closeout |
+| CSS file inventory | All 34 CSS-01 paths fetched from current main; current source lengths recorded | Verified static inventory | Emitted chunk map remains separate |
+| CSS import ownership | CSS-01 import-owner map and current source review | Verified source map | Runtime chunk composition only if import boundaries change |
+| Selector/consumer ownership | CSS-01B maps primary global/Home/Login/navigation families and retained unknown groups | Partially verified | Refresh current-ref map including dynamic classes, pseudo states, portals, tests and generated markup |
+| Cascade winner map | Import order, grouped selector and breakpoint dependencies documented | Partially verified | Computed-style trace by viewport and representative state |
+| Token alias/deprecation | DS-00/AUDIT-03/DS-02 establish semantic authority and compatibility policy | Partially verified | Current-main declaration → canonical role → consumer → alias → removal-gate matrix |
+| Typography | DS-01 + PS-05 role contract; current theme roles inspected | Partially verified | Current consumer scan, small-text/line-height audit, Vietnamese and tabular numeric rendered review |
+| Color/status | DS-02 semantic Light/Dark/Hybrid roles and current theme declarations | Partially verified | Pairwise contrast matrix for actual role combinations and feature states |
+| Icon/emoji | PS-05 contract and current code search confirms registry plus direct Lucide imports | Partially verified | Full current-source emoji/Unicode scan; icon consumer map and decorative-vs-semantic classification |
+| Component interaction states | Current search confirms representative loading, busy, invalid, alert/error and navigation focus contracts | Partially verified | State matrix across shared controls, Home, Login, Scanner, Stocktake, Import, Settings and PWA Update |
+| Motion/power behavior | Shared Motion and adaptive hook exist; reduced-motion/power selectors span multiple owners | Partially verified | Consumer/state matrix and browser emulation; Battery API support varies |
+| Browser visual baseline | Historical Chromium/Playwright CI artifacts are referenced by prior workstreams | Not verified for this DS-03A audit ref | Retrieve exact current-head artifacts/screenshots and inspect representative screens/states |
+| Physical device acceptance | Prior audits leave iOS Safari/PWA and Android open | Open | Real iPhone/iOS PWA and Android browser/device validation |
+| DS-03B freeze | Audit and decision log exist | Open | Resolve findings, approve scope and record owner gate |
+
+**No-completion rule:** DS-03A remains open until each row is supported by current-ref evidence or explicitly waived by the owner with the consequence recorded. No source/CSS change, PR merge, deployment or PROD action is part of this audit.
+
+## 19. Corrected next execution order
+
+1. Complete current-ref selector and dynamic-class consumer inventory using CSS-01B as baseline; do not repeat already documented historical migrations.
+2. Build token declaration → canonical role → current consumer → legacy alias → removal-gate matrix.
+3. Complete emoji/Unicode and icon semantic/accessibility inventory.
+4. Complete shared/feature interaction-state matrix, including empty, offline, partial and retry states.
+5. Produce role-pair contrast report for Light and Dark token sets; distinguish static calculations from rendered compositing.
+6. Retrieve and inspect current-head browser artifacts or run the existing browser suite where available.
+7. Record physical-device validation as open unless actually performed on iOS Safari/PWA and Android.
+8. Review consolidated findings and freeze DS-03B acceptance criteria with the owner.
+
