@@ -1,9 +1,9 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type * as React from 'react';
 import {
-  Activity, ArrowRight, ArrowUpRight, Bell, Check, CalendarDays, ChevronDown, ChevronLeft, ChevronRight,
-  ClipboardList, CreditCard, Grid2X2, House, LogOut, PackageSearch, ScanBarcode, Search,
-  ShieldCheck, Sparkles, Truck, Warehouse, X,
+  Activity, ArrowUpRight, Bell, Check, CalendarDays, ChevronLeft, ChevronRight,
+  ClipboardList, CreditCard, House, LogOut, PackageSearch, ScanBarcode, Search,
+  ShieldCheck, Truck, Warehouse, X,
 } from 'lucide-react';
 import type { EmployeeSession } from '../../shared/domain/employee';
 import type { DepartmentConfig } from '../../shared/config/departments';
@@ -30,7 +30,6 @@ import '../../styles/home-engine.css';
 import '../../styles/home-redesign.css';
 import { useHomePushNotifications } from './hooks/useHomePushNotifications';
 import { useHomeUpdateNoticeCount } from './hooks/useHomeUpdateNoticeCount';
-import { useHomeSpotlightViewport } from './hooks/useHomeSpotlightViewport';
 import { isPushConfigured } from '../notifications/integration';
 import { PLATFORM_CAPABILITY_POLICY, type RetailPlatform } from '../../shared/platform/platformCapabilities';
 import { useShellNavigationOverlay, useShellNavigationRegistration } from '../../platform/shell/shellNavigationContext';
@@ -148,7 +147,6 @@ export default function HomeScreen({
   }, []);
   useEffect(() => () => { cameraLeaseRequestRef.current?.cancel(); }, []);
   const { barcodeLookup, setBarcodeLookup, runBarcodeLookup, openManualProductLookup, submitManualProductLookup } = useHomeBarcodeLookup();
-  const { isMobileViewport, areSpotlightNotificationsExpanded, setAreSpotlightNotificationsExpanded } = useHomeSpotlightViewport();
   const calendarNow = useHomeCalendarClock();
   const [showCalendar, setShowCalendar] = useState(false);
   const [isCalendarClosing, setIsCalendarClosing] = useState(false);
@@ -498,90 +496,65 @@ export default function HomeScreen({
       {isOffline && <div className="offline-banner"><Activity size={16} aria-hidden="true" /> Ngoại tuyến</div>}
 
       <div className="content-wrap home-content">
-        <section className={`home-spotlight ${areSpotlightNotificationsExpanded || !isMobileViewport ? 'spotlight-notifications-expanded' : ''}`} aria-label="Không gian RetailOS">
-          <div className="spotlight-brand-scene" aria-hidden="true">
-            <BrandMark />
-          </div>
-          <div className="spotlight-glow" />
-          <div className="spotlight-main-content">
-            <div className="spotlight-copy">
-              <div className="spotlight-kicker"><span className="spotlight-kicker-mark"><BrandMark /></span> RETAIL OPERATIONS</div>
-              <h2>Vận hành<br /><span>thật rõ.</span></h2>
-              <p>Công cụ bán lẻ, một không gian làm việc.</p>
-              <button className="spotlight-button spotlight-tools-button" type="button" aria-label="Mở thư viện chức năng" title="Thư viện chức năng" onClick={() => { document.getElementById('modules')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
-                <Grid2X2 size={17} /><span>Khám phá chức năng</span><ArrowRight size={15} />
-              </button>
+        <section className="home-overview" aria-label="Tổng quan vận hành">
+          <div className="home-overview__heading">
+            <div>
+              <span className="home-overview__eyebrow">RETAIL OPERATIONS</span>
+              <h1>Tổng quan vận hành</h1>
+              <p>Dữ liệu snapshot và lối vào các nghiệp vụ.</p>
             </div>
-            <div className="spotlight-notifications hero-notice-panel" aria-label="Cảnh báo từ snapshot">
-              <button
-                type="button"
-                className="spotlight-notifications-heading spotlight-notifications-toggle"
-                aria-label={isMobileViewport ? `${areSpotlightNotificationsExpanded ? 'Thu gọn' : 'Mở rộng'} nhóm cảnh báo` : `Cảnh báo từ snapshot, ${priorityNotices.length} cảnh báo`}
-                aria-expanded={!isMobileViewport || areSpotlightNotificationsExpanded}
-                aria-controls="spotlight-notification-list"
-                onClick={() => {
-                  if (isMobileViewport) setAreSpotlightNotificationsExpanded((expanded) => !expanded);
-                }}
-              >
-                <Bell size={13} /><span>CẢNH BÁO</span><span className="spotlight-notifications-count">{priorityNotices.length}</span>{priorityNotices.length > 0 && <i />}<ChevronDown className="spotlight-notifications-chevron" size={15} />
-              </button>
-              <div
-                className="spotlight-notification-list"
-                id="spotlight-notification-list"
-                aria-label="Thông báo ưu tiên"
-              >
-                {priorityNotices.length === 0 && <div className={`spotlight-notification-empty spotlight-notification-empty--${snapshotNoticeStatus}`} role="status">
-                  {snapshotNoticeStatusMessage}
-                </div>}
-                {priorityNotices.length > 0 && snapshotNoticeStatus !== 'ready' && snapshotNoticeStatus !== 'empty' && <div className={`spotlight-notification-empty spotlight-notification-empty--${snapshotNoticeStatus}`} role="status">{snapshotNoticeStatusMessage}</div>}
-                {priorityNotices.map((notice, index) => {
-                  const NoticeIcon = getModuleIcon(notice.moduleId);
-                  const isCollapsedGroupPreview = isMobileViewport && !areSpotlightNotificationsExpanded && index === 0;
-                  return <button
-                    key={notice.id}
-                    type="button"
-                    className={`spotlight-notification ${notice.tone} ${isCollapsedGroupPreview ? 'spotlight-notification-group-preview' : ''}`}
-                    aria-label={isCollapsedGroupPreview
-                      ? `Mở rộng nhóm cảnh báo, ${priorityNotices.length} cảnh báo`
-                      : `Mở cảnh báo: ${notice.title}`}
-                    aria-expanded={isCollapsedGroupPreview ? false : undefined}
-                    aria-controls={isCollapsedGroupPreview ? 'spotlight-notification-list' : undefined}
-                    aria-hidden={isMobileViewport && !areSpotlightNotificationsExpanded && index > 0}
-                    onClick={(event) => {
-                      if (isCollapsedGroupPreview) {
-                        setAreSpotlightNotificationsExpanded(true);
-                        return;
-                      }
-                      openNotice(notice, event.currentTarget);
-                    }}
-                  >
-                    <span className="spotlight-notification-icon"><MotionIcon icon={NoticeIcon} variant="module" size={15} /></span>
-                    <span className="spotlight-notification-copy">
-                      <span className="spotlight-notification-meta"><strong>RetailOS</strong><span>·</span><span>{notice.category}</span></span>
-                      <strong className="spotlight-notification-title">{notice.title}</strong>
-                      <span className="spotlight-notification-summary">{notice.summary}</span>
-                    </span>
-                    <ArrowUpRight size={14} className="spotlight-notification-arrow" />
-                  </button>;
-                })}
-              </div>
-            </div>
+            <span className="home-overview__date">
+              {calendarNow.toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+            </span>
           </div>
-          <div className="spotlight-art hero-calendar-panel">
-            <div className="spotlight-orbit orbit-one" />
-            <div className="spotlight-orbit orbit-two" />
-            <button ref={calendarButtonRef} type="button" className="spotlight-tile spotlight-tile-main" aria-label="Mở lịch chi tiết" onClick={openCalendar}>
-              <div className="calendar-tile-heading">
-                <span className="spotlight-tile-icon"><CalendarDays size={18} /></span>
-                <span className="calendar-tile-date"><strong>{calendarNow.getDate()}</strong><small>{calendarNow.toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' })}</small></span>
+
+          <div className="home-overview__panels">
+            <section className="home-overview__notices" aria-label="Cảnh báo từ snapshot">
+              <div className="home-overview__panel-heading">
+                <div>
+                  <span className="home-overview__panel-eyebrow">TRẠNG THÁI DỮ LIỆU</span>
+                  <h2>Cảnh báo cần chú ý</h2>
+                </div>
+                <span className="home-overview__notice-count" aria-label={`${priorityNotices.length} cảnh báo`}>{priorityNotices.length}</span>
               </div>
-              <div className="calendar-week" role="group" aria-label="Các ngày trong tuần">
-                {calendarWeek.map(({ date, weekday, day, isToday }) => <span key={date.toISOString()} className={`calendar-day ${isToday ? 'today' : ''}`}><small>{weekday}</small><strong>{day}</strong></span>)}
-              </div>
-              <span className="calendar-open-hint"><span>Mở lịch</span><ArrowUpRight size={13} /></span>
+              <p className={`home-overview__snapshot-status home-overview__snapshot-status--${snapshotNoticeStatus}`} role="status">
+                {snapshotNoticeStatus === 'ready'
+                  ? 'Đã kiểm tra snapshot trên thiết bị'
+                  : snapshotNoticeStatus === 'loading'
+                    ? 'Đang kiểm tra snapshot'
+                    : snapshotNoticeStatus === 'empty'
+                      ? 'Chưa có snapshot trên thiết bị'
+                      : 'Chưa thể xác minh snapshot'}
+              </p>
+              {priorityNotices.length > 0 ? (
+                <div className="home-overview__notice-list">
+                  {priorityNotices.map((notice) => {
+                    const NoticeIcon = getModuleIcon(notice.moduleId);
+                    return (
+                      <button key={notice.id} type="button" className={`home-overview__notice home-overview__notice--${notice.tone}`} onClick={(event) => openNotice(notice, event.currentTarget)}>
+                        <span className="home-overview__notice-icon"><MotionIcon icon={NoticeIcon} variant="module" size={17} /></span>
+                        <span className="home-overview__notice-copy">
+                          <span className="home-overview__notice-meta">{notice.category} · Snapshot {notice.snapshotDate}</span>
+                          <strong>{notice.title}</strong>
+                          <span>{notice.summary}</span>
+                        </span>
+                        <ArrowUpRight size={15} aria-hidden="true" />
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="home-overview__notice-empty">{snapshotNoticeStatusMessage}</p>
+              )}
+            </section>
+
+            <button ref={calendarButtonRef} type="button" className="home-overview__calendar" aria-label="Mở lịch chi tiết" onClick={openCalendar}>
+              <span className="home-overview__calendar-icon"><CalendarDays size={19} /></span>
+              <span className="home-overview__calendar-label">HÔM NAY</span>
+              <strong>{calendarNow.getDate()}</strong>
+              <span className="home-overview__calendar-month">{calendarNow.toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' })}</span>
+              <span className="home-overview__calendar-action">Mở lịch chi tiết <ArrowUpRight size={14} /></span>
             </button>
-            <div className="spotlight-tile spotlight-tile-float"><span className={`spotlight-dept-icon dept-icon-${department.id}`}><DepartmentIcon size={15} /></span><span>{department.label}</span></div>
-            <span className="spotlight-chip"><Sparkles size={13} /> {department.label}</span>
           </div>
         </section>
 
@@ -591,7 +564,10 @@ export default function HomeScreen({
           onOpen={openLibrary}
         />
 
-        <section className="lower-grid" id="activity"><div className="panel-card activity-panel"><div className="panel-heading"><h2 className="icon-section-title" aria-label="Hoạt động"><Activity size={22} aria-hidden="true" /></h2></div><div className="activity-empty"><span className="activity-empty-icon"><Activity size={18} /></span><div><strong>Chưa có hoạt động</strong></div></div></div></section>
+        <section className="home-activity" id="activity" aria-label="Hoạt động">
+          <div className="home-activity__heading"><Activity size={18} aria-hidden="true" /><h2>Hoạt động</h2></div>
+          <p><span className="home-activity__empty-mark" aria-hidden="true" />Chưa có hoạt động được ghi nhận.</p>
+        </section>
         <footer className="app-footer" aria-label="RetailOS"><span className="footer-mark"><BrandMark /></span><b>RetailOS</b><span className="version-pill">0.3</span></footer>
       </div>
     </main>

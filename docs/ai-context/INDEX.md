@@ -11,15 +11,14 @@
 8. Use [KNOWLEDGE_PRESERVATION_MAP.md](./KNOWLEDGE_PRESERVATION_MAP.md) to distinguish current Knowledge, History, proposals and continuity records.
 9. Use [IDEA_REGISTER.md](./IDEA_REGISTER.md) to recover owner-confirmed directions and open research opportunities.
 
-## Current DS + PS continuation — 2026-12-05
+## Current PS-08 continuation — 2026-12-06
 
-- DEV `main`: `7ec7d5232482ba4a21855694bd91e8afda10b3b1`; DS-03E / PR #290 merged.
-- Post-merge RetailOS CI #2843 / run `47475653275` succeeded on that merge commit (TypeScript and production builds).
-- DS-00 through DS-03E are the current merged Design System implementation baseline. This does not claim physical-device QA or Dark runtime activation.
-- Owner authorized screen-by-screen DS + PS implementation, with explicit permission to flatten/replace presentation CSS, component composition and interaction triggers while preserving protected business and technical contracts. See `RETAILOS_PRODUCT_SKILL.md` §3A and `PROJECT_CONTEXT.md`.
-- Active continuation: PS-08 Authenticated Home on branch `feat/ps-08-home-experience`, based on the merged DEV baseline.
-- Home source audit: four ordered CSS generations total 72,630 source bytes; additional Home selectors are owned by mixed global stylesheets. Current owner map, boundary leaks and flattening plan: `PS_08_HOME_SOURCE_AUDIT.md`. Static audit only; computed-style winner map remains pending.
-- Screen-by-screen delivery requires source/runtime audit, real-product research, replacement/retirement plan, regression checks and browser evidence. PS-08 next gate is property-level Home CSSOM/CDP baseline before replacing any active cascade. No departmental Production promotion is included.
+- PR #291 / PS-08A+B merged into DEV `main` at `063fbfff15ab457eb2db38b256f88934886ba938`; owner reports deployment smoke check without visible regression.
+- Active PS-08C branch: `feat/ps-08c-home-composition`, based on the merge commit above.
+- Home composition now prioritizes source-backed snapshot notices and Calendar context, then registry-backed Module Discovery; Activity remains a truthful empty state.
+- Preserve the existing Home CSS import chain and all Shell/Journey/Scanner/Registry/offline/PWA contracts. No global CSS flattening or selector retirement is included in PS-08C.
+- See `PS_08_HOME_SOURCE_AUDIT.md` §9 for exact scope, tests and remaining acceptance gates.
+- No departmental Production promotion is included.
 
 ## Canonical ownership
 | Concern | Owner |

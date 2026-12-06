@@ -166,3 +166,41 @@ Next action: PS-08C — Home composition. Continue using the recorded Home CSSOM
 - The fixed Dock/shortcuts remain viewport overlays while scrolling. The Shell reserve ensures final Page content can scroll above them; it does not make the Dock disappear while the user is viewing earlier content. Physical iOS Safari/Android Chrome safe-area and keyboard behavior remain unverified.
 
 **Boundary:** PS-08A/B are complete on this branch. PS-08C Home composition and later Home CSS retirement are not part of this slice. PR #291 remains Draft/Open; no merge or Production deployment is authorized.
+
+
+## 9. PS-08C Home composition — 2026-12-06
+
+**Branch:** `feat/ps-08c-home-composition` · based on DEV `main` merge commit `063fbfff15ab457eb2db38b256f88934886ba938`.
+
+### Composition changes
+- Replaced the oversized decorative Spotlight with a compact operational overview: current date, snapshot-check state, priority notice count, and source-backed notice rows.
+- Notice rows retain their source category, priority tone, summary and original snapshot date. Selecting a row continues through the existing `openNotice` flow.
+- Calendar remains a direct action into the existing Calendar modal; the date is derived from the existing Home calendar clock.
+- Module Discovery remains owned by `HomeModuleLibrarySection` / `ModuleLibraryEngine` and the existing registry. Search, group IDs, module IDs, readiness, platform availability and launch callbacks are unchanged.
+- Mobile group cards remain two columns through 361–420px and switch to one column at 360px and below; card density is reduced for narrow screens.
+- Activity remains an honest empty state, presented as a compact secondary row. No fabricated KPI, activity feed, snapshot freshness timestamp or operational status was introduced.
+
+### Changed files
+- `src/features/home/HomeScreen.tsx` — Home composition only; removed the now-unused Spotlight viewport hook from this screen.
+- `src/styles/home-redesign.css` — updated the existing PS-07 Home presentation section in place; no new stylesheet or override file.
+- `scripts/test-ui-02e-home-composition.mjs` — extended source contract checks for the new composition, preserved notice provenance, Calendar action, Library callbacks and responsive grid breakpoints.
+- `tests/browser/runtime-evidence.spec.ts` — assert Home overview/Calendar visibility and the 390px two-column / 360px one-column Library breakpoints.
+
+### Preserved boundaries
+- No change to snapshot calculation/rules, module registry/readiness, search behavior, Calendar state/modal, notification popover/push setup, Scanner/camera lifecycle, Settings, Journey lifecycle/scroll restoration, persistence, offline behavior or PWA lifecycle.
+- The ordered Home stylesheet imports remain unchanged. No global Home CSS flattening, broad selector migration or legacy selector retirement is claimed.
+- Fixed Shell Dock remains a viewport overlay; PS-08C does not introduce nested scrolling or alter Shell scroll ownership.
+
+### Validation status
+- Source changes and contract-test updates are committed on the PS-08C branch.
+- Exact-head CI run `47642510804` passed on HEAD `1781ac789043a071674668c36eaf3d5609762add`: preflight, TypeScript/production builds, Auth Worker security tests, bundle comparison, responsive/runtime Playwright, PS-07 source contracts and isolated interactive browser checks all completed successfully.
+- Physical iOS Safari / Android Chrome and final Tablet acceptance remain pending; Chromium CI is not a substitute for device acceptance.
+- PS-08A/B PR #291 is merged at `063fbfff15ab457eb2db38b256f88934886ba938`. Owner reports the deployment check showed no visible regression or error.
+
+
+### CI failure analysis and correction — 2026-12-06
+- Exact-head run `47641986450` passed preflight, TypeScript/production build, Auth Worker security tests and bundle comparison. Browser suite result: **36 passed / 2 failed**.
+- Failure 1: CSSOM baseline still required removed Spotlight selectors. Updated the target inventory to `.home-overview`, `.home-overview__notices`, `.home-overview__calendar` and `.home-activity`, while retaining Library and Search targets.
+- Failure 2: AUDIT-03C still required the deleted `.spotlight-art::after`. Updated the pseudo-element capture to the retained `.app-shell::before`; the Shell pseudo-element remains in source and is intentionally visually suppressed by the new Home presentation.
+- Updated the CSSOM evidence source baseline to the PS-08C PR base merge commit `063fbfff15ab457eb2db38b256f88934886ba938`.
+- Correction committed on the same PS-08C branch. Exact-head run `47642510804` subsequently passed in full on `1781ac789043a071674668c36eaf3d5609762add`, including the browser suite. The later documentation-only commit is validated separately by its own exact-head run.

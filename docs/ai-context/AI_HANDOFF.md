@@ -1,15 +1,15 @@
-# Current handoff — PS-08A / PS-08B (2026-12-06)
+# Current handoff — PS-08C Home composition (2026-12-06)
 
-- Active DEV branch: `feat/ps-08-home-experience`; Draft PR #291.
-- Latest completed implementation before this documentation/test follow-up: `d4ba776652be4a1d1b870a7ed5c8d5e4fbd451b7`.
-- PS-08A Navigation Presentation and PS-08B Shell Layout & Scroll Contract are implemented. Exact-head RetailOS CI #2852 / run `47639263158` passed on that implementation head.
-- CI evidence: responsive/runtime Playwright, TypeScript and production/Pages builds, Auth Worker security tests, PS-07 source contracts and isolated interactive browser checks. Runtime artifact `15982962473`; bundle artifact `15983022161`.
-- Mobile Dock and Feature shortcuts remain fixed Shell overlays. The Shell reserves page-end space so final content can scroll above them. This does not create a non-overlapping viewport while earlier content is being viewed.
-- Physical iOS/Android safe-area and keyboard acceptance remains open. Tablet remains compatibility-only/review-required.
-- Next authorized slice: PS-08C Home composition. Do not begin broad Home CSS flattening or remove retained selectors without matched-style and route-parity evidence.
-- PR #291 remains Draft/Open. Do not merge or deploy to Production without explicit owner approval.
-
-Historical handoff notes below are preserved as dated records and are superseded where they conflict with this current status.
+- PS-08A/B PR #291 was merged into DEV `main` at `063fbfff15ab457eb2db38b256f88934886ba938`. The owner reports the deployment was checked and no visible regression or error was observed.
+- PS-08C is active on `feat/ps-08c-home-composition`, based on that merge commit. Draft PR is the next delivery gate.
+- Current slice replaces the oversized decorative Spotlight with a compact operational overview: real snapshot status, priority notices with source/category and snapshot date, and a direct Calendar action.
+- Module discovery remains registry-driven; search, group composition, module IDs, readiness, platform availability and launch/return behavior are unchanged. Mobile group cards use two columns down to 361px and one column at 360px and below.
+- Activity remains an honest empty state, now presented as a compact secondary row. No KPI, feed, freshness timestamp or operational metric has been fabricated.
+- Home controller, snapshot hooks/rules, notification popover, Calendar modal, Scanner entry/camera lifecycle, Settings, Journey, persistence, offline and PWA behavior are not intentionally changed.
+- No broad CSS flattening or legacy selector retirement is included. The existing ordered Home stylesheet chain remains intact; only its existing Home presentation section is updated.
+- Fixed Shell Dock remains a viewport overlay. This composition reduces the oversized first-screen content but does not change the Shell scroll model or claim that the Dock disappears during earlier scroll positions.
+- Physical iOS Safari / Android Chrome and Tablet final acceptance remain separate. Do not claim those checks from Chromium CI.
+- Do not merge or promote to departmental Production without explicit approval.
 
 # AI handoff — RetailOS
 
