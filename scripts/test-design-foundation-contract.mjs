@@ -241,36 +241,17 @@ const obsoleteMaterialPatterns = [
   new RegExp("\\bGlassSurface\\b"),
   new RegExp("\\bGlassMaterial\\b")
 ];
-const backdropFilterAllowlist = new Map([
-  ["src/styles/home-experience-redesign.css", new Set([".app-shell .topbar-dock"])]
-]);
 for (const path of sourceFiles) {
   const source = readFileSync(path, "utf8");
   for (const pattern of obsoleteMaterialPatterns) {
     assert.ok(!pattern.test(source), `Obsolete glass material contract remains in ${path}: ${pattern}`);
   }
-
-  const declarations = [...source.matchAll(/(?:-webkit-)?backdrop-filter\s*:/g)];
-  const allowedSelectors = backdropFilterAllowlist.get(path) ?? new Set();
-  for (const declaration of declarations) {
-    const previousRuleEnd = source.lastIndexOf("}", declaration.index);
-    const ruleStart = source.lastIndexOf("{", declaration.index);
-    const selector = source.slice(previousRuleEnd + 1, ruleStart).trim();
-    assert.ok(
-      allowedSelectors.has(selector),
-      `Unapproved backdrop-filter usage in ${path} at selector "${selector}". Blur must be explicitly allowlisted by purpose and surface.`
-    );
-    const ruleEnd = source.indexOf("}", declaration.index);
-    const ruleBody = source.slice(ruleStart + 1, ruleEnd);
-    assert.match(ruleBody, /backdrop-filter\s*:\s*blur\(12px\)/);
-    assert.match(ruleBody, /-webkit-backdrop-filter\s*:\s*blur\(12px\)/);
-    assert.match(ruleBody, /background:\s*color-mix\(in srgb, var\(--color-surface-panel\) 92%, transparent\)/);
-  }
+  assert.ok(!/backdrop-filter\\s*:/i.test(source), `Home and shared UI must not rely on backdrop blur: ${path}`);
 }
 assert.equal(
-  [...sourceFiles].reduce((count, path) => count + [...readFileSync(path, "utf8").matchAll(/(?:-webkit-)?backdrop-filter\s*:/g)].length, 0),
-  2,
-  "Only the two prefixed declarations on the approved Home topbar dock may use backdrop blur"
+  [...sourceFiles].reduce((count, path) => count + [...readFileSync(path, "utf8").matchAll(/(?:-webkit-)?backdrop-filter\\s*:/g)].length, 0),
+  0,
+  "The interface uses solid semantic surfaces rather than a backdrop-blur material layer"
 );
 assert.ok(semanticSurface.includes(".surface--interactive:focus-within"), "Focus treatment must be limited to interactive surfaces");
 assert.ok(semanticSurface.includes('[data-surface-state="error"]'), "Semantic surface must support explicit error state");
