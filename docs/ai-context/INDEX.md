@@ -120,3 +120,11 @@ Historical audits, retired proposals, phase records and session logs preserve ev
 - Interactive prototype: `docs/prototypes/ps-07/index.html`; guide: `docs/prototypes/ps-07/README.md`.
 - Verification: `scripts/test-ps-07-prototype.mjs`, `playwright.ps07.config.ts`, `tests/ps-07/prototype.spec.ts`; CI workflow: `.github/workflows/ci.yml`.
 - Static audit/feature tracing, production rendered baseline capture and automated prototype Chromium verification are complete. Comparative visual review recommends Contextual as primary; physical-device/native keyboard, representative-user task, accessibility, full Import workflow, Journey/overlay motion and performance acceptance remain pending. Owner review and PS-08 migration approval are separate gates.
+
+
+## PS-08 current implementation status — 2026-12-06
+
+- PS-08A Navigation Presentation and PS-08B Shell Layout & Scroll Contract are implemented on `feat/ps-08-home-experience`, Draft PR #291.
+- Exact-head RetailOS CI #2852 / run `47639263158` passed on HEAD `d4ba776652be4a1d1b870a7ed5c8d5e4fbd451b7`. Runtime artifact `15982962473`; bundle artifact `15983022161`.
+- See `PS_08_HOME_SOURCE_AUDIT.md` §8 for source scope, Shell reservation values, browser evidence, bundle delta and outstanding physical-device limits.
+- Next: PS-08C Home composition. PR remains Draft/Open; no merge or Production deployment.

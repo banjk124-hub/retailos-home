@@ -410,6 +410,8 @@ test('Tablet remains review-required and does not inherit camera scanner capabil
   await stocktake.click();
   await expect(page.getByRole('heading', { name: 'Kiểm kê' })).toBeVisible();
   await waitForActivePage(page, '.stocktake-page-shell');
+  const tabletBottomReserve = await page.locator('.stocktake-page-shell').evaluate((node) => getComputedStyle(node).paddingBottom);
+  expect(parseFloat(tabletBottomReserve), 'Tablet compatibility Dock reserve is Shell-owned').toBeGreaterThanOrEqual(94);
   await page.locator('#stocktake-zone').fill('AT01');
   await page.getByRole('button', { name: 'Bắt đầu vùng' }).click();
   await expect(page.getByRole('heading', { name: 'Quét hàng hóa' })).toBeVisible();

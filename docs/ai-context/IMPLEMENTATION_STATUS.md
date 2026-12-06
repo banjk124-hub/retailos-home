@@ -1,3 +1,16 @@
+# Current handoff — PS-08A / PS-08B (2026-12-06)
+
+- Active DEV branch: `feat/ps-08-home-experience`; Draft PR #291.
+- Latest completed implementation before this documentation/test follow-up: `d4ba776652be4a1d1b870a7ed5c8d5e4fbd451b7`.
+- PS-08A Navigation Presentation and PS-08B Shell Layout & Scroll Contract are implemented. Exact-head RetailOS CI #2852 / run `47639263158` passed on that implementation head.
+- CI evidence: responsive/runtime Playwright, TypeScript and production/Pages builds, Auth Worker security tests, PS-07 source contracts and isolated interactive browser checks. Runtime artifact `15982962473`; bundle artifact `15983022161`.
+- Mobile Dock and Feature shortcuts remain fixed Shell overlays. The Shell reserves page-end space so final content can scroll above them. This does not create a non-overlapping viewport while earlier content is being viewed.
+- Physical iOS/Android safe-area and keyboard acceptance remains open. Tablet remains compatibility-only/review-required.
+- Next authorized slice: PS-08C Home composition. Do not begin broad Home CSS flattening or remove retained selectors without matched-style and route-parity evidence.
+- PR #291 remains Draft/Open. Do not merge or deploy to Production without explicit owner approval.
+
+Historical handoff notes below are preserved as dated records and are superseded where they conflict with this current status.
+
 # Current verified implementation status — 2026-12-05 (PS-08 Home Experience active)
 
 **Repository:** `banjk124-hub/retailos-home`  

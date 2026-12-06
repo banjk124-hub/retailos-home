@@ -129,9 +129,40 @@ Physical iOS/Android acceptance is separate from Chromium emulation. Tablet rema
 
 - Source ownership map: **static audit complete for the Home/Page/Shell boundary and primary Home style chain**.
 - Exact selector-block inventory: **partial**; full property-level mapping remains pending browser/CDP capture.
-- Computed-style winner map: **pending**.
-- Runtime screenshot baseline: **pending**.
+- Computed-style winner map: **captured for the Home CSS baseline; not every source declaration is proven as the winning cascade rule**.
+- Runtime screenshot baseline: **captured and reviewed on the PS-08A/B implementation head; see §8**.
 - Physical-device acceptance: **pending**.
-- Production Home source migration: **not included in this audit artifact**.
+- PS-08A Navigation Presentation: **implemented; exact-head CI passed**.
+- PS-08B Shell Layout & Scroll Contract: **implemented; exact-head CI passed**.
+- Production Home composition migration: **not included in PS-08A/B**.
 
-Next action: extend the existing browser acceptance harness with a property-level Home baseline and run it against this exact main SHA. Only then begin the first bounded Home presentation replacement slice on this branch.
+Next action: PS-08C — Home composition. Continue using the recorded Home CSSOM baseline and preserve the source/cascade proof gates before retiring legacy Home selectors.
+
+
+## 8. PS-08A / PS-08B implementation — 2026-12-06
+
+**Branch:** `feat/ps-08-home-experience` · **Draft PR:** [#291](https://github.com/banjk124-hub/retailos-home/pull/291)  
+**Implementation HEAD:** `d4ba776652be4a1d1b870a7ed5c8d5e4fbd451b7`  
+**Exact-head CI:** RetailOS CI #2852 / run `47639263158` — **PASS**.
+
+### PS-08A — Navigation Presentation
+- Mobile Dock active state now uses a restrained semantic surface rather than the previous deforming/gloss treatment.
+- Dock labels are 11px (10px at very narrow widths); the primary lookup action and its choices are smaller and use shorter, non-spring transitions.
+- Desktop rail width is 84px; primary labels are 10px. Home content reserves 96px and the Desktop Shell Module Library opens from the matching 96px anchor.
+- Desktop, Mobile and Tablet renderers remain separate. Destination IDs, action behavior, registrations and Journey transitions are unchanged.
+
+### PS-08B — Shell Layout & Scroll Contract
+- Authenticated Shell owns fixed-navigation bottom reservation. Home Mobile: 94px + safe area; Feature Mobile: 82px + safe area; Tablet compatibility at the bottom-dock breakpoint: 94px + safe area.
+- Each Journey Page surface exposes its destination kind. The reservation is applied to that Page's own app shell, so outgoing and incoming Pages keep independent values during a transition.
+- Removed duplicate Home content bottom reservations and renderer-owned Mobile/Tablet/Feature padding. Home content now has a normal 24px end gutter; the Shell owns the navigation reserve.
+- Kept document scrolling and the existing fixed Shell navigation model. No new nested scroll container or Page scroll lifecycle was introduced.
+
+### Verification and evidence
+- Exact-head CI #2852 passed: local-equivalent preflight, TypeScript and production/Pages builds, Auth Worker security tests, responsive/runtime Playwright, PS-07 source contracts and isolated interactive browser checks.
+- Browser evidence covers Home at Desktop 1440×900 and Mobile 390×844, responsive widths, Stocktake and Stocktake Import Feature Pages, and Tablet compatibility.
+- Assertions verify Desktop rail width, Mobile Dock label size, Home's bottom reserve, Feature shortcut reserve and Tablet's bottom-dock reserve. Existing Home footer/Dock separation at maximum document scroll also passes.
+- Runtime artifact: `15982962473`; bundle artifact: `15983022161`.
+- Bundle comparison versus the PR base: entrypoint raw −2,159 bytes (−0.3%); total raw −2,302 bytes (−0.1%); total gzip −319 bytes (−0.0%). No material bundle growth.
+- The fixed Dock/shortcuts remain viewport overlays while scrolling. The Shell reserve ensures final Page content can scroll above them; it does not make the Dock disappear while the user is viewing earlier content. Physical iOS Safari/Android Chrome safe-area and keyboard behavior remain unverified.
+
+**Boundary:** PS-08A/B are complete on this branch. PS-08C Home composition and later Home CSS retirement are not part of this slice. PR #291 remains Draft/Open; no merge or Production deployment is authorized.
