@@ -1,9 +1,9 @@
 .desktop-shell-library {
   position: fixed;
   z-index: 130;
-  left: 88px;
+  left: 96px;
   display: flex;
-  width: min(520px, calc(100vw - 116px));
+  width: min(520px, calc(100vw - 124px));
   max-height: min(440px, calc(100dvh - 24px));
   flex-direction: column;
   overflow: hidden;

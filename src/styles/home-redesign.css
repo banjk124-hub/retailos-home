@@ -350,7 +350,6 @@
     width: 100%;
     padding-left: calc(14px + env(safe-area-inset-left));
     padding-right: calc(14px + env(safe-area-inset-right));
-    padding-bottom: calc(108px + env(safe-area-inset-bottom));
   }
   .app-shell .section-heading.app-library-heading {
     grid-template-columns: minmax(0, 1fr);

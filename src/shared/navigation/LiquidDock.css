@@ -7,7 +7,7 @@
   box-sizing: border-box;
   padding: 6px;
   overflow: visible;
-  border-radius: 25px;
+  border-radius: 22px;
   color: var(--color-text-primary, #1F2937);
   transition:
     opacity var(--motion-duration-fast) var(--motion-ease-standard),
@@ -35,7 +35,7 @@
   display: grid;
   grid-template-columns: repeat(var(--dock-slot-count), minmax(0, 1fr));
   align-items: center;
-  min-height: 64px;
+  min-height: 62px;
 }
 
 .liquid-dock__indicator {
@@ -52,47 +52,12 @@
 
 .liquid-dock__indicator-surface {
   position: absolute;
-  inset: 0 3px;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--color-brand-primary) 12%, var(--color-border-subtle));
-  border-radius: 17px;
-  background: color-mix(in srgb, var(--color-surface-raised) 88%, transparent);
-  box-shadow: 0 3px 12px color-mix(in srgb, var(--color-text-primary) 8%, transparent);
-  transform-origin: center;
-  transition:
-    border-radius var(--motion-duration-fast) var(--motion-ease-standard),
-    background-color var(--motion-duration-standard) var(--motion-ease-standard);
-}
-
-.liquid-dock__indicator-surface::after {
-  position: absolute;
-  top: 0;
-  right: 12%;
-  left: 12%;
-  height: 1px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, .92);
-  content: "";
-}
-
-.liquid-dock__indicator[data-direction="right"] .liquid-dock__indicator-surface {
-  border-radius: 22px 16px 16px 22px;
-}
-
-.liquid-dock__indicator[data-direction="left"] .liquid-dock__indicator-surface {
-  border-radius: 16px 22px 22px 16px;
-}
-
-.liquid-dock__indicator[data-moving="true"] .liquid-dock__indicator-surface {
-  animation: liquid-dock-deform 280ms var(--motion-ease-spatial) both;
-}
-
-.liquid-dock__indicator[data-direction="right"][data-moving="true"] .liquid-dock__indicator-surface {
-  transform-origin: left center;
-}
-
-.liquid-dock__indicator[data-direction="left"][data-moving="true"] .liquid-dock__indicator-surface {
-  transform-origin: right center;
+  inset: 3px;
+  border: 1px solid color-mix(in srgb, var(--color-brand-primary) 14%, var(--color-border-subtle));
+  border-radius: 14px;
+  background: var(--color-brand-subtle);
+  box-shadow: none;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
 .liquid-dock__item,
@@ -148,8 +113,8 @@
   max-width: 100%;
   overflow: hidden;
   color: inherit;
-  font-size: 10px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 650;
   line-height: 1.15;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -169,14 +134,14 @@
 
 .liquid-dock__action-icon {
   display: grid;
-  width: 48px;
-  height: 48px;
-  margin-top: -15px;
+  width: 44px;
+  height: 44px;
+  margin-top: -10px;
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--color-brand-strong) 76%, white);
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--color-brand-primary);
-  box-shadow: 0 5px 14px color-mix(in srgb, var(--color-brand-strong) 22%, transparent);
+  box-shadow: 0 3px 9px color-mix(in srgb, var(--color-brand-strong) 18%, transparent);
   transition: transform var(--motion-duration-fast) var(--motion-spring-responsive);
 }
 
@@ -266,29 +231,23 @@
 @media(prefers-reduced-motion:reduce) { .liquid-dock__notice-badge { animation:none; } }
 
 
-/* Quick lookup badges: larger, slightly higher, and spring-settled onto the magnifier's upper corners. */
+/* Quick lookup choices remain anchored to the primary action with restrained motion. */
 .liquid-dock__action-wrap {
-  --lookup-badge-size: 42px;
-  --lookup-badge-offset-x: 30px;
-  --lookup-badge-offset-y: -71px;
-  --lookup-badge-tilt: 10.5deg;
+  --lookup-badge-size: 40px;
+  --lookup-badge-offset-x: 28px;
+  --lookup-badge-offset-y: -62px;
   position: relative;
   z-index: 2;
   display: grid;
   width: 100%;
   min-width: 0;
-  min-height: 64px;
+  min-height: 62px;
   place-items: center;
 }
 .liquid-dock__action-wrap .liquid-dock__action {
   position: relative;
   z-index: 1;
-  transition: opacity 150ms ease, transform 220ms cubic-bezier(.2,.8,.2,1);
-}
-.liquid-dock__action-wrap.is-expanded .liquid-dock__action {
-  opacity: 1;
-  pointer-events: auto;
-  transform: none;
+  transition: opacity 140ms ease, transform 140ms ease;
 }
 .liquid-dock__action-choices {
   position: absolute;
@@ -313,81 +272,37 @@
   height: var(--lookup-badge-size);
   place-items: center;
   padding: 0;
-  border: 1px solid rgba(255,255,255,.98);
-  border-radius: 15px 15px 15px 7px;
-  background: linear-gradient(145deg, rgba(255,255,255,.99), rgba(255,231,235,.97));
-  color: var(--color-brand-strong, #A61F2D);
-  box-shadow: 0 7px 16px rgba(110,26,39,.22), inset 0 1px 0 #fff;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 14px;
+  background: var(--color-surface-raised);
+  color: var(--color-brand-strong);
+  box-shadow: var(--elevation-2);
   cursor: pointer;
+  opacity: 0;
+  transform: translate(-50%, -46px) scale(.92);
+  transition: opacity 140ms ease, transform 160ms ease;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
-.liquid-dock__choice::after {
-  position: absolute;
-  bottom: -4px;
-  left: 8px;
-  width: 8px;
-  height: 8px;
-  border-right: 1px solid rgba(255,255,255,.98);
-  border-bottom: 1px solid rgba(255,255,255,.98);
-  border-bottom-right-radius: 3px;
-  background: #ffedf0;
-  content: "";
-  transform: skewY(35deg) rotate(18deg);
+.liquid-dock__action-wrap.is-expanded .liquid-dock__choice { opacity: 1; }
+.liquid-dock__action-wrap.is-expanded .liquid-dock__choice:first-child {
+  transform: translate(calc(-50% - var(--lookup-badge-offset-x)), var(--lookup-badge-offset-y));
 }
-.liquid-dock__choice:active { filter: brightness(.97); }
+.liquid-dock__action-wrap.is-expanded .liquid-dock__choice:last-child {
+  transform: translate(calc(-50% + var(--lookup-badge-offset-x)), var(--lookup-badge-offset-y));
+}
 .liquid-dock__choice-icon {
   display: grid;
   width: 100%;
   height: 100%;
   place-items: center;
 }
-/* Rise from the magnifier rim, gently overshoot, then settle to the exact mirrored corner positions. */
-.liquid-dock__action-wrap.is-expanded .liquid-dock__choice:first-child {
-  animation: dock-choice-left 360ms cubic-bezier(.18,.8,.25,1) both;
-}
-.liquid-dock__action-wrap.is-expanded .liquid-dock__choice:last-child {
-  animation: dock-choice-right 380ms 25ms cubic-bezier(.18,.8,.25,1) both;
-}
-@keyframes dock-choice-left {
-  0% {
-    opacity: 0;
-    transform: translate(calc(-50% - 8px), -28px) scale(.72) rotate(0);
-  }
-  72% {
-    opacity: 1;
-    transform: translate(calc(-50% - var(--lookup-badge-offset-x)), calc(var(--lookup-badge-offset-y) - 3px)) scale(1.08) rotate(calc(-1 * var(--lookup-badge-tilt)));
-  }
-  100% {
-    opacity: 1;
-    transform: translate(calc(-50% - var(--lookup-badge-offset-x)), var(--lookup-badge-offset-y)) scale(1) rotate(calc(-1 * var(--lookup-badge-tilt)));
-  }
-}
-@keyframes dock-choice-right {
-  0% {
-    opacity: 0;
-    transform: translate(calc(-50% + 8px), -28px) scale(.72) rotate(0);
-  }
-  72% {
-    opacity: 1;
-    transform: translate(calc(-50% + var(--lookup-badge-offset-x)), calc(var(--lookup-badge-offset-y) - 3px)) scale(1.08) rotate(var(--lookup-badge-tilt));
-  }
-  100% {
-    opacity: 1;
-    transform: translate(calc(-50% + var(--lookup-badge-offset-x)), var(--lookup-badge-offset-y)) scale(1) rotate(var(--lookup-badge-tilt));
-  }
-}
-.liquid-dock__action-wrap.is-expanded .liquid-dock__choice:first-child {
-  transform: translate(calc(-50% - var(--lookup-badge-offset-x)), var(--lookup-badge-offset-y)) rotate(calc(-1 * var(--lookup-badge-tilt)));
-}
-.liquid-dock__action-wrap.is-expanded .liquid-dock__choice:last-child {
-  transform: translate(calc(-50% + var(--lookup-badge-offset-x)), var(--lookup-badge-offset-y)) rotate(var(--lookup-badge-tilt));
-}
 @media (max-width: 360px) {
+  .liquid-dock__label { font-size: 10px; }
   .liquid-dock__action-wrap {
-    --lookup-badge-size: 40px;
-    --lookup-badge-offset-x: 29px;
-    --lookup-badge-offset-y: -68px;
+    --lookup-badge-size: 38px;
+    --lookup-badge-offset-x: 26px;
+    --lookup-badge-offset-y: -58px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
