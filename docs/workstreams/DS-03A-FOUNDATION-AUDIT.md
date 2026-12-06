@@ -435,3 +435,79 @@ This refresh supersedes older file-size figures only for this exact current-main
 7. Record physical-device validation as open unless actually performed on iOS Safari/PWA and Android.
 8. Review consolidated findings and freeze DS-03B acceptance criteria with the owner.
 
+
+
+## 20. Design Foundation automated contract — current source inspection
+
+Inspected scripts/test-design-foundation-contract.mjs on current main at 732fdba74c1f5f63595ad683edd3bcab90e8bde2. This is a substantial existing acceptance harness and must be treated as primary evidence rather than replaced with a parallel checklist.
+
+### 20.1 Coverage already encoded
+
+The script statically reads a broad but explicit set of files and asserts:
+- Required canonical brand, text, surface, border, status, control, selection, category, module-group, typography, spacing, radius, elevation, focus and layout tokens.
+- Selected Light foreground/background contrast pairs at 4.5:1, category/module icon contrast at 3:1, focus outline contrast at 3:1, and status alpha compositing on selected base surfaces.
+- Selected Dark semantic pairs at 4.5:1, dark status alpha compositing, selection pairs, cyan module identity, enabled-control accent and Hybrid spotlight foreground pairs.
+- Legacy alias preservation for --text-muted → --color-text-tertiary, with an explicit assertion that tertiary is below 4.5:1 and must not be treated as normal-text AA muted copy.
+- Semantic status/category separation; Surface variants, native element semantics, prop forwarding, hover/active/focus-within, disabled/ARIA-disabled, explicit error state and reduced-motion behavior.
+- Retired Glass APIs/tokens and all backdrop-filter declarations are forbidden in scanned src files.
+- Be Vietnam Pro version pin, Latin/Vietnamese weights 400–900, OFL license parity, no Google-hosted runtime font dependency, code-family role and tabular numeral token.
+- A selected finite set of numeric typography consumer files must use the shared tabular-number role.
+- Development-only Typography Specimen and selected Home, Shell, Login, Settings, Scanner, Stocktake Import and Journey semantic-role consumers.
+
+### 20.2 Coverage limits
+
+1. Contrast pairs are deliberately selected; they do not enumerate every actual text/surface/status pairing across every feature, alpha compositing, gradient, image, disabled, hover, selected, focus and mixed-theme composition.
+2. Most consumer assertions use includes() on a finite hard-coded file list. They do not prove all source consumers use canonical tokens.
+3. The source walk scans CSS/TS/TSX for retired Glass and backdrop-filter patterns, but is not a general token-consumer inventory or emoji/Unicode pictograph classification.
+4. The numeric consumer list is explicit and finite; passing it does not prove every operational numeric value uses tabular numerals.
+5. Existence of the dark token block and valid dark pairs does not prove runtime user selection, system preference handling or application of the dark dataset.
+6. Static assertions do not prove computed-style winners, keyboard traversal, touch geometry, focus return, screen-reader output, real data wrapping or physical-device behavior.
+7. The test source was inspected but not executed in this session. No pass/fail claim is made for current main or the DS-03A branch.
+
+### 20.3 Additional confirmed findings
+
+- The test explicitly preserves --color-text-tertiary: #918890 as a compatibility role and asserts its contrast on white is below 4.5:1. This is intentional historical compatibility, not a normal body-text role. Consumer inventory must identify every use and prevent silent substitution for accessible muted body copy.
+- settings-hub.css contains an 8px font-size rule for a scanner-settings metadata/status-like label. This is a concrete legibility candidate requiring component/context review; it is not sufficient evidence by itself to change size without identifying the exact element and density purpose.
+- DS-01 explicitly calls for cold offline, warm cache, failed font fetch and layout-shift verification. These remain distinct from static font-package/asset/license assertions.
+- DS-02 explicitly says it is not a claim of complete app-wide color migration or Dark runtime completion.
+- PS-08 contains the more detailed Home same-document CSS leakage and matched-rule acceptance plan, including Login → Home lazy CSS load → Logout → Login, computed-style targets and platform states. Reuse this as the Home runtime basis.
+
+## 21. Interaction-state evidence — initial current-source sample
+
+| State/behavior | Current evidence sample | Audit interpretation |
+|---|---|---|
+| Loading / busy | Login submit, first password change, Journey Page host, Home module lazy boundary, Stocktake, Stocktake Import | Explicit busy feedback exists in representative flows; verify consistency and lifecycle across feature boundaries |
+| Success | Login feedback and PWA staged/deferred status | Existing success/status roles; verify persistence, announcement and truthful completion |
+| Error / alert | Login, AppErrorBoundary, Journey unavailable/transition error, Home push setup, Settings Update Center, PWA Update Prompt, Scanner | Multiple feature-owned error presentations; verify recovery/retry/close/focus behavior and duplicate announcements |
+| Invalid | Login input and Surface error selector | Native aria-invalid and visual state exist in Login; other form owners remain to inventory |
+| Disabled | LiquidDock, Desktop/Tablet navigation and Surface | Shared disabled semantics exist; verify contrast and discoverability, not opacity alone |
+| Empty | Home notification empty/partial message | Some explicit empty/partial messaging exists; no complete cross-feature standard proven |
+| Offline / stale | App network/session handling and snapshot notice behavior; acceptance checklist requires stale/offline states | Business-level offline behavior exists, visible presentation coverage not exhaustively mapped |
+| Partial | Home snapshot notification partial state and warning semantic surface | At least one explicit partial state exists; map all partial-success workflows separately |
+| Retry | Scanner retry, auth validation retry, PWA release staging retry contract | Retry is feature-specific; ensure it is safe and communicates the real recovery path |
+
+This is a sample of source-confirmed state patterns, not a complete component matrix. Remaining audit must enumerate no-result, stale, conflict, cancelled, permission-denied, unavailable, queued, processing, completed, partial and retryable/non-retryable failures where applicable.
+
+## 22. Current-main search evidence and limits
+
+GitHub code search against default branch returned current examples for aria-busy, aria-invalid, aria-disabled, role=status, role=alert, prefers-reduced-motion, direct lucide-react imports and an 8px metadata rule.
+- Direct Lucide imports coexist with the shared Icon/MotionIcon wrapper and registries in Login, Home, Shell and feature components. This is not inherently a defect; audit semantic meaning, decorative/interactive status, label ownership and repeated domain meaning before proposing consolidation.
+- Searches for exact emoji glyphs (🔥, 📦, ✨) returned no matching code results. This is not proof of zero emoji: GitHub indexing and Unicode normalization can omit matches. A full local Unicode-property scan or equivalent complete repository scan remains required.
+- Search for broad terms such as offline returns runtime logic and documentation; phrase matches are not state coverage inventory.
+- Current GitHub search covers default branch, not branch-only changes unless separately fetched.
+
+## 23. Updated DS-03A exit gate
+
+The existing automated contract test is valuable and should be retained/extended only when a specific missing invariant is identified. DS-03A cannot be accepted solely because the script exists or its assertions are green.
+
+Outstanding mandatory evidence:
+1. Execute existing preflight/design-foundation contract on exact DS-03A head and record exact CI run/head SHA.
+2. Build current-ref token consumer/deprecation matrix, including --color-text-tertiary compatibility role and raw literals.
+3. Complete selector-level ownership/cascade trace, reusing CSS-01 and PS-08, with exact same-document route sequence and computed-style evidence.
+4. Complete full source emoji/Unicode and icon semantic/accessibility inventory using a complete source scan, not glyph-only GitHub search.
+5. Complete interaction-state coverage for all in-scope shared and feature components.
+6. Extend or map existing contrast contract to actual consumer pairs and required Light/Dark/Hybrid states; review disabled/focus/status/selection and alpha-composited surfaces.
+7. Review actual Desktop/Mobile browser evidence at required viewport sizes, including keyboard, touch, reduced-motion and power-conserve.
+8. Verify font cold/warm/offline/failure behavior and layout shift.
+9. Complete physical iOS Safari/PWA and Android checks, or obtain explicit owner waiver with consequences recorded.
+10. Reconcile with ROADMAP's current DS pause condition: page/workflow exploration must establish concrete needs before DS-03B implementation is authorized. DS-03A completion does not itself authorize DS-03B implementation.
