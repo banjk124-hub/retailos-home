@@ -4,7 +4,7 @@ import type { ModuleLibraryGroup } from '../moduleRegistry';
 import { Surface } from '../../../shared/components/surface/Surface';
 import { MotionCard } from '../../../shared/motion';
 import { MotionIcon } from '../../../shared/icons';
-import { getLibraryIcon, getModuleIcon } from '../homeIconRegistry';
+import { getLibraryIcon } from '../homeIconRegistry';
 
 type Props = {
   groups: ModuleLibraryGroup[];
