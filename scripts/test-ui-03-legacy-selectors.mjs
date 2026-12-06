@@ -41,6 +41,7 @@ collectFiles("src", sourceExtensions, sourceFiles);
 
 const homeScreen = readFileSync("src/features/home/HomeScreen.tsx", "utf8");
 const homeRedesign = readFileSync("src/styles/home-redesign.css", "utf8");
+const homeEngine = readFileSync("src/styles/home-engine.css", "utf8");
 const homeSpotlightHook = "src/features/home/hooks/useHomeSpotlightViewport.ts";
 assert.equal(existsSync(homeSpotlightHook), false, "The orphaned Spotlight viewport hook must remain retired");
 assert.equal(homeScreen.includes("useHomeSpotlightViewport"), false, "Home must not import the retired Spotlight viewport hook");
@@ -55,23 +56,19 @@ assert.equal(
   "The consolidated Home architecture stylesheet must remain retired",
 );
 assert.match(
-  homeRedesign,
-  /Consolidated from home-architecture\.css/,
-  "The former architecture rules must remain consolidated after the Home presentation layer",
+  homeEngine,
+  /\.app-shell \.library-engine \{/,
+  "The replacement Home layout must own the module-library grid",
 );
 assert.match(
   homeRedesign,
   /\.app-shell \.module-availability/,
   "A unique architecture-owned selector must remain after consolidation",
 );
-assert.equal(
-  homeRedesign.includes(`@media (prefers-reduced-motion: reduce) {
-  .app-shell .library-engine__group {
-    transition: none;
-  }
-}`),
-  false,
-  "The duplicate Home library reduced-motion declaration must not be reintroduced",
+assert.match(
+  homeEngine,
+  /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.library-engine__group \{ transition: none; \}/,
+  "The replacement Home layout must provide a single reduced-motion treatment",
 );
 
 for (const className of retiredClasses) {

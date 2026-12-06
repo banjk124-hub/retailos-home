@@ -302,7 +302,7 @@ test('AUDIT-03C P0 diagnostic: same-document Home lazy CSS leakage after logout'
   expect(Array.isArray(evidence.stylesheetsRemainingAfterLogout), 'Remaining lazy stylesheet evidence must be captured').toBe(true);
 });
 
-test('PS-08C baseline: Home Overview property-level CSSOM and CDP matched-rule map', async ({ context }, testInfo) => {
+test('PS-08D replacement Home: property-level CSSOM and CDP matched-rule map', async ({ context }, testInfo) => {
   const profiles = [
     { id: 'desktop-1440x900', width: 1440, height: 900, platform: 'desktop' as const },
     { id: 'mobile-390x844', width: 390, height: 844, platform: 'mobile' as const },
@@ -310,9 +310,13 @@ test('PS-08C baseline: Home Overview property-level CSSOM and CDP matched-rule m
   const selectors = [
     '.app-shell',
     '.topbar.home-topbar',
-    '.home-overview',
-    '.home-overview__notices',
-    '.home-overview__calendar',
+    '.home-content',
+    '.home-command',
+    '.home-command__masthead',
+    '.home-command__date',
+    '.home-command__statusline',
+    '.home-command__briefing',
+    '.home-command__briefing-heading',
     '.app-library-section',
     '.home-search-field',
     '.library-engine',
@@ -326,7 +330,7 @@ test('PS-08C baseline: Home Overview property-level CSSOM and CDP matched-rule m
     'box-shadow', 'font-size', 'line-height', 'transform', 'opacity',
     'transition-duration', 'outline', 'overflow', 'z-index',
   ]);
-  const outputDir = testInfo.outputPath('ps-08-home-cssom-baseline');
+  const outputDir = testInfo.outputPath('ps-08d-home-cssom-baseline');
   await mkdir(outputDir, { recursive: true });
   const profileEvidence = [];
 
@@ -369,7 +373,7 @@ test('PS-08C baseline: Home Overview property-level CSSOM and CDP matched-rule m
 
     for (const selector of profileSelectors) {
       const { nodeId } = await client.send('DOM.querySelector', { nodeId: root.nodeId, selector });
-      expect(nodeId, profile.id + ': expected Home target ' + selector).toBeGreaterThan(0);
+      expect(nodeId, profile.id + ': expected replacement Home target ' + selector).toBeGreaterThan(0);
       const [matched, computed] = await Promise.all([
         client.send('CSS.getMatchedStylesForNode', { nodeId }),
         client.send('CSS.getComputedStyleForNode', { nodeId }),

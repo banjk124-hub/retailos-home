@@ -26,9 +26,8 @@ import { getMotionOrigin, MOTION_CONFIG, MotionSheet, useMotionState } from '../
 import type { MotionOrigin } from '../../shared/motion';
 import '../../styles/home.css';
 import '../../styles/home-ux.css';
-import '../../styles/home-engine.css';
 import '../../styles/home-redesign.css';
-import '../../styles/home-experience-redesign.css';
+import '../../styles/home-engine.css';
 import { useHomePushNotifications } from './hooks/useHomePushNotifications';
 import { useHomeUpdateNoticeCount } from './hooks/useHomeUpdateNoticeCount';
 import { isPushConfigured } from '../notifications/integration';
@@ -497,66 +496,56 @@ export default function HomeScreen({
       {isOffline && <div className="offline-banner"><Activity size={16} aria-hidden="true" /> Ngoại tuyến</div>}
 
       <div className="content-wrap home-content">
-        <section className="home-overview" aria-label="Tổng quan vận hành">
-          <div className="home-overview__heading">
-            <div>
-              <span className="home-overview__eyebrow">RETAIL OPERATIONS</span>
-              <h1>Tổng quan vận hành</h1>
-              <p>Dữ liệu snapshot và lối vào các nghiệp vụ.</p>
+        <section className="home-command" aria-label="Trung tâm vận hành">
+          <div className="home-command__masthead">
+            <div className="home-command__intro">
+              <span className="home-command__eyebrow">RETAILOS / OPERATIONS</span>
+              <h1>Vận hành<br /><em>trong tầm kiểm soát.</em></h1>
+              <p>Không gian làm việc tập trung cho hoạt động cửa hàng hôm nay.</p>
             </div>
-            <span className="home-overview__date">
-              {calendarNow.toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-            </span>
-          </div>
-
-          <div className="home-overview__panels">
-            <section className="home-overview__notices" aria-label="Cảnh báo từ snapshot">
-              <div className="home-overview__panel-heading">
-                <div>
-                  <span className="home-overview__panel-eyebrow">TRẠNG THÁI DỮ LIỆU</span>
-                  <h2>Cảnh báo cần chú ý</h2>
-                </div>
-                <span className="home-overview__notice-count" aria-label={`${priorityNotices.length} cảnh báo`}>{priorityNotices.length}</span>
-              </div>
-              <p className={`home-overview__snapshot-status home-overview__snapshot-status--${snapshotNoticeStatus}`} role="status">
-                {snapshotNoticeStatus === 'ready'
-                  ? 'Đã kiểm tra snapshot trên thiết bị'
-                  : snapshotNoticeStatus === 'loading'
-                    ? 'Đang kiểm tra snapshot'
-                    : snapshotNoticeStatus === 'empty'
-                      ? 'Chưa có snapshot trên thiết bị'
-                      : 'Chưa thể xác minh snapshot'}
-              </p>
-              {priorityNotices.length > 0 ? (
-                <div className="home-overview__notice-list">
-                  {priorityNotices.map((notice) => {
-                    const NoticeIcon = getModuleIcon(notice.moduleId);
-                    return (
-                      <button key={notice.id} type="button" className={`home-overview__notice home-overview__notice--${notice.tone}`} onClick={(event) => openNotice(notice, event.currentTarget)}>
-                        <span className="home-overview__notice-icon"><MotionIcon icon={NoticeIcon} variant="module" size={17} /></span>
-                        <span className="home-overview__notice-copy">
-                          <span className="home-overview__notice-meta">{notice.category} · Snapshot {notice.snapshotDate}</span>
-                          <strong>{notice.title}</strong>
-                          <span>{notice.summary}</span>
-                        </span>
-                        <ArrowUpRight size={15} aria-hidden="true" />
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="home-overview__notice-empty">{snapshotNoticeStatusMessage}</p>
-              )}
-            </section>
-
-            <button ref={calendarButtonRef} type="button" className="home-overview__calendar" aria-label="Mở lịch chi tiết" onClick={openCalendar}>
-              <span className="home-overview__calendar-icon"><CalendarDays size={19} /></span>
-              <span className="home-overview__calendar-label">HÔM NAY</span>
+            <button ref={calendarButtonRef} type="button" className="home-command__date" aria-label="Mở lịch chi tiết" onClick={openCalendar}>
+              <span className="home-command__date-kicker">HÔM NAY</span>
               <strong>{calendarNow.getDate()}</strong>
-              <span className="home-overview__calendar-month">{calendarNow.toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' })}</span>
-              <span className="home-overview__calendar-action">Mở lịch chi tiết <ArrowUpRight size={14} /></span>
+              <span>{calendarNow.toLocaleDateString('vi-VN', { weekday: 'long', month: 'long', year: 'numeric' })}</span>
+              <span className="home-command__date-action">Mở lịch <ArrowUpRight size={15} /></span>
             </button>
           </div>
+          <div className="home-command__statusline">
+            <span className={`home-command__connection ${isOffline ? 'is-offline' : 'is-online'}`}>
+              <i />{isOffline ? 'Ngoại tuyến' : 'Hệ thống trực tuyến'}
+            </span>
+            <span className="home-command__status-divider" />
+            <span className={`home-command__snapshot home-command__snapshot--${snapshotNoticeStatus}`}>
+              <i />{snapshotNoticeStatus === 'ready' ? 'Snapshot trên thiết bị đã được kiểm tra' : snapshotNoticeStatus === 'loading' ? 'Đang kiểm tra snapshot' : snapshotNoticeStatus === 'empty' ? 'Chưa có snapshot trên thiết bị' : 'Chưa thể xác minh snapshot'}
+            </span>
+            <span className="home-command__status-count">{priorityNotices.length} cảnh báo cần chú ý</span>
+          </div>
+          <section className="home-command__briefing" aria-label="Tình hình cần chú ý">
+            <div className="home-command__briefing-heading">
+              <div><span>01 / DAILY BRIEFING</span><h2>Điểm cần xử lý</h2></div>
+              <strong>{String(priorityNotices.length).padStart(2, '0')}</strong>
+            </div>
+            {priorityNotices.length > 0 ? (
+              <div className="home-command__notice-list">
+                {priorityNotices.map((notice, index) => {
+                  const NoticeIcon = getModuleIcon(notice.moduleId);
+                  return (
+                    <button key={notice.id} type="button" className={`home-command__notice home-command__notice--${notice.tone}`} onClick={(event) => openNotice(notice, event.currentTarget)}>
+                      <span className="home-command__notice-index">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="home-command__notice-icon"><MotionIcon icon={NoticeIcon} variant="module" size={18} /></span>
+                      <span className="home-command__notice-copy"><small>{notice.category} · {notice.snapshotDate}</small><strong>{notice.title}</strong><span>{notice.summary}</span></span>
+                      <ArrowUpRight size={17} aria-hidden="true" />
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="home-command__clear-state">
+                <span className="home-command__clear-mark"><Check size={18} /></span>
+                <div><strong>{snapshotNoticeStatus === 'ready' ? 'Chưa phát hiện vấn đề ưu tiên' : snapshotNoticeStatus === 'loading' ? 'Đang rà soát dữ liệu' : snapshotNoticeStatus === 'empty' ? 'Đang chờ snapshot đầu tiên' : 'Chưa có đủ dữ liệu để kết luận'}</strong><p>{snapshotNoticeStatusMessage}</p></div>
+              </div>
+            )}
+          </section>
         </section>
 
         <HomeModuleLibrarySection
@@ -566,8 +555,8 @@ export default function HomeScreen({
         />
 
         <section className="home-activity" id="activity" aria-label="Hoạt động">
-          <div className="home-activity__heading"><Activity size={18} aria-hidden="true" /><h2>Hoạt động</h2></div>
-          <p><span className="home-activity__empty-mark" aria-hidden="true" />Chưa có hoạt động được ghi nhận.</p>
+          <div className="home-activity__heading"><div><span>02 / WORKSPACE PULSE</span><h2>Hoạt động gần đây</h2></div><Activity size={19} aria-hidden="true" /></div>
+          <div className="home-activity__empty"><span className="home-activity__empty-mark" aria-hidden="true" /><div><strong>Chưa có hoạt động được ghi nhận</strong><p>Các thao tác nghiệp vụ sẽ xuất hiện tại đây khi hệ thống có dữ liệu hoạt động.</p></div></div>
         </section>
         <footer className="app-footer" aria-label="RetailOS"><span className="footer-mark"><BrandMark /></span><b>RetailOS</b><span className="version-pill">0.3</span></footer>
       </div>
