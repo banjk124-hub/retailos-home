@@ -302,7 +302,7 @@ test('AUDIT-03C P0 diagnostic: same-document Home lazy CSS leakage after logout'
   expect(Array.isArray(evidence.stylesheetsRemainingAfterLogout), 'Remaining lazy stylesheet evidence must be captured').toBe(true);
 });
 
-test('PS-08 baseline: Home property-level CSSOM and CDP matched-rule map', async ({ context }, testInfo) => {
+test('PS-08C baseline: Home Overview property-level CSSOM and CDP matched-rule map', async ({ context }, testInfo) => {
   const profiles = [
     { id: 'desktop-1440x900', width: 1440, height: 900, platform: 'desktop' as const },
     { id: 'mobile-390x844', width: 390, height: 844, platform: 'mobile' as const },
@@ -310,14 +310,14 @@ test('PS-08 baseline: Home property-level CSSOM and CDP matched-rule map', async
   const selectors = [
     '.app-shell',
     '.topbar.home-topbar',
-    '.home-spotlight',
-    '.spotlight-main-content',
-    '.spotlight-notifications',
-    '.spotlight-art',
+    '.home-overview',
+    '.home-overview__notices',
+    '.home-overview__calendar',
     '.app-library-section',
     '.home-search-field',
     '.library-engine',
     '.library-engine__group',
+    '.home-activity',
   ];
   const properties = new Set([
     'display', 'position', 'width', 'min-width', 'min-height', 'height',
@@ -422,7 +422,7 @@ test('PS-08 baseline: Home property-level CSSOM and CDP matched-rule map', async
     const stylesheetHeaders = [...stylesheetHeadersById.values()];
     const evidence = {
       capturedAt: new Date().toISOString(),
-      sourceBaseline: '7ec7d5232482ba4a21855694bd91e8afda10b3b1',
+      sourceBaseline: '063fbfff15ab457eb2db38b256f88934886ba938',
       profile,
       stylesheetHrefs,
       stylesheetHeaders,
@@ -489,7 +489,7 @@ test('AUDIT-03C reduced-motion contract: shared and feature surfaces', async ({ 
   await reducedMotionEvidence(stocktakeImport.locator('button:visible').first(), 'Stocktake Import Page first action');
 });
 
-test('AUDIT-03C power-conserve preserves focus visibility and geometry; captures pseudo-elements', async ({ page }, testInfo) => {
+test('AUDIT-03C power-conserve preserves focus visibility and geometry; captures the retained Shell pseudo-element', async ({ page }, testInfo) => {
   // Remove time-dependent transitions from both samples; compare power modes at rest.
   // Motion behavior itself is independently covered by the reduced-motion contract.
   await openHome(page, true);
@@ -499,7 +499,6 @@ test('AUDIT-03C power-conserve preserves focus visibility and geometry; captures
   const pseudoElements = await page.evaluate(() => {
     return [
       { selector: '.app-shell', pseudo: '::before' },
-      { selector: '.spotlight-art', pseudo: '::after' },
     ].map(({ selector, pseudo }) => {
       const element = document.querySelector(selector);
       if (!element) return { selector, pseudo, present: false };
