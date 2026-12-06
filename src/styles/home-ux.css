@@ -1,13 +1,7 @@
 /* Keep the Home surface calm; motion is reserved for direct interaction. */
 .app-shell .topbar-dock,
-.app-shell .topbar-dock::before,
-.app-shell .spotlight-tile-main,
-.app-shell .spotlight-orbit,
-.app-shell .spotlight-glow,
-.app-shell .spotlight-notifications-heading > i,
-.app-shell .spotlight-notification,
-.app-shell .dept-wave,
-.app-shell .hero-orb {
+  .app-shell .topbar-dock::before,
+  .app-shell .dept-wave {
   animation: none;
 }
 
@@ -42,24 +36,6 @@
   font-size: 11px;
   line-height: 1.6;
 }
-
-.spotlight-notification-empty {
-  padding: 9px 11px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 11px;
-  background: var(--color-surface-subtle);
-  color: var(--color-text-secondary);
-  font-size: 9px;
-  line-height: 1.45;
-}
-
-.app-shell .home-spotlight {
-  min-height: 0;
-  padding-top: 22px;
-  padding-bottom: 20px;
-  overflow: hidden;
-  background: var(--color-surface-spotlight);
-}
 .app-shell .topbar-dock {
   border-color: var(--color-border-subtle);
   background: var(--color-surface-panel);
@@ -67,208 +43,8 @@
   
   
 }
-.app-shell .home-spotlight::before {
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  background:
-    linear-gradient(90deg, rgba(12,20,29,.74) 0%, rgba(23,37,50,.54) 47%, rgba(32,45,57,.3) 100%),
-    linear-gradient(0deg, rgba(12,20,29,.36), rgba(32,45,57,.12));
-  content: "";
-  pointer-events: none;
-}
-.app-shell .spotlight-glow {
-  z-index: 0;
-  background: linear-gradient(90deg,rgba(18,26,35,.12),rgba(36,55,72,.06) 70%,rgba(201,43,58,.08));
-  pointer-events: none;
-}
-.app-shell .spotlight-main-content,
-.app-shell .spotlight-art {
-  position: relative;
-  z-index: 2;
-}
-
-.app-shell .spotlight-main-content .spotlight-copy h2 {
-  margin-top: 10px;
-  margin-bottom: 8px;
-}
 
 .app-shell .app-library-grid { gap: 11px; }
-.app-shell .app-library-card {
-  min-height: 145px;
-  animation: app-library-card-in 220ms ease-out both;
-  transition-duration: 160ms;
-}
-
-.app-shell .app-library-pages { margin-top: 15px; }
-.app-shell .app-library-page-controls {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 14px;
-  margin: 0 2px 12px;
-}
-.app-shell .app-library-page-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--color-text-muted);
-  font-size: 10px;
-  font-weight: 700;
-  font-variant-numeric: var(--font-variant-data, tabular-nums);
-}
-.app-shell .app-library-page-count strong { color: var(--color-brand-strong); font-size: 13px; }
-.app-shell .app-library-page-dots { display: flex; align-items: center; gap: 6px; }
-.app-shell .app-library-page-dots button {
-  width: 7px;
-  height: 7px;
-  min-width: 7px;
-  padding: 0;
-  border: 0;
-  border-radius: 99px;
-  background: var(--color-border-strong);
-  transition: width 160ms ease, background-color 160ms ease;
-}
-.app-shell .app-library-page-dots button.active { width: 20px; background: var(--color-brand-primary); }
-.app-shell .app-library-page-arrows { display: flex; gap: 6px; }
-.app-shell .app-library-page-arrows button {
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 10px;
-  background: var(--color-surface-panel);
-  color: var(--color-text-secondary);
-}
-.app-shell .app-library-page-arrows button:disabled { opacity: .38; cursor: default; }
-.app-shell .app-library-track {
-  display: flex;
-  gap: 16px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  perspective: 1000px;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  cursor: grab;
-  padding: 4px 2px 22px;
-  margin: -4px -2px -6px;
-}
-.app-shell .app-library-track::-webkit-scrollbar { display: none; }
-.app-shell .app-library-page-card {
-  flex: 0 0 calc(100% - 42px);
-  min-height: 220px;
-  scroll-snap-align: start;
-  transform: translateY(5px) scale(.965) rotateY(-1deg);
-  transform-origin: center bottom;
-  opacity: .82;
-  border-color: var(--color-border-subtle);
-  background:
-    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--library-tone-bg) 86%, transparent), transparent 52%),
-    var(--color-surface-panel);
-  box-shadow: var(--elevation-2);
-  transition:
-    transform 360ms cubic-bezier(.2,.8,.2,1),
-    opacity 280ms ease,
-    box-shadow 360ms ease,
-    border-color 280ms ease;
-  will-change: auto;
-}
-.app-shell .app-library-track.is-pointer-held .app-library-page-card.is-active { transform: translateY(-5px) scale(1.005); }
-.app-shell .app-library-track.is-pointer-dragging { cursor: grabbing; scroll-snap-type: none; user-select: none; }
-.app-shell .app-library-page-card::before {
-  top: -68px;
-  right: -34px;
-  width: 190px;
-  height: 190px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--library-tone-bg) 100%, transparent), transparent 69%);
-  opacity: .86;
-}
-.app-shell .app-library-page-card::after {
-  position: absolute;
-  z-index: -1;
-  top: 12px;
-  right: 13px;
-  bottom: 12px;
-  left: 13px;
-  border: 1px solid rgba(255,255,255,.75);
-  border-radius: 15px;
-  box-shadow: var(--elevation-1);
-  content: "";
-  pointer-events: none;
-  transition: transform 360ms cubic-bezier(.2,.8,.2,1), opacity 280ms ease;
-  opacity: .6;
-}
-.app-shell .app-library-page-card.is-active {
-  transform: translateY(-3px) scale(1);
-  opacity: 1;
-  border-color: var(--color-border-strong);
-  box-shadow: var(--elevation-3);
-}
-.app-shell .app-library-page-card.is-active::after {
-  transform: translateY(5px) scale(.975);
-  opacity: .72;
-}
-.app-shell .app-library-page-card .app-library-card-top,
-.app-shell .app-library-page-card .app-library-card-title,
-.app-shell .app-library-page-card .app-library-description,
-.app-shell .app-library-page-card .app-library-page-modules,
-.app-shell .app-library-page-card .app-library-card-footer {
-  position: relative;
-  z-index: 1;
-}
-.app-shell .app-library-page-card .app-library-card-title { font-size: 19px; }
-.app-shell .app-library-page-card .app-library-icon {
-  width: 49px;
-  height: 49px;
-  border-radius: 16px;
-  box-shadow: var(--elevation-1);
-}
-.app-shell .app-library-page-card .app-library-count {
-  display: flex;
-  align-items: flex-end;
-  flex-direction: column;
-  gap: 2px;
-  height: auto;
-  padding: 6px 9px;
-  background: var(--color-surface-subtle);
-}
-.app-shell .app-library-page-card .app-library-count > span {
-  color: var(--color-text-muted);
-  font-size: 7px;
-  letter-spacing: .7px;
-}
-.app-shell .app-library-page-card .app-library-card-title { margin-top: 14px; }
-.app-shell .app-library-page-modules {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 15px;
-}
-.app-shell .app-library-page-modules > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 10px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 11px;
-  background: var(--color-surface-subtle);
-  color: var(--color-text-secondary);
-  font-size: 11px;
-  font-weight: 700;
-}
-.app-shell .app-library-page-modules > span svg { flex: 0 0 auto; color: var(--library-tone); }
-.app-shell .app-library-page-card .app-library-card-footer {
-  padding-top: 15px;
-  color: var(--library-tone);
-  font-size: 10px;
-  font-weight: 800;
-}
-.app-shell .app-library-page-card.is-active .app-library-card-footer > svg {
-  transform: translate(2px,-2px);
-}
 .app-shell .app-library-empty { margin-top: 16px; }
 
 .app-shell .app-library-module {
@@ -277,17 +53,13 @@
 }
 
 .app-shell button,
-.app-shell .topbar-dock,
-.app-shell .spotlight-tile-main,
-.app-shell .app-library-card {
+  .app-shell .topbar-dock {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
 
 .app-shell button:active:not(:disabled),
-.app-shell .app-library-card:active,
-.app-shell .app-library-module:active,
-.app-shell .spotlight-tile-main:active {
+  .app-shell .app-library-module:active {
   transform: scale(.975);
   transition-duration: 80ms;
 }
@@ -310,7 +82,7 @@
   border-color: var(--focus-color);
 }
 
-.app-shell :is(button, a, input, select):focus-visible {
+.app-shell :is(button,  a,  input,  select):focus-visible {
   outline: var(--focus-ring-width) solid var(--brand-focus-ring);
   outline-offset: var(--focus-ring-offset);
   box-shadow: var(--focus-ring-shadow);
@@ -541,35 +313,6 @@
   .barcode-scanner-hint { margin: 9px 0; }
   .barcode-result-backdrop { padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
   .barcode-result-card { max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px); }
-  .app-shell .home-spotlight {
-    gap: 9px;
-    padding: 14px 13px 12px;
-    margin-bottom: 17px;
-    border-radius: 18px;
-  }
-  .app-shell .home-spotlight::before {
-    background:
-      linear-gradient(90deg, rgba(45, 12, 21, .69), rgba(61, 16, 27, .39)),
-      linear-gradient(0deg, rgba(42, 12, 21, .42), rgba(68, 16, 27, .1));
-  }
-
-  .app-shell .spotlight-main-content .spotlight-copy h2 {
-    margin: 6px 0 3px;
-    font-size: 20px;
-    line-height: 1.1;
-  }
-
-  .app-shell .spotlight-notifications { gap: 5px; }
-  .spotlight-notification-empty { padding: 7px 9px; font-size: 8px; }
-  .app-shell .spotlight-art { height: 105px; }
-  .app-shell .spotlight-tile-main { top: 2px; }
-  .app-shell .app-library-page-controls { gap: 10px; }
-  .app-shell .app-library-page-dots { gap: 5px; }
-  .app-shell .app-library-page-card { min-height: 205px; padding: 15px 14px 12px; }
-  .app-shell .app-library-page-card .app-library-card-title { margin-top: 11px; font-size: 17px; }
-  .app-shell .app-library-description { line-height: 1.35; }
-  .app-shell .app-library-page-modules { gap: 6px; margin-top: 12px; }
-  .app-shell .app-library-page-modules > span { padding: 7px 8px; font-size: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -582,12 +325,6 @@
   .barcode-scanner-card,
   .barcode-scanner-view.is-scanning,
   .barcode-scan-frame i { animation: none; }
-  .app-shell .app-library-page-dots button,
-  .app-shell .app-library-page-card,
-  .app-shell .app-library-page-card::after { transition: none; }
-  .app-shell .app-library-page-card,
-  .app-shell .app-library-page-card.is-active { transform: none; }
-  .app-shell .app-library-track { scroll-behavior: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

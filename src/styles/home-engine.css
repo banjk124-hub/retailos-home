@@ -32,98 +32,6 @@
   padding: clamp(18px,2.8vw,38px) clamp(16px,3.4vw,52px) 24px;
   box-sizing: border-box;
 }
-.app-shell .home-spotlight {
-  width: 100%;
-  min-width: 0;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0,1fr);
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-radius: 28px;
-  border: 1px solid rgba(255,255,255,.16);
-  background:
-    radial-gradient(ellipse at 82% 15%, rgba(156,205,240,.12), transparent 34%),
-    linear-gradient(125deg,#16212B,var(--color-surface-spotlight) 56%,#2B3E4E);
-  box-shadow: 0 18px 46px rgba(12,20,29,.24),inset 0 1px 0 rgba(255,255,255,.12);
-}
-.app-shell .spotlight-brand-scene {
-  position: absolute;
-  z-index: 1;
-  top: 50%;
-  right: clamp(-28px, 4vw, 52px);
-  width: clamp(150px, 30vw, 340px);
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(255,255,255,.17);
-  border-radius: 50%;
-  color: rgba(255,255,255,.92);
-  background:
-    radial-gradient(circle at 34% 26%, rgba(255,255,255,.27), transparent 44%),
-    linear-gradient(145deg, rgba(255,255,255,.11), rgba(255,255,255,.015));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 18px 42px rgba(30,8,14,.12);
-  opacity: .19;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-.app-shell .spotlight-brand-scene::before,
-.app-shell .spotlight-brand-scene::after {
-  position: absolute;
-  inset: 8%;
-  border: 1px solid rgba(255,255,255,.13);
-  border-radius: 50%;
-  content: "";
-}
-.app-shell .spotlight-brand-scene::after {
-  inset: -9%;
-  border-color: rgba(255,255,255,.075);
-  transform: rotate(28deg) scaleX(.78);
-}
-.app-shell .spotlight-glow {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(90deg,rgba(12,20,29,.9),rgba(23,37,50,.52) 70%,rgba(201,43,58,.22));
-}
-.app-shell .spotlight-main-content {
-  display: grid;
-  grid-template-columns: minmax(0,1fr) minmax(260px,.75fr);
-  align-items: center;
-  gap: 28px;
-  padding: clamp(24px,3.2vw,42px);
-  min-width: 0;
-}
-.app-shell .spotlight-copy { min-width: 0; max-width: 600px; }
-.app-shell .spotlight-copy h1,
-.app-shell .spotlight-copy h2 { font-size: clamp(30px,4vw,50px); line-height: 1.04; letter-spacing: -.045em; text-wrap: balance; }
-.app-shell .spotlight-copy p { max-width: 38ch; line-height: 1.6; }
-.app-shell .spotlight-notifications {
-  min-width: 0;
-  width: 100%;
-  max-height: 300px;
-  overflow: auto;
-  border-radius: 22px;
-  background: var(--color-surface-panel);
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border-subtle);
-  box-shadow: var(--elevation-2);
-  
-  
-}
-.app-shell .spotlight-art {
-  position: absolute;
-  right: clamp(16px,2vw,28px);
-  bottom: 14px;
-  width: min(30%,360px);
-  height: 120px;
-  pointer-events: none;
-  opacity: .5;
-}
-.app-shell .spotlight-art .spotlight-tile-main { pointer-events: auto; }
-.app-shell .spotlight-art .spotlight-tile-float,
-.app-shell .spotlight-art .spotlight-chip { display: none; }
 .app-shell .section-block.app-library-section {
   width: 100%;
   min-width: 0;
@@ -225,26 +133,16 @@
   .app-shell .content-wrap.home-content { padding:30px 44px 24px; }
   .app-shell .library-engine { grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
   .app-shell .library-engine__group { min-height:228px; padding:22px; }
-  .app-shell .home-spotlight { min-height:270px; }
   .app-shell .lower-grid { grid-template-columns:minmax(0,1fr); }
 }
 @media (min-width:701px) and (max-width:1099px) {
   .app-shell .content-wrap.home-content { padding:24px 24px 24px; }
-  .app-shell .spotlight-main-content { grid-template-columns:minmax(0,1fr); }
-  .app-shell .spotlight-notifications { max-width:none; }
-  .app-shell .spotlight-art { display:none; }
-  .app-shell .spotlight-brand-scene { right:-25px; width:152px; opacity:.14; }
   .app-shell .section-heading.app-library-heading { grid-template-columns:minmax(0,1fr) minmax(220px,300px); }
   .app-shell .library-engine { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
   .app-shell .library-engine__group { padding:17px; }
 }
 @media (max-width:700px) {
   .app-shell .content-wrap.home-content { padding:16px 14px 24px; gap:22px; }
-  .app-shell .home-spotlight { border-radius:23px; }
-  .app-shell .spotlight-main-content { display:flex; flex-direction:column; align-items:stretch; gap:16px; padding:22px 18px; }
-  .app-shell .spotlight-copy h1,.app-shell .spotlight-copy h2 { font-size:clamp(30px,8vw,38px); }
-  .app-shell .spotlight-art { display:none; }
-  .app-shell .spotlight-notifications { max-height:220px; }
   .app-shell .section-heading.app-library-heading { display:flex; flex-direction:column; align-items:stretch; gap:14px; margin-bottom:14px; }
   .app-shell .module-heading-copy h2 { font-size:27px; }
   .app-shell .home-search-field { max-width:none; }

@@ -12,7 +12,16 @@ const retiredClasses = [
   "login-showcase",
   "activity-row",
   "attention-item",
+  "home-spotlight",
+  "metric-card", "metric-top", "metric-label", "metric-icon", "metric-value", "metric-unit", "metric-foot", "metric-note", "metric-trend",
+  "module-toolbar", "module-title-row", "module-card-bottom",
+  "activity-icon", "activity-copy", "activity-status", "activity-empty", "activity-empty-icon",
+  "app-library-pages", "app-library-page-controls", "app-library-page-count", "app-library-page-dots", "app-library-page-arrows",
+  "app-library-track", "app-library-card", "app-library-count", "app-library-description", "app-library-card-title", "app-library-card-footer", "app-library-card-top",
 ];
+
+const retiredClassPrefixes = ["spotlight-", "hero-", "welcome-", "app-library-page-", "app-library-card-"];
+const retiredKeyframes = ["spotlight-pulse", "spotlight-orbit", "spotlight-float", "spotlight-notification-in", "welcome-mark-drift", "app-library-card-in"];
 
 const sourceExtensions = new Set([".ts", ".tsx", ".js", ".jsx", ".html"]);
 const sourceFiles = [];
@@ -32,6 +41,9 @@ collectFiles("src", sourceExtensions, sourceFiles);
 
 const homeScreen = readFileSync("src/features/home/HomeScreen.tsx", "utf8");
 const homeRedesign = readFileSync("src/styles/home-redesign.css", "utf8");
+const homeSpotlightHook = "src/features/home/hooks/useHomeSpotlightViewport.ts";
+assert.equal(existsSync(homeSpotlightHook), false, "The orphaned Spotlight viewport hook must remain retired");
+assert.equal(homeScreen.includes("useHomeSpotlightViewport"), false, "Home must not import the retired Spotlight viewport hook");
 assert.equal(
   homeScreen.includes("home-architecture.css"),
   false,
@@ -74,6 +86,12 @@ for (const className of retiredClasses) {
   );
 }
 
+for (const prefix of retiredClassPrefixes) {
+  const token = new RegExp(`(^|[^A-Za-z0-9_-])${prefix}[A-Za-z0-9_-]+(?=$|[^A-Za-z0-9_-])`);
+  const sourceConsumers = sourceFiles.filter((path) => token.test(readFileSync(path, "utf8")));
+  assert.deepEqual(sourceConsumers, [], `Retired class prefix "${prefix}" has a source consumer: ${sourceConsumers.join(", ")}`);
+}
+
 const cssFiles = [];
 collectFiles("src", new Set([".css"]), cssFiles);
 
@@ -89,6 +107,19 @@ for (const path of cssFiles) {
   }
 }
 
+for (const path of cssFiles) {
+  const css = readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const prefix of retiredClassPrefixes) {
+    const selectorToken = new RegExp("\\." + prefix + "[A-Za-z0-9_-]+(?![A-Za-z0-9_-])");
+    assert.equal(selectorToken.test(css), false, "Retired selector prefix ." + prefix + " remains in " + path);
+  }
+  for (const keyframe of retiredKeyframes) {
+    assert.equal(css.includes("@keyframes " + keyframe), false, "Retired keyframe " + keyframe + " remains in " + path);
+    const animationReference = new RegExp("\\banimation(?:-name)?\\s*:[^;{}]*\\b" + keyframe + "\\b");
+    assert.equal(animationReference.test(css), false, "Retired keyframe " + keyframe + " is still referenced in " + path);
+  }
+}
+
 console.log(
-  `UI-03 legacy selector retirement passed: ${retiredClasses.length} classes have no source consumers or CSS selectors.`,
+  `PS-08D legacy selector retirement passed: ${retiredClasses.length} classes have no source consumers or CSS selectors.`,
 );

@@ -32,13 +32,11 @@ button:not(:disabled):active {
 
 /* Readable metadata sizing: the first prototype used several 6–8px labels. */
 @media (max-width: 700px) {
-  .app-shell :is(.system-status, .breadcrumb, .workspace-copy span, .help-card span,
-    .profile-copy span, .top-profile-copy small, .welcome-copy .eyebrow,
-    .hero-kicker, .metric-label, .metric-unit, .metric-note, .metric-trend,
-    .section-kicker, .section-heading p, .sample-tag, .module-card-bottom,
-    .activity-copy span, .activity-status, .attention-copy p, .attention-copy button,
-    .attention-foot, .app-footer, .mobile-nav button) {
+  .app-shell :is(.system-status,  .breadcrumb,  .workspace-copy span,  .help-card span, 
+    .profile-copy span,  .top-profile-copy small, 
+    .section-kicker,  .section-heading p,  .sample-tag,  .attention-copy p,  .attention-copy button, 
+    .attention-foot,  .app-footer,  .mobile-nav button) {
     font-size: max(9px, .7rem);
   }
-  .app-shell :is(.metric-label, .hero-kicker, .section-kicker) { letter-spacing: .45px; }
+  .app-shell :is( .section-kicker) { letter-spacing: .45px; }
 }
