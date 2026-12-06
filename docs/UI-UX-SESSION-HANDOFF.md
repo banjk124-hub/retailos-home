@@ -173,3 +173,37 @@ Then:
 4. Capture Light/Dark contrast and Desktop/Mobile visual baselines.
 5. Resolve open decisions in the decision log with the user before DS-03B.
 6. Update this guide, audit report and decision log as evidence/decisions are completed.
+
+
+## 12. DS-03A continuation checkpoint — 2026-12-07
+
+**Verified branch head:** 199062a8981ced9c95a5cabe0afd0e3b61c0fe0e  
+**Base:** DEV main 732fdba74c1f5f63595ad683edd3bcab90e8bde2  
+**Comparison:** 21 commits ahead, 0 behind. The branch delta remains four documentation files only.
+
+Latest audit additions:
+- §27–29: review of the same-document CSS leakage probe, direct Login DOM inspection, and targeted TSX consumer search for Home .topbar/.content-wrap.
+- §30: semantic token/alias risks, Dark token vs runtime distinction, Surface default treatment and static contract limitations.
+- §31: representative interaction-state owner matrix across Login, Journey, Scanner, Stocktake Import, Settings and Surface.
+- §32: correction of the earlier overstatement that Home .topbar is a confirmed cross-route scope leak; current evidence shows no non-Home TSX consumer in targeted search.
+- §33: Icon wrapper/registry behavior, direct Lucide import policy, emoji scan limitation and typography-size review.
+
+Important corrections:
+- Do not describe .topbar/.content-wrap as a demonstrated cross-route regression. Current classification is selector ownership hygiene; targeted search found Home as the surfaced production TSX consumer. Confidence remains moderate because a complete AST scan was not available.
+- Do not remove or remap compatibility tokens. Consumer counts are not complete.
+- Dark semantic tokens exist, but useAdaptiveAppearance still forces Light. Dark runtime activation remains a separate product/runtime decision.
+- Surface has a semantic variant API, but the base class still applies border/panel/elevation defaults. No API change is approved.
+- Interaction states are meaningfully represented in current features; avoid collapsing workflow-specific semantics into a universal status abstraction.
+
+**Execution boundary:** GitHub Actions push-run lookup for exact head 199062a8981ced9c95a5cabe0afd0e3b61c0fe0e returned no runs. The existing design-foundation contract and preflight have not been executed in this continuation. The connected browser interface is read-only and cannot drive local Playwright; no runtime, screenshot, computed-style, screen-reader or physical-device result is claimed.
+
+**Next open gates, in order:**
+1. Complete selector/token/Unicode consumer inventories with a full local source scan or equivalent exact-source CI job.
+2. Execute design-foundation contract and preflight on this exact source head.
+3. Strengthen and execute the relevant browser tests for focus, route parity, responsive layout and state behavior.
+4. Capture actual Light/Hybrid contrast/compositing and Desktop/Mobile visual evidence.
+5. Verify font cold/warm/offline/failure behavior and layout shift.
+6. Verify iOS Safari/PWA and Android, or record an explicit owner waiver with consequences.
+7. Conduct DS-03A exit review; only then authorize or defer DS-03B.
+
+No application source/CSS, production repository, PR #295, merge or deployment was changed by this audit continuation.
