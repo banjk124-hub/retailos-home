@@ -315,7 +315,7 @@ const inventoryReport = {
   pictographs,
 };
 mkdirSync("test-results", { recursive: true });
-writeFileSync("test-results/ds-03a-source-inventory.json", JSON.stringify(inventoryReport, null, 2) + "\\n");
+writeFileSync("test-results/ds-03a-source-inventory.json", JSON.stringify(inventoryReport, null, 2) + "\n");
 console.log("[DS-03A INVENTORY SUMMARY] " + JSON.stringify({
   sourceFileCount: inventoryReport.sourceFileCount,
   cssFileCount: inventoryReport.cssFileCount,
