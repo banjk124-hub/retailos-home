@@ -4,7 +4,9 @@ on:
   pull_request:
     branches: [main, feat/ps-07-login-finish]
   push:
-    branches: [main]
+    branches:
+      - main
+      - ui/retailos-design-foundation
     paths:
       - 'src/**'
       - 'scripts/**'
