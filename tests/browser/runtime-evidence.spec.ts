@@ -245,8 +245,8 @@ test('RetailOS runtime evidence capture', async ({ page }, info) => {
   await expect(page.locator('.retailos-scene--authenticated > .ambient-background')).toHaveCount(0);
   await expect(page.locator('.retailos-scene--authenticated > .page-floating-dock')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Tổng quan vận hành' })).toBeVisible();
-  await expect(page.locator('.home-overview__notices')).toBeVisible();
-  await expect(page.locator('.home-overview__calendar')).toBeVisible();
+  await expect(page.locator('.home-command__briefing')).toBeVisible();
+  await expect(page.locator('.home-command__date')).toBeVisible();
   await page.waitForTimeout(500);
   await capture(page, info, 'home-1440x900');
 
