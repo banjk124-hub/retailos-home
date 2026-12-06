@@ -41,6 +41,7 @@ RetailOS is **one application**:
 
 ### Adaptive UX
 - Desktop must be a purpose-designed operational workspace: wider information hierarchy, data comparison, tables/charts, multi-region work and efficient mouse/keyboard operation.
+- Accepted navigation direction: Desktop uses a full-width navigation composition; Mobile uses two distinct corner-anchored docks for Home and module/App Space access. Current 84px Desktop rail and single bottom Mobile dock are implementation mismatches to resolve in UI-01B (see decision D-009).
 - Mobile must be a purpose-designed compact workflow: priority information, concise copy, touch-first controls and reduced visual framing.
 - Do not shrink Desktop into Mobile or duplicate business logic.
 - Preserve native iOS/Android browser/PWA constraints, safe areas, keyboard, viewport, camera and installation behavior.
@@ -156,9 +157,9 @@ Then:
 
 - Foundation branch created from DEV `main`: `ui/retailos-design-foundation`.
 - Foundation contract: commit `e7e53d5`.
-- DS-03A source audit: commit `3a767c3`.
+- DS-03A source audit: commit `22bf87b` (includes Shell navigation mismatch and audit evidence boundaries).
 - Session handoff guide: commit `74562e5`.
-- UI/UX decision log: commit `a79596b`.
+- UI/UX decision log: commit `4d9416d` (includes D-009 navigation composition).
 - This branch currently contains documentation and source-audit findings only; no UI implementation changes have been made.
 - No UI implementation changes have been made on this Foundation branch yet; it currently captures the contract and audit evidence.
 - PR #295 is not the Foundation branch and is not approved for merge.
