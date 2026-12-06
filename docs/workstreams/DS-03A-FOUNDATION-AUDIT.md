@@ -297,3 +297,25 @@ DS-03A is **not complete** until the unchecked evidence items are either complet
 6. Implement Foundation incrementally, then UI-01B Shell, then UI-02 Home, then UI-03 App Space.
 
 No production changes, PR merge, mass CSS deletion or feature-page migration is authorized by this audit.
+
+
+## 15. Additional Shell navigation finding
+
+A previously accepted product direction requires:
+- Desktop: full-width navigation composition, not a narrow fixed left rail as the final design.
+- Mobile: two distinct corner-anchored docks for Home and module/App Space access, not one crowded bottom dock.
+
+Current source evidence:
+- `DesktopShellNavigation.css` fixes navigation to the left edge at 84px and adds 96px left padding to the authenticated app.
+- `MobileShellNavigation.css` positions a single shared `LiquidDock` at the bottom center.
+- The shared navigation registration and destination contract in `shellNavigationContext.tsx` remains reusable.
+
+This is a **presentation mismatch**, not a reason to replace navigation routing or duplicate the Shell. UI-01B must redesign the presentation and verify route parity, overlay suppression, keyboard focus, active states and mobile touch behavior. The accepted direction is also recorded as D-009 in the UI/UX decision log.
+
+## 16. Audit boundary and evidence confidence
+
+This pass directly inspected the named source files and their contents at DEV `main`. It did not yet run a repository-wide AST/CSS parser or enumerate every selector consumer. Therefore:
+- File sizes, import order, named declarations and directly observed runtime assignments are source-backed.
+- Statements about overlap/fragmentation are evidence-based findings from inspected files, but exact duplicate-selector counts and complete consumer lists remain unmeasured.
+- No contrast report, automated emoji scan, screenshot baseline or device QA has been produced yet.
+- Do not treat this audit as an exhaustive repository-wide certification until the unchecked DS-03A checklist is completed.
