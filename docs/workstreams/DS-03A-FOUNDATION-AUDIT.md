@@ -609,3 +609,37 @@ Targeted indexed searches for `.content-wrap`, `.topbar`, `button:active`, `:foc
 5. For compatibility aliases, obtain a complete local source/AST scan before declaring consumer counts or authorizing deprecation.
 
 **Disposition:** token and selector reconnaissance advanced; complete consumer inventory and computed cascade trace remain open. No source/CSS changes, PR, merge or deployment.
+
+## 26. Selector ownership trace — source-level findings
+
+**Source ref:** `732fdba74c1f5f63595ad683edd3bcab90e8bde2`  
+**Method:** fetched the complete current-main contents of Mobile Tuning, Adaptive Appearance, Native Experience, Home UX, Home Engine, Home Redesign, shared Motion and Theme CSS; inspected exact selector blocks and nearby media-query context for the high-risk selector families. No browser CSSOM/computed-style access was available.
+
+### 26.1 Selector/property ownership samples
+
+| Selector family | Source owner(s) and observed declarations | Static interpretation |
+|---|---|---|
+| `.content-wrap` | Mobile Tuning: mobile padding and narrow-width padding; Adaptive Appearance: mobile width/min-width; Home Engine: page composition; Home Redesign: max-width and desktop padding; Theme/other global owners may add further rules | Multiple legitimate responsive/layout concerns. Need same element + property + viewport comparison to establish a conflict. |
+| `.topbar` | Mobile Tuning: mobile height/padding; Native Experience: app-shell border/background/shadow; Home Engine: scoped sticky Home topbar composition; Home Redesign: unscoped panel/border/radius/shadow; Theme: global panel background/border | Confirmed ownership boundary leak candidate: Home Redesign's unscoped `.topbar` can affect non-Home topbars after Home CSS is loaded. Exact runtime impact is not established without route-sequence capture. |
+| Active button states | Mobile Tuning: generic `button:not(:disabled):active` animation timing and mobile-nav pseudo/icon animation; Native Experience: `.ro-button:active:not(:disabled)` transform; Home Redesign: `.topbar-action-button:active, .icon-button:active` transform; shared Motion: icon-specific child transforms | Different scopes and targets coexist. Do not flatten them into one rule; compare transform/animation winners for each actual control. |
+| Focus-visible | Theme: global button/input/select outline, offset and shadow; Home Redesign: focus rule scoped under `:where(.home-presentation-root)`; Native Experience: icon-specific focus effects; navigation and dialog owners provide their own control focus styles | Multiple focus owners exist, some intentionally scoped. Must test keyboard focus on actual elements and verify source winner/contrast; do not remove a local rule based on selector overlap alone. |
+| Reduced motion | Mobile Tuning: broad Home/nav/button animation shutdown; Native Experience: selected `.ro-button`, Home and library animations; Adaptive Appearance: ambient/dept-wave behavior; shared Motion and feature files: additional motion contracts | Policy is distributed. Static evidence confirms overlapping responsibility but not which declaration wins or whether any animation escapes reduced-motion handling. |
+
+### 26.2 Confirmed Home boundary risk
+
+- `home-redesign.css` is imported lazily with Home but contains unscoped `.topbar` and `.content-wrap` rules, in addition to the scoped `:where(.home-presentation-root)` focus rule.
+- `home-engine.css` uses `.app-shell .topbar.home-topbar`, which is substantially more scoped.
+- `native-experience.css` uses `.app-shell .topbar`, also scoped to the application shell.
+- Consequently, the unscoped Home Redesign `.topbar` rule is a concrete candidate for the PS-08 same-document leakage test. It may alter another route's `.topbar` after Home has been visited, depending on DOM class reuse and cascade order.
+- This is a **confirmed static scope leak**, not yet a confirmed visible regression. No selector should be moved or deleted until Login → Home lazy CSS load → Logout → Login computed-style comparison is run.
+
+### 26.3 Required property-level runtime comparisons
+
+Capture matched element, property, state, media query, winning rule and stylesheet for:
+1. Login and Settings `.topbar` before and after Home CSS lazy-load.
+2. Home `.topbar.home-topbar` at 1440×900, 390×844 and 844×390.
+3. `.content-wrap` width, max-width, padding and min-width at 1440×900, 1024×768, 390×844 and 844×390.
+4. Primary button, icon button, navigation item and `.ro-button` transforms/transition/animation under default, reduced-motion and power-conserve.
+5. Keyboard focus on button, input, select, navigation item, dialog action and Home action in both pre-Home and post-Home document states.
+
+**Disposition:** selector source trace is advanced for the highest-risk shared families. The Home Redesign `.topbar` scope leak is now a confirmed static finding and elevated to a runtime verification priority. Computed winners, route parity and safe remediation remain open. No source/CSS change, PR, merge or deployment.
