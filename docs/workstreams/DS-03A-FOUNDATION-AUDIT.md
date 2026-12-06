@@ -680,3 +680,36 @@ Do not fix this by deleting the unscoped Home selectors before the strengthened 
 The repository Playwright config runs tests/browser against a locally built Pages preview. The CI workflow runs npm run test:browser, but its triggers are pull requests targeting main or feat/ps-07-login-finish, and pushes to main; it has no manual workflow_dispatch trigger. The current Foundation branch has no PR and its latest commit has no push run. The available connected browser interface can read open tabs but cannot drive the local Playwright sequence. Consequently, this review is source-level only: no browser result, screenshot, CSSOM capture or runtime pass is claimed.
 
 **Disposition:** the existing probe is a diagnostic starting point, not acceptance proof for the identified .topbar / .content-wrap boundary risk. Next bounded action is to inspect actual Login markup and strengthen the target/property comparator on a dedicated test branch, then run the exact-head browser suite through an authorized CI path. No application CSS or runtime source was changed in this pass.
+
+
+## 28. Login DOM cross-check — refine the scope-leak hypothesis
+
+**Source ref:** DEV main 732fdba74c1f5f63595ad683edd3bcab90e8bde2. Inspected LoginExperience.tsx, LoginForm.tsx and login-experience.css directly after reviewing the probe in §27.
+
+### 28.1 Actual Login ownership and markup
+
+LoginExperience renders:
+- main.login-experience
+- .login-experience__layout
+- LoginHero
+- LoginForm / .login-experience__panel
+- LoginDock
+
+LoginForm owns .login-form, .login-form__field, .login-form__input-wrap, .login-form__password-toggle and .login-form__submit. LoginExperience imports login-experience.css and login-compact-landscape.css. There is no Login .topbar or .content-wrap in this inspected render tree.
+
+### 28.2 Updated interpretation
+
+The unscoped Home .topbar / .content-wrap selectors remain weak ownership boundaries and should be reviewed. However, their generic names alone do not establish a Login regression: the inspected Login DOM does not contain those classes. Therefore the earlier phrasing that they may directly alter Login's topbar/content wrapper is not supported by this Login source inspection.
+
+The current same-document Login parity probe is still incomplete as a general Login CSS regression check because its comparator omits topbarLogout and other captured target properties. But it is not the correct direct test for a .topbar collision when Login has no .topbar consumer.
+
+The better question is whether any **non-Home route or persistent Shell region** renders the same class names. Existing CSS-01 / AUDIT-03E evidence classifies the unprefixed Home presentation class families as Home-owned and does not establish a non-Home consumer. That historical ownership evidence must be checked against current source consumers before claiming the candidate is a real leak.
+
+### 28.3 Correct next verification target
+
+1. Complete the class-consumer check for .topbar and .content-wrap across Shell, Journey Page, Settings, Scanner, Stocktake and Stocktake Import render trees.
+2. If there is no non-Home consumer, downgrade this from a runtime regression candidate to a naming/ownership hygiene issue; retain the Home-local declarations until the Home redesign is migrated.
+3. Strengthen Login route parity independently using actual Login targets: .login-experience, .login-experience__layout, .login-experience__panel, .login-form__input-wrap, .login-form__submit and .login-dock. Compare their relevant computed geometry, typography, surface and focus properties before Home and after logout.
+4. If a non-Home consumer is found, add that exact route and exact DOM target to the same-document lazy-CSS test; capture matched rules and computed values before/after Home CSS load.
+
+**Disposition:** static Home selector scope concern remains; direct Login collision is not demonstrated and is weakened by the actual Login markup. No CSS source change is justified. The next source-level action is a consumer inventory across persistent Shell and feature Page markup, followed by a route-specific browser test only for confirmed shared class consumers.
