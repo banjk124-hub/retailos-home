@@ -1,0 +1,299 @@
+# DS-03A — Foundation Audit & Findings
+
+**Audit target:** DEV repository `banjk124-hub/retailos-home`  
+**Audit ref:** `main` (source inspected during 2026-12-07 session)  
+**Workstream branch:** `ui/retailos-design-foundation`  
+**Scope:** global design foundation, theme runtime, typography, surface primitives, navigation presentation, motion/performance hooks and Home CSS composition.  
+**Status:** Source audit baseline captured; full-repository selector/icon scan and browser evidence remain open. This is not a claim that every UI component has been exhaustively audited.
+
+## 1. Executive assessment
+
+RetailOS already contains meaningful design-system and adaptive-shell foundations. The main problem is not absence of tokens or components; it is **fragmented ownership and a gap between declared design capability and runtime behavior**.
+
+The current repository has:
+- A substantial semantic palette and a dark token override in `src/styles/theme.css`.
+- Role-oriented typography tokens, but all primary text roles resolve to the same Be Vietnam Pro family.
+- Desktop/Mobile/Tablet navigation renderers behind a shared navigation contract.
+- A shared application entry point and shell navigation registration.
+- A semantic `Surface` primitive, but its default treatment is a bordered, elevated panel.
+- Multiple global CSS files with overlapping responsive and interaction rules.
+- A mobile-tuning stylesheet of 1,591 lines containing repeated and contradictory generations of responsive overrides.
+- A theme hook that currently forces the root theme to light and removes a former appearance preference key, so the declared dark palette is not currently a user-selectable runtime theme through this hook.
+
+**Conclusion:** do not start DS-03B by changing colors or adding a new stylesheet. First define ownership, runtime theme behavior, token roles, component contracts and the CSS migration baseline.
+
+## 2. Architecture and ownership map
+
+| Concern | Current source | Audit finding | Direction |
+|---|---|---|---|
+| App entry | `src/main.tsx`, `src/App.tsx` | One React application entry; global CSS is imported centrally in main and feature CSS from feature components | Preserve one runtime; document global vs feature ownership |
+| Theme tokens | `src/styles/theme.css` | 503 lines; canonical semantic roles coexist with legacy aliases | Establish semantic source of truth and alias migration map |
+| Appearance runtime | `src/shared/hooks/useAdaptiveAppearance.ts` | Forces `data-theme=light`, removes `retailos.appearance.v1`; no theme selection contract here | Separate theme preference from power/motion adaptation |
+| Global responsive | `src/styles/responsive.css` | Legacy Home selectors and hard-coded responsive compositions coexist | Retire only after selector ownership and route parity |
+| Global mobile tuning | `src/styles/mobile-tuning.css` | 1,591 lines; repeated media blocks and overrides for the same selectors | Split by ownership only when migration plan is ready; no new override file |
+| Interaction | `src/styles/interactions.css` | Global button transitions and compact-prototype typography overrides | Align with component-level interaction contract |
+| Adaptive appearance | `src/styles/adaptive-appearance.css` | Repeats tap/target/width rules also present elsewhere | Consolidate with responsive and motion ownership |
+| Performance | `src/styles/performance.css` | Alters surfaces/shadows on coarse pointers | Move responsive appearance decisions to presentation owner |
+| Native experience | `src/styles/native-experience.css` | Contains button system, authenticated scene and additional modal/surface overrides | Separate reusable primitive styles from scene-specific composition |
+| Brand | `src/shared/brand/brand.css` | Owns brand lockup, mark and background mark motion | Keep brand identity isolated from generic UI components |
+| Motion | `src/shared/motion/motion.css` | Shared motion system is imported centrally | Preserve; align usage to semantic interaction roles and power modes |
+| Navigation | `src/shared/navigation/*`, `src/platform/shell/shellNavigationContext.tsx` | Shared registration with platform renderers already exists | Keep shared destination/behavior contract; redesign composition without duplicating routing |
+| Surface | `src/shared/components/surface/Surface.tsx`, `surface.css` | Generic Surface defaults to border + panel + elevation | Default should be neutral; opt into border/elevation only by semantic role |
+| Icons | `src/shared/icons/*`, Lucide imports | Registry exists for departments, but feature code also imports Lucide directly | Establish shared icon policy and gradually consolidate repeated domain icons |
+| Home | `src/features/home/HomeScreen.tsx` plus feature styles | Large component (700 lines at audited ref) and multiple style imports | Extract presentation by composition, not business logic; separate Home from App Space |
+| Module catalog | `src/features/home/moduleRegistry.ts` | Fixed groups and module metadata; not a general app catalog | Keep as compatibility adapter until App Space model is defined |
+
+### CSS import sequence observed
+
+Global imports in `src/main.tsx`:
+
+1. `base.css`
+2. `responsive.css`
+3. `theme.css`
+4. `interactions.css`
+5. `mobile-tuning.css`
+6. `performance.css`
+7. `adaptive-appearance.css`
+8. `native-experience.css`
+9. `brand.css`
+10. `motion.css`
+11. `LiquidDock.css`
+
+Home imports, in `HomeScreen.tsx`:
+
+1. `home.css`
+2. `home-ux.css`
+3. `home-redesign.css`
+4. `home-engine.css)
+
+CSS import order is therefore a real runtime dependency. Do not reorder imports or delete a stylesheet until the selectors it owns have been migrated and visual/functional parity has been checked.
+
+## 3. Token audit
+
+### 3.1 Existing strengths
+
+`theme.css` includes:
+- Brand roles: primary, strong, subtle, ink and muted.
+- Text roles: primary, secondary, muted, inverse.
+- Surface roles: canvas, panel, raised, subtle, inverse, input and spotlight.
+- Border roles: subtle, strong and inverse.
+- Status roles: success, info, warning, danger and neutral.
+- Department identity roles and module-group tints.
+- Data-viz roles: positive, negative, caution, info, comparison and neutral.
+- Typography roles: family, size, weight, line-height, letter spacing and tabular data.
+- Spacing aliases, radii, elevation and focus tokens.
+- A dark token override block under `:root[data-theme="dark"]`.
+
+This is a useful semantic base. Do not replace it wholesale.
+
+### 3.2 Consolidation risks
+
+The same file declares legacy and canonical names together, including:
+- `--brand-color-*` and `--color-brand-*`
+- `--text-*` and `--color-text-*`
+- `--surface-*` and `--color-surface-*`
+- `--color-success/warning/error/info` and `--color-status-*`
+- multiple overlapping font-size and font-weight scales
+- `--focus-ring-*` and `--focus-outline-*`
+
+Some aliases are intentionally retained for compatibility. They must not be removed based only on naming similarity. DS-03B needs a consumer inventory and an explicit deprecation table (alias → canonical role → consumer count → removal gate).
+
+### 3.3 60/30/10 composition rule
+
+Treat 60/30/10 as a visual hierarchy guideline, not a literal pixel-count rule:
+- **60 — Foundation:** dominant canvas and neutral working surfaces.
+- **30 — Supporting structure:** secondary panels, grouped information, separators and quiet tonal areas.
+- **10 — Accent:** brand red, key actions, selected states and semantic emphasis.
+
+Status colors (success/warning/danger/info) communicate meaning and must not be used as decorative accent quota. Department colors identify business domains and must not be confused with status.
+
+### 3.4 Theme runtime gap — high priority
+
+Observed in `useAdaptiveAppearance.ts`:
+- The hook writes `document.documentElement.dataset.theme = 'light'`.
+- It removes `retailos.appearance.v1` from local storage.
+- It separately derives `data-power-mode` from reduced-motion, battery and constrained-device signals.
+
+Therefore the dark palette in `theme.css` is present as CSS data but the current hook forces light at runtime. This is a code-evidence finding, not a proposal to restore the old storage key. DS-03B must define a deliberate theme preference contract (system/light/dark if product-approved), persistence, initial no-flash application, cross-tab behavior if required, and safe fallback. Power mode and theme preference must remain separate concerns.
+
+## 4. Typography audit
+
+- Font assets currently imported centrally are Be Vietnam Pro weights 400, 500, 600, 700, 800 and 900, with both Latin and Vietnamese subsets.
+- `--font-family-display`, `--font-family-ui`, `--font-family-reading` all resolve to `--font-family-brand`; `--font-family-data` resolves to UI.
+- Role tokens exist for display, page title, section title, component title, body, description, label, metadata, metric, table and code.
+- The design system therefore has **role differentiation but not yet typographic family differentiation**.
+
+DS-03B decision criteria:
+1. Keep Vietnamese glyph coverage and font loading reliable.
+2. Define display/editorial, UI/body, reading and numeric/data roles only where the visual or functional gain is measurable.
+3. Do not add multiple font families merely for variety; validate readability, file size, rendering and numeric alignment.
+4. Use tabular numerals for stock, price, quantity, date, code and KPI values.
+5. Define minimum sizes by context and viewport; eliminate legacy 6–8px body/metadata text where it harms legibility.
+
+## 5. Color and appearance audit
+
+- Light palette uses warm-neutral canvas `#F6F5F2`, white panel, dark ink and RetailOS red.
+- Dark palette is defined with deep blue-grey surfaces and softened semantic foreground colors.
+- Department and data-viz colors are separated conceptually.
+- Authenticated scene styling is restrained compared with the earlier decorative background, but legacy global selectors still introduce radial gradients and other decorative effects.
+
+Open checks:
+- Contrast matrix for all text/surface/status combinations in both themes.
+- Color-blind-safe distinctions for operational states and charts.
+- Verify all semantic roles have light/dark values or intentional invariant values.
+- Check raw hard-coded colors in components and stylesheets.
+- Check mixed light/dark compositions for contrast, not merely token existence.
+
+## 6. Surface and component audit
+
+### Current Surface behavior
+
+`Surface` supports `panel`, `control`, `raised`, `floating`, `inverse`, `brand`. The base `.surface` applies border, inherited radius, panel background and elevation-1. This makes a border/elevation treatment the default even when a component only needs semantic grouping.
+
+### Proposed component contract (to implement in DS-03B)
+
+- **Canvas:** page/workspace background; normally no border, no card wrapper.
+- **Section/group:** hierarchy via spacing, typography and optional separator; no automatic panel.
+- **Panel:** bounded region only when content needs grouping or independent state.
+- **Raised:** transient/high-priority content that must sit above its parent.
+- **Floating:** overlay/popover/dialog surfaces only; never a default page container.
+- **Control:** input/control background with clear focus, disabled, invalid and selected states.
+- **Inverse/spotlight:** intentional contrast region for key operational information.
+- **Brand:** reserved for primary action or branded identity, not a generic card color.
+
+Avoid wrapping every component in Surface. Border and shadow are optional semantic affordances, not default decoration.
+
+## 7. Focus, interaction and feedback audit
+
+Observed:
+- `theme.css` globally assigns a 3px red outline plus a 4px ring shadow to focus-visible controls.
+- `base.css` also defines a focus outline.
+- `Surface` adds a focus-within border and shadow.
+- Desktop navigation has a separate hard-coded 3px outline.
+- LiquidDock sets an outline and then overrides its offset.
+- Buttons receive global active scale transforms from several stylesheets.
+
+Design requirement:
+- Focus must remain clearly visible to keyboard users and meet contrast/visibility requirements; do not simply remove outlines.
+- Replace the harsh default red box with a controlled focus treatment: tonal surface, subtle elevation/edge cue and a clear focus indicator that remains detectable against both themes.
+- Keep hover, active, selected, disabled, loading, success, warning and error visually distinct.
+- Feedback must describe the actual operation state (for example queued, processing, completed, partial, unavailable, failed); never imply success merely because a click occurred.
+- Avoid global active transforms that conflict with feature-specific interaction or scanner controls.
+- Ensure touch targets, keyboard navigation, escape handling, focus return and screen-reader labels.
+
+## 8. Responsive and adaptive presentation audit
+
+### Existing architecture worth preserving
+
+- `ShellNavigation` selects Desktop, Mobile or Tablet renderer from a shared navigation contract.
+- `shellNavigationContext.tsx` registers page-owned navigation and resolves the active page from the journey controller.
+- `platformCapabilities.ts` separates capability availability from visual presentation.
+- App and page lifecycle remain shared.
+
+### Current gaps
+
+- Home is a single large component with shared markup and multiple responsive CSS layers.
+- Desktop navigation is currently a fixed vertical rail (84px); Mobile uses a bottom dock. This is not yet proof that the intended future desktop/mobile composition has been implemented.
+- The user's product direction is not “desktop shrunk to mobile”: Desktop needs its own operational overview, multi-region data and efficient keyboard/mouse workflows; Mobile needs compact high-priority information and touch-first workflows.
+- The exact Home navigation geometry and module/app discovery affordance must be settled in UI-01B/02 design review, not inferred from the current component.
+
+### Required viewport evidence
+
+At minimum:
+- Mobile: 360px, 390px, 430px widths; portrait and safe-area behavior.
+- Tablet: representative 768px and 1024px, but only after explicit tablet product/capability decision.
+- Desktop: 1280px and 1440px, plus a shorter viewport height.
+- Verify keyboard open/closed, scrolling, sticky/persistent navigation, overlays, page transitions and focus return.
+- Verify actual iOS Safari/PWA and Android browser behavior for safe areas, viewport units, keyboard, install mode and camera where relevant.
+
+## 9. Motion and performance audit
+
+Strengths:
+- Shared motion package exists.
+- Reduced-motion CSS handling exists in several global and feature files.
+- Power mode is derived from reduced motion, low battery and constrained hardware.
+
+Risks:
+- Motion and active-state rules are repeated across global CSS, native-experience CSS and navigation styles.
+- `useAdaptiveAppearance` combines preference detection and power-mode derivation in one hook; theme selection should be a separate concern.
+- Device APIs such as Battery Status are not consistently available; the current hook gracefully treats unsupported API as no battery signal.
+- Need performance budgets and device QA; “animation exists” is not a quality metric.
+
+Policy:
+- Motion should communicate state change, spatial continuity or action acknowledgement.
+- Avoid perpetual decorative animation in operational screens.
+- Reduced motion and conserve mode must suppress nonessential motion.
+- Prioritize immediate feedback and perceived performance, not animation density.
+
+## 10. Iconography audit
+
+- `Icon.tsx` wraps a typed React SVG icon component.
+- `icon.registry.ts` currently maps department icons to Lucide icons.
+- Home and navigation import Lucide icons directly in several places; this is not automatically wrong, but repeated business meanings should have one registry mapping.
+- Product policy: use SVG/vector iconography; no emoji used as UI icons.
+- Audit still required: repository-wide emoji scan, icon duplication map, size/stroke presets, semantic meaning, filled/outline consistency and accessibility labels.
+
+## 11. Home and App Space boundary
+
+Home is the operational workspace:
+- operational context and priority signals
+- snapshot freshness/offline state
+- calendar or shift context when useful
+- quick search/lookup and high-frequency actions
+- recent activity or task continuity
+- direct route into operational workflows
+
+App Space is discovery and launch:
+- Tools
+- Applications
+- Connected Services
+- readiness/lifecycle/capability metadata
+- installed/on-demand experiences when supported by a later runtime contract
+
+Do not turn Home into a catalog page, and do not force every Home action into App Space. Keep the current module registry as a compatibility source until the replacement catalog contract is designed.
+
+## 12. Prioritized findings
+
+| ID | Severity | Finding | Required action |
+|---|---|---|---|
+| F-01 | Critical | Dark token palette exists but appearance hook forces light | Define and implement explicit theme runtime contract before dark-theme acceptance |
+| F-02 | High | Global CSS ownership and precedence are fragmented | Produce selector/import inventory and migration map |
+| F-03 | High | Mobile tuning has repeated generations of overrides | Consolidate by owner after parity baseline; do not add override layer |
+| F-04 | High | Home component and CSS are tightly coupled | Design adaptive Home composition sharing domain logic |
+| F-05 | High | Default Surface always borders and elevates | Make surface treatment role-specific |
+| F-06 | Medium | Typography roles resolve to one family | Define intentional type roles and validate Vietnamese/data legibility |
+| F-07 | Medium | Focus rules are duplicated and visually heavy | Define one accessible focus contract |
+| F-08 | Medium | Motion/active feedback rules overlap | One owner per interaction behavior |
+| F-09 | Medium | Icon registry is partial | Inventory and consolidate domain icon semantics |
+| F-10 | Medium | Fixed module registry assumes one catalog type | Define App Space contract; defer runtime implementation |
+
+## 13. DS-03A completion checklist
+
+- [x] Inspect central CSS import order.
+- [x] Inspect semantic theme tokens and dark token override.
+- [x] Inspect theme/power-mode runtime hook.
+- [x] Inspect Surface primitive and CSS behavior.
+- [x] Inspect icon wrapper and department registry.
+- [x] Inspect shared navigation renderers and registration architecture.
+- [x] Inspect Home component and its current CSS ownership.
+- [ ] Complete repository-wide selector/import ownership inventory.
+- [ ] Complete token consumer/deprecation map.
+- [ ] Complete repository-wide emoji/icon inventory.
+- [ ] Complete focus/feedback state inventory across shared components and representative features.
+- [ ] Run contrast checks for all semantic roles in both themes.
+- [ ] Capture Desktop/Mobile browser screenshots and interaction evidence.
+- [ ] Validate iOS Safari/PWA and Android behavior.
+- [ ] Review all findings with user and freeze DS-03B implementation contract.
+
+DS-03A is **not complete** until the unchecked evidence items are either completed or explicitly waived with rationale. This document is a reliable starting baseline, not a false completion declaration.
+
+## 14. Next execution sequence
+
+1. Complete CSS ownership inventory and identify selectors by owner (global foundation, shell, Home, shared overlays, feature page).
+2. Produce token alias and consumer inventory; identify raw color/font/spacing values.
+3. Produce icon/emoji and interactive-state inventory.
+4. Create visual baseline at agreed viewport sizes and theme states.
+5. Review the findings and freeze DS-03B scope.
+6. Implement Foundation incrementally, then UI-01B Shell, then UI-02 Home, then UI-03 App Space.
+
+No production changes, PR merge, mass CSS deletion or feature-page migration is authorized by this audit.
