@@ -196,3 +196,11 @@ Next action: PS-08C — Home composition. Continue using the recorded Home CSSOM
 - Exact-head CI, TypeScript/production builds, browser screenshots and runtime interaction assertions are pending PR validation.
 - Physical iOS Safari / Android Chrome and final Tablet acceptance remain pending.
 - PS-08A/B PR #291 is merged at `063fbfff15ab457eb2db38b256f88934886ba938`. Owner reports the deployment check showed no visible regression or error.
+
+
+### CI failure analysis and correction — 2026-12-06
+- Exact-head run `47641986450` passed preflight, TypeScript/production build, Auth Worker security tests and bundle comparison. Browser suite result: **36 passed / 2 failed**.
+- Failure 1: CSSOM baseline still required removed Spotlight selectors. Updated the target inventory to `.home-overview`, `.home-overview__notices`, `.home-overview__calendar` and `.home-activity`, while retaining Library and Search targets.
+- Failure 2: AUDIT-03C still required the deleted `.spotlight-art::after`. Updated the pseudo-element capture to the retained `.app-shell::before`; the Shell pseudo-element remains in source and is intentionally visually suppressed by the new Home presentation.
+- Updated the CSSOM evidence source baseline to the PS-08C PR base merge commit `063fbfff15ab457eb2db38b256f88934886ba938`.
+- Correction committed on the same PS-08C branch. New exact-head CI is pending; do not treat the correction as validated until the browser suite and full workflow pass.
