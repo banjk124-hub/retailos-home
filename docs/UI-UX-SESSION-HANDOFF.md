@@ -226,3 +226,25 @@ The checkpoint above was written before the final DS-03A/contract status reconci
 - The automated inventory and preflight are **not yet verified as passing**. Browser visual/computed-style evidence, font network/cache failure evidence, screen-reader interaction evidence and physical iOS/Android QA remain open.
 - The branch now includes CI, audit-script and audit-document changes; the previous "four documentation files only" delta no longer describes its current state.
 - Do not merge, deploy, or mark DS-03A complete until CI output and remaining manual evidence are reviewed.
+
+
+### 12.3 CI trigger correction and current execution — 2026-12-07
+
+**Corrected workflow:** `.github/workflows/ci.yml`
+
+- Push branch allowlist now explicitly includes `main` and `ui/retailos-design-foundation`.
+- Existing PR trigger remains `main` and `feat/ps-07-login-finish`; it was not replaced or widened.
+- Push path filters cover source, scripts, tests, package manifests, Playwright config, docs and the workflow itself.
+- The previous path-only change was insufficient because it retained `push.branches: [main]`. This has been corrected; a direct push to the Foundation branch now demonstrably triggers CI.
+
+**Inventory scanner correction:**
+- Unicode pictograph line numbers now derive from each match offset. The earlier implementation could report the wrong line when a code point repeated; do not use output from that version.
+
+**GitHub Actions evidence:**
+- Run #2894 — [RetailOS CI](https://github.com/banjk124-hub/retailos-home/actions/runs/47684620690)
+- Head commit: `279c1a663f40ddb967c2793d399c92b44f60111d`
+- Event: `push` on `ui/retailos-design-foundation`
+- At latest inspection, job `TypeScript and production builds` was in progress; dependency installation had started and preflight had not yet begun.
+- Earlier runs #2890 and #2893 were cancelled by newer pushes under the workflow concurrency policy. They are not pass evidence.
+
+**Current boundary:** Trigger is verified. CI completion is not yet verified. Keep DS-03A open until run #2894 or a later final-head run completes and its job steps/logs are inspected. Physical-device and real-world font/offline evidence remain independent manual gates.
