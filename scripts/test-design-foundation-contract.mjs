@@ -233,18 +233,45 @@ function collectSourceFiles(directory) {
 const sourceFiles = collectSourceFiles("src").filter((path) =>
   [".css", ".ts", ".tsx"].includes(extname(path))
 );
+// Retired Glass Material APIs/tokens remain forbidden. Blur itself is a
+// compositing technique, not a material system: allow it only at explicitly
+// approved, purpose-built surfaces with a bounded visual role.
 const obsoleteMaterialPatterns = [
-  new RegExp("backdrop" + "-filter\\s*:"),
   new RegExp("--" + "(?:brand-)?" + "glass-"),
   new RegExp("\\bGlassSurface\\b"),
   new RegExp("\\bGlassMaterial\\b")
 ];
+const backdropFilterAllowlist = new Map([
+  ["src/styles/home-experience-redesign.css", new Set([".app-shell .topbar-dock"])]
+]);
 for (const path of sourceFiles) {
   const source = readFileSync(path, "utf8");
   for (const pattern of obsoleteMaterialPatterns) {
     assert.ok(!pattern.test(source), `Obsolete glass material contract remains in ${path}: ${pattern}`);
   }
+
+  const declarations = [...source.matchAll(/(?:-webkit-)?backdrop-filter\s*:/g)];
+  const allowedSelectors = backdropFilterAllowlist.get(path) ?? new Set();
+  for (const declaration of declarations) {
+    const previousRuleEnd = source.lastIndexOf("}", declaration.index);
+    const ruleStart = source.lastIndexOf("{", declaration.index);
+    const selector = source.slice(previousRuleEnd + 1, ruleStart).trim();
+    assert.ok(
+      allowedSelectors.has(selector),
+      `Unapproved backdrop-filter usage in ${path} at selector "${selector}". Blur must be explicitly allowlisted by purpose and surface.`
+    );
+    const ruleEnd = source.indexOf("}", declaration.index);
+    const ruleBody = source.slice(ruleStart + 1, ruleEnd);
+    assert.match(ruleBody, /backdrop-filter\s*:\s*blur\(12px\)/);
+    assert.match(ruleBody, /-webkit-backdrop-filter\s*:\s*blur\(12px\)/);
+    assert.match(ruleBody, /background:\s*color-mix\(in srgb, var\(--color-surface-panel\) 92%, transparent\)/);
+  }
 }
+assert.equal(
+  [...sourceFiles].reduce((count, path) => count + [...readFileSync(path, "utf8").matchAll(/(?:-webkit-)?backdrop-filter\s*:/g)].length, 0),
+  2,
+  "Only the two prefixed declarations on the approved Home topbar dock may use backdrop blur"
+);
 assert.ok(semanticSurface.includes(".surface--interactive:focus-within"), "Focus treatment must be limited to interactive surfaces");
 assert.ok(semanticSurface.includes('[data-surface-state="error"]'), "Semantic surface must support explicit error state");
 

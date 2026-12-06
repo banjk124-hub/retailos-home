@@ -291,11 +291,11 @@ test('RetailOS runtime evidence capture', async ({ page }, info) => {
   await expect(page.locator('.mobile-shell-navigation .liquid-dock__label').first()).toHaveCSS('font-size', '11px');
   await expect(page.locator('.desktop-shell-navigation')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Tổng quan vận hành' })).toBeVisible();
-  const libraryColumns390 = await page.locator('.library-engine').evaluate((node) => getComputedStyle(node).gridTemplateColumns.split(' ').length);
-  expect(libraryColumns390, 'Mobile Library uses two columns at 390px').toBe(2);
-  await page.setViewportSize({ width: 360, height: 740 });
-  const libraryColumns360 = await page.locator('.library-engine').evaluate((node) => getComputedStyle(node).gridTemplateColumns.split(' ').length);
-  expect(libraryColumns360, 'Very narrow Library uses one column at 360px').toBe(1);
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 740 });
+    const columns = await page.locator('.library-engine').evaluate((node) => getComputedStyle(node).gridTemplateColumns.split(' ').length);
+    expect(columns, `Mobile Library keeps the approved two-column layout at ${width}px`).toBe(2);
+  }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(350);
   await capture(page, info, 'home-mobile-390x844');

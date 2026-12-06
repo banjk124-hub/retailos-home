@@ -28,6 +28,7 @@ import '../../styles/home.css';
 import '../../styles/home-ux.css';
 import '../../styles/home-engine.css';
 import '../../styles/home-redesign.css';
+import '../../styles/home-experience-redesign.css';
 import { useHomePushNotifications } from './hooks/useHomePushNotifications';
 import { useHomeUpdateNoticeCount } from './hooks/useHomeUpdateNoticeCount';
 import { isPushConfigured } from '../notifications/integration';
