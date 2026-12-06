@@ -395,118 +395,176 @@
 }
 
 
-/* PS-07 Contextual Home — restrained retail identity, task-first hierarchy. */
-.app-shell {
-  background: var(--color-surface-canvas);
-}
-
-.app-shell::before {
-  display: none;
-}
-
+/* PS-08C Home composition — operational context first, discovery second. */
+.app-shell { background: var(--color-surface-canvas); }
+.app-shell::before { display: none; }
 .app-shell .topbar {
   border-color: var(--color-border-subtle);
   border-radius: 0 0 20px 20px;
   box-shadow: 0 1px 0 color-mix(in srgb, var(--color-text-primary) 4%, transparent);
 }
-
-.app-shell .home-spotlight {
-  border: 1px solid color-mix(in srgb, var(--color-brand-primary) 14%, var(--color-border-subtle));
-  border-radius: 24px;
-  background:
-    radial-gradient(ellipse at 94% 4%, color-mix(in srgb, var(--color-brand-primary) 18%, transparent), transparent 38%),
-    linear-gradient(132deg, var(--color-surface-spotlight), color-mix(in srgb, var(--color-surface-spotlight) 82%, var(--color-brand-strong)));
-  box-shadow: 0 14px 34px color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+.app-shell .home-overview {
+  display: grid; gap: 20px; padding: clamp(18px, 2.2vw, 28px);
+  border: 1px solid var(--color-border-subtle); border-radius: 22px;
+  background: var(--color-surface-panel);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-text-primary) 5%, transparent);
 }
-
-.app-shell .spotlight-brand-scene {
-  opacity: .1;
-  border-color: color-mix(in srgb, var(--color-on-surface-spotlight) 18%, transparent);
-  box-shadow: none;
+.app-shell .home-overview__heading { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; }
+.app-shell .home-overview__eyebrow,
+.app-shell .home-overview__panel-eyebrow,
+.app-shell .home-overview__calendar-label {
+  display:block; color:var(--color-text-muted); font-size:10px; font-weight:800; letter-spacing:.12em;
 }
-
-.app-shell .spotlight-brand-scene::before,
-.app-shell .spotlight-brand-scene::after {
-  border-color: color-mix(in srgb, var(--color-on-surface-spotlight) 12%, transparent);
+.app-shell .home-overview__heading h1 {
+  margin:7px 0 5px; color:var(--color-text-primary);
+  font-size:clamp(23px,2.5vw,30px); font-weight:800; letter-spacing:-.045em; line-height:1.15;
 }
-
-.app-shell .spotlight-main-content {
-  gap: clamp(18px, 2.2vw, 28px);
+.app-shell .home-overview__heading p { margin:0; color:var(--color-text-secondary); font-size:13px; line-height:1.5; }
+.app-shell .home-overview__date {
+  flex:0 0 auto; padding:9px 12px; border:1px solid var(--color-border-subtle); border-radius:11px;
+  background:var(--color-surface-subtle); color:var(--color-text-secondary);
+  font-size:11px; font-weight:650; text-align:right; text-transform:capitalize;
 }
-
-.app-shell .spotlight-copy h2 {
-  letter-spacing: -.035em;
+.app-shell .home-overview__panels { display:grid; grid-template-columns:minmax(0,1fr) 164px; align-items:stretch; gap:14px; }
+.app-shell .home-overview__notices {
+  min-width:0; padding:16px; border:1px solid var(--color-border-subtle);
+  border-radius:16px; background:var(--color-surface-subtle);
 }
-
-.app-shell .spotlight-notifications {
-  border-radius: 18px;
-  box-shadow: 0 5px 16px rgba(0, 0, 0, .12);
+.app-shell .home-overview__panel-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.app-shell .home-overview__panel-heading h2 {
+  margin:5px 0 0; color:var(--color-text-primary); font-size:17px; font-weight:750; letter-spacing:-.025em;
 }
-
+.app-shell .home-overview__notice-count {
+  display:grid; width:36px; height:36px; flex:0 0 36px; place-items:center;
+  border:1px solid var(--color-border-subtle); border-radius:11px;
+  background:var(--color-surface-panel); color:var(--color-text-primary);
+  font-size:14px; font-weight:800; font-variant-numeric:tabular-nums;
+}
+.app-shell .home-overview__snapshot-status { margin:10px 0 0; color:var(--color-text-secondary); font-size:11px; line-height:1.45; }
+.app-shell .home-overview__snapshot-status--ready { color:var(--color-status-success); }
+.app-shell .home-overview__snapshot-status--unavailable { color:var(--color-status-warning); }
+.app-shell .home-overview__notice-list { display:grid; gap:7px; margin-top:12px; }
+.app-shell .home-overview__notice {
+  display:flex; align-items:center; gap:10px; width:100%; min-width:0; padding:10px;
+  border:1px solid var(--color-border-subtle); border-radius:12px;
+  background:var(--color-surface-panel); color:var(--color-text-secondary); text-align:left; cursor:pointer;
+  transition:border-color 150ms var(--motion-ease-standard), background-color 150ms var(--motion-ease-standard);
+}
+.app-shell .home-overview__notice:hover { border-color:var(--color-border-strong); background:var(--color-surface-raised); }
+.app-shell .home-overview__notice-icon {
+  display:grid; width:34px; height:34px; flex:0 0 34px; place-items:center;
+  border-radius:10px; background:var(--color-surface-subtle); color:var(--color-text-secondary);
+}
+.app-shell .home-overview__notice-copy { display:grid; flex:1 1 auto; gap:3px; min-width:0; }
+.app-shell .home-overview__notice-copy strong {
+  overflow:hidden; color:var(--color-text-primary); font-size:12px; font-weight:700;
+  text-overflow:ellipsis; white-space:nowrap;
+}
+.app-shell .home-overview__notice-copy > span {
+  overflow:hidden; color:var(--color-text-secondary); font-size:11px; line-height:1.4; text-overflow:ellipsis;
+}
+.app-shell .home-overview__notice > svg { flex:0 0 auto; }
+.app-shell .home-overview__notice--amber .home-overview__notice-icon { background:var(--color-status-warning-surface); color:var(--color-status-warning); }
+.app-shell .home-overview__notice--rose .home-overview__notice-icon { background:var(--color-status-danger-surface); color:var(--color-status-danger); }
+.app-shell .home-overview__notice--blue .home-overview__notice-icon { background:var(--color-status-info-surface); color:var(--color-status-info); }
+.app-shell .home-overview__notice-empty {
+  margin:12px 0 0; padding:12px; border:1px dashed var(--color-border-strong);
+  border-radius:11px; color:var(--color-text-secondary); font-size:12px; line-height:1.5;
+}
+.app-shell .home-overview__calendar {
+  display:flex; flex-direction:column; align-items:flex-start; justify-content:center; min-width:0; padding:16px;
+  border:1px solid var(--color-border-subtle); border-radius:16px;
+  background:var(--color-surface-panel); color:var(--color-text-primary); text-align:left; cursor:pointer;
+  transition:border-color 150ms var(--motion-ease-standard), background-color 150ms var(--motion-ease-standard);
+}
+.app-shell .home-overview__calendar:hover { border-color:var(--color-brand-primary); background:var(--color-surface-raised); }
+.app-shell .home-overview__calendar-icon {
+  display:grid; width:36px; height:36px; margin-bottom:13px; place-items:center;
+  border-radius:11px; background:var(--color-brand-subtle); color:var(--color-brand-primary);
+}
+.app-shell .home-overview__calendar strong {
+  margin-top:6px; font-size:38px; font-weight:800; letter-spacing:-.06em; line-height:1; font-variant-numeric:tabular-nums;
+}
+.app-shell .home-overview__calendar-month { margin-top:5px; color:var(--color-text-secondary); font-size:12px; text-transform:capitalize; }
+.app-shell .home-overview__calendar-action {
+  display:inline-flex; align-items:center; gap:5px; margin-top:14px;
+  color:var(--color-brand-primary); font-size:11px; font-weight:700;
+}
 .app-shell .app-library-card,
 .app-shell .panel-card,
 .app-shell .metric-card {
-  border-radius: 18px;
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--color-text-primary) 5%, transparent);
-  transition:
-    transform 160ms var(--motion-ease-standard, cubic-bezier(.2,.75,.25,1)),
-    border-color 160ms var(--motion-ease-standard, cubic-bezier(.2,.75,.25,1)),
-    box-shadow 160ms var(--motion-ease-standard, cubic-bezier(.2,.75,.25,1));
+  border-radius:18px; box-shadow:0 2px 8px color-mix(in srgb,var(--color-text-primary) 5%,transparent);
+  transition:transform 160ms var(--motion-ease-standard,cubic-bezier(.2,.75,.25,1)),
+    border-color 160ms var(--motion-ease-standard,cubic-bezier(.2,.75,.25,1)),
+    box-shadow 160ms var(--motion-ease-standard,cubic-bezier(.2,.75,.25,1));
 }
-
-.app-shell .app-library-card:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 5px 14px color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+.app-shell .app-library-card:hover { transform:translateY(-1px); box-shadow:0 5px 14px color-mix(in srgb,var(--color-text-primary) 8%,transparent); }
+.app-shell .home-activity {
+  display:flex; align-items:center; justify-content:space-between; gap:16px; margin-top:20px; padding:13px 16px;
+  border:1px solid var(--color-border-subtle); border-radius:14px; background:var(--color-surface-panel);
 }
-
-.app-shell .spotlight-button,
+.app-shell .home-activity__heading,
+.app-shell .home-activity > p { display:flex; align-items:center; gap:9px; margin:0; }
+.app-shell .home-activity__heading { color:var(--color-text-primary); font-size:13px; font-weight:750; }
+.app-shell .home-activity__heading svg { color:var(--color-text-secondary); }
+.app-shell .home-activity > p { color:var(--color-text-muted); font-size:11px; }
+.app-shell .home-activity__empty-mark { width:7px; height:7px; border-radius:50%; background:var(--color-text-muted); opacity:.55; }
 .app-shell .topbar-action-button,
 .app-shell .icon-button {
-  transition:
-    transform 150ms var(--motion-ease-standard, cubic-bezier(.2,.75,.25,1)),
-    color 150ms var(--motion-ease-standard, cubic-bezier(.2,.75,.25,1)),
-    background-color 150ms var(--motion-ease-standard, cubic-bezier(.2,.75,.25,1)),
-    border-color 150ms var(--motion-ease-standard, cubic-bezier(.2,.75,.25,1)),
-    box-shadow 150ms var(--motion-ease-standard, cubic-bezier(.2,.75,.25,1));
+  transition:transform 150ms var(--motion-ease-standard,cubic-bezier(.2,.75,.25,1)),
+    color 150ms var(--motion-ease-standard,cubic-bezier(.2,.75,.25,1)),
+    background-color 150ms var(--motion-ease-standard,cubic-bezier(.2,.75,.25,1)),
+    border-color 150ms var(--motion-ease-standard,cubic-bezier(.2,.75,.25,1)),
+    box-shadow 150ms var(--motion-ease-standard,cubic-bezier(.2,.75,.25,1));
 }
-
-@media (max-width: 700px) {
-  .app-shell .home-spotlight {
-    border-radius: 20px;
-    box-shadow: 0 9px 24px color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+@media (max-width:700px) {
+  .app-shell .home-overview { gap:14px; padding:16px; border-radius:18px; }
+  .app-shell .home-overview__heading { align-items:flex-start; flex-direction:column; gap:8px; }
+  .app-shell .home-overview__heading h1 { font-size:23px; }
+  .app-shell .home-overview__heading p { font-size:12px; }
+  .app-shell .home-overview__date { padding:0; border:0; background:transparent; font-size:11px; text-align:left; }
+  .app-shell .home-overview__panels { grid-template-columns:minmax(0,1fr); gap:10px; }
+  .app-shell .home-overview__notices { padding:13px; }
+  .app-shell .home-overview__panel-heading h2 { font-size:15px; }
+  .app-shell .home-overview__calendar {
+    display:grid; grid-template-columns:38px minmax(0,1fr) auto; grid-template-rows:auto auto;
+    align-items:center; column-gap:10px; padding:11px 13px;
   }
-
-  .app-shell .spotlight-main-content {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-    padding: 22px 18px;
-  }
-
-  .app-shell .spotlight-notifications {
-    max-height: min(260px, 34vh);
-    border-radius: 16px;
-  }
-
-  .app-shell .spotlight-brand-scene {
-    right: -38px;
-    width: 180px;
-    opacity: .07;
-  }
+  .app-shell .home-overview__calendar-icon { grid-column:1; grid-row:1 / span 2; width:36px; height:36px; margin:0; }
+  .app-shell .home-overview__calendar-label { grid-column:2; grid-row:1; }
+  .app-shell .home-overview__calendar strong { grid-column:3; grid-row:1 / span 2; margin:0; font-size:28px; }
+  .app-shell .home-overview__calendar-month { grid-column:2; grid-row:2; margin:2px 0 0; }
+  .app-shell .home-overview__calendar-action { display:none; }
+  .app-shell .home-activity { align-items:flex-start; flex-direction:column; gap:7px; }
+  .app-shell .home-activity > p { font-size:10px; }
 }
-
-@media (prefers-reduced-motion: reduce) {
+@media (max-width:420px) {
+  .app-shell .library-engine { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .app-shell .library-engine__group { min-height:168px; padding:12px; border-radius:16px; }
+  .app-shell .library-engine__icon { width:36px; height:36px; flex-basis:36px; border-radius:12px; }
+  .app-shell .library-engine__count { padding:5px 6px; }
+  .app-shell .library-engine__count strong { font-size:9px; }
+  .app-shell .library-engine__title { margin-top:13px; font-size:14px; }
+  .app-shell .library-engine__description { font-size:11px; }
+  .app-shell .library-engine__modules { margin-top:9px; }
+  .app-shell .library-engine__modules > span { min-height:25px; padding:4px 6px; font-size:9px; }
+  .app-shell .library-engine__footer { padding-top:10px; font-size:10px; }
+}
+@media (max-width:360px) {
+  .app-shell .library-engine { grid-template-columns:minmax(0,1fr); }
+  .app-shell .library-engine__group { min-height:0; padding:15px; }
+  .app-shell .library-engine__title { font-size:16px; }
+  .app-shell .library-engine__modules > span { font-size:10px; }
+}
+@media (prefers-reduced-motion:reduce) {
   .app-shell .app-library-card,
   .app-shell .panel-card,
   .app-shell .metric-card,
-  .app-shell .spotlight-button,
   .app-shell .topbar-action-button,
-  .app-shell .icon-button {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+  .app-shell .icon-button,
+  .app-shell .home-overview__notice,
+  .app-shell .home-overview__calendar {
+    transition-duration:.01ms !important; animation-duration:.01ms !important; animation-iteration-count:1 !important;
   }
-
-  .app-shell .app-library-card:hover {
-    transform: none;
-  }
+  .app-shell .app-library-card:hover { transform:none; }
 }
