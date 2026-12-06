@@ -235,30 +235,27 @@ async function sampleGlobalStyles(page: Page) {
 
 function styleDifferences(before: any, after: any) {
   const differences: Array<{ target: string; property: string; before: string; after: string }> = [];
-  for (const target of ['html', 'body', 'topbarLogout', 'loginTargets', 'wrappers']) {
-    for (const property of Object.keys(before[target])) {
-      const beforeValue = before[target][property];
-      const afterValue = after[target][property];
-      if (beforeValue && afterValue && typeof beforeValue === 'object' && typeof afterValue === 'object') {
-        for (const nestedProperty of Object.keys(beforeValue)) {
-          if (beforeValue[nestedProperty] !== afterValue[nestedProperty]) {
-            differences.push({
-              target,
-              property: `${property}.${nestedProperty}`,
-              before: beforeValue[nestedProperty],
-              after: afterValue[nestedProperty],
-            });
-          }
-        }
-      } else if (beforeValue !== afterValue) {
-        differences.push({
-          target,
-          property,
-          before: beforeValue,
-          after: afterValue,
-        });
-      }
+  const compare = (target: string, path: string, left: any, right: any) => {
+    if (left === right) return;
+    if (
+      left !== null && right !== null &&
+      typeof left === 'object' && typeof right === 'object' &&
+      !Array.isArray(left) && !Array.isArray(right)
+    ) {
+      const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+      for (const key of keys) compare(target, path ? `${path}.${key}` : key, left[key], right[key]);
+      return;
     }
+    differences.push({
+      target,
+      property: path,
+      before: JSON.stringify(left) ?? String(left),
+      after: JSON.stringify(right) ?? String(right),
+    });
+  };
+
+  for (const target of ['html', 'body', 'topbarLogout', 'loginTargets', 'wrappers']) {
+    compare(target, '', before?.[target], after?.[target]);
   }
   return differences;
 }
