@@ -877,3 +877,35 @@ Prioritize essential operational data, helper/error text, table values, controls
 ### 33.4 Disposition
 
 Icon wrapper and department registry foundations are valid; direct feature-local Lucide usage is not automatically debt. No complete emoji scan has been executed. No icon migration or typography-size changes are authorized by this source-only pass. A full Unicode scan requires local repository access or a dedicated CI script run against the exact source tree.
+
+
+
+## 34. DS-03A automated source inventory — implementation added, execution pending
+
+**Updated branch:** `ui/retailos-design-foundation`  
+**Implementation commits:** `05292ccb8ce8569c91dc2377d7b2631aa842be9e` (source inventory) and `1b99eda18ceb1d402e5de71edf6a3376c415b37d` (CI trigger scope).  
+**Scope:** test-only and CI workflow changes; no application runtime, UI or business logic changes.
+
+### 34.1 What was added
+
+The existing `scripts/test-design-foundation-contract.mjs` already recursively enumerated `src/**/*.css`, `src/**/*.ts` and `src/**/*.tsx` for retired Glass/backdrop-filter assertions. This continuation extends that same exact source set with diagnostic inventories for:
+- CSS custom-property declaration occurrences and `var(--token)` consumer occurrences;
+- raw hexadecimal color literals;
+- CSS selector occurrences and selectors appearing in multiple source files;
+- Unicode Extended_Pictographic code points with source path and line number.
+
+The inventory is diagnostic, not a policy gate: it does not automatically fail on emoji or raw colors because comments, tests, fixture strings and legitimate examples require human classification. The existing forbidden Glass/backdrop-filter assertions remain gates.
+
+### 34.2 CI trigger
+
+The CI workflow push trigger now includes the dedicated Foundation branch's relevant source, scripts, audit/specification/decision documents and workflow file. This allows a push to `ui/retailos-design-foundation` to execute the existing preflight, including the design-foundation contract, production builds, browser suite and PWA compatibility contracts. Pull-request trigger behavior is unchanged.
+
+### 34.3 Evidence still required
+
+The GitHub connector can read and write repository files but cannot run a local Node process or dispatch a workflow. After the workflow file commit, the CI run must be fetched and inspected. Until then:
+- the new inventory has **not** been executed;
+- no counts or classification conclusions are claimed;
+- design-foundation contract and preflight remain unverified on the resulting head;
+- browser screenshots/computed styles, font cold/warm/offline/failure behavior and device QA remain open.
+
+The first CI run should be reviewed for syntax/runtime failures in the inventory before its output is used as an audit baseline. Unicode matches must be classified by exact context, not treated as automatic product defects.
