@@ -12,6 +12,8 @@ assert.match(home, /className="home-overview"/);
 assert.match(home, /className="home-overview__notices"/);
 assert.match(home, /priorityNotices\.map\(\(notice\)/);
 assert.match(home, /snapshotNoticeStatusMessage/);
+assert.match(home, /notice\.category/);
+assert.match(home, /notice\.snapshotDate/);
 assert.match(home, /className="home-overview__calendar"/);
 assert.match(home, /<HomeModuleLibrarySection/);
 assert.match(home, /className="home-activity"/);
