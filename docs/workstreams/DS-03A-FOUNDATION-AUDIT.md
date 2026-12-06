@@ -713,3 +713,23 @@ The better question is whether any **non-Home route or persistent Shell region**
 4. If a non-Home consumer is found, add that exact route and exact DOM target to the same-document lazy-CSS test; capture matched rules and computed values before/after Home CSS load.
 
 **Disposition:** static Home selector scope concern remains; direct Login collision is not demonstrated and is weakened by the actual Login markup. No CSS source change is justified. The next source-level action is a consumer inventory across persistent Shell and feature Page markup, followed by a route-specific browser test only for confirmed shared class consumers.
+
+
+## 29. Current TSX consumer check for the Home boundary selectors
+
+**Source ref:** DEV main 732fdba74c1f5f63595ad683edd3bcab90e8bde2. Method: targeted GitHub code searches for className/topbar and className/content-wrap, then direct inspection of the Home and Login render owners. GitHub code search is indexed evidence, not a complete AST scan.
+
+### Findings
+
+- The current HomeScreen markup is the surfaced TSX consumer for the .topbar family: header.topbar.home-topbar.
+- The current HomeScreen markup is also the surfaced TSX consumer for .content-wrap: div.content-wrap.home-content.
+- LoginExperience uses .login-experience and its feature-owned descendants; it does not render either .topbar or .content-wrap.
+- The targeted source searches did not surface another current TSX className consumer for either selector. Prototype HTML and documentation matches are not production TSX consumers.
+
+### Revised risk classification
+
+The available evidence does **not** establish a cross-route runtime leak from these two selectors. Their generic names are an ownership and future-collision risk, but current markup evidence points to Home-only consumers. The existing same-document test is still incomplete as general Login parity evidence (§27), yet it is not necessary to prove a .topbar collision when no Login .topbar exists.
+
+Retain the declarations for now. Do not rename or scope them as a cosmetic cleanup: selector changes can affect the intentional Home cascade and would need exact CSSOM evidence. If a later source-wide scan discovers a non-Home consumer, re-open the leak classification for that consumer.
+
+**Disposition:** downgrade the earlier Home .topbar/.content-wrap concern from "likely route-leak candidate" to **"generic selector ownership hygiene; no non-Home TSX consumer found in targeted search"**. Confidence is moderate, not exhaustive, because GitHub indexing is not a substitute for a complete local source scan. No CSS changes are justified by current evidence.
