@@ -534,6 +534,7 @@ export default function HomeScreen({
                       <button key={notice.id} type="button" className={`home-overview__notice home-overview__notice--${notice.tone}`} onClick={(event) => openNotice(notice, event.currentTarget)}>
                         <span className="home-overview__notice-icon"><MotionIcon icon={NoticeIcon} variant="module" size={17} /></span>
                         <span className="home-overview__notice-copy">
+                          <span className="home-overview__notice-meta">{notice.category} · Snapshot {notice.snapshotDate}</span>
                           <strong>{notice.title}</strong>
                           <span>{notice.summary}</span>
                         </span>
