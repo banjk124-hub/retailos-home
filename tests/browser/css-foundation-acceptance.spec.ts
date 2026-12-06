@@ -293,6 +293,10 @@ test('AUDIT-03C P0 diagnostic: same-document Home lazy CSS leakage after logout'
   await baselinePage.goto('./', { waitUntil: 'networkidle' });
   await expect(baselinePage.locator('main.login-experience')).toBeVisible();
   const baseline = await sampleGlobalStyles(baselinePage);
+  expect(
+    Object.values(baseline.loginTargets).every(Boolean),
+    'Fresh Login baseline must capture every stable Login-owned target',
+  ).toBe(true);
 
   await openHome(page);
   await expect(page.locator('.app-shell')).toBeVisible();
@@ -301,6 +305,10 @@ test('AUDIT-03C P0 diagnostic: same-document Home lazy CSS leakage after logout'
   await page.getByRole('button', { name: 'Đăng xuất' }).click();
   await expect(page.locator('main.login-experience')).toBeVisible({ timeout: 10_000 });
   const afterLogout = await sampleGlobalStyles(page);
+  expect(
+    Object.values(afterLogout.loginTargets).every(Boolean),
+    'Post-logout Login must restore every stable Login-owned target',
+  ).toBe(true);
 
   expect(homeLoaded.html.backgroundColor).toBe('rgb(246, 245, 242)');
   expect(homeLoaded.homePresentationRoot?.webkitTapHighlightColor).toBe('rgba(0, 0, 0, 0)');
