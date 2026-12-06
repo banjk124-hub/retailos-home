@@ -909,3 +909,14 @@ The GitHub connector can read and write repository files but cannot run a local 
 - browser screenshots/computed styles, font cold/warm/offline/failure behavior and device QA remain open.
 
 The first CI run should be reviewed for syntax/runtime failures in the inventory before its output is used as an audit baseline. Unicode matches must be classified by exact context, not treated as automatic product defects.
+
+
+### 34.4 Trigger correction and scan precision follow-up
+
+The first CI-path-only change did not include the Foundation branch in the `push.branches` allowlist. It therefore could not trigger on a direct push to `ui/retailos-design-foundation`. This was corrected in commit `14483d66c113bfc258ab3b44ac451d38b3a1c4ba` by explicitly adding that branch while retaining `main` and leaving the existing PR base filters unchanged.
+
+A follow-up correction in `a2fb38646ce0c30cb5aaaa250fa33833e81dcb8e` changed pictograph line reporting to derive the line from each match's character offset. The original loop used the first occurrence of a repeated character and could report incorrect line numbers; do not use its output as evidence.
+
+The push path filter was then broadened to include `tests/**`, package manifests, Playwright config and `docs/**`, in addition to `src/**`, `scripts/**` and the workflow itself. This ensures future audit documentation and test/config changes on the Foundation branch also trigger CI.
+
+**CI evidence:** GitHub Actions run **#2891** (`47684535854`) was created for push commit `a2fb38646ce0c30cb5aaaa250fa33833e81dcb8e`. At the time of inspection it was `pending`; no job results or pass/fail conclusion were available. The subsequent path-filter update is a newer commit and must be checked for its own run before using #2891 as final-head evidence.
