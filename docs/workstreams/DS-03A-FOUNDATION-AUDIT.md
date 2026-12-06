@@ -842,3 +842,38 @@ The 8px font is a genuine small-text legibility risk, but it is not the sole car
 ### 32.3 Current confidence boundary
 
 The current audit has progressed through representative source inspection and indexed consumer checks. It has not obtained a complete local repository AST scan, computed CSS cascade capture, actual browser screenshots, screen-reader evidence or physical-device results. The report must keep these as open gates rather than presenting targeted searches as exhaustive proof.
+
+
+## 33. Iconography, Unicode and typography-size audit boundary
+
+### 33.1 Icon system confirmed
+
+Current source provides:
+- RetailIcon is a LucideIcon type alias.
+- Icon is a typed SVG wrapper with standard sizes and stroke width; it uses aria-hidden by default and role=img plus aria-label when a label is supplied.
+- icon.registry.ts maps department IDs to Lucide icons with Building2 fallback.
+- HomeScreen still imports Lucide symbols directly and also uses Home-specific semantic icon registries. Other feature components similarly import Lucide directly.
+
+This is not inherently inconsistent. Direct Lucide imports are appropriate when the icon is feature-local and its meaning/label is owned by that feature. Shared registry consolidation should focus on repeated domain concepts, not force every SVG through one wrapper. Preserve the existing PS-05 rule against blanket conversion.
+
+### 33.2 Emoji / Unicode scan remains unverified
+
+The existing design-foundation contract recursively reads every .css/.ts/.tsx file under src, but its current assertions cover retired Glass APIs and backdrop-filter declarations; it does not scan Unicode pictographs or emoji presentation characters. Earlier targeted glyph searches returned no indexed examples, but that is not proof of zero use.
+
+A complete scan must inspect source code points using Unicode properties (including Extended_Pictographic and variation selectors), classify each match by context, and distinguish:
+- actual UI icon/decoration;
+- user-facing sample/content strings;
+- test fixtures and comments;
+- non-emoji symbols or text glyphs.
+
+Only actual product UI emoji used as icons should be flagged against the accepted SVG/Lucide policy. Do not automatically replace legitimate text content or test fixtures.
+
+### 33.3 Typography size observations
+
+The current source uses a role-based type scale and Be Vietnam Pro assets for weights 400–900 with Latin and Vietnamese subsets. The Settings Update Center tag is 8px, while other eyebrow/section/status labels include 9–11px values. Those sizes are compact and deserve contextual review, but size alone does not prove a WCAG failure; actual rendered text size, contrast, purpose, scaling and whether the information is repeated elsewhere all matter.
+
+Prioritize essential operational data, helper/error text, table values, controls and status meaning over decorative eyebrow/caption labels. The Update Center state remains redundantly communicated by adjacent 11px explanatory copy, so the 8px tag is a lower-risk review item than an essential standalone status.
+
+### 33.4 Disposition
+
+Icon wrapper and department registry foundations are valid; direct feature-local Lucide usage is not automatically debt. No complete emoji scan has been executed. No icon migration or typography-size changes are authorized by this source-only pass. A full Unicode scan requires local repository access or a dedicated CI script run against the exact source tree.
