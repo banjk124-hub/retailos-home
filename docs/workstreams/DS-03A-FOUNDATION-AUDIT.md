@@ -555,3 +555,57 @@ The following still require repository-complete or runtime evidence unavailable 
 8. Physical iOS Safari/PWA and Android validation, or an explicit owner waiver.
 
 **Disposition:** DS-03A remains open. No source code was changed, no PR was created, no merge or deployment was performed, and PR #295 remains outside this workstream.
+
+
+## 25. Continuation pass — token and selector consumer reconnaissance
+
+**Source ref:** DEV main `732fdba74c1f5f63595ad683edd3bcab90e8bde2`  
+**Method:** re-read AUDIT-03B static ownership map and DS-02/PS-05 contracts; run targeted GitHub code searches against the same main ref; inspect representative current CSS/TSX files. This is indexed source reconnaissance, not a complete repository scan or AST-derived consumer count.
+
+### 25.1 Existing authority reused
+
+AUDIT-03B already records:
+- 151 custom-property declaration occurrences / 137 unique names in its recorded audit baseline.
+- Fourteen compatibility names declared twice in theme.css, with later declarations remapping to canonical roles.
+- Exact normalized selector intersections among Home CSS files and mobile-tuning.css.
+- The primary global ownership hotspots and the requirement to preserve imports until browser computed-style baselines exist.
+
+DS-02 separately records the legacy muted/tertiary contrast distinction: `--color-text-muted` is the canonical readable muted role; `--text-muted` intentionally bridges to `--color-text-tertiary`, whose historical value is not suitable for essential small text. PS-05 explicitly rejects blanket replacement of direct Lucide imports with the shared wrapper.
+
+These historical counts and dispositions are retained as historical audit evidence; they are not relabelled as freshly measured current-main totals.
+
+### 25.2 Targeted alias consumer search — indexed evidence only
+
+Searches were made for all fourteen compatibility names from AUDIT-03B. The returned top results show that compatibility and canonical names coexist in current feature CSS. Examples include:
+- `--text-muted`-family references in Settings Hub, Home UX, Settings Dialog, PWA Update Prompt, Stocktake, Desktop Shell Module Library and global styles.
+- `--text-primary` / `--text-secondary`-family references in Login, Settings, PWA, Journey and Home styles.
+- `--surface-raised` references in Native Experience, Settings Dialog, Home redesign, Surface, Scanner controls, Mobile Shortcuts and Journey host.
+- `--surface-input` references in Surface, Home redesign, Account Management and Stocktake.
+- `--border-soft` references in Adaptive Appearance and Native Experience.
+- Legacy status aliases (`--color-success/warning/error/info/neutral`) remain declared in theme.css; indexed results show some direct references in Native Experience and Adaptive Appearance.
+
+**Limit:** GitHub search was capped at 8 results per term for this pass and may omit files, inline style usage, generated class consumers and dynamically composed names. This is not a full consumer list and no consumer counts are asserted. Do not change or delete any compatibility alias based on this pass.
+
+### 25.3 Selector and interaction overlap reconnaissance
+
+Targeted indexed searches for `.content-wrap`, `.topbar`, `button:active`, `:focus-visible`, `prefers-reduced-motion`, `aria-disabled` and `aria-busy` returned the following current source owner candidates:
+
+- `.content-wrap`: Home redesign/engine, Adaptive Appearance, Mobile Tuning and Native Experience, with additional legacy/audit references.
+- `.topbar`: Home UX/engine/redesign, Adaptive Appearance, Native Experience, Mobile Tuning and theme styles.
+- `button:active`: Home UX/redesign, Native Experience, shared Motion, Mobile Tuning and Stocktake Import.
+- `:focus-visible`: Settings Dialog, Desktop/Tablet navigation, Feature Mobile Shortcuts, theme, Home engine/UX/redesign, shared Motion, Native Experience, Mobile Tuning and Journey Exit Confirmation.
+- Reduced-motion rules: shared Motion, Performance, Interactions, Settings Hub, Auth Journey, Surface, Home, Native Experience, Adaptive Appearance, LiquidDock, PWA prompt, Login compact landscape, Mobile Shortcuts, Mobile Tuning, Brand and other feature owners.
+- Busy-state markup: Login, Home, Journey Page host, First Password Change, Stocktake and Stocktake Import.
+- Disabled semantics: LiquidDockItem, Desktop/Tablet navigation, Surface and Native Experience.
+
+**Interpretation:** these results corroborate the already documented distributed ownership and identify concrete files for the next trace. They do not establish conflicting declarations, actual browser winners, missing accessibility names or incorrect runtime behavior. Same selector text can be safe when scoped to different roots, properties, states or media queries.
+
+### 25.4 Concrete next trace order
+
+1. Inspect exact selector blocks and their containing media queries in the identified current-main files.
+2. Map selector → property → state/media → feature owner, starting with `.content-wrap`, `.topbar`, focus-visible and active/transition rules.
+3. Preserve AUDIT-03B's existing Home overlap counts; do not recompute or reinterpret them as declaration conflicts.
+4. Use the existing browser acceptance protocol for computed winners and the Home lazy-CSS sequence. Static GitHub search cannot complete that gate.
+5. For compatibility aliases, obtain a complete local source/AST scan before declaring consumer counts or authorizing deprecation.
+
+**Disposition:** token and selector reconnaissance advanced; complete consumer inventory and computed cascade trace remain open. No source/CSS changes, PR, merge or deployment.
