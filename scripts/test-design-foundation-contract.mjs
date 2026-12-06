@@ -413,8 +413,8 @@ assert.ok(contrastRatio(tokenValue("--color-control-enabled"), tokenValue("--col
   "Enabled-control accent must reach 3:1 against the light canvas");
 assert.ok(contrastRatio(darkTokenValue("--color-control-enabled"), darkTokenValue("--color-surface-canvas")) >= 3,
   "Enabled-control accent must reach 3:1 against the dark canvas surface");
-assert.ok(adaptiveStyles.includes("var(--color-status-warning-on-inverse"));
-assert.ok(adaptiveStyles.includes("var(--color-status-danger-on-inverse"));
+assert.ok(theme.includes("--color-status-warning-on-inverse: #F2CB83;"), "The shared warning inverse token must remain available to non-Home surfaces");
+assert.ok(theme.includes("--color-status-danger-on-inverse: #FF9AA3;"), "The shared danger inverse token must remain available to non-Home surfaces");
 
 
 
@@ -620,8 +620,8 @@ assert.ok(adaptiveStyles.includes("border-color: var(--color-status-warning-bord
 assert.ok(adaptiveStyles.includes("background: var(--color-status-warning-surface);"));
 assert.ok(adaptiveStyles.includes("border-color: var(--color-status-danger-border);"));
 assert.ok(adaptiveStyles.includes("background: var(--color-status-danger-surface);"));
-assert.ok(adaptiveStyles.includes("color-mix(in srgb, var(--color-status-warning-on-inverse)"));
-assert.ok(adaptiveStyles.includes("color-mix(in srgb, var(--color-status-danger-on-inverse)"));
+assert.ok(adaptiveStyles.includes("color: var(--color-status-warning-text);"), "Active notification warning states must retain readable semantic foreground");
+assert.ok(adaptiveStyles.includes("color: var(--color-status-danger);"), "Active notification unavailable states must retain readable semantic foreground");
 assert.doesNotMatch(adaptiveStyles, /linear-gradient\(145deg,rgba\(255,241,224|linear-gradient\(145deg,rgba\(255,235,237/);
 
 assert.ok(homeScannerPresentationStyles.includes("color: var(--color-on-surface-spotlight);"));
