@@ -250,7 +250,7 @@ for (const path of sourceFiles) {
     assert.ok(!pattern.test(source), `Obsolete glass material contract remains in ${path}: ${pattern}`);
   }
 
-  const declarations = [...source.matchAll(/(?:-webkit-)?backdrop-filter\\s*:/g)];
+  const declarations = [...source.matchAll(/(?:-webkit-)?backdrop-filter\s*:/g)];
   const allowedSelectors = backdropFilterAllowlist.get(path) ?? new Set();
   for (const declaration of declarations) {
     const previousRuleEnd = source.lastIndexOf("}", declaration.index);
@@ -262,13 +262,13 @@ for (const path of sourceFiles) {
     );
     const ruleEnd = source.indexOf("}", declaration.index);
     const ruleBody = source.slice(ruleStart + 1, ruleEnd);
-    assert.match(ruleBody, /backdrop-filter\\s*:\\s*blur\\(12px\\)/);
-    assert.match(ruleBody, /-webkit-backdrop-filter\\s*:\\s*blur\\(12px\\)/);
-    assert.match(ruleBody, /background:\\s*color-mix\\(in srgb, var\\(--color-surface-panel\\) 92%, transparent\\)/);
+    assert.match(ruleBody, /backdrop-filter\s*:\s*blur\(12px\)/);
+    assert.match(ruleBody, /-webkit-backdrop-filter\s*:\s*blur\(12px\)/);
+    assert.match(ruleBody, /background:\s*color-mix\(in srgb, var\(--color-surface-panel\) 92%, transparent\)/);
   }
 }
 assert.equal(
-  [...sourceFiles].reduce((count, path) => count + [...readFileSync(path, "utf8").matchAll(/(?:-webkit-)?backdrop-filter\\s*:/g)].length, 0),
+  [...sourceFiles].reduce((count, path) => count + [...readFileSync(path, "utf8").matchAll(/(?:-webkit-)?backdrop-filter\s*:/g)].length, 0),
   2,
   "Only the two prefixed declarations on the approved Home topbar dock may use backdrop blur"
 );
