@@ -316,7 +316,7 @@ test('PS-08D replacement Home: property-level CSSOM and CDP matched-rule map', a
     '.home-command__date',
     '.home-command__statusline',
     '.home-command__briefing',
-    '.home-command__clear-state',
+    '.home-command__briefing-heading',
     '.app-library-section',
     '.home-search-field',
     '.library-engine',
