@@ -4,6 +4,11 @@
   --home-ink: var(--color-text-primary);
   --home-muted: var(--color-text-secondary);
   --home-rule: var(--color-border-subtle);
+  --retail-bg: var(--color-surface-canvas);
+  --retail-ink: var(--color-text-primary);
+  --retail-muted: var(--color-text-secondary);
+  --retail-red: var(--color-brand-primary);
+  --retail-surface: var(--color-surface-panel);
   min-height: 100dvh;
   color: var(--home-ink);
   background: var(--color-surface-canvas);
@@ -139,8 +144,13 @@
 }
 .app-shell .library-engine__group:hover { transform: translateY(-2px); border-color: color-mix(in srgb,var(--color-brand-primary) 45%,var(--home-rule)); background: var(--color-surface-subtle); }
 .app-shell .library-engine__index { color: var(--color-brand-primary); font-size: 10px; font-weight: 800; letter-spacing: .12em; }
+.app-shell .library-engine__tone-blue { --library-accent: var(--color-module-group-blue); --library-tint: var(--color-module-group-blue-tint); }
+.app-shell .library-engine__tone-amber { --library-accent: var(--color-module-group-amber); --library-tint: var(--color-module-group-amber-tint); }
+.app-shell .library-engine__tone-green { --library-accent: var(--color-module-group-green); --library-tint: var(--color-module-group-green-tint); }
+.app-shell .library-engine__tone-rose { --library-accent: var(--color-module-group-rose); --library-tint: var(--color-module-group-rose-tint); }
+.app-shell .library-engine__tone-violet { --library-accent: var(--color-module-group-violet); --library-tint: var(--color-module-group-violet-tint); }
 .app-shell .library-engine__main { display: flex; align-items: flex-start; gap: 12px; margin-top: 17px; }
-.app-shell .library-engine__icon { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; border: 0; border-radius: 10px; background: var(--color-brand-subtle); color: var(--color-brand-primary); box-shadow: none; }
+.app-shell .library-engine__icon { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; border: 0; border-radius: 10px; background: var(--library-tint,var(--color-brand-subtle)); color: var(--library-accent,var(--color-brand-primary)); box-shadow: none; }
 .app-shell .library-engine__copy { display: grid; min-width: 0; gap: 5px; }
 .app-shell .library-engine__title { color: var(--home-ink); font-size: 17px; font-weight: 760; letter-spacing: -.035em; line-height: 1.2; }
 .app-shell .library-engine__description { color: var(--home-muted); font-size: 11px; line-height: 1.45; }
