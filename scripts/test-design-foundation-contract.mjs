@@ -268,12 +268,13 @@ for (const path of inventoryFiles) {
       selectors.get(selector).push(path);
     }
   }
-  let line = 1;
-  for (const character of source) {
-    if (/\p{Extended_Pictographic}/u.test(character)) {
-      pictographs.push({ path, line, codePoint: "U+" + character.codePointAt(0).toString(16).toUpperCase() });
-    }
-    if (character === "\n") line++;
+  for (const match of source.matchAll(/\p{Extended_Pictographic}/gu)) {
+    const line = source.slice(0, match.index).split("\n").length;
+    pictographs.push({
+      path,
+      line,
+      codePoint: "U+" + match[0].codePointAt(0).toString(16).toUpperCase(),
+    });
   }
 }
 const duplicateSelectors = [...selectors.entries()]
