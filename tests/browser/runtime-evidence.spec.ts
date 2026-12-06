@@ -283,6 +283,8 @@ test('RetailOS runtime evidence capture', async ({ page }, info) => {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-retailos-platform="mobile"]')).toHaveCount(1);
   await expect(page.locator('.mobile-shell-navigation .liquid-dock')).toBeVisible();
+  const homeBottomReserve = await page.locator('.home-main').evaluate((node) => getComputedStyle(node.closest('.app-shell')!).paddingBottom);
+  expect(parseFloat(homeBottomReserve), 'Home reserves space for the persistent Dock').toBeGreaterThanOrEqual(94);
   await expect(page.locator('.mobile-shell-navigation .liquid-dock__label').first()).toHaveCSS('font-size', '11px');
   await expect(page.locator('.desktop-shell-navigation')).toHaveCount(0);
   await page.waitForTimeout(350);

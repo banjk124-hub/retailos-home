@@ -65,7 +65,10 @@ assert.match(shellRootStyles, /shell-navigation-enter var\(--shell-navigation-en
 assert.match(shellRootStyles, /pointer-events: none/);
 assert.match(shellRootStyles, /--shell-home-bottom-reserve/);
 assert.match(shellRootStyles, /--shell-feature-bottom-reserve/);
-assert.match(shellRootStyles, /:has\(\.feature-mobile-shortcuts\)/);
+assert.match(shellRootStyles, /data-page-kind=\\?"feature/);
+assert.match(shellRootStyles, /data-page-kind=\\?"home/);
+const activePageHost = read('../src/platform/journey/ActivePageHost.tsx');
+assert.match(activePageHost, /data-page-kind=\{descriptor\.destination\.kind\}/);
 assert.match(shellRootStyles, /--shell-tablet-bottom-reserve/);
 assert.match(shellRootStyles, /padding-bottom: var\(--shell-home-bottom-reserve\)/);
 const shortcutStyles = read('../src/platform/shell/FeatureMobileShortcuts.css');

@@ -122,6 +122,7 @@ function PageSurface({
       ref={surfaceRef}
       className={className}
       data-page-key={descriptor.key}
+      data-page-kind={descriptor.destination.kind}
       data-page-instance={descriptor.instanceId}
       data-journey-role={role}
       data-transition-direction={transition?.direction ?? 'none'}

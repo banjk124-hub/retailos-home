@@ -10,11 +10,12 @@
   --shell-home-bottom-reserve: calc(94px + env(safe-area-inset-bottom));
   --shell-feature-bottom-reserve: calc(82px + env(safe-area-inset-bottom));
 }
-.authenticated-shell-root--mobile .app-shell.has-shell-navigation {
+.authenticated-shell-root--mobile .journey-page-surface[data-page-kind="home"] .app-shell.has-shell-navigation {
   box-sizing: border-box;
   padding-bottom: var(--shell-home-bottom-reserve);
 }
-.authenticated-shell-root--mobile:has(.feature-mobile-shortcuts) .app-shell.has-shell-navigation {
+.authenticated-shell-root--mobile .journey-page-surface[data-page-kind="feature"] .app-shell.has-shell-navigation {
+  box-sizing: border-box;
   padding-bottom: var(--shell-feature-bottom-reserve);
 }
 @media (max-width: 900px) {
