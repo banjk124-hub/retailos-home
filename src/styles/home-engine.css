@@ -223,3 +223,10 @@
 @media (prefers-reduced-motion: reduce) {
   .app-shell .home-command__notice,.app-shell .library-engine__group { transition: none; }
 }
+
+/* Keyboard focus is explicit on every primary Home trigger. */
+.app-shell .home-command__date:focus-visible,
+.app-shell .home-command__notice:focus-visible,
+.app-shell .library-engine__group:focus-visible {
+  outline: var(--focus-outline); outline-offset: var(--focus-outline-offset);
+}
