@@ -501,6 +501,7 @@
 }
 .app-shell .app-library-card:hover { transform:translateY(-1px); box-shadow:0 5px 14px color-mix(in srgb,var(--color-text-primary) 8%,transparent); }
 .app-shell .home-activity {
+  scroll-margin-top:85px;
   display:flex; align-items:center; justify-content:space-between; gap:16px; margin-top:20px; padding:13px 16px;
   border:1px solid var(--color-border-subtle); border-radius:14px; background:var(--color-surface-panel);
 }
