@@ -93,11 +93,11 @@ async function openSettings(page: Page) {
 }
 
 async function openStocktake(page: Page) {
-  await page.getByRole('button', { name: /^module$/i }).first().click();
-  const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
+  await page.getByRole('button', { name: /^thư viện$/i }).first().click();
+  const library = page.getByRole('button', { name: 'Mở Kiểm kê' }).first();
   await expect(library).toBeVisible();
   await library.click({ force: true });
-  await page.getByRole('button', { name: /^kiểm kê/i }).first().click();
+  await page.locator('.app-library-modal').getByRole('button', { name: /^Kiểm kê/ }).click();
   const pageSurface = page.locator('.stocktake-page-shell');
   await expect(pageSurface).toBeVisible();
   await expect(pageSurface.getByRole('heading', { name: 'Kiểm kê' })).toBeVisible();
@@ -111,7 +111,7 @@ async function openStocktakeImport(page: Page) {
   const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
   await expect(library).toBeVisible();
   await library.click({ force: true });
-  await page.getByRole('button', { name: /^xuất file/i }).first().click();
+  await page.locator('.app-library-modal').getByRole('button', { name: /^Xuất file/ }).click();
   const pageSurface = page.locator('.stocktake-import-page-shell');
   await expect(pageSurface).toBeVisible();
   await expect(pageSurface.getByRole('heading', { name: 'Xuất file' })).toBeVisible();
