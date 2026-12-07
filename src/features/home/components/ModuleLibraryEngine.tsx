@@ -56,7 +56,7 @@ export const ModuleLibraryEngine = memo(function ModuleLibraryEngine({ groups, o
               interactive
               type="button"
               className="library-engine__app"
-              aria-label={`Mở thư viện ${group.title}`}
+              aria-label={`Mở ${module.title}`}
               onClick={(event) => onOpen(group, event.currentTarget)}
             >
               <span className="library-engine__icon">
