@@ -53,7 +53,9 @@ test('Stocktake Import presentation preserves import, dirty edit, conflict revie
   await expect(page.locator('.retailos-interface')).toBeVisible();
   await expect(page.locator('[data-retailos-platform="desktop"]')).toHaveCount(1);
   await page.getByRole('button', { name: 'Ứng dụng' }).first().click();
-  await page.getByRole('dialog', { name: 'Trung tâm ứng dụng' }).getByRole('button', { name: /Xuất file/ }).first().click();
+  const hub = page.getByRole('dialog', { name: 'Trung tâm ứng dụng' });
+  await hub.getByRole('navigation', { name: 'Danh mục ứng dụng' }).getByRole('button', { name: /Kiểm kê/ }).click();
+  await hub.locator('.shell-module-library__module').filter({ hasText: 'Xuất file' }).first().click();
 
   const pageSurface = page.locator('.stocktake-import-page-shell');
   const panel = page.locator('.stocktake-import-panel');
@@ -120,7 +122,9 @@ test('Stocktake Import Page exit guard preserves dirty edits and pending conflic
   await expect(page.locator('.retailos-interface')).toBeVisible();
   await expect(page.locator('[data-retailos-platform="desktop"]')).toHaveCount(1);
   await page.getByRole('button', { name: 'Ứng dụng' }).first().click();
-  await page.getByRole('dialog', { name: 'Trung tâm ứng dụng' }).getByRole('button', { name: /Xuất file/ }).first().click();
+  const hub = page.getByRole('dialog', { name: 'Trung tâm ứng dụng' });
+  await hub.getByRole('navigation', { name: 'Danh mục ứng dụng' }).getByRole('button', { name: /Kiểm kê/ }).click();
+  await hub.locator('.shell-module-library__module').filter({ hasText: 'Xuất file' }).first().click();
   const pageSurface = page.locator('.stocktake-import-page-shell');
   await expect(pageSurface).toBeVisible();
 
