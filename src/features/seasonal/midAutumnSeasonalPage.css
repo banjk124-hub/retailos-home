@@ -1,4 +1,4 @@
-.seasonal-page--mid-autumn {
+.seasonal-page--mid-autumn {\n  --seasonal-workspace-accent: #A1844C;\n  --seasonal-workspace-tint: #E8DFC7;
   background: radial-gradient(ellipse at 82% 4%, rgba(173, 139, 74, .14), transparent 34%), var(--color-surface-canvas);
 }
 .seasonal-page--mid-autumn .seasonal-hero {
