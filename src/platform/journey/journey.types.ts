@@ -12,7 +12,7 @@ export type ExperienceDestination =
 export type HomeSectionId = 'home' | 'modules' | 'activity';
 
 /**
- * Ephemeral Home context captured before leaving Home for a Feature Page.
+ * Ephemeral Home context captured before leaving Home for another destination Page.
  * It is navigation state, not business data and must never replace feature persistence.
  */
 export type HomeReturnContext = {
