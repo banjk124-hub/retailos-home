@@ -3,6 +3,7 @@ import { ArrowLeft, House, MoonStar } from 'lucide-react';
 import type { JourneyPageProps } from '../../platform/journey/journeyPageRegistry';
 import { useJourneyController } from '../../platform/journey/JourneyControllerProvider';
 import { useShellNavigationRegistration } from '../../platform/shell/shellNavigationContext';
+import './seasonalPageBase.css';
 import './midAutumnSeasonalPage.css';
 
 const NAV_ITEMS = [
