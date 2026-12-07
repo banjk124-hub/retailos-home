@@ -315,7 +315,7 @@ assert.ok(brandTypographyStyles.includes("var(--font-family-brand)"), "Brand loc
 const numericTypographyConsumers = ["src/styles/scanner-preferences.css", "src/shared/pwa/pwa-update-prompt.css", "src/styles/home-ux.css", "src/shared/navigation/TabletShellNavigation.css", "src/shared/navigation/DesktopShellNavigation.css", "src/shared/navigation/LiquidDock.css", "src/platform/shell/ShellModuleLibrary.css", "src/features/stocktake-import/components/stocktake-import.css"];
 for (const path of numericTypographyConsumers) {
   const source = readFileSync(path, "utf8");
-  assert.ok(source.includes("font-variant-numeric: var(--font-variant-data, tabular-nums)"), `Numeric typography in ${path} must consume the shared data role`);
+  assert.match(source, /font-variant-numeric:\s*var\(--font-variant-data,\s*tabular-nums\)/, `Numeric typography in ${path} must consume the shared data role`);
   assert.ok(!/font-variant-numeric\s*:\s*tabular-nums\s*;/.test(source), `Raw tabular numeral declaration remains in ${path}`);
 }
 
