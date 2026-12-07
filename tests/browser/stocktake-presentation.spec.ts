@@ -96,7 +96,7 @@ test('Stocktake Page exit guard protects unfinished input and restores Home retu
 
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-retailos-platform="desktop"]')).toHaveCount(1);
-  const moduleNav = page.getByRole('button', { name: /^(module|thư viện)$/i }).first();
+  const moduleNav = page.getByRole('button', { name: 'Ứng dụng' }).first();
   await moduleNav.click();
 
   const hub = page.getByRole('dialog', { name: 'Trung tâm ứng dụng' });
