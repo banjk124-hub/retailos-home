@@ -28,15 +28,15 @@ export const DesktopShellNavigation = memo(function DesktopShellNavigation({
             return (
               <button key={item.id} type="button"
                 className={`desktop-shell-navigation__item${active ? ' is-active' : ''}`}
-                aria-label={isHomeLibraryAnchor ? 'Thư viện' : item.label} aria-current={active ? 'location' : undefined}
+                aria-label={isHomeLibraryAnchor ? 'Ứng dụng' : item.label} aria-current={active ? 'location' : undefined}
                 aria-disabled={item.disabled || undefined} disabled={item.disabled}
-                title={isHomeLibraryAnchor ? 'Thư viện' : item.label} onClick={() => onSelect(item.id)}>
+                title={isHomeLibraryAnchor ? 'Ứng dụng' : item.label} onClick={() => isHomeLibraryAnchor ? setLibraryOpen(true) : onSelect(item.id)}>
                 <span className="desktop-shell-navigation__icon">
                   {isHomeLibraryAnchor
                     ? <LibraryBig size={21} />
                     : <MotionIcon icon={item.icon} variant={item.id === 'home' ? 'home' : 'navigation'} active={active} state={item.disabled ? 'disabled' : active ? 'active' : 'idle'} size={21} />}
                 </span>
-                <span className="desktop-shell-navigation__label">{isHomeLibraryAnchor ? 'Thư viện' : item.label}</span>
+                <span className="desktop-shell-navigation__label">{isHomeLibraryAnchor ? 'Ứng dụng' : item.label}</span>
                 {Boolean(item.noticeCount) && <span className="desktop-shell-navigation__badge" aria-label={`${item.noticeCount} thông báo đang chờ`}>{item.noticeCount}</span>}
               </button>
             );
@@ -45,10 +45,10 @@ export const DesktopShellNavigation = memo(function DesktopShellNavigation({
         {!isHomeNavigation && <>
           <div className="desktop-shell-navigation__library-utility">
             <button ref={libraryButtonRef} type="button" className={`desktop-shell-navigation__library${libraryOpen ? ' is-open' : ''}`}
-              aria-label="Mở thư viện nghiệp vụ" aria-expanded={libraryOpen} aria-haspopup="dialog" title="Thư viện nghiệp vụ"
+              aria-label="Mở Trung tâm ứng dụng" aria-expanded={libraryOpen} aria-haspopup="dialog" title="Trung tâm ứng dụng"
               onClick={() => setLibraryOpen((open) => !open)}>
               <LibraryBig size={20} />
-              <span>Thư viện</span>
+              <span>Ứng dụng</span>
             </button>
           </div>
           {libraryOpen && <DesktopShellModuleLibrary triggerRef={libraryButtonRef} onClose={closeLibrary} />}
