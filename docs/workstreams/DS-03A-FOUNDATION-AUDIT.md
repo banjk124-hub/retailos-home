@@ -1011,3 +1011,131 @@ The 130 raw hex literals are concentrated primarily in `theme.css`, `home.css`, 
 - [ ] User review and freeze of DS-03B implementation scope.
 
 **Decision:** DS-03A has a verified automated baseline and meaningful browser evidence, but is **not exit-approved**. Do not begin DS-03B implementation or alter application CSS/runtime under this audit result alone. No app source/CSS, merge, PR, deploy or PROD changes were made by run #2903.
+
+
+## 36. DS-03A Exit Review — source-backed token/color and selector ownership classification
+
+**Source ref:** branch head `40bd4822cf59f2cc6195e695faa07a58826d833b` (CI #2905 passed on this exact head).  
+**Evidence basis:** exact `src` inventory artifact from CI #2903 plus direct reads of `src/main.tsx`, `src/styles/theme.css`, `base.css`, `responsive.css`, `mobile-tuning.css`, `interactions.css`, `adaptive-appearance.css`, `performance.css`, `native-experience.css`, Home styles, navigation CSS, Journey CSS, Surface CSS and representative feature styles/components.  
+**Boundary:** this section classifies ownership and risk. It does not authorize source cleanup or change runtime behavior.
+
+### 36.1 Token declarations and consumers — classification
+
+The inventory reports 329 unique declaration names and 223 unique consumer names. The 126 declaration names without a detected `var(--token)` consumer fall into these practical classes:
+
+| Class | Source-backed examples | Assessment / disposition |
+|---|---|---|
+| Historical brand aliases | `--blue`, `--blue-dark`, `--retail-muted`, `--retail-white`, `--retail-red-soft`, `--ink`, `--muted`, `--line` | Compatibility vocabulary remains in `base.css`/`theme.css`; some values delegate to canonical semantic roles. Candidate for deprecation only after TSX/inline-style/runtime string consumers and feature-local overrides are checked. |
+| Historical surface/text aliases | `--surface-page`, `--surface-card`, `--surface-input`, `--surface-control`, `--surface-control-hover`, `--text-muted`, `--color-info`, `--color-warning`, `--color-neutral` | Several are re-declared as aliases near the end of `:root`; `--text-muted` intentionally maps to historical `--color-text-tertiary: #918890`, not the AA-oriented `--color-text-muted: #5B6675`. Preserve until every consumer/fallback is resolved; do not alias tertiary to normal body copy. |
+| Newer semantic roles not yet consumed by scanned `var()` | `--color-data-neutral`, `--color-data-neutral-surface`, `--color-data-caution-surface`, `--color-spotlight-data-*`, inverse neutral/warning roles | Some are defined in both Light and Dark palettes. Their presence indicates palette completeness or intended future states, not proof of current rendered use. Keep as semantic contract candidates; verify against runtime states before removing. |
+| Typography role/scale candidates | `--font-family-reading`, `--font-family-data`, `--font-family-campaign`; `--font-size-page-title`, `--font-size-section-title`, `--font-size-component-title`, `--font-size-meta`, `--font-size-table`; associated weight/line-height/letter-spacing roles | Multiple overlapping scales coexist. All family roles currently resolve to Be Vietnam Pro/UI; no family pairing is implemented by the role names alone. Consolidate only after role-by-role typography mapping and Vietnamese/data legibility review. |
+| Geometry/layout candidates | `--layout-content-max`, `--layout-page-gutter`, `--layout-breakpoint-*`, `--radius-control`, `--radius-panel`, `--radius-feature`, several spacing aliases | Some values duplicate literal breakpoints or spacing in CSS. Treat as a migration opportunity, not unused/dead proof. A breakpoint token used only by JS or dynamic CSS may not be found by the regex. |
+| Motion/legacy brand candidates | `--motion-duration-instant`, `--motion-ease-emphasized`, `--motion-spring-expressive`, `--motion-spring-gentle`, `--motion-stagger-short`, `--retail-red-shadow`, `--shadow-ambient` | Motion tokens may be consumed through provider/config/JS or be legacy. Trace `motion.config.ts`, inline custom properties and computed styles before classifying as removable. |
+| Platform/runtime variables | `--ro-safe-*`, `--ro-shell-padding-x`, `--ro-radius-*`, `--ro-*` | Home Redesign declares safe-area/layout aliases in scoped presentation rules. Some are consumed dynamically or by selectors outside the scanner's simple `var()` pattern. Keep scoped until Home presentation migration is complete. |
+
+The 20 consumer names without a detected local declaration are not automatically broken references. They include:
+- inline/runtime-owned values: `--brand-background-accent`, `--brand-background-glow`, `--brand-background-mark-opacity`, `--identity-reveal-radius`, `--dock-slot*`;
+- animation origins/phases: `--motion-origin-*`, `--motion-phase-*`, `--journey-page-transition-*`;
+- scanner viewport/origin variables: `--scanner-origin-*`, `--scanner-visual-viewport-*`;
+- elevation names: `--shadow-card`, `--shadow-elevated`, `--shadow-modal`.
+
+These require tracing to component inline styles, animation APIs, provider state or ancestor scopes. The inventory only tests for declarations matching its regex within the configured source set; it cannot establish CSS computed inheritance or JS assignment.
+
+**Specific token risk — `--text-muted`:** `theme.css` lines 274–278 rebind the legacy name to `--color-text-tertiary: #918890`, while canonical `--color-text-muted` is `#5B6675` in Light and `#AAB8C6` in Dark. This is a semantic distinction, not a harmless alias. Do not globally remap `--text-muted` without classifying every consumer's intended text hierarchy and checking contrast.
+
+**Specific token risk — self-alias:** `--surface-raised: var(--color-surface-raised)` exists in the compatibility section while `--surface-raised: #fff` appears earlier in the same root block. The later declaration wins. This is redundant/ambiguous declaration history; do not remove until all legacy references and intended fallback semantics are checked.
+
+### 36.2 Raw color literals — source classification
+
+The 130 unique hex literals are distributed by source file as follows (file count means number of distinct literal values with at least one occurrence in that file; one literal may appear in multiple files):
+
+| Source file | Distinct literals | Classification |
+|---|---:|---|
+| `styles/theme.css` | 64 | Canonical Light/Dark palette values, semantic roles, focus and compatibility values. This is the intended token source of truth, not a hard-coded consumer violation. |
+| `styles/home.css` | 24 | Legacy Home styling, including compact/old visual values and literal fallbacks. High-priority migration inventory for Home ownership. |
+| `styles/mobile-tuning.css` | 13 | Historical mobile override values, including gradients, shadows and control colors. High-priority migration inventory; avoid adding more overrides. |
+| `styles/scanner-preferences.css` | 12 | Predominantly semantic-token fallback literals (e.g. border, surface, brand, text, enabled state). These are resilience fallbacks, not necessarily active hard-coded colors. |
+| `styles/responsive.css` | 12 | Legacy responsive Home composition includes literal background/border/icon colors. High-priority Home migration inventory. |
+| `shared/components/surface/surface.css` | 9 | Semantic fallback values for Surface border, panel, text, elevation, status and focus. Preserve fallback resilience; align values with canonical tokens during component-contract work. |
+| `platform/journey/JourneyExitConfirmation.css` | 8 | Semantic token fallbacks plus a deliberate darkening mix with `#000`; classify as feature-local fallback/overlay treatment. |
+| `platform/journey/ActivePageHost.css` | 8 | Semantic token fallbacks in loading/unavailable page presentation. |
+| `styles/base.css` | 8 | Root and compact prototype fallback values plus legacy focus/selection defaults. Review against theme token ownership. |
+| `styles/native-experience.css` | 8 | Legacy decorative/background and button gradient literals coexist with newer token-driven authenticated scene rules. Split classification by selector/scene; not all are interchangeable. |
+| `shared/navigation/LiquidDock.css` | 7 | Mostly semantic fallback values for shared navigation states. |
+| `shared/navigation/DesktopShellNavigation.css` / `TabletShellNavigation.css` | 7 each | Semantic fallback values for shared shell navigation. |
+| `features/stocktake/components/stocktake-scanner-presentation.css` | 5 | Camera preview/reticle colors are feature-local visualization colors; keep distinct from general palette unless scanner visual contract changes. |
+| `shared/brand/brand.css` | 5 | Brand/background identity styling; validate against brand token ownership. |
+| `features/data/exportFormats.ts` | 5 | Colors embedded in generated print/export HTML/CSS. These are document-output styles, not app UI tokens; decide separately whether export templates share the UI palette. |
+| `styles/home-ux.css` / scanner presentation | 3 each | Home interaction/scan-result styling and scanner-local visual states; classify per component. |
+| `styles/adaptive-appearance.css`, `home-redesign.css`, `shared/config/backgrounds.ts` | 1 each | One fallback or configuration color per file; review at the owning component/config boundary. |
+
+**Conclusion:** raw hex count is not a violation count. A useful split is (1) canonical token declarations, (2) token fallback values, (3) legacy Home/mobile literals, (4) feature-specific camera/print/overlay colors, and (5) brand/illustration configuration. Only class (3) is an obvious consolidation target; even there, preserve behavior and visual parity before replacing.
+
+### 36.3 Selector ownership — source-backed matrix
+
+The actual import/ownership chain from the current source is:
+
+**Global bootstrap — `src/main.tsx`**
+1. `base.css`
+2. `responsive.css`
+3. `theme.css`
+4. `interactions.css`
+5. `mobile-tuning.css`
+6. `performance.css`
+7. `adaptive-appearance.css`
+8. `native-experience.css`
+9. `shared/brand/brand.css`
+10. `shared/motion/motion.css`
+11. `shared/navigation/LiquidDock.css`
+
+**Home feature — `src/features/home/HomeScreen.tsx`**
+1. `home.css`
+2. `home-ux.css`
+3. `home-redesign.css`
+4. `home-engine.css`
+
+Correction to earlier ordering notes in §2: the current source imports **Home Redesign before Home Engine**. Home Engine is therefore later in this feature import sequence and can override earlier Home rules when specificity and media conditions allow. The earlier ordering that placed Home Engine before Home Redesign is superseded by this exact-source check.
+
+**Other feature/shared owners:** Login styles are split between `login-experience.css` and `login-compact-landscape.css`; Surface owns `surface.css`; Journey's active page host and exit confirmation import their own styles; Shell presentation and Desktop/Tablet navigation import platform-specific styles. Their repeated selectors are often intentional variants within the same feature/platform boundary.
+
+### 36.4 Selector findings: genuine ownership debt vs expected repetition
+
+| Selector family | Source files | Classification | Required handling |
+|---|---|---|---|
+| `.app-shell`, `.content-wrap`, `.topbar`, `.panel-card`, `.toast-message`, `.search-field`, `.topbar-actions`, `.attention-*`, `.mobile-nav` | `home.css`, `home-ux.css`, `home-redesign.css`, `home-engine.css`, global `responsive.css`, `mobile-tuning.css`, `theme.css`, `adaptive-appearance.css`, `native-experience.css` | Home-specific selectors are distributed across feature styles and globally imported legacy layers. This is real ownership fragmentation, but not automatically a route regression. | Move ownership incrementally to Home presentation owner; retire global rules only after exact selector/cascade and route parity verification. |
+| `.login-experience*`, `.login-form*`, `.login-dock*`, `.login-panel*` | `login-experience.css`, `login-compact-landscape.css` | Expected base + compact-landscape responsive override pair. | Preserve; review only where a compact rule duplicates or contradicts a base state. |
+| `.authenticated-shell-root--tablet .app-shell.has-shell-navigation` | `AuthenticatedShellPresentationRoot.css`, `TabletShellNavigation.css` | Shared cross-owner integration selector between shell root and Tablet navigation. Potentially intentional integration contract. | Keep under Shell ownership; document the shared contract and test tablet route parity. |
+| `.app-shell .topbar`, `.app-shell .library-engine__group:hover` | `mobile-tuning.css` / `native-experience.css` and `home-engine.css` / `native-experience.css` | Cross-layer overlap: a global native-experience file targets Home-specific classes; this is a stronger ownership smell than a repeated selector within one feature. | Rehome Home-specific rules into Home owner when migration is scheduled; do not blindly delete without checking visual effect. |
+| `button:focus-visible,input:focus-visible,select:focus-visible` | `base.css`, `theme.css` | Duplicate global focus contract. Theme comes after Base in `main.tsx`, so Theme wins where declarations overlap. | Consolidate to one canonical focus owner in a later focus-contract task; retain visible focus throughout. |
+| `button:not(:disabled):active` | `interactions.css`, `mobile-tuning.css` | Duplicate global active behavior. Mobile tuning is later and may override duration/animation behavior. | Consolidate only after feature controls (scanner, dock, form) are checked for regressions. |
+| `body`, `html`, `:root`, `::selection` | Base/theme/mobile/brand/motion files | Global reset/theme layers and scoped provider variables; repeated names do not alone imply conflict. | Keep one clear global contract; distinguish root tokens, reset and provider scopes. |
+| `to`, `from`, `0%`, `50%`, `65%`, `100%` | Many CSS files | CSS keyframe selectors misclassified by the inventory regex. | Exclude from selector ownership metrics; do not treat as collisions. |
+
+The Home TSX source confirms Home itself owns `.topbar.home-topbar` and `.content-wrap.home-content`, and imports the four Home styles in the order above. The previously documented targeted TSX consumer search did not find a non-Home production consumer for the generic `.topbar`/`.content-wrap` families. The CI same-document Login parity probe also passed for its selected Login targets. Together, these facts reduce the demonstrated route-leak risk; they do not prove the global rules are safely scoped for every dynamic/portal/overlay route.
+
+### 36.5 Selector ownership exit disposition
+
+- **Confirmed ownership debt:** legacy Home presentation is split between Home feature styles and globally imported responsive/mobile/theme/native layers. This is the primary CSS ownership migration target.
+- **Confirmed duplicate contract:** global focus-visible rules exist in Base and Theme; active button behavior exists in Interactions and Mobile Tuning.
+- **Expected repetition:** Login base/compact-landscape pair, feature-local repeated media/state rules, keyframe selectors, and platform-specific shell integrations.
+- **Not demonstrated:** a current Login visual regression caused by Home CSS; the tested same-document parity probe passed.
+- **No cleanup authorized:** do not delete/rewrite Home selectors, aliases, fallbacks or feature-local colors in this exit review. That is implementation work requiring a separate approved migration step and visual/route parity.
+
+### 36.6 DS-03A gate closure review
+
+| Gate | Exit review result | Status |
+|---|---|---|
+| Full configured source inventory | CI #2903 artifact exists and was inspected | <span>Closed — automated baseline</span> |
+| Token declaration/consumer classification | Semantic families and highest-risk aliases classified; exact all-consumer callsite map still incomplete | Open — migration map not frozen |
+| Raw color classification | File/owner families classified; Home legacy literals separated from semantic fallbacks and feature-local colors | Closed — audit-level classification; exact per-literal replacement list deferred |
+| Selector/import ownership | Exact global/Home import order and cross-file ownership hotspots classified; full computed cascade for every target not captured | Closed — ownership baseline; cleanup deferred |
+| Runtime health / tested viewport overflow | CI #2903 passed | Closed — tested Chromium profiles only |
+| Login same-document parity | Selected targets passed | Closed — scoped to tested route/targets |
+| Focus visibility | Tested Home logout control visible | Partial — cross-component/accessibility review remains |
+| Contrast | Selected static token pairs pass; all rendered consumers/composites not covered | Open |
+| Typography/font resilience | Source roles and assets reviewed; cold/offline/failure and layout shift not tested | Open |
+| Full interaction/accessibility | Representative state owners inspected; keyboard/screen reader/dialog/live region coverage incomplete | Open |
+| iOS Safari/PWA and Android physical devices | No physical-device evidence in CI artifact | Open — no waiver recorded |
+| User approval of DS-03B contract | Not yet performed | Open |
+
+**Exit decision:** the source-backed classification requested in this review is complete at audit level for the highest-impact token/color and selector ownership families. The evidence does **not** support declaring DS-03A fully exit-approved: token-level exhaustive consumer mapping, contrast coverage, font resilience, assistive-technology behavior and physical-device QA remain outstanding. Keep DS-03A in **Exit Review / evidence gaps open**; do not start DS-03B implementation until those gates are completed or explicitly waived by the user. No app runtime/CSS changes are included in this review.
