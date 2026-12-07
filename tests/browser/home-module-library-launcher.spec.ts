@@ -6,7 +6,7 @@ test('Home Module Library is an adaptive app launcher with working category navi
   await seedAuthenticatedSession(page);
   await page.goto('./', { waitUntil: 'domcontentloaded' });
 
-  await page.getByRole('button', { name: /^module$/i }).first().click();
+  await page.getByRole('button', { name: 'Thư viện' }).first().click();
   const section = page.locator('#modules');
   await expect(section).toBeVisible();
 
@@ -28,6 +28,6 @@ test('Home Module Library is an adaptive app launcher with working category navi
   await expect(apps).toHaveCount(2);
   await expect(categories.getByRole('button', { name: 'Kiểm kê' })).toHaveAttribute('aria-pressed', 'true');
 
-  await section.getByRole('button', { name: 'Mở Kiểm kê, nhóm Kiểm kê' }).click();
+  await section.getByRole('button', { name: 'Mở thư viện Kiểm kê' }).click();
   await expect(page.getByRole('dialog', { name: 'Kiểm kê' })).toBeVisible();
 });
