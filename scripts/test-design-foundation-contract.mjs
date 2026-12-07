@@ -172,8 +172,7 @@ for (const tone of ["blue", "amber", "green", "rose", "violet"]) {
   const accent = tokenValue(`--color-module-group-${tone}`);
   assert.match(accent, /^#[0-9a-f]{6}$/i);
   assert.ok(contrastRatio(accent, "#ffffff") >= 3, `Module group ${tone} icon accent must reach 3:1 on white`);
-  assert.ok(homeEngineStyles.includes(`var(--color-module-group-${tone}-tint)`));
-  assert.ok(homeEngineStyles.includes(`var(--color-module-group-${tone})`));
+  assert.ok(!homeEngineStyles.includes(`library-engine__tone-${tone}`), `Home app launcher must not reintroduce per-group accent styling (${tone})`);
   assert.ok(!theme.includes(`--color-module-group-${tone}: var(--color-status-`), `Module group ${tone} must not alias status semantics`);
 }
 assert.ok(theme.includes(".dept-icon-fresh { color:var(--color-category-fresh)!important; background:var(--color-category-fresh-surface)!important; }"));
