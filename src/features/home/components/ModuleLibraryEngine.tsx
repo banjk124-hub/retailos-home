@@ -11,9 +11,12 @@ type Props = {
 
 export const ModuleLibraryEngine = memo(function ModuleLibraryEngine({ groups, onOpen }: Props) {
   const [selectedGroupId, setSelectedGroupId] = useState('all');
-  const visibleGroups = useMemo(() => selectedGroupId === 'all'
+  const activeGroupId = selectedGroupId === 'all' || groups.some((group) => group.id === selectedGroupId)
+    ? selectedGroupId
+    : 'all';
+  const visibleGroups = useMemo(() => activeGroupId === 'all'
     ? groups
-    : groups.filter((group) => group.id === selectedGroupId), [groups, selectedGroupId]);
+    : groups.filter((group) => group.id === activeGroupId), [groups, activeGroupId]);
   const modules = useMemo(() => visibleGroups.flatMap((group) =>
     group.modules.map((module) => ({ module, group })),
   ), [visibleGroups]);
@@ -23,8 +26,8 @@ export const ModuleLibraryEngine = memo(function ModuleLibraryEngine({ groups, o
       <nav className="library-engine__categories" aria-label="Lọc theo nhóm nghiệp vụ">
         <button
           type="button"
-          className={selectedGroupId === 'all' ? 'is-selected' : ''}
-          aria-pressed={selectedGroupId === 'all'}
+          className={activeGroupId === 'all' ? 'is-selected' : ''}
+          aria-pressed={activeGroupId === 'all'}
           onClick={() => setSelectedGroupId('all')}
         >
           Tất cả
@@ -33,8 +36,8 @@ export const ModuleLibraryEngine = memo(function ModuleLibraryEngine({ groups, o
           <button
             key={group.id}
             type="button"
-            className={selectedGroupId === group.id ? 'is-selected' : ''}
-            aria-pressed={selectedGroupId === group.id}
+            className={activeGroupId === group.id ? 'is-selected' : ''}
+            aria-pressed={activeGroupId === group.id}
             onClick={() => setSelectedGroupId(group.id)}
           >
             {group.title}
