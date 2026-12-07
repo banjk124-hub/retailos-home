@@ -505,8 +505,9 @@ for (const source of [shellLibraryStyles, desktopShellLibraryStyles]) {
   assert.ok(source.includes("var(--color-status-info)"));
 }
 assert.ok(shellLibraryStyles.includes("var(--color-overlay-backdrop)"));
-assert.ok(shellLibraryStyles.includes("var(--color-module-group-blue)"));
-assert.ok(desktopShellLibraryStyles.includes("var(--color-module-group-violet)"));
+assert.ok(shellLibraryStyles.includes("color:var(--color-text-secondary)"), "Mobile module icons must use the shared neutral icon role");
+assert.ok(desktopShellLibraryStyles.includes("color:var(--color-text-secondary)"), "Desktop module icons must use the shared neutral icon role");
+assert.doesNotMatch(shellLibraryStyles + desktopShellLibraryStyles, /var\(--color-module-group-(?:blue|cyan|amber|green|rose|violet)/, "Module Library must not reintroduce per-group accent palettes");
 assert.ok(mobileShortcutStyles.includes("var(--color-surface-raised)"));
 assert.ok(mobileShortcutStyles.includes("var(--color-status-warning-text)"));
 assert.ok(mobileShortcutStyles.includes("var(--focus-outline)"));
