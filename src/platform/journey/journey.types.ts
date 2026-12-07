@@ -6,7 +6,8 @@ import type { RetailModuleId } from '../../shared/domain/retailModule';
  */
 export type ExperienceDestination =
   | { kind: 'home' }
-  | { kind: 'feature'; moduleId: RetailModuleId };
+  | { kind: 'feature'; moduleId: RetailModuleId }
+  | { kind: 'seasonal'; seasonalId: 'tet' | 'mid-autumn' };
 
 export type HomeSectionId = 'home' | 'modules' | 'activity';
 
@@ -24,7 +25,8 @@ export type HomeReturnContext = {
 
 export type JourneyDestinationKey =
   | 'home'
-  | `feature:${RetailModuleId}`;
+  | `feature:${RetailModuleId}`
+  | `seasonal:${'tet' | 'mid-autumn'}`;
 
 export type JourneyStackEntry = {
   destination: ExperienceDestination;
@@ -68,7 +70,9 @@ export type JourneyExitGuardResult =
     };
 
 export function getJourneyDestinationKey(destination: ExperienceDestination): JourneyDestinationKey {
-  return destination.kind === 'home' ? 'home' : `feature:${destination.moduleId}`;
+  if (destination.kind === 'home') return 'home';
+  if (destination.kind === 'seasonal') return `seasonal:${destination.seasonalId}`;
+  return `feature:${destination.moduleId}`;
 }
 
 export function isSameJourneyDestination(
