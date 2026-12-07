@@ -369,7 +369,7 @@ test('RetailOS runtime evidence capture', async ({ page }, info) => {
   await expect(page.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
   await waitForActivePage(page, '.home-main');
   await page.waitForTimeout(350);
-  const importNav = page.getByRole('button', { name: /^module$/i }).first();
+  const importNav = page.getByRole('button', { name: /^thư viện$/i }).first();
   await expect(importNav).toBeVisible();
   await importNav.click();
   const importLibrary = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
@@ -411,7 +411,7 @@ test('Tablet remains review-required and does not inherit camera scanner capabil
   await page.keyboard.press('Escape');
   await expect(settingsDialog).toBeHidden();
 
-  const moduleNav = page.getByRole('button', { name: /^module$/i }).first();
+  const moduleNav = page.getByRole('button', { name: /^thư viện$/i }).first();
   await moduleNav.click();
   const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
   await expect(library).toBeVisible();
