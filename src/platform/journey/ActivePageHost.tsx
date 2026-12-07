@@ -175,7 +175,7 @@ export function ActivePageHost(props: JourneyPageProps) {
 
   const handleIncomingReady = useCallback((transactionId: string) => {
     const pending = controller.getSnapshot().transition;
-    if (pending?.id === transactionId && pending.phase === 'preparing' && pending.target.kind === 'feature') {
+    if (pending?.id === transactionId && pending.phase === 'preparing' && pending.target.kind !== 'home') {
       // Normalize the viewport before the first motion frame. Doing this after
       // commit moves the entire Page after its animation and creates a visible snap.
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });

@@ -54,7 +54,7 @@ assert.match(host, /data-transition-direction=\{transition\?\.direction \?\? 'no
 assert.match(host, /<JourneyPageIdentityProvider identity=\{identity\}>/);
 assert.match(host, /<Suspense fallback=\{<PageLoadingSurface overlay=\{role !== 'active'\} \/>\}>/);
 assert.match(host, /controller\.markTransitionReady/);
-assert.match(host, /pending\.target\.kind === 'feature'[\s\S]*?window\.scrollTo\(\{ top: 0, left: 0, behavior: 'instant' \}\)/, 'Feature viewport is normalized before the transition starts');
+assert.match(host, /pending\.target\.kind !== 'home'[\s\S]*?window\.scrollTo\(\{ top: 0, left: 0, behavior: 'instant' \}\)/, 'All non-Home Page viewports are normalized before the transition starts');
 assert.doesNotMatch(host, /previousPageKeyRef|window\.scrollTo\(\{ top: 0, behavior: 'auto' \}\)/, 'Page viewport must not jump after transition commit');
 assert.match(host, /controller\.completeTransition/);
 assert.match(host, /controller\.abortTransition/);

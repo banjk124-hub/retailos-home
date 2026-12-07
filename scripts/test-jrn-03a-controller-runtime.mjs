@@ -10,7 +10,7 @@ const compiled = ts.transpileModule(source, {
 
 const module = { exports: {} };
 const helpers = {
-  getJourneyDestinationKey: (destination) => destination.kind === 'home' ? 'home' : `feature:${destination.moduleId}`,
+  getJourneyDestinationKey: (destination) => destination.kind === 'home' ? 'home' : destination.kind === 'seasonal' ? `seasonal:${destination.seasonalId}` : `feature:${destination.moduleId}`,
   isSameJourneyDestination: (left, right) => helpers.getJourneyDestinationKey(left) === helpers.getJourneyDestinationKey(right),
   getJourneyTransitionDirection: (command) => {
     if (command.kind === 'push') return 'forward';
@@ -19,6 +19,7 @@ const helpers = {
   },
 };
 const resolver = (destination) => destination.kind === 'home'
+  || (destination.kind === 'seasonal' && ['tet', 'mid-autumn'].includes(destination.seasonalId))
   || (destination.kind === 'feature' && ['stocktake', 'stocktake-import'].includes(destination.moduleId));
 vm.runInNewContext(compiled, {
   module,
@@ -34,6 +35,8 @@ const { JourneyController } = module.exports;
 const home = { kind: 'home' };
 const stocktake = { kind: 'feature', moduleId: 'stocktake' };
 const stocktakeImport = { kind: 'feature', moduleId: 'stocktake-import' };
+const tet = { kind: 'seasonal', seasonalId: 'tet' };
+const midAutumn = { kind: 'seasonal', seasonalId: 'mid-autumn' };
 const unavailable = { kind: 'feature', moduleId: 'not-registered' };
 
 async function settleWithHost(controller, command) {
@@ -75,6 +78,16 @@ assert.equal(await settleWithHost(controller, { kind: 'pop' }), true);
 assert.equal(controller.getSnapshot().stack.length, 1);
 assert.equal(controller.getSnapshot().direction, 'back');
 assert.equal(controller.getSnapshot().stack[0].homeReturnContext.returnFocusKey, 'module-stocktake');
+assert.equal(await settleWithHost(controller, { kind: 'push', destination: tet }), true, 'a Seasonal Page must use the existing Journey stack');
+assert.equal(controller.getSnapshot().stack.at(-1).destination.seasonalId, 'tet');
+assert.equal(controller.getSnapshot().direction, 'forward');
+assert.equal(await controller.dispatch({ kind: 'push', destination: tet }), false, 'the active Seasonal Page must not be duplicated');
+assert.equal(await settleWithHost(controller, { kind: 'popToHome' }), true, 'Seasonal Page returns through the shared Home stack');
+assert.equal(controller.getSnapshot().stack.length, 1);
+assert.equal(await settleWithHost(controller, { kind: 'push', destination: midAutumn }), true, 'the second Seasonal Page has a distinct destination identity');
+assert.equal(controller.getSnapshot().stack.at(-1).destination.seasonalId, 'mid-autumn');
+assert.notEqual(helpers.getJourneyDestinationKey(tet), helpers.getJourneyDestinationKey(midAutumn));
+assert.equal(await settleWithHost(controller, { kind: 'popToHome' }), true);
 assert.equal(await controller.dispatch({ kind: 'pop' }), false, 'root Home cannot be popped');
 
 assert.equal(await settleWithHost(controller, { kind: 'replace', destination: stocktake }), true);
