@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { AppWindow, Search, X } from 'lucide-react';
 import { MODULE_LIBRARIES, MODULE_REGISTRY, type ModuleLibraryDefinition, type RetailModule } from '../../features/home/moduleRegistry';
 import { getLibraryIcon, getModuleIcon } from '../../features/home/homeIconRegistry';
@@ -115,7 +115,7 @@ export function ShellModuleLibrary({ onClose }: Props) {
               return (
                 <button key={library.id} type="button"
                   className={`shell-module-library__group tone-${library.tone}${active ? ' is-selected' : ''}`}
-                  style={{ '--reveal-index': index } as React.CSSProperties}
+                  style={{ '--reveal-index': index } as CSSProperties}
                   aria-pressed={active}
                   onClick={() => { setSelectedLibrary(library); setSearch(''); setMessage(''); }}>
                   <span className="shell-module-library__group-icon"><MotionIcon icon={Icon} variant="module" size={19} active={active} /></span>
