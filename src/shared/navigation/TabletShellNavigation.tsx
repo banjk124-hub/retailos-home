@@ -1,4 +1,5 @@
 import { memo, useCallback, useState } from 'react';
+import { LibraryBig } from 'lucide-react';
 import { LiquidDock } from './LiquidDock';
 import { MotionIcon } from '../icons';
 import { Surface } from '../components/surface/Surface';
@@ -10,6 +11,7 @@ import './TabletShellNavigation.css';
 export const TabletShellNavigation = memo(function TabletShellNavigation({
   items, activeId, onSelect, action, label = 'Điều hướng chính',
 }: LiquidDockProps) {
+  const isHomeNavigation = items.some((item) => item.id === 'modules');
   const [appCenterOpen, setAppCenterOpen] = useState(false);
   const closeAppCenter = useCallback(() => setAppCenterOpen(false), []);
   const selectItem = useCallback((id: string) => {
@@ -36,6 +38,10 @@ export const TabletShellNavigation = memo(function TabletShellNavigation({
             </button>;
           })}
         </div>
+        {!isHomeNavigation && <div className="shell-navigation__utility"><button type="button" className="shell-navigation__action"
+          aria-label="Mở Trung tâm ứng dụng" title="Trung tâm ứng dụng" aria-expanded={appCenterOpen} onClick={() => setAppCenterOpen((open) => !open)}>
+          <MotionIcon icon={LibraryBig} variant="navigation" size={21} /><span>Ứng dụng</span>
+        </button></div>}
         {action && <div className="shell-navigation__utility"><button type="button"
           className="shell-navigation__action" aria-label={action.label} title={action.label}
           disabled={action.disabled} onClick={(event) => action.onSelect(event)}>
