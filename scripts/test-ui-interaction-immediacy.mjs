@@ -19,7 +19,7 @@ assert.match(home, /const MemoizedBarcodeScanner = memo\(/);
 assert.doesNotMatch(home, /StocktakeImportModule|isStocktakeImportOpen/);
 assert.doesNotMatch(home, /launchFeaturePage|HomeModuleLibrarySection|selectedLibraryModules/);
 assert.match(pageRegistry, /'stocktake-import': StocktakeImportPage/);
-assert.match(home, /launchFeaturePage/);
+assert.match(appHub, /controller\.dispatch/);
 assert.doesNotMatch(home, /MemoizedStocktakeModule|isStocktakeOpen/);
 assert.match(home, /const MemoizedSettingsHub = memo\(/);
 assert.match(home, /const MemoizedScannerSettingsPanel = memo\(/);
