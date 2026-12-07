@@ -87,6 +87,6 @@ const desktopLibrary = read('../src/platform/shell/DesktopShellModuleLibrary.tsx
 const desktopLibraryStyles = read('../src/platform/shell/DesktopShellModuleLibrary.css');
 assert.match(desktopLibrary, /MODULE_LIBRARIES.map/);
 assert.match(desktopLibrary, /controller.dispatch/);
-assert.match(desktopLibraryStyles, /left: 96px/);
+assert.match(desktopLibraryStyles, /left:\s*96px/);
 
 console.log('SH-01 platform-owned navigation composition contract tests passed.');
