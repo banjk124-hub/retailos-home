@@ -248,3 +248,20 @@ The checkpoint above was written before the final DS-03A/contract status reconci
 - Earlier runs #2890 and #2893 were cancelled by newer pushes under the workflow concurrency policy. They are not pass evidence.
 
 **Current boundary:** Trigger is verified. CI completion is not yet verified. Keep DS-03A open until run #2894 or a later final-head run completes and its job steps/logs are inspected. Physical-device and real-world font/offline evidence remain independent manual gates.
+
+
+## 13. DS-03A CI #2903 evidence checkpoint — 2026-12-07
+
+**Authoritative branch head at this checkpoint:** `a6f8daafbab2a87d60d8eedb1c8ad83f155c99c9` before this documentation update.  
+**CI:** [Run #2903](https://github.com/banjk124-hub/retailos-home/actions/runs/47687760416), completed successfully. All 15 job steps passed.  
+**Artifacts downloaded and inspected:**
+- `retailos-ui-runtime-evidence` — artifact ID `16002809013`; includes `audit-evidence/ds-03a-source-inventory.json`.
+- `retailos-bundle-analysis` — artifact ID `16003228166`.
+
+**Inventory baseline:** 210 configured source files / 42 CSS files; 329 unique token declarations; 223 token consumers; 126 declarations without a detected consumer; 20 consumers without a detected local declaration; 130 unique raw hex literals; 1,760 selector strings; 431 repeated selector strings; 116 selector strings across multiple files; 0 Extended_Pictographic matches. These are regex-derived discovery counts, not semantic deletion or conflict decisions. Keyframe tokens and other regex false positives are documented in `docs/workstreams/DS-03A-FOUNDATION-AUDIT.md` §35.
+
+**Browser evidence:** runtime health errors and failed requests are empty; no horizontal overflow at seven tested viewport profiles; selected Home CSSOM/CDP targets captured for Desktop 1440×900 and Mobile 390×844; same-document Login → Home → logout → Login computed-style parity passed; tested Home logout control retains visible keyboard focus (3px outline/4px halo, 42×44px target).
+
+**Current status:** automated baseline and selected browser evidence are verified. DS-03A is **not exit-approved**. Token/raw-color semantic classification, full cascade ownership, all-route interaction/accessibility evidence, complete consumer contrast, font cold/offline/failure behavior and physical iOS/Android QA remain open. No device QA waiver has been granted. Do not start DS-03B implementation, merge, deploy or touch PROD without explicit authorization.
+
+The audit report is the detailed source of truth for exact findings and limitations. Resume by refreshing branch head and CI evidence, then close remaining DS-03A exit gates with the user; do not repeat the already verified #2903 inventory run unless source changes invalidate it.
