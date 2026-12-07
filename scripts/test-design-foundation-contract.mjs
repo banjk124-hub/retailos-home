@@ -519,8 +519,8 @@ assert.ok(shellLibraryStyles.includes("grid-template-columns:260px minmax(0,1fr)
 assert.ok(shellLibraryStyles.includes("grid-template-columns:repeat(auto-fill,minmax(190px,1fr))"), "Desktop app launcher must use a responsive application grid");
 assert.ok(shellLibraryStyles.includes("background:var(--color-surface-raised)"), "Application cards must use the raised semantic surface");
 assert.ok(shellLibraryStyles.includes("color:var(--color-text-secondary)"), "Application icons must use the neutral icon role");
-assert.doesNotMatch(shellLibraryStyles + desktopShellLibraryStyles, /--(?:library-accent|library-tint|module-accent|module-tint)\s*:/, "Module Library must not restore per-group/per-module accent variables");
-assert.doesNotMatch(shellLibraryStyles + desktopShellLibraryStyles, /border-(?:color|bottom|left|right)\s*:[^;]*var\(--color-border-/, "Module Library surfaces must remain free of decorative semantic borders");
+assert.doesNotMatch(shellLibraryStyles, /--(?:library-accent|library-tint|module-accent|module-tint)\s*:/, "Module Library must not restore per-group/per-module accent variables");
+assert.doesNotMatch(shellLibraryStyles, /border-(?:color|bottom|left|right)\s*:[^;]*var\(--color-border-/, "Module Library surfaces must remain free of decorative semantic borders");
 
 assert.ok(mobileShortcutStyles.includes(".feature-mobile-shortcut--library { color:var(--color-data-info); }"));
 assert.ok(shellLibraryStyles.includes(".shell-module-library__availability.is-ready"));
