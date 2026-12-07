@@ -141,7 +141,7 @@ export function ShellModuleLibrary({ onClose }: Props) {
                     return (
                       <button key={module.id} type="button"
                         className={`shell-module-library__module tone-${module.tone}`}
-                        style={{ '--reveal-index': groupIndex * 5 + index } as React.CSSProperties}
+                        style={{ '--reveal-index': groupIndex * 5 + index } as CSSProperties}
                         disabled={!available || active}
                         aria-current={active ? 'page' : undefined}
                         onClick={() => { void openModule(module); }}>
