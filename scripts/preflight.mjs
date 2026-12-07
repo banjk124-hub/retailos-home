@@ -104,6 +104,11 @@ const checks = [
     args: ["scripts/test-design-foundation-contract.mjs"],
   },
   {
+    name: "RetailOS tonal Surface hierarchy and interaction contract tests",
+    command: process.execPath,
+    args: ["scripts/test-tonal-surface-contract.mjs"],
+  },
+  {
     name: "UI-04A Login and auth-journey presentation ownership contract tests",
     command: process.execPath,
     args: ["scripts/test-ui-04a-login-presentation.mjs"],

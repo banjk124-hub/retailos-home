@@ -317,6 +317,12 @@
 }
 .login-form__error svg,
 .login-form__success svg { flex: 0 0 auto; margin-top: 1px; }
+.login-experience .login-form__submit:focus-visible {
+  outline: var(--focus-outline, 3px solid var(--focus-outline-color, rgba(166,31,45,.78)));
+  outline-offset: var(--focus-outline-offset, 3px);
+  box-shadow: var(--focus-outline-shadow, 0 0 0 4px rgba(166,31,45,.14));
+}
+
 .login-form__submit {
   position: relative;
   width: 100%;
