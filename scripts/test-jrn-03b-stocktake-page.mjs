@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const home = read('../src/features/home/HomeScreen.tsx');
 const homeNavigation = read('../src/features/home/hooks/useHomeNavigation.ts');
+const appHub = read('../src/platform/shell/ShellModuleLibrary.tsx');
 const host = read('../src/platform/journey/ActivePageHost.tsx');
 const exitOverlay = read('../src/platform/journey/JourneyExitConfirmation.tsx');
 const exitController = read('../src/platform/journey/journeyController.ts');
@@ -17,10 +18,11 @@ const exitGate = read('../src/features/stocktake/services/stocktakeScannerExitGa
 const store = read('../src/features/stocktake/services/stocktakeLocalStore.ts');
 const preflight = read('./preflight.mjs');
 
-// Home launches the Page via the canonical typed destination and captures only transient UI context.
-assert.match(home, /moduleId: 'stocktake' \| 'stocktake-import'/);
-assert.match(home, /destination: \{ kind: 'feature', moduleId \}/);
-assert.match(home, /module.id === 'stocktake'/);
+// The Shell-owned Application Hub launches feature Pages through the canonical typed destination.
+assert.match(appHub, /destination: \{ kind: 'feature', moduleId: module.id \}/);
+assert.match(appHub, /controller\.dispatch\(\{ kind: 'push'/);
+assert.match(home, /const launchSeasonalPage = useCallback/);
+assert.doesNotMatch(home, /HomeModuleLibrarySection|selectedLibraryModules|app-library-modal/);
 assert.match(home, /homeReturnContext: homeContext/);
 assert.match(home, /activeSection/);
 assert.match(home, /searchQuery: saved\.search/);
