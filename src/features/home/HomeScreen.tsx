@@ -19,6 +19,7 @@ import { useHomeBarcodeLookup } from './hooks/useHomeBarcodeLookup';
 import { useHomeFeedback } from './hooks/useHomeFeedback';
 import { isScannerSupportedDevice, unlockScannerAudio } from '../scanner/integration';
 import { HomeModuleLibrarySection } from './components/HomeModuleLibrarySection';
+import { SeasonalLaunchers } from './components/SeasonalLaunchers';
 import type { ModuleLibraryDefinition, RetailModule } from './moduleRegistry';
 import { getDepartmentIcon, MotionIcon } from '../../shared/icons';
 import { getHomeNavigationIcon, getLibraryIcon, getModuleIcon } from './homeIconRegistry';
@@ -267,6 +268,22 @@ export default function HomeScreen({
     });
     if (!accepted) setSelectedLibrary(library);
   }, [captureHomeUiState, journeyController]);
+  const launchSeasonalPage = useCallback(async (seasonalId: 'tet' | 'mid-autumn') => {
+    const saved = captureHomeUiState();
+    const activeSection: HomeReturnContext['activeSection'] =
+      saved.activeNav === 'modules' || saved.activeNav === 'activity' ? saved.activeNav : 'home';
+    const homeContext: HomeReturnContext = {
+      activeSection,
+      searchQuery: saved.search,
+      scrollY: saved.scrollY,
+    };
+    const accepted = await journeyController.dispatch({
+      kind: 'push',
+      destination: { kind: 'seasonal', seasonalId },
+      homeReturnContext: homeContext,
+    });
+    if (!accepted) announce('Chưa thể mở không gian Seasonal. Hãy hoàn tất thao tác đang diễn ra rồi thử lại.');
+  }, [announce, captureHomeUiState, journeyController]);
   const finishLibraryClose = (event: React.AnimationEvent<HTMLElement>) => {
     if (event.target !== event.currentTarget || event.animationName !== MOTION_CONFIG.animations.sheetExit) return;
     setSelectedLibrary(null);
@@ -547,6 +564,8 @@ export default function HomeScreen({
             )}
           </section>
         </section>
+
+        <SeasonalLaunchers onOpen={(seasonalId) => { void launchSeasonalPage(seasonalId); }} />
 
         <HomeModuleLibrarySection
           initialSearch={initialUiState.search}

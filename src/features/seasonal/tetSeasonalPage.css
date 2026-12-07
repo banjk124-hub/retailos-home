@@ -1,0 +1,24 @@
+.seasonal-page--tet {
+  background: radial-gradient(ellipse at 82% 4%, rgba(190, 69, 57, .13), transparent 34%), var(--color-surface-canvas);
+}
+.seasonal-hero--tet {
+  border-color: rgba(161, 62, 54, .2);
+  background: linear-gradient(112deg, #7C252B 0%, #A83B3D 48%, #C97958 100%);
+  color: #FFF7EA;
+}
+.seasonal-hero--tet::after {
+  position:absolute; inset:0; z-index:0; pointer-events:none;
+  background:radial-gradient(circle at 75% 20%, rgba(255, 229, 176, .22), transparent 35%);
+  content:"";
+}
+.seasonal-hero--tet .seasonal-hero__sun {
+  position:absolute; width:66%; aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, #FFF2C9, #E6A96D 70%, #C97852);
+  box-shadow:0 18px 50px rgba(65, 19, 20, .24);
+}
+.seasonal-hero--tet .seasonal-hero__ring {
+  position:absolute; width:92%; aspect-ratio:1; border:1px solid rgba(255, 238, 207, .45); border-radius:50%;
+}
+.seasonal-hero--tet .seasonal-hero__ring--two { width:112%; border-color:rgba(255, 238, 207, .2); }
+.seasonal-hero--tet .seasonal-hero__art svg { position:relative; filter:drop-shadow(0 5px 12px rgba(67, 24, 18, .24)); }
+.seasonal-page--tet .seasonal-workspace-placeholder__index { color:#A94B43; }

@@ -29,6 +29,11 @@ const checks = [
     args: ["scripts/test-jrn-03a-controller-runtime.mjs"],
   },
   {
+    name: "Seasonal destinations and Home launcher integration contracts",
+    command: process.execPath,
+    args: ["scripts/test-seasonal-destinations.mjs"],
+  },
+  {
     name: "JRN-03B Stocktake Page ownership and exit guard contracts",
     command: process.execPath,
     args: ["scripts/test-jrn-03b-stocktake-page.mjs"],
