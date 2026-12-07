@@ -283,3 +283,23 @@ Key source-backed outcomes:
 - No source cleanup was performed. No application runtime/CSS behavior changed.
 
 **Gate disposition:** automated inventory, audit-level raw-color classification, selector/import ownership baseline, tested runtime health/overflow and selected Login parity are closed. Exhaustive token consumer callsite map, all-consumer/composite contrast, font cold/offline/failure, full assistive-technology interaction and physical iOS/Android QA remain open. No device waiver exists. DS-03A remains in **Exit Review / evidence gaps open**, not exit-approved. DS-03B implementation remains blocked pending completion or explicit waiver of remaining gates.
+
+
+### 15. DS-03A remaining-gate review — CI #2907
+
+**Verified source head:** `82dd53705b86c46879b3a619af12a78b532a8a5`.  
+**CI #2907:** [Run](https://github.com/banjk124-hub/retailos-home/actions/runs/47729146446) completed SUCCESS; all 15 job steps passed. Artifacts were generated for this exact head.
+
+The current contract/test source was re-opened before this status update:
+- `scripts/test-design-foundation-contract.mjs`: full configured source discovery for token declarations/consumers, raw hex colors, selector strings and pictographs; selected static contrast/compositing assertions; token compatibility assertions. The regex inventory is path/occurrence discovery, not AST-level semantic ownership or a line-level consumer ledger.
+- `tests/browser/css-foundation-acceptance.spec.ts`: selected Chromium keyboard-focus, reduced-motion, Home/Login parity and CSSOM/CDP evidence. This does not substitute for screen-reader testing or exhaustive route/component coverage.
+- `scripts/test-design-foundation-build.mjs`: 12 WOFF2 asset checks (Latin/Vietnamese × six weights), OFL license, Service Worker precache and `font-display: swap`; no network/offline/font-failure/CLS simulation.
+
+**Gate disposition:**
+- Automated/source gates verified: exact-head CI, inventory generation, selected static contrast tests, selected keyboard focus/reduced-motion tests, selected route parity/runtime viewport tests, font asset/build contract.
+- Still open: semantic line-level token assignment/consumer owner ledger; complete rendered contrast and alpha-compositing matrix; complete focus/dialog interaction coverage; screen-reader/manual AT validation; cold/warm/offline/font-failure and layout-shift validation; physical iOS Safari/PWA and Android QA.
+- No physical-device or assistive-technology waiver has been recorded.
+
+**Next execution sequence:** (1) build the token owner ledger without changing runtime behavior; (2) expand rendered contrast and focus evidence for representative component/state/surface combinations; (3) perform manual AT and physical-device passes, recording exact environment/results; (4) refresh CI on the final documentation/source head; (5) conduct final DS-03A exit review. DS-03B remains blocked until the open gates pass or the user explicitly waives specific gates with recorded consequences.
+
+No app CSS/runtime, merge, PR, deployment or PROD changes were made in this review.
