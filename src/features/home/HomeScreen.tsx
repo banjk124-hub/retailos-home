@@ -118,7 +118,7 @@ export default function HomeScreen({
   const cameraLeaseRequestRef = useRef<CameraLeaseRequest | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const openSettingsFromNavigation = useCallback(() => setShowSettings(true), []);
-  const [activeNav, setActiveNav, handleNav, handleSearchChange, captureHomeUiState] = useHomeNavigation({
+  const [activeNav, setActiveNav, handleNav, , captureHomeUiState] = useHomeNavigation({
     initialState: initialUiState,
     isPageActive,
     prefersReducedMotion,
@@ -487,11 +487,7 @@ export default function HomeScreen({
 
         <SeasonalLaunchers onOpen={(seasonalId) => { void launchSeasonalPage(seasonalId); }} />
 
-        <HomeModuleLibrarySection
-          initialSearch={initialUiState.search}
-          onSearchChange={handleSearchChange}
-          onOpen={openLibrary}
-        />
+
 
         <section className="home-activity" id="activity" aria-label="Hoạt động">
           <div className="home-activity__heading"><div><span>02 / WORKSPACE PULSE</span><h2>Hoạt động gần đây</h2></div><Activity size={19} aria-hidden="true" /></div>
