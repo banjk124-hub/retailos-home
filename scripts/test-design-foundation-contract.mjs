@@ -513,10 +513,17 @@ assert.ok(mobileShortcutStyles.includes("var(--color-status-warning-text)"));
 assert.ok(mobileShortcutStyles.includes("var(--focus-outline)"));
 
 
-// Responsive Shell group selection and module identity stay bound to category tokens.
-assert.ok(shellLibraryStyles.includes("border-color:var(--library-accent,var(--color-brand-strong))"));
-assert.ok(shellLibraryStyles.includes("background:var(--module-tint,var(--color-surface-subtle))"));
-assert.ok(shellLibraryStyles.includes("border-bottom:1px solid var(--color-border-subtle)"));
+// Module Library workspace redesign: responsive grouping, neutral identity and borderless tonal separation.
+assert.ok(shellLibraryStyles.includes("@media(max-width:760px)"), "Mobile Module Library must retain its dedicated sheet layout");
+assert.ok(shellLibraryStyles.includes("grid-template-columns:repeat(2,minmax(0,1fr))"), "Mobile group navigation must retain its two-column layout");
+assert.ok(shellLibraryStyles.includes("grid-template-columns:1fr"), "Mobile module results must collapse to a single column");
+assert.ok(shellLibraryStyles.includes("background:var(--color-surface-raised)"), "Mobile module cards must use the raised semantic surface");
+assert.ok(shellLibraryStyles.includes("color:var(--color-text-secondary)"), "Mobile module icons must use the neutral icon role");
+assert.ok(desktopShellLibraryStyles.includes("grid-template-columns:220px minmax(0,1fr)"), "Desktop workspace must retain group-to-module hierarchy");
+assert.ok(desktopShellLibraryStyles.includes("background:var(--color-surface-raised)"), "Desktop module cards must use the raised semantic surface");
+assert.ok(desktopShellLibraryStyles.includes("color:var(--color-text-secondary)"), "Desktop module icons must use the neutral icon role");
+assert.doesNotMatch(shellLibraryStyles + desktopShellLibraryStyles, /--(?:library-accent|library-tint|module-accent|module-tint)\s*:/, "Module Library must not restore per-group/per-module accent variables");
+assert.doesNotMatch(shellLibraryStyles + desktopShellLibraryStyles, /border-(?:color|bottom|left|right)\s*:[^;]*var\(--color-border-/, "Module Library surfaces must remain free of decorative semantic borders");
 
 assert.ok(mobileShortcutStyles.includes(".feature-mobile-shortcut--library { color:var(--color-data-info); }"));
 assert.ok(shellLibraryStyles.includes(".shell-module-library__module:disabled .shell-module-library__module-copy em.is-ready"));
