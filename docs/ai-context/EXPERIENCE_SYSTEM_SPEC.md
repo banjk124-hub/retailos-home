@@ -215,9 +215,11 @@ The authenticated navigation model is defined in `src/platform/journey/journey.t
 **Destination identity**
 - `{ kind: 'home' }` identifies Home.
 - `{ kind: 'feature', moduleId: RetailModuleId }` identifies a workflow by the existing business workflow ID.
-- Destination keys are derived as `home` or `feature:<moduleId>`. Do not create a second list of feature IDs or derive identity from title, icon, snapshot/cache ID or display label.
+- `{ kind: 'seasonal', seasonalId: 'tet' | 'mid-autumn' }` identifies an independent seasonal workspace; it is not a RetailModule and is not registered in Module Library.
+- Destination keys are derived as `home`, `feature:<moduleId>` or `seasonal:<seasonalId>`. Do not derive identity from title, icon, snapshot/cache ID or display label.
 - `RetailModuleId` lives in the neutral shared domain contract, not under Home or Platform. Home re-exports the contract to preserve existing imports; platform/shared layers must not depend on Home implementation folders.
-- A typed feature destination does not assert that a workflow is implemented or ready. The future Feature Page resolver must require both an implemented page resolver and the existing module registry's `availability === 'ready'`; `workStatus`, snapshot availability and platform availability are separate dimensions. Placeholders must not become navigable pages merely because their IDs exist.
+- A typed feature destination does not assert that a workflow is implemented or ready. The Feature Page resolver requires both an implemented page resolver and the existing module registry's `availability === 'ready'`; `workStatus`, snapshot availability and platform availability are separate dimensions.
+- A Seasonal destination requires its own explicit Page resolver and may be mounted before its business workflow is specified. Its data schema, UI/UX, lifecycle and business logic remain Seasonal-owned; do not infer or fabricate those contracts.
 
 **Stack and navigation semantics**
 - `push`: enter a different authenticated destination; forward transition.
