@@ -1,4 +1,4 @@
-.seasonal-page--tet {
+.seasonal-page--tet {\n  --seasonal-workspace-accent: #A94B43;\n  --seasonal-workspace-tint: #F4D9D2;
   background: radial-gradient(ellipse at 82% 4%, rgba(190, 69, 57, .13), transparent 34%), var(--color-surface-canvas);
 }
 .seasonal-hero--tet {
