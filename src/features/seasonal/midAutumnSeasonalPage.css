@@ -1,39 +1,28 @@
 .seasonal-page--mid-autumn {
-  min-height: 100%;
-  background:
-    radial-gradient(ellipse at 82% 4%, rgba(173, 139, 74, .14), transparent 34%),
-    var(--color-surface-canvas);
+  background: radial-gradient(ellipse at 82% 4%, rgba(173, 139, 74, .14), transparent 34%), var(--color-surface-canvas);
 }
 .seasonal-page--mid-autumn .seasonal-hero {
-  border: 1px solid rgba(221, 192, 129, .22);
+  border-color: rgba(221, 192, 129, .22);
   background: linear-gradient(112deg, #182A4A 0%, #34496F 54%, #68738B 100%);
   color: #FFF5D9;
 }
 .seasonal-page--mid-autumn .seasonal-hero::after {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(circle at 72% 26%, rgba(255, 224, 157, .2), transparent 34%);
-  content: "";
+  position:absolute; inset:0; z-index:-1;
+  background:radial-gradient(circle at 72% 26%, rgba(255, 224, 157, .2), transparent 34%);
+  content:"";
 }
 .seasonal-page--mid-autumn .seasonal-hero__moon {
-  position: absolute;
-  width: 64%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 36% 30%, #FFF4D1, #E6C88A 72%, #BD9B65);
-  box-shadow: 0 18px 50px rgba(5, 16, 35, .3);
+  position:absolute; width:64%; aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(circle at 36% 30%, #FFF4D1, #E6C88A 72%, #BD9B65);
+  box-shadow:0 18px 50px rgba(5, 16, 35, .3);
 }
 .seasonal-page--mid-autumn .seasonal-hero__lantern {
-  position: absolute;
-  width: 15%;
-  aspect-ratio: .72;
-  border: 1px solid rgba(255, 231, 176, .65);
-  border-radius: 48% 48% 42% 42%;
-  background: linear-gradient(90deg, rgba(214, 145, 75, .25), rgba(255, 223, 159, .6), rgba(214, 145, 75, .25));
-  box-shadow: 0 0 22px rgba(255, 205, 126, .18);
+  position:absolute; width:15%; aspect-ratio:.72; border:1px solid rgba(255, 231, 176, .65);
+  border-radius:48% 48% 42% 42%;
+  background:linear-gradient(90deg, rgba(214, 145, 75, .25), rgba(255, 223, 159, .6), rgba(214, 145, 75, .25));
+  box-shadow:0 0 22px rgba(255, 205, 126, .18);
 }
-.seasonal-page--mid-autumn .seasonal-hero__lantern--one { top: 8%; right: 8%; }
-.seasonal-page--mid-autumn .seasonal-hero__lantern--two { bottom: 7%; left: 10%; transform: scale(.72); }
-.seasonal-page--mid-autumn .seasonal-hero__art svg { position: relative; color: #5A4960; }
-.seasonal-page--mid-autumn .seasonal-workspace-placeholder__index { color: #A1844C; }
+.seasonal-page--mid-autumn .seasonal-hero__lantern--one { top:8%; right:8%; }
+.seasonal-page--mid-autumn .seasonal-hero__lantern--two { bottom:7%; left:10%; transform:scale(.72); }
+.seasonal-page--mid-autumn .seasonal-hero__art svg { position:relative; color:#5A4960; }
+.seasonal-page--mid-autumn .seasonal-workspace-placeholder__index { color:#A1844C; }
