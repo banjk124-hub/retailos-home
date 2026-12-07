@@ -16,7 +16,6 @@ const journeyPageHostStyles = readFileSync("src/platform/journey/ActivePageHost.
 const journeyExitStyles = readFileSync("src/platform/journey/JourneyExitConfirmation.css", "utf8");
 const homeUxStyles = readFileSync("src/styles/home-ux.css", "utf8");
 const shellLibraryStyles = readFileSync("src/platform/shell/ShellModuleLibrary.css", "utf8");
-const desktopShellLibraryStyles = readFileSync("src/platform/shell/DesktopShellModuleLibrary.css", "utf8");
 const mobileShortcutStyles = readFileSync("src/platform/shell/FeatureMobileShortcuts.css", "utf8");
 const brandStyles = readFileSync("src/shared/brand/brand.css", "utf8");
 const nativeStyles = readFileSync("src/styles/native-experience.css", "utf8");
@@ -494,7 +493,7 @@ assert.ok(homeRedesign.includes("color: var(--color-text-primary);"));
 
 
 // Shell / Module Library migration: preserve independent Desktop/Mobile composition, share semantic color roles.
-for (const source of [shellLibraryStyles, desktopShellLibraryStyles]) {
+for (const source of [shellLibraryStyles]) {
   assert.ok(source.includes("var(--color-surface-raised)"));
   assert.ok(source.includes("var(--color-text-primary)"));
   assert.ok(source.includes("var(--color-surface-subtle)"), "Module Library separation must use semantic tonal surfaces");
@@ -504,8 +503,7 @@ for (const source of [shellLibraryStyles, desktopShellLibraryStyles]) {
 }
 assert.ok(shellLibraryStyles.includes("var(--color-overlay-backdrop)"));
 assert.ok(shellLibraryStyles.includes("color:var(--color-text-secondary)"), "Mobile module icons must use the shared neutral icon role");
-assert.ok(desktopShellLibraryStyles.includes("color:var(--color-text-secondary)"), "Desktop module icons must use the shared neutral icon role");
-assert.doesNotMatch(shellLibraryStyles + desktopShellLibraryStyles, /var\(--color-module-group-(?:blue|cyan|amber|green|rose|violet)/, "Module Library must not reintroduce per-group accent palettes");
+assert.doesNotMatch(shellLibraryStyles, /var\(--color-module-group-(?:blue|cyan|amber|green|rose|violet)/, "Module Library must not reintroduce per-group accent palettes");
 assert.ok(mobileShortcutStyles.includes("var(--color-surface-raised)"));
 assert.ok(mobileShortcutStyles.includes("var(--color-status-warning-text)"));
 assert.ok(mobileShortcutStyles.includes("var(--focus-outline)"));
@@ -517,15 +515,15 @@ assert.ok(shellLibraryStyles.includes("grid-template-columns:repeat(2,minmax(0,1
 assert.ok(shellLibraryStyles.includes("grid-template-columns:repeat(auto-fill,minmax(88px,1fr))"), "Mobile module launcher must adapt its tile count to the available width");
 assert.ok(shellLibraryStyles.includes("background:var(--color-surface-raised)"), "Mobile module cards must use the raised semantic surface");
 assert.ok(shellLibraryStyles.includes("color:var(--color-text-secondary)"), "Mobile module icons must use the neutral icon role");
-assert.ok(desktopShellLibraryStyles.includes("grid-template-columns:220px minmax(0,1fr)"), "Desktop workspace must retain group-to-module hierarchy");
-assert.ok(desktopShellLibraryStyles.includes("grid-template-columns:repeat(auto-fill,minmax(88px,1fr))"), "Desktop module launcher must use a responsive app-tile grid");
-assert.ok(desktopShellLibraryStyles.includes("background:var(--color-surface-raised)"), "Desktop module cards must use the raised semantic surface");
-assert.ok(desktopShellLibraryStyles.includes("color:var(--color-text-secondary)"), "Desktop module icons must use the neutral icon role");
-assert.doesNotMatch(shellLibraryStyles + desktopShellLibraryStyles, /--(?:library-accent|library-tint|module-accent|module-tint)\s*:/, "Module Library must not restore per-group/per-module accent variables");
-assert.doesNotMatch(shellLibraryStyles + desktopShellLibraryStyles, /border-(?:color|bottom|left|right)\s*:[^;]*var\(--color-border-/, "Module Library surfaces must remain free of decorative semantic borders");
+assert.ok(shellLibraryStyles.includes("grid-template-columns:260px minmax(0,1fr)"), "Unified workspace must retain category-to-app hierarchy on desktop");
+assert.ok(shellLibraryStyles.includes("grid-template-columns:repeat(auto-fill,minmax(190px,1fr))"), "Desktop app launcher must use a responsive application grid");
+assert.ok(shellLibraryStyles.includes("background:var(--color-surface-raised)"), "Application cards must use the raised semantic surface");
+assert.ok(shellLibraryStyles.includes("color:var(--color-text-secondary)"), "Application icons must use the neutral icon role");
+assert.doesNotMatch(shellLibraryStyles, /--(?:library-accent|library-tint|module-accent|module-tint)\s*:/, "Module Library must not restore per-group/per-module accent variables");
+assert.doesNotMatch(shellLibraryStyles, /border-(?:color|bottom|left|right)\s*:[^;]*var\(--color-border-/, "Module Library surfaces must remain free of decorative semantic borders");
 
 assert.ok(mobileShortcutStyles.includes(".feature-mobile-shortcut--library { color:var(--color-data-info); }"));
-assert.ok(shellLibraryStyles.includes(".shell-module-library__module:disabled .shell-module-library__module-copy em.is-ready"));
+assert.ok(shellLibraryStyles.includes(".shell-module-library__availability.is-ready"));
 
 
 // Login and post-auth identity surfaces use the selected semantic palette.

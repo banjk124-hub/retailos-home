@@ -6,7 +6,8 @@ const home = read('../src/features/home/HomeScreen.tsx');
 const push = read('../src/features/home/hooks/useHomePushNotifications.ts');
 const updates = read('../src/features/home/hooks/useHomeUpdateNoticeCount.ts');
 const homeStyles = read('../src/styles/home-engine.css');
-const librarySection = read('../src/features/home/components/HomeModuleLibrarySection.tsx');
+const appHub = read('../src/platform/shell/ShellModuleLibrary.tsx');
+const appHubStyles = read('../src/platform/shell/ShellModuleLibrary.css');
 
 assert.match(home, /useHomePushNotifications\(\)/);
 assert.match(home, /useHomeUpdateNoticeCount\(\)/);
@@ -26,21 +27,23 @@ assert.match(home, /notice\.snapshotDate/);
 assert.match(home, /openNotice\(notice, event\.currentTarget\)/);
 assert.match(home, /onClick=\{toggleNotifications\}/);
 
-// Calendar, library, search and persistent shell navigation have explicit triggers.
+// Home remains a dashboard; application discovery belongs to the persistent Shell Dock.
 assert.match(home, /onClick=\{openCalendar\}/);
-assert.match(home, /onSearchChange=\{handleSearchChange\}/);
-assert.match(home, /onOpen=\{openLibrary\}/);
 assert.match(home, /onSelect: handleNav/);
 assert.match(home, /useShellNavigationRegistration\('home', shellNavigationConfig\)/);
 assert.match(home, /id="home"/);
-assert.match(librarySection, /id="modules"/);
 assert.match(home, /id="activity"/);
-assert.match(home, /launchFeaturePage/);
-assert.match(home, /journeyController\.dispatch/);
+assert.doesNotMatch(home, /HomeModuleLibrarySection|selectedLibraryModules|app-library-modal/);
 
-// The app launcher adapts tile density to the available width instead of forcing fixed group-card columns.
-assert.match(homeStyles, /@media \(max-width: 700px\)[\s\S]*?\.library-engine__apps \{ grid-template-columns: repeat\(auto-fill,minmax\(82px,1fr\)\);/);
-assert.match(homeStyles, /@media \(max-width: 380px\)[\s\S]*?\.library-engine__apps \{ grid-template-columns: repeat\(auto-fill,minmax\(76px,1fr\)\);/);
+// Application Hub provides grouped navigation, global search, direct launch and staggered reveal.
+assert.match(appHub, /Trung tâm ứng dụng/);
+assert.match(appHub, /MODULE_LIBRARIES\.map/);
+assert.match(appHub, /groupedModules\.map/);
+assert.match(appHub, /Tìm ứng dụng, tính năng hoặc nhóm/);
+assert.match(appHub, /controller\.dispatch/);
+assert.match(appHubStyles, /app-hub-wave-in/);
+assert.match(appHubStyles, /--reveal-index/);
+assert.match(appHubStyles, /prefers-reduced-motion:reduce/);
 
 // Side-effect ownership remains in hooks, not embedded in the Home presentation.
 assert.doesNotMatch(home, /requestDeviceAccess|subscribeForPushNotifications|UPDATE_CENTER_CHANGED_EVENT|getPendingUpdateNoticeCount/);

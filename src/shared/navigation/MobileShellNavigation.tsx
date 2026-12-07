@@ -1,9 +1,26 @@
-import { memo } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { LiquidDock } from './LiquidDock';
 import type { LiquidDockProps } from './LiquidDock.types';
+import { ShellModuleLibrary } from '../../platform/shell/ShellModuleLibrary';
 import './MobileShellNavigation.css';
 
-/** Mobile-owned dock rendering over the shared destination contract. */
+/** Mobile Dock owns the App Center entry and keeps it available from every registered page. */
 export const MobileShellNavigation = memo(function MobileShellNavigation(props: LiquidDockProps) {
-  return <div className="mobile-shell-navigation"><LiquidDock {...props} /></div>;
+  const [appCenterOpen, setAppCenterOpen] = useState(false);
+  const closeAppCenter = useCallback(() => {
+    setAppCenterOpen(false);
+  }, []);
+  const selectItem = useCallback((id: string) => {
+    if (id === 'modules') {
+      setAppCenterOpen(true);
+      return;
+    }
+    props.onSelect(id);
+  }, [props.onSelect]);
+  return (
+    <div className="mobile-shell-navigation">
+      <LiquidDock {...props} onSelect={selectItem} />
+      {appCenterOpen && <ShellModuleLibrary onClose={closeAppCenter} />}
+    </div>
+  );
 });

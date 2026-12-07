@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const home = read('../src/features/home/HomeScreen.tsx');
+const appHub = read('../src/platform/shell/ShellModuleLibrary.tsx');
 const moduleRegistry = read('../src/features/home/moduleRegistry.ts');
 const retailModule = read('../src/shared/domain/retailModule.ts');
 const stocktakePage = read('../src/features/stocktake/StocktakePage.tsx');
@@ -16,25 +17,20 @@ const preflight = read('./preflight.mjs');
 // Home is an entry point only: it must not import or mount either Page/coordinator.
 assert.doesNotMatch(home, /StocktakePage|StocktakeImportPage|StocktakeModule|StocktakeImportModule/);
 assert.match(home, /import type \{ HomeReturnContext \} from '\.\.\/\.\.\/platform\/journey\/journey\.types'/);
-assert.match(home, /moduleId: 'stocktake' \| 'stocktake-import'/);
 assert.match(retailModule, /'stocktake-import'/);
 assert.match(moduleRegistry, /id: 'stocktake',[\s\S]*?availability: 'ready'/);
 assert.match(moduleRegistry, /id: 'stocktake-import',[\s\S]*?availability: 'ready'/);
 assert.match(moduleRegistry, /type \{ RetailModuleId \}/);
 
-// Capture Home context before closing the library; rejected dispatch restores the same library.
-const launcherStart = home.indexOf('const launchFeaturePage = useCallback');
-const launcherEnd = home.indexOf('const finishLibraryClose', launcherStart);
-assert.notEqual(launcherStart, -1, 'Home launcher must remain explicit and discoverable');
-assert.ok(launcherEnd > launcherStart, 'Home launcher must have a bounded callback body');
-const launcher = home.slice(launcherStart, launcherEnd);
-assert.ok(launcher.indexOf('captureHomeUiState()') < launcher.indexOf('setSelectedLibrary(null)'));
-assert.ok(launcher.indexOf('setSelectedLibrary(null)') < launcher.indexOf('journeyController.dispatch'));
-assert.match(launcher, /destination: \{ kind: 'feature', moduleId \}/);
-assert.match(launcher, /homeReturnContext: homeContext/);
-assert.match(launcher, /if \(!accepted\) setSelectedLibrary\(library\)/);
-assert.match(launcher, /activeSection,[\s\S]*searchQuery: saved\.search,[\s\S]*scrollY: saved\.scrollY/);
-assert.doesNotMatch(launcher, /session|zones|entries|barcode|parser|history|businessData/i);
+// The Shell-owned Application Hub launches feature Pages directly and carries no Home-owned catalogue state.
+assert.match(appHub, /destination: \{ kind: 'feature', moduleId: module\.id \}/);
+assert.match(appHub, /controller\.dispatch\(\{ kind: 'push'/);
+assert.match(appHub, /if \(moved\) onClose\(\)/);
+assert.match(home, /captureHomeUiState\(\)/);
+assert.match(home, /homeReturnContext: homeContext/);
+assert.match(home, /activeSection,[\s\S]*searchQuery: saved\.search,[\s\S]*scrollY: saved\.scrollY/);
+assert.doesNotMatch(home, /HomeModuleLibrarySection|selectedLibraryModules|app-library-modal/);
+assert.doesNotMatch(appHub, /businessData|session|zones|entries|barcode|parser|history/i);
 assert.match(journeyTypes, /export type HomeReturnContext =/);
 assert.match(journeyTypes, /activeSection: HomeSectionId;[\s\S]*searchQuery: string;[\s\S]*scrollY: number/);
 

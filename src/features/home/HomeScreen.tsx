@@ -18,12 +18,10 @@ import { type SnapshotNotice } from './snapshotNoticeRules';
 import { useHomeBarcodeLookup } from './hooks/useHomeBarcodeLookup';
 import { useHomeFeedback } from './hooks/useHomeFeedback';
 import { isScannerSupportedDevice, unlockScannerAudio } from '../scanner/integration';
-import { HomeModuleLibrarySection } from './components/HomeModuleLibrarySection';
 import { SeasonalLaunchers } from './components/SeasonalLaunchers';
-import type { ModuleLibraryDefinition, RetailModule } from './moduleRegistry';
 import { getDepartmentIcon, MotionIcon } from '../../shared/icons';
-import { getHomeNavigationIcon, getLibraryIcon, getModuleIcon } from './homeIconRegistry';
-import { getMotionOrigin, MOTION_CONFIG, MotionSheet, useMotionState } from '../../shared/motion';
+import { getHomeNavigationIcon, getModuleIcon } from './homeIconRegistry';
+import { getMotionOrigin, useMotionState } from '../../shared/motion';
 import type { MotionOrigin } from '../../shared/motion';
 import '../../styles/home.css';
 import '../../styles/home-ux.css';
@@ -85,7 +83,7 @@ function ModuleLoadingSurface({ title, onClose }: { title: string; onClose: () =
 
 const navItems = [
   { id: 'home', label: 'Trang chủ' },
-  { id: 'modules', label: 'Module' },
+  { id: 'modules', label: 'Ứng dụng' },
   { id: 'activity', label: 'Hoạt động' },
   { id: 'settings', label: 'Cài đặt' },
 ];
@@ -108,10 +106,10 @@ export default function HomeScreen({
   const [initialUiState] = useState(() => {
     const saved = readHomeUiState();
     return homeReturnContext ? {
-      activeNav: homeReturnContext.activeSection,
+      activeNav: homeReturnContext.activeSection === 'modules' ? 'home' : homeReturnContext.activeSection,
       search: homeReturnContext.searchQuery,
       scrollY: homeReturnContext.scrollY,
-    } : saved;
+    } : { ...saved, activeNav: saved.activeNav === 'modules' ? 'home' : saved.activeNav };
   });
   const journeyController = useJourneyController();
   const [isBarcodeScannerOpen, setIsBarcodeScannerOpen] = useState(false);
@@ -120,7 +118,7 @@ export default function HomeScreen({
   const cameraLeaseRequestRef = useRef<CameraLeaseRequest | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const openSettingsFromNavigation = useCallback(() => setShowSettings(true), []);
-  const [activeNav, setActiveNav, handleNav, handleSearchChange, captureHomeUiState] = useHomeNavigation({
+  const [activeNav, setActiveNav, handleNav, , captureHomeUiState] = useHomeNavigation({
     initialState: initialUiState,
     isPageActive,
     prefersReducedMotion,
@@ -171,15 +169,9 @@ export default function HomeScreen({
   const noticeCloseTimer = useRef<number | null>(null);
   const noticeCloseButtonRef = useRef<HTMLButtonElement>(null);
   const noticeTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const [selectedLibrary, setSelectedLibrary] = useState<ModuleLibraryDefinition | null>(null);
-  const [selectedLibraryModules, setSelectedLibraryModules] = useState<RetailModule[]>([]);
-  const [libraryOrigin, setLibraryOrigin] = useState<MotionOrigin | undefined>();
-  const [isLibraryClosing, setIsLibraryClosing] = useState(false);
-  const libraryCloseButtonRef = useRef<HTMLButtonElement>(null);
-  const libraryTriggerRef = useRef<HTMLButtonElement | null>(null);
   const { toast, announce, clearToast } = useHomeFeedback();
   useBodyScrollLock(
-    showCalendar || Boolean(selectedNotice) || Boolean(selectedLibrary)
+    showCalendar || Boolean(selectedNotice)
     || isBarcodeScannerOpen || showSettings || showScannerSettings
     || Boolean(barcodeLookup),
   );
@@ -230,48 +222,9 @@ export default function HomeScreen({
       setIsNoticeClosing(false);
     }, 240);
   };
-  const openLibrary = useCallback((library: ModuleLibraryDefinition, modules: RetailModule[], trigger: HTMLButtonElement) => {
-    libraryTriggerRef.current = trigger;
-    setSelectedLibraryModules(modules);
-    setLibraryOrigin(getMotionOrigin(trigger));
-    setIsLibraryClosing(false);
-    setSelectedLibrary(library);
-  }, []);
-  const closeLibrary = () => {
-    if (isLibraryClosing) return;
-    if (prefersReducedMotion) {
-      setSelectedLibrary(null);
-      setLibraryOrigin(undefined);
-      setIsLibraryClosing(false);
-      return;
-    }
-    setIsLibraryClosing(true);
-  };
-
-  const launchFeaturePage = useCallback(async (
-    moduleId: 'stocktake' | 'stocktake-import',
-    library: ModuleLibraryDefinition,
-  ) => {
-    const saved = captureHomeUiState();
-    const activeSection: HomeReturnContext['activeSection'] =
-      saved.activeNav === 'modules' || saved.activeNav === 'activity' ? saved.activeNav : 'home';
-    const homeContext: HomeReturnContext = {
-      activeSection,
-      searchQuery: saved.search,
-      scrollY: saved.scrollY,
-    };
-    setSelectedLibrary(null);
-    const accepted = await journeyController.dispatch({
-      kind: 'push',
-      destination: { kind: 'feature', moduleId },
-      homeReturnContext: homeContext,
-    });
-    if (!accepted) setSelectedLibrary(library);
-  }, [captureHomeUiState, journeyController]);
   const launchSeasonalPage = useCallback(async (seasonalId: 'tet' | 'mid-autumn') => {
     const saved = captureHomeUiState();
-    const activeSection: HomeReturnContext['activeSection'] =
-      saved.activeNav === 'modules' || saved.activeNav === 'activity' ? saved.activeNav : 'home';
+    const activeSection: HomeReturnContext['activeSection'] = saved.activeNav === 'activity' ? 'activity' : 'home';
     const homeContext: HomeReturnContext = {
       activeSection,
       searchQuery: saved.search,
@@ -284,12 +237,7 @@ export default function HomeScreen({
     });
     if (!accepted) announce('Chưa thể mở không gian Seasonal. Hãy hoàn tất thao tác đang diễn ra rồi thử lại.');
   }, [announce, captureHomeUiState, journeyController]);
-  const finishLibraryClose = (event: React.AnimationEvent<HTMLElement>) => {
-    if (event.target !== event.currentTarget || event.animationName !== MOTION_CONFIG.animations.sheetExit) return;
-    setSelectedLibrary(null);
-    setLibraryOrigin(undefined);
-    setIsLibraryClosing(false);
-  };
+
   const toggleNotifications = () => {
     if (notificationsCloseTimer.current !== null) {
       window.clearTimeout(notificationsCloseTimer.current);
@@ -333,18 +281,6 @@ export default function HomeScreen({
     };
   }, [selectedNotice]);
 
-  useEffect(() => {
-    if (!selectedLibrary) return;
-    libraryCloseButtonRef.current?.focus();
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeLibrary();
-    };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => {
-      window.removeEventListener('keydown', closeOnEscape);
-      if (libraryTriggerRef.current?.isConnected) libraryTriggerRef.current.focus();
-    };
-  }, [selectedLibrary]);
 
   useEffect(() => () => {
     if (calendarCloseTimer.current !== null) {
@@ -567,11 +503,7 @@ export default function HomeScreen({
 
         <SeasonalLaunchers onOpen={(seasonalId) => { void launchSeasonalPage(seasonalId); }} />
 
-        <HomeModuleLibrarySection
-          initialSearch={initialUiState.search}
-          onSearchChange={handleSearchChange}
-          onOpen={openLibrary}
-        />
+
 
         <section className="home-activity" id="activity" aria-label="Hoạt động">
           <div className="home-activity__heading"><div><span>02 / WORKSPACE PULSE</span><h2>Hoạt động gần đây</h2></div><Activity size={19} aria-hidden="true" /></div>
@@ -657,44 +589,6 @@ export default function HomeScreen({
         </div>
       </section>
     </div>}
-    {selectedLibrary && (() => {
-      const activeLibrary = selectedLibrary;
-      const LibraryIcon = getLibraryIcon(activeLibrary.id);
-      return <div className="app-library-backdrop motion-backdrop" data-motion-preset="sheet-backdrop" data-motion-state={isLibraryClosing ? 'exit' : 'enter'} onClick={(event) => { if (event.target === event.currentTarget) closeLibrary(); }}>
-        <MotionSheet
-          origin={libraryOrigin}
-          exiting={isLibraryClosing}
-          className={`app-library-modal library-${activeLibrary.tone}`}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="app-library-title"
-          onAnimationEnd={finishLibraryClose}
-        >
-          <header className="app-library-modal-header">
-            <div className="app-library-modal-identity">
-              <span className="app-library-icon"><MotionIcon icon={LibraryIcon} variant="module" size={22} /></span>
-              <div><span className="library-eyebrow">RETAILOS · THƯ VIỆN NGHIỆP VỤ</span><h2 id="app-library-title">{activeLibrary.title}</h2><p>{selectedLibraryModules.length} chức năng</p></div>
-            </div>
-            <button ref={libraryCloseButtonRef} type="button" className="icon-button" aria-label="Đóng thư viện" onClick={closeLibrary}><X size={18} /></button>
-          </header>
-          <div className="app-library-modules">
-            {selectedLibraryModules.map((module) => {
-              const ModuleIcon = getModuleIcon(module.id);
-              return <button key={module.id} type="button" className={`app-library-module module-${module.tone}`} onClick={() => {
-                if (module.id === 'stocktake' || module.id === 'stocktake-import') {
-                  void launchFeaturePage(module.id, activeLibrary);
-                  return;
-                }
-                announce(`${module.title}: giao diện nghiệp vụ đang được tích hợp. Dữ liệu snapshot và chức năng nghiệp vụ là hai trạng thái riêng biệt.`);
-              }}>
-                <span className="module-icon"><MotionIcon icon={ModuleIcon} variant="module" size={20} /></span><span className="app-library-module-copy"><strong>{module.title}</strong><small>{module.description}</small><span className="module-availability">{module.availability === 'ready' ? 'Đã triển khai' : 'Đang tích hợp'}</span></span><ArrowUpRight size={16} className="app-library-module-arrow" />
-              </button>;
-            })}
-          </div>
-          <p className="app-library-note"><ShieldCheck size={14} /> Trạng thái giao diện và trạng thái snapshot được quản lý riêng</p>
-        </MotionSheet>
-      </div>;
-    })()}
     {selectedNotice && (() => {
       const NoticeIcon = getModuleIcon(selectedNotice.moduleId);
       return <div className={`notice-detail-backdrop ${isNoticeClosing ? 'notice-detail-closing' : ''}`} onClick={(event) => { if (event.target === event.currentTarget) closeNotice(); }}>

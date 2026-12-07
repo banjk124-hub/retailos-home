@@ -52,9 +52,10 @@ test('Stocktake Import presentation preserves import, dirty edit, conflict revie
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.retailos-interface')).toBeVisible();
   await expect(page.locator('[data-retailos-platform="desktop"]')).toHaveCount(1);
-  await page.getByRole('button', { name: /^(module|thư viện)$/i }).first().click();
-  await page.getByRole('button', { name: 'Mở Kiểm kê' }).first().click();
-  await page.locator('.app-library-modal').getByRole('button', { name: /^Xuất file/i }).first().click();
+  await page.getByRole('button', { name: 'Ứng dụng' }).first().click();
+  const hub = page.getByRole('dialog', { name: 'Trung tâm ứng dụng' });
+  await hub.getByRole('navigation', { name: 'Danh mục ứng dụng' }).getByRole('button', { name: /Kiểm kê/ }).click();
+  await hub.getByRole('button', { name: /^Xuất file/ }).click();
 
   const pageSurface = page.locator('.stocktake-import-page-shell');
   const panel = page.locator('.stocktake-import-panel');
@@ -120,9 +121,10 @@ test('Stocktake Import Page exit guard preserves dirty edits and pending conflic
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.retailos-interface')).toBeVisible();
   await expect(page.locator('[data-retailos-platform="desktop"]')).toHaveCount(1);
-  await page.getByRole('button', { name: /^(module|thư viện)$/i }).first().click();
-  await page.getByRole('button', { name: 'Mở Kiểm kê' }).first().click();
-  await page.locator('.app-library-modal').getByRole('button', { name: /^Xuất file/i }).first().click();
+  await page.getByRole('button', { name: 'Ứng dụng' }).first().click();
+  const hub = page.getByRole('dialog', { name: 'Trung tâm ứng dụng' });
+  await hub.getByRole('navigation', { name: 'Danh mục ứng dụng' }).getByRole('button', { name: /Kiểm kê/ }).click();
+  await hub.getByRole('button', { name: /^Xuất file/ }).click();
   const pageSurface = page.locator('.stocktake-import-page-shell');
   await expect(pageSurface).toBeVisible();
 
@@ -148,9 +150,10 @@ test('Stocktake Import Page exit guard preserves dirty edits and pending conflic
   await expect(pageSurface).toBeHidden();
 
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: /^(module|thư viện)$/i }).first().click();
-  await page.getByRole('button', { name: 'Mở Kiểm kê' }).first().click();
-  await page.locator('.app-library-modal').getByRole('button', { name: /^Xuất file/i }).first().click();
+  await page.getByRole('button', { name: 'Ứng dụng' }).first().click();
+  const hubAfterReload = page.getByRole('dialog', { name: 'Trung tâm ứng dụng' });
+  await hubAfterReload.getByRole('navigation', { name: 'Danh mục ứng dụng' }).getByRole('button', { name: /Kiểm kê/ }).click();
+  await hubAfterReload.getByRole('button', { name: /^Xuất file/ }).click();
   await expect(pageSurface).toBeVisible();
   const pendingBase = await createWorkbook([['8936000000002', '1.000']], 'BT02-pending-base.xlsx');
   await fileInput.setInputFiles(pendingBase);

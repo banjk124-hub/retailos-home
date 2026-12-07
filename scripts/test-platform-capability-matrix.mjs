@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
-const [platform, registry, scanner, library, stocktake, home, stocktakePage] = await Promise.all([
+const [platform, registry, scanner, appHub, stocktake, home, stocktakePage] = await Promise.all([
   read('../src/shared/platform/platformCapabilities.ts'),
   read('../src/features/home/moduleRegistry.ts'),
   read('../src/features/scanner/services/scannerCapabilities.ts'),
-  read('../src/features/home/components/HomeModuleLibrarySection.tsx'),
+  read('../src/platform/shell/ShellModuleLibrary.tsx'),
   read('../src/features/stocktake/components/StocktakeModule.tsx'),
   read('../src/features/home/HomeScreen.tsx'),
   read('../src/features/stocktake/StocktakePage.tsx'),
@@ -43,10 +43,10 @@ assert.match(home, /PLATFORM_CAPABILITY_POLICY\.scannerPreferences\[platform\] =
   'Scanner Preferences must have its own Mobile-only policy gate');
 assert.match(stocktakePage, /<StocktakeModule employee=\{employee\} onClose=\{returnHome\} platform=\{platform\}/,
   'Stocktake Page must pass the resolved platform into the existing feature capability boundary');
-assert.match(home, /module.id === 'stocktake' \|\| module.id === 'stocktake-import'/,
-  'Home must dispatch both ready feature workflows through the shared typed Page launcher');
-assert.match(home, /destination: \{ kind: 'feature', moduleId \}/,
-  'Home must preserve the canonical typed Page destination');
-assert.doesNotMatch(library, /isScannerSupportedDevice|matchMedia|innerWidth|userAgent/,
+assert.match(appHub, /destination: \{ kind: 'feature', moduleId: module\.id \}/,
+  'Shell Application Hub must dispatch feature workflows through the canonical typed Page destination');
+assert.match(appHub, /isJourneyDestinationResolvable/,
+  'Application discovery must respect the Journey Page registry rather than infer readiness');
+assert.doesNotMatch(appHub, /isScannerSupportedDevice|matchMedia|innerWidth|userAgent/,
   'module discovery must not infer workflow policy from viewport or device heuristics');
 console.log('Owner-confirmed platform capability matrix and registry contract passed.');

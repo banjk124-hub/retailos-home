@@ -28,9 +28,9 @@ export function FeatureMobileShortcuts() {
           <span className="feature-mobile-shortcut__icon"><MotionIcon icon={House} variant="home" size={21} /></span>
           <span>Trang chủ</span>
         </button>
-        <button ref={libraryButtonRef} type="button" className="feature-mobile-shortcut feature-mobile-shortcut--library" aria-label="Mở thư viện nghiệp vụ" title="Thư viện nghiệp vụ" onClick={() => { setMessage(''); setLibraryOpen(true); }}>
+        <button ref={libraryButtonRef} type="button" className="feature-mobile-shortcut feature-mobile-shortcut--library" aria-label="Mở Trung tâm ứng dụng" title="Trung tâm ứng dụng" onClick={() => { setMessage(''); setLibraryOpen(true); }}>
           <span className="feature-mobile-shortcut__icon"><MotionIcon icon={LibraryBig} variant="navigation" size={21} /></span>
-          <span>Thư viện</span>
+          <span>Ứng dụng</span>
         </button>
       </nav>
       {message && <p className="feature-mobile-shortcuts__status" role="status">{message}</p>}

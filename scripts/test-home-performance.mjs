@@ -3,12 +3,11 @@ import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
-const [service, rules, home, library, engine, registry, homeState, dock, packageJson, packageLock, snapshotHook, calendarHook, navigationHook] = await Promise.all([
+const [service, rules, home, appHub, registry, homeState, dock, packageJson, packageLock, snapshotHook, calendarHook, navigationHook] = await Promise.all([
   read('../src/features/data/moduleDataService.ts'),
   read('../src/features/home/snapshotNoticeRules.ts'),
   read('../src/features/home/HomeScreen.tsx'),
-  read('../src/features/home/components/HomeModuleLibrarySection.tsx'),
-  read('../src/features/home/components/ModuleLibraryEngine.tsx'),
+  read('../src/platform/shell/ShellModuleLibrary.tsx'),
   read('../src/features/home/moduleRegistry.ts'),
   read('../src/features/home/homeStateStore.ts'),
   read('../src/shared/navigation/LiquidDock.tsx'),
@@ -39,14 +38,15 @@ assert.doesNotMatch(home, /setInterval\(updateCalendar,\s*60_000\)/);
 assert.match(calendarHook, /nextMidnight/);
 assert.match(calendarHook, /visibilitychange/);
 assert.equal((navigationHook.match(/window\.addEventListener\('scroll'/g) ?? []).length, 1);
-assert.match(home, /<HomeModuleLibrarySection/);
+assert.doesNotMatch(home, /HomeModuleLibrarySection|selectedLibraryModules|app-library-modal/);
+assert.match(appHub, /MODULE_REGISTRY/);
+assert.match(appHub, /groupedModules\.map/);
+assert.match(appHub, /controller\.dispatch/);
+assert.match(appHub, /--reveal-index/);
 assert.doesNotMatch(home, /filteredModules|visibleLibraries|MODULE_REGISTRY/);
 assert.match(home, /const \[initialUiState\] = useState\(\(\) =>/);
 assert.doesNotMatch(registry, /function getModulesForLibrary\(/);
 assert.doesNotMatch(homeState, /activeFilter/);
-assert.match(library, /export const HomeModuleLibrarySection = memo\(/);
-assert.match(library, /useState\(initialSearch\)/);
-assert.match(engine, /export const ModuleLibraryEngine = memo\(/);
 assert.match(dock, /export const LiquidDock = memo\(/);
 
 const pkg = JSON.parse(packageJson);

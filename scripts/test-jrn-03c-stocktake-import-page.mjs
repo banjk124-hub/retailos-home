@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const home = read('../src/features/home/HomeScreen.tsx');
+const appHub = read('../src/platform/shell/ShellModuleLibrary.tsx');
 const registry = read('../src/platform/journey/journeyPageRegistry.tsx');
 const exitController = read('../src/platform/journey/journeyController.ts');
 const page = read('../src/features/stocktake-import/StocktakeImportPage.tsx');
@@ -14,9 +15,10 @@ const session = read('../src/features/stocktake-import/services/stocktakeImportS
 const store = read('../src/features/stocktake-import/services/stocktakeImportStore.ts');
 const preflight = read('./preflight.mjs');
 
-// Home dispatches the stable workflow ID and no longer mounts Import or owns its scroll lock.
-assert.match(home, /module\.id === 'stocktake-import'/);
-assert.match(home, /launchFeaturePage/);
+// Shell Application Hub dispatches the stable workflow ID; Home no longer owns the app catalogue.
+assert.match(appHub, /destination: \{ kind: 'feature', moduleId: module\.id \}/);
+assert.match(appHub, /controller\.dispatch/);
+assert.doesNotMatch(home, /HomeModuleLibrarySection|selectedLibraryModules|app-library-modal/);
 assert.doesNotMatch(home, /StocktakeImportModule|isStocktakeImportOpen|closeStocktakeImport/);
 assert.match(registry, /'stocktake-import': StocktakeImportPage/);
 assert.match(registry, /module\?\.availability === 'ready' && Boolean\(FEATURE_PAGES\[destination\.moduleId\]\)/);
