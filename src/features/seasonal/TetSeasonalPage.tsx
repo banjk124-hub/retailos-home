@@ -3,6 +3,7 @@ import { ArrowLeft, Gift, House } from 'lucide-react';
 import type { JourneyPageProps } from '../../platform/journey/journeyPageRegistry';
 import { useJourneyController } from '../../platform/journey/JourneyControllerProvider';
 import { useShellNavigationRegistration } from '../../platform/shell/shellNavigationContext';
+import './seasonalPageBase.css';
 import './tetSeasonalPage.css';
 
 const NAV_ITEMS = [
