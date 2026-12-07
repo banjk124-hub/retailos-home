@@ -93,7 +93,7 @@ async function openSettings(page: Page) {
 }
 
 async function openStocktake(page: Page) {
-  await page.getByRole('button', { name: /^thư viện$/i }).first().click();
+  await page.getByRole('button', { name: /^(module|thư viện)$/i }).first().click();
   const library = page.getByRole('button', { name: 'Mở Kiểm kê' }).first();
   await expect(library).toBeVisible();
   await library.click({ force: true });
@@ -107,8 +107,8 @@ async function openStocktake(page: Page) {
 }
 
 async function openStocktakeImport(page: Page) {
-  await page.getByRole('button', { name: /^thư viện$/i }).first().click();
-  const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
+  await page.getByRole('button', { name: /^(module|thư viện)$/i }).first().click();
+  const library = page.getByRole('button', { name: 'Mở Kiểm kê' }).first();
   await expect(library).toBeVisible();
   await library.click({ force: true });
   await page.locator('.app-library-modal').getByRole('button', { name: /^Xuất file/ }).click();
