@@ -920,3 +920,94 @@ A follow-up correction in `a2fb38646ce0c30cb5aaaa250fa33833e81dcb8e` changed pic
 The push path filter was then broadened to include `tests/**`, package manifests, Playwright config and `docs/**`, in addition to `src/**`, `scripts/**` and the workflow itself. This ensures future audit documentation and test/config changes on the Foundation branch also trigger CI.
 
 **CI evidence:** GitHub Actions run **#2891** (`47684535854`) was created for push commit `a2fb38646ce0c30cb5aaaa250fa33833e81dcb8e`. At the time of inspection it was `pending`; no job results or pass/fail conclusion were available. The subsequent path-filter update is a newer commit and must be checked for its own run before using #2891 as final-head evidence.
+
+
+## 35. DS-03A CI inventory and browser evidence — run #2903
+
+**Verified execution**
+- Repository: `banjk124-hub/retailos-home`
+- Branch: `ui/retailos-design-foundation`
+- CI run: [#2903](https://github.com/banjk124-hub/retailos-home/actions/runs/47687760416)
+- Run ID: `47687760416`
+- Exact head: `a6f8daafbab2a87d60d8eedb1c8ad83f155c99c9`
+- Result: job `TypeScript and production builds` completed with **success**; all 15 executed steps succeeded, including local-equivalent preflight, Cloudflare Auth Worker security tests, responsive/runtime evidence, PS-07 source contracts, isolated interactive browser checks and evidence upload.
+- Runtime artifact: `retailos-ui-runtime-evidence`, artifact ID `16002809013`, 8,030,823 bytes; SHA-256 `deedafb41ece65824a66f3bacf43e7d2918e311137c503471f58e781e2031b3a`.
+- Bundle artifact: `retailos-bundle-analysis`, artifact ID `16003228166`, 6,179 bytes.
+- The runtime artifact now contains `audit-evidence/ds-03a-source-inventory.json`. This verifies the #2901 artifact-loss correction: inventory output is outside Playwright's cleanable `test-results/` directory and is explicitly included in upload paths.
+
+### 35.1 Full-source inventory results
+
+The scanner enumerated 210 files under its configured `src` scope, including 42 CSS files. It reported:
+
+| Inventory | Result | Interpretation |
+|---|---:|---|
+| Unique token declarations | 329 | Custom-property names found by the declaration regex |
+| Unique token consumers | 223 | Names found in `var(--token)` references |
+| Declarations without a detected consumer | 126 | Candidate review list, **not** safe-to-delete tokens |
+| Consumers without a detected local declaration | 20 | May be runtime/inline/inherited/feature-defined or out-of-scope declarations; resolve by exact owner before changes |
+| Unique raw hex literals | 130 | Requires context classification; not all are design-token violations |
+| Unique selector strings | 1,760 | Regex-derived selector-like blocks |
+| Repeated selector strings | 431 | Includes repeated media/state declarations and parser false positives |
+| Selector strings across multiple files | 116 | Candidate ownership review list, not proof of cascade collision |
+| Extended_Pictographic matches | 0 | No pictographs found in the configured source scan |
+
+Important scanner limitations:
+- The scan covers `.css`, `.ts` and `.tsx` under `src`; it does not claim coverage of public assets, HTML, Markdown/docs, dependencies or other file types.
+- This is regex inventory, not a CSS/TypeScript AST. Keyframe labels such as `to`, `from`, `0%`, `50%` and `100%` appear as selector false positives. Comments, strings, embedded SVG and examples can also affect token/color/selector counts.
+- A repeated selector in one stylesheet may be an intentional media-query/state variant. Cross-file presence alone does not establish competing ownership or a runtime defect.
+- The inventory does not retain declaration/consumer line-level context for every token or selector. Exact source inspection is required before deprecation, deletion or migration.
+- Zero Extended_Pictographic matches applies only to this configured scan scope; it is not a claim about user-generated content or excluded assets.
+
+### 35.2 Highest-value ownership findings
+
+The cross-file inventory reinforces the previously identified Home/global CSS concentration:
+- `.content-wrap`: 15 occurrences across `adaptive-appearance.css`, `home-redesign.css`, `home.css`, `mobile-tuning.css`, `responsive.css`.
+- `.app-shell`: 8 occurrences across the same five stylesheet families.
+- `.topbar`: 8 occurrences across `home-redesign.css`, `mobile-tuning.css`, `responsive.css`, `theme.css`.
+- `.panel-card`: 6 occurrences across Home, mobile tuning, responsive and theme styles.
+- `.toast-message`: 5 occurrences across Home, mobile tuning, responsive and theme styles.
+- `.search-field`: 6 occurrences across Home Redesign, Home, mobile tuning and responsive styles.
+- `.topbar-actions`: 7 occurrences across Home, mobile tuning and responsive styles.
+- Feature-owned Stocktake Import selectors repeat heavily within `stocktake-import.css`; these are not cross-file ownership conflicts by themselves.
+
+The most important disposition remains unchanged: Home selector repetition and broad global tuning justify an ownership/migration map, but do not authorize bulk deletion. Earlier targeted TSX search did not establish a non-Home production consumer for Home `.topbar`/`.content-wrap`; the new regex scan cannot reverse that conclusion because it scans CSS selector text, not JSX/TSX ownership relationships.
+
+### 35.3 Browser/runtime evidence from the same run
+
+- Runtime health summary: `errors: []`, `failedRequests: []`.
+- Horizontal overflow: 0 at 1440×900, 1280×800, 1024×768, 768×1024, 390×844, 360×740 and the short-landscape profile.
+- Required feature entry points were asserted reachable by the runtime evidence test.
+- Home CSSOM/CDP baseline captured 15 selected targets at Desktop 1440×900 and Mobile 390×844, with two loaded CSS bundles per profile. This is a selected-target baseline, not a full stylesheet/cascade dump.
+- Same-document Login → Home → logout → Login probe reports `postLogoutComputedStyleParity: true` and `postLogoutParity: true`. The lazy Home stylesheet remains in `document.styleSheets` after logout, but the probe explicitly treats this as diagnostic only; no post-logout Login computed-style differences were recorded. This is evidence against the previously suspected cross-route style leak for the tested Login targets, not proof for every route or selector.
+- Focus CDP evidence confirms keyboard focus visibility on the Home logout button: 3px solid red outline, 3px offset and a 4px soft red halo; target geometry is 42×44px. Normal and conserve modes match. This confirms visibility for the tested target, while the visual treatment remains stronger than the restrained design direction and needs a later cross-component focus contract. Do not weaken or remove it without replacement evidence.
+- The Home CSSOM baseline still reflects current presentation: fixed left Desktop rail and one bottom-centered Mobile dock. This does not meet the accepted future navigation composition in D-009; UI-01B owns that migration.
+- Artifact captures are Chromium/Playwright CI evidence. They do not establish real iOS Safari/PWA, Android, VoiceOver/TalkBack, font cold-cache/offline/failure or physical-device behavior.
+
+### 35.4 Token and color disposition
+
+The 126 declaration-without-consumer names are a triage list only. They include legacy aliases, typography/spacing scales, role tokens and compatibility variables; a regex consumer miss does not prove the token is dead. The 20 consumer-without-local-declaration names include dynamic values such as motion/scanner origins, dock slots, identity reveal values and shadow names; these require owner tracing and may be supplied by inline styles, component state, inherited scopes or files outside the scanner's local declaration match.
+
+The 130 raw hex literals are concentrated primarily in `theme.css`, `home.css`, `mobile-tuning.css`, `scanner-preferences.css`, `responsive.css`, Surface CSS and Journey/Shell styles. The inventory does not classify each literal as canonical token, legacy fallback, feature-local semantic value, data visualization, SVG/illustration or test/example. Therefore no raw color is approved for automatic replacement. Next token work should build a role/value/consumer/fallback table from exact declarations and callsites, starting with canonical theme roles and Home/global overrides.
+
+### 35.5 DS-03A exit status
+
+**Completed by this run**
+- [x] Exact-head CI preflight/build/security/browser suite passed.
+- [x] Full configured `src` inventory artifact captured and downloaded.
+- [x] Token declaration/consumer, raw color, selector and pictograph count baselines recorded.
+- [x] Selected Desktop/Mobile CSSOM/CDP baseline captured.
+- [x] Same-document Login parity probe passed for tested targets.
+- [x] Runtime health and tested viewport overflow checks passed.
+- [x] Keyboard focus visibility verified for the selected Home logout control.
+
+**Still open — do not mark DS-03A fully complete**
+- [ ] Exact declaration/value/consumer/fallback classification for all token aliases and raw colors; the regex artifact is a discovery index, not a complete semantic map.
+- [ ] Full winning-cascade/ownership map for all repeated and cross-file selectors; current CSSOM evidence covers 15 selected targets only.
+- [ ] Complete interaction-state and component coverage, including all route surfaces and overlays.
+- [ ] Contrast coverage for every real consumer, mixed/composited surface, disabled/error/status state and any runtime Dark state. Existing static contract checks selected pairs only.
+- [ ] Font cold/warm/offline/failure and layout-shift evidence.
+- [ ] Keyboard and assistive-technology validation, including dialog focus trap/restore and live announcements.
+- [ ] Real iOS Safari/PWA and Android physical-device QA, or an explicit owner waiver with accepted consequences.
+- [ ] User review and freeze of DS-03B implementation scope.
+
+**Decision:** DS-03A has a verified automated baseline and meaningful browser evidence, but is **not exit-approved**. Do not begin DS-03B implementation or alter application CSS/runtime under this audit result alone. No app source/CSS, merge, PR, deploy or PROD changes were made by run #2903.
