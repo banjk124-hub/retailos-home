@@ -265,3 +265,21 @@ The checkpoint above was written before the final DS-03A/contract status reconci
 **Current status:** automated baseline and selected browser evidence are verified. DS-03A is **not exit-approved**. Token/raw-color semantic classification, full cascade ownership, all-route interaction/accessibility evidence, complete consumer contrast, font cold/offline/failure behavior and physical iOS/Android QA remain open. No device QA waiver has been granted. Do not start DS-03B implementation, merge, deploy or touch PROD without explicit authorization.
 
 The audit report is the detailed source of truth for exact findings and limitations. Resume by refreshing branch head and CI evidence, then close remaining DS-03A exit gates with the user; do not repeat the already verified #2903 inventory run unless source changes invalidate it.
+
+
+## 14. DS-03A Exit Review — token/color and selector ownership classification
+
+**Source ref reviewed:** `40bd4822cf59f2cc6195e695faa07a58826d833b`; CI #2905 passed on this head.  
+**Detailed report:** `docs/workstreams/DS-03A-FOUNDATION-AUDIT.md` §36.
+
+Key source-backed outcomes:
+- 126 token declarations without a detected `var()` consumer were classified into compatibility aliases, semantic roles not yet consumed, typography scales, geometry/layout, motion/brand and platform/runtime candidates. They are not a safe deletion list.
+- 20 consumer names without local declarations are likely inline/runtime/ancestor-scope values (brand background, dock slots, identity reveal, motion/scanner origins, journey transition and shadow variables); trace their assignment owners before changes.
+- `--text-muted` resolves through `--color-text-tertiary: #918890`, distinct from canonical `--color-text-muted`; preserve this distinction until every consumer's intent and contrast are verified.
+- 130 unique raw hex literals were classified by file family: canonical theme tokens, Home legacy styles, mobile/responsive legacy values, semantic fallbacks, scanner/print/Journey feature-local colors and brand configuration. Raw hex count is not a violation count.
+- Source check corrected the Home CSS import order to `home.css → home-ux.css → home-redesign.css → home-engine.css` (Home Engine loads last).
+- Confirmed ownership debt: Home-specific selectors remain split across Home styles and globally imported responsive/mobile/theme/native layers. Duplicate global focus and active-button contracts also remain.
+- Expected repetition includes Login base/compact-landscape overrides, platform integration selectors, feature-local states and CSS keyframes; do not count keyframe labels as selector collisions.
+- No source cleanup was performed. No application runtime/CSS behavior changed.
+
+**Gate disposition:** automated inventory, audit-level raw-color classification, selector/import ownership baseline, tested runtime health/overflow and selected Login parity are closed. Exhaustive token consumer callsite map, all-consumer/composite contrast, font cold/offline/failure, full assistive-technology interaction and physical iOS/Android QA remain open. No device waiver exists. DS-03A remains in **Exit Review / evidence gaps open**, not exit-approved. DS-03B implementation remains blocked pending completion or explicit waiver of remaining gates.
