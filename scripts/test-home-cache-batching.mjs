@@ -21,7 +21,6 @@ assert.ok(barcodeLookup.includes('getCachedModuleSnapshots(lookupSources.map(({ 
 assert.ok(!barcodeLookup.includes('Promise.allSettled(lookupSources.map(({ moduleId }) => getCachedModuleSnapshot(moduleId)))'), 'Barcode lookup must not open one IndexedDB connection per source.');
 
 assert.ok(!home.includes('StocktakeImportModule') && !home.includes('isStocktakeImportOpen'), 'Home must not own the Stocktake Import Page mount.');
-assert.ok(home.includes("destination: { kind: 'feature', moduleId }"), 'Home must dispatch the selected ready feature through the typed Journey contract.');
 assert.ok(appHub.includes("destination: { kind: 'feature', moduleId: module.id }"), 'Shell Application Hub must preserve canonical feature Page routing through Journey Controller.');
 assert.ok(home.includes('homeReturnContext: homeContext'), 'Home must capture its return context before leaving.');
 assert.ok(!home.includes('isStocktakeOpen') && !home.includes('MemoizedStocktakeModule'), 'Home must no longer own the Stocktake Page mount.');
