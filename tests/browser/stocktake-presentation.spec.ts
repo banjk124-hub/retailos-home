@@ -13,11 +13,9 @@ test('Stocktake presentation preserves zone, duplicate-entry, review, export and
   await expect(moduleNav).toBeVisible();
   await moduleNav.click();
 
-  const library = page.getByRole('dialog', { name: 'Trung tâm ứng dụng' }).getByRole('button', { name: /Kiểm kê/ }).first();
-  await expect(library).toBeVisible();
-  await library.click();
-
-  const stocktakeEntry = library;
+  const hub = page.getByRole('dialog', { name: 'Trung tâm ứng dụng' });
+  await hub.getByRole('navigation', { name: 'Danh mục ứng dụng' }).getByRole('button', { name: /Kiểm kê/ }).click();
+  const stocktakeEntry = hub.locator('.shell-module-library__module').filter({ hasText: 'Kiểm kê' }).first();
   await expect(stocktakeEntry).toBeVisible();
   await stocktakeEntry.click();
 
@@ -100,7 +98,8 @@ test('Stocktake Page exit guard protects unfinished input and restores Home retu
   await moduleNav.click();
 
   const hub = page.getByRole('dialog', { name: 'Trung tâm ứng dụng' });
-  await hub.getByRole('button', { name: /Kiểm kê/ }).first().click();
+  await hub.getByRole('navigation', { name: 'Danh mục ứng dụng' }).getByRole('button', { name: /Kiểm kê/ }).click();
+  await hub.locator('.shell-module-library__module').filter({ hasText: 'Kiểm kê' }).first().click();
 
   await expect(page.getByRole('navigation', { name: 'Điều hướng kiểm kê' })).toBeVisible();
   await page.locator('#stocktake-zone').fill('AT01');
