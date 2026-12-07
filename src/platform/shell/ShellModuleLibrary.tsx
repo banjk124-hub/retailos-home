@@ -79,7 +79,7 @@ export function ShellModuleLibrary({ onClose }: Props) {
             <div>
               <span className="shell-module-library__eyebrow">RETAILOS / WORKSPACE</span>
               <h2 id="shell-module-library-title">Thư viện nghiệp vụ</h2>
-              <p>Truy cập nhanh các công cụ vận hành</p>
+              
             </div>
           </div>
           <button ref={closeRef} className="shell-module-library__close" type="button" aria-label="Đóng thư viện" onClick={onClose}>
@@ -100,7 +100,7 @@ export function ShellModuleLibrary({ onClose }: Props) {
                     aria-pressed={active}
                     onClick={() => { setSelectedLibrary(library); setSearch(''); setMessage(''); }}>
                     <span className="shell-module-library__group-icon"><MotionIcon icon={Icon} variant="module" size={20} active={active} /></span>
-                    <span className="shell-module-library__group-copy"><small>NHÓM {String(index + 1).padStart(2, '0')}</small><strong>{library.title}</strong><em>{library.description}</em></span>
+                    <span className="shell-module-library__group-copy"><strong>{library.title}</strong></span>
                     <ChevronRight size={16} />
                   </Surface>
                 
@@ -110,7 +110,7 @@ export function ShellModuleLibrary({ onClose }: Props) {
 
           <div className="shell-module-library__module-panel">
             <div className="shell-module-library__module-heading">
-              <div><span>Chức năng trong nhóm</span><h3>{selectedLibrary.title}</h3><p>{selectedLibrary.description}</p></div>
+              <div><span>KHÔNG GIAN NGHIỆP VỤ</span><h3>{selectedLibrary.title}</h3></div>
               <label className="shell-module-library__search">
                 <Search size={16} />
                 <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm trong nhóm" aria-label="Tìm chức năng trong nhóm" />
@@ -131,7 +131,7 @@ export function ShellModuleLibrary({ onClose }: Props) {
                       onClick={() => { void openModule(module); }}>
                       <span className="shell-module-library__module-index">{String(moduleIndex + 1).padStart(2, '0')}</span>
                       <span className="shell-module-library__module-icon"><MotionIcon icon={Icon} variant="module" size={21} /></span>
-                      <span className="shell-module-library__module-copy"><strong>{module.title}</strong><small>{module.description}</small><em className={available ? 'is-ready' : 'is-pending'}>{active ? 'Đang mở' : available ? 'Sẵn sàng' : 'Đang tích hợp'}</em></span>
+                      <span className="shell-module-library__module-copy"><strong>{module.title}</strong><em className={available ? 'is-ready' : 'is-pending'}>{active ? 'Đang mở' : available ? 'Sẵn sàng' : 'Đang tích hợp'}</em></span>
                       <ArrowUpRight size={17} />
                     </Surface>
                   
