@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { seedAuthenticatedSession } from './auth-fixtures';
 
 async function openStocktake(page: import('@playwright/test').Page) {
-  await page.getByRole('button', { name: /^thư viện$/i }).first().click();
+  await page.getByRole('button', { name: /^(module|thư viện)$/i }).first().click();
   const library = page.getByRole('button', { name: 'Mở Kiểm kê' }).first();
   await expect(library).toBeVisible();
   await library.click({ force: true });
