@@ -121,7 +121,7 @@ test('JRN-03D-D2 provides independent global shortcuts on Mobile Feature Pages a
   const library = page.getByRole('dialog', { name: 'Thư viện nghiệp vụ' });
   await expect(library).toBeVisible();
   await library.getByRole('button', { name: /kiểm kê/i }).first().click();
-  await library.getByRole('button', { name: /^02 Xuất file/i }).click();
+  await library.getByRole('button', { name: /xuất file/i }).click();
   await expect(page.locator('.stocktake-import-page-shell')).toBeVisible();
   await expect(page.locator('[data-shell-navigation-role="stable"]')).toHaveCount(1);
   await waitForActivePage(page, '.stocktake-import-page-shell');
