@@ -497,7 +497,8 @@ assert.ok(homeRedesign.includes("color: var(--color-text-primary);"));
 for (const source of [shellLibraryStyles, desktopShellLibraryStyles]) {
   assert.ok(source.includes("var(--color-surface-raised)"));
   assert.ok(source.includes("var(--color-text-primary)"));
-  assert.ok(source.includes("var(--color-border-subtle)"));
+  assert.ok(source.includes("var(--color-surface-subtle)"), "Module Library separation must use semantic tonal surfaces");
+  assert.match(source, /border:0(?:;|\})/, "Module Library surfaces must remain borderless");
   assert.ok(source.includes("var(--focus-outline)"));
   assert.ok(source.includes("var(--color-status-warning-text)"));
   assert.ok(source.includes("var(--color-status-success)"));
