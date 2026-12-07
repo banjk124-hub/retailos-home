@@ -1,4 +1,5 @@
 import { ArrowUpRight, Gift, MoonStar } from 'lucide-react';
+import './seasonalLaunchers.css';
 
 type SeasonalId = 'tet' | 'mid-autumn';
 
