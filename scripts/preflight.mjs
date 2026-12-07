@@ -94,6 +94,11 @@ const checks = [
     args: ["scripts/test-sh-01-integration.mjs"],
   },
   {
+    name: "DS-03A line-level token declaration, consumer and runtime-assignment owner ledger",
+    command: process.execPath,
+    args: ["scripts/audit-design-foundation-owners.mjs"],
+  },
+  {
     name: "RetailOS Design Foundation semantic token and motion contract tests",
     command: process.execPath,
     args: ["scripts/test-design-foundation-contract.mjs"],
