@@ -17,7 +17,10 @@ test('Application Hub opens from Home and launches a feature directly', async ({
   await expect(page.locator('.home-main')).toBeVisible();
   const hub = await openHub(page);
   await expect(hub.getByRole('textbox', { name: 'Tìm ứng dụng và tính năng' })).toBeVisible();
-  await hub.getByRole('button', { name: /Kiểm kê/ }).first().click();
+  await hub.getByRole('navigation', { name: 'Danh mục ứng dụng' }).getByRole('button', { name: /Kiểm kê/ }).click();
+  const stocktakeApp = hub.locator('.shell-module-library__module').filter({ hasText: 'Kiểm kê' }).first();
+  await expect(stocktakeApp).toBeVisible();
+  await stocktakeApp.click();
   await expect(hub).toHaveCount(0);
   await expect(page.locator('.stocktake-page-shell')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Điều hướng kiểm kê' })).toBeVisible();
