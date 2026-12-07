@@ -105,8 +105,16 @@ test('DS-03A rendered text contrast audit on authenticated Home', async ({ page 
   expect(audit.failures, 'Rendered text must meet WCAG AA contrast thresholds on resolved solid surfaces').toEqual([]);
 });
 
-test('DS-03A self-hosted fonts survive failed font requests without breaking layout', async ({ page }) => {
-  await page.route(/\.woff2(?:\?.*)?$/i, (route) => route.abort('failed'));
+test('DS-03A self-hosted fonts survive failed font requests without breaking layout', async ({ browser }) => {
+  // Block service workers for this isolated fault-injection test so a previously
+  // cached PWA font cannot bypass Playwright's network interception.
+  const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const failedFontRequests: string[] = [];
+  await page.route(/\.woff2(?:\?.*)?$/i, async (route) => {
+    failedFontRequests.push(route.request().url());
+    await route.abort('failed');
+  });
   await openAuthenticatedHome(page);
   await page.evaluate(() => document.fonts.ready);
 
@@ -122,7 +130,6 @@ test('DS-03A self-hosted fonts survive failed font requests without breaking lay
       lineHeight: logoutStyle?.lineHeight ?? '',
       documentWidth: document.documentElement.scrollWidth,
       viewportWidth: innerWidth,
-      failedFaces: [...document.fonts].filter((face) => face.status === 'error').length,
     };
   });
 
@@ -131,5 +138,6 @@ test('DS-03A self-hosted fonts survive failed font requests without breaking lay
   expect(fallback.fontFamily).toContain('Be Vietnam Pro');
   expect(Number.parseFloat(fallback.lineHeight)).toBeGreaterThan(0);
   expect(fallback.documentWidth).toBeLessThanOrEqual(fallback.viewportWidth);
-  expect(fallback.failedFaces).toBeGreaterThan(0);
+  expect(failedFontRequests.length, 'The test must actually intercept and fail self-hosted WOFF2 requests').toBeGreaterThan(0);
+  await context.close();
 });
