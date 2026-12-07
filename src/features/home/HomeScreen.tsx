@@ -222,6 +222,22 @@ export default function HomeScreen({
       setIsNoticeClosing(false);
     }, 240);
   };
+  const launchSeasonalPage = useCallback(async (seasonalId: 'tet' | 'mid-autumn') => {
+    const saved = captureHomeUiState();
+    const activeSection: HomeReturnContext['activeSection'] = saved.activeNav === 'activity' ? 'activity' : 'home';
+    const homeContext: HomeReturnContext = {
+      activeSection,
+      searchQuery: saved.search,
+      scrollY: saved.scrollY,
+    };
+    const accepted = await journeyController.dispatch({
+      kind: 'push',
+      destination: { kind: 'seasonal', seasonalId },
+      homeReturnContext: homeContext,
+    });
+    if (!accepted) announce('Chưa thể mở không gian Seasonal. Hãy hoàn tất thao tác đang diễn ra rồi thử lại.');
+  }, [announce, captureHomeUiState, journeyController]);
+
   const toggleNotifications = () => {
     if (notificationsCloseTimer.current !== null) {
       window.clearTimeout(notificationsCloseTimer.current);
