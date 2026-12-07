@@ -229,12 +229,12 @@
   .app-shell .library-engine__apps { grid-template-columns: repeat(auto-fill,minmax(76px,1fr)); gap: 10px 3px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .app-shell .home-command__notice,.app-shell .library-engine__group { transition: none; }
+  .app-shell .home-command__notice,.app-shell .library-engine__app,.app-shell .library-engine__categories button { transition: none; }
 }
 
 /* Keyboard focus is explicit on every primary Home trigger. */
 .app-shell .home-command__date:focus-visible,
 .app-shell .home-command__notice:focus-visible,
-.app-shell .library-engine__group:focus-visible {
+.app-shell .library-engine__app:focus-visible,.app-shell .library-engine__categories button:focus-visible {
   outline: var(--focus-outline); outline-offset: var(--focus-outline-offset);
 }
