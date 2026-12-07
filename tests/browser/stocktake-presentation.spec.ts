@@ -13,7 +13,7 @@ test('Stocktake presentation preserves zone, duplicate-entry, review, export and
   await expect(moduleNav).toBeVisible();
   await moduleNav.click();
 
-  const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
+  const library = page.getByRole('button', { name: 'Mở Kiểm kê' }).first();
   await expect(library).toBeVisible();
   await library.click();
 
@@ -102,7 +102,7 @@ test('Stocktake Page exit guard protects unfinished input and restores Home retu
   const search = page.getByRole('textbox', { name: 'Tìm công cụ' });
   await search.fill('Kiểm kê');
   await page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first().click();
-  await page.getByRole('button', { name: /^kiểm kê/i }).first().click();
+  await page.locator('.app-library-modal').getByRole('button', { name: /^Kiểm kê/ }).click();
 
   await expect(page.getByRole('navigation', { name: 'Điều hướng kiểm kê' })).toBeVisible();
   await page.locator('#stocktake-zone').fill('AT01');
