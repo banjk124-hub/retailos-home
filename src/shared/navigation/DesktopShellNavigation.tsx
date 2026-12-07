@@ -3,7 +3,7 @@ import { LibraryBig } from 'lucide-react';
 import { MotionIcon } from '../icons';
 import { Surface } from '../components/surface/Surface';
 import type { LiquidDockProps } from './LiquidDock.types';
-import { DesktopShellModuleLibrary } from '../../platform/shell/DesktopShellModuleLibrary';
+import { ShellModuleLibrary } from '../../platform/shell/ShellModuleLibrary';
 import './DesktopShellNavigation.css';
 
 /** Desktop-owned navigation rendering over the shared destination contract. */
@@ -51,7 +51,6 @@ export const DesktopShellNavigation = memo(function DesktopShellNavigation({
               <span>Ứng dụng</span>
             </button>
           </div>
-          {libraryOpen && <DesktopShellModuleLibrary triggerRef={libraryButtonRef} onClose={closeLibrary} />}
         </>}
         {action && <div className="desktop-shell-navigation__utility">
           <button type="button" className="desktop-shell-navigation__action"
@@ -62,6 +61,7 @@ export const DesktopShellNavigation = memo(function DesktopShellNavigation({
           </button>
         </div>}
       </Surface>
+      {libraryOpen && <ShellModuleLibrary onClose={closeLibrary} />}
     </>
   );
 });
