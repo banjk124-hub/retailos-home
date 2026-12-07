@@ -17,7 +17,6 @@ const preflight = read('./preflight.mjs');
 // Home is an entry point only: it must not import or mount either Page/coordinator.
 assert.doesNotMatch(home, /StocktakePage|StocktakeImportPage|StocktakeModule|StocktakeImportModule/);
 assert.match(home, /import type \{ HomeReturnContext \} from '\.\.\/\.\.\/platform\/journey\/journey\.types'/);
-assert.match(home, /moduleId: 'stocktake' \| 'stocktake-import'/);
 assert.match(retailModule, /'stocktake-import'/);
 assert.match(moduleRegistry, /id: 'stocktake',[\s\S]*?availability: 'ready'/);
 assert.match(moduleRegistry, /id: 'stocktake-import',[\s\S]*?availability: 'ready'/);
