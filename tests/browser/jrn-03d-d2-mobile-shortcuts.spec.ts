@@ -37,11 +37,11 @@ async function waitForActivePage(page: import('@playwright/test').Page, selector
 }
 
 async function openStocktakeFromHome(page: import('@playwright/test').Page) {
-  await page.getByRole('button', { name: /^module$/i }).first().click();
+  await page.getByRole('button', { name: /^(module|thư viện)$/i }).first().click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   // Home now exposes each library group as a direct, accessible launcher.
   // Open the real Kiểm kê group instead of targeting the retired shortcut label.
-  await page.getByRole('button', { name: /mở thư viện kiểm kê/i }).click();
+  await page.getByRole('button', { name: 'Mở Kiểm kê' }).click();
   await page.locator('.app-library-modal').getByRole('button', { name: /kiểm kê/i }).first().click();
   await expect(page.locator('.stocktake-page-shell')).toBeVisible();
   await waitForActivePage(page, '.stocktake-page-shell');

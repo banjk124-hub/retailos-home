@@ -38,9 +38,9 @@ assert.match(home, /id="activity"/);
 assert.match(home, /launchFeaturePage/);
 assert.match(home, /journeyController\.dispatch/);
 
-// The new layout owns its own breakpoints; two columns remain usable on compact phones.
-assert.match(homeStyles, /@media \(max-width: 700px\)[\s\S]*?\.library-engine \{ grid-template-columns: repeat\(2,minmax\(0,1fr\)\);/);
-assert.match(homeStyles, /@media \(max-width: 380px\)[\s\S]*?\.library-engine \{ grid-template-columns: repeat\(2,minmax\(0,1fr\)\);/);
+// The app launcher adapts tile density to the available width instead of forcing fixed group-card columns.
+assert.match(homeStyles, /@media \(max-width: 700px\)[\s\S]*?\.library-engine__apps \{ grid-template-columns: repeat\(auto-fill,minmax\(82px,1fr\)\);/);
+assert.match(homeStyles, /@media \(max-width: 380px\)[\s\S]*?\.library-engine__apps \{ grid-template-columns: repeat\(auto-fill,minmax\(76px,1fr\)\);/);
 
 // Side-effect ownership remains in hooks, not embedded in the Home presentation.
 assert.doesNotMatch(home, /requestDeviceAccess|subscribeForPushNotifications|UPDATE_CENTER_CHANGED_EVENT|getPendingUpdateNoticeCount/);

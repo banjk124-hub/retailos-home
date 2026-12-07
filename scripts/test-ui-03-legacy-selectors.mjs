@@ -67,8 +67,8 @@ assert.match(
 );
 assert.match(
   homeEngine,
-  /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.library-engine__group \{ transition: none; \}/,
-  "The replacement Home layout must provide a single reduced-motion treatment",
+  /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.library-engine__app[\s\S]*?\.library-engine__categories button \{ transition: none; \}/,
+  "The replacement Home app launcher and category controls must share reduced-motion treatment",
 );
 
 for (const className of retiredClasses) {

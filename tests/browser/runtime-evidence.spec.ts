@@ -293,8 +293,8 @@ test('RetailOS runtime evidence capture', async ({ page }, info) => {
   await expect(page.getByRole('heading', { name: 'Vận hành trong tầm kiểm soát.' })).toBeVisible();
   for (const width of [390, 360]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 740 });
-    const columns = await page.locator('.library-engine').evaluate((node) => getComputedStyle(node).gridTemplateColumns.split(' ').length);
-    expect(columns, `Mobile Library keeps the approved two-column layout at ${width}px`).toBe(2);
+    const columns = await page.locator('.library-engine').evaluate((node) => getComputedStyle(node.querySelector('.library-engine__apps')!).gridTemplateColumns.trim().split(/\s+/).length);
+    expect(columns, `Mobile Library uses an adaptive multi-column grid at ${width}px`).toBeGreaterThanOrEqual(2);
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(350);
@@ -342,10 +342,10 @@ test('RetailOS runtime evidence capture', async ({ page }, info) => {
   await expect(settingsDialog).toBeHidden();
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(350);
-  const moduleNav = page.getByRole('button', { name: /^module$/i }).first();
+  const moduleNav = page.getByRole('button', { name: /^(module|thư viện)$/i }).first();
   await expect(moduleNav, 'Module navigation must be reachable').toBeVisible();
   await moduleNav.click();
-  const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
+  const library = page.getByRole('button', { name: 'Mở Kiểm kê' }).first();
   await expect(library, 'Stocktake library must be reachable').toBeVisible();
   // The library tile has a continuous decorative transform. Force only this
   // already-visible, semantically verified control to avoid Playwright's
@@ -353,7 +353,7 @@ test('RetailOS runtime evidence capture', async ({ page }, info) => {
   await library.click({ force: true });
   await page.waitForTimeout(250);
   await capture(page, info, 'library-390x844');
-  const stocktake = page.getByRole('button', { name: /^kiểm kê/i }).first();
+  const stocktake = page.locator('.app-library-modal').getByRole('button', { name: /^Kiểm kê/ });
   await expect(stocktake, 'Stocktake workflow entry must be reachable').toBeVisible();
   await stocktake.click();
   await expect(page.getByRole('heading', { name: 'Kiểm kê' })).toBeVisible();
@@ -369,13 +369,13 @@ test('RetailOS runtime evidence capture', async ({ page }, info) => {
   await expect(page.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
   await waitForActivePage(page, '.home-main');
   await page.waitForTimeout(350);
-  const importNav = page.getByRole('button', { name: /^module$/i }).first();
+  const importNav = page.getByRole('button', { name: /^(module|thư viện)$/i }).first();
   await expect(importNav).toBeVisible();
   await importNav.click();
-  const importLibrary = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
+  const importLibrary = page.getByRole('button', { name: 'Mở Kiểm kê' }).first();
   await expect(importLibrary).toBeVisible();
   await importLibrary.click({ force: true });
-  const exportModule = page.getByRole('button', { name: /^xuất file/i }).first();
+  const exportModule = page.locator('.app-library-modal').getByRole('button', { name: /^Xuất file/ });
   await expect(exportModule, 'Stocktake Import workflow entry must be reachable').toBeVisible();
   await exportModule.click();
   await expect(page.locator('.stocktake-import-page-shell'), 'Stocktake Import must resolve through the authenticated Page Host').toBeVisible();
@@ -411,12 +411,12 @@ test('Tablet remains review-required and does not inherit camera scanner capabil
   await page.keyboard.press('Escape');
   await expect(settingsDialog).toBeHidden();
 
-  const moduleNav = page.getByRole('button', { name: /^module$/i }).first();
+  const moduleNav = page.getByRole('button', { name: /^(module|thư viện)$/i }).first();
   await moduleNav.click();
-  const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
+  const library = page.getByRole('button', { name: 'Mở Kiểm kê' }).first();
   await expect(library).toBeVisible();
   await library.click({ force: true });
-  const stocktake = page.getByRole('button', { name: /^kiểm kê/i }).first();
+  const stocktake = page.locator('.app-library-modal').getByRole('button', { name: /^Kiểm kê/i }).first();
   await stocktake.click();
   await expect(page.getByRole('heading', { name: 'Kiểm kê' })).toBeVisible();
   await waitForActivePage(page, '.stocktake-page-shell');

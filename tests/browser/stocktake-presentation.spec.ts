@@ -9,15 +9,15 @@ test('Stocktake presentation preserves zone, duplicate-entry, review, export and
   await expect(page.locator('.retailos-interface')).toBeVisible();
   await expect(page.locator('[data-retailos-platform="desktop"]')).toHaveCount(1);
 
-  const moduleNav = page.getByRole('button', { name: /^thư viện$/i }).first();
+  const moduleNav = page.getByRole('button', { name: /^(module|thư viện)$/i }).first();
   await expect(moduleNav).toBeVisible();
   await moduleNav.click();
 
-  const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
+  const library = page.getByRole('button', { name: 'Mở Kiểm kê' }).first();
   await expect(library).toBeVisible();
   await library.click();
 
-  const stocktakeEntry = page.getByRole('button', { name: /^kiểm kê/i }).first();
+  const stocktakeEntry = page.locator('.app-library-modal').getByRole('button', { name: /^Kiểm kê/i }).first();
   await expect(stocktakeEntry).toBeVisible();
   await stocktakeEntry.click();
 
@@ -96,13 +96,13 @@ test('Stocktake Page exit guard protects unfinished input and restores Home retu
 
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-retailos-platform="desktop"]')).toHaveCount(1);
-  const moduleNav = page.getByRole('button', { name: /^thư viện$/i }).first();
+  const moduleNav = page.getByRole('button', { name: /^(module|thư viện)$/i }).first();
   await moduleNav.click();
 
   const search = page.getByRole('textbox', { name: 'Tìm công cụ' });
   await search.fill('Kiểm kê');
-  await page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first().click();
-  await page.getByRole('button', { name: /^kiểm kê/i }).first().click();
+  await page.getByRole('button', { name: 'Mở Kiểm kê' }).first().click();
+  await page.locator('.app-library-modal').getByRole('button', { name: /^Kiểm kê/ }).click();
 
   await expect(page.getByRole('navigation', { name: 'Điều hướng kiểm kê' })).toBeVisible();
   await page.locator('#stocktake-zone').fill('AT01');

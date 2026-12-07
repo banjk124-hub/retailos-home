@@ -39,8 +39,8 @@ async function expectFeatureLibraryShortcut(page: import('@playwright/test').Pag
 }
 
 async function openStocktakeFromHome(page: import('@playwright/test').Page) {
-  await page.getByRole('button', { name: /^thư viện$/i }).first().click();
-  const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
+  await page.getByRole('button', { name: /^(module|thư viện)$/i }).first().click();
+  const library = page.getByRole('button', { name: 'Mở Kiểm kê' }).first();
   await expect(library).toBeVisible();
   await library.click({ force: true });
   const launch = page.locator('.app-library-modal').getByRole('button', { name: /kiểm kê/i }).first();
@@ -59,8 +59,8 @@ async function openStocktakeFromHome(page: import('@playwright/test').Page) {
 }
 
 async function openImportFromHome(page: import('@playwright/test').Page) {
-  await page.getByRole('button', { name: /^thư viện$/i }).first().click();
-  const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
+  await page.getByRole('button', { name: /^(module|thư viện)$/i }).first().click();
+  const library = page.getByRole('button', { name: 'Mở Kiểm kê' }).first();
   await expect(library).toBeVisible();
   await library.click({ force: true });
   const launch = page.locator('.app-library-modal').getByRole('button', { name: /^xuất file/i }).first();
@@ -79,7 +79,7 @@ async function openImportFromHome(page: import('@playwright/test').Page) {
 async function expectHomeRestored(page: import('@playwright/test').Page, expectedScrollY: number, expectedSearch?: string) {
   await expect(page.locator('.stocktake-page-shell, .stocktake-import-page-shell')).toHaveCount(0);
   await expect(page.locator('.home-main')).toBeVisible();
-  await expect(page.getByRole('button', { name: /^thư viện$/i }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(module|thư viện)$/i }).first()).toBeVisible();
   if (expectedSearch !== undefined) {
     await expect(page.getByRole('textbox', { name: 'Tìm công cụ' })).toHaveValue(expectedSearch);
   }
@@ -106,7 +106,7 @@ test('JRN-03D-C integrates Home, Stocktake, Import, Shell owner handoff and pers
   await expect(page.locator('[data-retailos-platform="desktop"]')).toHaveCount(1);
 
   // Capture a non-default Home section and search state before the first Page push.
-  await page.getByRole('button', { name: /^thư viện$/i }).first().click();
+  await page.getByRole('button', { name: /^(module|thư viện)$/i }).first().click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
   const homeSearch = page.getByRole('textbox', { name: 'Tìm công cụ' });
   await expect(homeSearch).toBeVisible();
@@ -269,8 +269,8 @@ test('JRN-05C coordinates forward/back Page motion and preserves a reduced-motio
   }
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.getByRole('button', { name: /^thư viện$/i }).first().click();
-  const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
+  await page.getByRole('button', { name: /^(module|thư viện)$/i }).first().click();
+  const library = page.getByRole('button', { name: 'Mở Kiểm kê' }).first();
   await expect(library).toBeVisible();
   await library.click({ force: true });
   const launch = page.locator('.app-library-modal').getByRole('button', { name: /kiểm kê/i }).first();
@@ -312,8 +312,8 @@ test('JRN-05C aborts a failed lazy Page load and keeps the source Page usable', 
     await page.evaluate(() => window.scrollTo({ top: 420, behavior: 'auto' }));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 
-    await page.getByRole('button', { name: /^thư viện$/i }).first().click();
-    const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
+    await page.getByRole('button', { name: /^(module|thư viện)$/i }).first().click();
+    const library = page.getByRole('button', { name: 'Mở Kiểm kê' }).first();
     await expect(library).toBeVisible();
     await library.click({ force: true });
     const launch = page.locator('.app-library-modal').getByRole('button', { name: /kiểm kê/i }).first();
@@ -328,7 +328,7 @@ test('JRN-05C aborts a failed lazy Page load and keeps the source Page usable', 
     await expect(page.locator('.home-main')).toBeVisible();
     await expect(page.locator('.stocktake-page-shell')).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(sourceHomeScrollY);
-    await expect(page.getByRole('button', { name: /^thư viện$/i }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /^(module|thư viện)$/i }).first()).toBeVisible();
     await page.getByRole('button', { name: 'Đóng thông báo' }).click();
     await expect(page.locator('.home-main')).toBeVisible();
     expect(pageErrors, 'lazy Page failure must be handled by the Page boundary').toEqual([]);
@@ -393,8 +393,8 @@ test('Desktop Shell navigation stays fixed and cross-fades its Page-owned model 
   const initialBounds = await homeNavigation.boundingBox();
   expect(initialBounds?.x).toBe(0);
 
-  await page.getByRole('button', { name: /^thư viện$/i }).first().click();
-  const launch = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
+  await page.getByRole('button', { name: /^(module|thư viện)$/i }).first().click();
+  const launch = page.getByRole('button', { name: 'Mở Kiểm kê' }).first();
   await expect(launch).toBeVisible();
   await launch.click({ force: true });
   const stocktakeLaunch = page.locator('.app-library-modal').getByRole('button', { name: /kiểm kê/i }).first();

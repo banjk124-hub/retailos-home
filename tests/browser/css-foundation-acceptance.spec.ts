@@ -93,11 +93,11 @@ async function openSettings(page: Page) {
 }
 
 async function openStocktake(page: Page) {
-  await page.getByRole('button', { name: /^module$/i }).first().click();
-  const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
+  await page.getByRole('button', { name: /^(module|thư viện)$/i }).first().click();
+  const library = page.getByRole('button', { name: 'Mở Kiểm kê' }).first();
   await expect(library).toBeVisible();
   await library.click({ force: true });
-  await page.getByRole('button', { name: /^kiểm kê/i }).first().click();
+  await page.locator('.app-library-modal').getByRole('button', { name: /^Kiểm kê/ }).click();
   const pageSurface = page.locator('.stocktake-page-shell');
   await expect(pageSurface).toBeVisible();
   await expect(pageSurface.getByRole('heading', { name: 'Kiểm kê' })).toBeVisible();
@@ -107,11 +107,11 @@ async function openStocktake(page: Page) {
 }
 
 async function openStocktakeImport(page: Page) {
-  await page.getByRole('button', { name: /^module$/i }).first().click();
-  const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
+  await page.getByRole('button', { name: /^(module|thư viện)$/i }).first().click();
+  const library = page.getByRole('button', { name: 'Mở Kiểm kê' }).first();
   await expect(library).toBeVisible();
   await library.click({ force: true });
-  await page.getByRole('button', { name: /^xuất file/i }).first().click();
+  await page.locator('.app-library-modal').getByRole('button', { name: /^Xuất file/ }).click();
   const pageSurface = page.locator('.stocktake-import-page-shell');
   await expect(pageSurface).toBeVisible();
   await expect(pageSurface.getByRole('heading', { name: 'Xuất file' })).toBeVisible();
@@ -320,7 +320,7 @@ test('PS-08D replacement Home: property-level CSSOM and CDP matched-rule map', a
     '.app-library-section',
     '.home-search-field',
     '.library-engine',
-    '.library-engine__group',
+    '.library-engine__app',
     '.home-activity',
   ];
   const properties = new Set([
@@ -348,7 +348,7 @@ test('PS-08D replacement Home: property-level CSSOM and CDP matched-rule map', a
     await page.goto('./', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.app-shell')).toBeVisible();
     await expect(page.locator('[data-retailos-platform="' + profile.platform + '"]')).toHaveCount(1);
-    await expect(page.locator('.library-engine__group').first()).toBeVisible();
+    await expect(page.locator('.library-engine__app').first()).toBeVisible();
 
     const client = await page.context().newCDPSession(page);
     const stylesheetHeadersById = new Map<string, any>();
