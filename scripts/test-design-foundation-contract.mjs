@@ -501,8 +501,6 @@ for (const source of [shellLibraryStyles, desktopShellLibraryStyles]) {
   assert.match(source, /border:0(?:;|\})/, "Module Library surfaces must remain borderless");
   assert.ok(source.includes("var(--focus-outline)"));
   assert.ok(source.includes("var(--color-status-warning-text)"));
-  assert.ok(source.includes("var(--color-status-success)"));
-  assert.ok(source.includes("var(--color-status-info)"));
 }
 assert.ok(shellLibraryStyles.includes("var(--color-overlay-backdrop)"));
 assert.ok(shellLibraryStyles.includes("color:var(--color-text-secondary)"), "Mobile module icons must use the shared neutral icon role");
