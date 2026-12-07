@@ -10,6 +10,7 @@ const launchers = read('../src/features/home/components/SeasonalLaunchers.tsx');
 const launcherCss = read('../src/features/home/components/seasonalLaunchers.css');
 const tet = read('../src/features/seasonal/TetSeasonalPage.tsx');
 const midAutumn = read('../src/features/seasonal/MidAutumnSeasonalPage.tsx');
+const pageBaseCss = read('../src/features/seasonal/seasonalPageBase.css');
 const tetCss = read('../src/features/seasonal/tetSeasonalPage.css');
 const midAutumnCss = read('../src/features/seasonal/midAutumnSeasonalPage.css');
 const moduleRegistry = read('../src/features/home/moduleRegistry.ts');
@@ -48,6 +49,9 @@ for (const [page, owner, destination] of [
   assert.match(page, /Không gian đã được tích hợp/);
   assert.match(page, /Cấu trúc dữ liệu, quy trình và giao diện nghiệp vụ sẽ được bổ sung theo đặc tả vận hành/);
 }
+assert.match(tet, /import '\.\/seasonalPageBase\.css'/);
+assert.match(midAutumn, /import '\.\/seasonalPageBase\.css'/);
+assert.match(pageBaseCss, /@media\(max-width:900px\)/);
 assert.match(tet, /seasonal-page--tet/);
 assert.match(midAutumn, /seasonal-page--mid-autumn/);
 assert.match(tetCss, /#7C252B/);
