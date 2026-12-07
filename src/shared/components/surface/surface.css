@@ -33,6 +33,7 @@
 .surface--brand {
   background: var(--color-brand-primary, #C92B3A);
   color: var(--color-text-inverse, #F6F5F2);
+  box-shadow: var(--elevation-brand, 0 4px 12px rgba(201,30,50,.16));
 }
 
 .surface--interactive:hover:not(:disabled):not([aria-disabled="true"]) {
