@@ -1,53 +1,56 @@
 .surface {
   position: relative;
   box-sizing: border-box;
-  border: 1px solid var(--color-border-subtle, #DDE2E7);
+  border: 0;
   border-radius: inherit;
   background: var(--color-surface-panel, #FFFFFF);
   color: var(--color-text-primary, #1F2937);
-  box-shadow: var(--elevation-1, 0 1px 3px rgba(45,25,30,.06));
+  box-shadow: none;
   transition:
     transform var(--motion-duration-interaction, 180ms) var(--motion-ease-standard, ease),
-    border-color var(--motion-duration-interaction, 180ms) var(--motion-ease-standard, ease),
+    background-color var(--motion-duration-interaction, 180ms) var(--motion-ease-standard, ease),
     box-shadow var(--motion-duration-interaction, 180ms) var(--motion-ease-standard, ease);
 }
 
+/* Tonal surfaces are separated by their fill and hierarchy, not mandatory outlines. */
 .surface--panel { background: var(--color-surface-panel, #FFFFFF); }
-.surface--control { background: var(--color-surface-input, #FFFFFF); }
+.surface--control {
+  border: 1px solid var(--color-border-subtle, #DDE2E7);
+  background: var(--color-surface-input, #FFFFFF);
+}
 .surface--raised {
   background: var(--color-surface-raised, #FFFFFF);
-  box-shadow: var(--elevation-2, 0 8px 24px rgba(45,25,30,.08));
+  box-shadow: var(--elevation-1, 0 1px 3px rgba(45,25,30,.06));
 }
 .surface--floating {
   background: var(--color-surface-raised, #FFFFFF);
   box-shadow: var(--elevation-3, 0 16px 40px rgba(45,25,30,.14));
 }
 .surface--inverse {
-  border-color: var(--color-border-inverse, #3A4A59);
   background: var(--color-surface-inverse, #202D39);
   color: var(--color-text-inverse, #F6F5F2);
-  box-shadow: var(--elevation-2, 0 8px 24px rgba(45,25,30,.08));
 }
 .surface--brand {
-  border-color: var(--color-brand-primary, #C92B3A);
   background: var(--color-brand-primary, #C92B3A);
   color: var(--color-text-inverse, #F6F5F2);
-  box-shadow: var(--elevation-brand, 0 4px 12px rgba(201,30,50,.16));
 }
+
 .surface--interactive:hover:not(:disabled):not([aria-disabled="true"]) {
-  border-color: var(--color-border-strong, #BFC8D2);
-  box-shadow: var(--elevation-2, 0 8px 24px rgba(45,25,30,.08));
+  background: color-mix(in srgb, var(--color-surface-panel) 78%, var(--color-surface-subtle));
+  box-shadow: var(--elevation-1, 0 1px 3px rgba(45,25,30,.06));
 }
 .surface--interactive:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(.985); }
 .surface--interactive:focus-within {
-  border-color: var(--focus-color, #A61F2D);
-  box-shadow: var(--elevation-1, 0 1px 3px rgba(45,25,30,.06)), var(--focus-outline-shadow, 0 0 0 4px rgba(217,39,54,.12));
+  outline: var(--focus-outline, 3px solid rgba(166,31,45,.78));
+  outline-offset: 2px;
+  box-shadow: var(--focus-outline-shadow, 0 0 0 4px rgba(217,39,54,.12));
 }
 .surface[data-surface-state="error"],
 .surface[data-state="error"],
 .surface[aria-invalid="true"] {
-  border-color: var(--color-status-danger, #A61F2D);
-  box-shadow: 0 0 0 2px rgba(180,35,50,.12);
+  outline: 1px solid var(--color-status-danger, #A61F2D);
+  outline-offset: 1px;
+  background: var(--color-status-danger-surface, #FCEBED);
 }
 .surface:disabled,
 .surface[aria-disabled="true"] { cursor: not-allowed; opacity: .58; }
