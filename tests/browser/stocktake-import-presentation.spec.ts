@@ -52,9 +52,8 @@ test('Stocktake Import presentation preserves import, dirty edit, conflict revie
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.retailos-interface')).toBeVisible();
   await expect(page.locator('[data-retailos-platform="desktop"]')).toHaveCount(1);
-  await page.getByRole('button', { name: /^(module|thư viện)$/i }).first().click();
-  await page.getByRole('button', { name: 'Mở Kiểm kê' }).first().click();
-  await page.locator('.app-library-modal').getByRole('button', { name: /^Xuất file/i }).first().click();
+  await page.getByRole('button', { name: 'Ứng dụng' }).first().click();
+  await page.getByRole('dialog', { name: 'Trung tâm ứng dụng' }).getByRole('button', { name: /Xuất file/ }).first().click();
 
   const pageSurface = page.locator('.stocktake-import-page-shell');
   const panel = page.locator('.stocktake-import-panel');
