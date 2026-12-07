@@ -107,7 +107,7 @@ async function openStocktake(page: Page) {
 }
 
 async function openStocktakeImport(page: Page) {
-  await page.getByRole('button', { name: /^module$/i }).first().click();
+  await page.getByRole('button', { name: /^thư viện$/i }).first().click();
   const library = page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first();
   await expect(library).toBeVisible();
   await library.click({ force: true });
