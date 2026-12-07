@@ -106,10 +106,10 @@ export default function HomeScreen({
   const [initialUiState] = useState(() => {
     const saved = readHomeUiState();
     return homeReturnContext ? {
-      activeNav: homeReturnContext.activeSection,
+      activeNav: homeReturnContext.activeSection === 'modules' ? 'home' : homeReturnContext.activeSection,
       search: homeReturnContext.searchQuery,
       scrollY: homeReturnContext.scrollY,
-    } : saved;
+    } : { ...saved, activeNav: saved.activeNav === 'modules' ? 'home' : saved.activeNav };
   });
   const journeyController = useJourneyController();
   const [isBarcodeScannerOpen, setIsBarcodeScannerOpen] = useState(false);
