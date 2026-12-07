@@ -11,7 +11,7 @@
 .shell-module-library__body{display:grid;min-height:0;flex:1;grid-template-columns:280px minmax(0,1fr);overflow:hidden;background:var(--color-surface-panel)}
 .shell-module-library__group-list{display:flex;min-height:0;flex-direction:column;gap:5px;overflow:auto;padding:24px 18px 24px 24px;background:var(--color-surface-subtle);box-shadow:8px 0 26px rgba(20,28,40,.035)}
 .shell-module-library__section-heading{display:flex;align-items:center;justify-content:space-between;padding:0 10px 12px;color:var(--color-text-muted);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-.shell-module-library__section-heading small{color:var(--color-text-muted);font-size:10px;font-weight:550;letter-spacing:0}
+.shell-module-library__section-heading small{color:var(--color-text-muted);font-size:10px;font-weight:550;font-variant-numeric:var(--font-variant-data,tabular-nums);letter-spacing:0}
 .shell-module-library__group{display:flex;width:100%;min-height:58px;align-items:center;gap:12px;padding:10px 12px;border:0;border-radius:14px;background:transparent;color:var(--color-text-primary);text-align:left;cursor:pointer;transition:background 160ms ease,transform 160ms ease,box-shadow 160ms ease}
 .shell-module-library__group:hover{background:color-mix(in srgb,var(--color-surface-raised) 72%,transparent)}
 .shell-module-library__group.is-selected{background:var(--color-surface-raised);box-shadow:0 5px 16px rgba(20,28,40,.07),0 1px 3px rgba(20,28,40,.04);transform:translateX(2px)}
