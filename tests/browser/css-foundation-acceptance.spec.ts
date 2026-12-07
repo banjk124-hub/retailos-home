@@ -320,7 +320,7 @@ test('PS-08D replacement Home: property-level CSSOM and CDP matched-rule map', a
     '.app-library-section',
     '.home-search-field',
     '.library-engine',
-    '.library-engine__group',
+    '.library-engine__app',
     '.home-activity',
   ];
   const properties = new Set([
@@ -348,7 +348,7 @@ test('PS-08D replacement Home: property-level CSSOM and CDP matched-rule map', a
     await page.goto('./', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.app-shell')).toBeVisible();
     await expect(page.locator('[data-retailos-platform="' + profile.platform + '"]')).toHaveCount(1);
-    await expect(page.locator('.library-engine__group').first()).toBeVisible();
+    await expect(page.locator('.library-engine__app').first()).toBeVisible();
 
     const client = await page.context().newCDPSession(page);
     const stylesheetHeadersById = new Map<string, any>();
