@@ -45,7 +45,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run responsive and runtime evidence tests against the Pages build
-        run: npx playwright test tests/browser/application-hub-runtime.spec.ts tests/browser/stocktake-presentation.spec.ts tests/browser/stocktake-import-presentation.spec.ts
+        run: npx playwright test tests/browser/application-hub-runtime.spec.ts tests/browser/stocktake-presentation.spec.ts tests/browser/stocktake-import-presentation.spec.ts --workers=2 --retries=0
 
       - name: Upload responsive and runtime evidence
         if: failure()
