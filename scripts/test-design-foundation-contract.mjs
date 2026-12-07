@@ -515,11 +515,12 @@ assert.ok(mobileShortcutStyles.includes("var(--focus-outline)"));
 
 // Module Library workspace redesign: responsive grouping, neutral identity and borderless tonal separation.
 assert.ok(shellLibraryStyles.includes("@media(max-width:760px)"), "Mobile Module Library must retain its dedicated sheet layout");
-assert.ok(shellLibraryStyles.includes("grid-template-columns:repeat(2,minmax(0,1fr))"), "Mobile group navigation must retain its two-column layout");
-assert.ok(shellLibraryStyles.includes("grid-template-columns:1fr"), "Mobile module results must collapse to a single column");
+assert.ok(shellLibraryStyles.includes("grid-template-columns:repeat(2,minmax(0,1fr))"), "Mobile group navigation must retain a compact multi-column layout");
+assert.ok(shellLibraryStyles.includes("grid-template-columns:repeat(auto-fill,minmax(88px,1fr))"), "Mobile module launcher must adapt its tile count to the available width");
 assert.ok(shellLibraryStyles.includes("background:var(--color-surface-raised)"), "Mobile module cards must use the raised semantic surface");
 assert.ok(shellLibraryStyles.includes("color:var(--color-text-secondary)"), "Mobile module icons must use the neutral icon role");
 assert.ok(desktopShellLibraryStyles.includes("grid-template-columns:220px minmax(0,1fr)"), "Desktop workspace must retain group-to-module hierarchy");
+assert.ok(desktopShellLibraryStyles.includes("grid-template-columns:repeat(auto-fill,minmax(88px,1fr))"), "Desktop module launcher must use a responsive app-tile grid");
 assert.ok(desktopShellLibraryStyles.includes("background:var(--color-surface-raised)"), "Desktop module cards must use the raised semantic surface");
 assert.ok(desktopShellLibraryStyles.includes("color:var(--color-text-secondary)"), "Desktop module icons must use the neutral icon role");
 assert.doesNotMatch(shellLibraryStyles + desktopShellLibraryStyles, /--(?:library-accent|library-tint|module-accent|module-tint)\s*:/, "Module Library must not restore per-group/per-module accent variables");
