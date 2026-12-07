@@ -7,7 +7,7 @@
   color: #FFF5D9;
 }
 .seasonal-page--mid-autumn .seasonal-hero::after {
-  position:absolute; inset:0; z-index:-1;
+  position:absolute; inset:0; z-index:0; pointer-events:none;
   background:radial-gradient(circle at 72% 26%, rgba(255, 224, 157, .2), transparent 34%);
   content:"";
 }
