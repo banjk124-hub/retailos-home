@@ -444,7 +444,7 @@ assert.ok(mobile.includes("var(--color-status-success-surface)"), "Home notifica
 assert.ok(scannerPreferenceStyles.includes("var(--color-control-enabled"), "Scanner symbology enabled state must remain distinct from success feedback");
 assert.ok(journeyPageHostStyles.includes("var(--color-surface-canvas"), "Journey loading surfaces must consume shared surface roles");
 assert.ok(journeyExitStyles.includes("var(--color-status-danger,"), "Journey exit confirmation must consume the danger role");
-assert.ok(homeEngineStyles.includes(".app-shell .library-engine__group"), "The active registry-backed Library Engine must retain its grouped-card presentation");
+assert.ok(homeEngineStyles.includes(".app-shell .library-engine__apps"), "The Home Library must render registry modules as app tiles");
 assert.ok(homeEngineStyles.includes("--retail-surface: var(--color-surface-panel);"), "The active Library Engine must retain its semantic panel surface token");
 assert.ok(homeRedesign.includes("--ro-red: var(--color-brand-primary);"));
 assert.ok(homeRedesign.includes("background: var(--color-surface-panel);"));
@@ -464,12 +464,13 @@ assert.ok(homeEngineStyles.includes("color: var(--color-brand-strong);"), "Home 
 assert.ok(homeEngineStyles.includes("var(--color-brand-primary)"));
 
 
-// Home Slice 3: the current registry-backed Library Engine owns group, count and module metadata.
-assert.ok(homeEngineStyles.includes(".app-shell .library-engine__group"));
-assert.ok(homeEngineStyles.includes(".app-shell .library-engine__preview span"));
-assert.ok(homeEngineStyles.includes(".app-shell .library-engine__module-count"));
+// Home Slice 3: the registry-backed Library Engine presents compact app tiles with category navigation.
+assert.ok(homeEngineStyles.includes(".app-shell .library-engine__categories"), "Home Library must retain category navigation");
+assert.ok(homeEngineStyles.includes(".app-shell .library-engine__apps"), "Home Library must render an adaptive application grid");
+assert.ok(homeEngineStyles.includes("repeat(auto-fill,minmax(104px,1fr))"), "Desktop app tiles must adapt to available width");
+assert.ok(homeEngineStyles.includes("repeat(auto-fill,minmax(82px,1fr))"), "Mobile app tiles must adapt without collapsing to one column");
+assert.ok(homeEngineStyles.includes(".app-shell .library-engine__icon"), "App tiles must retain a raised icon surface");
 assert.ok(homeEngineStyles.includes("outline: var(--focus-outline);"));
-
 
 // Home barcode lookup result flow uses explicit Brand, status, overlay and data surface roles.
 assert.ok(homeUxStyles.includes("background: var(--color-overlay-backdrop);"));
