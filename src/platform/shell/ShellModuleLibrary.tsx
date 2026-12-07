@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, ChevronRight, Search, X } from 'lucide-react';
+import { ChevronRight, Search, X } from 'lucide-react';
 import { MODULE_LIBRARIES, MODULE_REGISTRY, type ModuleLibraryDefinition, type RetailModule } from '../../features/home/moduleRegistry';
 import { getLibraryIcon, getModuleIcon } from '../../features/home/homeIconRegistry';
 import { Surface } from '../../shared/components/surface/Surface';
@@ -79,7 +79,6 @@ export function ShellModuleLibrary({ onClose }: Props) {
             <div>
               <span className="shell-module-library__eyebrow">RETAILOS / WORKSPACE</span>
               <h2 id="shell-module-library-title">Thư viện nghiệp vụ</h2>
-              <p>Truy cập nhanh các công cụ vận hành</p>
             </div>
           </div>
           <button ref={closeRef} className="shell-module-library__close" type="button" aria-label="Đóng thư viện" onClick={onClose}>
@@ -90,7 +89,7 @@ export function ShellModuleLibrary({ onClose }: Props) {
         <div className="shell-module-library__body">
           <div className="shell-module-library__group-list" aria-label="Nhóm chức năng">
             <div className="shell-module-library__section-heading"><span>Nhóm chức năng</span><small>{MODULE_LIBRARIES.length} nhóm</small></div>
-            {MODULE_LIBRARIES.map((library, index) => {
+            {MODULE_LIBRARIES.map((library) => {
               const Icon = getLibraryIcon(library.id);
               const active = selectedLibrary.id === library.id;
               return (
@@ -100,7 +99,7 @@ export function ShellModuleLibrary({ onClose }: Props) {
                     aria-pressed={active}
                     onClick={() => { setSelectedLibrary(library); setSearch(''); setMessage(''); }}>
                     <span className="shell-module-library__group-icon"><MotionIcon icon={Icon} variant="module" size={20} active={active} /></span>
-                    <span className="shell-module-library__group-copy"><small>NHÓM {String(index + 1).padStart(2, '0')}</small><strong>{library.title}</strong><em>{library.description}</em></span>
+                    <span className="shell-module-library__group-copy"><strong>{library.title}</strong></span>
                     <ChevronRight size={16} />
                   </Surface>
                 
@@ -110,7 +109,7 @@ export function ShellModuleLibrary({ onClose }: Props) {
 
           <div className="shell-module-library__module-panel">
             <div className="shell-module-library__module-heading">
-              <div><span>Chức năng trong nhóm</span><h3>{selectedLibrary.title}</h3><p>{selectedLibrary.description}</p></div>
+              <div><span>KHÔNG GIAN NGHIỆP VỤ</span><h3>{selectedLibrary.title}</h3></div>
               <label className="shell-module-library__search">
                 <Search size={16} />
                 <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm trong nhóm" aria-label="Tìm chức năng trong nhóm" />
@@ -119,7 +118,6 @@ export function ShellModuleLibrary({ onClose }: Props) {
             </div>
             <div className="shell-module-library__module-list">
               {selectedModules.map((module) => {
-                const moduleIndex = selectedLibrary.moduleIds.indexOf(module.id);
                 const Icon = getModuleIcon(module.id);
                 const available = isJourneyDestinationResolvable({ kind: 'feature', moduleId: module.id });
                 const active = module.id === activeModuleId;
@@ -129,10 +127,8 @@ export function ShellModuleLibrary({ onClose }: Props) {
                       className={`shell-module-library__module tone-${module.tone}`}
                       disabled={!available || active}
                       onClick={() => { void openModule(module); }}>
-                      <span className="shell-module-library__module-index">{String(moduleIndex + 1).padStart(2, '0')}</span>
                       <span className="shell-module-library__module-icon"><MotionIcon icon={Icon} variant="module" size={21} /></span>
-                      <span className="shell-module-library__module-copy"><strong>{module.title}</strong><small>{module.description}</small><em className={available ? 'is-ready' : 'is-pending'}>{active ? 'Đang mở' : available ? 'Sẵn sàng' : 'Đang tích hợp'}</em></span>
-                      <ArrowUpRight size={17} />
+                      <span className="shell-module-library__module-copy"><strong>{module.title}</strong></span>
                     </Surface>
                   
                 );

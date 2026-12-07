@@ -39,7 +39,9 @@ async function waitForActivePage(page: import('@playwright/test').Page, selector
 async function openStocktakeFromHome(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: /^module$/i }).first().click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-  await page.getByRole('button', { name: /mở thư viện kiểm kê/i }).first().click({ force: true });
+  // Home now exposes each library group as a direct, accessible launcher.
+  // Open the real Kiểm kê group instead of targeting the retired shortcut label.
+  await page.getByRole('button', { name: /mở thư viện kiểm kê/i }).click();
   await page.locator('.app-library-modal').getByRole('button', { name: /kiểm kê/i }).first().click();
   await expect(page.locator('.stocktake-page-shell')).toBeVisible();
   await waitForActivePage(page, '.stocktake-page-shell');
@@ -121,7 +123,7 @@ test('JRN-03D-D2 provides independent global shortcuts on Mobile Feature Pages a
   const library = page.getByRole('dialog', { name: 'Thư viện nghiệp vụ' });
   await expect(library).toBeVisible();
   await library.getByRole('button', { name: /kiểm kê/i }).first().click();
-  await library.getByRole('button', { name: /^02 Xuất file/i }).click();
+  await library.getByRole('button', { name: /xuất file/i }).click();
   await expect(page.locator('.stocktake-import-page-shell')).toBeVisible();
   await expect(page.locator('[data-shell-navigation-role="stable"]')).toHaveCount(1);
   await waitForActivePage(page, '.stocktake-import-page-shell');
@@ -167,7 +169,7 @@ test('JRN-03D-D3 Shell Module Library provides grouped navigation, search and ac
 
   const search = dialog.getByRole('textbox', { name: 'Tìm chức năng trong nhóm' });
   await search.fill('chuẩn hóa');
-  await expect(dialog.getByRole('button', { name: /^02 Xuất file/i })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: /xuất file/i })).toBeVisible();
   await expect(dialog.locator('.shell-module-library__module')).toHaveCount(1);
   await search.fill('');
   await dialog.getByRole('button', { name: /kiểm soát hàng hóa/i }).click();

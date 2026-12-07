@@ -315,7 +315,7 @@ assert.ok(brandTypographyStyles.includes("var(--font-family-brand)"), "Brand loc
 const numericTypographyConsumers = ["src/styles/scanner-preferences.css", "src/shared/pwa/pwa-update-prompt.css", "src/styles/home-ux.css", "src/shared/navigation/TabletShellNavigation.css", "src/shared/navigation/DesktopShellNavigation.css", "src/shared/navigation/LiquidDock.css", "src/platform/shell/ShellModuleLibrary.css", "src/features/stocktake-import/components/stocktake-import.css"];
 for (const path of numericTypographyConsumers) {
   const source = readFileSync(path, "utf8");
-  assert.ok(source.includes("font-variant-numeric: var(--font-variant-data, tabular-nums)"), `Numeric typography in ${path} must consume the shared data role`);
+  assert.match(source, /font-variant-numeric:\s*var\(--font-variant-data,\s*tabular-nums\)/, `Numeric typography in ${path} must consume the shared data role`);
   assert.ok(!/font-variant-numeric\s*:\s*tabular-nums\s*;/.test(source), `Raw tabular numeral declaration remains in ${path}`);
 }
 
@@ -497,24 +497,32 @@ assert.ok(homeRedesign.includes("color: var(--color-text-primary);"));
 for (const source of [shellLibraryStyles, desktopShellLibraryStyles]) {
   assert.ok(source.includes("var(--color-surface-raised)"));
   assert.ok(source.includes("var(--color-text-primary)"));
-  assert.ok(source.includes("var(--color-border-subtle)"));
+  assert.ok(source.includes("var(--color-surface-subtle)"), "Module Library separation must use semantic tonal surfaces");
+  assert.match(source, /border:0(?:;|\})/, "Module Library surfaces must remain borderless");
   assert.ok(source.includes("var(--focus-outline)"));
   assert.ok(source.includes("var(--color-status-warning-text)"));
-  assert.ok(source.includes("var(--color-status-success)"));
-  assert.ok(source.includes("var(--color-status-info)"));
 }
 assert.ok(shellLibraryStyles.includes("var(--color-overlay-backdrop)"));
-assert.ok(shellLibraryStyles.includes("var(--color-module-group-blue)"));
-assert.ok(desktopShellLibraryStyles.includes("var(--color-module-group-violet)"));
+assert.ok(shellLibraryStyles.includes("color:var(--color-text-secondary)"), "Mobile module icons must use the shared neutral icon role");
+assert.ok(desktopShellLibraryStyles.includes("color:var(--color-text-secondary)"), "Desktop module icons must use the shared neutral icon role");
+assert.doesNotMatch(shellLibraryStyles + desktopShellLibraryStyles, /var\(--color-module-group-(?:blue|cyan|amber|green|rose|violet)/, "Module Library must not reintroduce per-group accent palettes");
 assert.ok(mobileShortcutStyles.includes("var(--color-surface-raised)"));
 assert.ok(mobileShortcutStyles.includes("var(--color-status-warning-text)"));
 assert.ok(mobileShortcutStyles.includes("var(--focus-outline)"));
 
 
-// Responsive Shell group selection and module identity stay bound to category tokens.
-assert.ok(shellLibraryStyles.includes("border-color:var(--library-accent,var(--color-brand-strong))"));
-assert.ok(shellLibraryStyles.includes("background:var(--module-tint,var(--color-surface-subtle))"));
-assert.ok(shellLibraryStyles.includes("border-bottom:1px solid var(--color-border-subtle)"));
+// Module Library workspace redesign: responsive grouping, neutral identity and borderless tonal separation.
+assert.ok(shellLibraryStyles.includes("@media(max-width:760px)"), "Mobile Module Library must retain its dedicated sheet layout");
+assert.ok(shellLibraryStyles.includes("grid-template-columns:repeat(2,minmax(0,1fr))"), "Mobile group navigation must retain a compact multi-column layout");
+assert.ok(shellLibraryStyles.includes("grid-template-columns:repeat(auto-fill,minmax(88px,1fr))"), "Mobile module launcher must adapt its tile count to the available width");
+assert.ok(shellLibraryStyles.includes("background:var(--color-surface-raised)"), "Mobile module cards must use the raised semantic surface");
+assert.ok(shellLibraryStyles.includes("color:var(--color-text-secondary)"), "Mobile module icons must use the neutral icon role");
+assert.ok(desktopShellLibraryStyles.includes("grid-template-columns:220px minmax(0,1fr)"), "Desktop workspace must retain group-to-module hierarchy");
+assert.ok(desktopShellLibraryStyles.includes("grid-template-columns:repeat(auto-fill,minmax(88px,1fr))"), "Desktop module launcher must use a responsive app-tile grid");
+assert.ok(desktopShellLibraryStyles.includes("background:var(--color-surface-raised)"), "Desktop module cards must use the raised semantic surface");
+assert.ok(desktopShellLibraryStyles.includes("color:var(--color-text-secondary)"), "Desktop module icons must use the neutral icon role");
+assert.doesNotMatch(shellLibraryStyles + desktopShellLibraryStyles, /--(?:library-accent|library-tint|module-accent|module-tint)\s*:/, "Module Library must not restore per-group/per-module accent variables");
+assert.doesNotMatch(shellLibraryStyles + desktopShellLibraryStyles, /border-(?:color|bottom|left|right)\s*:[^;]*var\(--color-border-/, "Module Library surfaces must remain free of decorative semantic borders");
 
 assert.ok(mobileShortcutStyles.includes(".feature-mobile-shortcut--library { color:var(--color-data-info); }"));
 assert.ok(shellLibraryStyles.includes(".shell-module-library__module:disabled .shell-module-library__module-copy em.is-ready"));

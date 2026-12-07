@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { ArrowUpRight, ChevronRight, LibraryBig } from 'lucide-react';
+import { ChevronRight, LibraryBig } from 'lucide-react';
 import { MODULE_LIBRARIES, MODULE_REGISTRY, type ModuleLibraryDefinition, type RetailModule } from '../../features/home/moduleRegistry';
 import { getLibraryIcon, getModuleIcon } from '../../features/home/homeIconRegistry';
 import { MotionIcon } from '../../shared/icons';
@@ -126,13 +126,10 @@ export function DesktopShellModuleLibrary({ triggerRef, onClose }: Props) {
                   aria-current={active ? 'page' : undefined}
                   onClick={() => { void openModule(module); }}
                 >
-                  <span className="desktop-shell-library__module-branch" aria-hidden="true" />
                   <span className="desktop-shell-library__module-icon"><MotionIcon icon={Icon} variant="module" size={17} /></span>
                   <span className="desktop-shell-library__module-copy">
                     <strong>{module.title}</strong>
-                    <small>{active ? 'Đang mở' : available ? 'Sẵn sàng' : 'Đang tích hợp'}</small>
                   </span>
-                  {available && !active && <ArrowUpRight size={15} />}
                 </button>
               );
             })}
