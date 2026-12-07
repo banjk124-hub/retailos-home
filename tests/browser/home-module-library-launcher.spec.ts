@@ -28,6 +28,9 @@ test('Home Module Library is an adaptive app launcher with working category navi
   await expect(apps).toHaveCount(2);
   await expect(categories.getByRole('button', { name: 'Kiểm kê' })).toHaveAttribute('aria-pressed', 'true');
 
-  await section.getByRole('button', { name: 'Mở thư viện Kiểm kê' }).click();
-  await expect(page.getByRole('dialog', { name: 'Kiểm kê' })).toBeVisible();
+  await section.getByRole('button', { name: 'Mở Kiểm kê' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Kiểm kê' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button', { name: /^Kiểm kê/ })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: /^Xuất file/ })).toBeVisible();
 });
