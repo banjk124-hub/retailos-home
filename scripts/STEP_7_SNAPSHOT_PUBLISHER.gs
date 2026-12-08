@@ -1,7 +1,7 @@
 /**
  * STEP 7 — Publish the completed TỒN GIÁ snapshot to RetailOS Cloud.
  *
- * Call run_STEP7_PUBLISH_SNAPSHOT() only after STEP 4 and STEP 6 both succeed.
+ * Configure this execution in the ETL chain after the required source-building steps.
  * Required Script Properties:
  *   RETAILOS_DATA_WORKER_URL
  *   RETAILOS_DATA_PUBLISH_SECRET
