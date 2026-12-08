@@ -351,7 +351,6 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
         if (socket !== nextSocket) return;
         socket = null;
         connecting = false;
-        clearStableConnectionTimer();
         clearConnectionTimeout();
         recordDiagnostic("websocket-disconnected", "code=" + event.code + " · clean=" + event.wasClean + (event.reason ? " · reason=" + event.reason : ""));
       };
