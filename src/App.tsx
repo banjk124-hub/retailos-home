@@ -238,13 +238,14 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!employee || !supabaseClient) return;
+    const authClient = supabaseClient;
+    if (!employee || !authClient) return;
 
     const runtime = startSnapshotReleaseRuntime(async () => {
-      const { data, error } = await supabaseClient.auth.getSession();
+      const { data, error } = await authClient.auth.getSession();
       return error ? null : data.session?.access_token ?? null;
     });
-    const { data: { subscription } } = supabaseClient.auth.onAuthStateChange(() => {
+    const { data: { subscription } } = authClient.auth.onAuthStateChange(() => {
       runtime.reconnect();
     });
 

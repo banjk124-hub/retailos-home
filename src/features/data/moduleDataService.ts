@@ -19,7 +19,7 @@ export const MODULE_SNAPSHOTS_UPDATED_EVENT = 'retailos:module-snapshots-updated
 
 /** Source datasets share the existing IndexedDB cache without a module-specific copy. */
 export const SNAPSHOT_DATASET_IDS = ['ton-gia', 'thay-doi-gia', 'thung-lo', 'date', 'in-gia'] as const satisfies readonly SnapshotDatasetId[];
-const datasetCacheKey = (datasetId: SnapshotDatasetId) => 'dataset:' + datasetId;
+const datasetCacheKey = (datasetId: SnapshotDatasetId): CachedSnapshotDataset['moduleId'] => ('dataset:' + datasetId) as CachedSnapshotDataset['moduleId'];
 
 export type ModuleManifestEntry = {
   version: string;
