@@ -1,0 +1,39 @@
+# Copy this template for a dataset only after inspecting its source.
+dataset_id: "<stable_dataset_id>"
+display_name: "<human-readable-name>"
+status: "proposed" # proposed | profiled | approved | deprecated
+classification: "unclassified" # public | internal | confidential | restricted
+source:
+  system: "<source-system>"
+  object: "<sheet-table-file-or-endpoint>"
+  owner: "<responsible-system-or-team>"
+  extraction_method: "<how-the-sample-was-obtained>"
+  extracted_at: "<ISO-8601 timestamp>"
+sample:
+  path: "<relative-path-to-sample>"
+  kind: "synthetic" # synthetic | sanitized_real | schema_only
+  record_count: 0
+  sanitization: "<method-or-not-applicable>"
+  limitations: []
+semantics:
+  description: "<business-meaning>"
+  grain: "<what-one-record-represents>"
+  update_pattern: "unknown" # full_snapshot | incremental | event | reference | unknown
+  effective_time_field: null
+  observed_time_field: null
+keys:
+  candidate_primary_key: []
+  uniqueness_scope: "<scope>"
+  foreign_keys: []
+fields: []
+consumers: []
+relationships: []
+retention:
+  policy: "undecided"
+  ttl_days: null
+promotion:
+  eligible: false
+  reason: "Not reviewed"
+  include_paths: []
+  exclude_paths: []
+open_questions: []
