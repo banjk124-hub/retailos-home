@@ -130,6 +130,16 @@ The following records were added after the historical inventory baseline above; 
 | `docs/prototypes/ps-07/README.md` | Prototype setup, interactions, fixture boundary and verification instructions | Prototype guide; not production documentation |
 
 
+## RetailOS Data knowledge tree addition — 2026-12-09
+
+| Path | Primary responsibility | Classification / disposition |
+|---|---|---|
+| `docs/retailos-data/README.md` | Entry point, document tree, reading order and current data-system evidence | Canonical domain navigation; status must be reconciled with runtime evidence |
+| `docs/retailos-data/SYSTEM.md` | Cloud Snapshot, device Shared Cache and feature data lifecycle architecture | Canonical data architecture contract; separates target from verified current runtime |
+| `docs/retailos-data/LIFECYCLE.md` | SL-01–SL-07 phase goals, current evidence, gaps and acceptance criteria | Canonical data lifecycle roadmap/acceptance; target, not implementation proof |
+| `docs/retailos-data/DATA_MAP.md` | Source workbook, dataset/schema inventory, update classes and feature dependency/output mapping | Canonical data inventory; unknown consumers/policies remain explicitly unverified |
+| `docs/retailos-data/OPERATIONS.md` | DEV infrastructure, publisher/API, IndexedDB operations, runbook and verification evidence | Operational authority; current runtime and target lifecycle are clearly separated |
+
 ## Progressive Content Reveal addition — 2026-12-08
 
 | `docs/ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md` | Application-wide progressive content readiness, reveal sequencing, data-driven visualization, non-blocking interaction, continuity, runtime and reduced-motion requirements | Baseline application experience standard; presentation contract, not proof of current runtime implementation |
