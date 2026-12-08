@@ -44,6 +44,8 @@ Khi sửa hệ thống, cập nhật đúng tài liệu sở hữu nội dung; c
 - [SYSTEM.md](./SYSTEM.md) đã phân biệt ba lifecycle: Cloud Snapshot, Device Shared Cache và Feature Processing/Working State.
 - [DATA_MAP.md](./DATA_MAP.md) hiện phân biệt source dataset với derived/working cache; consumer chưa xác minh phải ghi rõ chưa xác định, không suy đoán.
 - [OPERATIONS.md](./OPERATIONS.md) tách current WebSocket/reconnect implementation khỏi target short-lived notification/discovery.
+- Toàn bộ sync, validate, cache commit và feature computation là xử lý nền im lặng; không có update/loading/progress UI cho nhân viên. Presentation contract nằm tại [PCR-01 v1.1](../ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md).
+- Application Release Lifecycle là hệ thống riêng tại [PWA_RUNTIME_RELEASE.md](../ai-context/PWA_RUNTIME_RELEASE.md); không thuộc SL-01..SL-07.
 
 ## Quy tắc cập nhật
 
