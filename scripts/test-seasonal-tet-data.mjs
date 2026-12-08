@@ -12,7 +12,8 @@ const publisher = read("scripts/STEP_7_SNAPSHOT_PUBLISHER.gs");
 
 for (const datasetId of ["ton-gia", "thay-doi-gia", "thung-lo", "date", "in-gia"]) {
   assert.ok(cache.includes("'" + datasetId + "'"), "Initial release adapter must include " + datasetId);
-  assert.ok(runtime.includes('"' + datasetId + '"'), "Release runtime must validate " + datasetId);
+  if (datasetId === "date") assert.match(runtime, /\bdate:\s*\[/, "Release runtime must validate date");
+  else assert.ok(runtime.includes('"' + datasetId + '"'), "Release runtime must validate " + datasetId);
   assert.ok(publisher.includes('"' + datasetId + '"'), "Publisher must publish " + datasetId);
 }
 assert.match(contract, /SnapshotDatasetId = string/);
