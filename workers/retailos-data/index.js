@@ -40,7 +40,7 @@ function corsHeaders(origin) {
   return headers;
 }
 
-function assertAllowedOrigin(request) {
+export function assertAllowedOrigin(request) {
   const origin = request.headers.get("Origin");
   if (origin && !ALLOWED_ORIGINS.has(origin)) throw new HttpError(403, "Origin is not allowed.");
 }
