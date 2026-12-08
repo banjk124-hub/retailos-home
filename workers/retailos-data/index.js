@@ -104,16 +104,17 @@ function assertPublisher(request, env) {
 async function assertEmployee(request, env, bearerToken) {
   const token = bearerToken || ((request.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/) || [])[1];
   if (!token) throw new HttpError(401, "Authentication is required.");
-  if (!env.AUTH_API_URL) throw new HttpError(503, "Authentication service is not configured.");
+  if (!env.AUTH_SERVICE || typeof env.AUTH_SERVICE.fetch !== "function") {
+    throw new HttpError(503, "Authentication service binding is not configured.");
+  }
   let response;
   try {
-    response = await fetch(new URL("/auth/me", env.AUTH_API_URL), {
+    response = await env.AUTH_SERVICE.fetch(new Request("https://retailos-auth.internal/auth/me", {
       method: "GET",
-      headers: { Authorization: "Bearer " + token, Accept: "application/json" },
-      cache: "no-store"
-    });
+      headers: { Authorization: "Bearer " + token, Accept: "application/json" }
+    }));
   } catch {
-    throw new HttpError(503, "Authentication service is unavailable.");
+    throw new HttpError(503, "Authentication service binding is unavailable.");
   }
   if (response.status === 401 || response.status === 403) throw new HttpError(401, "Employee session is not valid.");
   if (!response.ok) throw new HttpError(503, "Could not verify the employee session. Auth upstream HTTP " + response.status + ".");
