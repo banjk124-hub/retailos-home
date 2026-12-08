@@ -98,12 +98,29 @@ async function decodeDataset(datasetId: SnapshotDatasetId, bytes: ArrayBuffer, e
   return value as unknown[][];
 }
 
+
+function isCompleteSnapshotCache(cached: Awaited<ReturnType<typeof getCachedSnapshotDatasets>>): boolean {
+  if (cached.length !== SNAPSHOT_DATASET_IDS.length) return false;
+  const releaseIds = new Set(cached.map((item) => item.releaseId));
+  if (releaseIds.size !== 1 || !cached[0]?.releaseId) return false;
+  return SNAPSHOT_DATASET_IDS.every((datasetId) => {
+    const record = cached.find((item) => item.datasetId === datasetId);
+    const headers = DATASET_HEADERS[datasetId];
+    if (!record || !Array.isArray(record.data) || record.data.length < 1 || !Array.isArray(record.data[0])) return false;
+    if (record.data[0].length !== headers.length || record.data[0].some((value, index) => value !== headers[index])) return false;
+    return record.data.slice(1).every((row) => Array.isArray(row) && row.length === headers.length);
+  });
+}
+
 export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider): {
   reconnect: () => void;
   stop: () => void;
 } {
   let stopped = false;
+  let cacheReady = false;
+  let startupCheckInFlight = false;
   let socket: WebSocket | null = null;
+  let connectionTimeoutTimer: number | null = null;
   let connecting = false;
   let connectGeneration = 0;
   let reconnectAttempt = 0;
@@ -131,14 +148,21 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
     retryTimer = null;
   };
 
-  const scheduleReconnect = () => {
-    if (stopped || !navigator.onLine || reconnectTimer !== null) return;
-    const delay = Math.min(RECONNECT_MAX_MS, RECONNECT_BASE_MS * (2 ** reconnectAttempt));
-    reconnectAttempt = Math.min(reconnectAttempt + 1, 6);
-    reconnectTimer = window.setTimeout(() => {
-      reconnectTimer = null;
-      void connect();
-    }, delay);
+  const clearConnectionTimeout = () => {
+    if (connectionTimeoutTimer !== null) window.clearTimeout(connectionTimeoutTimer);
+    connectionTimeoutTimer = null;
+  };
+
+  const closeSocket = (reason: string) => {
+    clearConnectionTimeout();
+    if (!socket) return;
+    const previous = socket;
+    socket = null;
+    previous.onclose = null;
+    previous.onerror = null;
+    previous.onmessage = null;
+    previous.onopen = null;
+    try { previous.close(1000, reason); } catch {}
   };
 
   const applyRelease = async (release: SnapshotReleaseMessage) => {
@@ -205,10 +229,17 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
         pendingRelease = null;
         try {
           await applyRelease(release);
+          const cached = await getCachedSnapshotDatasets(SNAPSHOT_DATASET_IDS);
+          cacheReady = isCompleteSnapshotCache(cached) && cached.every((item) => item.releaseId === release.releaseId);
+          if (cacheReady) {
+            recordDiagnostic("snapshot-ready-local", release.releaseId + " · 5/5 datasets");
+            closeSocket("Snapshot cache ready");
+          }
           retryCount = 0;
         } catch (error) {
           if (stopped) break;
           recordDiagnostic("release-failed", error instanceof Error ? error.message : "Unknown error");
+          closeSocket("Snapshot download failed; retry is bounded");
           console.warn("[RetailOS Snapshot Runtime] Snapshot update retained the previous cache.", error);
           retryCount += 1;
           if (retryCount <= 3) {
@@ -230,7 +261,7 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
   };
 
   const connect = async () => {
-    if (stopped || !navigator.onLine || connecting ||
+    if (stopped || cacheReady || !navigator.onLine || connecting ||
         (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING))) return;
     connecting = true;
     recordDiagnostic("websocket-connecting");
@@ -303,6 +334,14 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
         connecting = false;
         clearStableConnectionTimer();
         recordDiagnostic("websocket-connected", "protocol=" + (nextSocket.protocol || "none"));
+        clearConnectionTimeout();
+        connectionTimeoutTimer = window.setTimeout(() => {
+          connectionTimeoutTimer = null;
+          if (socket === nextSocket) {
+            recordDiagnostic("release-check-timeout", "No release signal received; connection closed");
+            closeSocket("Snapshot release check timeout");
+          }
+        }, 10_000);
         // Reset exponential backoff only after a genuinely stable connection.
         stableConnectionTimer = window.setTimeout(() => {
           stableConnectionTimer = null;
@@ -314,6 +353,7 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
         try {
           const message: unknown = JSON.parse(event.data);
           if (!isReleaseMessage(message)) return;
+          clearConnectionTimeout();
           pendingRelease = message;
           recordDiagnostic("release-received", message.releaseId);
           retryCount = 0;
@@ -333,43 +373,53 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
         socket = null;
         connecting = false;
         clearStableConnectionTimer();
+        clearConnectionTimeout();
         recordDiagnostic("websocket-disconnected", "code=" + event.code + " · clean=" + event.wasClean + (event.reason ? " · reason=" + event.reason : ""));
-        scheduleReconnect();
       };
     } catch (error) {
       connecting = false;
-      console.warn("[RetailOS Snapshot Runtime] WebSocket connection failed.", error);
-      scheduleReconnect();
+      console.warn("[RetailOS Snapshot Runtime] One-shot release check failed.", error);
+    }
+  };
+
+  const checkAndConnect = async () => {
+    if (stopped || startupCheckInFlight || cacheReady || !navigator.onLine) return;
+    startupCheckInFlight = true;
+    try {
+      const cached = await getCachedSnapshotDatasets(SNAPSHOT_DATASET_IDS);
+      if (isCompleteSnapshotCache(cached)) {
+        cacheReady = true;
+        recordDiagnostic("cache-ready-local", cached[0]?.releaseId + " · 5/5 datasets · Cloud check skipped");
+        closeSocket("Shared snapshot cache already complete");
+        return;
+      }
+      recordDiagnostic("cache-incomplete", cached.length + "/5 datasets · one-shot release check required");
+      void connect();
+    } catch (error) {
+      recordDiagnostic("cache-read-failed", error instanceof Error ? error.message : "IndexedDB read failed");
+      // A failed local read is not treated as an empty cache; retry only on the next foreground/online event.
+    } finally {
+      startupCheckInFlight = false;
     }
   };
 
   const reconnect = () => {
     if (stopped) return;
-    clearReconnectTimer();
-    clearStableConnectionTimer();
     connectGeneration += 1;
     connecting = false;
-    if (socket) {
-      const previous = socket;
-      socket = null;
-      previous.onclose = null;
-      previous.onerror = null;
-      previous.onmessage = null;
-      previous.onopen = null;
-      try { previous.close(1000, "RetailOS session refresh"); } catch {}
-    }
-    void connect();
+    closeSocket("RetailOS requested a one-shot cache check");
+    void checkAndConnect();
   };
 
   const handleOnline = () => reconnect();
   const handleVisibility = () => {
-    if (document.visibilityState === "visible" &&
+    if (document.visibilityState === "visible" && !cacheReady &&
         (!socket || socket.readyState === WebSocket.CLOSED)) reconnect();
   };
 
   window.addEventListener("online", handleOnline);
   document.addEventListener("visibilitychange", handleVisibility);
-  void connect();
+  void checkAndConnect();
 
   return {
     reconnect,
@@ -377,21 +427,14 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
       stopped = true;
       clearReconnectTimer();
       clearStableConnectionTimer();
+      clearConnectionTimeout();
       clearRetryTimer();
       activeDownload?.abort();
       activeDownload = null;
       pendingRelease = null;
       window.removeEventListener("online", handleOnline);
       document.removeEventListener("visibilitychange", handleVisibility);
-      if (socket) {
-        const previous = socket;
-        socket = null;
-        previous.onclose = null;
-        previous.onerror = null;
-        previous.onmessage = null;
-        previous.onopen = null;
-        try { previous.close(1000, "RetailOS snapshot runtime stopped"); } catch {}
-      }
+      closeSocket("RetailOS snapshot runtime stopped");
     },
   };
 }
