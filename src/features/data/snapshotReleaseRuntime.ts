@@ -361,7 +361,7 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
   };
 
   const checkAndConnect = async () => {
-    if (stopped || startupCheckInFlight || cacheReady || !navigator.onLine) return;
+    if (stopped || startupCheckInFlight || cacheReady) return;
     startupCheckInFlight = true;
     try {
       const cached = await getCachedSnapshotDatasets(SNAPSHOT_DATASET_IDS);
@@ -372,6 +372,10 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
         return;
       }
       recordDiagnostic("cache-incomplete", cached.length + "/5 datasets · one-shot release check required");
+      if (!navigator.onLine) {
+        recordDiagnostic("cache-incomplete-offline", "Waiting for network recovery; no connection opened");
+        return;
+      }
       void connect();
     } catch (error) {
       recordDiagnostic("cache-read-failed", error instanceof Error ? error.message : "IndexedDB read failed");
