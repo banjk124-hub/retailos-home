@@ -2,23 +2,46 @@
 
 > Bản đồ hệ thống dữ liệu đang vận hành. Tài liệu giúp chủ dự án và AI hiểu cùng một trạng thái; không phải bộ luật đóng để ngăn đề xuất hoặc cải tiến.
 
-## Cây tài liệu
+## Cây tài liệu và quyền sở hữu
 
-- [SYSTEM.md](./SYSTEM.md) — kiến trúc, data flow, ranh giới trách nhiệm, Shared Local Cache và nguyên tắc thay đổi.
-- [DATA_MAP.md](./DATA_MAP.md) — dataset, nguồn, schema, định dạng và consumer.
-- [OPERATIONS.md](./OPERATIONS.md) — hạ tầng, workflow publish, cấu hình, bảo mật, chi phí và cảnh báo.
+```text
+docs/retailos-data/
+├── README.md       Entry point: bản đồ, thứ tự đọc và trạng thái
+├── SYSTEM.md       Kiến trúc tổng thể, lifecycle boundary, data flow
+├── LIFECYCLE.md    SL-01..SL-07: phase, acceptance, verified gaps
+├── DATA_MAP.md     Dataset inventory, schema, policy, consumer/dependency
+└── OPERATIONS.md   Cloud/ETL/Worker/R2/IndexedDB config, runbook, evidence
+```
 
-## Trạng thái DEV tại 2026-12-08
+| Tài liệu | Câu hỏi phải trả lời | Không sở hữu |
+|---|---|---|
+| SYSTEM | Hệ thống gồm những lớp nào, dữ liệu đi qua đâu, ai sở hữu lifecycle nào? | Danh sách field/schema chi tiết, thao tác vận hành từng bước |
+| LIFECYCLE | SL-01..SL-07 cần đạt gì, hiện có gì, thiếu gì, tiêu chí nghiệm thu? | Thay thế source code hoặc khẳng định phase đã triển khai |
+| DATA_MAP | Dataset nào tồn tại, schema gì, ai dùng, policy/version/dependency ra sao? | Hạ tầng deploy hoặc workflow feature UI |
+| OPERATIONS | Cấu hình ở đâu, publish/diagnose/recover thế nào, bằng chứng runtime nào đã có? | Định nghĩa business meaning của dataset |
+| README | Điều hướng, source-of-truth và trạng thái tổng quan | Không tạo thêm một bản kiến trúc song song |
+
+**Thứ tự đọc:** README → SYSTEM → LIFECYCLE → DATA_MAP → OPERATIONS.  
+Khi sửa hệ thống, cập nhật đúng tài liệu sở hữu nội dung; chỉ cập nhật README nếu thay đổi cấu trúc hoặc trạng thái tổng quan.
+
+## Trạng thái DEV tại 2026-12-08 — baseline lịch sử
 
 - [x] Worker `retailos-data-dev` đã deploy.
 - [x] R2 bucket `retailos-home` đã tạo và để private.
 - [x] Durable Object WebSocket hub đã binding/deploy.
 - [x] STEP7 publisher tồn tại trong repo, chạy độc lập và đọc workbook bằng spreadsheet ID riêng.
-- [x] App có app-level WebSocket runtime, không polling R2.
+- [x] App có app-level WebSocket runtime, không polling R2 (verified current baseline; không phải target connection policy).
 - [x] Shared Local Cache dùng IndexedDB hiện hữu; cache API đã được mở theo dataset ID mở.
 - [x] Seasonal không còn hiển thị trạng thái kỹ thuật/danh sách dataset.
 - [ ] Chưa có release snapshot đầu tiên trong R2 tại lần kiểm tra gần nhất.
 - [ ] Chưa xác minh end-to-end bằng dữ liệu thật.
+
+## Architecture review
+
+- SL-01 đến SL-07 đã được review và phân ranh trong [LIFECYCLE.md](./LIFECYCLE.md). Đây là target contract và gap assessment, không phải trạng thái implementation hoàn thành.
+- [SYSTEM.md](./SYSTEM.md) đã phân biệt ba lifecycle: Cloud Snapshot, Device Shared Cache và Feature Processing/Working State.
+- [DATA_MAP.md](./DATA_MAP.md) hiện phân biệt source dataset với derived/working cache; consumer chưa xác minh phải ghi rõ chưa xác định, không suy đoán.
+- [OPERATIONS.md](./OPERATIONS.md) tách current WebSocket/reconnect implementation khỏi target short-lived notification/discovery.
 
 ## Quy tắc cập nhật
 
