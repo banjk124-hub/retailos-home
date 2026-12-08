@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assertAllowedOrigin, DATASET_HEADERS, DATASET_IDS, getDatasetObjectKey, SnapshotHub, validateDatasetRows } from "../index.js";
+import { assertAllowedOrigin, DATASET_HEADERS, DATASET_IDS, extractBearerToken, getDatasetObjectKey, SnapshotHub, validateDatasetRows } from "../index.js";
 
 test("the five approved Seasonal source datasets keep their exact source headers", () => {
   assert.deepEqual(DATASET_IDS, ["ton-gia", "thay-doi-gia", "thung-lo", "date", "in-gia"]);
@@ -46,4 +46,12 @@ test("snapshot hub exposes a non-mutating health probe", async () => {
   const response = await hub.fetch(new Request("https://snapshot-hub/health"));
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true, service: "snapshot-hub" });
+});
+
+
+test("extractBearerToken parses standard Authorization headers", () => {
+  assert.equal(extractBearerToken("Bearer abc.def.ghi"), "abc.def.ghi");
+  assert.equal(extractBearerToken("bearer token-value"), "token-value");
+  assert.equal(extractBearerToken("Basic abc"), "");
+  assert.equal(extractBearerToken(""), "");
 });

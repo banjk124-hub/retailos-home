@@ -256,9 +256,14 @@ async function serveDataset(request, env, releaseId, datasetId, headers) {
   return new Response(object.body, { status: 200, headers: outputHeaders });
 }
 
+export function extractBearerToken(authorization) {
+  const match = typeof authorization === "string" ? authorization.match(/^Bearer\s+(.+)$/i) : null;
+  return match ? match[1].trim() : "";
+}
+
 async function diagnoseWebSocket(request, env) {
   assertAllowedOrigin(request);
-  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+  const token = extractBearerToken(request.headers.get("Authorization") || "");
   if (!token) throw new HttpError(401, "Authentication is required.");
   await assertEmployee(request, env, token);
   const hubId = env.SNAPSHOT_HUB.idFromName("retailos-snapshot");
