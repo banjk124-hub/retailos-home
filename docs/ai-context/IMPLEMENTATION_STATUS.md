@@ -25,6 +25,17 @@
 
 **Owner art-direction decision (2026-12-03, PR #275 branch):** Contextual approved as primary; Quiet is selective for data-heavy workspaces; Command density is selective for frequent Desktop tasks. Owner requests restrained cinematic supermarket imagery, DS-02 semantic palette, DS-01 Be Vietnam Pro, coherent icon/component grammar and soft performant Apple-like motion. Avoid heavy blur/glass, excessive decoration and unapproved palette/font additions. This is art-direction approval, not PS-08 production authorization.
 
+## Data architecture review — SL-01 to SL-07
+
+**Documentation review:** complete on branch `docs/snapshot-lifecycle-audit` (PR #323, documentation-only; not merged). Canonical domain tree: `docs/retailos-data/`.
+
+- Added `LIFECYCLE.md` with reviewed SL-01 Cloud Release Discovery, SL-02 Resumable Transfer, SL-03 Shared Cache Commit/Acknowledgement, SL-04 Feature Dependency Registry, SL-05 Multi-output Feature Cache, SL-06 Manifest Data Classes and SL-07 Performance/PCR-01 acceptance.
+- Reconciled `SYSTEM.md`, `DATA_MAP.md`, `OPERATIONS.md` and `README.md`; routed `PROJECT_MAP.md` and `INDEX.md` to the dedicated data tree.
+- Corrected the stale documentation that described permanent WebSocket/reconnect as the target. This is still the verified current runtime baseline; short-lived discovery/notification is the target, not yet implemented.
+- PR #322 remains open and must not merge as written: complete local cache cannot suppress latest-release discovery.
+- Runtime implementation status remains evidence-gated: durable per-dataset transfer journal, device commit acknowledgement, feature dependency scheduler, resumable multi-output processing, manual/pinned manifest policy and Web Push are not verified as implemented.
+- No application source, Worker, database, deployment or PROD configuration changed in this documentation review.
+
 ## PS-07 current evaluation checkpoint — 2026-12-03 (PR #275 branch)
 
 - PR #275 / `design/ps-07-source-audit` is Draft/Open; latest evaluation documentation commit is being validated by CI.
