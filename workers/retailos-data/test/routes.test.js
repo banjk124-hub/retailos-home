@@ -8,7 +8,7 @@ test("ws-check returns a structured 401 when Authorization is missing", async ()
   });
   assert.equal(response.status, 401);
   assert.deepEqual(await response.json(), { error: "Authentication is required." });
-  assert.match(response.headers.get("content-type") || "", /application\\/json/i);
+  assert.ok((response.headers.get("content-type") || "").includes("application/json"));
 });
 
 test("WebSocket route returns a structured 401 when authenticated subprotocol is missing", async () => {
