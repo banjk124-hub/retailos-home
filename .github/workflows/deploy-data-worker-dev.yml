@@ -1,0 +1,68 @@
+name: Deploy RetailOS Data Worker (DEV)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - workers/retailos-data/**
+      - .github/workflows/deploy-data-worker-dev.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: retailos-data-worker-dev
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: retailos-data-dev
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      PUBLISH_SECRET: ${{ secrets.PUBLISH_SECRET }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Validate deployment inputs
+        shell: bash
+        run: |
+          missing=()
+          [[ -n "$CLOUDFLARE_API_TOKEN" ]] || missing+=("CLOUDFLARE_API_TOKEN")
+          [[ -n "$PUBLISH_SECRET" ]] || missing+=("PUBLISH_SECRET")
+          if (( ${#missing[@]} )); then
+            printf '::error::Missing secrets in GitHub Environment retailos-data-dev: %s\\n' "${missing[*]}"
+            exit 1
+          fi
+
+      - name: Deploy only the Data Worker configuration
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: 6a02370ec3f6cbba5cfce71f6eddcb55
+          workingDirectory: workers/retailos-data
+          wranglerVersion: "4.157.0"
+          secrets: |
+            PUBLISH_SECRET
+          command: deploy
+        env:
+          PUBLISH_SECRET: ${{ secrets.PUBLISH_SECRET }}
+
+      - name: Verify API routes are served by the Worker
+        shell: bash
+        run: |
+          base="https://retailos-data-dev.go-retailos.workers.dev"
+          health="$(mktemp)"
+          auth="$(mktemp)"
+          health_status="$(curl --silent --show-error --output "$health" --write-out '%{http_code}' "$base/v1/health")"
+          auth_status="$(curl --silent --show-error --output "$auth" --write-out '%{http_code}' "$base/v1/ws-check")"
+          echo "health HTTP $health_status: $(cat "$health")"
+          echo "ws-check without token HTTP $auth_status: $(cat "$auth")"
+          [[ "$health_status" == "200" ]] || { echo "::error::Data Worker health route failed"; exit 1; }
+          [[ "$auth_status" == "401" ]] || { echo "::error::Expected JSON 401 from ws-check without a token; possible SPA fallback or route regression"; exit 1; }
+          if grep -qi '<!doctype html\\|<html' "$health" "$auth"; then
+            echo "::error::Data Worker API returned HTML instead of JSON"
+            exit 1
+          fi
