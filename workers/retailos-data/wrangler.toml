@@ -3,8 +3,9 @@ main = "index.js"
 compatibility_date = "2026-12-08"
 workers_dev = true
 
-[vars]
-AUTH_API_URL = "https://retailos-auth-dev.go-retailos.workers.dev"
+[[services]]
+binding = "AUTH_SERVICE"
+service = "retailos-auth-dev"
 
 [[r2_buckets]]
 binding = "SNAPSHOTS"
