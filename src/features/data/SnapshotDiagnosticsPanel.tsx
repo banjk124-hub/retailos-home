@@ -29,6 +29,32 @@ export default function SnapshotDiagnosticsPanel() {
   const [cache, setCache] = useState<CacheRow[]>([]);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState('');
+  const [corsChecking, setCorsChecking] = useState(false);
+
+  const testCorsPreflight = useCallback(async () => {
+    setCorsChecking(true);
+    const at = new Date().toISOString();
+    try {
+      // Authorization forces the browser to perform an OPTIONS preflight before this GET.
+      // The health route ignores the dummy token; this test isolates browser CORS handling.
+      const response = await fetch(new URL('/v1/health', dataApi), {
+        method: 'GET',
+        cache: 'no-store',
+        headers: { Authorization: 'Bearer retailos-cors-preflight-probe', Accept: 'application/json' },
+      });
+      const body = await response.text();
+      const detail = 'HTTP ' + response.status + ' · ' + body.slice(0, 300);
+      const previous = readEvents();
+      const next = [...previous, { at, stage: 'cors-preflight-test', detail }].slice(-40);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      setEvents(next);
+    } catch (cause) {
+      const detail = cause instanceof Error ? cause.message : 'Network/CORS request failed';
+      const next = [...readEvents(), { at, stage: 'cors-preflight-test-failed', detail }].slice(-40);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      setEvents(next);
+    } finally { setCorsChecking(false); }
+  }, [dataApi]);
 
   const inspectCache = useCallback(async () => {
     setChecking(true);
@@ -69,7 +95,10 @@ export default function SnapshotDiagnosticsPanel() {
     {open && <section style={{ marginTop: 8, width: 'min(560px, calc(100vw - 24px))', maxHeight: '70vh', overflow: 'auto', padding: 14, border: '1px solid #64748b', borderRadius: 12, background: '#0f172a', boxShadow: '0 12px 40px #0008' }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
         <strong>Snapshot runtime · DEV</strong>
-        <button type="button" onClick={() => void inspectCache()} disabled={checking} style={{ padding: '5px 8px' }}>{checking ? 'Đang đọc…' : 'Đọc lại IndexedDB'}</button>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <button type="button" onClick={() => void testCorsPreflight()} disabled={corsChecking} style={{ padding: '5px 8px' }}>{corsChecking ? 'Đang kiểm tra…' : 'Kiểm tra CORS'}</button>
+          <button type="button" onClick={() => void inspectCache()} disabled={checking} style={{ padding: '5px 8px' }}>{checking ? 'Đang đọc…' : 'Đọc lại IndexedDB'}</button>
+        </div>
       </header>
       <p style={{ overflowWrap: 'anywhere' }}>Release trong cache: <strong>{latestRelease}</strong></p>
       <p>Đã đọc được {cache.length}/5 datasets từ IndexedDB.</p>
