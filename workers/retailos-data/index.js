@@ -116,7 +116,7 @@ async function assertEmployee(request, env, bearerToken) {
     throw new HttpError(503, "Authentication service is unavailable.");
   }
   if (response.status === 401 || response.status === 403) throw new HttpError(401, "Employee session is not valid.");
-  if (!response.ok) throw new HttpError(503, "Could not verify the employee session.");
+  if (!response.ok) throw new HttpError(503, "Could not verify the employee session. Auth upstream HTTP " + response.status + ".");
 }
 
 async function handleDatasetUpload(request, env, releaseId, datasetId) {
