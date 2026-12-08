@@ -142,7 +142,7 @@ Required:
 - Measure compressed/uncompressed size, transfer time, IndexedDB write/read cost, CPU time, memory peak and per-feature output duplication on representative devices.
 - Deduplicate/normalize shared intermediate data only when real overlap and measurable savings are established; do not force a generic data model over business-shaped outputs.
 - Use bounded worker/task scheduling, priorities, backpressure and cancellation appropriate to hardware; do not assume Service Worker is a general compute runtime.
-- Keep PCR-01: show last-known-good local content immediately; reveal each output when ready; no full-screen blocking; no fake loading; no reset of unaffected regions; no overwrite of dirty/active Working State.
+- Apply PCR-01 v1.1: all Snapshot transfer, validation, Shared Cache writes, dependency scheduling and Feature Cache computation are silent background work. No update/loading UI, sync toast/badge/banner/progress, employee acknowledgement or wait state. Keep last-known-good content available; atomically replace each completed output independently; do not reset unaffected regions or overwrite dirty/active Working State. UI warning is permitted only when a concrete business operation becomes unsafe/unavailable, and must describe the business impact rather than internal pipeline status.
 - Treat low-end device performance and browser storage eviction as first-class acceptance concerns.
 
 Acceptance:
@@ -163,8 +163,21 @@ Acceptance:
 - Last-known-good data remains usable until replacement is fully verified and committed.
 - Each completed dataset/feature output is retained and reused.
 - Snapshot refresh is not an application release and must not trigger app reload/build activation.
+- All data lifecycle activity is silent background processing. No employee-facing update/loading/refresh UI is created for Snapshot sync or Feature Cache computation.
+- PCR-01 owns presentation behavior; SL-01..SL-07 own data lifecycle correctness. The data system must comply with PCR-01 v1.1 without redefining it.
+- Application Release Lifecycle is separately owned by `docs/ai-context/PWA_RUNTIME_RELEASE.md`; it updates app code/resources and may have its own explicit consent/progress/activation journey. Data Lifecycle must not reuse that journey or trigger it.
+- Cross-domain compatibility is limited to version contracts: application build/processor/schema changes may invalidate affected Feature Cache outputs; a data release never stages or activates an application build.
 - No broad polling, permanent WebSocket, new database, queue, service or framework without evidence and an explicit design review.
 - DEV and PROD are separate. Documentation does not authorize deployment or promotion.
+
+## Boundary with Application Release Lifecycle
+
+`docs/ai-context/PWA_RUNTIME_RELEASE.md` owns application shell, JS/CSS/WASM/assets, Service Worker candidate staging, user consent, activation and rollback. SL-01..SL-07 do not own or implement those mechanisms. Keep two independent release channels:
+
+- **Application release:** user-visible release notes and explicit consent/progress/activation where required by the PWA contract.
+- **Data release:** silent notification/discovery, background transfer, Shared Cache commit and feature recomputation; no employee-facing update/loading experience.
+
+The only coupling is compatibility metadata: processor/build/schema versions can invalidate specific derived outputs. A data release must never activate the Service Worker, reload the PWA or clear application release caches; an application release must not clear business data. See PCR-01 v1.1 for the presentation contract of silent data work.
 
 ## Recommended dependency order
 
