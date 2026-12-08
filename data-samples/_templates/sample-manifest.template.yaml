@@ -1,24 +1,45 @@
 sample_id: "<unique_sample_id>"
+artifact_id: "<stable_artifact_id>"
+pipeline_id: "<pipeline_id-or-null>"
+stage_id: "<stage_id-or-null>"
 dataset_id: "<stable_dataset_id>"
+layer: "raw" # raw | intermediate | app_ready | app_consumption
 kind: "synthetic" # synthetic | sanitized_real | schema_only
 format: "csv" # csv | json | jsonl | xlsx | txt
 path: "<relative-file-path>"
-source_reference:
-  system: "<source-system>"
-  object: "<source-object>"
+provenance:
+  source_system: "<source-system>"
+  source_object: "<source-object>"
   extracted_at: "<ISO-8601 timestamp>"
-  source_version: null
+  producer_runtime: "<Apps Script | local compute | other>"
+  code_version: null
+  configuration_version: null
+  input_artifact_ids: []
 content:
   record_count: 0
   columns_or_fields: []
   checksum_sha256: null
+  schema_version: null
 sanitization:
   status: "not_applicable" # not_applicable | pending | completed
   method: "<method>"
   reviewer: null
   reviewed_at: null
+processing:
+  transformation_summary: "<none for RAW; otherwise describe exact stage operations>"
+  fields_added: []
+  fields_changed: []
+  fields_removed:
+    - name: "<field>"
+      reason: "<why removed>"
+  filters: []
+  joins: []
+  aggregations: []
+  validation_results: []
 usage:
-  purpose: "<what-this-sample-validates>"
+  purpose: "<what-this-artifact-evidences>"
+  downstream_artifact_ids: []
+  consumers: []
   known_edge_cases: []
   limitations: []
 promotion:
