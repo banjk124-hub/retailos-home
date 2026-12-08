@@ -74,6 +74,11 @@ const checks = [
     args: ["scripts/test-ui-02c-calendar.mjs"],
   },
   {
+    name: "Snapshot on-demand cache hydration and bounded connection contract tests",
+    command: process.execPath,
+    args: ["scripts/test-snapshot-on-demand.mjs"],
+  },
+  {
     name: "UI-02B snapshot notice ownership contract tests",
     command: process.execPath,
     args: ["scripts/test-ui-02b-snapshot-notices.mjs"],
