@@ -101,7 +101,7 @@ Tại lần kiểm tra trước khi cập nhật tài liệu:
 - Chưa xác minh end-to-end bằng release thật.
 - Health endpoint chưa được browser tool xác minh trực tiếp trong lần kiểm tra đó.
 
-Sau lần publish đầu tiên, kiểm tra: STEP7 execution/release ID; năm object + manifest trong R2; WebSocket signal; tải đúng release; cache đủ dataset cùng release ID; reload/offline/online giữ cache; consumer đọc cache; không lộ UI kỹ thuật cho nhân viên.
+Sau lần publish đầu tiên, kiểm tra bằng logs/diagnostics và cache inspection: STEP7 execution/release ID; object + manifest trong R2; release signal; tải đúng release; cache dataset đúng version; reload/offline/online giữ cache; consumer đọc cache. Đây là kiểm chứng nội bộ, không tạo UI trạng thái cho nhân viên.
 
 ## 9. Troubleshooting
 
@@ -123,12 +123,22 @@ Sau lần publish đầu tiên, kiểm tra: STEP7 execution/release ID; năm obj
 4. Resume journal/checkpoint nếu có; tải và verify từng dataset.
 5. Commit Shared Cache; read-back xác nhận.
 6. Gửi device acknowledgement sau commit; đóng kết nối.
-7. Phát local event; chỉ schedule feature phụ thuộc dataset thay đổi.
+7. Phát local event nội bộ; chỉ schedule feature phụ thuộc dataset thay đổi.
 8. Feature ghi checkpoint/output cache riêng; hoàn tất output nào commit output đó.
+9. Toàn bộ tiến trình tiếp tục chạy nền và im lặng. Dùng diagnostics/logs để kiểm tra; không render sync status, progress, loading, toast hoặc update banner trên UI vận hành.
 
 Các bước 3–8 là target acceptance cho đến khi source/tests chứng minh đã triển khai. Không hướng dẫn vận hành nhân viên bấm sync thủ công.
 
-## 11. Thay đổi hạ tầng
+## 11. Silent data runtime policy
+
+- Không thiết kế nút Sync/Refresh cho nhân viên để hoàn tất Snapshot lifecycle.
+- Không hiển thị tiến độ tải Snapshot, số dataset, trạng thái Shared Cache, tiến độ tính Feature Cache hoặc thông báo hoàn tất.
+- Không dùng toast/badge/banner/loading skeleton/spinner để phản ánh các bước nội bộ.
+- Khi đang refresh/recompute, feature tiếp tục dùng last-known-good output. Mỗi output mới chỉ thay thế output cũ sau khi validate và commit thành công.
+- Diagnostics dành cho developer/operator phải tách khỏi UI vận hành và chỉ bật chủ động; không làm lộ trạng thái kỹ thuật cho nhân viên.
+- Chỉ cảnh báo qua UI khi một thao tác nghiệp vụ cụ thể bị ảnh hưởng về tính đúng đắn/khả dụng; thông báo theo tác động nghiệp vụ, không theo lỗi pipeline.
+
+## 12. Thay đổi hạ tầng
 
 Trước thay đổi có ảnh hưởng, nêu vấn đề, lý do, phạm vi, chi phí/free-tier, backward compatibility, migration, kiểm chứng và rollback. Khuyến khích đề xuất tốt hơn; thay đổi workflow/ranh giới đang chạy cần trao đổi và được xác nhận trước.
 
