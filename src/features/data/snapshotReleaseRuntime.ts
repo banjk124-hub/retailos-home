@@ -110,7 +110,8 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
   let reconnectTimer: number | null = null;
   let stableConnectionTimer: number | null = null;
   let retryTimer: number | null = null;
-  let retryCount = 0;\n  let websocketProbeCompleted = false;
+  let retryCount = 0;
+  let websocketProbeCompleted = false;
   let pendingRelease: SnapshotReleaseMessage | null = null;
   let applyingRelease = false;
   let activeDownload: AbortController | null = null;
