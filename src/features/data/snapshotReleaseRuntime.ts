@@ -251,7 +251,6 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
     }
 
     if (DIAGNOSTICS_ENABLED && !websocketProbeCompleted) {
-      websocketProbeCompleted = true;
       try {
         const probeUrl = new URL("/v1/ws-check", DATA_API_BASE_URL);
         const probeResponse = await fetch(probeUrl, {
@@ -266,7 +265,11 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
           probeDetail = JSON.stringify(parsed);
         } catch { /* Preserve a short plain-text failure response. */ }
         recordDiagnostic("websocket-preflight", "HTTP " + probeResponse.status + " · " + probeDetail.slice(0, 500));
+        // Any HTTP response (including 401/503) is useful diagnostic evidence.
+        websocketProbeCompleted = true;
       } catch (error) {
+        // A browser-level fetch failure gives no HTTP status. Keep the probe eligible
+        // for the next reconnect instead of permanently suppressing diagnostics.
         recordDiagnostic("websocket-preflight-failed", error instanceof Error ? error.message : "Network error");
       }
     }
