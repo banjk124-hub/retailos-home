@@ -51,9 +51,7 @@ for (const [page, owner, destination] of [
     assert.match(page, /Cấu trúc dữ liệu, quy trình và giao diện nghiệp vụ sẽ được bổ sung theo đặc tả vận hành/);
   }
 }
-assert.match(tet, /getCachedSnapshotDatasets/);
-assert.match(tet, /SNAPSHOT_DATASET_IDS/);
-assert.match(tet, /SHARED LOCAL CACHE/);
+assert.doesNotMatch(tet, /getCachedSnapshotDatasets|SNAPSHOT_DATASET_IDS|SHARED LOCAL CACHE|tet-data-panel/);
 assert.match(tet, /import '\.\/seasonalPageBase\.css'/);
 assert.match(midAutumn, /import '\.\/seasonalPageBase\.css'/);
 assert.match(pageBaseCss, /@media\(max-width:900px\)/);

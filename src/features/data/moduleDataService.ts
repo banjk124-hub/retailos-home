@@ -230,30 +230,32 @@ export async function getCachedSnapshotDatasets(
 }
 
 /**
- * Commit all five datasets in one transaction in the existing Shared Local Cache.
- * A failed download never calls this function, so the previous release remains usable.
+ * Commit any set of shared datasets atomically. Dataset IDs and payload shapes
+ * are opaque to the cache; domain consumers own interpretation and calculations.
+ * The existing IndexedDB database/store and key path are retained (no migration).
  */
-export async function commitSnapshotDatasets(
+export async function commitSharedSnapshotDatasets(
   releaseId: string,
   snapshotDate: string,
-  datasets: Record<SnapshotDatasetId, unknown[][]>,
+  datasets: ReadonlyArray<{ datasetId: SnapshotDatasetId; data: unknown; schemaVersion?: string }>,
 ): Promise<void> {
   if (!releaseId.trim() || !snapshotDate.trim()) throw new Error('Snapshot release identity is required.');
+  if (datasets.length === 0) throw new Error('At least one shared dataset is required.');
+  const ids = datasets.map((dataset) => dataset.datasetId);
+  if (ids.some((id) => !id.trim()) || new Set(ids).size !== ids.length) {
+    throw new Error('Shared dataset IDs must be non-empty and unique.');
+  }
+
   const cachedAt = new Date().toISOString();
-  const records: CachedSnapshotDataset[] = SNAPSHOT_DATASET_IDS.map((datasetId) => {
-    const data = datasets[datasetId];
-    if (!Array.isArray(data) || data.length < 1) {
-      throw new Error('Snapshot release is missing dataset: ' + datasetId);
-    }
-    return {
-      moduleId: datasetCacheKey(datasetId),
-      datasetId,
-      releaseId,
-      snapshotDate,
-      cachedAt,
-      data,
-    };
-  });
+  const records: CachedSnapshotDataset[] = datasets.map((dataset) => ({
+    moduleId: datasetCacheKey(dataset.datasetId),
+    datasetId: dataset.datasetId,
+    releaseId,
+    snapshotDate,
+    cachedAt,
+    ...(dataset.schemaVersion ? { schemaVersion: dataset.schemaVersion } : {}),
+    data: dataset.data,
+  }));
 
   beginModuleDataOperation();
   try {
@@ -269,11 +271,35 @@ export async function commitSnapshotDatasets(
       });
     }));
     window.dispatchEvent(new CustomEvent(MODULE_SNAPSHOTS_UPDATED_EVENT, {
-      detail: { releaseId, updatedDatasetIds: [...SNAPSHOT_DATASET_IDS] },
+      detail: { releaseId, updatedDatasetIds: ids },
     }));
   } finally {
     endModuleDataOperation();
   }
+}
+
+/** Convenience reader for one dataset; consumers should request only what they use. */
+export async function getCachedSnapshotDataset(
+  datasetId: SnapshotDatasetId,
+): Promise<CachedSnapshotDataset | undefined> {
+  const records = await getCachedSnapshotDatasets([datasetId]);
+  return records[0];
+}
+
+/** Backward-compatible entry point for the first five-dataset release contract. */
+export async function commitSnapshotDatasets(
+  releaseId: string,
+  snapshotDate: string,
+  datasets: Record<string, unknown[][]>,
+): Promise<void> {
+  const entries = SNAPSHOT_DATASET_IDS.map((datasetId) => {
+    const data = datasets[datasetId];
+    if (!Array.isArray(data) || data.length < 1) {
+      throw new Error('Snapshot release is missing dataset: ' + datasetId);
+    }
+    return { datasetId, data };
+  });
+  await commitSharedSnapshotDatasets(releaseId, snapshotDate, entries);
 }
 
 function putCachedSnapshot(snapshot: CachedModuleSnapshot): Promise<IDBValidKey> {

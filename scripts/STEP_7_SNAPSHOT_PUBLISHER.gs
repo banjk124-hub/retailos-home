@@ -1,14 +1,15 @@
 /**
  * STEP 7 — Publish the completed TỒN GIÁ snapshot to RetailOS Cloud.
  *
- * Call run_STEP7_PUBLISH_SNAPSHOT() only after STEP 4 and STEP 6 both succeed.
+ * Configure this execution in the ETL chain after the required source-building steps.
  * Required Script Properties:
  *   RETAILOS_DATA_WORKER_URL
  *   RETAILOS_DATA_PUBLISH_SECRET
  *
- * ID_TON_GIA3 is intentionally reused from the existing STEP 3 script.
+ * Source spreadsheet is outside the ETL Apps Script project boundary.
  * This publisher does not modify any source sheet or ETL output.
  */
+const R7_SOURCE_SPREADSHEET_ID = "1OfnElk3tkMb1tEgnHhKc9RikNtN3mosNvEy60CncgtM";
 const R7_DATASETS = [
   { id: "ton-gia", sheet: "TỒN GIÁ", headers: ["NGUỒN", "GOLDCODE", "TÊN SẢN PHẨM", "BARCODE", "TỒN", "GIÁ BÁN", "NGÀY CẬP NHẬT", "THÔNG TIN", "ẢNH BARCODE", "BANNER", "GIÁ BÁN HIỂN THỊ"] },
   { id: "thay-doi-gia", sheet: "THAY ĐỔI GIÁ", headers: ["GOLDCODE", "BARCODE", "TÊN SẢN PHẨM", "GIÁ CŨ", "GIÁ MỚI", "NGÀY", "PRICE_TYPE", "SOURCE"] },
@@ -82,9 +83,6 @@ function R7_readDataset(spreadsheet, definition) {
 }
 
 function run_STEP7_PUBLISH_SNAPSHOT() {
-  if (typeof ID_TON_GIA3 === "undefined" || !ID_TON_GIA3) {
-    throw new Error("Existing ID_TON_GIA3 configuration is unavailable.");
-  }
   const properties = PropertiesService.getScriptProperties();
   const workerUrl = String(properties.getProperty("RETAILOS_DATA_WORKER_URL") || "").trim().replace(/\/+$/, "");
   const publishSecret = String(properties.getProperty("RETAILOS_DATA_PUBLISH_SECRET") || "").trim();
@@ -92,7 +90,7 @@ function run_STEP7_PUBLISH_SNAPSHOT() {
     throw new Error("Set RETAILOS_DATA_WORKER_URL and RETAILOS_DATA_PUBLISH_SECRET in Script Properties before publishing.");
   }
 
-  const spreadsheet = SpreadsheetApp.openById(ID_TON_GIA3);
+  const spreadsheet = SpreadsheetApp.openById(R7_SOURCE_SPREADSHEET_ID);
   const snapshotDate = Utilities.formatDate(new Date(), "Asia/Ho_Chi_Minh", "yyyy-MM-dd");
   const datasets = R7_DATASETS.map(function (definition) {
     return R7_readDataset(spreadsheet, definition);
