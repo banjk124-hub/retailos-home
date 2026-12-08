@@ -86,8 +86,7 @@ This catalog records each document's primary responsibility and operational clas
 | `docs/ai-context/UI_UX_PHASE_00_AUDIT.md` | UI/UX Phase 00 repository audit and decision closure | Historical audit; authority notice applies |
 | `docs/ai-context/UI_UX_PHASE_01B_SHELL_NAVIGATION.md` | UI-01B Shell/navigation implementation record | Completed phase evidence; verify current source before reuse |
 | `docs/ai-context/UI_UX_PHASE_01_FOUNDATION.md` | UI-01 design foundation implementation record | Completed/partial phase evidence; no global style authority |
-| `docs/ai-context/UI_UX_PHASE_02_HOME_OWNERSHIP.md` | UI-02 Home ownership implementation record | Completed implementation evidence |
-| `docs/ai-context/UI_UX_PHASE_03_CSS_CONSOLIDATION.md` | UI-03 CSS consolidation implementation record | Completed implementation evidence; not authorization for further broad cleanup |
+| `docs/ai-context/UI_UX_PHASE_02_HOME_OWNERSHIP.md` | UI-02 Home ownership implementation record | Completed implementation evidence || `docs/ai-context/UI_UX_PHASE_03_CSS_CONSOLIDATION.md` | UI-03 CSS consolidation implementation record | Completed implementation evidence; not authorization for further broad cleanup |
 | `docs/ai-context/UI_UX_PHASE_04_FEATURE_PRESENTATION.md` | UI-04 feature presentation migration record | Completed implementation evidence; physical-device acceptance remains separate |
 | `docs/ai-context/UI_UX_SCREEN_BLUEPRINTS.md` | Detailed screen-level blueprints | Historical proposal/reference; not a global visual constraint |
 | `docs/ai-context/UI_UX_SCREEN_MAP.md` | AS-IS screen/interaction map and TO-BE IA proposals | Historical source map and proposal; revalidate current screen behavior |
@@ -130,6 +129,10 @@ The following records were added after the historical inventory baseline above; 
 | `docs/prototypes/ps-07/index.html` | Isolated four-variant interactive presentation prototype | Experimental artifact; fixtures only, not production runtime |
 | `docs/prototypes/ps-07/README.md` | Prototype setup, interactions, fixture boundary and verification instructions | Prototype guide; not production documentation |
 
+
+## Progressive Content Reveal addition — 2026-12-08
+
+| `docs/ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md` | Application-wide progressive content readiness, reveal sequencing, data-driven visualization, non-blocking interaction, continuity, runtime and reduced-motion requirements | Baseline application experience standard; presentation contract, not proof of current runtime implementation |
 
 ## Classification rules
 
