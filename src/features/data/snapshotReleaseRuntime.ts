@@ -314,18 +314,18 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
     try {
       const nextSocket = new WebSocket(endpoint, [APP_PROTOCOL, "bearer." + token]);
       socket = nextSocket;
+      // Bound the entire handshake + release wait, not only an already-open socket.
+      connectionTimeoutTimer = window.setTimeout(() => {
+        connectionTimeoutTimer = null;
+        if (socket === nextSocket) {
+          recordDiagnostic("release-check-timeout", "No release signal received; connection closed");
+          closeSocket("Snapshot release check timeout");
+        }
+      }, 10_000);
       nextSocket.onopen = () => {
         if (socket !== nextSocket) return;
         connecting = false;
         recordDiagnostic("websocket-connected", "protocol=" + (nextSocket.protocol || "none"));
-        clearConnectionTimeout();
-        connectionTimeoutTimer = window.setTimeout(() => {
-          connectionTimeoutTimer = null;
-          if (socket === nextSocket) {
-            recordDiagnostic("release-check-timeout", "No release signal received; connection closed");
-            closeSocket("Snapshot release check timeout");
-          }
-        }, 10_000);
       };
       nextSocket.onmessage = (event) => {
         if (socket !== nextSocket || typeof event.data !== "string") return;
