@@ -351,8 +351,13 @@ export default {
       return new Response(null, { status: 204, headers: cors });
     }
 
+    // Return deterministic client errors directly before async auth/DO work.
+    // This avoids relying on exception translation for expected unauthenticated probes.
+    if (origin && !ALLOWED_ORIGINS.has(origin)) {
+      return json({ error: "Origin is not allowed." }, 403, cors);
+    }
+
     try {
-      assertAllowedOrigin(request);
       const url = new URL(request.url);
       const parts = url.pathname.split("/").filter(Boolean);
 
@@ -360,9 +365,17 @@ export default {
         return json({ ok: true, service: "retailos-data-dev" }, 200, cors);
       }
       if (url.pathname === "/v1/ws-check" && request.method === "GET") {
+        if (!extractBearerToken(request.headers.get("Authorization") || "")) {
+          return json({ error: "Authentication is required." }, 401, cors);
+        }
         return await diagnoseWebSocket(request, env);
       }
       if (url.pathname === "/ws" && request.method === "GET") {
+        const offered = (request.headers.get("Sec-WebSocket-Protocol") || "")
+          .split(",").map((item) => item.trim()).filter(Boolean);
+        if (!offered.includes(APP_PROTOCOL) || !offered.some((item) => item.startsWith("bearer."))) {
+          return json({ error: "Authenticated WebSocket subprotocol is required." }, 401, cors);
+        }
         return await handleWebSocket(request, env);
       }
       if (parts.length === 4 && parts[0] === "v1" && parts[1] === "datasets" && request.method === "GET") {
@@ -376,8 +389,17 @@ export default {
       }
       return json({ error: "Not found." }, 404, cors);
     } catch (error) {
-      const status = error instanceof HttpError ? error.status : 500;
-      const message = error instanceof Error ? error.message : "Unexpected data service error.";
+      const status = Number.isInteger(error?.status) && error.status >= 400 && error.status <= 599
+        ? error.status
+        : 500;
+      const message = typeof error?.message === "string" && error.message
+        ? error.message
+        : "Unexpected data service error.";
+      console.error("[retailos-data] request failed", {
+        path: new URL(request.url).pathname,
+        status,
+        message
+      });
       return json({ error: message }, status, cors);
     }
   }
