@@ -25,6 +25,14 @@
 
 **Owner art-direction decision (2026-12-03, PR #275 branch):** Contextual approved as primary; Quiet is selective for data-heavy workspaces; Command density is selective for frequent Desktop tasks. Owner requests restrained cinematic supermarket imagery, DS-02 semantic palette, DS-01 Be Vietnam Pro, coherent icon/component grammar and soft performant Apple-like motion. Avoid heavy blur/glass, excessive decoration and unapproved palette/font additions. This is art-direction approval, not PS-08 production authorization.
 
+## Data processing presentation contract — PCR-01 v1.1
+
+- Owner direction incorporated into PR #323: Snapshot synchronization, Shared Cache writes, feature dependency scheduling and Feature Cache calculations are silent background processing.
+- No employee-facing data update/loading/progress UI, sync toast/badge/banner, manual acknowledgement or wait state.
+- Keep last-known-good content usable; atomically replace each completed output independently; preserve active Working State.
+- PCR-01 is updated to v1.1 with AC-13..AC-17. This is a documentation contract; runtime conformance remains to be implemented/verified.
+- Application Release Lifecycle remains separate in PWA_RUNTIME_RELEASE.md; its consent/progress/activation experience must not be reused for data refresh.
+
 ## Data architecture review — SL-01 to SL-07
 
 **Documentation review:** complete on branch `docs/snapshot-lifecycle-audit` (PR #323, documentation-only; not merged). Canonical domain tree: `docs/retailos-data/`.
