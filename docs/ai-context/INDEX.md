@@ -35,6 +35,7 @@
 | Shared components, patterns and feature ownership | COMPONENT_AND_PATTERN_GOVERNANCE.md |
 | Design System current source baseline and audit | DS_00_DESIGN_SYSTEM_SOURCE_AUDIT.md / DS_01_TYPOGRAPHY_BRAND.md / DS_02_SEMANTIC_COLOR_SYSTEM.md / DS_03B_RESIDUAL_COLOR_AUDIT.md (§12 DS-03E) |
 | Whole-app Presentation System audit and contracts | PS_01_WHOLE_APP_PRESENTATION_AUDIT.md / PS_02_PRESENTATION_GRAMMAR_GEOMETRY.md / PS_03_SURFACE_DEPTH_EFFECTS.md / PS_04_NAVIGATION_DOCK_PERSISTENT_ACTIONS.md / PS_05_TYPOGRAPHY_ICON_COMPOSITION.md / PS_06_PAGE_WORKFLOW_PRESENTATION.md / PS_07_RUNTIME_PROTOTYPE_EVALUATION.md |
+| Application-wide progressive content readiness and reveal | PCR_01_PROGRESSIVE_CONTENT_REVEAL.md (PCR-01) |
 | Technology evaluation | TECHNOLOGY_RADAR.md |
 | Terminology/status vocabulary | TERMINOLOGY_GLOSSARY.md |
 | Deprecation/removal lifecycle | DEPRECATION_REGISTER.md |
@@ -111,6 +112,11 @@ Historical audits, retired proposals, phase records and session logs preserve ev
 - Load only the context needed for the current task; do not bulk-load the archive.
 - Keep one current status and one current handoff.
 
+
+## Progressive Content Reveal standard
+
+- **PCR-01 — Baseline Standard:** `PCR_01_PROGRESSIVE_CONTENT_REVEAL.md` governs how dynamic content becomes visible as UI/data become ready, including non-blocking interaction, data-driven chart/card reveal, continuity, runtime performance and reduced motion. It is a presentation contract; it does not claim that any particular runtime behavior is already implemented.
+- Apply PCR-01 alongside the relevant DS, PS and feature/domain contracts whenever changing dynamic content presentation.
 
 ## Current presentation continuation
 
