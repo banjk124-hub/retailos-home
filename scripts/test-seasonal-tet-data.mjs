@@ -37,7 +37,7 @@ assert.match(runtime, /indexeddb-readback-verified/, "Runtime must read back and
 assert.match(runtime, /dataset-verified/, "Runtime must report each validated dataset.");
 assert.match(runtime, /dataDiagnostics.*=== ['"]1['"]/, "Diagnostics logging must require explicit opt-in.");
 assert.match(diagnostics, /getCachedSnapshotDatasets/, "Diagnostics must inspect actual IndexedDB records.");
-assert.match(diagnostics, /record\\.data\\.length - 1/, "Diagnostics must count rows from persisted payloads.");
+assert.match(diagnostics, /record\.data\.length - 1/, "Diagnostics must count rows from persisted payloads.");
 assert.match(diagnostics, /dataDiagnostics.*=== ['"]1['"]/, "Diagnostics panel must be hidden unless explicitly enabled.");
 assert.match(app, /SnapshotDiagnosticsPanel/, "DEV diagnostics panel must be mounted in the authenticated app.");
 assert.match(worker, /class SnapshotHub/);
