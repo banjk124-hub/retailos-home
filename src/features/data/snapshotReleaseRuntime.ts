@@ -10,7 +10,7 @@ const APP_PROTOCOL = "retailos-snapshot-v1";
 const RECONNECT_BASE_MS = 1_000;
 const RECONNECT_MAX_MS = 60_000;
 const DIAGNOSTICS_ENABLED = (import.meta.env.DEV ||
-  (import.meta.env.VITE_DATA_API_BASE_URL || '').includes('retailos-data-dev')) &&
+  DATA_API_BASE_URL.includes('retailos-data-dev')) &&
   new URLSearchParams(window.location.search).get('dataDiagnostics') === '1';
 const DIAGNOSTICS_KEY = 'retailos:dev-snapshot-diagnostics:v1';
 function recordDiagnostic(stage: string, detail?: string) {
