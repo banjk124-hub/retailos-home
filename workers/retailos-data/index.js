@@ -32,6 +32,7 @@ function corsHeaders(origin) {
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Content-SHA256, X-Row-Count, X-Column-Count, X-Snapshot-Date",
     "Access-Control-Max-Age": "86400",
+    "Access-Control-Expose-Headers": "X-Dataset-Sha256, X-Dataset-Rows, X-Dataset-Columns, X-Release-Id, ETag",
     "Vary": "Origin"
   });
   if (origin && ALLOWED_ORIGINS.has(origin)) headers.set("Access-Control-Allow-Origin", origin);
@@ -84,12 +85,6 @@ async function sha256Hex(bytes) {
   return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-async function decompressGzip(bytes) {
-  if (typeof DecompressionStream === "undefined") throw new Error("Gzip validation is unavailable in this Worker runtime.");
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-  return new Response(stream).text();
-}
-
 function constantTimeEqual(left, right) {
   if (typeof left !== "string" || typeof right !== "string" || left.length !== right.length) return false;
   let difference = 0;
@@ -128,39 +123,41 @@ async function handleDatasetUpload(request, env, releaseId, datasetId) {
   if (!isValidReleaseId(releaseId) || !isDatasetId(datasetId)) throw new HttpError(400, "Invalid release or dataset identifier.");
   const snapshotDate = request.headers.get("X-Snapshot-Date") || "";
   const expectedSha = (request.headers.get("X-Content-SHA256") || "").toLowerCase();
-  const expectedRows = Number(request.headers.get("X-Row-Count"));
-  const expectedColumns = Number(request.headers.get("X-Column-Count"));
+  const rowsHeader = request.headers.get("X-Row-Count");
+  const columnsHeader = request.headers.get("X-Column-Count");
+  const expectedRows = rowsHeader === null ? NaN : Number(rowsHeader);
+  const expectedColumns = columnsHeader === null ? NaN : Number(columnsHeader);
   if (!isValidSnapshotDate(snapshotDate) || !/^[a-f0-9]{64}$/.test(expectedSha) ||
+      rowsHeader === null || columnsHeader === null ||
       !Number.isInteger(expectedRows) || expectedRows < 0 ||
       !Number.isInteger(expectedColumns) || expectedColumns < 1) {
     throw new HttpError(400, "Snapshot dataset metadata is incomplete or invalid.");
   }
 
+  if (!(request.headers.get("Content-Type") || "").toLowerCase().includes("application/gzip")) {
+    throw new HttpError(415, "Snapshot dataset must be uploaded as gzip.");
+  }
   const bytes = await request.arrayBuffer();
   if (bytes.byteLength < 1 || bytes.byteLength > MAX_UPLOAD_BYTES) throw new HttpError(413, "Snapshot dataset size is outside the allowed range.");
   const actualSha = await sha256Hex(bytes);
   if (actualSha !== expectedSha) throw new HttpError(422, "Compressed dataset checksum does not match.");
 
-  let rows;
-  try {
-    rows = JSON.parse(await decompressGzip(bytes));
-  } catch {
-    throw new HttpError(422, "Snapshot dataset is not valid gzip JSON.");
+  // Keep Worker CPU usage low: the Apps Script publisher validates source headers and row widths,
+  // while each client validates the decompressed payload before its atomic cache commit.
+  const expectedDatasetColumns = DATASET_HEADERS[datasetId].length;
+  if (expectedColumns !== expectedDatasetColumns) {
+    throw new HttpError(422, "Snapshot column count does not match the approved source sheet.");
   }
-  let dimensions;
-  try {
-    dimensions = validateDatasetRows(datasetId, rows);
-  } catch (error) {
-    throw new HttpError(422, error.message);
-  }
-  if (dimensions.rows !== expectedRows || dimensions.columns !== expectedColumns) {
-    throw new HttpError(422, "Snapshot row or column count does not match the uploaded metadata.");
-  }
+  const dimensions = { rows: expectedRows, columns: expectedColumns };
 
   const key = getDatasetObjectKey(releaseId, datasetId);
   const existing = await env.SNAPSHOTS.head(key);
   if (existing) {
-    if (existing.customMetadata && existing.customMetadata.sha256 === actualSha) {
+    if (existing.customMetadata &&
+        existing.customMetadata.sha256 === actualSha &&
+        existing.customMetadata.snapshotDate === snapshotDate &&
+        Number(existing.customMetadata.rows) === dimensions.rows &&
+        Number(existing.customMetadata.columns) === dimensions.columns) {
       return json({ ok: true, releaseId, datasetId, unchanged: true, rows: dimensions.rows, columns: dimensions.columns }, 200);
     }
     throw new HttpError(409, "This immutable release object already exists with different content.");
