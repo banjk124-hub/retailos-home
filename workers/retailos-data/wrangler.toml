@@ -1,0 +1,19 @@
+name = "retailos-data-dev"
+main = "index.js"
+compatibility_date = "2026-12-08"
+workers_dev = true
+
+[vars]
+AUTH_API_URL = "https://retailos-auth-dev.go-retailos.workers.dev"
+
+[[r2_buckets]]
+binding = "SNAPSHOTS"
+bucket_name = "retailos-home"
+
+[[durable_objects.bindings]]
+name = "SNAPSHOT_HUB"
+class_name = "SnapshotHub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SnapshotHub"]

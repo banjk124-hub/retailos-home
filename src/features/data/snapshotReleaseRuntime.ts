@@ -1,0 +1,302 @@
+import {
+  commitSnapshotDatasets,
+  getCachedSnapshotDatasets,
+  SNAPSHOT_DATASET_IDS,
+} from "./moduleDataService";
+import type { SnapshotDatasetId } from "../../shared/contracts/moduleSnapshot";
+
+const DATA_API_BASE_URL = import.meta.env.VITE_DATA_API_BASE_URL || "https://retailos-data-dev.go-retailos.workers.dev";
+const APP_PROTOCOL = "retailos-snapshot-v1";
+const RECONNECT_BASE_MS = 1_000;
+const RECONNECT_MAX_MS = 60_000;
+const DATASET_HEADERS: Record<SnapshotDatasetId, readonly string[]> = {
+  "ton-gia": ["NGUỒN", "GOLDCODE", "TÊN SẢN PHẨM", "BARCODE", "TỒN", "GIÁ BÁN", "NGÀY CẬP NHẬT", "THÔNG TIN", "ẢNH BARCODE", "BANNER", "GIÁ BÁN HIỂN THỊ"],
+  "thay-doi-gia": ["GOLDCODE", "BARCODE", "TÊN SẢN PHẨM", "GIÁ CŨ", "GIÁ MỚI", "NGÀY", "PRICE_TYPE", "SOURCE"],
+  "thung-lo": ["CG", "BARCODE", "TÊN", "GIÁ", "GIÁ BÁN HIỆN TẠI", "NGÀY CẬP NHẬT"],
+  date: ["GOLDCODE", "BARCODE", "TÊN SẢN PHẨM", "DATE", "SL", "NGÀY CẦN BÁO", "CẢNH BÁO"],
+  "in-gia": ["STT", "BARCODE", "NGÀY", "ID"],
+};
+
+type DatasetManifestEntry = {
+  rows: number;
+  columns: number;
+  sha256: string;
+};
+
+type SnapshotReleaseMessage = {
+  type: "snapshot.release";
+  schemaVersion: 1;
+  releaseId: string;
+  snapshotDate: string;
+  publishedAt: string;
+  datasets: Record<SnapshotDatasetId, DatasetManifestEntry>;
+};
+
+type AccessTokenProvider = () => Promise<string | null>;
+
+function isReleaseMessage(value: unknown): value is SnapshotReleaseMessage {
+  if (!value || typeof value !== "object") return false;
+  const release = value as Partial<SnapshotReleaseMessage>;
+  if (release.type !== "snapshot.release" || release.schemaVersion !== 1 ||
+      typeof release.releaseId !== "string" || !/^\d{8}-[a-f0-9]{16}$/.test(release.releaseId) ||
+      typeof release.snapshotDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(release.snapshotDate) ||
+      !release.datasets || typeof release.datasets !== "object") return false;
+
+  return SNAPSHOT_DATASET_IDS.every((datasetId) => {
+    const entry = release.datasets?.[datasetId];
+    return !!entry && Number.isInteger(entry.rows) && entry.rows >= 0 &&
+      Number.isInteger(entry.columns) && entry.columns === DATASET_HEADERS[datasetId].length &&
+      typeof entry.sha256 === "string" && /^[a-f0-9]{64}$/.test(entry.sha256);
+  });
+}
+
+async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function decodeDataset(datasetId: SnapshotDatasetId, bytes: ArrayBuffer, expected: DatasetManifestEntry): Promise<unknown[][]> {
+  if (typeof DecompressionStream === "undefined") {
+    throw new Error("Thiết bị không hỗ trợ giải nén snapshot gzip.");
+  }
+  const actualSha = await sha256Hex(bytes);
+  if (actualSha !== expected.sha256) throw new Error("Checksum không khớp cho dataset " + datasetId + ".");
+
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const text = await new Response(stream).text();
+  const value: unknown = JSON.parse(text);
+  if (!Array.isArray(value) || !Array.isArray(value[0])) {
+    throw new Error("Dataset " + datasetId + " không có cấu trúc array-of-arrays hợp lệ.");
+  }
+  const headers = DATASET_HEADERS[datasetId];
+  if (value[0].length !== headers.length || value[0].some((header, index) => header !== headers[index])) {
+    throw new Error("Header dataset " + datasetId + " không khớp nguồn.");
+  }
+  for (let index = 1; index < value.length; index += 1) {
+    if (!Array.isArray(value[index]) || value[index].length !== headers.length) {
+      throw new Error("Độ rộng dòng không hợp lệ trong dataset " + datasetId + ".");
+    }
+  }
+  if (value.length - 1 !== expected.rows || headers.length !== expected.columns) {
+    throw new Error("Số dòng hoặc số cột không khớp manifest cho dataset " + datasetId + ".");
+  }
+  return value as unknown[][];
+}
+
+export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider): {
+  reconnect: () => void;
+  stop: () => void;
+} {
+  let stopped = false;
+  let socket: WebSocket | null = null;
+  let connecting = false;
+  let connectGeneration = 0;
+  let reconnectAttempt = 0;
+  let reconnectTimer: number | null = null;
+  let retryTimer: number | null = null;
+  let retryCount = 0;
+  let pendingRelease: SnapshotReleaseMessage | null = null;
+  let applyingRelease = false;
+  let activeDownload: AbortController | null = null;
+
+  const clearReconnectTimer = () => {
+    if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  };
+
+  const clearRetryTimer = () => {
+    if (retryTimer !== null) window.clearTimeout(retryTimer);
+    retryTimer = null;
+  };
+
+  const scheduleReconnect = () => {
+    if (stopped || !navigator.onLine || reconnectTimer !== null) return;
+    const delay = Math.min(RECONNECT_MAX_MS, RECONNECT_BASE_MS * (2 ** reconnectAttempt));
+    reconnectAttempt = Math.min(reconnectAttempt + 1, 6);
+    reconnectTimer = window.setTimeout(() => {
+      reconnectTimer = null;
+      void connect();
+    }, delay);
+  };
+
+  const applyRelease = async (release: SnapshotReleaseMessage) => {
+    const cached = await getCachedSnapshotDatasets(SNAPSHOT_DATASET_IDS);
+    if (cached.length === SNAPSHOT_DATASET_IDS.length &&
+        cached.every((dataset) => dataset.releaseId === release.releaseId)) return;
+
+    const token = await getAccessToken();
+    if (!token) throw new Error("Không có phiên xác thực để tải snapshot.");
+
+    const controller = new AbortController();
+    activeDownload = controller;
+    try {
+      const entries = await Promise.all(SNAPSHOT_DATASET_IDS.map(async (datasetId) => {
+        const metadata = release.datasets[datasetId];
+        const endpoint = new URL(
+          "/v1/datasets/" + encodeURIComponent(release.releaseId) + "/" + encodeURIComponent(datasetId),
+          DATA_API_BASE_URL,
+        );
+        const response = await fetch(endpoint, {
+          method: "GET",
+          cache: "no-store",
+          headers: {
+            Accept: "application/gzip",
+            Authorization: "Bearer " + token,
+          },
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Tải " + datasetId + " thất bại (HTTP " + response.status + ").");
+        const responseSha = response.headers.get("x-dataset-sha256");
+        if (responseSha && responseSha !== metadata.sha256) throw new Error("Manifest và object checksum không khớp: " + datasetId + ".");
+        const compressed = await response.arrayBuffer();
+        const data = await decodeDataset(datasetId, compressed, metadata);
+        return [datasetId, data] as const;
+      }));
+
+      if (stopped || controller.signal.aborted) return;
+      const datasets = Object.fromEntries(entries) as Record<SnapshotDatasetId, unknown[][]>;
+      await commitSnapshotDatasets(release.releaseId, release.snapshotDate, datasets);
+    } finally {
+      if (activeDownload === controller) activeDownload = null;
+    }
+  };
+
+  const processPendingRelease = async () => {
+    if (applyingRelease || stopped) return;
+    applyingRelease = true;
+    try {
+      while (pendingRelease && !stopped) {
+        const release = pendingRelease;
+        pendingRelease = null;
+        try {
+          await applyRelease(release);
+          retryCount = 0;
+        } catch (error) {
+          if (stopped) break;
+          console.warn("[RetailOS Snapshot Runtime] Snapshot update retained the previous cache.", error);
+          retryCount += 1;
+          if (retryCount <= 3) {
+            pendingRelease = release;
+            clearRetryTimer();
+            retryTimer = window.setTimeout(() => {
+              retryTimer = null;
+              void processPendingRelease();
+            }, retryCount * 5_000);
+          } else {
+            retryCount = 0;
+          }
+          break;
+        }
+      }
+    } finally {
+      applyingRelease = false;
+    }
+  };
+
+  const connect = async () => {
+    if (stopped || !navigator.onLine || connecting ||
+        (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING))) return;
+    connecting = true;
+    const generation = ++connectGeneration;
+    let token: string | null = null;
+    try {
+      token = await getAccessToken();
+    } catch (error) {
+      console.warn("[RetailOS Snapshot Runtime] Could not read the current auth session.", error);
+    }
+    if (stopped || generation !== connectGeneration) {
+      connecting = false;
+      return;
+    }
+    if (!token) {
+      connecting = false;
+      return;
+    }
+
+    const endpoint = new URL("/ws", DATA_API_BASE_URL);
+    endpoint.protocol = endpoint.protocol === "https:" ? "wss:" : "ws:";
+    try {
+      const nextSocket = new WebSocket(endpoint, [APP_PROTOCOL, "bearer." + token]);
+      socket = nextSocket;
+      nextSocket.onopen = () => {
+        if (socket !== nextSocket) return;
+        connecting = false;
+        reconnectAttempt = 0;
+      };
+      nextSocket.onmessage = (event) => {
+        if (socket !== nextSocket || typeof event.data !== "string") return;
+        try {
+          const message: unknown = JSON.parse(event.data);
+          if (!isReleaseMessage(message)) return;
+          pendingRelease = message;
+          retryCount = 0;
+          clearRetryTimer();
+          void processPendingRelease();
+        } catch (error) {
+          console.warn("[RetailOS Snapshot Runtime] Ignored an invalid release signal.", error);
+        }
+      };
+      nextSocket.onerror = () => nextSocket.close();
+      nextSocket.onclose = () => {
+        if (socket !== nextSocket) return;
+        socket = null;
+        connecting = false;
+        scheduleReconnect();
+      };
+    } catch (error) {
+      connecting = false;
+      console.warn("[RetailOS Snapshot Runtime] WebSocket connection failed.", error);
+      scheduleReconnect();
+    }
+  };
+
+  const reconnect = () => {
+    if (stopped) return;
+    clearReconnectTimer();
+    connectGeneration += 1;
+    connecting = false;
+    if (socket) {
+      const previous = socket;
+      socket = null;
+      previous.onclose = null;
+      previous.onerror = null;
+      previous.onmessage = null;
+      previous.onopen = null;
+      try { previous.close(1000, "RetailOS session refresh"); } catch {}
+    }
+    void connect();
+  };
+
+  const handleOnline = () => reconnect();
+  const handleVisibility = () => {
+    if (document.visibilityState === "visible" &&
+        (!socket || socket.readyState === WebSocket.CLOSED)) reconnect();
+  };
+
+  window.addEventListener("online", handleOnline);
+  document.addEventListener("visibilitychange", handleVisibility);
+  void connect();
+
+  return {
+    reconnect,
+    stop: () => {
+      stopped = true;
+      clearReconnectTimer();
+      clearRetryTimer();
+      activeDownload?.abort();
+      activeDownload = null;
+      pendingRelease = null;
+      window.removeEventListener("online", handleOnline);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      if (socket) {
+        const previous = socket;
+        socket = null;
+        previous.onclose = null;
+        previous.onerror = null;
+        previous.onmessage = null;
+        previous.onopen = null;
+        try { previous.close(1000, "RetailOS snapshot runtime stopped"); } catch {}
+      }
+    },
+  };
+}

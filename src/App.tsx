@@ -9,6 +9,7 @@ import { signOutCurrentDevice, toEmployeeSession } from './features/auth/service
 import { validateEmployeeSession } from './features/auth/services/sessionProfileValidation';
 import { supabaseClient } from './features/auth/services/supabaseClient';
 import { clearCachedModuleData } from './features/data/moduleDataService';
+import { startSnapshotReleaseRuntime } from './features/data/snapshotReleaseRuntime';
 import type { EmployeeSession } from './shared/domain/employee';
 import { getDepartment } from './shared/config/departments';
 import { ExperienceBackground } from './shared/components/ExperienceBackground';
@@ -235,6 +236,23 @@ export default function App() {
       retryValidationRef.current = () => undefined;
     };
   }, []);
+
+  useEffect(() => {
+    if (!employee || !supabaseClient) return;
+
+    const runtime = startSnapshotReleaseRuntime(async () => {
+      const { data, error } = await supabaseClient.auth.getSession();
+      return error ? null : data.session?.access_token ?? null;
+    });
+    const { data: { subscription } } = supabaseClient.auth.onAuthStateChange(() => {
+      runtime.reconnect();
+    });
+
+    return () => {
+      subscription.unsubscribe();
+      runtime.stop();
+    };
+  }, [employee]);
 
   const reportBootHealthy = useCallback(() => {
     document.documentElement.dataset.retailosBootHealthy = 'true';
