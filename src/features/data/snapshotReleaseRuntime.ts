@@ -7,8 +7,6 @@ import type { SnapshotDatasetId } from "../../shared/contracts/moduleSnapshot";
 
 const DATA_API_BASE_URL = import.meta.env.VITE_DATA_API_BASE_URL || "https://retailos-data-dev.go-retailos.workers.dev";
 const APP_PROTOCOL = "retailos-snapshot-v1";
-const RECONNECT_BASE_MS = 1_000;
-const RECONNECT_MAX_MS = 60_000;
 const DIAGNOSTICS_ENABLED = (import.meta.env.DEV ||
   DATA_API_BASE_URL.includes('retailos-data-dev')) &&
   new URLSearchParams(window.location.search).get('dataDiagnostics') === '1';
@@ -123,25 +121,12 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
   let connectionTimeoutTimer: number | null = null;
   let connecting = false;
   let connectGeneration = 0;
-  let reconnectAttempt = 0;
-  let reconnectTimer: number | null = null;
-  let stableConnectionTimer: number | null = null;
   let retryTimer: number | null = null;
   let retryCount = 0;
   let websocketProbeCompleted = false;
   let pendingRelease: SnapshotReleaseMessage | null = null;
   let applyingRelease = false;
   let activeDownload: AbortController | null = null;
-
-  const clearReconnectTimer = () => {
-    if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
-    reconnectTimer = null;
-  };
-
-  const clearStableConnectionTimer = () => {
-    if (stableConnectionTimer !== null) window.clearTimeout(stableConnectionTimer);
-    stableConnectionTimer = null;
-  };
 
   const clearRetryTimer = () => {
     if (retryTimer !== null) window.clearTimeout(retryTimer);
@@ -332,7 +317,6 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
       nextSocket.onopen = () => {
         if (socket !== nextSocket) return;
         connecting = false;
-        clearStableConnectionTimer();
         recordDiagnostic("websocket-connected", "protocol=" + (nextSocket.protocol || "none"));
         clearConnectionTimeout();
         connectionTimeoutTimer = window.setTimeout(() => {
@@ -342,11 +326,6 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
             closeSocket("Snapshot release check timeout");
           }
         }, 10_000);
-        // Reset exponential backoff only after a genuinely stable connection.
-        stableConnectionTimer = window.setTimeout(() => {
-          stableConnectionTimer = null;
-          reconnectAttempt = 0;
-        }, 15_000);
       };
       nextSocket.onmessage = (event) => {
         if (socket !== nextSocket || typeof event.data !== "string") return;
@@ -425,8 +404,6 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
     reconnect,
     stop: () => {
       stopped = true;
-      clearReconnectTimer();
-      clearStableConnectionTimer();
       clearConnectionTimeout();
       clearRetryTimer();
       activeDownload?.abort();
