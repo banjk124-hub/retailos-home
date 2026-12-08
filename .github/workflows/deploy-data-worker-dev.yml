@@ -60,13 +60,21 @@ jobs:
           base="https://retailos-data-dev.go-retailos.workers.dev"
           health="$(mktemp)"
           auth="$(mktemp)"
+          ws="$(mktemp)"
+          origin_error="$(mktemp)"
           health_status="$(curl --silent --show-error --output "$health" --write-out '%{http_code}' "$base/v1/health")"
           auth_status="$(curl --silent --show-error --output "$auth" --write-out '%{http_code}' "$base/v1/ws-check")"
           echo "health HTTP $health_status: $(cat "$health")"
+          ws_status="$(curl --silent --show-error --output "$ws" --write-out '%{http_code}' "$base/ws")"
+          origin_status="$(curl --silent --show-error --output "$origin_error" --write-out '%{http_code}' -H 'Origin: https://attacker.example' "$base/v1/ws-check")"
           echo "ws-check without token HTTP $auth_status: $(cat "$auth")"
+          echo "ws without subprotocol HTTP $ws_status: $(cat "$ws")"
+          echo "untrusted origin HTTP $origin_status: $(cat "$origin_error")"
           [[ "$health_status" == "200" ]] || { echo "::error::Data Worker health route failed"; exit 1; }
-          [[ "$auth_status" == "401" ]] || { echo "::error::Expected JSON 401 from ws-check without a token; possible SPA fallback or route regression"; exit 1; }
-          if grep -qi '<!doctype html\\|<html' "$health" "$auth"; then
+          [[ "$auth_status" == "401" ]] || { echo "::error::Expected JSON 401 from ws-check without a token"; exit 1; }
+          [[ "$ws_status" == "401" ]] || { echo "::error::Expected JSON 401 from ws without an authenticated subprotocol"; exit 1; }
+          [[ "$origin_status" == "403" ]] || { echo "::error::Expected JSON 403 from an untrusted Origin"; exit 1; }
+          if grep -qi '<!doctype html\\|<html' "$health" "$auth" "$ws" "$origin_error"; then
             echo "::error::Data Worker API returned HTML instead of JSON"
             exit 1
           fi
