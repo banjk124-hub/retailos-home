@@ -14,7 +14,8 @@
     "test:browser": "playwright test",
     "test:scanner": "node scripts/test-scanner-validation.mjs",
     "test:scanner:lifecycle": "node scripts/test-scanner-lifecycle.mjs",
-    "analyze:bundle": "npm run build:pages && node scripts/report-bundle.mjs"
+    "analyze:bundle": "npm run build:pages && node scripts/report-bundle.mjs",
+    "test:data-worker": "node --test workers/retailos-data/test/*.test.js"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "5.3.0",

@@ -46,9 +46,14 @@ for (const [page, owner, destination] of [
   assert.ok(page.includes("useShellNavigationRegistration('" + owner + "'"));
   assert.match(page, /journey\.dispatch\(\{ kind: 'popToHome' \}\)/);
   assert.ok(page.includes("activeId: '" + destination + "'"));
-  assert.match(page, /Không gian đã được tích hợp/);
-  assert.match(page, /Cấu trúc dữ liệu, quy trình và giao diện nghiệp vụ sẽ được bổ sung theo đặc tả vận hành/);
+  if (destination === 'mid-autumn') {
+    assert.match(page, /Không gian đã được tích hợp/);
+    assert.match(page, /Cấu trúc dữ liệu, quy trình và giao diện nghiệp vụ sẽ được bổ sung theo đặc tả vận hành/);
+  }
 }
+assert.match(tet, /getCachedSnapshotDatasets/);
+assert.match(tet, /SNAPSHOT_DATASET_IDS/);
+assert.match(tet, /SHARED LOCAL CACHE/);
 assert.match(tet, /import '\.\/seasonalPageBase\.css'/);
 assert.match(midAutumn, /import '\.\/seasonalPageBase\.css'/);
 assert.match(pageBaseCss, /@media\(max-width:900px\)/);

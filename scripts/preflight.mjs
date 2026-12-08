@@ -29,6 +29,16 @@ const checks = [
     args: ["scripts/test-jrn-03a-controller-runtime.mjs"],
   },
   {
+    name: "Seasonal snapshot data, cache and runtime integration contracts",
+    command: process.execPath,
+    args: ["scripts/test-seasonal-tet-data.mjs"],
+  },
+  {
+    name: "Cloudflare Seasonal data Worker validation tests",
+    command: process.execPath,
+    args: ["--test", "workers/retailos-data/test/worker.test.js"],
+  },
+  {
     name: "Seasonal destinations and Home launcher integration contracts",
     command: process.execPath,
     args: ["scripts/test-seasonal-destinations.mjs"],

@@ -1,6 +1,6 @@
 import { notifyPwaUpdateSafetyChanged, registerPwaUpdateBlocker } from '../../shared/pwa/updateSafety';
 
-import type { CachedModuleSnapshot, SnapshotModuleId } from '../../shared/contracts/moduleSnapshot';
+import type { CachedModuleSnapshot, CachedSnapshotDataset, SnapshotDatasetId, SnapshotModuleId } from '../../shared/contracts/moduleSnapshot';
 
 export const MODULE_DATA_IDS = [
   'inventory',
@@ -16,6 +16,10 @@ export const MODULE_DATA_IDS = [
 export type ModuleDataId = typeof MODULE_DATA_IDS[number];
 export type { CachedModuleSnapshot } from '../../shared/contracts/moduleSnapshot';
 export const MODULE_SNAPSHOTS_UPDATED_EVENT = 'retailos:module-snapshots-updated';
+
+/** Source datasets share the existing IndexedDB cache without a module-specific copy. */
+export const SNAPSHOT_DATASET_IDS = ['ton-gia', 'thay-doi-gia', 'thung-lo', 'date', 'in-gia'] as const satisfies readonly SnapshotDatasetId[];
+const datasetCacheKey = (datasetId: SnapshotDatasetId): CachedSnapshotDataset['moduleId'] => ('dataset:' + datasetId) as CachedSnapshotDataset['moduleId'];
 
 export type ModuleManifestEntry = {
   version: string;
@@ -208,6 +212,70 @@ export async function getCachedModuleSnapshots(
     }),
   )).then((snapshots) => snapshots.filter((snapshot): snapshot is CachedModuleSnapshot => snapshot !== undefined)));
 }
+
+/** Read only the requested shared source datasets through one IndexedDB transaction. */
+export async function getCachedSnapshotDatasets(
+  datasetIds: readonly SnapshotDatasetId[],
+): Promise<CachedSnapshotDataset[]> {
+  const uniqueDatasetIds = [...new Set(datasetIds)];
+  if (uniqueDatasetIds.length === 0) return [];
+
+  return withTransaction('readonly', (store) => Promise.all(uniqueDatasetIds.map((datasetId) =>
+    new Promise<CachedSnapshotDataset | undefined>((resolve, reject) => {
+      const request = store.get(datasetCacheKey(datasetId));
+      request.onsuccess = () => resolve(request.result as CachedSnapshotDataset | undefined);
+      request.onerror = () => reject(request.error ?? new Error('Shared snapshot cache read failed.'));
+    }),
+  )).then((datasets) => datasets.filter((dataset): dataset is CachedSnapshotDataset => dataset !== undefined)));
+}
+
+/**
+ * Commit all five datasets in one transaction in the existing Shared Local Cache.
+ * A failed download never calls this function, so the previous release remains usable.
+ */
+export async function commitSnapshotDatasets(
+  releaseId: string,
+  snapshotDate: string,
+  datasets: Record<SnapshotDatasetId, unknown[][]>,
+): Promise<void> {
+  if (!releaseId.trim() || !snapshotDate.trim()) throw new Error('Snapshot release identity is required.');
+  const cachedAt = new Date().toISOString();
+  const records: CachedSnapshotDataset[] = SNAPSHOT_DATASET_IDS.map((datasetId) => {
+    const data = datasets[datasetId];
+    if (!Array.isArray(data) || data.length < 1) {
+      throw new Error('Snapshot release is missing dataset: ' + datasetId);
+    }
+    return {
+      moduleId: datasetCacheKey(datasetId),
+      datasetId,
+      releaseId,
+      snapshotDate,
+      cachedAt,
+      data,
+    };
+  });
+
+  beginModuleDataOperation();
+  try {
+    await withTransaction<void>('readwrite', (store) => new Promise<void>((resolve, reject) => {
+      let remaining = records.length;
+      records.forEach((record) => {
+        const request = store.put(record);
+        request.onsuccess = () => {
+          remaining -= 1;
+          if (remaining === 0) resolve();
+        };
+        request.onerror = () => reject(request.error ?? new Error('Shared snapshot cache commit failed.'));
+      });
+    }));
+    window.dispatchEvent(new CustomEvent(MODULE_SNAPSHOTS_UPDATED_EVENT, {
+      detail: { releaseId, updatedDatasetIds: [...SNAPSHOT_DATASET_IDS] },
+    }));
+  } finally {
+    endModuleDataOperation();
+  }
+}
+
 function putCachedSnapshot(snapshot: CachedModuleSnapshot): Promise<IDBValidKey> {
   return withStore<IDBValidKey>('readwrite', (store) => store.put(snapshot));
 }
@@ -221,8 +289,9 @@ async function deleteModuleSnapshotsExcept(authorizedModules: ModuleDataId[]): P
         resolve();
         return;
       }
-      const snapshot = cursor.value as CachedModuleSnapshot;
-      if (!authorizedModules.includes(snapshot.moduleId)) cursor.delete();
+      const snapshot = cursor.value as { moduleId?: string };
+      const moduleId = snapshot.moduleId as ModuleDataId | undefined;
+      if (moduleId && MODULE_DATA_IDS.includes(moduleId) && !authorizedModules.includes(moduleId)) cursor.delete();
       cursor.continue();
     };
     request.onerror = () => reject(request.error ?? new Error('Could not reconcile module cache access.'));
@@ -231,7 +300,21 @@ async function deleteModuleSnapshotsExcept(authorizedModules: ModuleDataId[]): P
 export async function clearCachedModuleData(): Promise<void> {
   beginModuleDataOperation();
   try {
-    await withStore<undefined>('readwrite', (store) => store.clear());
+    await withTransaction<void>('readwrite', (store) => new Promise<void>((resolve, reject) => {
+      const moduleIds = new Set<string>(MODULE_DATA_IDS);
+      const request = store.openCursor();
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) {
+          resolve();
+          return;
+        }
+        const record = cursor.value as { moduleId?: string };
+        if (record.moduleId && moduleIds.has(record.moduleId)) cursor.delete();
+        cursor.continue();
+      };
+      request.onerror = () => reject(request.error ?? new Error('Could not clear authorized module snapshots.'));
+    }));
   } finally {
     endModuleDataOperation();
   }
