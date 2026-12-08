@@ -108,6 +108,7 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
   let connectGeneration = 0;
   let reconnectAttempt = 0;
   let reconnectTimer: number | null = null;
+  let stableConnectionTimer: number | null = null;
   let retryTimer: number | null = null;
   let retryCount = 0;
   let pendingRelease: SnapshotReleaseMessage | null = null;
@@ -117,6 +118,11 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
   const clearReconnectTimer = () => {
     if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
     reconnectTimer = null;
+  };
+
+  const clearStableConnectionTimer = () => {
+    if (stableConnectionTimer !== null) window.clearTimeout(stableConnectionTimer);
+    stableConnectionTimer = null;
   };
 
   const clearRetryTimer = () => {
@@ -251,8 +257,13 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
       nextSocket.onopen = () => {
         if (socket !== nextSocket) return;
         connecting = false;
-        reconnectAttempt = 0;
-        recordDiagnostic("websocket-connected");
+        clearStableConnectionTimer();
+        recordDiagnostic("websocket-connected", "protocol=" + (nextSocket.protocol || "none"));
+        // Reset exponential backoff only after a genuinely stable connection.
+        stableConnectionTimer = window.setTimeout(() => {
+          stableConnectionTimer = null;
+          reconnectAttempt = 0;
+        }, 15_000);
       };
       nextSocket.onmessage = (event) => {
         if (socket !== nextSocket || typeof event.data !== "string") return;
@@ -268,12 +279,17 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
           console.warn("[RetailOS Snapshot Runtime] Ignored an invalid release signal.", error);
         }
       };
-      nextSocket.onerror = () => nextSocket.close();
-      nextSocket.onclose = () => {
+      nextSocket.onerror = () => {
+        if (socket !== nextSocket) return;
+        recordDiagnostic("websocket-error", "readyState=" + nextSocket.readyState + " · browser không cung cấp HTTP handshake status");
+        // Let the browser deliver the authoritative close event; do not force a second close.
+      };
+      nextSocket.onclose = (event) => {
         if (socket !== nextSocket) return;
         socket = null;
         connecting = false;
-        recordDiagnostic("websocket-disconnected");
+        clearStableConnectionTimer();
+        recordDiagnostic("websocket-disconnected", "code=" + event.code + " · clean=" + event.wasClean + (event.reason ? " · reason=" + event.reason : ""));
         scheduleReconnect();
       };
     } catch (error) {
@@ -286,6 +302,7 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
   const reconnect = () => {
     if (stopped) return;
     clearReconnectTimer();
+    clearStableConnectionTimer();
     connectGeneration += 1;
     connecting = false;
     if (socket) {
@@ -315,6 +332,7 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
     stop: () => {
       stopped = true;
       clearReconnectTimer();
+      clearStableConnectionTimer();
       clearRetryTimer();
       activeDownload?.abort();
       activeDownload = null;

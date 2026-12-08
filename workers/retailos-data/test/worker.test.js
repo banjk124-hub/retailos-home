@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DATASET_HEADERS, DATASET_IDS, getDatasetObjectKey, validateDatasetRows } from "../index.js";
+import { assertAllowedOrigin, DATASET_HEADERS, DATASET_IDS, getDatasetObjectKey, validateDatasetRows } from "../index.js";
 
 test("the five approved Seasonal source datasets keep their exact source headers", () => {
   assert.deepEqual(DATASET_IDS, ["ton-gia", "thay-doi-gia", "thung-lo", "date", "in-gia"]);
@@ -29,4 +29,13 @@ test("release object keys are immutable, version-scoped and dataset-scoped", () 
   );
   assert.throws(() => getDatasetObjectKey("latest", "ton-gia"), /invalid/i);
   assert.throws(() => getDatasetObjectKey("20261208-0123456789abcdef", "other"), /invalid/i);
+});
+
+test("DEV Pages origin is allowed for snapshot WebSocket while unknown origins remain blocked", () => {
+  assert.doesNotThrow(() => assertAllowedOrigin(new Request("https://retailos-data-dev.go-retailos.workers.dev/ws", {
+    headers: { Origin: "https://retailos-home-eah.pages.dev" }
+  })));
+  assert.throws(() => assertAllowedOrigin(new Request("https://retailos-data-dev.go-retailos.workers.dev/ws", {
+    headers: { Origin: "https://untrusted.example" }
+  })), /Origin is not allowed/);
 });

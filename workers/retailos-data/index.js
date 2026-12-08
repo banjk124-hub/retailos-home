@@ -2,6 +2,7 @@ const APP_PROTOCOL = "retailos-snapshot-v1";
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 const ALLOWED_ORIGINS = new Set([
   "https://banjk124-hub.github.io",
+  "https://retailos-home-eah.pages.dev",
   "http://localhost:5173"
 ]);
 
@@ -39,7 +40,7 @@ function corsHeaders(origin) {
   return headers;
 }
 
-function assertAllowedOrigin(request) {
+export function assertAllowedOrigin(request) {
   const origin = request.headers.get("Origin");
   if (origin && !ALLOWED_ORIGINS.has(origin)) throw new HttpError(403, "Origin is not allowed.");
 }
