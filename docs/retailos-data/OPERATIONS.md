@@ -106,3 +106,20 @@ Sau lần publish đầu tiên, kiểm tra: STEP7 execution/release ID; năm obj
 ## 10. Thay đổi hạ tầng
 
 Trước thay đổi có ảnh hưởng, nêu vấn đề, lý do, phạm vi, chi phí/free-tier, backward compatibility, migration, kiểm chứng và rollback. Khuyến khích đề xuất tốt hơn; thay đổi workflow/ranh giới đang chạy cần trao đổi và được xác nhận trước.
+
+
+## DEV snapshot diagnostics
+
+Công cụ chẩn đoán chỉ xuất hiện khi chủ động bật query parameter `?dataDiagnostics=1` trên DEV app (sau khi đăng nhập). Không hiển thị trong luồng nhân viên thông thường và không bật ở PROD.
+
+Panel đọc trực tiếp các record `dataset:*` trong IndexedDB hiện tại, hiển thị release ID, số dòng/cột thực tế và thời điểm cache. Runtime ghi lại các mốc WebSocket, nhận release, tải/validate từng dataset, commit và read-back verification. Log giới hạn 40 sự kiện gần nhất trong localStorage của trình duyệt; không lưu access token hay payload dữ liệu.
+
+Quy trình kiểm chứng:
+1. Mở DEV app với `?dataDiagnostics=1` và đăng nhập.
+2. Mở panel `DEV · Snapshot diagnostics`.
+3. Xác nhận WebSocket connected, release `20261208-c32a707456cdf2a9` received, 5 dataset verified và `indexeddb-readback-verified`.
+4. Bấm `Đọc lại IndexedDB`; cả 5 dataset phải cùng release ID, số dòng/cột khớp manifest.
+5. Reload trang, mở lại panel và đọc cache lần nữa. Cache phải còn nguyên và cùng release ID dù runtime kết nối lại.
+6. Nếu app đã cache đúng release trước khi bật diagnostics, sự kiện `cache-already-current` là hợp lệ; panel vẫn xác minh trực tiếp các record trong IndexedDB.
+
+Diagnostics chỉ quan sát và xác minh; không có nút ghi/xóa snapshot. Xóa log chỉ xóa nhật ký chẩn đoán, không tác động dữ liệu cache.
