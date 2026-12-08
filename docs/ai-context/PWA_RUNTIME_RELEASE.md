@@ -163,6 +163,19 @@ Rollback protects the application release only. It must not delete, migrate or r
 - A new calculation engine, processing mechanism, feature, module or schema-aware capability is an application change and must ship through the release process.
 - If a release requires a data-schema migration, declare a versioned migration and compatibility/rollback plan.
 
+
+
+### 8.1 Snapshot delivery and feature-cache lifecycle authority
+
+The detailed business-data lifecycle is specified separately in [SNAPSHOT_SHARED_CACHE_LIFECYCLE.md](./SNAPSHOT_SHARED_CACHE_LIFECYCLE.md). That document is authoritative for Cloud release notification, short-lived device delivery, Shared Cache commit/acknowledgement, feature dependency scheduling, derived-cache ownership, resumability and manual/stable datasets.
+
+Keep these lifecycle domains separate:
+- Application shell/runtime release: this document's consent, staging, activation and rollback rules.
+- Cloud-to-device Snapshot delivery: immutable data release, notification/discovery, verification and Shared Cache acknowledgement.
+- Feature processing: local dependency-driven calculations and feature-owned output caches.
+
+A data Snapshot update must not be treated as an application release. A complete local cache may still be stale; cache completeness alone is not evidence that the Cloud has no newer release. A permanently open WebSocket is not required, but devices must discover the latest committed release through a notification or a short foreground check. See the linked lifecycle document for the verified baseline and remaining implementation gaps.
+
 ## 9. Automated regression coverage
 
 The following scripts are part of `npm run preflight`:
