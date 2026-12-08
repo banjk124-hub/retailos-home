@@ -58,7 +58,7 @@
 
 - `docs/retailos-data/README.md` is the dedicated data-system tree and reading entry point. It owns data architecture, Snapshot/Shared Cache lifecycle, dataset/consumer mapping and data operations.
 - ADR-045 in `ARCHITECTURE.md` remains the owner-confirmed cross-app architecture decision; the data tree translates it into domain-specific contracts and evidence, not a competing ADR.
-- PCR-01 remains the presentation/runtime experience standard. Apply it to data readiness and feature output reveal; it does not define Cloud sync or feature calculation correctness.
+- PCR-01 v1.1 remains the presentation/runtime experience standard. Its silent-background-processing rule applies to Snapshot sync and Feature Cache computation; it does not define Cloud sync correctness or feature calculation correctness.
 - Current data lifecycle gaps and SL-01..SL-07 acceptance are recorded in `docs/retailos-data/LIFECYCLE.md`.
 
 ## Current technical workstreams
