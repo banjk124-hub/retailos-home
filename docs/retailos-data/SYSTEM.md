@@ -1,55 +1,55 @@
 # RetailOS Data — System Architecture
 
-## 1. Hai vòng đời dữ liệu
+## 1. Ba vòng đời dữ liệu
 
 RetailOS phân biệt:
 
 1. **Shared snapshot data:** dữ liệu nền được ETL chuẩn bị, phân phối về thiết bị và dùng chung bởi nhiều chức năng.
-2. **Feature working data:** dữ liệu phát sinh trong thao tác, trạng thái cộng tác, kết quả tính toán hoặc dữ liệu hiển thị riêng của từng chức năng.
+2. **Feature-derived cache:** dữ liệu được chức năng tính từ Shared Snapshot, có thể có nhiều output cache cho các mục đích khác nhau.
+3. **Feature working data:** dữ liệu phát sinh trong thao tác, trạng thái cộng tác hoặc nghiệp vụ đang thực hiện; có ownership và retention riêng.
 
 Snapshot mới không được ghi đè Working State. Không nhập hai nhóm thành một kho dữ liệu duy nhất.
 
 ## 2. Data flow
 
 ```text
-Nguồn / workbook
-      |
-      v
-Apps Script ETL chain (mỗi step là execution riêng)
-      |
-      v
-STEP7 Snapshot Publisher (execution độc lập)
-  - mở workbook nguồn bằng spreadsheet ID
-  - đọc/validate 5 dataset
-  - gzip + SHA-256
-  - upload từng object
-  - commit manifest sau cùng
-      |
-      v
-Cloudflare Worker + private R2
-      |
-      +---- Durable Object WebSocket Hub
-                  |
-                  v
-          App đang hoạt động
-          - nhận release signal
-          - so sánh releaseId với cache
-          - chỉ tải khi release thay đổi
-          - kiểm checksum/schema
-          - commit cache nguyên tử
-                  |
-                  v
-          Shared Local Cache (IndexedDB)
-                  |
-          +-------+-------+
-          v               v
-      Consumer A       Consumer B
-      đọc phần cần     đọc phần cần
-      tự tính toán     tự tính toán
-          |               |
-          v               v
-      Feature Cache / Working State
+Source workbook / ETL
+        |
+        v
+STEP7 Snapshot Publisher
+  validate -> gzip/hash -> immutable objects -> commit manifest
+        |
+        v
+Cloudflare Worker + private R2 + SnapshotHub
+  latest manifest is source of truth
+  small release signal to active devices
+        |
+        +---- short-lived discovery / notification
+                       |
+                       v
+              Device Snapshot Runtime
+              compare manifest per dataset
+              download missing/changed only
+              verify -> stage -> atomic commit
+              acknowledge after read-back
+                       |
+                       v
+              Shared Local Cache (IndexedDB)
+                       |
+             versioned local cache event
+                       |
+          +------------+-------------+
+          v                          v
+    Feature Consumer A         Feature Consumer B
+    declared dependencies      declared dependencies
+    local background compute   local background compute
+    checkpoint per output      checkpoint per output
+          |                          |
+          v                          v
+    Feature-owned caches / independent Working State
 ```
+
+Notification, transfer, local commit and feature calculation are separate states. A release signal is not proof of download or commit. See [LIFECYCLE.md](./LIFECYCLE.md) for SL-01–SL-07 target contracts and verified gaps.
 
 Cloudflare nhận, lưu trữ và phân phối snapshot; không join dữ liệu, chuẩn hóa business key hoặc tính toán nghiệp vụ thay ETL/consumer.
 
@@ -80,16 +80,18 @@ Cloudflare nhận, lưu trữ và phân phối snapshot; không join dữ liệu
 - Release ID định danh nội dung bất biến.
 - Cache có thể đọc từng dataset; consumer không cần tải/đọc tất cả chỉ vì chúng cùng release.
 
-## 6. WebSocket và reconnect
+## 6. Notification và kết nối
 
-- Một WebSocket runtime ở cấp ứng dụng sau khi employee session hợp lệ.
-- WebSocket chỉ báo metadata release; payload nằm trong R2.
-- Không polling R2 và không yêu cầu nhân viên bấm sync.
-- Release ID trùng cache thì không tải.
-- Khi offline, app suspend hoặc kết nối bị ngắt, runtime reconnect khi có điều kiện và nhận trạng thái release hiện tại.
-- Đây là tín hiệu nội bộ của app, không phải push notification tới nhân viên.
+- Target architecture dùng tín hiệu release ngắn hạn, không duy trì WebSocket liên tục chỉ để chờ Snapshot.
+- Khi app đang hoạt động, runtime nhận tín hiệu hoặc thực hiện latest-manifest check, đồng bộ nếu cần rồi đóng kết nối.
+- Khi app không hoạt động, Web Push chỉ là phương án nếu được triển khai và nền tảng hỗ trợ. Không giả định browser luôn chạy nền.
+- Nếu bỏ lỡ tín hiệu, app kiểm tra latest manifest khi khởi động/trở lại foreground; Cloud giữ latest committed release để thiết bị hội tụ về phiên bản mới nhất.
+- Không polling R2, không tải full dataset nếu version/checksum không đổi.
+- **Hiện trạng:** code và OPERATIONS baseline hiện vẫn mô tả app-level WebSocket runtime cùng reconnect. Đây là trạng thái đang có, không phải target policy. Chưa được coi là SL-01 hoàn thành cho đến khi runtime thay đổi và có kiểm thử missed-signal/foreground.
 
 ## 7. Ranh giới trách nhiệm
+
+
 
 | Thành phần | Làm gì | Không làm gì |
 |---|---|---|
@@ -97,7 +99,7 @@ Cloudflare nhận, lưu trữ và phân phối snapshot; không join dữ liệu
 | STEP7 | Đọc workbook, validate, gzip/hash, upload/commit | Điều phối STEP0–STEP6 hoặc tự đoán trạng thái chain |
 | Worker | Auth gate, API upload/download, release coordination | Join/normalize/tính business data |
 | R2 | Lưu object snapshot bất biến và manifest | Lưu Working State |
-| Durable Object | Phát release signal qua WebSocket | Lưu payload snapshot |
+| Durable Object | Lưu latest release và phát tín hiệu release | Lưu payload snapshot hoặc trạng thái tính toán feature |
 | Shared Local Cache | Lưu source dataset dùng chung trên thiết bị | Tính nghiệp vụ hoặc thay cache riêng |
 | Feature consumer | Chọn dữ liệu, tính toán, trình bày theo nghiệp vụ | Sở hữu/nhân bản toàn bộ source snapshot |
 
@@ -113,6 +115,12 @@ Khi thêm dataset:
 
 Đổi schema không mặc định xóa toàn bộ cache. Ưu tiên versioning theo dataset và migration có thể rollback.
 
-## 9. Nguyên tắc phối hợp với AI
+## 9. Lifecycle authority và nguyên tắc phối hợp
+
+- [LIFECYCLE.md](./LIFECYCLE.md) là tài liệu chi tiết cho SL-01 đến SL-07: Cloud notification, device sync journal, Shared Cache commit/acknowledgement, feature dependency, multi-output cache, manifest policy và performance/PCR-01.
+- [DATA_MAP.md](./DATA_MAP.md) sở hữu inventory dataset, schema, update class và consumer/dependency mapping.
+- [OPERATIONS.md](./OPERATIONS.md) sở hữu cấu hình triển khai, API, secret boundary, runbook và trạng thái kiểm chứng hạ tầng.
+
+## 10. Nguyên tắc phối hợp với AI
 
 Đây là baseline để hiểu hệ thống, không phải lệnh cấm phản biện. AI nên nêu phương án tốt hơn khi có căn cứ. Trước khi thay đổi workflow/ranh giới đang chạy, cần trình bày vấn đề, lợi ích, chi phí, rủi ro, tương thích và rollback; sau đó hỏi chủ dự án. Không tự áp đặt refactor lớn.
