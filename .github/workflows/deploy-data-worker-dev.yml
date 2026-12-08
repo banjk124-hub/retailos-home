@@ -44,11 +44,15 @@ jobs:
           accountId: 6a02370ec3f6cbba5cfce71f6eddcb55
           workingDirectory: workers/retailos-data
           wranglerVersion: "4.157.0"
-          secrets: |
-            PUBLISH_SECRET
           command: deploy
+        
+      - name: Apply publisher secret to the deployed Worker version
+        working-directory: workers/retailos-data
+        shell: bash
         env:
           PUBLISH_SECRET: ${{ secrets.PUBLISH_SECRET }}
+        run: |
+          printf '%s' "$PUBLISH_SECRET" | npx --yes wrangler@4.157.0 secret put PUBLISH_SECRET
 
       - name: Verify API routes are served by the Worker
         shell: bash
