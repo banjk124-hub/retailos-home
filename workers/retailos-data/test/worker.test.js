@@ -30,3 +30,18 @@ test("release object keys are immutable, version-scoped and dataset-scoped", () 
   assert.throws(() => getDatasetObjectKey("latest", "ton-gia"), /invalid/i);
   assert.throws(() => getDatasetObjectKey("20261208-0123456789abcdef", "other"), /invalid/i);
 });
+
+test("DEV Pages origin is allowed to establish the snapshot WebSocket while unknown origins are rejected", async () => {
+  const worker = (await import("../index.js")).default;
+  const env = {};
+  const allowed = await worker.fetch(new Request("https://retailos-data-dev.go-retailos.workers.dev/ws", {
+    method: "GET",
+    headers: { Origin: "https://retailos-home-eah.pages.dev" }
+  }), env);
+  assert.equal(allowed.status, 401, "allowed origin should reach WebSocket authentication, not be rejected by origin policy");
+  const blocked = await worker.fetch(new Request("https://retailos-data-dev.go-retailos.workers.dev/ws", {
+    method: "GET",
+    headers: { Origin: "https://untrusted.example" }
+  }), env);
+  assert.equal(blocked.status, 403, "unknown origin must remain blocked");
+});
