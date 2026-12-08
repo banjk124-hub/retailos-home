@@ -11,11 +11,16 @@ const worker = read("workers/retailos-data/index.js");
 const publisher = read("scripts/STEP_7_SNAPSHOT_PUBLISHER.gs");
 
 for (const datasetId of ["ton-gia", "thay-doi-gia", "thung-lo", "date", "in-gia"]) {
-  assert.ok(contract.includes("'" + datasetId + "'"), "Shared contract must declare " + datasetId);
-  assert.ok(cache.includes("'" + datasetId + "'"), "Shared cache must allow " + datasetId);
+  assert.ok(cache.includes("'" + datasetId + "'"), "Initial release adapter must include " + datasetId);
+  assert.ok(runtime.includes('"' + datasetId + '"'), "Release runtime must validate " + datasetId);
+  assert.ok(publisher.includes('"' + datasetId + '"'), "Publisher must publish " + datasetId);
 }
+assert.match(contract, /SnapshotDatasetId = string/);
+assert.match(contract, /data: unknown/);
 assert.match(cache, /DATABASE_VERSION = 1/);
 assert.match(cache, /datasetCacheKey = \(datasetId: SnapshotDatasetId\): CachedSnapshotDataset\['moduleId'\] =>/);
+assert.match(cache, /commitSharedSnapshotDatasets/);
+assert.match(cache, /getCachedSnapshotDataset/);
 assert.match(cache, /commitSnapshotDatasets/);
 assert.match(cache, /withTransaction<void>\('readwrite'[\s\S]*store\.put\(record\)/);
 assert.match(cache, /moduleIds\.has\(record\.moduleId\)/, "Logout must preserve shared snapshot datasets.");
@@ -24,13 +29,16 @@ assert.match(runtime, /retailos-snapshot-v1/);
 assert.doesNotMatch(runtime, /setInterval\s*\(/, "Snapshot runtime must not poll.");
 assert.match(runtime, /commitSnapshotDatasets\(/);
 assert.match(app, /startSnapshotReleaseRuntime/);
-assert.match(seasonal, /getCachedSnapshotDatasets/);
-assert.match(seasonal, /MODULE_SNAPSHOTS_UPDATED_EVENT/);
+assert.doesNotMatch(seasonal, /getCachedSnapshotDatasets|SNAPSHOT_DATASET_IDS|SHARED LOCAL CACHE|tet-data-panel/,
+  "Seasonal must not expose technical data readiness before business requirements are defined.");
 assert.match(worker, /class SnapshotHub/);
 assert.match(worker, /env\.SNAPSHOTS\.put/);
 assert.match(worker, /env\.SNAPSHOT_HUB/);
 assert.match(publisher, /run_STEP7_PUBLISH_SNAPSHOT/);
 assert.match(publisher, /Utilities\.gzip/);
+assert.match(publisher, /R7_SOURCE_SPREADSHEET_ID = "1OfnElk3tkMb1tEgnHhKc9RikNtN3mosNvEy60CncgtM"/);
+assert.match(publisher, /SpreadsheetApp\.openById\(R7_SOURCE_SPREADSHEET_ID\)/);
+assert.doesNotMatch(publisher, /ID_TON_GIA3/, "STEP7 must not depend on a global declared in another project file.");
 assert.doesNotMatch(publisher, /PUBLISH_SECRET\s*=\s*["']/);
 
-console.log("Seasonal Tết snapshot data contracts passed.");
+console.log("RetailOS shared snapshot cache, publisher boundary and non-UI consumer contracts passed.");
