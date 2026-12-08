@@ -256,6 +256,17 @@ async function serveDataset(request, env, releaseId, datasetId, headers) {
   return new Response(object.body, { status: 200, headers: outputHeaders });
 }
 
+async function diagnoseWebSocket(request, env) {
+  assertAllowedOrigin(request);
+  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+  if (!token) throw new HttpError(401, "Authentication is required.");
+  await assertEmployee(request, env, token);
+  const hubId = env.SNAPSHOT_HUB.idFromName("retailos-snapshot");
+  const hubResponse = await env.SNAPSHOT_HUB.get(hubId).fetch("https://snapshot-hub/health");
+  if (!hubResponse.ok) throw new HttpError(503, "Snapshot hub health check failed (HTTP " + hubResponse.status + ").");
+  return json({ ok: true, originAllowed: true, employeeAuth: "verified", snapshotHub: "reachable" }, 200, corsHeaders(request.headers.get("Origin") || ""));
+}
+
 async function handleWebSocket(request, env) {
   assertAllowedOrigin(request);
   const offered = (request.headers.get("Sec-WebSocket-Protocol") || "").split(",").map((item) => item.trim()).filter(Boolean);
@@ -275,6 +286,9 @@ export class SnapshotHub {
 
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.pathname === "/health" && request.method === "GET") {
+      return json({ ok: true, service: "snapshot-hub" }, 200);
+    }
     if (url.pathname === "/ws" && (request.headers.get("Upgrade") || "").toLowerCase() === "websocket") {
       const origin = request.headers.get("Origin");
       const offered = (request.headers.get("Sec-WebSocket-Protocol") || "").split(",").map((item) => item.trim()).filter(Boolean);
@@ -339,6 +353,9 @@ export default {
 
       if (url.pathname === "/v1/health" && request.method === "GET") {
         return json({ ok: true, service: "retailos-data-dev" }, 200, cors);
+      }
+      if (url.pathname === "/v1/ws-check" && request.method === "GET") {
+        return diagnoseWebSocket(request, env);
       }
       if (url.pathname === "/ws" && request.method === "GET") {
         return handleWebSocket(request, env);

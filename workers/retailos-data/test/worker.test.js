@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assertAllowedOrigin, DATASET_HEADERS, DATASET_IDS, getDatasetObjectKey, validateDatasetRows } from "../index.js";
+import { assertAllowedOrigin, DATASET_HEADERS, DATASET_IDS, getDatasetObjectKey, SnapshotHub, validateDatasetRows } from "../index.js";
 
 test("the five approved Seasonal source datasets keep their exact source headers", () => {
   assert.deepEqual(DATASET_IDS, ["ton-gia", "thay-doi-gia", "thung-lo", "date", "in-gia"]);
@@ -38,4 +38,12 @@ test("DEV Pages origin is allowed for snapshot WebSocket while unknown origins r
   assert.throws(() => assertAllowedOrigin(new Request("https://retailos-data-dev.go-retailos.workers.dev/ws", {
     headers: { Origin: "https://untrusted.example" }
   })), /Origin is not allowed/);
+});
+
+
+test("snapshot hub exposes a non-mutating health probe", async () => {
+  const hub = new SnapshotHub({ storage: { get: async () => null } });
+  const response = await hub.fetch(new Request("https://snapshot-hub/health"));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, service: "snapshot-hub" });
 });

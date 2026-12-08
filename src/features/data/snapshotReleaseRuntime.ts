@@ -111,6 +111,7 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
   let stableConnectionTimer: number | null = null;
   let retryTimer: number | null = null;
   let retryCount = 0;
+  let websocketProbeCompleted = false;
   let pendingRelease: SnapshotReleaseMessage | null = null;
   let applyingRelease = false;
   let activeDownload: AbortController | null = null;
@@ -247,6 +248,27 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
     if (!token) {
       connecting = false;
       return;
+    }
+
+    if (DIAGNOSTICS_ENABLED && !websocketProbeCompleted) {
+      websocketProbeCompleted = true;
+      try {
+        const probeUrl = new URL("/v1/ws-check", DATA_API_BASE_URL);
+        const probeResponse = await fetch(probeUrl, {
+          method: "GET",
+          cache: "no-store",
+          headers: { Authorization: "Bearer " + token, Accept: "application/json" },
+        });
+        const probeBody = await probeResponse.text();
+        let probeDetail = probeBody;
+        try {
+          const parsed = JSON.parse(probeBody);
+          probeDetail = JSON.stringify(parsed);
+        } catch { /* Preserve a short plain-text failure response. */ }
+        recordDiagnostic("websocket-preflight", "HTTP " + probeResponse.status + " · " + probeDetail.slice(0, 500));
+      } catch (error) {
+        recordDiagnostic("websocket-preflight-failed", error instanceof Error ? error.message : "Network error");
+      }
     }
 
     const endpoint = new URL("/ws", DATA_API_BASE_URL);
