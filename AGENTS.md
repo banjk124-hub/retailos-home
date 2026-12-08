@@ -44,6 +44,10 @@ Start with `docs/ai-context/INDEX.md`, `docs/ai-context/PROJECT_CONTEXT.md`, `do
 - Approval for one screen or feature does not automatically establish a product-wide design system.
 - Preserve historical concepts for traceability, but never keep superseded direction active through hidden instructions, copied prompts or stale handoffs.
 
+### Progressive Content Reveal
+
+For any screen, module, dashboard, chart, notification or other dynamic-content presentation, read and apply `docs/ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md`. PCR-01 is the application-wide content-readiness and reveal standard. Reconcile it with the owning DS/PS and domain contracts; do not create a parallel motion/animation system. It governs presentation behavior, not the truth of runtime implementation or permission to change source.
+
 ## Decision classes
 **Technical Invariants:** verified contracts that must remain correct unless a separately approved migration changes them. Examples include auth/session semantics, stable module IDs, data truth and persistence, scanner lifecycle, import/export contracts, PWA release safety, deployment boundaries and accessibility requirements.
 
