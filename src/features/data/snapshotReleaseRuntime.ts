@@ -251,6 +251,25 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
     }
 
     if (DIAGNOSTICS_ENABLED && !websocketProbeCompleted) {
+      // Probe Auth directly before Data Worker so a downstream 503 can be
+      // attributed to the auth endpoint rather than guessed from the login state.
+      try {
+        const authProbe = await fetch("https://retailos-auth-dev.go-retailos.workers.dev/auth/me", {
+          method: "GET",
+          cache: "no-store",
+          headers: { Authorization: "Bearer " + token, Accept: "application/json" },
+        });
+        const authBody = await authProbe.text();
+        let authDetail = authBody;
+        try {
+          const parsed = JSON.parse(authBody);
+          authDetail = JSON.stringify(parsed);
+        } catch { /* Preserve a short plain-text response. */ }
+        recordDiagnostic("auth-session-preflight", "HTTP " + authProbe.status + " · " + authDetail.slice(0, 500));
+      } catch (error) {
+        recordDiagnostic("auth-session-preflight-failed", error instanceof Error ? error.message : "Network/CORS request failed");
+      }
+
       try {
         const probeUrl = new URL("/v1/ws-check", DATA_API_BASE_URL);
         const probeResponse = await fetch(probeUrl, {
