@@ -1,0 +1,108 @@
+# RetailOS Data — Operations & Infrastructure
+
+## 1. DEV infrastructure
+
+| Thành phần | Cấu hình | Trạng thái |
+|---|---|---|
+| Cloudflare Worker | `retailos-data-dev` | Đã deploy |
+| Worker URL | `https://retailos-data-dev.go-retailos.workers.dev` | DEV |
+| R2 bucket | `retailos-home` | Private, đã tạo |
+| R2 binding | `SNAPSHOTS` | Đã cấu hình |
+| Durable Object | `SnapshotHub` | Đã binding |
+| DO instance | `retailos-snapshot` | Release hub |
+| Auth Worker | `https://retailos-auth-dev.go-retailos.workers.dev` | Employee auth |
+| Publisher secret | `PUBLISH_SECRET` | Cloudflare secret; không commit |
+| Apps Script properties | `RETAILOS_DATA_WORKER_URL`, `RETAILOS_DATA_PUBLISH_SECRET` | Cần có trong ETL project |
+
+Đây là cấu hình DEV. Không suy diễn cấu hình PROD từ bảng này.
+
+## 2. API đang dùng
+
+| Method | Path | Vai trò |
+|---|---|---|
+| GET | `/v1/health` | Health check |
+| GET | `/v1/datasets/:releaseId/:datasetId` | Employee tải gzip object |
+| POST | `/v1/publish/:releaseId/:datasetId` | Publisher upload dataset |
+| POST | `/v1/publish/:releaseId/commit` | Commit manifest/release |
+| GET | `/ws` | WebSocket release signal |
+
+R2 key: `releases/{releaseId}/{datasetId}.json.gz`. Object theo release là immutable.
+
+## 3. ETL / STEP7 workflow
+
+- ETL chain chạy theo execution độc lập cho từng step.
+- STEP7 là execution độc lập; không sửa dispatcher và không điều phối các step khác.
+- Chủ hệ thống cấu hình STEP7 trong chain ở vị trí phù hợp sau các bước tạo nguồn.
+- STEP7 tự mở workbook bằng spreadsheet ID khai báo bên trong script; không phụ thuộc biến toàn cục ở project khác.
+- STEP7 kiểm tra đủ năm sheet/header/column count, gzip + SHA-256, upload từng object rồi commit release.
+- Lỗi đọc/validate/upload/commit phải làm execution thất bại; không công bố release hoàn chỉnh.
+- STEP7 không thể tự chứng minh các step trước đã thành công; thứ tự và điều kiện chạy thuộc chain config.
+- Không thêm time trigger riêng và không chạy publisher giữa chuỗi tạo dữ liệu.
+
+## 4. App runtime
+
+- App khởi tạo một WebSocket runtime ở cấp ứng dụng sau employee session hợp lệ.
+- Release signal chỉ mang metadata; payload nằm trong R2.
+- Client so release ID với cache, chỉ tải khi release thay đổi.
+- Client xác minh checksum, giải nén, kiểm tra schema trước khi commit.
+- Release cache commit dùng một IndexedDB transaction; lỗi giữ cache cũ.
+- Reconnect theo socket close, online, visibility resume và auth refresh; không polling R2.
+
+## 5. Device cache
+
+- IndexedDB DB: `retailos-module-data`.
+- Object store: `snapshots`.
+- Feature/module records dùng module ID hiện hữu.
+- Shared dataset records dùng key prefix `dataset:`.
+- Clear module cache/logout giữ shared dataset records.
+- Không xóa cache chung để xử lý lỗi tải release mới.
+- Working State cần persistence/retention riêng, không đưa vào snapshot cache.
+
+## 6. Security
+
+- Không commit publisher secret, Supabase token, access token hoặc credential.
+- Secret chỉ lưu trong Cloudflare secret binding và Apps Script Script Properties.
+- Setup helper dùng `setProperties(..., false)` để giữ nguyên Script Properties ETL hiện có.
+- Không log secret hoặc Authorization header.
+- R2 giữ private; download đi qua Worker xác thực.
+- CORS hiện cho phép GitHub Pages DEV và localhost Vite; thay domain cần cập nhật có chủ đích.
+- Không đưa workbook dữ liệu thật lên GitHub.
+
+## 7. Free-tier và cost watch
+
+Mục tiêu là tận dụng free tier và tránh dịch vụ trả phí không cần thiết. Hạn mức/đơn giá Cloudflare Workers, Durable Objects, R2 và Supabase có thể thay đổi theo thời gian và loại tài khoản. Trước khi mở rộng tải hoặc tần suất publish, kiểm tra dashboard và pricing hiện hành; không khẳng định hệ thống luôn miễn phí.
+
+Theo dõi:
+- Worker requests, CPU time, 4xx/5xx.
+- DO requests, WebSocket connections và connection duration.
+- R2 object count, storage, Class A/B operations và egress theo chính sách hiện hành.
+- Kích thước release, tần suất publish và tỷ lệ download lỗi.
+- IndexedDB quota/storage eviction trên thiết bị thật.
+
+Cảnh báo chi phí là đầu vào quyết định, không phải lý do tự động thay kiến trúc.
+
+## 8. Trạng thái kiểm chứng và cảnh báo
+
+Tại lần kiểm tra trước khi cập nhật tài liệu:
+- Worker DEV đã deploy và xuất hiện trong danh sách Worker.
+- R2 bucket tồn tại nhưng metric báo chưa có snapshot object nào.
+- Chưa xác minh end-to-end bằng release thật.
+- Health endpoint chưa được browser tool xác minh trực tiếp trong lần kiểm tra đó.
+
+Sau lần publish đầu tiên, kiểm tra: STEP7 execution/release ID; năm object + manifest trong R2; WebSocket signal; tải đúng release; cache đủ dataset cùng release ID; reload/offline/online giữ cache; consumer đọc cache; không lộ UI kỹ thuật cho nhân viên.
+
+## 9. Troubleshooting
+
+| Triệu chứng | Kiểm tra |
+|---|---|
+| STEP7 không đọc sheet | Spreadsheet ID, quyền tài khoản Apps Script, sheet name/header |
+| Upload lỗi | Worker URL, Script Properties, secret, Worker logs, HTTP response |
+| Commit lỗi | Đủ object và metadata; không sửa manifest thủ công |
+| Không nhận signal | Auth session, WebSocket, Worker/DO logs, reconnect |
+| Checksum/schema mismatch | Giữ cache cũ; đối chiếu object, manifest, publisher |
+| IndexedDB lỗi | Browser support, quota và storage eviction |
+| Cache không cập nhật | So release ID, cache record, update event; không thêm polling trước khi tìm nguyên nhân |
+
+## 10. Thay đổi hạ tầng
+
+Trước thay đổi có ảnh hưởng, nêu vấn đề, lý do, phạm vi, chi phí/free-tier, backward compatibility, migration, kiểm chứng và rollback. Khuyến khích đề xuất tốt hơn; thay đổi workflow/ranh giới đang chạy cần trao đổi và được xác nhận trước.
