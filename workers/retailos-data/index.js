@@ -360,10 +360,10 @@ export default {
         return json({ ok: true, service: "retailos-data-dev" }, 200, cors);
       }
       if (url.pathname === "/v1/ws-check" && request.method === "GET") {
-        return diagnoseWebSocket(request, env);
+        return await diagnoseWebSocket(request, env);
       }
       if (url.pathname === "/ws" && request.method === "GET") {
-        return handleWebSocket(request, env);
+        return await handleWebSocket(request, env);
       }
       if (parts.length === 4 && parts[0] === "v1" && parts[1] === "datasets" && request.method === "GET") {
         return serveDataset(request, env, parts[2], parts[3], cors);
