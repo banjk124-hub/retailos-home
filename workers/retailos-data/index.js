@@ -286,7 +286,10 @@ export class SnapshotHub {
 
   async fetch(request) {
     const url = new URL(request.url);
-    if (url.pathname === "/health" && request.method === "GET") {\n      return json({ ok: true, service: "snapshot-hub" }, 200);\n    }\n    if (url.pathname === "/ws" && (request.headers.get("Upgrade") || "").toLowerCase() === "websocket") {
+    if (url.pathname === "/health" && request.method === "GET") {
+      return json({ ok: true, service: "snapshot-hub" }, 200);
+    }
+    if (url.pathname === "/ws" && (request.headers.get("Upgrade") || "").toLowerCase() === "websocket") {
       const origin = request.headers.get("Origin");
       const offered = (request.headers.get("Sec-WebSocket-Protocol") || "").split(",").map((item) => item.trim()).filter(Boolean);
       if (!offered.includes(APP_PROTOCOL) || !offered.some((item) => item.startsWith("bearer."))) {
@@ -351,7 +354,10 @@ export default {
       if (url.pathname === "/v1/health" && request.method === "GET") {
         return json({ ok: true, service: "retailos-data-dev" }, 200, cors);
       }
-      if (url.pathname === "/v1/ws-check" && request.method === "GET") {\n        return diagnoseWebSocket(request, env);\n      }\n      if (url.pathname === "/ws" && request.method === "GET") {
+      if (url.pathname === "/v1/ws-check" && request.method === "GET") {
+        return diagnoseWebSocket(request, env);
+      }
+      if (url.pathname === "/ws" && request.method === "GET") {
         return handleWebSocket(request, env);
       }
       if (parts.length === 4 && parts[0] === "v1" && parts[1] === "datasets" && request.method === "GET") {
