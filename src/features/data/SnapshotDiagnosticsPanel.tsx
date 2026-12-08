@@ -21,8 +21,9 @@ function readEvents(): DiagnosticEvent[] {
 }
 
 export default function SnapshotDiagnosticsPanel() {
-  const enabled = import.meta.env.DEV ||
-    (import.meta.env.VITE_DATA_API_BASE_URL || '').includes('retailos-data-dev');
+  const dataApi = import.meta.env.VITE_DATA_API_BASE_URL || 'https://retailos-data-dev.go-retailos.workers.dev';
+  const enabled = (import.meta.env.DEV || dataApi.includes('retailos-data-dev')) &&
+    new URLSearchParams(window.location.search).get('dataDiagnostics') === '1';
   const [open, setOpen] = useState(false);
   const [events, setEvents] = useState<DiagnosticEvent[]>(readEvents);
   const [cache, setCache] = useState<CacheRow[]>([]);
@@ -84,7 +85,7 @@ export default function SnapshotDiagnosticsPanel() {
           </tr>;
         })}</tbody>
       </table>
-      {cache.length > 0 && <p style={{ overflowWrap: 'anywhere' }}>Ghi cache gần nhất: {cache.map((row) => row.cachedAt).sort().at(-1)}</p>}
+      {cache.length > 0 && <p style={{ overflowWrap: 'anywhere' }}>Ghi cache gần nhất: {cache.map((row) => row.cachedAt).sort().slice(-1)[0]}</p>}
       <h4>Runtime events</h4>
       <div style={{ maxHeight: 220, overflow: 'auto' }}>
         {events.length === 0 ? <p>Chưa có sự kiện. Hãy đăng nhập và chờ app kết nối.</p> : events.slice().reverse().map((event, index) =>
