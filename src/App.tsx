@@ -10,6 +10,7 @@ import { validateEmployeeSession } from './features/auth/services/sessionProfile
 import { supabaseClient } from './features/auth/services/supabaseClient';
 import { clearCachedModuleData } from './features/data/moduleDataService';
 import { startSnapshotReleaseRuntime } from './features/data/snapshotReleaseRuntime';
+import SnapshotDiagnosticsPanel from './features/data/SnapshotDiagnosticsPanel';
 import type { EmployeeSession } from './shared/domain/employee';
 import { getDepartment } from './shared/config/departments';
 import { ExperienceBackground } from './shared/components/ExperienceBackground';
@@ -407,17 +408,20 @@ export default function App() {
     </div>;
   }
 
-  return <AuthenticatedAppShell
-    employee={employee}
-    department={department}
-    journey={authJourney}
-    identityOrigin={identityOrigin}
-    isEnteringHome={isEnteringHome}
-    isLeavingHome={isLeavingHome}
-    isOffline={isOffline}
-    canInstall={canInstall}
-    onInstall={handleInstall}
-    onLogout={handleLogout}
-    onBootReady={reportBootHealthy}
-  />;
+  return <>
+    <AuthenticatedAppShell
+      employee={employee}
+      department={department}
+      journey={authJourney}
+      identityOrigin={identityOrigin}
+      isEnteringHome={isEnteringHome}
+      isLeavingHome={isLeavingHome}
+      isOffline={isOffline}
+      canInstall={canInstall}
+      onInstall={handleInstall}
+      onLogout={handleLogout}
+      onBootReady={reportBootHealthy}
+    />
+    <SnapshotDiagnosticsPanel />
+  </>;
 }

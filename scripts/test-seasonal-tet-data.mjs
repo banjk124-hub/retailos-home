@@ -9,6 +9,7 @@ const app = read("src/App.tsx");
 const seasonal = read("src/features/seasonal/TetSeasonalPage.tsx");
 const worker = read("workers/retailos-data/index.js");
 const publisher = read("scripts/STEP_7_SNAPSHOT_PUBLISHER.gs");
+const diagnostics = read("src/features/data/SnapshotDiagnosticsPanel.tsx");
 
 for (const datasetId of ["ton-gia", "thay-doi-gia", "thung-lo", "date", "in-gia"]) {
   assert.ok(cache.includes("'" + datasetId + "'"), "Initial release adapter must include " + datasetId);
@@ -32,6 +33,13 @@ assert.match(runtime, /commitSnapshotDatasets\(/);
 assert.match(app, /startSnapshotReleaseRuntime/);
 assert.doesNotMatch(seasonal, /getCachedSnapshotDatasets|SNAPSHOT_DATASET_IDS|SHARED LOCAL CACHE|tet-data-panel/,
   "Seasonal must not expose technical data readiness before business requirements are defined.");
+assert.match(runtime, /indexeddb-readback-verified/, "Runtime must read back and verify the committed cache.");
+assert.match(runtime, /dataset-verified/, "Runtime must report each validated dataset.");
+assert.match(runtime, /dataDiagnostics.*=== ['"]1['"]/, "Diagnostics logging must require explicit opt-in.");
+assert.match(diagnostics, /getCachedSnapshotDatasets/, "Diagnostics must inspect actual IndexedDB records.");
+assert.match(diagnostics, /record\.data\.length - 1/, "Diagnostics must count rows from persisted payloads.");
+assert.match(diagnostics, /dataDiagnostics.*=== ['"]1['"]/, "Diagnostics panel must be hidden unless explicitly enabled.");
+assert.match(app, /SnapshotDiagnosticsPanel/, "DEV diagnostics panel must be mounted in the authenticated app.");
 assert.match(worker, /class SnapshotHub/);
 assert.match(worker, /env\.SNAPSHOTS\.put/);
 assert.match(worker, /env\.SNAPSHOT_HUB/);
