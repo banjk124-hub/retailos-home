@@ -17,6 +17,14 @@ A new capability, module, UI/UX behavior, runtime dependency or new mechanism th
 
 **Data-only activity must never trigger an application release, Service Worker activation, application reload or release-cache cleanup.** Application deployment must not clear or rewrite business data.
 
+## 1.1. Boundary with Data Lifecycle
+
+This document owns **Application Release Lifecycle only**: application build/resources, Service Worker candidate, release notes, user consent, staging, activation and rollback.
+
+The separate Data Lifecycle is owned by [docs/retailos-data/](../retailos-data/README.md), with SL-01–SL-07 in LIFECYCLE.md. Snapshot delivery, Shared Cache commits and Feature Cache recomputation are silent background operations. They must not display application-update prompts, download progress, activation controls or employee-facing loading/update indicators.
+
+The two lifecycles coordinate only through compatibility metadata such as application build, processor and data schema versions. A data release must never activate/reload the PWA or clear application release caches. An application release must not clear Shared Cache or employee Working State. PCR-01 v1.1 governs the silent presentation of data work; this document's consent/progress journey applies only to application resources.
+
 ## 2. Required update experience
 
 The required user journey is:
