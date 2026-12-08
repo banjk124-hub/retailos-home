@@ -39,14 +39,24 @@ R2 key: `releases/{releaseId}/{datasetId}.json.gz`. Object theo release là immu
 - STEP7 không thể tự chứng minh các step trước đã thành công; thứ tự và điều kiện chạy thuộc chain config.
 - Không thêm time trigger riêng và không chạy publisher giữa chuỗi tạo dữ liệu.
 
-## 4. App runtime
+## 4. App runtime — verified current vs target
 
-- App khởi tạo một WebSocket runtime ở cấp ứng dụng sau employee session hợp lệ.
-- Release signal chỉ mang metadata; payload nằm trong R2.
-- Client so release ID với cache, chỉ tải khi release thay đổi.
-- Client xác minh checksum, giải nén, kiểm tra schema trước khi commit.
-- Release cache commit dùng một IndexedDB transaction; lỗi giữ cache cũ.
-- Reconnect theo socket close, online, visibility resume và auth refresh; không polling R2.
+**Verified current baseline (main source/docs at audit):**
+- App có app-level WebSocket runtime sau employee session hợp lệ.
+- Release signal mang metadata; payload nằm trong R2.
+- Client so release ID, tải các dataset của release hiện tại, kiểm checksum/schema và commit qua IndexedDB transaction.
+- Runtime có reconnect theo socket close, online, visibility resume và auth refresh; không polling R2.
+
+**Target after SL-01–SL-03 (not implemented yet):**
+- Không giữ WebSocket liên tục. Dùng notification/short-lived latest-release discovery khi app active.
+- Khi nhận tín hiệu, so sánh manifest per dataset; chỉ tải dataset thiếu/thay đổi.
+- Nếu app đóng hoặc bỏ lỡ tín hiệu, kiểm tra durable latest manifest khi start/foreground; Web Push chỉ dùng nếu triển khai và browser hỗ trợ.
+- Ghi sync journal/checkpoint; retry/resume đúng dataset bị gián đoạn.
+- Xác minh, stage, commit nguyên tử; read-back rồi mới ghi device acknowledgement.
+- Đóng kết nối sau discovery/sync cycle. Không reconnect loop.
+- Giữ last-known-good cache trong toàn bộ quá trình candidate release chưa hoàn tất.
+
+Không dùng target bullets như mô tả trạng thái đã chạy. Xem [LIFECYCLE.md](./LIFECYCLE.md) §SL-01–SL-03.
 
 ## 5. Device cache
 
@@ -55,6 +65,8 @@ R2 key: `releases/{releaseId}/{datasetId}.json.gz`. Object theo release là immu
 - Feature/module records dùng module ID hiện hữu.
 - Shared dataset records dùng key prefix `dataset:`.
 - Clear module cache/logout giữ shared dataset records.
+- Snapshot source data, feature-derived output cache và employee Working State là ba ownership khác nhau; không dùng clear module cache để xóa hai nhóm sau.
+- Current shared-cache event: `retailos:module-snapshots-updated`. Event tồn tại không đồng nghĩa đã có dependency registry hoặc feature job scheduler.
 - Không xóa cache chung để xử lý lỗi tải release mới.
 - Working State cần persistence/retention riêng, không đưa vào snapshot cache.
 
@@ -103,7 +115,20 @@ Sau lần publish đầu tiên, kiểm tra: STEP7 execution/release ID; năm obj
 | IndexedDB lỗi | Browser support, quota và storage eviction |
 | Cache không cập nhật | So release ID, cache record, update event; không thêm polling trước khi tìm nguyên nhân |
 
-## 10. Thay đổi hạ tầng
+## 10. Data lifecycle runbook target
+
+1. Publisher commit manifest/latest release sau khi object hoàn chỉnh.
+2. Active device nhận signal hoặc foreground discovery.
+3. So manifest với local committed manifest; lập danh sách dataset thiếu/thay đổi.
+4. Resume journal/checkpoint nếu có; tải và verify từng dataset.
+5. Commit Shared Cache; read-back xác nhận.
+6. Gửi device acknowledgement sau commit; đóng kết nối.
+7. Phát local event; chỉ schedule feature phụ thuộc dataset thay đổi.
+8. Feature ghi checkpoint/output cache riêng; hoàn tất output nào commit output đó.
+
+Các bước 3–8 là target acceptance cho đến khi source/tests chứng minh đã triển khai. Không hướng dẫn vận hành nhân viên bấm sync thủ công.
+
+## 11. Thay đổi hạ tầng
 
 Trước thay đổi có ảnh hưởng, nêu vấn đề, lý do, phạm vi, chi phí/free-tier, backward compatibility, migration, kiểm chứng và rollback. Khuyến khích đề xuất tốt hơn; thay đổi workflow/ranh giới đang chạy cần trao đổi và được xác nhận trước.
 
