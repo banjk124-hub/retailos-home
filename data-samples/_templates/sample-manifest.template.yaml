@@ -1,0 +1,27 @@
+sample_id: "<unique_sample_id>"
+dataset_id: "<stable_dataset_id>"
+kind: "synthetic" # synthetic | sanitized_real | schema_only
+format: "csv" # csv | json | jsonl | xlsx | txt
+path: "<relative-file-path>"
+source_reference:
+  system: "<source-system>"
+  object: "<source-object>"
+  extracted_at: "<ISO-8601 timestamp>"
+  source_version: null
+content:
+  record_count: 0
+  columns_or_fields: []
+  checksum_sha256: null
+sanitization:
+  status: "not_applicable" # not_applicable | pending | completed
+  method: "<method>"
+  reviewer: null
+  reviewed_at: null
+usage:
+  purpose: "<what-this-sample-validates>"
+  known_edge_cases: []
+  limitations: []
+promotion:
+  eligible: false
+  approved_by: null
+  release_note: null
