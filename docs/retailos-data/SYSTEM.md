@@ -49,7 +49,7 @@ Cloudflare Worker + private R2 + SnapshotHub
     Feature-owned caches / independent Working State
 ```
 
-Notification, transfer, local commit and feature calculation are separate states. A release signal is not proof of download or commit. See [LIFECYCLE.md](./LIFECYCLE.md) for SL-01–SL-07 target contracts and verified gaps.
+Notification, transfer, local commit and feature calculation are separate internal states. A release signal is not proof of download or commit. The entire data lifecycle runs silently in the background: no employee-facing update/loading/progress UI, no manual sync action and no wait state. See [LIFECYCLE.md](./LIFECYCLE.md) for SL-01–SL-07 target contracts and verified gaps, and PCR-01 v1.1 for presentation requirements.
 
 Cloudflare nhận, lưu trữ và phân phối snapshot; không join dữ liệu, chuẩn hóa business key hoặc tính toán nghiệp vụ thay ETL/consumer.
 
@@ -68,6 +68,8 @@ Cloudflare nhận, lưu trữ và phân phối snapshot; không join dữ liệu
 - Thuộc phạm vi chức năng.
 - Lưu kết quả tính toán, index, filter, trạng thái hiển thị, bản nháp và dữ liệu thao tác.
 - Derived cache có thể tái tạo từ snapshot khi phù hợp.
+- Tính toán và tạo output cache diễn ra ngầm; không tạo thông báo hoặc loading state cho nhân viên.
+- Output được hoàn tất thì commit độc lập và chỉ thay cache tương ứng; output khác tiếp tục chạy theo dependency riêng.
 - Working State chưa đồng bộ hoặc đang thao tác không được xóa như cache tạm.
 - Nếu cần cấu trúc tối ưu, consumer tạo derived data trong cache riêng và giữ được liên hệ với release/schema nguồn.
 
@@ -87,6 +89,7 @@ Cloudflare nhận, lưu trữ và phân phối snapshot; không join dữ liệu
 - Khi app không hoạt động, Web Push chỉ là phương án nếu được triển khai và nền tảng hỗ trợ. Không giả định browser luôn chạy nền.
 - Nếu bỏ lỡ tín hiệu, app kiểm tra latest manifest khi khởi động/trở lại foreground; Cloud giữ latest committed release để thiết bị hội tụ về phiên bản mới nhất.
 - Không polling R2, không tải full dataset nếu version/checksum không đổi.
+- Không đưa release signal, sync progress, cache status hoặc computation status lên giao diện vận hành.
 - **Hiện trạng:** code và OPERATIONS baseline hiện vẫn mô tả app-level WebSocket runtime cùng reconnect. Đây là trạng thái đang có, không phải target policy. Chưa được coi là SL-01 hoàn thành cho đến khi runtime thay đổi và có kiểm thử missed-signal/foreground.
 
 ## 7. Ranh giới trách nhiệm
@@ -121,6 +124,12 @@ Khi thêm dataset:
 - [DATA_MAP.md](./DATA_MAP.md) sở hữu inventory dataset, schema, update class và consumer/dependency mapping.
 - [OPERATIONS.md](./OPERATIONS.md) sở hữu cấu hình triển khai, API, secret boundary, runbook và trạng thái kiểm chứng hạ tầng.
 
-## 10. Nguyên tắc phối hợp với AI
+## 10. Ranh giới với Application Release Lifecycle
+
+`docs/ai-context/PWA_RUNTIME_RELEASE.md` là authority riêng cho cập nhật application build: JS/CSS/WASM/assets, Service Worker, release notes, consent, candidate staging, activation và rollback. Data Lifecycle trong tài liệu này không sở hữu các cơ chế đó.
+
+Hai kênh chỉ phối hợp qua compatibility metadata (build/processor/schema version) để xác định Feature Cache nào cần tính lại. Snapshot mới không kích hoạt Service Worker/reload app; application update không xóa Shared Cache hoặc Working State. Data sync và data computation luôn chạy ngầm, không mượn update/loading UI của Application Release.
+
+## 11. Nguyên tắc phối hợp với AI
 
 Đây là baseline để hiểu hệ thống, không phải lệnh cấm phản biện. AI nên nêu phương án tốt hơn khi có căn cứ. Trước khi thay đổi workflow/ranh giới đang chạy, cần trình bày vấn đề, lợi ích, chi phí, rủi ro, tương thích và rollback; sau đó hỏi chủ dự án. Không tự áp đặt refactor lớn.
