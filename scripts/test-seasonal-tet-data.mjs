@@ -15,7 +15,7 @@ for (const datasetId of ["ton-gia", "thay-doi-gia", "thung-lo", "date", "in-gia"
   assert.ok(cache.includes("'" + datasetId + "'"), "Shared cache must allow " + datasetId);
 }
 assert.match(cache, /DATABASE_VERSION = 1/);
-assert.match(cache, /datasetCacheKey = \(datasetId: SnapshotDatasetId\) => 'dataset:'/);
+assert.match(cache, /datasetCacheKey = \(datasetId: SnapshotDatasetId\): CachedSnapshotDataset\['moduleId'\] =>/);
 assert.match(cache, /commitSnapshotDatasets/);
 assert.match(cache, /withTransaction<void>\('readwrite'[\s\S]*store\.put\(record\)/);
 assert.match(cache, /moduleIds\.has\(record\.moduleId\)/, "Logout must preserve shared snapshot datasets.");
