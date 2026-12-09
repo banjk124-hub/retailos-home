@@ -35,7 +35,7 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 | Scanner / camera | SC-00–SC-05 stabilization closed; camera capability policy documented | Reopen only on reproducible defect, measured bottleneck or new requirement |
 | Stocktake core | Existing feature/persistence boundaries remain protected | Preserve independent storage and workflow semantics |
 | Stocktake Import / Xuất file | PR #259–#261 merged; workbook compatibility and recoverable row editing added | Real workbook, IndexedDB history, TXT/ZIP parity and device acceptance |
-| Data / snapshot / sync | ADR-045 owner-confirmed: frontend-first, Snapshot-driven, Offline-capable where the workflow supports it, cost-aware and selectively synchronized | Apply the decision checklist to each dataset/workflow; do not select providers, add Realtime or build a generic sync engine without source evidence and cost comparison |
+| Data / snapshot / sync | ADR-045 owner-confirmed. SL-01–SL-07 architecture review documented in `docs/retailos-data/LIFECYCLE.md` on PR #323; runtime gaps remain open | After docs review merge, implement bounded vertical slices: release discovery/notification, resumable device sync + acknowledgement, then feature dependency/output cache lifecycle; preserve current Shared Cache and verify each slice |
 | Overlay / accessibility | Existing local overlay and scroll-lock patterns; global focus/stack behavior not unified | Targeted keyboard, focus, screen-reader and overlay lifecycle audit |
 | Performance / device | CI/build evidence available; physical-device and low-end evidence separate | Measure on relevant hardware for affected workflows |
 | Harness Engineering | HARNESS-A audit complete; policy/docs baseline, not an operational agent runtime | HA-00 target architecture and host boundary, while app work continues |
@@ -47,6 +47,12 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 **P07-A–D:** source audit, rendered Chromium baseline, feature-owner trace and isolated prototype are complete for documented scopes. **P07-E:** CI-backed comparative engineering evaluation is recorded in `PS_07_RUNTIME_PROTOTYPE_EVALUATION.md` §12; Contextual is the recommended primary direction, with Quiet and Command treatments borrowed selectively. Current PR-head evidence (CI #2586, HEAD `6d3ad51329faf0403910fa04881974bfa2b3575f`) passed production browser 27/27, prototype contract 17/17 and isolated prototype browser 6/6; bundle footprint is effectively unchanged.
 
 **Still open:** Import rollback/recovery/export gating; keyboard/focus/contrast/screen-reader validation; physical iPhone/Android; representative-user task observation; runtime performance profiling. P07-F owner review is pending. PR #275 remains Draft/Open; PS-08 production migration is not authorized.
+
+### Data lifecycle — SL-01 to SL-07
+
+- Architecture/documentation review is complete on PR #323 (not merged). Canonical data knowledge tree is `docs/retailos-data/`; do not create parallel SL documents under `docs/ai-context/`.
+- Runtime work is not claimed complete. Keep PR #322 blocked until its cache-complete short-circuit is replaced with latest-release discovery and delta synchronization.
+- Implementation order and acceptance live in `docs/retailos-data/LIFECYCLE.md`; use measured vertical slices rather than a broad sync-engine rewrite.
 
 ## Immediate sequence
 

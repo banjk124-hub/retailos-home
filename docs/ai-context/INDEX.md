@@ -43,6 +43,7 @@
 | Durable facts / future work / navigation | PROJECT_CONTEXT.md / ROADMAP.md / PROJECT_MAP.md |
 | Cross-feature acceptance | ACCEPTANCE_CHECKLIST.md |
 | PWA release lifecycle | PWA_RUNTIME_RELEASE.md |
+| RetailOS Data architecture and lifecycle | [docs/retailos-data/README.md](../retailos-data/README.md) — SYSTEM, LIFECYCLE (SL-01..07), DATA_MAP, OPERATIONS |
 | Employee Auth and DEV hardening/readiness | [AUTH_PROVISIONED_ACCOUNTS.md](../architecture/AUTH_PROVISIONED_ACCOUNTS.md) / [AUTH_HARDENING_READINESS.md](../architecture/AUTH_HARDENING_READINESS.md) |
 | Scanner contracts/history | SCANNER_ENGINE.md / SCANNER_HISTORY.md |
 | Existing Overlay architecture / scroll-lock lifecycle | UI_OVERLAY_ARCHITECTURE.md |
@@ -52,6 +53,13 @@
 | JRN-06C direction and motion audit/implementation | JRN_06C_AUDIT_IMPLEMENTATION.md |
 | Stocktake Import | STOCKTAKE_FILE_IMPORT.md |
 | Performance/bundle | PERFORMANCE_BUNDLE_PWA.md |
+
+## Data architecture knowledge
+
+- `docs/retailos-data/README.md` is the dedicated data-system tree and reading entry point. It owns data architecture, Snapshot/Shared Cache lifecycle, dataset/consumer mapping and data operations.
+- ADR-045 in `ARCHITECTURE.md` remains the owner-confirmed cross-app architecture decision; the data tree translates it into domain-specific contracts and evidence, not a competing ADR.
+- PCR-01 v1.1 remains the presentation/runtime experience standard. Its silent-background-processing rule applies to Snapshot sync and Feature Cache computation; it does not define Cloud sync correctness or feature calculation correctness.
+- Current data lifecycle gaps and SL-01..SL-07 acceptance are recorded in `docs/retailos-data/LIFECYCLE.md`.
 
 ## Current technical workstreams
 

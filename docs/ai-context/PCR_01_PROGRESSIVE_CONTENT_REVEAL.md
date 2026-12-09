@@ -3,7 +3,7 @@
 **Application Experience Standard**
 
 - **Standard ID:** PCR-01
-- **Version:** 1.0
+- **Version:** 1.1
 - **Status:** Baseline Standard
 - **Scope:** Toàn bộ RetailOS PWA
 - **Applies to:** Home, Dashboard, Modules, Data Views, Charts, Notifications, Overlays và các vùng nội dung động.
@@ -139,17 +139,22 @@ Biểu đồ phải có animation phù hợp với bản chất dữ liệu.
 - Thông báo mới phải được phân biệt với thông báo đang tồn tại.
 - Không phát lại toàn bộ danh sách chỉ vì có một thông báo mới.
 
-### 4.4. Data Updates
+### 4.4. Data Updates — Silent Background Processing
 
-Khi Snapshot mới được tải và tính toán nền:
+Đồng bộ Snapshot, kiểm tra phiên bản, tải dữ liệu, xác minh, ghi Shared Cache, phát hiện dependency, tính toán và ghi Feature Cache đều là **công việc nền nội bộ**. Đây không phải một user journey và không phải một trạng thái giao diện.
 
-- Giữ nội dung hiện tại.
-- Chuẩn bị kết quả mới ở vùng dữ liệu tạm.
-- Xác minh tính hợp lệ.
-- Chuyển đổi sang kết quả mới khi đã sẵn sàng.
-- Sử dụng transition cục bộ nếu việc thay đổi cần được người dùng nhận biết.
+Bắt buộc:
+- Không hiển thị thông báo "có dữ liệu mới", "đang cập nhật", "đã cập nhật", update badge, toast, banner, progress bar, spinner, skeleton hoặc loading overlay chỉ vì Snapshot đang tải hay feature đang tính toán.
+- Không yêu cầu nhân viên xác nhận, bấm đồng bộ, chờ hoàn tất hoặc theo dõi tiến độ kỹ thuật.
+- Không làm thay đổi navigation, dock, module availability hoặc trạng thái thao tác đang diễn ra chỉ vì data pipeline đang chạy.
+- Nội dung hiện có tiếp tục hoạt động từ last-known-good Shared Cache/Feature Cache trong lúc xử lý.
+- Tải và xác minh dữ liệu mới ở vùng staging; chỉ thay thế cache đang hoạt động khi output đã hoàn chỉnh và hợp lệ.
+- Feature nào hoàn thành thì có thể cập nhật cache riêng của feature đó; không chờ mọi feature khác hoàn thành và không reset các vùng không bị ảnh hưởng.
+- Khi output mới được commit, UI đọc phiên bản cache mới ở lần render/đọc dữ liệu phù hợp. Không phát animation hoặc thông báo chỉ để báo rằng background computation đã xong.
+- Nếu chưa có cache lần đầu, render cấu trúc và trạng thái nghiệp vụ khả dụng (ví dụ empty state đúng nghĩa); không giả lập dữ liệu, không che bằng spinner. Chỉ hiển thị trạng thái thiếu dữ liệu nếu nó có ý nghĩa nghiệp vụ trực tiếp và cần thiết để nhân viên thực hiện đúng thao tác, không hiển thị tiến độ kỹ thuật.
+- Lỗi pipeline được ghi nhận qua diagnostics/telemetry và retry policy. Chỉ đưa ra cảnh báo UI khi lỗi làm cho một thao tác nghiệp vụ cụ thể không thể thực hiện an toàn/đúng; cảnh báo phải mô tả tác động nghiệp vụ, không phơi bày chi tiết đồng bộ nội bộ.
 
-Không sử dụng màn hình loading để biểu diễn việc đồng bộ dữ liệu nền.
+**Ranh giới:** PCR-01 quản lý cách nội dung nghiệp vụ được trình bày. Nó không biến background data lifecycle thành tính năng hiển thị trạng thái. Các chỉ báo tiến độ chỉ được phép cho một tác vụ do nhân viên chủ động khởi tạo và đang trực tiếp chờ kết quả; không áp dụng cho Snapshot refresh hoặc feature cache preparation.
 
 ## 5. Runtime và Performance Requirements
 
@@ -247,6 +252,11 @@ Một triển khai chỉ được xem là đạt PCR khi đáp ứng:
 | AC-10 | Hoạt động đúng với Reduced Motion |
 | AC-11 | Không phát sinh animation trùng lặp hoặc rò rỉ lifecycle |
 | AC-12 | Giao diện phù hợp cả Mobile và Desktop |
+| AC-13 | Snapshot sync và data computation chạy ngầm, không tạo update/loading UI |
+| AC-14 | Cache hợp lệ tiếp tục được sử dụng trong lúc refresh/recompute; output chỉ thay thế khi hoàn chỉnh |
+| AC-15 | Feature output được cập nhật độc lập; không chờ toàn bộ pipeline hoặc reset vùng không liên quan |
+| AC-16 | Không yêu cầu nhân viên thao tác/acknowledge tiến trình dữ liệu; diagnostics tách khỏi UI vận hành |
+| AC-17 | Chỉ cảnh báo UI khi có ảnh hưởng nghiệp vụ cần hành động; không phơi bày lỗi kỹ thuật pipeline |
 
 Việc nghiệm thu phải kiểm tra trên Runtime thực tế, không chỉ dựa trên việc animation hiển thị đúng trong ảnh hoặc bản thiết kế.
 

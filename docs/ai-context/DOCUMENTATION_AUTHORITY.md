@@ -17,6 +17,7 @@ Authority is **concern-scoped**, not a single ranking in which one file override
 | Owner-confirmed product/cross-domain decisions | `DECISIONS.md` | `PROJECT_CONTEXT.md`, relevant ADR/domain contracts | Detailed implementation status |
 | Architecture decisions and technical invariants | `ARCHITECTURE.md` | Domain contracts, source/tests | Product styling preference or live PR status |
 | Subsystem behavior and protected domain boundaries | Owning domain contract (e.g. Scanner, PWA, Journey, Stocktake Import) | Source, tests, audit records | Other domains or global project status |
+| RetailOS data architecture, Snapshot lifecycle, dataset policy and data operations | `docs/retailos-data/README.md` routes to `SYSTEM.md`, `LIFECYCLE.md`, `DATA_MAP.md`, `OPERATIONS.md` | ADR-045, PCR-01, source/tests and observed runtime | `docs/ai-context/` navigation/status summaries; target phases are not implementation proof |
 | Progressive content readiness, reveal sequencing and motion presentation | `PCR_01_PROGRESSIVE_CONTENT_REVEAL.md` (PCR-01) | DS/PS contracts, owning feature/domain contracts | Proof of current runtime implementation or authorization for source changes |
 | Implemented behavior | Current source, tests, configuration and observed runtime | Domain contract and implementation evidence | Product intent if source is known to be wrong |
 | Current branch, commit, PR, CI and deployment | Live GitHub state | `IMPLEMENTATION_STATUS.md` | Historical audit or handoff checkpoint |

@@ -17,6 +17,14 @@ A new capability, module, UI/UX behavior, runtime dependency or new mechanism th
 
 **Data-only activity must never trigger an application release, Service Worker activation, application reload or release-cache cleanup.** Application deployment must not clear or rewrite business data.
 
+## 1.1. Boundary with Data Lifecycle
+
+This document owns **Application Release Lifecycle only**: application build/resources, Service Worker candidate, release notes, user consent, staging, activation and rollback.
+
+The separate Data Lifecycle is owned by [docs/retailos-data/](../retailos-data/README.md), with SL-01–SL-07 in LIFECYCLE.md. Snapshot delivery, Shared Cache commits and Feature Cache recomputation are silent background operations. They must not display application-update prompts, download progress, activation controls or employee-facing loading/update indicators.
+
+The two lifecycles coordinate only through compatibility metadata such as application build, processor and data schema versions. A data release must never activate/reload the PWA or clear application release caches. An application release must not clear Shared Cache or employee Working State. PCR-01 v1.1 governs the silent presentation of data work; this document's consent/progress journey applies only to application resources.
+
 ## 2. Required update experience
 
 The required user journey is:
@@ -162,6 +170,19 @@ Rollback protects the application release only. It must not delete, migrate or r
 - Preserve IndexedDB/local persistence, offline records, authentication/session semantics and explicit-save behavior across releases.
 - A new calculation engine, processing mechanism, feature, module or schema-aware capability is an application change and must ship through the release process.
 - If a release requires a data-schema migration, declare a versioned migration and compatibility/rollback plan.
+
+
+
+### 8.1 Snapshot delivery and feature-cache lifecycle authority
+
+The detailed business-data lifecycle is owned by [`docs/retailos-data/`](../retailos-data/README.md), especially `SYSTEM.md`, `LIFECYCLE.md`, `DATA_MAP.md` and `OPERATIONS.md`. That domain tree is authoritative for Cloud release notification, short-lived device delivery, Shared Cache commit/acknowledgement, feature dependency scheduling, derived-cache ownership, resumability and manual/stable datasets.
+
+Keep these lifecycle domains separate:
+- Application shell/runtime release: this document's consent, staging, activation and rollback rules.
+- Cloud-to-device Snapshot delivery: immutable data release, notification/discovery, verification and Shared Cache acknowledgement.
+- Feature processing: local dependency-driven calculations and feature-owned output caches.
+
+A data Snapshot update must not be treated as an application release. A complete local cache may still be stale; cache completeness alone is not evidence that the Cloud has no newer release. A permanently open WebSocket is not required, but devices must discover the latest committed release through a notification or a short foreground check. See `docs/retailos-data/LIFECYCLE.md` for the verified baseline and remaining implementation gaps.
 
 ## 9. Automated regression coverage
 
