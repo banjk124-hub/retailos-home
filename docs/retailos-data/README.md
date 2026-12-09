@@ -28,16 +28,16 @@ Data Platform không quy định Feature lấy dataset/cột nào, lọc/join/t�
 
 PCR-01 là hợp đồng trình bày tính liên tục khi dữ liệu thay đổi, không chỉ khi Snapshot được tải. Data Platform cung cấp tín hiệu thay đổi tin cậy; Feature/Presentation quyết định cách chuyển tiếp số liệu, row, chart và trạng thái UI. Mọi xử lý nền vẫn im lặng, không hiện loading/sync/progress cho nhân viên.
 
-## Trạng thái implementation tại HEAD PR #324
+## Trạng thái implementation và baseline kiến trúc
 
-- PR #324: `feat/data-sl01-latest-release-discovery`, HEAD `5aa930264edd20ba90fcbd545defdbf7b21866d5`, đang mở, chưa merge.
-- Exact-head CI for `5aa9302` is running after adding latest-discovery route edge-case tests. Previous documentation-only HEAD `191537f` passed TypeScript/production build; Supabase Preview was skipped because the branch is not associated with a Supabase Branch.
-- SL-01 code: authenticated `GET /v1/latest`; client discovery ở startup, online và foreground; không dùng WebSocket trong app runtime.
-- Chưa có DEV runtime acceptance trên đúng Worker/Pages deployment của HEAD PR.
-- DP-02 chưa có durable per-dataset Transfer Journal/resume.
-- DP-03 hiện có validation, atomic five-dataset commit và read-back; active manifest/version contract tổng quát chưa có.
+- MAIN tại `87eee68e48ef7e1e1183553b671d1163aeadb695` là baseline cần bảo toàn: authenticated app-level WebSocket, latest-on-connect, broadcast khi publish và reconnect có backoff.
+- PR #324 đã thay runtime bằng HTTP `/v1/latest` theo lifecycle trigger. Sau review, thay đổi này bị loại bỏ; không xem HTTP discovery theo foreground là kiến trúc mục tiêu.
+- Worker HTTP latest route, Durable Object `/latest` route và route tests tương ứng đã được khôi phục về MAIN.
+- Runtime và Worker hiện phải tiếp tục dùng cùng WebSocket protocol/contract.
+- DP-02 durable per-dataset Transfer Journal/resume vẫn chưa có. DP-03 hiện có checksum/schema validation, coherent five-dataset commit và read-back verification.
 - DP-04/DP-05 có nền tảng IndexedDB Shared Cache API và event hiện hữu, nhưng dataset/header contract còn hard-coded ở client/Worker.
-- DP-06 diagnostics DEV hiện hữu ở mức cơ bản; chưa có performance baseline đầy đủ.
+- DP-06 diagnostics DEV hiện hữu ở mức cơ bản; performance baseline đầy đủ chưa có.
+- Exact-head CI và DEV runtime acceptance phải được kiểm tra lại sau khi branch được khôi phục; không suy diễn trạng thái từ CI cũ.
 
 ## Các giới hạn hiện tại phải giữ rõ
 
