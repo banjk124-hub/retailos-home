@@ -1,65 +1,62 @@
-# RetailOS Data
+# RetailOS Data Platform
 
-> Bản đồ hệ thống dữ liệu đang vận hành. Tài liệu giúp chủ dự án và AI hiểu cùng một trạng thái; không phải bộ luật đóng để ngăn đề xuất hoặc cải tiến.
+Tài liệu chuẩn để hiểu, triển khai và kiểm chứng tầng cung cấp dữ liệu của RetailOS. Source code và runtime evidence quyết định trạng thái thực tế; tài liệu mô tả contract và kế hoạch triển khai.
 
-## Cây tài liệu và quyền sở hữu
+## Tài liệu chuẩn
 
-```text
-docs/retailos-data/
-├── README.md       Entry point: bản đồ, thứ tự đọc và trạng thái
-├── SYSTEM.md       Kiến trúc tổng thể, lifecycle boundary, data flow
-├── LIFECYCLE.md    SL-01..SL-07: phase, acceptance, verified gaps
-├── DATA_MAP.md     Dataset inventory, schema, policy, consumer/dependency
-└── OPERATIONS.md   Cloud/ETL/Worker/R2/IndexedDB config, runbook, evidence
-```
+| File | Phạm vi |
+|---|---|
+| [SYSTEM.md](./SYSTEM.md) | Kiến trúc, ranh giới trách nhiệm và data flow |
+| [LIFECYCLE.md](./LIFECYCLE.md) | DP-01..DP-06: yêu cầu, trạng thái source, acceptance và thứ tự triển khai |
+| [DATA_MAP.md](./DATA_MAP.md) | Inventory/schema của publisher hiện tại; không phải giới hạn dataset của platform |
+| [OPERATIONS.md](./OPERATIONS.md) | Cloud/ETL/Worker/R2/IndexedDB, API, runbook và trạng thái kiểm chứng |
+| [AUDIT_2026-12-09.md](./AUDIT_2026-12-09.md) | Bằng chứng source audit, giới hạn hiện tại và các vấn đề cần xử lý |
 
-| Tài liệu | Câu hỏi phải trả lời | Không sở hữu |
-|---|---|---|
-| SYSTEM | Hệ thống gồm những lớp nào, dữ liệu đi qua đâu, ai sở hữu lifecycle nào? | Danh sách field/schema chi tiết, thao tác vận hành từng bước |
-| LIFECYCLE | SL-01..SL-07 cần đạt gì, hiện có gì, thiếu gì, tiêu chí nghiệm thu? | Thay thế source code hoặc khẳng định phase đã triển khai |
-| DATA_MAP | Dataset nào tồn tại, schema gì, ai dùng, policy/version/dependency ra sao? | Hạ tầng deploy hoặc workflow feature UI |
-| OPERATIONS | Cấu hình ở đâu, publish/diagnose/recover thế nào, bằng chứng runtime nào đã có? | Định nghĩa business meaning của dataset |
-| README | Điều hướng, source-of-truth và trạng thái tổng quan | Không tạo thêm một bản kiến trúc song song |
+**Thứ tự đọc:** README → SYSTEM → LIFECYCLE → DATA_MAP → OPERATIONS. Audit là bằng chứng nền, không thay thế trạng thái source mới nhất.
 
-**Thứ tự đọc:** README → SYSTEM → LIFECYCLE → DATA_MAP → OPERATIONS.  
-Khi sửa hệ thống, cập nhật đúng tài liệu sở hữu nội dung; chỉ cập nhật README nếu thay đổi cấu trúc hoặc trạng thái tổng quan.
+## Ranh giới đã chốt
 
-## Trạng thái DEV tại 2026-12-08 — baseline lịch sử
+Data Platform chỉ chịu trách nhiệm:
+- Phát hiện latest release.
+- Tải và xác minh source datasets.
+- Lưu tiến trình để phục hồi sau gián đoạn.
+- Công bố release hợp lệ vào Shared Cache.
+- Cung cấp API đọc dataset và phát event sau commit.
+- Diagnostics/recovery nội bộ.
 
-- [x] Worker `retailos-data-dev` đã deploy.
-- [x] R2 bucket `retailos-home` đã tạo và để private.
-- [x] Durable Object WebSocket hub đã binding/deploy.
-- [x] STEP7 publisher tồn tại trong repo, chạy độc lập và đọc workbook bằng spreadsheet ID riêng.
-- [x] App có app-level WebSocket runtime, không polling R2 (verified current baseline; không phải target connection policy).
-- [x] Shared Local Cache dùng IndexedDB hiện hữu; cache API đã được mở theo dataset ID mở.
-- [x] Seasonal không còn hiển thị trạng thái kỹ thuật/danh sách dataset.
-- [x] Ảnh diagnostics DEV do chủ dự án cung cấp ngày 2026-12-09 cho thấy IndexedDB đọc được 5/5 datasets cùng release `20261208-c32a707456cdf2a9`; đây là bằng chứng cache local đã được nạp và read-back ở thời điểm ảnh chụp.
-- [ ] Chưa có bằng chứng độc lập trong lần review tài liệu này về per-device acknowledgement, resume sau force-close, feature processing completion hoặc push khi app đóng.
+Data Platform không quy định Feature lấy dataset/cột nào, lọc/join/tính toán thế nào, tạo bao nhiêu trang, dashboard hay báo cáo, hoặc cách các Feature phối hợp nghiệp vụ. Mỗi Feature tự sở hữu các quyết định đó; quan hệ giữa các Feature được xác định bằng hợp đồng tích hợp cụ thể giữa những bên liên quan.
 
-**Lưu ý:** các dòng trạng thái hạ tầng ở trên là mốc kiểm tra ngày 2026-12-08; không dùng chúng thay cho kiểm tra dashboard/runtime hiện tại. Bằng chứng 5/5 từ diagnostics không tự chứng minh toàn bộ lifecycle end-to-end.
+PCR-01 là hợp đồng trình bày tính liên tục khi dữ liệu thay đổi, không chỉ khi Snapshot được tải. Data Platform cung cấp tín hiệu thay đổi tin cậy; Feature/Presentation quyết định cách chuyển tiếp số liệu, row, chart và trạng thái UI. Mọi xử lý nền vẫn im lặng, không hiện loading/sync/progress cho nhân viên.
 
-## Architecture review
+## Trạng thái implementation và baseline kiến trúc
 
-- SL-01 đến SL-07 đã được review và phân ranh trong [LIFECYCLE.md](./LIFECYCLE.md). Đây là target contract và gap assessment, không phải trạng thái implementation hoàn thành.
-- [SYSTEM.md](./SYSTEM.md) đã phân biệt ba lifecycle: Cloud Snapshot, Device Shared Cache và Feature Processing/Working State.
-- [DATA_MAP.md](./DATA_MAP.md) hiện phân biệt source dataset với derived/working cache; consumer chưa xác minh phải ghi rõ chưa xác định, không suy đoán.
-- [OPERATIONS.md](./OPERATIONS.md) tách current WebSocket/reconnect implementation khỏi target short-lived notification/discovery.
-- Toàn bộ sync, validate, cache commit và feature computation là xử lý nền im lặng; không có update/loading/progress UI cho nhân viên. Presentation contract nằm tại [PCR-01 v1.1](../ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md).
-- Application Release Lifecycle là hệ thống riêng tại [PWA_RUNTIME_RELEASE.md](../ai-context/PWA_RUNTIME_RELEASE.md); không thuộc SL-01..SL-07.
+- MAIN tại `87eee68e48ef7e1e1183553b671d1163aeadb695` là baseline cần bảo toàn: authenticated app-level WebSocket, latest-on-connect, broadcast khi publish và reconnect có backoff.
+- PR #324 đã thay runtime bằng HTTP `/v1/latest` theo lifecycle trigger. Sau review, thay đổi này bị loại bỏ; không xem HTTP discovery theo foreground là kiến trúc mục tiêu.
+- Worker HTTP latest route, Durable Object `/latest` route và route tests tương ứng đã được khôi phục về MAIN.
+- Runtime và Worker hiện phải tiếp tục dùng cùng WebSocket protocol/contract.
+- DP-02 durable per-dataset Transfer Journal/resume vẫn chưa có. DP-03 hiện có checksum/schema validation, coherent five-dataset commit và read-back verification.
+- DP-04/DP-05 có nền tảng IndexedDB Shared Cache API và event hiện hữu, nhưng dataset/header contract còn hard-coded ở client/Worker.
+- DP-06 diagnostics DEV hiện hữu ở mức cơ bản; performance baseline đầy đủ chưa có.
+- Exact-head CI và DEV runtime acceptance phải được kiểm tra lại sau khi branch được khôi phục; không suy diễn trạng thái từ CI cũ.
 
-## Quy tắc cập nhật
+## Các giới hạn hiện tại phải giữ rõ
 
-1. Phân biệt rõ **đã triển khai**, **đã kiểm chứng**, **đang dự kiến**. Không ghi kế hoạch như thể đã chạy.
-2. Khi đổi code hoặc hạ tầng, cập nhật tài liệu liên quan trong cùng workstream/PR.
-3. Không commit secret, token, credential hoặc dữ liệu nhạy cảm.
-4. Tài liệu mô tả hiện trạng; không ép mọi đề xuất phải tuân theo kiến trúc cũ.
-5. AI được quyền đề xuất/phản biện. Với thay đổi có ảnh hưởng tới workflow, dữ liệu, chi phí hoặc ranh giới hệ thống, cần nêu lý do, trade-off, tác động tương thích và hỏi ý kiến trước khi thực hiện.
+- Publisher/Worker/client đang khóa vào 5 dataset hiện hành và header cụ thể. Đây là legacy operational contract của STEP7, không phải kiến trúc mở rộng cuối cùng.
+- IndexedDB: database `retailos-module-data`, store `snapshots`, keyPath `moduleId`; Shared Cache dùng `dataset:<id>`. Journal/staging phải tương thích cấu trúc này.
+- MAIN runtime tải 5 dataset bằng `Promise.all`, không có durable staging per dataset; đóng app giữa chừng có thể phải tải lại.
+- Event hiện tại: `retailos:module-snapshots-updated`. Giữ tương thích khi chuẩn hóa event.
+- Legacy Apps Script module sync vẫn tồn tại trong `moduleDataService.ts`; không mặc định coi nó đã được hợp nhất với Snapshot Release Runtime.
+- Không có đảm bảo PWA tiếp tục chạy sau khi người dùng force-close. Thiết kế phải phục hồi ở lần mở/foreground kế tiếp.
 
-## Phân loại thay đổi
+## Không nằm trong phạm vi
 
-- **Giữ nguyên:** không đổi hành vi/dữ liệu.
-- **Mở rộng tương thích:** thêm khả năng/schema mà vẫn đọc được dữ liệu cũ.
-- **Thay đổi có điều kiện:** cần migration, dual-read/write, backfill hoặc rollback.
-- **Phá vỡ tương thích:** không tự triển khai; phải trình bày tác động và được xác nhận.
+Không xây central Feature scheduler, dependency registry, universal recalculation engine, Feature Cache coordinator, Supabase Realtime cho Snapshot, periodic polling hoặc bắt buộc Web Push. WebSocket chỉ tồn tại trong thời gian app runtime active, không phải kết nối chạy sau khi app đóng. Không triển khai business logic vào Worker/Shared Cache. Feature-specific cache/recompute/integration sẽ làm cùng từng Feature khi có yêu cầu thực tế.
 
-Nếu tài liệu khác trạng thái thực tế, bằng chứng runtime/code/config được ưu tiên và tài liệu phải được cập nhật.
+## Quy tắc thay đổi
+
+1. Source/test/runtime evidence ưu tiên hơn tài liệu cũ.
+2. Phân biệt code đã có, CI đã pass và runtime đã nghiệm thu.
+3. Tái sử dụng database, cache records, Worker và publisher hiện có nếu tương thích.
+4. Không xóa hoặc thay thế hành vi legacy khi chưa trace caller và migration.
+5. Không đưa trạng thái kỹ thuật pipeline lên UI nhân viên.
+6. DEV verification, merge, deploy và Production promotion là các gate riêng.

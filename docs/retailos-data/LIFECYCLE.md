@@ -1,186 +1,165 @@
-# RetailOS Data Lifecycle — SL-01 to SL-07
+# RetailOS Data Platform — Implementation Plan
 
-**Status:** Architecture review complete; implementation not yet accepted as complete  
-**Authority:** `docs/retailos-data/`  
-**Design basis:** ADR-045, PCR-01, current source audit and owner-confirmed two-sided lifecycle  
-**Scope:** Cloud release notification, device Shared Cache, feature processing and feature-owned caches
+**Authority:** Data Platform delivery scope and acceptance criteria.  
+**Architecture baseline:** merged `main` at `87eee68e48ef7e1e1183553b671d1163aeadb695`.  
+**Runtime baseline:** authenticated app-level WebSocket to Cloudflare Worker / Durable Object; this is the mechanism to preserve and extend.  
+**Status:** release signaling and five-dataset transfer/validation/cache commit exist. Durable per-dataset transfer journal/resume and generalized manifest contract remain open. DEV runtime acceptance must be recorded separately from source/CI evidence.
 
-This is the phase/acceptance plan for the data system. It is not a claim that the phases have shipped. Verified source facts and target behavior are kept distinct.
+## 1. Scope and ownership
 
-## Operating model
+Data Platform owns:
+1. Release notification and recovery of the latest committed release.
+2. Downloading and verifying source datasets.
+3. Durable transfer progress and recovery after interruption.
+4. Publishing a coherent verified release into device Shared Cache.
+5. Dataset read APIs and post-commit change/version events.
+6. Internal diagnostics and recovery.
 
-The lifecycle has three owners:
+It does **not** decide what a Feature reads, which columns it selects, how it filters/joins/calculates data, how many pages or dashboards consume its outputs, or how its UI transitions. Each Feature owns those decisions, its derived cache and its Working State. Cross-Feature relationships are explicit integration contracts between participating Features, not a central business dependency engine.
 
-1. **Cloud Publisher / Release Control:** publishes immutable source datasets, commits the latest manifest and signals devices that a newer release exists.
-2. **Device Shared Cache:** discovers the latest release, downloads only missing/changed source datasets, verifies and commits them, then acknowledges the committed version.
-3. **Feature Processing:** each feature declares dependencies, reads shared source data, computes in the background and persists one or more feature-owned outputs with independent progress and recovery.
+PCR-01 owns presentation continuity when displayed data changes, whether caused by Snapshot refresh or employee action. Data Platform supplies reliable committed-data/version signals; it does not dictate business presentation or animation.
 
-The application must not hold a permanent WebSocket solely to discover releases. A connected app receives a short-lived signal/check and closes the connection after the check/sync cycle. An inactive device may receive Web Push if supported and implemented; otherwise it discovers the durable latest release on next launch/foreground. Missing a notification must never lose the update.
+## 2. Operating constraints
 
-## SL-01 — Cloud Release Discovery & Notification
+- **WebSocket is the primary release-signal channel while the authenticated app runtime is active.** Keep the existing MAIN connection/reconnect architecture; do not replace it with HTTP latest checks on every foreground event.
+- On authenticated runtime start, establish the authenticated WebSocket. The Durable Object sends its persisted latest release immediately after connection.
+- When a new release is committed, the Durable Object broadcasts a small release/version signal to connected clients. Dataset payloads remain in private R2 and are fetched only when required.
+- If the connection closes, reconnect with bounded exponential backoff. On reconnect, the server sends the current latest release, recovering any signal missed while disconnected.
+- Browser `online` and auth-session changes may initiate connection recovery. Foreground return reconnects only when the socket is missing/closed; it must not create an unconditional latest-release HTTP request.
+- No periodic polling and no Supabase Realtime subscription for Snapshot discovery. Do not keep a WebSocket alive after app/session termination; reconcile on the next authenticated startup/reconnect.
+- Web Push is optional future work, not a prerequisite for correctness.
+- A complete local cache suppresses payload download for the same release, but it does not suppress the server's latest-release message on a new/recovered WebSocket connection.
+- All signal handling, transfer, validation, cache writes and events are silent background work. No employee-facing loading, sync, progress, badge, toast, banner, spinner or wait state.
+- Keep last-known-good Shared Cache available until a candidate release is valid and committed.
+- App closure may terminate execution. Persist transfer progress so the next app runtime can resume safely; do not promise PWA execution after force-close.
+- Keep Application Release Lifecycle separate. Snapshot changes must not activate/reload the PWA or clear app assets/Working State.
+- Preserve existing IndexedDB compatibility. Do not add a database or broad framework without source evidence and a migration plan.
 
-**Goal:** Cloud knows the latest committed Snapshot and makes every active/returning device able to discover it without continuous client connections.
+## 3. Delivery phases
 
-Required:
-- Commit latest-release pointer only after all required immutable objects and manifest metadata are verified.
-- Notify currently active devices with a small release/version signal, not dataset payload.
-- Provide an authenticated lightweight latest-manifest/discovery path for startup/resume and missed notifications.
-- Deduplicate repeated signals and ignore out-of-order older releases.
-- Evaluate Web Push for inactive devices; treat background execution as best-effort and browser/platform-dependent, never guaranteed.
-- Retain the latest committed release so a device absent for several days downloads the latest required state, not every intermediate release.
+### DP-01 — Release Signal & Recovery
 
-Acceptance:
-- Active app learns about a newly committed release without staff action.
-- App closes its short-lived connection after discovery/sync; no reconnect loop.
-- Offline/closed app converges to the latest release on next foreground if push did not run.
-- Signal delivery is not mistaken for successful device synchronization.
+**Purpose:** receive new release signals efficiently while the app is active, and recover the latest state after a connection interruption.
 
-**Current evidence:** Durable Object stores `latestRelease` and broadcasts over WebSocket to connected clients; a new connection receives the latest value. A permanent app-level WebSocket/reconnect runtime is documented in current OPERATIONS. No verified push delivery or per-device acknowledgement was found in the audited data flow.
+**Existing MAIN implementation:**
+- App runtime opens authenticated WebSocket `/ws` using the RetailOS snapshot protocol and employee bearer token.
+- `SnapshotHub` sends its persisted `latestRelease` to a newly connected client.
+- Publisher commit updates the Durable Object latest pointer and broadcasts the release to connected sockets.
+- Client deduplicates/queues release signals and processes the pending release.
+- Socket close triggers bounded exponential reconnect; successful stable connection resets backoff.
+- `online` and auth lifecycle can reconnect. Foreground recovery is conditional on a missing/closed socket.
+- No periodic polling or app-level HTTP `GET /v1/latest` loop is required.
 
-## SL-02 — Device Sync Journal & Resumable Transfer
+**Acceptance:**
+- Authenticated startup connects and receives the current release (or remains idle when none exists).
+- A publish while the app is connected produces a release signal without staff action.
+- A publish during disconnection is discovered after reconnect because the hub sends its persisted latest release.
+- Duplicate and out-of-order signals do not cause duplicate or stale commits.
+- No repeated latest-release request is generated merely because the employee backgrounds/foregrounds the app.
+- CI and deployed DEV runtime verification are separate gates.
 
-**Goal:** interruption resumes at the smallest safely verifiable unit.
+### DP-02 — Durable Transfer Manager
 
-Required:
-- Persist sync journal by release and dataset: pending, downloading, verified, committed, failed; include checksum, expected size and verified checkpoint.
-- Resume byte ranges only if server/object semantics and checkpoint integrity are proven. Otherwise retry only the affected dataset.
-- Reuse unchanged datasets by comparing per-dataset version/checksum, not only whole-release ID.
-- Keep the last-known-good Shared Cache readable during candidate transfer.
-- Pause on offline/auth expiry and resume on network/auth recovery or app foreground; bounded retries, no tight loop.
-- Handle newer release arrival by safely superseding or finishing the staged candidate, then converge on latest.
-
-Acceptance:
-- Force-close/network loss does not redownload already verified datasets.
-- Failure in one dataset does not redownload completed unrelated datasets.
-- Partial candidate data is never exposed as committed Shared Cache.
-
-**Current evidence:** active fetch uses AbortController and release commit is transactional; no durable per-dataset/chunk download journal or range-resume implementation was demonstrated.
-
-## SL-03 — Shared Cache Commit, Versioning & Acknowledgement
-
-**Goal:** one trustworthy local source-of-truth for shared Snapshot datasets.
-
-Required:
-- Keep the existing IndexedDB database/store and `dataset:<id>` records unless a measured migration is justified.
-- Stage new data separately; validate checksum, decompression, schema/header, dimensions and row shape before activation.
-- Commit dataset records and active manifest atomically for a consistent release set; retain last-known-good on failure.
-- Read back after transaction completion.
-- Acknowledge release/dataset versions to Cloud only after successful commit and read-back. Notification receipt, download completion and cache commit are distinct states.
-- Emit a versioned local event with changed dataset IDs and schema/version metadata.
-
-Acceptance:
-- Consumers never see a mixed or partially committed release as current.
-- Cloud/device status distinguishes notified, downloading, verified, committed and acknowledged.
-- Existing app features can continue reading valid old cache while new release is staged.
-
-**Current evidence:** `moduleDataService.ts` uses the existing `retailos-module-data` IndexedDB store, `snapshots` object store and `dataset:` key prefix; shared commit uses a read-write transaction and emits `retailos:module-snapshots-updated`. Read-back verification exists in the current snapshot client. A server-side per-device acknowledgement contract was not demonstrated.
-
-## SL-04 — Feature Dependency Registry & Local Coordinator
-
-**Goal:** features independently declare what they need and are scheduled only when their inputs or outputs require work.
+**Purpose:** resume safely after app closure, browser termination, network loss or auth expiry.
 
 Required:
-- Registry contract: feature ID, processor version, required dataset IDs/schema compatibility, output cache IDs, invalidation policy and priority/resource class.
-- After Shared Cache commit, coordinator finds affected consumers; it must not broadcast a vague "recalculate everything" command.
-- Feature reads source data directly from Shared Cache, not from duplicate cloud downloads or module-specific copies of the whole source.
-- Missing outputs may be built on first use; unaffected features remain untouched.
-- Registry remains extensible and does not hardcode the current five dataset IDs as a permanent limit.
+- Persist journal state by `releaseId + datasetId` using the existing IndexedDB architecture, subject to keyPath compatibility.
+- Minimum states: pending, downloading, verified, committed, failed. Store manifest identity, expected checksum/dimensions, timestamps and recovery metadata.
+- Reuse a dataset only after bytes and decoded payload pass validation and its staging write completes.
+- On restart/reconnect, reuse verified staged datasets and request only missing/failed/unverified datasets.
+- Keep candidate staging separate from active Shared Cache records.
+- If a newer release arrives, isolate its journal from the older candidate; supersede/clean old staging safely.
+- Start with dataset-level resume. Do not add HTTP Range/byte resume until object semantics and integrity checkpoints justify it.
+- Bound concurrency and retries; avoid tight retry loops.
 
-Acceptance:
-- A release changing one dataset schedules only dependent features.
-- Features with unchanged dependencies and valid outputs are skipped.
-- No business UI or feature logic is moved into Cloud Worker.
+**Acceptance:** force-close after any dataset boundary; reopen and continue without redownloading verified datasets; one failed dataset does not force unrelated verified datasets to download again; staging is never visible as active.
 
-**Current evidence:** shared-cache update event exists. A complete feature dependency registry and scheduler were not verified.
+### DP-03 — Validate and Publish Shared Cache Release
 
-## SL-05 — Feature-owned Multi-output Cache & Resumable Processing
-
-**Goal:** each feature owns its derived outputs and can resume without repeating completed work.
+**Purpose:** publish one coherent release while retaining last-known-good data.
 
 Required:
-- A feature may own multiple caches for different purposes (e.g. display projection versus Stocktake working state); each has a stable cache ID and explicit semantics.
-- Derived record includes source dataset versions/release, processor version, output schema/version, status and completion metadata.
-- Persist progress/checkpoints per output or independently resumable unit.
-- Completed outputs remain reusable when another output fails.
-- If source inputs or processor version change, invalidate only outputs whose dependency contract is affected.
-- Active employee Working State must not be treated as disposable derived cache or overwritten by Snapshot refresh.
-- Use idempotent writes and explicit completion markers; presence of a partial record is not completion.
+- Validate release identity, dataset identity, checksum, decompression, schema/header, dimensions and row shape.
+- Commit the coherent release set atomically when the manifest defines a coherent set. Never expose mixed-release datasets as current.
+- Preserve existing IndexedDB database `retailos-module-data`, object store `snapshots`, keyPath `moduleId`, and `dataset:<id>` record compatibility.
+- Verify transaction completion and read back committed records before treating local commit as complete.
+- Distinguish discovered, downloaded, verified and committed states. Device-to-cloud acknowledgement is optional and must not be assumed implemented.
+- A failed candidate must not replace last-known-good active data.
 
-Acceptance:
-- If 10 feature jobs are queued and 5 complete, restart continues at the first incomplete job.
-- If one feature has 3 outputs and 2 are complete, only the incomplete output resumes.
-- Old valid outputs remain available while replacements calculate, then switch atomically per output.
-- Work is bounded by device capacity and does not block employee interaction.
+### DP-04 — Shared Cache Access & Dataset Contract
 
-**Current evidence:** `CachedModuleSnapshot` and feature-owned persistence exist, but the audited source did not establish the required source dependency/version mapping or durable multi-output job/checkpoint coordinator.
-
-## SL-06 — Manifest Data Classes & Publication Policy
-
-**Goal:** only datasets whose policy requires a refresh are advanced by a daily Snapshot.
-
-Required classes:
-- **Daily / scheduled Snapshot:** published when its source changes or scheduled ETL completes.
-- **Stable reference / manual-only:** version advances only through explicit authorized manual publication.
-- **Fixed-purpose / pinned:** remains bound to an approved workflow or calculation version until explicitly changed.
-- **Feature-derived:** local output; never treated as a Cloud source dataset solely because it is persisted in IndexedDB.
-- **Local working state:** employee/business workflow data with its own ownership, retention and sync policy; not part of a read-only Snapshot.
-
-Manifest metadata should support dataset ID, data class, schema version, content version/checksum, dimensions/size, update policy, effective date where meaningful and compatibility constraints. Do not add speculative metadata that has no consumer or enforcement.
-
-Acceptance:
-- A daily release does not silently advance manual-only or pinned data.
-- Manual publication is explicit, auditable and versioned.
-- Existing five dataset IDs and payload formats remain backward-compatible during additive rollout.
-
-**Current evidence:** current publisher/manifest handles five datasets and release metadata; per-dataset class, cadence, manual-only and pinned policy are not implemented. Current inventory does not prove which future datasets should be daily or manual; confirm at dataset onboarding.
-
-## SL-07 — Performance, Deduplication & PCR-01 Acceptance
-
-**Goal:** optimize measured device work and redundant data without weakening continuity.
+**Purpose:** provide stable access to common source datasets without imposing business semantics.
 
 Required:
-- Measure compressed/uncompressed size, transfer time, IndexedDB write/read cost, CPU time, memory peak and per-feature output duplication on representative devices.
-- Deduplicate/normalize shared intermediate data only when real overlap and measurable savings are established; do not force a generic data model over business-shaped outputs.
-- Use bounded worker/task scheduling, priorities, backpressure and cancellation appropriate to hardware; do not assume Service Worker is a general compute runtime.
-- Apply PCR-01 v1.1: all Snapshot transfer, validation, Shared Cache writes, dependency scheduling and Feature Cache computation are silent background work. No update/loading UI, sync toast/badge/banner/progress, employee acknowledgement or wait state. Keep last-known-good content available; atomically replace each completed output independently; do not reset unaffected regions or overwrite dirty/active Working State. UI warning is permitted only when a concrete business operation becomes unsafe/unavailable, and must describe the business impact rather than internal pipeline status.
-- Treat low-end device performance and browser storage eviction as first-class acceptance concerns.
+- Dataset identity is stable and independent of UI module/page names.
+- Consumers request only dataset IDs they need.
+- Cache treats payload as opaque; no business filtering, joins, field selection or calculations in the platform.
+- Keep current legacy module records and shared dataset records compatible.
+- Current five datasets are the present publisher payload, not a permanent platform limit. Future dataset/schema changes require coordinated publisher, manifest, Worker and client validation support.
+- Schema evolution must be additive or explicitly versioned with migration/rollback.
 
-Acceptance:
-- Snapshot refresh and feature calculations do not block scanning, navigation, input or active operations.
-- Only changed dependencies cause recalculation.
-- Duplicate payload/output costs are measured before selecting a normalization strategy.
-- Browser/device QA is separate from CI and is not claimed without evidence.
+### DP-05 — Shared Data Event Contract
 
-**Current evidence:** PCR-01 defines non-blocking interaction, continuity and local-cache-first presentation. A unified measurement baseline for data transfer and feature processing is not established.
+**Purpose:** notify consumers only after committed Shared Cache data changes.
 
-## Cross-phase invariants
+Required:
+- Emit after successful Shared Cache commit and read-back.
+- Signal release ID, snapshot date, changed dataset IDs and commit timestamp where available.
+- Preserve the existing event name `retailos:module-snapshots-updated` during compatibility rollout or provide a documented bridge.
+- Consumers re-read through Shared Cache APIs; do not place large dataset payloads in events.
+- Events notify; they do not prescribe Feature calculations.
+- Use in-process events first. Add cross-context messaging only when a real multi-tab/worker requirement is demonstrated.
 
-- Cloud release state and device commit state are separate facts.
-- Shared Cache source data and feature-owned derived/working data are separate ownership domains.
-- A complete local cache can be stale; cache completeness never suppresses latest-release discovery.
-- A missed signal is recovered from the durable latest manifest on foreground/start.
-- Latest release wins; obsolete intermediate releases need not all be downloaded.
-- Last-known-good data remains usable until replacement is fully verified and committed.
-- Each completed dataset/feature output is retained and reused.
-- Snapshot refresh is not an application release and must not trigger app reload/build activation.
-- All data lifecycle activity is silent background processing. No employee-facing update/loading/refresh UI is created for Snapshot sync or Feature Cache computation.
-- PCR-01 owns presentation behavior; SL-01..SL-07 own data lifecycle correctness. The data system must comply with PCR-01 v1.1 without redefining it.
-- Application Release Lifecycle is separately owned by `docs/ai-context/PWA_RUNTIME_RELEASE.md`; it updates app code/resources and may have its own explicit consent/progress/activation journey. Data Lifecycle must not reuse that journey or trigger it.
-- Cross-domain compatibility is limited to version contracts: application build/processor/schema changes may invalidate affected Feature Cache outputs; a data release never stages or activates an application build.
-- No broad polling, permanent WebSocket, new database, queue, service or framework without evidence and an explicit design review.
-- DEV and PROD are separate. Documentation does not authorize deployment or promotion.
+### DP-06 — Recovery, Diagnostics and Performance
 
-## Boundary with Application Release Lifecycle
+**Purpose:** make failures recoverable and measurable without exposing pipeline state to employees.
 
-`docs/ai-context/PWA_RUNTIME_RELEASE.md` owns application shell, JS/CSS/WASM/assets, Service Worker candidate staging, user consent, activation and rollback. SL-01..SL-07 do not own or implement those mechanisms. Keep two independent release channels:
+Required:
+- Internal diagnostics for connection, release receipt, transfer, validation, commit, retry, recovery and cleanup.
+- Track release/dataset IDs, bytes, durations, retry counts and failure category; never log credentials or sensitive payloads.
+- Measure transfer/decompression CPU, memory where feasible, IndexedDB write/read time, storage pressure and cache footprint on representative devices.
+- Clean obsolete staging/journal records safely with bounded retention.
+- Keep diagnostics out of ordinary employee UI. A business warning is allowed only when a concrete operation becomes unsafe/unavailable and must describe that business impact.
+- Optimize based on measurements; do not introduce Workers, chunking, normalization or deduplication speculatively.
 
-- **Application release:** user-visible release notes and explicit consent/progress/activation where required by the PWA contract.
-- **Data release:** silent notification/discovery, background transfer, Shared Cache commit and feature recomputation; no employee-facing update/loading experience.
+## 4. Data contract boundaries
 
-The only coupling is compatibility metadata: processor/build/schema versions can invalidate specific derived outputs. A data release must never activate the Service Worker, reload the PWA or clear application release caches; an application release must not clear business data. See PCR-01 v1.1 for the presentation contract of silent data work.
+- Publisher owns source serialization and publication metadata.
+- Cloud Worker owns authentication, immutable object delivery and release coordination/signaling; it does not perform business transformations.
+- Durable Object owns the latest committed release pointer and live WebSocket fan-out; it does not store Snapshot payloads.
+- Device Data Platform owns signal handling, transfer, integrity validation, active Shared Cache and event emission.
+- Feature owns input datasets/columns, filtering, joins, formulas, derived outputs, feature persistence, Working State and presentation.
+- Cross-Feature integration is owned by participating Features through explicit contracts. A dashboard may consume outputs from several pages/features; a specialist Feature may remain independent. Data Platform does not centralize these relationships.
 
-## Recommended dependency order
+## 5. Out of scope for Data Platform foundation
 
-SL-01 and SL-03 define the Cloud-to-device release contract. SL-02 supplies transfer recovery. SL-04 and SL-05 define local consumer scheduling and output recovery. SL-06 introduces publication policy additively. SL-07 measures and optimizes the whole path.
+- Feature dependency registry or central business scheduler.
+- Universal recalculation engine or generic multi-output Feature job coordinator.
+- Feature Cache implementation before a concrete Feature requires it.
+- Business transformations or field-level filtering in Worker/Shared Cache.
+- Supabase Realtime for Snapshot distribution.
+- Periodic HTTP polling or unconditional HTTP latest checks on foreground.
+- Mandatory Web Push.
+- Byte-range resume before dataset-level resume is measured.
+- New database/store unless current IndexedDB schema cannot safely support required records and a migration is approved.
 
-Implement in vertical slices with contract tests; do not build all seven layers as one large rewrite.
+## 6. Acceptance gate for Data Platform foundation
+
+1. Authenticated startup establishes the MAIN WebSocket and receives the persisted latest release.
+2. A release published while connected is signaled without a foreground/manual action.
+3. A release published while disconnected is discovered on reconnect.
+4. Duplicate release signals do not cause duplicate downloads/commits.
+5. Closing the app during transfer leaves recoverable journal/staging state.
+6. Reopening reuses verified datasets and downloads only missing work.
+7. A newer release cannot mix with an older candidate.
+8. Invalid/incomplete candidate leaves active last-known-good cache unchanged.
+9. Commit and read-back finish before shared-data event fires.
+10. Consumers can read requested dataset IDs without platform business logic.
+11. Legacy module records, Working State and Application Release Lifecycle remain intact.
+12. DEV runtime acceptance is verified separately from CI; Production is not changed by this plan.
+
+## 7. Implementation order
+
+Preserve and verify MAIN DP-01 signal/reconnect behavior → DP-02 durable transfer journal/resume → DP-03 coherent staging/commit recovery → DP-04 extensible dataset contract → DP-05 event contract → DP-06 diagnostics/performance.
+
+Keep changes bounded and reversible. Extend the working architecture; do not replace it without measured evidence and explicit approval.

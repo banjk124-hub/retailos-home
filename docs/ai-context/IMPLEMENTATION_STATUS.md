@@ -35,14 +35,15 @@
 
 ## Data architecture review — SL-01 to SL-07
 
-**Documentation review:** complete on branch `docs/snapshot-lifecycle-audit` (PR #323, documentation-only; not merged). Canonical domain tree: `docs/retailos-data/`.
+**Documentation review:** merged via PR #323 at `87eee68e48ef7e1e1183553b671d1163aeadb695` (documentation-only). Canonical domain tree: `docs/retailos-data/`.
 
 - Added `LIFECYCLE.md` with reviewed SL-01 Cloud Release Discovery, SL-02 Resumable Transfer, SL-03 Shared Cache Commit/Acknowledgement, SL-04 Feature Dependency Registry, SL-05 Multi-output Feature Cache, SL-06 Manifest Data Classes and SL-07 Performance/PCR-01 acceptance.
 - Reconciled `SYSTEM.md`, `DATA_MAP.md`, `OPERATIONS.md` and `README.md`; routed `PROJECT_MAP.md` and `INDEX.md` to the dedicated data tree.
-- Corrected the stale documentation that described permanent WebSocket/reconnect as the target. This is still the verified current runtime baseline; short-lived discovery/notification is the target, not yet implemented.
-- PR #322 remains open and must not merge as written: complete local cache cannot suppress latest-release discovery.
-- Runtime implementation status remains evidence-gated: durable per-dataset transfer journal, device commit acknowledgement, feature dependency scheduler, resumable multi-output processing, manual/pinned manifest policy and Web Push are not verified as implemented.
-- No application source, Worker, database, deployment or PROD configuration changed in this documentation review.
+- Source audit on merged `main` confirmed persistent app-level WebSocket/reconnect; Worker Durable Object stores latestRelease but had no authenticated HTTP discovery endpoint.
+- PR #322 is not the accepted implementation baseline: its cache-complete short-circuit suppresses latest-release discovery and can leave stale data undetected.
+- MAIN's authenticated WebSocket/latest-on-connect/broadcast/reconnect is the DP-01 baseline. PR #324's HTTP latest-discovery replacement is being removed; exact-head CI and DEV runtime must be rechecked after restoration.
+- DP-02 durable per-dataset transfer journal/resume, generalized manifest/schema contract, and full DEV runtime verification remain open. Device acknowledgement is optional pending a concrete operational requirement. Feature scheduler/multi-output coordinator are not Data Platform requirements. Web Push is deferred.
+- PR #323 was documentation-only; PR #324 is being corrected to restore MAIN runtime/Worker behavior and update technical documentation; no deployment or Production change is included.
 
 ## PS-07 current evaluation checkpoint — 2026-12-03 (PR #275 branch)
 
@@ -395,3 +396,16 @@ This is not whole-app completion. Home, Library, Import/Stocktake, Login, Settin
 - P1 source remediation in PR #287 adds a service-role-only live-session RPC and requires it for `/auth/me`, password change and Owner account-management routes. Apply migration to DEV and verify before Worker deployment.
 - Remaining acceptance: direct DEV Owner Login → Identity → Home → module → logout; disposable DEV employee lifecycle and RBAC tests; no real employee mutation and no Production changes.
 - Canonical details: [AUTH_PROVISIONED_ACCOUNTS.md](../architecture/AUTH_PROVISIONED_ACCOUNTS.md), [AUTH_HARDENING_READINESS.md](../architecture/AUTH_HARDENING_READINESS.md), [AI_HANDOFF.md](./AI_HANDOFF.md).
+
+
+## Data lifecycle architecture correction — 2026-12-09
+
+- Owner-confirmed target: preserve MAIN's authenticated app-level WebSocket while the employee session is active. Durable Object sends persisted latestRelease on connect and broadcasts newly committed releases. Bounded reconnect recovers missed signals; foreground reconnect is conditional on a missing/closed socket. No periodic polling or unconditional HTTP latest check on foreground.
+- PR #324's HTTP `/v1/latest` replacement and no-WebSocket runtime are being removed in favor of MAIN. Re-run exact-head CI and verify DEV runtime after restoration; no merge/deployment is implied.
+- DP-02 durable per-dataset journal/resume remains unimplemented. Device acknowledgement is not a required foundation gate and remains deferred unless a concrete operational need is established.
+- Shared Cache publishes common source datasets and a change event. Each Feature owns its dataset/field selection, business calculations, recompute policy, Feature Cache outputs, presentation and Working State protection. Do not create a central business scheduler/dependency engine as a prerequisite.
+- Shared Cache release commit remains coherent/atomic; Feature outputs may commit independently when each output is complete. PCR-01 v1.1 keeps all background refresh/recompute silent.
+
+## Data Platform implementation scope correction — 2026-12-09
+
+The canonical execution plan is now DP-01..DP-06 in [docs/retailos-data/LIFECYCLE.md](../retailos-data/LIFECYCLE.md). Previous references to SL-04 dependency registry/scheduler and SL-05 generic multi-output Feature processing are not Data Platform requirements and must not be used as blockers. Feature input selection, field filtering, joins, calculations, Feature Cache, Working State, page/dashboard/report composition and PCR-01 transitions remain Feature/Presentation-owned. PR #324's HTTP discovery replacement is being reverted in favor of MAIN WebSocket behavior; see [AUDIT_2026-12-09.md](../retailos-data/AUDIT_2026-12-09.md) for source findings and remaining DP gaps. Re-run exact-head CI and verify DEV runtime after restoration; no Production deployment is included.

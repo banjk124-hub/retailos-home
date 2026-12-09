@@ -1,135 +1,134 @@
-# RetailOS Data — System Architecture
+# RetailOS Data Platform — System Architecture
 
-## 1. Ba vòng đời dữ liệu
+## 1. Purpose
 
-RetailOS phân biệt:
+Data Platform delivers versioned source data from the publisher to each device, stores a verified release in the shared local cache and notifies consumers after the data is ready.
 
-1. **Shared snapshot data:** dữ liệu nền được ETL chuẩn bị, phân phối về thiết bị và dùng chung bởi nhiều chức năng.
-2. **Feature-derived cache:** dữ liệu được chức năng tính từ Shared Snapshot, có thể có nhiều output cache cho các mục đích khác nhau.
-3. **Feature working data:** dữ liệu phát sinh trong thao tác, trạng thái cộng tác hoặc nghiệp vụ đang thực hiện; có ownership và retention riêng.
-
-Snapshot mới không được ghi đè Working State. Không nhập hai nhóm thành một kho dữ liệu duy nhất.
+It is infrastructure, not a business-rule engine. It must not know which columns a Feature selects, which department it filters, how it joins datasets, what it calculates, how many pages consume the result or how those pages present it.
 
 ## 2. Data flow
 
 ```text
-Source workbook / ETL
-        |
-        v
+Existing ETL / source workbook
+          |
+          v
 STEP7 Snapshot Publisher
-  validate -> gzip/hash -> immutable objects -> commit manifest
-        |
-        v
-Cloudflare Worker + private R2 + SnapshotHub
-  latest manifest is source of truth
-  small release signal to active devices
-        |
-        +---- short-lived discovery / notification
-                       |
-                       v
-              Device Snapshot Runtime
-              compare manifest per dataset
-              download missing/changed only
-              verify -> stage -> atomic commit
-              acknowledge after read-back
-                       |
-                       v
-              Shared Local Cache (IndexedDB)
-                       |
-             versioned local cache event
-                       |
-          +------------+-------------+
-          v                          v
-    Feature Consumer A         Feature Consumer B
-    declared dependencies      declared dependencies
-    local background compute   local background compute
-    checkpoint per output      checkpoint per output
-          |                          |
-          v                          v
-    Feature-owned caches / independent Working State
+  serialize -> validate -> gzip/hash -> upload immutable objects
+          |
+          v
+Cloudflare Worker
+  publisher/auth API + employee-authenticated delivery
+          |
+          +---- private R2: immutable dataset objects + manifest
+          |
+          +---- Durable Object SnapshotHub: latest committed release
+                          |
+                          v
+             Device Snapshot Runtime
+             authenticated WebSocket release signal + reconnect recovery
+             Transfer Manager (DP-02 target)
+             validate -> publish active Shared Cache
+                          |
+                          v
+             IndexedDB Shared Cache
+                          |
+                 committed-data event
+                          |
+             +------------+-------------+
+             |                          |
+             v                          v
+        Feature A                   Feature B
+        chooses inputs              chooses inputs
+        selects columns             selects columns
+        filters / joins              filters / joins
+        calculates outputs           calculates outputs
+        owns local outputs           owns local outputs
+        owns Working State           owns Working State
 ```
 
-Notification, transfer, local commit and feature calculation are separate internal states. A release signal is not proof of download or commit. The entire data lifecycle runs silently in the background: no employee-facing update/loading/progress UI, no manual sync action and no wait state. See [LIFECYCLE.md](./LIFECYCLE.md) for SL-01–SL-07 target contracts and verified gaps, and PCR-01 v1.1 for presentation requirements.
+## 3. Ownership boundaries
 
-Cloudflare nhận, lưu trữ và phân phối snapshot; không join dữ liệu, chuẩn hóa business key hoặc tính toán nghiệp vụ thay ETL/consumer.
-
-## 3. Shared Local Cache
-
-- Là kho snapshot dùng chung toàn ứng dụng, không thuộc Seasonal hoặc bất kỳ module UI nào.
-- Dataset có định danh riêng; consumer tự yêu cầu đúng dataset cần dùng.
-- Cache engine lưu payload opaque, không áp đặt cách diễn giải nghiệp vụ.
-- Đang dùng IndexedDB database `retailos-module-data`, object store `snapshots`, key prefix `dataset:`; không tạo DB/store mới chỉ cho Seasonal.
-- Dataset ID là kiểu mở, không đóng cứng vào năm dataset hiện tại.
-- Thêm dataset không cần đổi cấu trúc IndexedDB; schema/version/metadata thuộc data/release contract.
-- Cache dùng chung không thay thế cache riêng của chức năng.
-
-## 4. Feature Cache / Working State
-
-- Thuộc phạm vi chức năng.
-- Lưu kết quả tính toán, index, filter, trạng thái hiển thị, bản nháp và dữ liệu thao tác.
-- Derived cache có thể tái tạo từ snapshot khi phù hợp.
-- Tính toán và tạo output cache diễn ra ngầm; không tạo thông báo hoặc loading state cho nhân viên.
-- Output được hoàn tất thì commit độc lập và chỉ thay cache tương ứng; output khác tiếp tục chạy theo dependency riêng.
-- Working State chưa đồng bộ hoặc đang thao tác không được xóa như cache tạm.
-- Nếu cần cấu trúc tối ưu, consumer tạo derived data trong cache riêng và giữ được liên hệ với release/schema nguồn.
-
-## 5. Release consistency
-
-- Release hiện tại gồm năm dataset trong [DATA_MAP.md](./DATA_MAP.md).
-- Publisher upload object riêng; manifest chỉ commit sau khi đủ object và metadata khớp.
-- Client kiểm SHA-256, gzip, header, số dòng và độ rộng dòng trước khi ghi.
-- Các dataset của release được ghi trong một IndexedDB read-write transaction. Nếu tải/validate lỗi, cache cũ được giữ.
-- Release ID định danh nội dung bất biến.
-- Cache có thể đọc từng dataset; consumer không cần tải/đọc tất cả chỉ vì chúng cùng release.
-
-## 6. Notification và kết nối
-
-- Target architecture dùng tín hiệu release ngắn hạn, không duy trì WebSocket liên tục chỉ để chờ Snapshot.
-- Khi app đang hoạt động, runtime nhận tín hiệu hoặc thực hiện latest-manifest check, đồng bộ nếu cần rồi đóng kết nối.
-- Khi app không hoạt động, Web Push chỉ là phương án nếu được triển khai và nền tảng hỗ trợ. Không giả định browser luôn chạy nền.
-- Nếu bỏ lỡ tín hiệu, app kiểm tra latest manifest khi khởi động/trở lại foreground; Cloud giữ latest committed release để thiết bị hội tụ về phiên bản mới nhất.
-- Không polling R2, không tải full dataset nếu version/checksum không đổi.
-- Không đưa release signal, sync progress, cache status hoặc computation status lên giao diện vận hành.
-- **Hiện trạng:** code và OPERATIONS baseline hiện vẫn mô tả app-level WebSocket runtime cùng reconnect. Đây là trạng thái đang có, không phải target policy. Chưa được coi là SL-01 hoàn thành cho đến khi runtime thay đổi và có kiểm thử missed-signal/foreground.
-
-## 7. Ranh giới trách nhiệm
-
-
-
-| Thành phần | Làm gì | Không làm gì |
+| Layer | Owns | Does not own |
 |---|---|---|
-| ETL | Tạo dữ liệu và business transformation | Phân phối realtime tới thiết bị |
-| STEP7 | Đọc workbook, validate, gzip/hash, upload/commit | Điều phối STEP0–STEP6 hoặc tự đoán trạng thái chain |
-| Worker | Auth gate, API upload/download, release coordination | Join/normalize/tính business data |
-| R2 | Lưu object snapshot bất biến và manifest | Lưu Working State |
-| Durable Object | Lưu latest release và phát tín hiệu release | Lưu payload snapshot hoặc trạng thái tính toán feature |
-| Shared Local Cache | Lưu source dataset dùng chung trên thiết bị | Tính nghiệp vụ hoặc thay cache riêng |
-| Feature consumer | Chọn dữ liệu, tính toán, trình bày theo nghiệp vụ | Sở hữu/nhân bản toàn bộ source snapshot |
+| ETL / Publisher | Source extraction, serialization, source validation and release publication | Device-side feature behavior |
+| Cloudflare Worker | Auth, upload/download API, immutable object delivery and latest-release lookup | Business joins, filters, calculations or UI |
+| R2 | Immutable dataset objects and manifest | Working State or feature outputs |
+| Durable Object | Durable latest-release pointer and optional release signaling | Snapshot payloads or Feature processing |
+| Device Data Platform | Discovery, transfer, integrity validation, Shared Cache commit, dataset read API, event and diagnostics | Feature input/field selection, formulas, feature cache or cross-feature business rules |
+| Feature | Dataset/field selection, filters, joins, calculations, output persistence, Working State and presentation decisions | Ownership of all shared source payloads |
+| Cross-Feature integration | Explicit contracts between participating Features/pages/representations | A universal platform-owned business dependency graph |
 
-## 8. Mở rộng dataset/schema
+A Home dashboard may represent information aggregated from several specialist pages/features. Another Feature may operate independently. These relationships belong to the participating Features and their integration contracts, not to Data Platform.
 
-Khi thêm dataset:
-1. Chọn ID ổn định, không gắn với tên module UI.
-2. Khai báo schema version, nguồn, owner và consumer trong data map.
-3. Mở rộng publisher và release manifest.
-4. Bổ sung validation theo schema thực tế; không ép mọi payload thành bảng nếu không phù hợp.
-5. Bổ sung consumer/test và chính sách tương thích.
-6. Quyết định giữ, chuyển đổi, dual-read hoặc loại cache cũ có kiểm soát.
+## 4. Current implementation technologies
 
-Đổi schema không mặc định xóa toàn bộ cache. Ưu tiên versioning theo dataset và migration có thể rollback.
+| Technology | Current responsibility |
+|---|---|
+| Google Apps Script STEP7 | Reads the existing workbook, validates current five-sheet payload, gzip/SHA-256 and publishes |
+| Cloudflare Worker | Authenticated API and R2/DO coordination |
+| Cloudflare R2 | Private immutable object storage |
+| Durable Objects | Stores latest release state; sends latest-on-connect and broadcasts release signals to active WebSocket clients |
+| IndexedDB | Existing shared/local persistence |
+| TypeScript runtime | Discovery, download, validation, cache commit |
+| CustomEvent | Existing same-app update notification |
+| BroadcastChannel | Not required today; consider only if cross-tab delivery is proven necessary |
 
-## 9. Lifecycle authority và nguyên tắc phối hợp
+## 5. Shared Cache contract
 
-- [LIFECYCLE.md](./LIFECYCLE.md) là tài liệu chi tiết cho SL-01 đến SL-07: Cloud notification, device sync journal, Shared Cache commit/acknowledgement, feature dependency, multi-output cache, manifest policy và performance/PCR-01.
-- [DATA_MAP.md](./DATA_MAP.md) sở hữu inventory dataset, schema, update class và consumer/dependency mapping.
-- [OPERATIONS.md](./OPERATIONS.md) sở hữu cấu hình triển khai, API, secret boundary, runbook và trạng thái kiểm chứng hạ tầng.
+Current implementation:
+- IndexedDB database: `retailos-module-data`
+- Object store: `snapshots`
+- Store keyPath: `moduleId`
+- Shared source records use `dataset:<datasetId>`
+- Existing event: `retailos:module-snapshots-updated`
+- Existing read/write APIs are in `src/features/data/moduleDataService.ts`.
 
-## 10. Ranh giới với Application Release Lifecycle
+The Shared Cache stores source payloads as data records. It does not interpret business meaning. Consumers request only the dataset IDs they need. A future dataset can be introduced without changing Feature business rules in the platform, but publisher/manifest/client validation must support its schema. Current implementation still hard-codes five IDs and headers; therefore the implementation is not yet dataset-manifest-generic.
 
-`docs/ai-context/PWA_RUNTIME_RELEASE.md` là authority riêng cho cập nhật application build: JS/CSS/WASM/assets, Service Worker, release notes, consent, candidate staging, activation và rollback. Data Lifecycle trong tài liệu này không sở hữu các cơ chế đó.
+Before adding journal/staging records, inspect keyPath compatibility and existing record readers. Do not write an unrelated record shape into the same object store without a safe discriminator and compatibility tests.
 
-Hai kênh chỉ phối hợp qua compatibility metadata (build/processor/schema version) để xác định Feature Cache nào cần tính lại. Snapshot mới không kích hoạt Service Worker/reload app; application update không xóa Shared Cache hoặc Working State. Data sync và data computation luôn chạy ngầm, không mượn update/loading UI của Application Release.
+## 6. Release discovery and app lifecycle
 
-## 11. Nguyên tắc phối hợp với AI
+The accepted MAIN architecture uses an authenticated app-level WebSocket while the employee session is active:
+- Authenticated runtime startup establishes `/ws`; the Durable Object sends its persisted `latestRelease` immediately after connection.
+- A committed release is broadcast to connected clients as a small signal; dataset payloads remain in R2.
+- Client deduplicates and processes release signals. If the local cache already contains that release, payload download is skipped.
+- On socket close, the client reconnects with bounded exponential backoff. The server sends the current latest release after reconnect, recovering releases missed while disconnected.
+- `online` and auth-session changes may initiate recovery. Foreground return reconnects only when the socket is absent/closed; it does not issue an unconditional HTTP latest check.
+- No periodic polling or Supabase Realtime subscription is used for Snapshot discovery. App closure ends the runtime; the next authenticated startup/reconnect converges to the latest release.
 
-Đây là baseline để hiểu hệ thống, không phải lệnh cấm phản biện. AI nên nêu phương án tốt hơn khi có căn cứ. Trước khi thay đổi workflow/ranh giới đang chạy, cần trình bày vấn đề, lợi ích, chi phí, rủi ro, tương thích và rollback; sau đó hỏi chủ dự án. Không tự áp đặt refactor lớn.
+PR #324's HTTP `/v1/latest` replacement is being removed. MAIN WebSocket runtime and Worker routes are the baseline to preserve.
+
+## 7. Interrupted work and silent processing
+
+PWA execution can stop when the user closes the app or the browser reclaims the page. Data Platform must persist durable progress so the next launch can resume. Do not claim background JavaScript continues after force-close. Service Worker/Background Sync support is opportunistic and must be tested per browser; it is not the correctness foundation.
+
+All discovery, transfer, validation, staging, commit and event work is silent. Employee pages continue using the last-known-good cache. No pipeline loading/sync/progress UI is allowed. Internal diagnostics are separate from employee experience.
+
+## 8. Feature and presentation boundary
+
+Each Feature decides:
+- Which dataset IDs and columns it needs.
+- Its filters, joins, aggregation and business rules.
+- Whether it owns one or several output caches.
+- When its outputs are invalidated/recomputed.
+- How it coordinates with other Features/pages and how a shared representation (e.g. Home dashboard) consumes their results.
+- How it preserves active/dirty Working State.
+
+PCR-01 defines continuity of rendered content when data changes, whether from background Snapshot refresh or normal employee interaction. It governs transitions such as number count, row-level replacement and chart updates. It is not a reason to move business logic into Data Platform. Data Platform only emits reliable committed-data change signals; the Feature/Presentation layer chooses the appropriate transition.
+
+## 9. Separation from Application Release Lifecycle
+
+`docs/ai-context/PWA_RUNTIME_RELEASE.md` owns application JS/CSS/WASM/assets, Service Worker candidate staging, consent, activation and rollback.
+
+Snapshot/Data Platform lifecycle must not:
+- Activate or reload the PWA.
+- Clear application release caches.
+- Reuse app update progress/consent UI.
+- Clear feature Working State.
+
+Application release must not clear Shared Cache or employee Working State. Compatibility metadata may later indicate which Feature outputs need recomputation; the owning Feature makes that decision.
+
+## 10. Canonical implementation plan
+
+See [LIFECYCLE.md](./LIFECYCLE.md) for DP-01..DP-06 requirements, source baseline, implementation order and acceptance criteria. [DATA_MAP.md](./DATA_MAP.md) owns the current publisher dataset inventory. [OPERATIONS.md](./OPERATIONS.md) owns deployment and runbook details.

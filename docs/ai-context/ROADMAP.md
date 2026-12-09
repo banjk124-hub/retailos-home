@@ -35,7 +35,7 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 | Scanner / camera | SC-00–SC-05 stabilization closed; camera capability policy documented | Reopen only on reproducible defect, measured bottleneck or new requirement |
 | Stocktake core | Existing feature/persistence boundaries remain protected | Preserve independent storage and workflow semantics |
 | Stocktake Import / Xuất file | PR #259–#261 merged; workbook compatibility and recoverable row editing added | Real workbook, IndexedDB history, TXT/ZIP parity and device acceptance |
-| Data / snapshot / sync | ADR-045 owner-confirmed. SL-01–SL-07 architecture review documented in `docs/retailos-data/LIFECYCLE.md` on PR #323; runtime gaps remain open | After docs review merge, implement bounded vertical slices: release discovery/notification, resumable device sync + acknowledgement, then feature dependency/output cache lifecycle; preserve current Shared Cache and verify each slice |
+| Data / snapshot / sync | Data Platform DP-01..DP-06 is the canonical implementation scope in `docs/retailos-data/LIFECYCLE.md`; MAIN WebSocket release signaling/reconnect is the DP-01 baseline; PR #324's HTTP replacement is being reverted | Verify DP-01 on DEV, then implement durable transfer/resume, coherent Shared Cache publication, access/event contracts and diagnostics. Feature-specific processing is deferred to each Feature |
 | Overlay / accessibility | Existing local overlay and scroll-lock patterns; global focus/stack behavior not unified | Targeted keyboard, focus, screen-reader and overlay lifecycle audit |
 | Performance / device | CI/build evidence available; physical-device and low-end evidence separate | Measure on relevant hardware for affected workflows |
 | Harness Engineering | HARNESS-A audit complete; policy/docs baseline, not an operational agent runtime | HA-00 target architecture and host boundary, while app work continues |
@@ -48,11 +48,14 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 
 **Still open:** Import rollback/recovery/export gating; keyboard/focus/contrast/screen-reader validation; physical iPhone/Android; representative-user task observation; runtime performance profiling. P07-F owner review is pending. PR #275 remains Draft/Open; PS-08 production migration is not authorized.
 
-### Data lifecycle — SL-01 to SL-07
+### Data Platform — DP-01 to DP-06
 
-- Architecture/documentation review is complete on PR #323 (not merged). Canonical data knowledge tree is `docs/retailos-data/`; do not create parallel SL documents under `docs/ai-context/`.
-- Runtime work is not claimed complete. Keep PR #322 blocked until its cache-complete short-circuit is replaced with latest-release discovery and delta synchronization.
-- Implementation order and acceptance live in `docs/retailos-data/LIFECYCLE.md`; use measured vertical slices rather than a broad sync-engine rewrite.
+- Architecture/documentation review merged via PR #323 at `87eee68e48ef7e1e1183553b671d1163aeadb695`. Canonical data knowledge tree is `docs/retailos-data/`; do not create parallel SL documents under `docs/ai-context/`.
+- Source audit and current PR branch evidence are recorded in `docs/retailos-data/AUDIT_2026-12-09.md`.
+- MAIN already implements DP-01 release signaling through authenticated WebSocket, latest-on-connect, broadcast and reconnect recovery. PR #324's HTTP `/v1/latest` replacement is being removed. Re-verify exact-head CI and DEV runtime after restoration.
+- DP-02 durable per-dataset journal/resume, DP-03 coherent staging/commit recovery, DP-04 extensible Shared Cache contract, DP-05 event contract and DP-06 diagnostics/performance remain open.
+- Feature dependency registry, central scheduler, universal recalculation and generic Feature Cache coordinator are explicitly out of Data Platform scope. Each Feature owns its own processing and cross-Feature integration.
+- PR #322 is not the accepted implementation baseline because it suppresses Cloud discovery when local cache is complete.
 
 ## Immediate sequence
 
@@ -179,3 +182,16 @@ First source slice: simplify authenticated canvas ownership, remove redundant an
 
 
 Latest source slice on PR #275: commit `7ea603986fbdcbef3b16b7028e0dc2930e2f2ad2` implements authenticated canvas simplification, Home composition refinement and Mobile Dock visual polish. Next slices remain Library/feature workspace, Import/Stocktake, Login and Settings/Update. Generated cinematic retail image is not yet committed; no binary asset integration has been completed.
+
+
+## Data lifecycle — owner-confirmed direction (2026-12-09)
+
+- Snapshot release discovery: preserve MAIN's authenticated app-level WebSocket while the employee session is active. Durable Object sends latest release on connect and broadcasts new releases; bounded reconnect recovers missed signals. No periodic polling or unconditional HTTP latest check on foreground. If app is closed, reconcile on next authenticated startup; push is optional future work.
+- PR #324's HTTP `/v1/latest` replacement is being reverted. Extend the existing MAIN WebSocket/reconnect implementation; exact-head CI and DEV runtime acceptance remain separate gates. Do not infer deployment.
+- Next data work: SL-02 durable per-dataset transfer journal/resume, then SL-03 post-commit/read-back device acknowledgement while preserving last-known-good Shared Cache.
+- Shared Cache is the common source-data layer and emits change events. Every Feature owns its inputs, business calculations, Feature Cache outputs and Working State. Platform contracts/events are sufficient; no central universal scheduler or business recalculation engine is required.
+- Keep Snapshot lifecycle independent from Application Release Lifecycle. All background data refresh and feature computation follow PCR-01 v1.1 silent-processing rules.
+
+## Data Platform scope correction — 2026-12-09
+
+The data workstream is implemented as **DP-01..DP-06**, defined canonically in [docs/retailos-data/LIFECYCLE.md](../retailos-data/LIFECYCLE.md). The former SL-01..SL-07 framing mixed platform delivery with future Feature-owned processing and is superseded for implementation planning. Data Platform covers latest-release discovery, transfer/resume, validation/Shared Cache commit, dataset access, change events, recovery and diagnostics. It does not include a central Feature dependency registry, business scheduler, universal recalculation engine or generic Feature Cache coordinator. Each Feature owns its dataset/field selection, business logic, derived outputs and relationships with other Features. Feature-specific implementation is planned only when that Feature is requested.

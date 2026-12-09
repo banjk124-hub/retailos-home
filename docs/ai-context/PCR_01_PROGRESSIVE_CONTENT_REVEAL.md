@@ -293,3 +293,7 @@ Progressive Content Reveal hướng RetailOS đến trải nghiệm:
 RetailOS phải tạo cảm giác mọi thứ luôn sẵn sàng để sử dụng. Khi hệ thống cần thời gian để tính toán, nội dung được hình thành một cách tự nhiên, có thứ tự và không làm gián đoạn công việc của người dùng.
 
 Đây là tiêu chuẩn trải nghiệm cấp ứng dụng, không phải một hiệu ứng riêng của Home hoặc Dashboard.
+
+## Data Platform boundary clarification — 2026-12-09
+
+PCR-01 governs presentation continuity when rendered data changes, whether the change comes from a background Snapshot refresh or an ordinary employee action. Examples include number count transitions, row-level replacement and chart transitions. PCR-01 does not require Data Platform to own Feature dependency scheduling, business recalculation or Feature Cache generation. Data Platform publishes verified Shared Cache changes and reliable event/version signals; each Feature and its Presentation decide what changes and how to render that transition. All background delivery/validation/cache work remains silent: no employee-facing sync, loading, progress, toast, badge, banner, spinner or wait state. A business warning is permitted only when a concrete operation becomes unsafe or unavailable and must describe the business impact.
