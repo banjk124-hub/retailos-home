@@ -42,7 +42,7 @@ Current dataset names and headers are recorded in [DATA_MAP.md](./DATA_MAP.md). 
 
 ## 4. Client runtime source baseline
 
-**MAIN baseline:** merged commit `87eee68e48ef7e1e1183553b671d1163aeadb695`.
+**MAIN baseline:** merged commit `734695699c5c47ec15604a5a8938c6fce5c2a03f` (PR #324).
 
 - `App.tsx` starts `startSnapshotReleaseRuntime` for the authenticated employee session and stops it on cleanup.
 - Runtime uses an authenticated app-level WebSocket `/ws` while the employee session is active.
@@ -51,7 +51,7 @@ Current dataset names and headers are recorded in [DATA_MAP.md](./DATA_MAP.md). 
 - `online` and auth-session changes may reconnect; foreground return reconnects only if the socket is missing/closed. No periodic polling or unconditional foreground HTTP latest check.
 - A complete local cache for the signaled release skips payload download.
 - A new release downloads the five current datasets, verifies compressed SHA-256, gzip decode, exact headers, row widths and manifest dimensions, commits through the existing IndexedDB transaction and reads the records back.
-- No durable per-dataset journal, staging checkpoint, dataset-level resume or device acknowledgement is implemented.
+- DP-02 workstream adds per-release/per-dataset transfer checkpoints in the existing `snapshots` store using `transfer:<releaseId>:<datasetId>` keys. Compressed bytes are persisted before decode/schema validation and reused after restart. This branch still requires CI and DEV interruption/resume acceptance.
 
 **PR #324 review result:** its HTTP `GET /v1/latest` replacement and no-WebSocket runtime are being removed. Exact-head CI and deployed DEV runtime must be checked after restoration; earlier CI results do not prove the restored branch.
 
@@ -67,7 +67,7 @@ Current dataset names and headers are recorded in [DATA_MAP.md](./DATA_MAP.md). 
 Before implementing DP-02 journal/staging:
 1. Trace every reader/writer of `snapshots` and every record type.
 2. Keep existing module and dataset record reads compatible.
-3. Define a disjoint, validated key namespace for journal/staging if retained in this store.
+3. DP-02 uses the disjoint `transfer:<releaseId>:<datasetId>` namespace; preserve it and keep `dataset:<id>` records unchanged.
 4. Test upgrade/open behavior across tabs and existing IndexedDB records.
 5. Do not bump DB version or create a new store/database without a demonstrated need and migration tests.
 
@@ -98,7 +98,7 @@ Before implementing DP-02 journal/staging:
 4. Test current release (no payload download), newer release (download/validate/commit), offline then online, and foreground return.
 5. Verify all active dataset records share the expected release ID and pass read-back.
 6. Confirm no employee-facing sync/loading/progress UI.
-7. Close/reopen during transfer; until DP-02 is implemented, expect the current batch to abort and potentially redownload.
+7. Close/reopen during transfer; verify staged dataset bytes are reused and only missing/invalid datasets are requested again. This is pending deployed DEV acceptance.
 
 ### Production
 No Production deployment, migration or promotion is authorized by this PR/document update.
@@ -113,7 +113,7 @@ No Production deployment, migration or promotion is authorized by this PR/docume
 | Checksum/header mismatch | Compare publisher payload, manifest metadata and client/Worker schema |
 | IndexedDB transaction fails | Quota, blocked tab, transaction error and existing keyPath |
 | Cache not refreshed | Cloud latest release, local release IDs, diagnostics; do not add polling as first response |
-| Repeated download after app close | Expected limitation until DP-02 durable journal/resume is implemented |
+| Repeated download after app close | Inspect `transfer:<releaseId>:<datasetId>` state, expected metadata, stored bytes and decode/validation result |
 
 ## 10. Ownership
 
