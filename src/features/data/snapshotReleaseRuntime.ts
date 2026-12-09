@@ -193,7 +193,7 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
         }
       }
 
-      const entries = await Promise.all(SNAPSHOT_DATASET_IDS.map(async (datasetId) => {
+      const transferResults = await Promise.allSettled(SNAPSHOT_DATASET_IDS.map(async (datasetId) => {
         const metadata = release.datasets[datasetId];
         const endpoint = new URL(
           "/v1/datasets/" + encodeURIComponent(release.releaseId) + "/" + encodeURIComponent(datasetId),
@@ -278,6 +278,16 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
           throw error;
         }
       }));
+      // Wait for every dataset task to settle before scheduling a retry. This lets
+      // successful siblings finish their durable checkpoints and prevents overlap
+      // between a retry batch and requests still running from the previous batch.
+      const failedTransfer = transferResults.find((result): result is PromiseRejectedResult =>
+        result.status === "rejected");
+      if (failedTransfer) throw failedTransfer.reason;
+      const entries = transferResults.map((result) => {
+        if (result.status !== "fulfilled") throw new Error("Snapshot transfer did not settle.");
+        return result.value;
+      });
 
       if (stopped || controller.signal.aborted) return;
       const datasets = Object.fromEntries(entries) as Record<SnapshotDatasetId, unknown[][]>;
