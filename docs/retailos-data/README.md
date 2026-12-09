@@ -37,7 +37,7 @@ PCR-01 là hợp đồng trình bày tính liên tục khi dữ liệu thay đ�
 - DP-02 đang được triển khai trong workstream `feat/data-dp-02-durable-transfer`: per-release/per-dataset checkpoints và compressed staging trong IndexedDB store hiện có; CI và DEV interruption/resume acceptance đang chờ.
 - DP-04/DP-05 có nền tảng IndexedDB Shared Cache API và event hiện hữu, nhưng dataset/header contract còn hard-coded ở client/Worker.
 - DP-06 diagnostics DEV hiện hữu ở mức cơ bản; performance baseline đầy đủ chưa có.
-- Exact-head CI và DEV runtime acceptance phải được kiểm tra lại sau khi branch được khôi phục; không suy diễn trạng thái từ CI cũ.
+- DP-02 exact-head CI và DEV interruption/resume acceptance được theo dõi trong PR #325; không suy diễn runtime acceptance từ CI.
 
 ## Các giới hạn hiện tại phải giữ rõ
 
