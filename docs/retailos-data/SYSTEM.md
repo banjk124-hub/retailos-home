@@ -89,15 +89,15 @@ Before adding journal/staging records, inspect keyPath compatibility and existin
 
 ## 6. Release discovery and app lifecycle
 
-PR #324 changes app discovery from persistent WebSocket/reconnect to authenticated short-lived HTTP `GET /v1/latest`:
-- Initial authenticated runtime start.
-- Browser `online` event.
-- `visibilitychange` when document becomes visible.
-- No periodic timer and no persistent app WebSocket.
+The accepted MAIN architecture uses an authenticated app-level WebSocket while the employee session is active:
+- Authenticated runtime startup establishes `/ws`; the Durable Object sends its persisted `latestRelease` immediately after connection.
+- A committed release is broadcast to connected clients as a small signal; dataset payloads remain in R2.
+- Client deduplicates and processes release signals. If the local cache already contains that release, payload download is skipped.
+- On socket close, the client reconnects with bounded exponential backoff. The server sends the current latest release after reconnect, recovering releases missed while disconnected.
+- `online` and auth-session changes may initiate recovery. Foreground return reconnects only when the socket is absent/closed; it does not issue an unconditional HTTP latest check.
+- No periodic polling or Supabase Realtime subscription is used for Snapshot discovery. App closure ends the runtime; the next authenticated startup/reconnect converges to the latest release.
 
-A complete local cache does not suppress the Cloud latest check; it only suppresses unnecessary payload download after the latest release is known. If the app is closed, immediate detection is not promised. On the next startup/foreground trigger, the app reconciles against the latest committed release.
-
-This code is on an open PR branch, not yet merged or verified on deployed DEV. Worker WebSocket compatibility routes remain in source.
+PR #324's HTTP `/v1/latest` replacement is being removed. MAIN WebSocket runtime and Worker routes are the baseline to preserve.
 
 ## 7. Interrupted work and silent processing
 
