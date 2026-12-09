@@ -330,7 +330,9 @@ export async function putSnapshotTransferRecord(record: SnapshotTransferRecord):
       !/^[a-f0-9]{64}$/.test(record.expectedSha256) ||
       !Number.isInteger(record.expectedRows) || record.expectedRows < 0 ||
       !Number.isInteger(record.expectedColumns) || record.expectedColumns < 1 ||
-      !Number.isInteger(record.attempts) || record.attempts < 0) {
+      !Number.isInteger(record.attempts) || record.attempts < 0 ||
+      !(['pending', 'downloading', 'downloaded', 'verified', 'committed', 'failed'] as const).includes(record.status) ||
+      (record.bytes !== undefined && !(record.bytes instanceof ArrayBuffer))) {
     throw new Error('Snapshot transfer journal record is invalid.');
   }
   const normalized: SnapshotTransferRecord = {
