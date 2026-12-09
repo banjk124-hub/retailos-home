@@ -30,8 +30,8 @@ PCR-01 là hợp đồng trình bày tính liên tục khi dữ liệu thay đ�
 
 ## Trạng thái implementation tại HEAD PR #324
 
-- PR #324: `feat/data-sl01-latest-release-discovery`, HEAD `def175140ddd8d3a3ac50685d4755081c2cf5900`, đang mở, chưa merge.
-- Exact-head check `TypeScript and production builds`: success (2026-12-09). Supabase Preview: skipped vì branch không gắn với Supabase Branch.
+- PR #324: `feat/data-sl01-latest-release-discovery`, HEAD `5aa930264edd20ba90fcbd545defdbf7b21866d5`, đang mở, chưa merge.
+- Exact-head CI for `5aa9302` is running after adding latest-discovery route edge-case tests. Previous documentation-only HEAD `191537f` passed TypeScript/production build; Supabase Preview was skipped because the branch is not associated with a Supabase Branch.
 - SL-01 code: authenticated `GET /v1/latest`; client discovery ở startup, online và foreground; không dùng WebSocket trong app runtime.
 - Chưa có DEV runtime acceptance trên đúng Worker/Pages deployment của HEAD PR.
 - DP-02 chưa có durable per-dataset Transfer Journal/resume.
