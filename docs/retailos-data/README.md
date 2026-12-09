@@ -35,7 +35,8 @@ Khi sửa hệ thống, cập nhật đúng tài liệu sở hữu nội dung; c
 - [x] Shared Local Cache dùng IndexedDB hiện hữu; cache API đã được mở theo dataset ID mở.
 - [x] Seasonal không còn hiển thị trạng thái kỹ thuật/danh sách dataset.
 - [x] Ảnh diagnostics DEV do chủ dự án cung cấp ngày 2026-12-09 cho thấy IndexedDB đọc được 5/5 datasets cùng release `20261208-c32a707456cdf2a9`; đây là bằng chứng cache local đã được nạp và read-back ở thời điểm ảnh chụp.
-- [ ] Chưa có bằng chứng độc lập trong lần review tài liệu này về per-device acknowledgement, resume sau force-close, feature processing completion hoặc push khi app đóng.
+- [ ] Chưa có bằng chứng độc lập về per-device acknowledgement hoặc durable resume sau force-close.
+- [ ] Không có yêu cầu phải phát hiện release tức thời khi app đóng; Web Push không nằm trong SL-01 prerequisite.
 
 **Lưu ý:** các dòng trạng thái hạ tầng ở trên là mốc kiểm tra ngày 2026-12-08; không dùng chúng thay cho kiểm tra dashboard/runtime hiện tại. Bằng chứng 5/5 từ diagnostics không tự chứng minh toàn bộ lifecycle end-to-end.
 
