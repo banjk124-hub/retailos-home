@@ -53,7 +53,7 @@ Current dataset names and headers are recorded in [DATA_MAP.md](./DATA_MAP.md). 
 - A new release downloads the five current datasets, verifies compressed SHA-256, gzip decode, exact headers, row widths and manifest dimensions, commits through the existing IndexedDB transaction and reads the records back.
 - DP-02 workstream adds per-release/per-dataset transfer checkpoints in the existing `snapshots` store using `transfer:<releaseId>:<datasetId>` keys. Compressed bytes are persisted before decode/schema validation and reused after restart. This branch still requires CI and DEV interruption/resume acceptance.
 
-**PR #324 review result:** its HTTP `GET /v1/latest` replacement and no-WebSocket runtime are being removed. Exact-head CI and deployed DEV runtime must be checked after restoration; earlier CI results do not prove the restored branch.
+**PR #324 merged baseline:** the HTTP `GET /v1/latest` replacement was removed before merge. MAIN retains authenticated WebSocket latest-on-connect and reconnect recovery. DP-02 adds only client-side IndexedDB transfer checkpoints; it does not change Worker routes.
 
 ## 5. IndexedDB compatibility boundary
 
@@ -64,7 +64,7 @@ Current dataset names and headers are recorded in [DATA_MAP.md](./DATA_MAP.md). 
 - Existing module records use module IDs.
 - Shared dataset records use `dataset:<id>` as the `moduleId` value.
 
-Before implementing DP-02 journal/staging:
+DP-02 journal/staging compatibility requirements:
 1. Trace every reader/writer of `snapshots` and every record type.
 2. Keep existing module and dataset record reads compatible.
 3. DP-02 uses the disjoint `transfer:<releaseId>:<datasetId>` namespace; preserve it and keep `dataset:<id>` records unchanged.
@@ -91,7 +91,7 @@ Before implementing DP-02 journal/staging:
 2. Check exact-head CI result; distinguish build/test success from skipped integrations.
 3. Inspect Worker route and client runtime source at the same commit.
 
-### DEV runtime (verify after restoring MAIN behavior)
+### DEV runtime (verify MAIN + DP-02)
 1. Confirm deployed DEV Worker version and route availability.
 2. Confirm unauthenticated WebSocket handshake is rejected and valid employee session establishes the RetailOS snapshot protocol.
 3. Open the DEV app, authenticate and confirm latest release is sent on WebSocket connect.
