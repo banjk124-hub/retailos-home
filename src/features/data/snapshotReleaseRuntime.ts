@@ -4,6 +4,7 @@ import {
   getSnapshotTransferRecords,
   markSnapshotTransfersCommitted,
   putSnapshotTransferRecord,
+  putSnapshotTransferRecords,
   SNAPSHOT_DATASET_IDS,
 } from "./moduleDataService";
 import type { SnapshotDatasetId } from "../../shared/contracts/moduleSnapshot";
@@ -165,7 +166,8 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
       const checkpoints = await getSnapshotTransferRecords(release.releaseId, SNAPSHOT_DATASET_IDS);
       const checkpointByDataset = new Map(checkpoints.map((checkpoint) => [checkpoint.datasetId, checkpoint]));
 
-      // Persist the release's dataset work list before any network request starts.
+      // Persist the release's dataset work list in one transaction before network requests start.
+      const pendingCheckpoints: SnapshotTransferRecord[] = [];
       for (const datasetId of SNAPSHOT_DATASET_IDS) {
         const metadata = release.datasets[datasetId];
         const existing = checkpointByDataset.get(datasetId);
@@ -188,10 +190,11 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
             attempts: 0,
             updatedAt: new Date().toISOString(),
           };
-          await putSnapshotTransferRecord(pending);
+          pendingCheckpoints.push(pending);
           checkpointByDataset.set(datasetId, pending);
         }
       }
+      await putSnapshotTransferRecords(pendingCheckpoints);
 
       const transferResults = await Promise.allSettled(SNAPSHOT_DATASET_IDS.map(async (datasetId) => {
         const metadata = release.datasets[datasetId];
