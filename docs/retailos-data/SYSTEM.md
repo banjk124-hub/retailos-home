@@ -63,13 +63,12 @@ Cloudflare nhận, lưu trữ và phân phối snapshot; không join dữ liệu
 
 ## 4. Feature Cache / Working State
 
-- Thuộc phạm vi chức năng.
-- Lưu kết quả tính toán, index, filter, trạng thái hiển thị, bản nháp và dữ liệu thao tác.
-- Derived cache có thể tái tạo từ snapshot khi phù hợp.
-- Tính toán và tạo output cache diễn ra ngầm; không tạo thông báo hoặc loading state cho nhân viên.
-- Output được hoàn tất thì commit độc lập và chỉ thay cache tương ứng; output khác tiếp tục chạy theo dependency riêng.
-- Working State chưa đồng bộ hoặc đang thao tác không được xóa như cache tạm.
-- Nếu cần cấu trúc tối ưu, consumer tạo derived data trong cache riêng và giữ được liên hệ với release/schema nguồn.
+- Thuộc ownership của từng Feature, không thuộc một business computation engine trung tâm.
+- Mỗi Feature tự xác định dataset/field Shared Cache cần đọc, công thức nghiệp vụ, điều kiện tính lại, output cache và cách trình bày kết quả.
+- Feature có thể subscribe `retailos:module-snapshots-updated`, kiểm tra dataset IDs liên quan rồi tự quyết định có cần tính lại hay không.
+- Feature tự quản lý một hoặc nhiều output cache; output hoàn tất và hợp lệ thì commit độc lập, không chờ Feature khác.
+- Platform cung cấp Shared Cache API, event contract, version metadata và diagnostics cần thiết; không áp đặt central scheduler, registry hoặc universal recalculation engine.
+- Working State đang nhập liệu/đang thao tác có ownership và retention riêng; không được xóa hoặc ghi đè khi Snapshot thay đổi.
 
 ## 5. Release consistency
 
