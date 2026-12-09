@@ -41,9 +41,9 @@
 - Reconciled `SYSTEM.md`, `DATA_MAP.md`, `OPERATIONS.md` and `README.md`; routed `PROJECT_MAP.md` and `INDEX.md` to the dedicated data tree.
 - Source audit on merged `main` confirmed persistent app-level WebSocket/reconnect; Worker Durable Object stores latestRelease but had no authenticated HTTP discovery endpoint.
 - PR #322 is not the accepted implementation baseline: its cache-complete short-circuit suppresses latest-release discovery and can leave stale data undetected.
-- DP-01 implementation is in PR #324: authenticated latest-release endpoint and short-lived discovery at startup/online/foreground; exact-head TypeScript/production build CI passed, while DEV runtime verification remains pending.
+- MAIN's authenticated WebSocket/latest-on-connect/broadcast/reconnect is the DP-01 baseline. PR #324's HTTP latest-discovery replacement is being removed; exact-head CI and DEV runtime must be rechecked after restoration.
 - DP-02 durable per-dataset transfer journal/resume, generalized manifest/schema contract, and full DEV runtime verification remain open. Device acknowledgement is optional pending a concrete operational requirement. Feature scheduler/multi-output coordinator are not Data Platform requirements. Web Push is deferred.
-- PR #323 was documentation-only; PR #324 changes app source and Worker source but does not deploy or alter Production.
+- PR #323 was documentation-only; PR #324 is being corrected to restore MAIN runtime/Worker behavior and update technical documentation; no deployment or Production change is included.
 
 ## PS-07 current evaluation checkpoint — 2026-12-03 (PR #275 branch)
 
