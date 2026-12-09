@@ -190,3 +190,7 @@ Latest source slice on PR #275: commit `7ea603986fbdcbef3b16b7028e0dc2930e2f2ad2
 - Next data work: SL-02 durable per-dataset transfer journal/resume, then SL-03 post-commit/read-back device acknowledgement while preserving last-known-good Shared Cache.
 - Shared Cache is the common source-data layer and emits change events. Every Feature owns its inputs, business calculations, Feature Cache outputs and Working State. Platform contracts/events are sufficient; no central universal scheduler or business recalculation engine is required.
 - Keep Snapshot lifecycle independent from Application Release Lifecycle. All background data refresh and feature computation follow PCR-01 v1.1 silent-processing rules.
+
+## Data Platform scope correction — 2026-12-09
+
+The data workstream is implemented as **DP-01..DP-06**, defined canonically in [docs/retailos-data/LIFECYCLE.md](../retailos-data/LIFECYCLE.md). The former SL-01..SL-07 framing mixed platform delivery with future Feature-owned processing and is superseded for implementation planning. Data Platform covers latest-release discovery, transfer/resume, validation/Shared Cache commit, dataset access, change events, recovery and diagnostics. It does not include a central Feature dependency registry, business scheduler, universal recalculation engine or generic Feature Cache coordinator. Each Feature owns its dataset/field selection, business logic, derived outputs and relationships with other Features. Feature-specific implementation is planned only when that Feature is requested.
