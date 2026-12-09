@@ -31,6 +31,7 @@ assert.match(cache, /putSnapshotTransferRecord/);
 assert.match(cache, /markSnapshotTransfersCommitted/);
 assert.match(cache, /DATABASE_VERSION = 1/, "DP-02 must preserve the existing IndexedDB schema version.");
 assert.match(runtime, /getSnapshotTransferRecords\(release\.releaseId, SNAPSHOT_DATASET_IDS\)/);
+assert.match(runtime, /Promise\.allSettled\(SNAPSHOT_DATASET_IDS\.map/, "Retry must wait for all dataset tasks to settle before starting another batch.");
 assert.match(runtime, /status: "pending"/, "Transfer checkpoints must be initialized before dataset requests.");
 assert.match(runtime, /status: "downloading"/);
 assert.match(runtime, /status: "downloaded"/);
