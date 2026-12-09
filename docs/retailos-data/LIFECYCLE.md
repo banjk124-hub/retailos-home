@@ -70,7 +70,7 @@ PCR-01 owns presentation continuity when displayed data changes, whether caused 
 - Persists the pending work list before network requests. Persists compressed bytes at each completed dataset boundary before gzip/JSON/schema validation.
 - On restart, `downloaded`/`verified` bytes are rechecked (SHA-256, gzip, JSON, headers, row widths and manifest dimensions) locally; valid staged data is reused without another dataset GET.
 - Invalid/mismatched staged bytes are discarded and that dataset alone is downloaded again.
-- Existing all-datasets `Promise.all` boundary remains: active Shared Cache is not written until every required dataset has been downloaded and validated. Verified compressed bytes remain staged if another dataset fails.
+- Existing all-datasets commit boundary remains (dataset tasks settle with `Promise.allSettled`): active Shared Cache is not written until every required dataset has been downloaded and validated. Verified compressed bytes remain staged if another dataset fails.
 - After the existing Shared Cache commit and read-back succeeds, records become `committed` and compressed staging bytes are removed.
 
 **Known boundaries / not claimed yet:**
