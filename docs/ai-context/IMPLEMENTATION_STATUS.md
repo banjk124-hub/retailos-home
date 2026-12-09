@@ -35,14 +35,15 @@
 
 ## Data architecture review — SL-01 to SL-07
 
-**Documentation review:** complete on branch `docs/snapshot-lifecycle-audit` (PR #323, documentation-only; not merged). Canonical domain tree: `docs/retailos-data/`.
+**Documentation review:** merged via PR #323 at `87eee68e48ef7e1e1183553b671d1163aeadb695` (documentation-only). Canonical domain tree: `docs/retailos-data/`.
 
 - Added `LIFECYCLE.md` with reviewed SL-01 Cloud Release Discovery, SL-02 Resumable Transfer, SL-03 Shared Cache Commit/Acknowledgement, SL-04 Feature Dependency Registry, SL-05 Multi-output Feature Cache, SL-06 Manifest Data Classes and SL-07 Performance/PCR-01 acceptance.
 - Reconciled `SYSTEM.md`, `DATA_MAP.md`, `OPERATIONS.md` and `README.md`; routed `PROJECT_MAP.md` and `INDEX.md` to the dedicated data tree.
-- Corrected the stale documentation that described permanent WebSocket/reconnect as the target. This is still the verified current runtime baseline; short-lived discovery/notification is the target, not yet implemented.
-- PR #322 remains open and must not merge as written: complete local cache cannot suppress latest-release discovery.
-- Runtime implementation status remains evidence-gated: durable per-dataset transfer journal, device commit acknowledgement, feature dependency scheduler, resumable multi-output processing, manual/pinned manifest policy and Web Push are not verified as implemented.
-- No application source, Worker, database, deployment or PROD configuration changed in this documentation review.
+- Source audit on merged `main` confirmed persistent app-level WebSocket/reconnect; Worker Durable Object stores latestRelease but had no authenticated HTTP discovery endpoint.
+- PR #322 is not the accepted implementation baseline: its cache-complete short-circuit suppresses latest-release discovery and can leave stale data undetected.
+- SL-01 implementation is in PR #324: authenticated latest-release endpoint and short-lived discovery at startup/online/foreground; exact-head CI and DEV runtime verification remain pending.
+- Durable per-dataset transfer journal, device commit acknowledgement, feature dependency scheduler, resumable multi-output processing, manual/pinned manifest policy and Web Push remain unverified.
+- PR #323 was documentation-only; PR #324 changes app source and Worker source but does not deploy or alter Production.
 
 ## PS-07 current evaluation checkpoint — 2026-12-03 (PR #275 branch)
 
