@@ -73,7 +73,7 @@ Before implementing DP-02 journal/staging:
 
 ## 6. Legacy module sync — do not conflate
 
-`moduleDataService.ts` still contains the Apps Script module-manifest synchronization path (`syncAuthorizedModuleData`) in addition to Shared Cache dataset APIs. Its active call sites and interaction with the new Snapshot runtime must be traced before removal or consolidation. Do not assume this path is inactive merely because PR #324 replaces the app-level Snapshot WebSocket.
+`moduleDataService.ts` still contains the Apps Script module-manifest synchronization path (`syncAuthorizedModuleData`) in addition to Shared Cache dataset APIs. Its active call sites and interaction with the MAIN Snapshot runtime must be traced before removal or consolidation. Do not assume this path is inactive merely because the Snapshot runtime uses WebSocket release signaling.
 
 ## 7. Silent processing and diagnostics
 
@@ -91,7 +91,7 @@ Before implementing DP-02 journal/staging:
 2. Check exact-head CI result; distinguish build/test success from skipped integrations.
 3. Inspect Worker route and client runtime source at the same commit.
 
-### DEV runtime (not yet evidenced for PR #324)
+### DEV runtime (verify after restoring MAIN behavior)
 1. Confirm deployed DEV Worker version and route availability.
 2. Confirm unauthenticated `/v1/latest` is rejected and valid employee token returns the latest manifest or null release.
 3. Open the DEV app, authenticate and confirm discovery at startup.
