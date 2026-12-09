@@ -20,11 +20,11 @@ These are documented DEV settings, not proof that the current deployed Worker ma
 | Method | Path | Purpose | Auth |
 |---|---|---|---|
 | GET | `/v1/health` | Worker health | Public health |
-| GET | `/v1/latest` | Latest release manifest | Employee bearer token (PR #324) |
+| GET | `/ws` | Authenticated live release signal; latest release sent on connect | Employee token in subprotocol |
 | GET | `/v1/datasets/:releaseId/:datasetId` | Download immutable gzip dataset | Employee bearer token |
 | POST | `/v1/publish/:releaseId/:datasetId` | Upload immutable dataset object | Publisher secret |
 | POST | `/v1/publish/:releaseId/commit` | Verify objects, write manifest, update latest release | Publisher secret |
-| GET | `/ws` | Legacy authenticated WebSocket compatibility | Employee token in subprotocol |
+
 
 Worker validates employee sessions through the `AUTH_SERVICE` service binding. R2 object keys use `releases/{releaseId}/{datasetId}.json.gz`; manifest is `releases/{releaseId}/manifest.json`.
 
@@ -42,7 +42,7 @@ Current dataset names and headers are recorded in [DATA_MAP.md](./DATA_MAP.md). 
 
 ## 4. Client runtime source baseline
 
-**PR #324 branch:** `feat/data-sl01-latest-release-discovery`, HEAD `5aa930264edd20ba90fcbd545defdbf7b21866d5`.
+**MAIN baseline:** merged commit `87eee68e48ef7e1e1183553b671d1163aeadb695`. PR #324's HTTP replacement is not the accepted runtime direction.
 
 - `App.tsx` starts `startSnapshotReleaseRuntime` for the authenticated employee session and stops it on cleanup.
 - Runtime uses authenticated `GET /v1/latest` at initial start, `online`, and foreground `visibilitychange`.
@@ -54,7 +54,7 @@ Current dataset names and headers are recorded in [DATA_MAP.md](./DATA_MAP.md). 
 - No durable per-dataset journal, staging checkpoint, dataset-level resume or device acknowledgement is implemented.
 - Retry is bounded to three delayed attempts per discovery/sync failure sequence; inspect source before changing retry policy.
 
-**CI evidence:** the previous documentation-only HEAD `191537f` passed TypeScript/production build; the current HEAD `5aa9302` adds Worker latest-discovery edge-case tests and its CI run is in progress. Supabase Preview is skipped because this branch is not associated with a Supabase Branch. This is not DEV runtime or physical-device acceptance.
+**CI/runtime evidence:** verify the exact restored branch HEAD after these changes. CI success is separate from deployed DEV runtime and physical-device acceptance. Do not use the PR #324 HTTP discovery CI assertions as acceptance for the MAIN WebSocket path.
 
 ## 5. IndexedDB compatibility boundary
 
@@ -108,7 +108,7 @@ No Production deployment, migration or promotion is authorized by this PR/docume
 
 | Symptom | Check |
 |---|---|
-| Latest discovery fails | Employee session, `AUTH_SERVICE`, `/v1/latest`, Worker/DO logs |
+| Release signal missing | Employee session, WebSocket handshake, Worker/DO logs, reconnect state and latest pointer |
 | Dataset 401 | Token/session validity and Worker auth upstream |
 | Dataset 404 | Release ID, dataset ID, R2 key and publication completeness |
 | Checksum/header mismatch | Compare publisher payload, manifest metadata and client/Worker schema |
