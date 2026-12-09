@@ -93,12 +93,12 @@ Before implementing DP-02 journal/staging:
 
 ### DEV runtime (verify after restoring MAIN behavior)
 1. Confirm deployed DEV Worker version and route availability.
-2. Confirm unauthenticated `/v1/latest` is rejected and valid employee token returns the latest manifest or null release.
-3. Open the DEV app, authenticate and confirm discovery at startup.
-4. Test current release (no payload download), newer release (download/validate/commit), offline then online, and foreground return.
-5. Verify all active dataset records share the expected release ID and pass read-back.
-6. Confirm no employee-facing sync/loading/progress UI.
-7. Close/reopen during transfer; verify staged dataset bytes are reused and only missing/invalid datasets are requested again. This is pending deployed DEV acceptance.
+2. Confirm unauthenticated WebSocket handshake is rejected and valid employee session establishes the RetailOS snapshot protocol.
+3. Open the DEV app, authenticate and confirm latest release is sent on WebSocket connect.
+4. Publish while connected; confirm signal and dataset transfer. Disconnect, publish, reconnect; confirm latest-on-connect recovery.
+5. Test DP-02: interrupt after a dataset's compressed bytes are staged, reopen/reconnect and verify that dataset is reused without another GET; confirm only missing/invalid datasets are fetched.
+6. Verify all active dataset records share the expected release ID and pass read-back.
+7. Confirm no employee-facing sync/loading/progress UI.
 
 ### Production
 No Production deployment, migration or promotion is authorized by this PR/document update.
