@@ -42,19 +42,18 @@ Current dataset names and headers are recorded in [DATA_MAP.md](./DATA_MAP.md). 
 
 ## 4. Client runtime source baseline
 
-**MAIN baseline:** merged commit `87eee68e48ef7e1e1183553b671d1163aeadb695`. PR #324's HTTP replacement is not the accepted runtime direction.
+**MAIN baseline:** merged commit `87eee68e48ef7e1e1183553b671d1163aeadb695`.
 
 - `App.tsx` starts `startSnapshotReleaseRuntime` for the authenticated employee session and stops it on cleanup.
-- Runtime uses authenticated `GET /v1/latest` at initial start, `online`, and foreground `visibilitychange`.
-- It does not create a persistent WebSocket or periodic polling timer.
-- It checks Cloud even when local cache is complete; same-release cache skips only payload download.
-- It downloads all five current datasets with `Promise.all` and one `AbortController`.
-- It verifies compressed SHA-256, gzip decode, exact hard-coded headers, row widths and manifest row/column counts.
-- It commits the five records through the existing IndexedDB transaction and reads them back.
+- Runtime uses an authenticated app-level WebSocket `/ws` while the employee session is active.
+- Durable Object sends its persisted latest release on connection and broadcasts newly committed releases to connected clients.
+- Socket close triggers bounded exponential reconnect; reconnect receives the latest pointer and recovers missed signals.
+- `online` and auth-session changes may reconnect; foreground return reconnects only if the socket is missing/closed. No periodic polling or unconditional foreground HTTP latest check.
+- A complete local cache for the signaled release skips payload download.
+- A new release downloads the five current datasets, verifies compressed SHA-256, gzip decode, exact headers, row widths and manifest dimensions, commits through the existing IndexedDB transaction and reads the records back.
 - No durable per-dataset journal, staging checkpoint, dataset-level resume or device acknowledgement is implemented.
-- Retry is bounded to three delayed attempts per discovery/sync failure sequence; inspect source before changing retry policy.
 
-**CI/runtime evidence:** verify the exact restored branch HEAD after these changes. CI success is separate from deployed DEV runtime and physical-device acceptance. Do not use the PR #324 HTTP discovery CI assertions as acceptance for the MAIN WebSocket path.
+**PR #324 review result:** its HTTP `GET /v1/latest` replacement and no-WebSocket runtime are being removed. Exact-head CI and deployed DEV runtime must be checked after restoration; earlier CI results do not prove the restored branch.
 
 ## 5. IndexedDB compatibility boundary
 
