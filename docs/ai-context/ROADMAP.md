@@ -35,7 +35,7 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 | Scanner / camera | SC-00–SC-05 stabilization closed; camera capability policy documented | Reopen only on reproducible defect, measured bottleneck or new requirement |
 | Stocktake core | Existing feature/persistence boundaries remain protected | Preserve independent storage and workflow semantics |
 | Stocktake Import / Xuất file | PR #259–#261 merged; workbook compatibility and recoverable row editing added | Real workbook, IndexedDB history, TXT/ZIP parity and device acceptance |
-| Data / snapshot / sync | ADR-045 owner-confirmed. SL-01–SL-07 architecture review documented in `docs/retailos-data/LIFECYCLE.md` on PR #323; runtime gaps remain open | After docs review merge, implement bounded vertical slices: release discovery/notification, resumable device sync + acknowledgement, then feature dependency/output cache lifecycle; preserve current Shared Cache and verify each slice |
+| Data / snapshot / sync | ADR-045 owner-confirmed. SL-01–SL-07 architecture review merged via PR #323. SL-01 implementation is in PR #324; remaining SL-02–SL-07 gaps remain open | Validate SL-01 CI and DEV endpoint, then implement resumable per-dataset transfer and cache acknowledgement; preserve current Shared Cache and verify each slice |
 | Overlay / accessibility | Existing local overlay and scroll-lock patterns; global focus/stack behavior not unified | Targeted keyboard, focus, screen-reader and overlay lifecycle audit |
 | Performance / device | CI/build evidence available; physical-device and low-end evidence separate | Measure on relevant hardware for affected workflows |
 | Harness Engineering | HARNESS-A audit complete; policy/docs baseline, not an operational agent runtime | HA-00 target architecture and host boundary, while app work continues |
@@ -50,8 +50,10 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 
 ### Data lifecycle — SL-01 to SL-07
 
-- Architecture/documentation review is complete on PR #323 (not merged). Canonical data knowledge tree is `docs/retailos-data/`; do not create parallel SL documents under `docs/ai-context/`.
-- Runtime work is not claimed complete. Keep PR #322 blocked until its cache-complete short-circuit is replaced with latest-release discovery and delta synchronization.
+- Architecture/documentation review merged via PR #323 at `87eee68e48ef7e1e1183553b671d1163aeadb695`. Canonical data knowledge tree is `docs/retailos-data/`; do not create parallel SL documents under `docs/ai-context/`.
+- Source audit found current persistent WebSocket/reconnect in the app, no authenticated HTTP latest-release endpoint, no durable per-dataset journal, no device acknowledgement, no feature dependency scheduler, no resumable multi-output processing and no manifest data classes.
+- SL-01 vertical slice is under implementation in PR #324: authenticated `GET /v1/latest`, startup/online/foreground discovery, and no cache-complete short-circuit. CI/DEV runtime verification remain pending.
+- PR #322 is superseded in direction: it is not the implementation baseline because it suppresses Cloud discovery when local cache is complete. Do not merge it as written.
 - Implementation order and acceptance live in `docs/retailos-data/LIFECYCLE.md`; use measured vertical slices rather than a broad sync-engine rewrite.
 
 ## Immediate sequence
