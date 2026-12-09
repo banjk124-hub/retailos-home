@@ -26,8 +26,11 @@ assert.match(cache, /getCachedSnapshotDataset/);
 assert.match(cache, /commitSnapshotDatasets/);
 assert.match(cache, /withTransaction<void>\('readwrite'[\s\S]*store\.put\(record\)/);
 assert.match(cache, /moduleIds\.has\(record\.moduleId\)/, "Logout must preserve shared snapshot datasets.");
-assert.match(runtime, /new WebSocket/);
-assert.match(runtime, /retailos-snapshot-v1/);
+assert.match(runtime, /\/v1\/latest/, "runtime must discover the durable latest release through HTTP");
+assert.doesNotMatch(runtime, /new WebSocket|scheduleReconnect|RECONNECT_BASE_MS|RECONNECT_MAX_MS/,
+  "Snapshot runtime must not hold or reconnect a persistent WebSocket.");
+assert.match(worker, /url\.pathname === "\/v1\/latest"/, "Worker must expose authenticated latest-release discovery.");
+assert.match(worker, /url\.pathname === "\/latest"/, "Durable Object must return its persisted latest release.");
 assert.doesNotMatch(runtime, /setInterval\s*\(/, "Snapshot runtime must not poll.");
 assert.match(runtime, /commitSnapshotDatasets\(/);
 assert.match(app, /startSnapshotReleaseRuntime/);
@@ -50,4 +53,6 @@ assert.match(publisher, /SpreadsheetApp\.openById\(R7_SOURCE_SPREADSHEET_ID\)/);
 assert.doesNotMatch(publisher, /ID_TON_GIA3/, "STEP7 must not depend on a global declared in another project file.");
 assert.doesNotMatch(publisher, /PUBLISH_SECRET\s*=\s*["']/);
 
+assert.match(runtime, /document\.visibilityState === "visible"/, "Foreground must rediscover latest release even when cache is complete.");
+assert.match(runtime, /getCachedSnapshotDatasets\(SNAPSHOT_DATASET_IDS\)/, "Runtime must compare discovered release against local cache.");
 console.log("RetailOS shared snapshot cache, publisher boundary and non-UI consumer contracts passed.");
