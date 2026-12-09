@@ -11,11 +11,11 @@ This is the phase/acceptance plan for the data system. It is not a claim that th
 
 The lifecycle has three owners:
 
-1. **Cloud Publisher / Release Control:** publishes immutable source datasets, commits the latest manifest and signals devices that a newer release exists.
-2. **Device Shared Cache:** discovers the latest release, downloads only missing/changed source datasets, verifies and commits them, then acknowledges the committed version.
-3. **Feature Processing:** each feature declares dependencies, reads shared source data, computes in the background and persists one or more feature-owned outputs with independent progress and recovery.
+1. **Cloud Publisher / Release Control:** publishes immutable source datasets and commits the latest manifest as the durable latest-release pointer.
+2. **Device Shared Cache:** checks the latest manifest through short-lived authenticated HTTP at app startup, online recovery and foreground return; downloads, verifies and commits a coherent release.
+3. **Feature Processing:** each Feature owns its input selection, business calculations, recompute rules, output cache and Working State. The platform provides shared data access and change events, not a central business scheduler.
 
-The application must not hold a permanent WebSocket solely to discover releases. A connected app receives a short-lived signal/check and closes the connection after the check/sync cycle. An inactive device may receive Web Push if supported and implemented; otherwise it discovers the durable latest release on next launch/foreground. Missing a notification must never lose the update.
+The application must not hold a permanent WebSocket or periodic polling loop solely to discover Snapshot releases. Discovery is a short-lived authenticated HTTP request. When the app is closed, immediate discovery is not possible without an optional push mechanism; the guaranteed reconciliation point is the next app startup/foreground. Web Push is not a prerequisite and is deferred until a concrete need justifies its platform and operating cost.
 
 ## SL-01 — Cloud Release Discovery & Notification
 
@@ -23,19 +23,20 @@ The application must not hold a permanent WebSocket solely to discover releases.
 
 Required:
 - Commit latest-release pointer only after all required immutable objects and manifest metadata are verified.
-- Notify currently active devices with a small release/version signal, not dataset payload.
-- Provide an authenticated lightweight latest-manifest/discovery path for startup/resume and missed notifications.
-- Deduplicate repeated signals and ignore out-of-order older releases.
-- Evaluate Web Push for inactive devices; treat background execution as best-effort and browser/platform-dependent, never guaranteed.
+- Expose an authenticated lightweight latest-manifest read (`GET /v1/latest`) backed by Durable Object `latestRelease`.
+- Trigger discovery at app startup, network recovery (`online`) and foreground return; do not add periodic polling.
+- Compare the Cloud release with local cache only after discovery; complete local cache does not suppress the Cloud check.
+- Keep the request short-lived; no persistent WebSocket or Supabase Realtime subscription for Snapshot discovery.
+- Web Push remains optional future work, not part of SL-01 acceptance.
 - Retain the latest committed release so a device absent for several days downloads the latest required state, not every intermediate release.
 
 Acceptance:
-- Active app learns about a newly committed release without staff action.
-- App closes its short-lived connection after discovery/sync; no reconnect loop.
-- Offline/closed app converges to the latest release on next foreground if push did not run.
+- Authenticated app discovers the latest committed release at startup, online recovery and foreground return without staff action.
+- Discovery uses a finite HTTP request; no persistent socket, reconnect loop or periodic polling.
+- Offline/closed app converges to the latest release on next startup/foreground; no immediate closed-app detection is claimed.
 - Signal delivery is not mistaken for successful device synchronization.
 
-**Current evidence:** Durable Object stores `latestRelease` and broadcasts over WebSocket to connected clients; a new connection receives the latest value. A permanent app-level WebSocket/reconnect runtime is documented in current OPERATIONS. No verified push delivery or per-device acknowledgement was found in the audited data flow.
+**Baseline main before PR #324:** Durable Object stores `latestRelease`; app used persistent WebSocket/reconnect. **PR #324 change:** adds authenticated `GET /v1/latest` via Durable Object read and replaces app runtime discovery with short-lived HTTP checks at startup/online/foreground. PR #324 remains the implementation branch; exact-head CI and DEV runtime verification must be checked before claiming SL-01 accepted. WebSocket Worker compatibility routes may remain but are not used by the new app runtime.
 
 ## SL-02 — Device Sync Journal & Resumable Transfer
 
@@ -75,34 +76,34 @@ Acceptance:
 
 **Current evidence:** `moduleDataService.ts` uses the existing `retailos-module-data` IndexedDB store, `snapshots` object store and `dataset:` key prefix; shared commit uses a read-write transaction and emits `retailos:module-snapshots-updated`. Read-back verification exists in the current snapshot client. A server-side per-device acknowledgement contract was not demonstrated.
 
-## SL-04 — Feature Dependency Registry & Local Coordinator
+## SL-04 — Shared Cache Event & Feature Ownership
 
-**Goal:** features independently declare what they need and are scheduled only when their inputs or outputs require work.
+**Goal:** publish a reliable shared-data change contract while leaving business interpretation and recalculation with each Feature.
 
 Required:
-- Registry contract: feature ID, processor version, required dataset IDs/schema compatibility, output cache IDs, invalidation policy and priority/resource class.
-- After Shared Cache commit, coordinator finds affected consumers; it must not broadcast a vague "recalculate everything" command.
-- Feature reads source data directly from Shared Cache, not from duplicate cloud downloads or module-specific copies of the whole source.
-- Missing outputs may be built on first use; unaffected features remain untouched.
-- Registry remains extensible and does not hardcode the current five dataset IDs as a permanent limit.
+- Shared Cache exposes dataset read APIs and a versioned update event containing release ID and changed dataset IDs.
+- Each Feature decides which datasets/fields it consumes, subscribes or reads at the appropriate lifecycle point, and determines whether its own outputs need recalculation.
+- Each Feature owns its business formulas, processor compatibility, recompute policy, cache IDs, output persistence and Working State protection.
+- The platform may provide lightweight contracts, event helpers and diagnostics; it must not impose a universal dependency registry, central business scheduler or recalculation engine.
+- Adding a Feature must not require modifying a central list of all future business calculations.
 
 Acceptance:
-- A release changing one dataset schedules only dependent features.
-- Features with unchanged dependencies and valid outputs are skipped.
-- No business UI or feature logic is moved into Cloud Worker.
+- A Shared Cache update is observable through a stable event/API contract.
+- A Feature can update only its own affected outputs and leave unrelated Features untouched.
+- Feature-specific business logic remains inside the Feature; no business computation moves into Cloud Worker.
 
-**Current evidence:** shared-cache update event exists. A complete feature dependency registry and scheduler were not verified.
+**Current evidence:** `retailos:module-snapshots-updated` event and shared dataset read/write API exist. Feature-by-feature event subscriptions and output behavior must be source-traced; no central scheduler is required or claimed.
 
-## SL-05 — Feature-owned Multi-output Cache & Resumable Processing
+## SL-05 — Feature-owned Cache & Resumable Processing
 
-**Goal:** each feature owns its derived outputs and can resume without repeating completed work.
+**Goal:** each Feature owns its derived outputs and decides how to compute, persist, invalidate and resume them without coupling to other Features.
 
 Required:
 - A feature may own multiple caches for different purposes (e.g. display projection versus Stocktake working state); each has a stable cache ID and explicit semantics.
-- Derived record includes source dataset versions/release, processor version, output schema/version, status and completion metadata.
-- Persist progress/checkpoints per output or independently resumable unit.
-- Completed outputs remain reusable when another output fails.
-- If source inputs or processor version change, invalidate only outputs whose dependency contract is affected.
+- Feature records enough source release/dataset version and processor/schema compatibility metadata to know whether its own output remains valid.
+- Persist checkpoints only where a Feature's workload justifies resumability; do not introduce a generic job coordinator by default.
+- Completed outputs remain reusable when another output owned by the same Feature fails.
+- If source inputs or processor version change, the owning Feature decides which of its outputs are invalidated.
 - Active employee Working State must not be treated as disposable derived cache or overwritten by Snapshot refresh.
 - Use idempotent writes and explicit completion markers; presence of a partial record is not completion.
 
@@ -112,7 +113,7 @@ Acceptance:
 - Old valid outputs remain available while replacements calculate, then switch atomically per output.
 - Work is bounded by device capacity and does not block employee interaction.
 
-**Current evidence:** `CachedModuleSnapshot` and feature-owned persistence exist, but the audited source did not establish the required source dependency/version mapping or durable multi-output job/checkpoint coordinator.
+**Current evidence:** `CachedModuleSnapshot` and feature-owned persistence exist. A platform-wide multi-output job coordinator is neither verified nor a target requirement. Audit and improve persistence within a Feature only when a concrete output requires it.
 
 ## SL-06 — Manifest Data Classes & Publication Policy
 
@@ -158,16 +159,16 @@ Acceptance:
 - Cloud release state and device commit state are separate facts.
 - Shared Cache source data and feature-owned derived/working data are separate ownership domains.
 - A complete local cache can be stale; cache completeness never suppresses latest-release discovery.
-- A missed signal is recovered from the durable latest manifest on foreground/start.
+- A device that was closed/offline reconciles against the durable latest manifest on startup/foreground.
 - Latest release wins; obsolete intermediate releases need not all be downloaded.
 - Last-known-good data remains usable until replacement is fully verified and committed.
-- Each completed dataset/feature output is retained and reused.
+- Verified transfer staging is retained/reused at dataset granularity when SL-02 is implemented; each completed Feature output is independently retained and reused.
 - Snapshot refresh is not an application release and must not trigger app reload/build activation.
 - All data lifecycle activity is silent background processing. No employee-facing update/loading/refresh UI is created for Snapshot sync or Feature Cache computation.
 - PCR-01 owns presentation behavior; SL-01..SL-07 own data lifecycle correctness. The data system must comply with PCR-01 v1.1 without redefining it.
 - Application Release Lifecycle is separately owned by `docs/ai-context/PWA_RUNTIME_RELEASE.md`; it updates app code/resources and may have its own explicit consent/progress/activation journey. Data Lifecycle must not reuse that journey or trigger it.
 - Cross-domain compatibility is limited to version contracts: application build/processor/schema changes may invalidate affected Feature Cache outputs; a data release never stages or activates an application build.
-- No broad polling, permanent WebSocket, new database, queue, service or framework without evidence and an explicit design review.
+- No broad polling, permanent WebSocket for Snapshot, central business scheduler, new database, queue, service or framework without evidence and an explicit design review.
 - DEV and PROD are separate. Documentation does not authorize deployment or promotion.
 
 ## Boundary with Application Release Lifecycle
