@@ -1,163 +1,125 @@
-# RetailOS Data — Operations & Infrastructure
+# RetailOS Data Platform — Operations
 
-## 1. DEV infrastructure
+## 1. DEV infrastructure baseline
 
-| Thành phần | Cấu hình | Trạng thái |
-|---|---|---|
-| Cloudflare Worker | `retailos-data-dev` | Đã deploy |
-| Worker URL | `https://retailos-data-dev.go-retailos.workers.dev` | DEV |
-| R2 bucket | `retailos-home` | Private, đã tạo |
-| R2 binding | `SNAPSHOTS` | Đã cấu hình |
-| Durable Object | `SnapshotHub` | Đã binding |
-| DO instance | `retailos-snapshot` | Release hub |
-| Auth Worker | `https://retailos-auth-dev.go-retailos.workers.dev` | Employee auth |
-| Publisher secret | `PUBLISH_SECRET` | Cloudflare secret; không commit |
-| Apps Script properties | `RETAILOS_DATA_WORKER_URL`, `RETAILOS_DATA_PUBLISH_SECRET` | Cần có trong ETL project |
+| Component | Current configured value |
+|---|---|
+| Data Worker | `retailos-data-dev` |
+| Worker URL | `https://retailos-data-dev.go-retailos.workers.dev` |
+| R2 bucket | `retailos-home` (private) |
+| R2 binding | `SNAPSHOTS` |
+| Durable Object | `SnapshotHub`, instance name `retailos-snapshot` |
+| Auth binding | `AUTH_SERVICE` |
+| Publisher secret | `PUBLISH_SECRET` (Cloudflare secret; never commit) |
+| Apps Script properties | `RETAILOS_DATA_WORKER_URL`, `RETAILOS_DATA_PUBLISH_SECRET` |
 
-Đây là cấu hình DEV. Không suy diễn cấu hình PROD từ bảng này.
+These are documented DEV settings, not proof that the current deployed Worker matches the open PR branch. Verify the deployed version before runtime acceptance. Do not infer Production settings.
 
-## 2. API đang dùng
+## 2. Worker API contract
 
-| Method | Path | Vai trò |
-|---|---|---|
-| GET | `/v1/health` | Health check |
-| GET | `/v1/datasets/:releaseId/:datasetId` | Employee tải gzip object |
-| POST | `/v1/publish/:releaseId/:datasetId` | Publisher upload dataset |
-| POST | `/v1/publish/:releaseId/commit` | Commit manifest/release |
-| GET | `/v1/latest` | Authenticated latest-release discovery (PR #324) |
-| GET | `/ws` | Legacy WebSocket compatibility route; not used by PR #324 app runtime |
+| Method | Path | Purpose | Auth |
+|---|---|---|---|
+| GET | `/v1/health` | Worker health | Public health |
+| GET | `/v1/latest` | Latest release manifest | Employee bearer token (PR #324) |
+| GET | `/v1/datasets/:releaseId/:datasetId` | Download immutable gzip dataset | Employee bearer token |
+| POST | `/v1/publish/:releaseId/:datasetId` | Upload immutable dataset object | Publisher secret |
+| POST | `/v1/publish/:releaseId/commit` | Verify objects, write manifest, update latest release | Publisher secret |
+| GET | `/ws` | Legacy authenticated WebSocket compatibility | Employee token in subprotocol |
 
-R2 key: `releases/{releaseId}/{datasetId}.json.gz`. Object theo release là immutable.
+Worker validates employee sessions through the `AUTH_SERVICE` service binding. R2 object keys use `releases/{releaseId}/{datasetId}.json.gz`; manifest is `releases/{releaseId}/manifest.json`.
 
-## 3. ETL / STEP7 workflow
+## 3. Publisher workflow
 
-- ETL chain chạy theo execution độc lập cho từng step.
-- STEP7 là execution độc lập; không sửa dispatcher và không điều phối các step khác.
-- Chủ hệ thống cấu hình STEP7 trong chain ở vị trí phù hợp sau các bước tạo nguồn.
-- STEP7 tự mở workbook bằng spreadsheet ID khai báo bên trong script; không phụ thuộc biến toàn cục ở project khác.
-- STEP7 kiểm tra đủ năm sheet/header/column count, gzip + SHA-256, upload từng object rồi commit release.
-- Lỗi đọc/validate/upload/commit phải làm execution thất bại; không công bố release hoàn chỉnh.
-- STEP7 không thể tự chứng minh các step trước đã thành công; thứ tự và điều kiện chạy thuộc chain config.
-- Không thêm time trigger riêng và không chạy publisher giữa chuỗi tạo dữ liệu.
+Current STEP7 publisher:
+1. Opens the existing workbook by configured spreadsheet ID.
+2. Reads and validates the current five sheets and their fixed headers.
+3. Serializes each sheet as JSON array-of-arrays.
+4. Compresses payloads with gzip and calculates SHA-256.
+5. Uploads immutable dataset objects.
+6. Commits the release only after Worker confirms all five objects and metadata exist.
 
-## 4. App runtime — main baseline vs PR #324
+Current dataset names and headers are recorded in [DATA_MAP.md](./DATA_MAP.md). They are the current legacy publisher contract, not the final generic dataset architecture. Adding/changing a dataset currently requires coordinated publisher, Worker and client validation changes.
 
-**Main baseline trước PR #324:**
-- App duy trì authenticated WebSocket sau employee session hợp lệ; reconnect khi socket/network/foreground/auth lifecycle yêu cầu.
-- Durable Object lưu `latestRelease`, gửi manifest khi socket kết nối và broadcast khi release mới được commit.
-- Client tải năm dataset song song, kiểm checksum/gzip/header/shape rồi commit chung bằng IndexedDB transaction và read-back.
+## 4. Client runtime source baseline
 
-**PR #324 — SL-01 implementation branch (chưa được coi là merged/deployed):**
-- Worker thêm authenticated `GET /v1/latest`, đọc `latestRelease` từ Durable Object.
-- App truy vấn HTTP ngắn hạn ở startup, `online` và khi document trở lại foreground; không mở WebSocket, không reconnect loop, không periodic polling.
-- Luôn discovery Cloud kể cả khi local cache đủ năm dataset; chỉ bỏ qua payload download khi local release đã khớp.
-- Giữ nguyên validation hiện tại và atomic five-dataset IndexedDB commit.
-- WebSocket route còn trong Worker để tương thích, nhưng không được dùng bởi app runtime trong PR.
+**PR #324 branch:** `feat/data-sl01-latest-release-discovery`, HEAD `def175140ddd8d3a3ac50685d4755081c2cf5900`.
 
-**Chưa nằm trong PR #324 / còn mở:** durable per-dataset transfer journal, resume sau force-close, device acknowledgement, manifest data classes và feature processing policy. Không ghi các phần này như đã triển khai.
+- `App.tsx` starts `startSnapshotReleaseRuntime` for the authenticated employee session and stops it on cleanup.
+- Runtime uses authenticated `GET /v1/latest` at initial start, `online`, and foreground `visibilitychange`.
+- It does not create a persistent WebSocket or periodic polling timer.
+- It checks Cloud even when local cache is complete; same-release cache skips only payload download.
+- It downloads all five current datasets with `Promise.all` and one `AbortController`.
+- It verifies compressed SHA-256, gzip decode, exact hard-coded headers, row widths and manifest row/column counts.
+- It commits the five records through the existing IndexedDB transaction and reads them back.
+- No durable per-dataset journal, staging checkpoint, dataset-level resume or device acknowledgement is implemented.
+- Retry is bounded to three delayed attempts per discovery/sync failure sequence; inspect source before changing retry policy.
 
-Không dùng target bullets như mô tả trạng thái đã chạy. Xem [LIFECYCLE.md](./LIFECYCLE.md) §SL-01–SL-03.
+**CI evidence on exact HEAD:** `TypeScript and production builds` completed successfully on 2026-12-09. Supabase Preview was skipped because this branch is not associated with a Supabase Branch. This is not DEV runtime or physical-device acceptance.
 
-## 5. Device cache
+## 5. IndexedDB compatibility boundary
 
-- IndexedDB DB: `retailos-module-data`.
-- Object store: `snapshots`.
-- Feature/module records dùng module ID hiện hữu.
-- Shared dataset records dùng key prefix `dataset:`.
-- Clear module cache/logout giữ shared dataset records.
-- Snapshot source data, feature-derived output cache và employee Working State là ba ownership khác nhau; không dùng clear module cache để xóa hai nhóm sau.
-- Current shared-cache event: `retailos:module-snapshots-updated`. Event là hợp đồng thông báo thay đổi; từng Feature tự quyết định dataset liên quan và tự tính toán/cache output. Không cần central dependency registry hoặc feature job scheduler.
-- Không xóa cache chung để xử lý lỗi tải release mới.
-- Working State cần persistence/retention riêng, không đưa vào snapshot cache.
+- Database: `retailos-module-data`
+- Version: `1`
+- Object store: `snapshots`
+- Key path: `moduleId`
+- Existing module records use module IDs.
+- Shared dataset records use `dataset:<id>` as the `moduleId` value.
 
-## 6. Security
+Before implementing DP-02 journal/staging:
+1. Trace every reader/writer of `snapshots` and every record type.
+2. Keep existing module and dataset record reads compatible.
+3. Define a disjoint, validated key namespace for journal/staging if retained in this store.
+4. Test upgrade/open behavior across tabs and existing IndexedDB records.
+5. Do not bump DB version or create a new store/database without a demonstrated need and migration tests.
 
-- Không commit publisher secret, Supabase token, access token hoặc credential.
-- Secret chỉ lưu trong Cloudflare secret binding và Apps Script Script Properties.
-- Setup helper dùng `setProperties(..., false)` để giữ nguyên Script Properties ETL hiện có.
-- Không log secret hoặc Authorization header.
-- R2 giữ private; download đi qua Worker xác thực.
-- CORS hiện cho phép GitHub Pages DEV và localhost Vite; thay domain cần cập nhật có chủ đích.
-- Không đưa workbook dữ liệu thật lên GitHub.
+## 6. Legacy module sync — do not conflate
 
-## 7. Free-tier và cost watch
+`moduleDataService.ts` still contains the Apps Script module-manifest synchronization path (`syncAuthorizedModuleData`) in addition to Shared Cache dataset APIs. Its active call sites and interaction with the new Snapshot runtime must be traced before removal or consolidation. Do not assume this path is inactive merely because PR #324 replaces the app-level Snapshot WebSocket.
 
-Mục tiêu là tận dụng free tier và tránh dịch vụ trả phí không cần thiết. Hạn mức/đơn giá Cloudflare Workers, Durable Objects, R2 và Supabase có thể thay đổi theo thời gian và loại tài khoản. Trước khi mở rộng tải hoặc tần suất publish, kiểm tra dashboard và pricing hiện hành; không khẳng định hệ thống luôn miễn phí.
+## 7. Silent processing and diagnostics
 
-Theo dõi:
-- Worker requests, CPU time, 4xx/5xx.
-- DO requests, WebSocket connections và connection duration.
-- R2 object count, storage, Class A/B operations và egress theo chính sách hiện hành.
-- Kích thước release, tần suất publish và tỷ lệ download lỗi.
-- IndexedDB quota/storage eviction trên thiết bị thật.
+- No employee-facing sync, loading, progress, badge, toast, banner, spinner or wait UI for background data lifecycle.
+- Keep last-known-good cache readable during candidate work.
+- Pipeline errors/retries belong in internal diagnostics and logs, not employee UI.
+- Show a business warning only when a specific operation becomes unsafe/unavailable, and describe that impact rather than the internal pipeline failure.
+- DEV diagnostics are opt-in via `?dataDiagnostics=1`; keep them out of normal employee experience and Production unless explicitly authorized.
+- Never log access tokens, publisher secrets or dataset payloads.
 
-Cảnh báo chi phí là đầu vào quyết định, không phải lý do tự động thay kiến trúc.
+## 8. Verification runbook
 
-## 8. Trạng thái kiểm chứng và cảnh báo
+### Source and CI
+1. Record exact branch and HEAD SHA.
+2. Check exact-head CI result; distinguish build/test success from skipped integrations.
+3. Inspect Worker route and client runtime source at the same commit.
 
-Tại lần kiểm tra trước khi cập nhật tài liệu:
-- Worker DEV đã deploy và xuất hiện trong danh sách Worker.
-- R2 bucket tồn tại nhưng metric báo chưa có snapshot object nào.
-- Chưa xác minh end-to-end bằng release thật.
-- Health endpoint chưa được browser tool xác minh trực tiếp trong lần kiểm tra đó.
+### DEV runtime (not yet evidenced for PR #324)
+1. Confirm deployed DEV Worker version and route availability.
+2. Confirm unauthenticated `/v1/latest` is rejected and valid employee token returns the latest manifest or null release.
+3. Open the DEV app, authenticate and confirm discovery at startup.
+4. Test current release (no payload download), newer release (download/validate/commit), offline then online, and foreground return.
+5. Verify all active dataset records share the expected release ID and pass read-back.
+6. Confirm no employee-facing sync/loading/progress UI.
+7. Close/reopen during transfer; until DP-02 is implemented, expect the current batch to abort and potentially redownload.
 
-Sau lần publish đầu tiên, kiểm tra bằng logs/diagnostics và cache inspection: STEP7 execution/release ID; object + manifest trong R2; release signal; tải đúng release; cache dataset đúng version; reload/offline/online giữ cache; consumer đọc cache. Đây là kiểm chứng nội bộ, không tạo UI trạng thái cho nhân viên.
+### Production
+No Production deployment, migration or promotion is authorized by this PR/document update.
 
 ## 9. Troubleshooting
 
-| Triệu chứng | Kiểm tra |
+| Symptom | Check |
 |---|---|
-| STEP7 không đọc sheet | Spreadsheet ID, quyền tài khoản Apps Script, sheet name/header |
-| Upload lỗi | Worker URL, Script Properties, secret, Worker logs, HTTP response |
-| Commit lỗi | Đủ object và metadata; không sửa manifest thủ công |
-| Không phát hiện release mới | Auth session, `/v1/latest` HTTP response, Worker/DO logs, trigger startup/online/foreground |
-| WebSocket còn xuất hiện ở main | Đây là baseline trước PR #324; kiểm tra đúng branch/deployment trước khi kết luận runtime mới đã chạy |
-| Checksum/schema mismatch | Giữ cache cũ; đối chiếu object, manifest, publisher |
-| IndexedDB lỗi | Browser support, quota và storage eviction |
-| Cache không cập nhật | So release ID, cache record, update event; không thêm polling trước khi tìm nguyên nhân |
+| Latest discovery fails | Employee session, `AUTH_SERVICE`, `/v1/latest`, Worker/DO logs |
+| Dataset 401 | Token/session validity and Worker auth upstream |
+| Dataset 404 | Release ID, dataset ID, R2 key and publication completeness |
+| Checksum/header mismatch | Compare publisher payload, manifest metadata and client/Worker schema |
+| IndexedDB transaction fails | Quota, blocked tab, transaction error and existing keyPath |
+| Cache not refreshed | Cloud latest release, local release IDs, diagnostics; do not add polling as first response |
+| Repeated download after app close | Expected limitation until DP-02 durable journal/resume is implemented |
 
-## 10. Data lifecycle runbook
+## 10. Ownership
 
-**Đã có trong PR #324 (chưa merge/deploy):**
-1. Publisher commit manifest/latest release sau khi object hoàn chỉnh.
-2. App gọi authenticated `/v1/latest` tại startup/online/foreground.
-3. So release ID với Shared Cache; nếu cùng release và đủ năm dataset thì không tải lại payload.
-4. Nếu khác release, tải năm dataset, validate và commit chung; read-back xác minh.
-
-**Các bước còn thuộc phase tiếp theo:**
-5. SL-02: journal/staging bền vững theo dataset, resume sau force-close và chỉ tải lại dataset lỗi/chưa verify.
-6. SL-03: active release metadata và device acknowledgement sau commit/read-back.
-7. Shared Cache phát event; từng Feature tự lọc dataset mình quan tâm, tự tính toán và commit output cache riêng khi hoàn tất.
-8. Bảo toàn last-known-good cache và Working State; mọi background processing tiếp tục im lặng.
-
-Không hướng dẫn nhân viên bấm sync thủ công; diagnostics/logs dành cho operator, tách khỏi UI vận hành.
-
-## 11. Silent data runtime policy
-
-- Không thiết kế nút Sync/Refresh cho nhân viên để hoàn tất Snapshot lifecycle.
-- Không hiển thị tiến độ tải Snapshot, số dataset, trạng thái Shared Cache, tiến độ tính Feature Cache hoặc thông báo hoàn tất.
-- Không dùng toast/badge/banner/loading skeleton/spinner để phản ánh các bước nội bộ.
-- Khi đang refresh/recompute, feature tiếp tục dùng last-known-good output. Mỗi output mới chỉ thay thế output cũ sau khi validate và commit thành công.
-- Diagnostics dành cho developer/operator phải tách khỏi UI vận hành và chỉ bật chủ động; không làm lộ trạng thái kỹ thuật cho nhân viên.
-- Chỉ cảnh báo qua UI khi một thao tác nghiệp vụ cụ thể bị ảnh hưởng về tính đúng đắn/khả dụng; thông báo theo tác động nghiệp vụ, không theo lỗi pipeline.
-
-## 12. Thay đổi hạ tầng
-
-Trước thay đổi có ảnh hưởng, nêu vấn đề, lý do, phạm vi, chi phí/free-tier, backward compatibility, migration, kiểm chứng và rollback. Khuyến khích đề xuất tốt hơn; thay đổi workflow/ranh giới đang chạy cần trao đổi và được xác nhận trước.
-
-
-## DEV snapshot diagnostics
-
-Công cụ chẩn đoán chỉ xuất hiện khi chủ động bật query parameter `?dataDiagnostics=1` trên DEV app (sau khi đăng nhập). Không hiển thị trong luồng nhân viên thông thường và không bật ở PROD.
-
-Panel đọc trực tiếp các record `dataset:*` trong IndexedDB hiện tại, hiển thị release ID, số dòng/cột thực tế và thời điểm cache. Runtime PR #324 ghi lại các mốc HTTP latest discovery, tải/validate từng dataset, commit và read-back verification. Log giới hạn 40 sự kiện gần nhất trong localStorage của trình duyệt; không lưu access token hay payload dữ liệu.
-
-Quy trình kiểm chứng:
-1. Mở DEV app với `?dataDiagnostics=1` và đăng nhập.
-2. Mở panel `DEV · Snapshot diagnostics`.
-3. Xác nhận HTTP latest discovery thành công, release ID được phát hiện, 5 dataset verified và `indexeddb-readback-verified`.
-4. Bấm `Đọc lại IndexedDB`; cả 5 dataset phải cùng release ID, số dòng/cột khớp manifest.
-5. Reload trang, mở lại panel và đọc cache lần nữa. Cache phải còn nguyên và cùng release ID dù runtime kết nối lại.
-6. Nếu app đã cache đúng release trước khi bật diagnostics, sự kiện `cache-already-current` là hợp lệ; panel vẫn xác minh trực tiếp các record trong IndexedDB.
-
-Diagnostics chỉ quan sát và xác minh; không có nút ghi/xóa snapshot. Xóa log chỉ xóa nhật ký chẩn đoán, không tác động dữ liệu cache.
+- [SYSTEM.md](./SYSTEM.md): architecture and boundaries.
+- [LIFECYCLE.md](./LIFECYCLE.md): DP phase requirements and acceptance.
+- [DATA_MAP.md](./DATA_MAP.md): current publisher inventory/schema.
+- PCR-01 v1.1: rendered-content continuity and silent data processing.
+- [PWA_RUNTIME_RELEASE.md](../ai-context/PWA_RUNTIME_RELEASE.md): application code/assets release, separate from data release.
