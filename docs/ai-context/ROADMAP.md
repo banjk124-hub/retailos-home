@@ -35,7 +35,7 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 | Scanner / camera | SC-00–SC-05 stabilization closed; camera capability policy documented | Reopen only on reproducible defect, measured bottleneck or new requirement |
 | Stocktake core | Existing feature/persistence boundaries remain protected | Preserve independent storage and workflow semantics |
 | Stocktake Import / Xuất file | PR #259–#261 merged; workbook compatibility and recoverable row editing added | Real workbook, IndexedDB history, TXT/ZIP parity and device acceptance |
-| Data / snapshot / sync | ADR-045 owner-confirmed. SL-01–SL-07 architecture review merged via PR #323. SL-01 implementation is in PR #324; remaining SL-02–SL-07 gaps remain open | Validate SL-01 CI and DEV endpoint, then implement resumable per-dataset transfer and cache acknowledgement; preserve current Shared Cache and verify each slice |
+| Data / snapshot / sync | Data Platform DP-01..DP-06 is the canonical implementation scope in `docs/retailos-data/LIFECYCLE.md`; PR #324 contains DP-01 discovery code | Verify DP-01 on DEV, then implement durable transfer/resume, coherent Shared Cache publication, access/event contracts and diagnostics. Feature-specific processing is deferred to each Feature |
 | Overlay / accessibility | Existing local overlay and scroll-lock patterns; global focus/stack behavior not unified | Targeted keyboard, focus, screen-reader and overlay lifecycle audit |
 | Performance / device | CI/build evidence available; physical-device and low-end evidence separate | Measure on relevant hardware for affected workflows |
 | Harness Engineering | HARNESS-A audit complete; policy/docs baseline, not an operational agent runtime | HA-00 target architecture and host boundary, while app work continues |
@@ -48,13 +48,14 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 
 **Still open:** Import rollback/recovery/export gating; keyboard/focus/contrast/screen-reader validation; physical iPhone/Android; representative-user task observation; runtime performance profiling. P07-F owner review is pending. PR #275 remains Draft/Open; PS-08 production migration is not authorized.
 
-### Data lifecycle — SL-01 to SL-07
+### Data Platform — DP-01 to DP-06
 
 - Architecture/documentation review merged via PR #323 at `87eee68e48ef7e1e1183553b671d1163aeadb695`. Canonical data knowledge tree is `docs/retailos-data/`; do not create parallel SL documents under `docs/ai-context/`.
-- Source audit found current persistent WebSocket/reconnect in the app, no authenticated HTTP latest-release endpoint, no durable per-dataset journal, no device acknowledgement, no feature dependency scheduler, no resumable multi-output processing and no manifest data classes.
-- SL-01 vertical slice is under implementation in PR #324: authenticated `GET /v1/latest`, startup/online/foreground discovery, and no cache-complete short-circuit. CI/DEV runtime verification remain pending.
-- PR #322 is superseded in direction: it is not the implementation baseline because it suppresses Cloud discovery when local cache is complete. Do not merge it as written.
-- Implementation order and acceptance live in `docs/retailos-data/LIFECYCLE.md`; use measured vertical slices rather than a broad sync-engine rewrite.
+- Source audit and current PR branch evidence are recorded in `docs/retailos-data/AUDIT_2026-12-09.md`.
+- PR #324 implements DP-01 code: authenticated `GET /v1/latest`, startup/online/foreground discovery, and Cloud discovery even when local cache is complete. Exact-head CI passed; DEV runtime acceptance remains separate.
+- DP-02 durable per-dataset journal/resume, DP-03 coherent staging/commit recovery, DP-04 extensible Shared Cache contract, DP-05 event contract and DP-06 diagnostics/performance remain open.
+- Feature dependency registry, central scheduler, universal recalculation and generic Feature Cache coordinator are explicitly out of Data Platform scope. Each Feature owns its own processing and cross-Feature integration.
+- PR #322 is not the accepted implementation baseline because it suppresses Cloud discovery when local cache is complete.
 
 ## Immediate sequence
 
