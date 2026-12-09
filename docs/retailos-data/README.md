@@ -24,19 +24,28 @@ docs/retailos-data/
 **Thứ tự đọc:** README → SYSTEM → LIFECYCLE → DATA_MAP → OPERATIONS.  
 Khi sửa hệ thống, cập nhật đúng tài liệu sở hữu nội dung; chỉ cập nhật README nếu thay đổi cấu trúc hoặc trạng thái tổng quan.
 
-## Trạng thái DEV tại 2026-12-08 — baseline lịch sử
+## Trạng thái dữ liệu — cập nhật 2026-12-09
 
 - [x] Worker `retailos-data-dev` đã deploy.
 - [x] R2 bucket `retailos-home` đã tạo và để private.
 - [x] Durable Object WebSocket hub đã binding/deploy.
 - [x] STEP7 publisher tồn tại trong repo, chạy độc lập và đọc workbook bằng spreadsheet ID riêng.
-- [x] App có app-level WebSocket runtime, không polling R2 (verified current baseline; không phải target connection policy).
+- [x] Main trước PR #324: app-level WebSocket/reconnect; đây là baseline cũ, không phải chính sách mục tiêu.
+- [ ] PR #324: chuyển sang HTTP latest-release discovery ngắn hạn ở startup, online và foreground; không WebSocket thường trực, không polling. Exact-head CI và DEV runtime verification chưa được xác nhận hoàn tất.
 - [x] Shared Local Cache dùng IndexedDB hiện hữu; cache API đã được mở theo dataset ID mở.
 - [x] Seasonal không còn hiển thị trạng thái kỹ thuật/danh sách dataset.
 - [x] Ảnh diagnostics DEV do chủ dự án cung cấp ngày 2026-12-09 cho thấy IndexedDB đọc được 5/5 datasets cùng release `20261208-c32a707456cdf2a9`; đây là bằng chứng cache local đã được nạp và read-back ở thời điểm ảnh chụp.
 - [ ] Chưa có bằng chứng độc lập trong lần review tài liệu này về per-device acknowledgement, resume sau force-close, feature processing completion hoặc push khi app đóng.
 
 **Lưu ý:** các dòng trạng thái hạ tầng ở trên là mốc kiểm tra ngày 2026-12-08; không dùng chúng thay cho kiểm tra dashboard/runtime hiện tại. Bằng chứng 5/5 từ diagnostics không tự chứng minh toàn bộ lifecycle end-to-end.
+
+## Kiến trúc đã chốt
+
+- Snapshot discovery là HTTP request ngắn hạn theo lifecycle trigger (app startup, online recovery, foreground); không duy trì WebSocket, không polling định kỳ và không cần Supabase Realtime cho Snapshot.
+- App đóng không thể tự biết release mới nếu không có push/connection nền. Khi mở lại, thiết bị truy vấn latest manifest và hội tụ về release mới nhất; Web Push chỉ là lựa chọn tương lai nếu có nhu cầu thực tế, không phải điều kiện vận hành.
+- Transfer phải có journal bền vững theo release/dataset để lần mở sau tái sử dụng dataset đã tải và xác minh; giữ last-known-good cache trong lúc staging.
+- Shared Cache chỉ lưu source datasets và phát event sau commit. Mỗi Feature tự xác định dataset/field cần dùng, tự tính toán, tự quản lý Feature Cache và Working State. Không xây central business scheduler/recalculation engine.
+- Release Shared Cache hiện tại vẫn cần commit nhất quán theo release; Feature outputs được commit độc lập khi từng output hoàn tất.
 
 ## Architecture review
 
