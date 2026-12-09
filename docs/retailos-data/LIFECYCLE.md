@@ -1,8 +1,8 @@
 # RetailOS Data Platform — Implementation Plan
 
 **Authority:** this document defines the Data Platform delivery scope.  
-**Current baseline:** PR #324, branch `feat/data-sl01-latest-release-discovery`, HEAD `def175140ddd8d3a3ac50685d4755081c2cf5900`.  
-**Status:** SL-01 code is present on the PR branch; CI passed on that exact HEAD. DEV runtime acceptance is not yet evidenced. DP-02..DP-06 remain implementation work.
+**Current baseline:** PR #324, branch `feat/data-sl01-latest-release-discovery`, HEAD `5aa930264edd20ba90fcbd545defdbf7b21866d5`.  
+**Status:** DP-01 code and route edge-case tests are present on the PR branch; exact-head CI is running. DEV runtime acceptance is not yet evidenced. DP-02..DP-06 remain implementation work.
 
 ## 1. Scope and ownership
 
