@@ -24,7 +24,8 @@
 | GET | `/v1/datasets/:releaseId/:datasetId` | Employee tải gzip object |
 | POST | `/v1/publish/:releaseId/:datasetId` | Publisher upload dataset |
 | POST | `/v1/publish/:releaseId/commit` | Commit manifest/release |
-| GET | `/ws` | WebSocket release signal |
+| GET | `/v1/latest` | Authenticated latest-release discovery (PR #324) |
+| GET | `/ws` | Legacy WebSocket compatibility route; not used by PR #324 app runtime |
 
 R2 key: `releases/{releaseId}/{datasetId}.json.gz`. Object theo release là immutable.
 
@@ -39,22 +40,21 @@ R2 key: `releases/{releaseId}/{datasetId}.json.gz`. Object theo release là immu
 - STEP7 không thể tự chứng minh các step trước đã thành công; thứ tự và điều kiện chạy thuộc chain config.
 - Không thêm time trigger riêng và không chạy publisher giữa chuỗi tạo dữ liệu.
 
-## 4. App runtime — verified current vs target
+## 4. App runtime — main baseline vs PR #324
 
-**Verified current baseline (main source/docs at audit):**
-- App có app-level WebSocket runtime sau employee session hợp lệ.
-- Release signal mang metadata; payload nằm trong R2.
-- Client so release ID, tải các dataset của release hiện tại, kiểm checksum/schema và commit qua IndexedDB transaction.
-- Runtime có reconnect theo socket close, online, visibility resume và auth refresh; không polling R2.
+**Main baseline trước PR #324:**
+- App duy trì authenticated WebSocket sau employee session hợp lệ; reconnect khi socket/network/foreground/auth lifecycle yêu cầu.
+- Durable Object lưu `latestRelease`, gửi manifest khi socket kết nối và broadcast khi release mới được commit.
+- Client tải năm dataset song song, kiểm checksum/gzip/header/shape rồi commit chung bằng IndexedDB transaction và read-back.
 
-**Target after SL-01–SL-03 (not implemented yet):**
-- Không giữ WebSocket liên tục. Dùng notification/short-lived latest-release discovery khi app active.
-- Khi nhận tín hiệu, so sánh manifest per dataset; chỉ tải dataset thiếu/thay đổi.
-- Nếu app đóng hoặc bỏ lỡ tín hiệu, kiểm tra durable latest manifest khi start/foreground; Web Push chỉ dùng nếu triển khai và browser hỗ trợ.
-- Ghi sync journal/checkpoint; retry/resume đúng dataset bị gián đoạn.
-- Xác minh, stage, commit nguyên tử; read-back rồi mới ghi device acknowledgement.
-- Đóng kết nối sau discovery/sync cycle. Không reconnect loop.
-- Giữ last-known-good cache trong toàn bộ quá trình candidate release chưa hoàn tất.
+**PR #324 — SL-01 implementation branch (chưa được coi là merged/deployed):**
+- Worker thêm authenticated `GET /v1/latest`, đọc `latestRelease` từ Durable Object.
+- App truy vấn HTTP ngắn hạn ở startup, `online` và khi document trở lại foreground; không mở WebSocket, không reconnect loop, không periodic polling.
+- Luôn discovery Cloud kể cả khi local cache đủ năm dataset; chỉ bỏ qua payload download khi local release đã khớp.
+- Giữ nguyên validation hiện tại và atomic five-dataset IndexedDB commit.
+- WebSocket route còn trong Worker để tương thích, nhưng không được dùng bởi app runtime trong PR.
+
+**Chưa nằm trong PR #324 / còn mở:** durable per-dataset transfer journal, resume sau force-close, device acknowledgement, manifest data classes và feature processing policy. Không ghi các phần này như đã triển khai.
 
 Không dùng target bullets như mô tả trạng thái đã chạy. Xem [LIFECYCLE.md](./LIFECYCLE.md) §SL-01–SL-03.
 
@@ -66,7 +66,7 @@ Không dùng target bullets như mô tả trạng thái đã chạy. Xem [LIFECY
 - Shared dataset records dùng key prefix `dataset:`.
 - Clear module cache/logout giữ shared dataset records.
 - Snapshot source data, feature-derived output cache và employee Working State là ba ownership khác nhau; không dùng clear module cache để xóa hai nhóm sau.
-- Current shared-cache event: `retailos:module-snapshots-updated`. Event tồn tại không đồng nghĩa đã có dependency registry hoặc feature job scheduler.
+- Current shared-cache event: `retailos:module-snapshots-updated`. Event là hợp đồng thông báo thay đổi; từng Feature tự quyết định dataset liên quan và tự tính toán/cache output. Không cần central dependency registry hoặc feature job scheduler.
 - Không xóa cache chung để xử lý lỗi tải release mới.
 - Working State cần persistence/retention riêng, không đưa vào snapshot cache.
 
@@ -110,24 +110,27 @@ Sau lần publish đầu tiên, kiểm tra bằng logs/diagnostics và cache ins
 | STEP7 không đọc sheet | Spreadsheet ID, quyền tài khoản Apps Script, sheet name/header |
 | Upload lỗi | Worker URL, Script Properties, secret, Worker logs, HTTP response |
 | Commit lỗi | Đủ object và metadata; không sửa manifest thủ công |
-| Không nhận signal | Auth session, WebSocket, Worker/DO logs, reconnect |
+| Không phát hiện release mới | Auth session, `/v1/latest` HTTP response, Worker/DO logs, trigger startup/online/foreground |
+| WebSocket còn xuất hiện ở main | Đây là baseline trước PR #324; kiểm tra đúng branch/deployment trước khi kết luận runtime mới đã chạy |
 | Checksum/schema mismatch | Giữ cache cũ; đối chiếu object, manifest, publisher |
 | IndexedDB lỗi | Browser support, quota và storage eviction |
 | Cache không cập nhật | So release ID, cache record, update event; không thêm polling trước khi tìm nguyên nhân |
 
-## 10. Data lifecycle runbook target
+## 10. Data lifecycle runbook
 
+**Đã có trong PR #324 (chưa merge/deploy):**
 1. Publisher commit manifest/latest release sau khi object hoàn chỉnh.
-2. Active device nhận signal hoặc foreground discovery.
-3. So manifest với local committed manifest; lập danh sách dataset thiếu/thay đổi.
-4. Resume journal/checkpoint nếu có; tải và verify từng dataset.
-5. Commit Shared Cache; read-back xác nhận.
-6. Gửi device acknowledgement sau commit; đóng kết nối.
-7. Phát local event nội bộ; chỉ schedule feature phụ thuộc dataset thay đổi.
-8. Feature ghi checkpoint/output cache riêng; hoàn tất output nào commit output đó.
-9. Toàn bộ tiến trình tiếp tục chạy nền và im lặng. Dùng diagnostics/logs để kiểm tra; không render sync status, progress, loading, toast hoặc update banner trên UI vận hành.
+2. App gọi authenticated `/v1/latest` tại startup/online/foreground.
+3. So release ID với Shared Cache; nếu cùng release và đủ năm dataset thì không tải lại payload.
+4. Nếu khác release, tải năm dataset, validate và commit chung; read-back xác minh.
 
-Các bước 3–8 là target acceptance cho đến khi source/tests chứng minh đã triển khai. Không hướng dẫn vận hành nhân viên bấm sync thủ công.
+**Các bước còn thuộc phase tiếp theo:**
+5. SL-02: journal/staging bền vững theo dataset, resume sau force-close và chỉ tải lại dataset lỗi/chưa verify.
+6. SL-03: active release metadata và device acknowledgement sau commit/read-back.
+7. Shared Cache phát event; từng Feature tự lọc dataset mình quan tâm, tự tính toán và commit output cache riêng khi hoàn tất.
+8. Bảo toàn last-known-good cache và Working State; mọi background processing tiếp tục im lặng.
+
+Không hướng dẫn nhân viên bấm sync thủ công; diagnostics/logs dành cho operator, tách khỏi UI vận hành.
 
 ## 11. Silent data runtime policy
 
@@ -147,12 +150,12 @@ Trước thay đổi có ảnh hưởng, nêu vấn đề, lý do, phạm vi, ch
 
 Công cụ chẩn đoán chỉ xuất hiện khi chủ động bật query parameter `?dataDiagnostics=1` trên DEV app (sau khi đăng nhập). Không hiển thị trong luồng nhân viên thông thường và không bật ở PROD.
 
-Panel đọc trực tiếp các record `dataset:*` trong IndexedDB hiện tại, hiển thị release ID, số dòng/cột thực tế và thời điểm cache. Runtime ghi lại các mốc WebSocket, nhận release, tải/validate từng dataset, commit và read-back verification. Log giới hạn 40 sự kiện gần nhất trong localStorage của trình duyệt; không lưu access token hay payload dữ liệu.
+Panel đọc trực tiếp các record `dataset:*` trong IndexedDB hiện tại, hiển thị release ID, số dòng/cột thực tế và thời điểm cache. Runtime PR #324 ghi lại các mốc HTTP latest discovery, tải/validate từng dataset, commit và read-back verification. Log giới hạn 40 sự kiện gần nhất trong localStorage của trình duyệt; không lưu access token hay payload dữ liệu.
 
 Quy trình kiểm chứng:
 1. Mở DEV app với `?dataDiagnostics=1` và đăng nhập.
 2. Mở panel `DEV · Snapshot diagnostics`.
-3. Xác nhận WebSocket connected, release `20261208-c32a707456cdf2a9` received, 5 dataset verified và `indexeddb-readback-verified`.
+3. Xác nhận HTTP latest discovery thành công, release ID được phát hiện, 5 dataset verified và `indexeddb-readback-verified`.
 4. Bấm `Đọc lại IndexedDB`; cả 5 dataset phải cùng release ID, số dòng/cột khớp manifest.
 5. Reload trang, mở lại panel và đọc cache lần nữa. Cache phải còn nguyên và cùng release ID dù runtime kết nối lại.
 6. Nếu app đã cache đúng release trước khi bật diagnostics, sự kiện `cache-already-current` là hợp lệ; panel vẫn xác minh trực tiếp các record trong IndexedDB.
