@@ -400,8 +400,8 @@ This is not whole-app completion. Home, Library, Import/Stocktake, Login, Settin
 
 ## Data lifecycle architecture correction — 2026-12-09
 
-- Owner-confirmed target: Snapshot discovery uses short-lived authenticated HTTP at app startup, online recovery and foreground return. No always-on WebSocket, periodic polling or Supabase Realtime subscription for Snapshot discovery. Closed-app immediate detection is not promised; optional Web Push is deferred until justified.
-- PR #324 (`feat/data-sl01-latest-release-discovery`) is the SL-01 implementation branch: authenticated `GET /v1/latest`, always checks Cloud even when local cache is complete, and retains current five-dataset validation/atomic IndexedDB commit. Exact-head CI and DEV runtime verification must be checked before claiming acceptance; no merge/deployment is implied.
+- Owner-confirmed target: preserve MAIN's authenticated app-level WebSocket while the employee session is active. Durable Object sends persisted latestRelease on connect and broadcasts newly committed releases. Bounded reconnect recovers missed signals; foreground reconnect is conditional on a missing/closed socket. No periodic polling or unconditional HTTP latest check on foreground.
+- PR #324's HTTP `/v1/latest` replacement and no-WebSocket runtime are being removed in favor of MAIN. Re-run exact-head CI and verify DEV runtime after restoration; no merge/deployment is implied.
 - DP-02 durable per-dataset journal/resume remains unimplemented. Device acknowledgement is not a required foundation gate and remains deferred unless a concrete operational need is established.
 - Shared Cache publishes common source datasets and a change event. Each Feature owns its dataset/field selection, business calculations, recompute policy, Feature Cache outputs, presentation and Working State protection. Do not create a central business scheduler/dependency engine as a prerequisite.
 - Shared Cache release commit remains coherent/atomic; Feature outputs may commit independently when each output is complete. PCR-01 v1.1 keeps all background refresh/recompute silent.
