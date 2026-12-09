@@ -22,16 +22,16 @@ STEP7 Snapshot Publisher
         v
 Cloudflare Worker + private R2 + SnapshotHub
   latest manifest is source of truth
-  small release signal to active devices
+  latest-release manifest được truy vấn bằng HTTP ngắn hạn theo lifecycle trigger
         |
         +---- short-lived discovery / notification
                        |
                        v
               Device Snapshot Runtime
-              compare manifest per dataset
-              download missing/changed only
-              verify -> stage -> atomic commit
-              acknowledge after read-back
+              discover latest manifest on startup/online/foreground
+              compare release + dataset metadata
+              stage -> verify -> atomic Shared Cache commit
+              device acknowledgement: future phase, not implemented
                        |
                        v
               Shared Local Cache (IndexedDB)
@@ -41,15 +41,13 @@ Cloudflare Worker + private R2 + SnapshotHub
           +------------+-------------+
           v                          v
     Feature Consumer A         Feature Consumer B
-    declared dependencies      declared dependencies
-    local background compute   local background compute
-    checkpoint per output      checkpoint per output
-          |                          |
-          v                          v
-    Feature-owned caches / independent Working State
+    feature-owned input rules  feature-owned input rules
+    feature-owned calculations feature-owned calculations
+    feature-owned cache       feature-owned cache
+    independent Working State independent Working State
 ```
 
-Notification, transfer, local commit and feature calculation are separate internal states. A release signal is not proof of download or commit. The entire data lifecycle runs silently in the background: no employee-facing update/loading/progress UI, no manual sync action and no wait state. See [LIFECYCLE.md](./LIFECYCLE.md) for SL-01–SL-07 target contracts and verified gaps, and PCR-01 v1.1 for presentation requirements.
+Discovery, transfer, local commit and feature calculation are separate internal states. HTTP discovery is a short-lived request; there is no always-on Snapshot connection and no periodic polling. Startup, online recovery and foreground return are the current discovery triggers in PR #324. If the app is closed, it reconciles on the next launch/foreground; immediate closed-app detection is not promised without optional push support. The entire data lifecycle runs silently in the background: no employee-facing update/loading/progress UI, no manual sync action and no wait state. See [LIFECYCLE.md](./LIFECYCLE.md) and PCR-01 v1.1.
 
 Cloudflare nhận, lưu trữ và phân phối snapshot; không join dữ liệu, chuẩn hóa business key hoặc tính toán nghiệp vụ thay ETL/consumer.
 
@@ -82,15 +80,17 @@ Cloudflare nhận, lưu trữ và phân phối snapshot; không join dữ liệu
 - Release ID định danh nội dung bất biến.
 - Cache có thể đọc từng dataset; consumer không cần tải/đọc tất cả chỉ vì chúng cùng release.
 
-## 6. Notification và kết nối
+## 6. Discovery và kết nối
 
-- Target architecture dùng tín hiệu release ngắn hạn, không duy trì WebSocket liên tục chỉ để chờ Snapshot.
-- Khi app đang hoạt động, runtime nhận tín hiệu hoặc thực hiện latest-manifest check, đồng bộ nếu cần rồi đóng kết nối.
-- Khi app không hoạt động, Web Push chỉ là phương án nếu được triển khai và nền tảng hỗ trợ. Không giả định browser luôn chạy nền.
-- Nếu bỏ lỡ tín hiệu, app kiểm tra latest manifest khi khởi động/trở lại foreground; Cloud giữ latest committed release để thiết bị hội tụ về phiên bản mới nhất.
-- Không polling R2, không tải full dataset nếu version/checksum không đổi.
+- Dùng authenticated HTTP `GET /v1/latest` để đọc Durable Object `latestRelease`; request kết thúc sau khi nhận manifest.
+- Trigger hiện tại của runtime PR #324: app startup, `online`, và `visibilitychange` khi trở lại foreground; không có timer polling và không giữ WebSocket.
+- Nếu app đóng, không cam kết phát hiện tức thời. Khi app mở lại/trở foreground, truy vấn latest release và chỉ tải payload nếu local cache chưa khớp.
+- Không dùng Supabase Realtime/WebSocket cho Snapshot discovery. Realtime cloud được để dành cho nghiệp vụ cộng tác thực sự trong tương lai.
+- Web Push không phải prerequisite; chỉ xem xét khi có nhu cầu thông báo lúc app đóng và có phương án nền tảng/chi phí phù hợp.
+- Không tải payload nếu release local đã đầy đủ và cùng release ID.
 - Không đưa release signal, sync progress, cache status hoặc computation status lên giao diện vận hành.
-- **Hiện trạng:** code và OPERATIONS baseline hiện vẫn mô tả app-level WebSocket runtime cùng reconnect. Đây là trạng thái đang có, không phải target policy. Chưa được coi là SL-01 hoàn thành cho đến khi runtime thay đổi và có kiểm thử missed-signal/foreground.
+- **Baseline main trước PR #324:** app-level WebSocket/reconnect.
+- **PR #324:** thay bằng HTTP latest-release discovery theo startup/online/foreground, không polling và không persistent connection. PR đang mở; chưa coi là đã merge/deploy hoặc SL-01 đã nghiệm thu.
 
 ## 7. Ranh giới trách nhiệm
 
@@ -120,7 +120,7 @@ Khi thêm dataset:
 
 ## 9. Lifecycle authority và nguyên tắc phối hợp
 
-- [LIFECYCLE.md](./LIFECYCLE.md) là tài liệu chi tiết cho SL-01 đến SL-07: Cloud notification, device sync journal, Shared Cache commit/acknowledgement, feature dependency, multi-output cache, manifest policy và performance/PCR-01.
+- [LIFECYCLE.md](./LIFECYCLE.md) là tài liệu chi tiết cho SL-01 đến SL-07: release discovery, transfer journal, Shared Cache commit/acknowledgement, Feature-owned processing/cache, manifest policy và performance/PCR-01.
 - [DATA_MAP.md](./DATA_MAP.md) sở hữu inventory dataset, schema, update class và consumer/dependency mapping.
 - [OPERATIONS.md](./OPERATIONS.md) sở hữu cấu hình triển khai, API, secret boundary, runbook và trạng thái kiểm chứng hạ tầng.
 
