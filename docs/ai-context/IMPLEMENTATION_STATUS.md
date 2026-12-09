@@ -405,3 +405,7 @@ This is not whole-app completion. Home, Library, Import/Stocktake, Login, Settin
 - SL-02 durable per-dataset journal/resume and SL-03 device acknowledgement remain unimplemented/unverified.
 - Shared Cache publishes common source datasets and a change event. Each Feature owns its dataset/field selection, business calculations, recompute policy, Feature Cache outputs, presentation and Working State protection. Do not create a central business scheduler/dependency engine as a prerequisite.
 - Shared Cache release commit remains coherent/atomic; Feature outputs may commit independently when each output is complete. PCR-01 v1.1 keeps all background refresh/recompute silent.
+
+## Data Platform implementation scope correction — 2026-12-09
+
+The canonical execution plan is now DP-01..DP-06 in [docs/retailos-data/LIFECYCLE.md](../retailos-data/LIFECYCLE.md). Previous references to SL-04 dependency registry/scheduler and SL-05 generic multi-output Feature processing are not Data Platform requirements and must not be used as blockers. Feature input selection, field filtering, joins, calculations, Feature Cache, Working State, page/dashboard/report composition and PCR-01 transitions remain Feature/Presentation-owned. Current PR #324 implements the DP-01 discovery slice only; see [AUDIT_2026-12-09.md](../retailos-data/AUDIT_2026-12-09.md) for exact source evidence and remaining DP gaps. Exact-head CI passed; DEV runtime acceptance and Production deployment are not claimed.
