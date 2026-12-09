@@ -25,7 +25,7 @@ Cloudflare Worker
                           |
                           v
              Device Snapshot Runtime
-             HTTP latest discovery at lifecycle triggers
+             authenticated WebSocket release signal + reconnect recovery
              Transfer Manager (DP-02 target)
              validate -> publish active Shared Cache
                           |
