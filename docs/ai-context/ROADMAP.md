@@ -181,3 +181,12 @@ First source slice: simplify authenticated canvas ownership, remove redundant an
 
 
 Latest source slice on PR #275: commit `7ea603986fbdcbef3b16b7028e0dc2930e2f2ad2` implements authenticated canvas simplification, Home composition refinement and Mobile Dock visual polish. Next slices remain Library/feature workspace, Import/Stocktake, Login and Settings/Update. Generated cinematic retail image is not yet committed; no binary asset integration has been completed.
+
+
+## Data lifecycle — owner-confirmed direction (2026-12-09)
+
+- Snapshot release discovery: finite authenticated HTTP check at app startup, network recovery and foreground return. No always-on WebSocket, polling loop or Supabase Realtime for Snapshot. If app is closed, reconcile on next launch/foreground; push is optional future work, not a prerequisite.
+- PR #324 is the bounded SL-01 source slice (`GET /v1/latest` + short-lived discovery); exact-head CI and DEV runtime acceptance remain separate gates. Do not infer merge or deployment.
+- Next data work: SL-02 durable per-dataset transfer journal/resume, then SL-03 post-commit/read-back device acknowledgement while preserving last-known-good Shared Cache.
+- Shared Cache is the common source-data layer and emits change events. Every Feature owns its inputs, business calculations, Feature Cache outputs and Working State. Platform contracts/events are sufficient; no central universal scheduler or business recalculation engine is required.
+- Keep Snapshot lifecycle independent from Application Release Lifecycle. All background data refresh and feature computation follow PCR-01 v1.1 silent-processing rules.
