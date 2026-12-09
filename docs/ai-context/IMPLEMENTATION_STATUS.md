@@ -41,8 +41,8 @@
 - Reconciled `SYSTEM.md`, `DATA_MAP.md`, `OPERATIONS.md` and `README.md`; routed `PROJECT_MAP.md` and `INDEX.md` to the dedicated data tree.
 - Source audit on merged `main` confirmed persistent app-level WebSocket/reconnect; Worker Durable Object stores latestRelease but had no authenticated HTTP discovery endpoint.
 - PR #322 is not the accepted implementation baseline: its cache-complete short-circuit suppresses latest-release discovery and can leave stale data undetected.
-- SL-01 implementation is in PR #324: authenticated latest-release endpoint and short-lived discovery at startup/online/foreground; exact-head CI and DEV runtime verification remain pending.
-- Durable per-dataset transfer journal, device commit acknowledgement, feature dependency scheduler, resumable multi-output processing, manual/pinned manifest policy and Web Push remain unverified.
+- DP-01 implementation is in PR #324: authenticated latest-release endpoint and short-lived discovery at startup/online/foreground; exact-head TypeScript/production build CI passed, while DEV runtime verification remains pending.
+- DP-02 durable per-dataset transfer journal/resume, generalized manifest/schema contract, and full DEV runtime verification remain open. Device acknowledgement is optional pending a concrete operational requirement. Feature scheduler/multi-output coordinator are not Data Platform requirements. Web Push is deferred.
 - PR #323 was documentation-only; PR #324 changes app source and Worker source but does not deploy or alter Production.
 
 ## PS-07 current evaluation checkpoint — 2026-12-03 (PR #275 branch)
@@ -402,7 +402,7 @@ This is not whole-app completion. Home, Library, Import/Stocktake, Login, Settin
 
 - Owner-confirmed target: Snapshot discovery uses short-lived authenticated HTTP at app startup, online recovery and foreground return. No always-on WebSocket, periodic polling or Supabase Realtime subscription for Snapshot discovery. Closed-app immediate detection is not promised; optional Web Push is deferred until justified.
 - PR #324 (`feat/data-sl01-latest-release-discovery`) is the SL-01 implementation branch: authenticated `GET /v1/latest`, always checks Cloud even when local cache is complete, and retains current five-dataset validation/atomic IndexedDB commit. Exact-head CI and DEV runtime verification must be checked before claiming acceptance; no merge/deployment is implied.
-- SL-02 durable per-dataset journal/resume and SL-03 device acknowledgement remain unimplemented/unverified.
+- DP-02 durable per-dataset journal/resume remains unimplemented. Device acknowledgement is not a required foundation gate and remains deferred unless a concrete operational need is established.
 - Shared Cache publishes common source datasets and a change event. Each Feature owns its dataset/field selection, business calculations, recompute policy, Feature Cache outputs, presentation and Working State protection. Do not create a central business scheduler/dependency engine as a prerequisite.
 - Shared Cache release commit remains coherent/atomic; Feature outputs may commit independently when each output is complete. PCR-01 v1.1 keeps all background refresh/recompute silent.
 
