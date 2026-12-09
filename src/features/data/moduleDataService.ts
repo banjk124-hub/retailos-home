@@ -21,6 +21,32 @@ export const MODULE_SNAPSHOTS_UPDATED_EVENT = 'retailos:module-snapshots-updated
 export const SNAPSHOT_DATASET_IDS = ['ton-gia', 'thay-doi-gia', 'thung-lo', 'date', 'in-gia'] as const satisfies readonly SnapshotDatasetId[];
 const datasetCacheKey = (datasetId: SnapshotDatasetId): CachedSnapshotDataset['moduleId'] => ('dataset:' + datasetId) as CachedSnapshotDataset['moduleId'];
 
+
+export type SnapshotTransferStatus = 'pending' | 'downloading' | 'downloaded' | 'verified' | 'committed' | 'failed';
+
+/**
+ * Durable per-release/per-dataset transfer journal record.
+ * Compressed bytes are staged in the existing IndexedDB store; active dataset records remain untouched.
+ */
+export type SnapshotTransferRecord = {
+  moduleId: `transfer:${string}:${string}`;
+  recordType: 'snapshot-transfer';
+  releaseId: string;
+  datasetId: SnapshotDatasetId;
+  snapshotDate: string;
+  expectedSha256: string;
+  expectedRows: number;
+  expectedColumns: number;
+  status: SnapshotTransferStatus;
+  attempts: number;
+  updatedAt: string;
+  bytes?: ArrayBuffer;
+  lastError?: string;
+};
+
+const transferCacheKey = (releaseId: string, datasetId: SnapshotDatasetId): SnapshotTransferRecord['moduleId'] =>
+  (`transfer:${releaseId}:${datasetId}`) as SnapshotTransferRecord['moduleId'];
+
 export type ModuleManifestEntry = {
   version: string;
   snapshotDate: string;
@@ -272,6 +298,81 @@ export async function commitSharedSnapshotDatasets(
     }));
     window.dispatchEvent(new CustomEvent(MODULE_SNAPSHOTS_UPDATED_EVENT, {
       detail: { releaseId, updatedDatasetIds: ids },
+    }));
+  } finally {
+    endModuleDataOperation();
+  }
+}
+
+
+/** Read durable transfer checkpoints for the requested datasets in one IndexedDB transaction. */
+export async function getSnapshotTransferRecords(
+  releaseId: string,
+  datasetIds: readonly SnapshotDatasetId[],
+): Promise<SnapshotTransferRecord[]> {
+  if (!releaseId.trim()) throw new Error('Snapshot release identity is required.');
+  const uniqueDatasetIds = [...new Set(datasetIds)];
+  if (uniqueDatasetIds.length === 0) return [];
+  return withTransaction('readonly', (store) => Promise.all(uniqueDatasetIds.map((datasetId) =>
+    new Promise<SnapshotTransferRecord | undefined>((resolve, reject) => {
+      const request = store.get(transferCacheKey(releaseId, datasetId));
+      request.onsuccess = () => resolve(request.result as SnapshotTransferRecord | undefined);
+      request.onerror = () => reject(request.error ?? new Error('Snapshot transfer journal read failed.'));
+    }),
+  )).then((records) => records.filter((record): record is SnapshotTransferRecord =>
+    record !== undefined && record.recordType === 'snapshot-transfer' && record.releaseId === releaseId,
+  )));
+}
+
+/** Persist one dataset checkpoint. ArrayBuffer staging allows recovery without retaining decoded arrays. */
+export async function putSnapshotTransferRecord(record: SnapshotTransferRecord): Promise<void> {
+  if (!record.releaseId.trim() || !record.datasetId.trim() || !record.snapshotDate.trim() ||
+      !/^[a-f0-9]{64}$/.test(record.expectedSha256) ||
+      !Number.isInteger(record.expectedRows) || record.expectedRows < 0 ||
+      !Number.isInteger(record.expectedColumns) || record.expectedColumns < 1 ||
+      !Number.isInteger(record.attempts) || record.attempts < 0) {
+    throw new Error('Snapshot transfer journal record is invalid.');
+  }
+  const normalized: SnapshotTransferRecord = {
+    ...record,
+    moduleId: transferCacheKey(record.releaseId, record.datasetId),
+    recordType: 'snapshot-transfer',
+    updatedAt: new Date().toISOString(),
+  };
+  beginModuleDataOperation();
+  try {
+    await withStore<IDBValidKey>('readwrite', (store) => store.put(normalized));
+  } finally {
+    endModuleDataOperation();
+  }
+}
+
+/** Mark a successfully published dataset checkpoint and release its temporary compressed bytes. */
+export async function markSnapshotTransfersCommitted(
+  releaseId: string,
+  datasetIds: readonly SnapshotDatasetId[],
+): Promise<void> {
+  const records = await getSnapshotTransferRecords(releaseId, datasetIds);
+  if (records.length === 0) return;
+  beginModuleDataOperation();
+  try {
+    await withTransaction<void>('readwrite', (store) => new Promise<void>((resolve, reject) => {
+      let remaining = records.length;
+      records.forEach((record) => {
+        const committed: SnapshotTransferRecord = {
+          ...record,
+          status: 'committed',
+          updatedAt: new Date().toISOString(),
+        };
+        delete committed.bytes;
+        delete committed.lastError;
+        const request = store.put(committed);
+        request.onsuccess = () => {
+          remaining -= 1;
+          if (remaining === 0) resolve();
+        };
+        request.onerror = () => reject(request.error ?? new Error('Snapshot transfer journal commit failed.'));
+      });
     }));
   } finally {
     endModuleDataOperation();
