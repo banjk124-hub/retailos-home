@@ -324,29 +324,45 @@ export async function getSnapshotTransferRecords(
   )));
 }
 
-/** Persist one dataset checkpoint. ArrayBuffer staging allows recovery without retaining decoded arrays. */
-export async function putSnapshotTransferRecord(record: SnapshotTransferRecord): Promise<void> {
-  if (!record.releaseId.trim() || !record.datasetId.trim() || !record.snapshotDate.trim() ||
-      !/^[a-f0-9]{64}$/.test(record.expectedSha256) ||
-      !Number.isInteger(record.expectedRows) || record.expectedRows < 0 ||
-      !Number.isInteger(record.expectedColumns) || record.expectedColumns < 1 ||
-      !Number.isInteger(record.attempts) || record.attempts < 0 ||
-      !(['pending', 'downloading', 'downloaded', 'verified', 'committed', 'failed'] as const).includes(record.status) ||
-      (record.bytes !== undefined && !(record.bytes instanceof ArrayBuffer))) {
-    throw new Error('Snapshot transfer journal record is invalid.');
+/** Persist one or more dataset checkpoints in a single IndexedDB transaction. */
+export async function putSnapshotTransferRecords(records: readonly SnapshotTransferRecord[]): Promise<void> {
+  if (records.length === 0) return;
+  const normalized = records.map((record): SnapshotTransferRecord => {
+    if (!record.releaseId.trim() || !record.datasetId.trim() || !record.snapshotDate.trim() ||
+        !/^[a-f0-9]{64}$/.test(record.expectedSha256) ||
+        !Number.isInteger(record.expectedRows) || record.expectedRows < 0 ||
+        !Number.isInteger(record.expectedColumns) || record.expectedColumns < 1 ||
+        !Number.isInteger(record.attempts) || record.attempts < 0 ||
+        !(['pending', 'downloading', 'downloaded', 'verified', 'committed', 'failed'] as const).includes(record.status) ||
+        (record.bytes !== undefined && !(record.bytes instanceof ArrayBuffer))) {
+      throw new Error('Snapshot transfer journal record is invalid.');
+    }
+    return {
+      ...record,
+      moduleId: transferCacheKey(record.releaseId, record.datasetId),
+      recordType: 'snapshot-transfer',
+      updatedAt: new Date().toISOString(),
+    };
+  });
+  if (new Set(normalized.map((record) => record.moduleId)).size !== normalized.length) {
+    throw new Error('Snapshot transfer journal keys must be unique within a batch.');
   }
-  const normalized: SnapshotTransferRecord = {
-    ...record,
-    moduleId: transferCacheKey(record.releaseId, record.datasetId),
-    recordType: 'snapshot-transfer',
-    updatedAt: new Date().toISOString(),
-  };
   beginModuleDataOperation();
   try {
-    await withStore<IDBValidKey>('readwrite', (store) => store.put(normalized));
+    await withTransaction<void>('readwrite', (store) => Promise.all(normalized.map((record) =>
+      new Promise<void>((resolve, reject) => {
+        const request = store.put(record);
+        request.onsuccess = () => resolve();
+        request.onerror = () => reject(request.error ?? new Error('Snapshot transfer journal write failed.'));
+      }),
+    )).then(() => undefined));
   } finally {
     endModuleDataOperation();
   }
+}
+
+export async function putSnapshotTransferRecord(record: SnapshotTransferRecord): Promise<void> {
+  await putSnapshotTransferRecords([record]);
 }
 
 /** Mark a successfully published dataset checkpoint and release its temporary compressed bytes. */
