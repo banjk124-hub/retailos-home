@@ -203,12 +203,11 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
           DATA_API_BASE_URL,
         );
         const existing = checkpointByDataset.get(datasetId);
-        const metadataMatches = existing &&
+        let checkpoint: SnapshotTransferRecord = existing &&
           existing.snapshotDate === release.snapshotDate &&
           existing.expectedSha256 === metadata.sha256 &&
           existing.expectedRows === metadata.rows &&
-          existing.expectedColumns === metadata.columns;
-        let checkpoint: SnapshotTransferRecord = metadataMatches ? existing : {
+          existing.expectedColumns === metadata.columns ? existing : {
           moduleId: ("transfer:" + release.releaseId + ":" + datasetId) as SnapshotTransferRecord["moduleId"],
           recordType: "snapshot-transfer",
           releaseId: release.releaseId,
