@@ -239,6 +239,16 @@ async function commitRelease(request, env, releaseId) {
   return json({ ok: true, releaseId, snapshotDate: payload.snapshotDate, datasets, notified: true }, 200);
 }
 
+async function serveLatestRelease(request, env, headers) {
+  const token = extractBearerToken(request.headers.get("Authorization") || "");
+  await assertEmployee(request, env, token);
+  const hubId = env.SNAPSHOT_HUB.idFromName("retailos-snapshot");
+  const response = await env.SNAPSHOT_HUB.get(hubId).fetch("https://snapshot-hub/latest");
+  if (!response.ok) throw new HttpError(503, "Latest Snapshot discovery is unavailable.");
+  const payload = await response.json();
+  return json(payload, 200, headers);
+}
+
 async function serveDataset(request, env, releaseId, datasetId, headers) {
   await assertEmployee(request, env);
   if (!isValidReleaseId(releaseId) || !isDatasetId(datasetId)) throw new HttpError(400, "Invalid release or dataset identifier.");
@@ -294,6 +304,10 @@ export class SnapshotHub {
     const url = new URL(request.url);
     if (url.pathname === "/health" && request.method === "GET") {
       return json({ ok: true, service: "snapshot-hub" }, 200);
+    }
+    if (url.pathname === "/latest" && request.method === "GET") {
+      const latest = await this.state.storage.get("latestRelease");
+      return json({ release: latest || null }, 200);
     }
     if (url.pathname === "/ws" && (request.headers.get("Upgrade") || "").toLowerCase() === "websocket") {
       const origin = request.headers.get("Origin");
@@ -364,6 +378,9 @@ export default {
 
       if (url.pathname === "/v1/health" && request.method === "GET") {
         return json({ ok: true, service: "retailos-data-dev" }, 200, cors);
+      }
+      if (url.pathname === "/v1/latest" && request.method === "GET") {
+        return await serveLatestRelease(request, env, cors);
       }
       if (url.pathname === "/v1/ws-check" && request.method === "GET") {
         if (!extractBearerToken(request.headers.get("Authorization") || "")) {
