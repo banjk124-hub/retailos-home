@@ -94,7 +94,7 @@ test("latest-release API returns an explicit empty state when no release has bee
       get: () => ({
         fetch: async (request) => {
           hubCalls += 1;
-          assert.equal(new URL(request.url).pathname, "/latest");
+          assert.equal(new URL(typeof request === "string" ? request : request.url).pathname, "/latest");
           return Response.json({ release: null }, { status: 200 });
         },
       }),
