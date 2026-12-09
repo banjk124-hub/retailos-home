@@ -67,7 +67,7 @@ A Home dashboard may represent information aggregated from several specialist pa
 | Google Apps Script STEP7 | Reads the existing workbook, validates current five-sheet payload, gzip/SHA-256 and publishes |
 | Cloudflare Worker | Authenticated API and R2/DO coordination |
 | Cloudflare R2 | Private immutable object storage |
-| Durable Objects | Stores latest release state; legacy WebSocket hub remains in Worker |
+| Durable Objects | Stores latest release state; sends latest-on-connect and broadcasts release signals to active WebSocket clients |
 | IndexedDB | Existing shared/local persistence |
 | TypeScript runtime | Discovery, download, validation, cache commit |
 | CustomEvent | Existing same-app update notification |
