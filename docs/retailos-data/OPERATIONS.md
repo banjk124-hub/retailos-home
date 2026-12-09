@@ -42,7 +42,7 @@ Current dataset names and headers are recorded in [DATA_MAP.md](./DATA_MAP.md). 
 
 ## 4. Client runtime source baseline
 
-**PR #324 branch:** `feat/data-sl01-latest-release-discovery`, HEAD `def175140ddd8d3a3ac50685d4755081c2cf5900`.
+**PR #324 branch:** `feat/data-sl01-latest-release-discovery`, HEAD `5aa930264edd20ba90fcbd545defdbf7b21866d5`.
 
 - `App.tsx` starts `startSnapshotReleaseRuntime` for the authenticated employee session and stops it on cleanup.
 - Runtime uses authenticated `GET /v1/latest` at initial start, `online`, and foreground `visibilitychange`.
@@ -54,7 +54,7 @@ Current dataset names and headers are recorded in [DATA_MAP.md](./DATA_MAP.md). 
 - No durable per-dataset journal, staging checkpoint, dataset-level resume or device acknowledgement is implemented.
 - Retry is bounded to three delayed attempts per discovery/sync failure sequence; inspect source before changing retry policy.
 
-**CI evidence on exact HEAD:** `TypeScript and production builds` completed successfully on 2026-12-09. Supabase Preview was skipped because this branch is not associated with a Supabase Branch. This is not DEV runtime or physical-device acceptance.
+**CI evidence:** the previous documentation-only HEAD `191537f` passed TypeScript/production build; the current HEAD `5aa9302` adds Worker latest-discovery edge-case tests and its CI run is in progress. Supabase Preview is skipped because this branch is not associated with a Supabase Branch. This is not DEV runtime or physical-device acceptance.
 
 ## 5. IndexedDB compatibility boundary
 
