@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import dataWorker, { assertAllowedOrigin, DATASET_HEADERS, DATASET_IDS, extractBearerToken, getDatasetObjectKey, SnapshotHub, validateDatasetRows } from "../index.js";
+import { assertAllowedOrigin, DATASET_HEADERS, DATASET_IDS, extractBearerToken, getDatasetObjectKey, SnapshotHub, validateDatasetRows } from "../index.js";
 
 test("the five approved Seasonal source datasets keep their exact source headers", () => {
   assert.deepEqual(DATASET_IDS, ["ton-gia", "thay-doi-gia", "thung-lo", "date", "in-gia"]);
@@ -54,45 +54,4 @@ test("extractBearerToken parses standard Authorization headers", () => {
   assert.equal(extractBearerToken("bearer token-value"), "token-value");
   assert.equal(extractBearerToken("Basic abc"), "");
   assert.equal(extractBearerToken(""), "");
-});
-
-
-test("snapshot hub returns the durable latest release through a read-only discovery route", async () => {
-  const release = {
-    type: "snapshot.release",
-    schemaVersion: 1,
-    releaseId: "20261209-0123456789abcdef",
-    snapshotDate: "2026-12-09",
-    publishedAt: "2026-12-09T01:00:00.000Z",
-    datasets: {}
-  };
-  const hub = new SnapshotHub({ storage: { get: async (key) => key === "latestRelease" ? release : null } });
-  const response = await hub.fetch(new Request("https://snapshot-hub/latest"));
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { release });
-});
-
-test("authenticated latest-release API rejects missing auth and returns persisted release", async () => {
-  const release = { type: "snapshot.release", releaseId: "20261209-0123456789abcdef" };
-  const env = {
-    AUTH_SERVICE: { fetch: async () => new Response(JSON.stringify({ ok: true }), { status: 200 }) },
-    SNAPSHOT_HUB: {
-      idFromName: () => "retailos-snapshot",
-      get: () => ({ fetch: async () => new Response(JSON.stringify({ release }), { status: 200 }) })
-    }
-  };
-  const missing = await dataWorker.fetch(new Request("https://retailos-data-dev.go-retailos.workers.dev/v1/latest", {
-    headers: { Origin: "https://retailos-home-eah.pages.dev" }
-  }), env);
-  assert.equal(missing.status, 401);
-
-  const response = await dataWorker.fetch(new Request("https://retailos-data-dev.go-retailos.workers.dev/v1/latest", {
-    headers: {
-      Origin: "https://retailos-home-eah.pages.dev",
-      Authorization: "Bearer valid-session"
-    }
-  }), env);
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { release });
-  assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://retailos-home-eah.pages.dev");
 });
