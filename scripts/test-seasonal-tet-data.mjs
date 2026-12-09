@@ -24,6 +24,23 @@ assert.match(cache, /datasetCacheKey = \(datasetId: SnapshotDatasetId\): CachedS
 assert.match(cache, /commitSharedSnapshotDatasets/);
 assert.match(cache, /getCachedSnapshotDataset/);
 assert.match(cache, /commitSnapshotDatasets/);
+assert.match(cache, /SnapshotTransferStatus = 'pending' \| 'downloading' \| 'downloaded' \| 'verified' \| 'committed' \| 'failed'/);
+assert.match(cache, /transferCacheKey = \(releaseId: string, datasetId: SnapshotDatasetId\)/);
+assert.match(cache, /getSnapshotTransferRecords/);
+assert.match(cache, /putSnapshotTransferRecord/);
+assert.match(cache, /markSnapshotTransfersCommitted/);
+assert.match(cache, /DATABASE_VERSION = 1/, "DP-02 must preserve the existing IndexedDB schema version.");
+assert.match(runtime, /getSnapshotTransferRecords\(release\.releaseId, SNAPSHOT_DATASET_IDS\)/);
+assert.match(runtime, /status: "pending"/, "Transfer checkpoints must be initialized before dataset requests.");
+assert.match(runtime, /status: "downloading"/);
+assert.match(runtime, /status: "downloaded"/);
+assert.match(runtime, /status: "verified"/);
+assert.match(runtime, /checkpoint\.bytes instanceof ArrayBuffer/, "Restart must reuse persisted compressed dataset bytes.");
+assert.match(runtime, /await persist\(\{ status: "downloaded", bytes: compressed \}\);[\s\S]*decodeDataset\(datasetId, compressed, metadata\)/,
+  "Downloaded bytes must be durable before decompression/schema validation.");
+assert.match(runtime, /markSnapshotTransfersCommitted\(release\.releaseId, SNAPSHOT_DATASET_IDS\)/,
+  "Temporary transfer bytes must be released only after Shared Cache read-back.");
+
 assert.match(cache, /withTransaction<void>\('readwrite'[\s\S]*store\.put\(record\)/);
 assert.match(cache, /moduleIds\.has\(record\.moduleId\)/, "Logout must preserve shared snapshot datasets.");
 assert.match(runtime, /new WebSocket\(endpoint, \[APP_PROTOCOL, "bearer\." \+ token\]\)/, "Snapshot runtime must use the authenticated MAIN WebSocket channel.");
