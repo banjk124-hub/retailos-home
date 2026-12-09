@@ -46,20 +46,20 @@ Mỗi dataset mới hoặc được phân loại lại cần ghi:
 - Schema version, header/shape, field semantics được xác nhận.
 - Data class: scheduled snapshot, stable/manual-only, fixed-purpose/pinned, feature-derived hoặc local working state.
 - Update policy, effective date (nếu có), content version/checksum.
-- Consumer feature IDs và chính xác dataset/field được sử dụng.
-- Processor version và dependency/invalidation rule.
-- Output cache ID(s), purpose, owner, completion/checkpoint policy.
+- Feature owner và dataset/field được Feature sử dụng (ghi nhận khi đã source-trace).
+- Processor/schema compatibility và điều kiện invalidation do Feature sở hữu.
+- Output cache ID(s), purpose và persistence policy do Feature định nghĩa.
 - Retention, compatibility, migration/rollback behavior.
 
-### 3.2. Feature dependency / output matrix
+### 3.2. Feature-owned input / output mapping
 
-Đây là cấu trúc đích để điền bằng source trace và nghiệp vụ thực tế; ô chưa có bằng chứng phải giữ trạng thái chưa xác định.
+Không xây một central registry/scheduler để điều phối mọi nghiệp vụ. Mỗi Feature tự sở hữu mapping dataset/field đầu vào, công thức, điều kiện tính lại và output cache của mình. DATA_MAP chỉ ghi nhận những quan hệ đã được xác minh để phục vụ tra cứu kiến trúc; không trở thành danh sách runtime bắt buộc mà mọi Feature phải đăng ký.
 
-| Feature ID | Input dataset IDs | Processor version | Output cache ID | Mục đích output | Recompute khi |
-|---|---|---|---|---|---|
-| Chưa xác minh | Chưa xác minh | Chưa xác minh | Chưa xác minh | Chưa xác minh | Chưa xác minh |
+| Feature ID | Input dataset/fields đã xác minh | Output cache do Feature sở hữu | Business rule / recompute owner | Evidence |
+|---|---|---|---|---|
+| Chưa xác minh | Chưa xác minh | Chưa xác minh | Feature owner | Cần source trace |
 
-Một feature có thể có nhiều dòng/output cache. Ví dụ Stocktake có thể cần cache projection để hiển thị và working cache riêng cho phiên kiểm kê; không được nhập hai mục đích này thành một record hay xóa working state khi Snapshot thay đổi.
+Một Feature có thể có nhiều output phục vụ mục đích khác nhau. Ví dụ cache projection để hiển thị không đồng nhất với Working State của phiên Stocktake. Feature phải tự bảo vệ dữ liệu thao tác khi Shared Cache thay đổi.
 
 ### 3.3. Data classes và publication policy
 
