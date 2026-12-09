@@ -165,6 +165,34 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
       const checkpoints = await getSnapshotTransferRecords(release.releaseId, SNAPSHOT_DATASET_IDS);
       const checkpointByDataset = new Map(checkpoints.map((checkpoint) => [checkpoint.datasetId, checkpoint]));
 
+      // Persist the release's dataset work list before any network request starts.
+      for (const datasetId of SNAPSHOT_DATASET_IDS) {
+        const metadata = release.datasets[datasetId];
+        const existing = checkpointByDataset.get(datasetId);
+        const matches = existing &&
+          existing.snapshotDate === release.snapshotDate &&
+          existing.expectedSha256 === metadata.sha256 &&
+          existing.expectedRows === metadata.rows &&
+          existing.expectedColumns === metadata.columns;
+        if (!matches) {
+          const pending: SnapshotTransferRecord = {
+            moduleId: ("transfer:" + release.releaseId + ":" + datasetId) as SnapshotTransferRecord["moduleId"],
+            recordType: "snapshot-transfer",
+            releaseId: release.releaseId,
+            datasetId,
+            snapshotDate: release.snapshotDate,
+            expectedSha256: metadata.sha256,
+            expectedRows: metadata.rows,
+            expectedColumns: metadata.columns,
+            status: "pending",
+            attempts: 0,
+            updatedAt: new Date().toISOString(),
+          };
+          await putSnapshotTransferRecord(pending);
+          checkpointByDataset.set(datasetId, pending);
+        }
+      }
+
       const entries = await Promise.all(SNAPSHOT_DATASET_IDS.map(async (datasetId) => {
         const metadata = release.datasets[datasetId];
         const endpoint = new URL(
