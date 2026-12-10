@@ -2,6 +2,10 @@
 
 **Authority:** Product-wide principles and workflow for all RetailOS work. Technical domain contracts and architecture ADRs remain authoritative for their scopes.
 
+## PCR-01 integration rule
+
+For every data-bearing feature, Product/ED analysis must read PCR-01 v1.1 together with the Data Platform contracts. Treat PCR-01 as a cross-cutting experience/runtime constraint connecting silent background data work, reliable committed-change signals, feature-owned computation/cache and the presentation of affected business content. Keep last-known-good content and employee Working State usable; never surface technical Snapshot/Feature Cache progress or block the user. Data Platform does not choose Feature inputs or calculate business outputs; each Feature owns those decisions. The canonical PCR-01 document remains authoritative—do not duplicate or redefine it in ED records.
+
 ## 1. Product objective
 RetailOS is an OS-like operational workspace for supermarket and retail operations—not an AppSheet reskin or generic admin dashboard. It must support accurate business workflows and deliver a deliberate, high-quality experience across desktop, tablet and mobile, including average and lower-end devices.
 
@@ -24,6 +28,9 @@ There is no mandatory global default. Minimal, Liquid Glass, editorial, expressi
 
 ## 3. Experience discovery and creative workflow
 
+**Operating authority:** The detailed, triggerable Experience Design workflow is maintained in [`docs/experience-design/README.md`](../experience-design/README.md). This Product Skill defines product-wide principles; it does not duplicate the ED procedure. For new or materially changed user-facing features, apply baseline experience analysis. For explicit `Experience Design`, `ED` or `ED Logic` requests, follow the complete ED workflow and its quality gates.
+
+
 For meaningful UI/UX work, use this sequence. Scale the depth to the task; do not turn a small copy or spacing fix into a design ceremony.
 
 1. **Experience Discovery**
@@ -33,7 +40,7 @@ For meaningful UI/UX work, use this sequence. Scale the depth to the task; do no
    - Record constraints separately from assumptions and aesthetic preferences.
 
 2. **Creative Exploration**
-   - Explore materially different concepts when the problem is open-ended.
+   - Explore materially different concepts only when the problem genuinely warrants it; otherwise select the strongest direction and explain the rationale. Never generate alternatives mechanically.
    - Consider composition, hierarchy, typography, color, imagery, density, navigation, component form, materials and motion as a coherent whole.
    - Do not limit exploration to current components, CSS tokens, the last accepted screen or an AI's familiar style.
    - Use references only for the aspects the owner wants to study; do not copy unrelated product semantics.
