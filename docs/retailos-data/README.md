@@ -10,7 +10,7 @@ Tài liệu chuẩn để hiểu, triển khai và kiểm chứng tầng cung c�
 | [LIFECYCLE.md](./LIFECYCLE.md) | DP-01..DP-06: yêu cầu, trạng thái source, acceptance và thứ tự triển khai |
 | [DATA_MAP.md](./DATA_MAP.md) | Inventory/schema của publisher hiện tại; không phải giới hạn dataset của platform |
 | [OPERATIONS.md](./OPERATIONS.md) | Cloud/ETL/Worker/R2/IndexedDB, API, runbook và trạng thái kiểm chứng |
-| [AUDIT_2026-12-09.md](./AUDIT_2026-12-09.md) | Bằng chứng source audit, giới hạn hiện tại và các vấn đề cần xử lý |
+| [AUDIT_2026-12-10.md](./AUDIT_2026-12-10.md) | Bằng chứng source audit, giới hạn hiện tại và các vấn đề cần xử lý |
 
 **Thứ tự đọc:** README → SYSTEM → LIFECYCLE → DATA_MAP → OPERATIONS. Audit là bằng chứng nền, không thay thế trạng thái source mới nhất.
 
@@ -30,20 +30,20 @@ PCR-01 là hợp đồng trình bày tính liên tục khi dữ liệu thay đ�
 
 ## Trạng thái implementation và baseline kiến trúc
 
-- MAIN tại `87eee68e48ef7e1e1183553b671d1163aeadb695` là baseline cần bảo toàn: authenticated app-level WebSocket, latest-on-connect, broadcast khi publish và reconnect có backoff.
+- MAIN sau PR #324 tại `734695699c5c47ec15604a5a8938c6fce5c2a03f` là baseline: authenticated app-level WebSocket, latest-on-connect, broadcast khi publish và reconnect có backoff.
 - PR #324 đã thay runtime bằng HTTP `/v1/latest` theo lifecycle trigger. Sau review, thay đổi này bị loại bỏ; không xem HTTP discovery theo foreground là kiến trúc mục tiêu.
 - Worker HTTP latest route, Durable Object `/latest` route và route tests tương ứng đã được khôi phục về MAIN.
 - Runtime và Worker hiện phải tiếp tục dùng cùng WebSocket protocol/contract.
-- DP-02 durable per-dataset Transfer Journal/resume vẫn chưa có. DP-03 hiện có checksum/schema validation, coherent five-dataset commit và read-back verification.
+- DP-02 đang được triển khai trong workstream `feat/data-dp-02-durable-transfer`: per-release/per-dataset checkpoints và compressed staging trong IndexedDB store hiện có; CI và DEV interruption/resume acceptance đang chờ.
 - DP-04/DP-05 có nền tảng IndexedDB Shared Cache API và event hiện hữu, nhưng dataset/header contract còn hard-coded ở client/Worker.
 - DP-06 diagnostics DEV hiện hữu ở mức cơ bản; performance baseline đầy đủ chưa có.
-- Exact-head CI và DEV runtime acceptance phải được kiểm tra lại sau khi branch được khôi phục; không suy diễn trạng thái từ CI cũ.
+- DP-02 exact-head CI và DEV interruption/resume acceptance được theo dõi trong PR #325; không suy diễn runtime acceptance từ CI.
 
 ## Các giới hạn hiện tại phải giữ rõ
 
 - Publisher/Worker/client đang khóa vào 5 dataset hiện hành và header cụ thể. Đây là legacy operational contract của STEP7, không phải kiến trúc mở rộng cuối cùng.
-- IndexedDB: database `retailos-module-data`, store `snapshots`, keyPath `moduleId`; Shared Cache dùng `dataset:<id>`. Journal/staging phải tương thích cấu trúc này.
-- MAIN runtime tải 5 dataset bằng `Promise.all`, không có durable staging per dataset; đóng app giữa chừng có thể phải tải lại.
+- IndexedDB: database `retailos-module-data`, store `snapshots`, keyPath `moduleId`; Shared Cache dùng `dataset:<id>`, DP-02 dùng `transfer:<releaseId>:<datasetId>`. Không tăng DB version hoặc tạo store/database mới.
+- MAIN runtime giữ tải song song 5 dataset; DP-02 bổ sung durable staging theo từng dataset để lần mở sau tái sử dụng bytes đã tải và xác minh.
 - Event hiện tại: `retailos:module-snapshots-updated`. Giữ tương thích khi chuẩn hóa event.
 - Legacy Apps Script module sync vẫn tồn tại trong `moduleDataService.ts`; không mặc định coi nó đã được hợp nhất với Snapshot Release Runtime.
 - Không có đảm bảo PWA tiếp tục chạy sau khi người dùng force-close. Thiết kế phải phục hồi ở lần mở/foreground kế tiếp.

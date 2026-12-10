@@ -1,9 +1,9 @@
 # RetailOS Data Platform — Implementation Plan
 
 **Authority:** Data Platform delivery scope and acceptance criteria.  
-**Architecture baseline:** merged `main` at `87eee68e48ef7e1e1183553b671d1163aeadb695`.  
+**Architecture baseline:** merged `main` at `734695699c5c47ec15604a5a8938c6fce5c2a03f` (PR #324).  
 **Runtime baseline:** authenticated app-level WebSocket to Cloudflare Worker / Durable Object; this is the mechanism to preserve and extend.  
-**Status:** release signaling and five-dataset transfer/validation/cache commit exist. Durable per-dataset transfer journal/resume and generalized manifest contract remain open. DEV runtime acceptance must be recorded separately from source/CI evidence.
+**Status:** MAIN WebSocket release signaling and coherent five-dataset cache commit exist. DP-02 durable per-dataset checkpoints are implemented in the current workstream branch; exact-head CI and DEV interruption/resume acceptance are pending. Generalized manifest contract remains open.
 
 ## 1. Scope and ownership
 
@@ -60,19 +60,27 @@ PCR-01 owns presentation continuity when displayed data changes, whether caused 
 
 ### DP-02 — Durable Transfer Manager
 
-**Purpose:** resume safely after app closure, browser termination, network loss or auth expiry.
+**Purpose:** resume safely after app closure, browser termination, network loss or auth expiry without replacing MAIN WebSocket discovery or changing the active Shared Cache contract.
 
-Required:
-- Persist journal state by `releaseId + datasetId` using the existing IndexedDB architecture, subject to keyPath compatibility.
-- Minimum states: pending, downloading, verified, committed, failed. Store manifest identity, expected checksum/dimensions, timestamps and recovery metadata.
-- Reuse a dataset only after bytes and decoded payload pass validation and its staging write completes.
-- On restart/reconnect, reuse verified staged datasets and request only missing/failed/unverified datasets.
-- Keep candidate staging separate from active Shared Cache records.
-- If a newer release arrives, isolate its journal from the older candidate; supersede/clean old staging safely.
-- Start with dataset-level resume. Do not add HTTP Range/byte resume until object semantics and integrity checkpoints justify it.
-- Bound concurrency and retries; avoid tight retry loops.
+**Implemented in `feat/data-dp-02-durable-transfer`:**
+- Reuses IndexedDB database `retailos-module-data`, object store `snapshots`, keyPath `moduleId`; no DB version bump, new object store or new database.
+- Uses a disjoint `transfer:<releaseId>:<datasetId>` key namespace in the existing store. Existing `dataset:<id>` and module keys are not overwritten.
+- Each record stores release/dataset identity, snapshot date, expected SHA-256, row/column dimensions, attempt count, update timestamp, state and optional compressed `ArrayBuffer`.
+- States: `pending` → `downloading` → `downloaded` → `verified` → `committed`; failures are recorded as `failed`.
+- Persists the pending work list before network requests. Persists compressed bytes at each completed dataset boundary before gzip/JSON/schema validation.
+- On restart, `downloaded`/`verified` bytes are rechecked (SHA-256, gzip, JSON, headers, row widths and manifest dimensions) locally; valid staged data is reused without another dataset GET.
+- Invalid/mismatched staged bytes are discarded and that dataset alone is downloaded again.
+- Existing all-datasets commit boundary remains (dataset tasks settle with `Promise.allSettled`): active Shared Cache is not written until every required dataset has been downloaded and validated. Verified compressed bytes remain staged if another dataset fails.
+- After the existing Shared Cache commit and read-back succeeds, records become `committed` and compressed staging bytes are removed.
 
-**Acceptance:** force-close after any dataset boundary; reopen and continue without redownloading verified datasets; one failed dataset does not force unrelated verified datasets to download again; staging is never visible as active.
+**Known boundaries / not claimed yet:**
+- Exact-head CI and deployed DEV force-close/resume acceptance are pending.
+- A process killed before a dataset's bytes have been persisted must download that dataset again.
+- Compressed staging consumes temporary IndexedDB quota; quota/storage-pressure behavior needs device validation.
+- This phase does not redesign atomic activation, event timing, cross-tab ownership, release supersession or cleanup policy; those are reviewed separately under DP-03/DP-06.
+- No byte-range resume, Background Sync guarantee, Web Push, device acknowledgement or employee-facing transfer UI.
+
+**Acceptance:** force-close after a dataset is staged; reopen and reuse its bytes without a dataset GET; force-close after validation and resume; one failed dataset does not force verified datasets to download again; active last-known-good records remain unchanged until the existing coherent commit.
 
 ### DP-03 — Validate and Publish Shared Cache Release
 

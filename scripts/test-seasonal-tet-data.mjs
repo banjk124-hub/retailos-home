@@ -24,6 +24,26 @@ assert.match(cache, /datasetCacheKey = \(datasetId: SnapshotDatasetId\): CachedS
 assert.match(cache, /commitSharedSnapshotDatasets/);
 assert.match(cache, /getCachedSnapshotDataset/);
 assert.match(cache, /commitSnapshotDatasets/);
+assert.match(cache, /SnapshotTransferStatus = 'pending' \| 'downloading' \| 'downloaded' \| 'verified' \| 'committed' \| 'failed'/);
+assert.match(cache, /transferCacheKey = \(releaseId: string, datasetId: SnapshotDatasetId\)/);
+assert.match(cache, /getSnapshotTransferRecords/);
+assert.match(cache, /putSnapshotTransferRecord/);
+assert.match(cache, /putSnapshotTransferRecords/);
+assert.match(cache, /markSnapshotTransfersCommitted/);
+assert.match(cache, /DATABASE_VERSION = 1/, "DP-02 must preserve the existing IndexedDB schema version.");
+assert.match(runtime, /getSnapshotTransferRecords\(release\.releaseId, SNAPSHOT_DATASET_IDS\)/);
+assert.match(runtime, /Promise\.allSettled\(SNAPSHOT_DATASET_IDS\.map/, "Retry must wait for all dataset tasks to settle before starting another batch.");
+assert.match(runtime, /status: "pending"/, "Transfer checkpoints must be initialized before dataset requests.");
+assert.match(runtime, /putSnapshotTransferRecords\(pendingCheckpoints\)/, "Initial pending checkpoints must be batched into one IndexedDB transaction.");
+assert.match(runtime, /status: "downloading"/);
+assert.match(runtime, /status: "downloaded"/);
+assert.match(runtime, /status: "verified"/);
+assert.match(runtime, /checkpoint\.bytes instanceof ArrayBuffer/, "Restart must reuse persisted compressed dataset bytes.");
+assert.match(runtime, /await persist\(\{ status: "downloaded", bytes: compressed \}\);[\s\S]*decodeDataset\(datasetId, compressed, metadata\)/,
+  "Downloaded bytes must be durable before decompression/schema validation.");
+assert.match(runtime, /markSnapshotTransfersCommitted\(release\.releaseId, SNAPSHOT_DATASET_IDS\)/,
+  "Temporary transfer bytes must be released only after Shared Cache read-back.");
+
 assert.match(cache, /withTransaction<void>\('readwrite'[\s\S]*store\.put\(record\)/);
 assert.match(cache, /moduleIds\.has\(record\.moduleId\)/, "Logout must preserve shared snapshot datasets.");
 assert.match(runtime, /new WebSocket\(endpoint, \[APP_PROTOCOL, "bearer\." \+ token\]\)/, "Snapshot runtime must use the authenticated MAIN WebSocket channel.");
@@ -42,6 +62,16 @@ assert.match(runtime, /indexeddb-readback-verified/, "Runtime must read back and
 assert.match(runtime, /dataset-verified/, "Runtime must report each validated dataset.");
 assert.match(runtime, /dataDiagnostics.*=== ['"]1['"]/, "Diagnostics logging must require explicit opt-in.");
 assert.match(diagnostics, /getCachedSnapshotDatasets/, "Diagnostics must inspect actual IndexedDB records.");
+assert.match(cache, /getAllSnapshotTransferRecords/, "Diagnostics must inspect pending transfer journals even before the first active cache commit.");
+assert.match(diagnostics, /getAllSnapshotTransferRecords/, "Diagnostics must inspect durable per-dataset transfer checkpoints.");
+assert.match(diagnostics, /Transfer Journal/, "Diagnostics must expose the transfer journal for runtime acceptance.");
+assert.match(diagnostics, /http-503-once/, "DEV diagnostics must support a one-shot simulated HTTP failure.");
+assert.match(diagnostics, /checksum-corrupt-once/, "DEV diagnostics must support a one-shot checksum corruption test.");
+assert.match(diagnostics, /FAULT_INJECTION_KEY/, "Fault injection must be controlled by a DEV-only diagnostic key.");
+assert.match(runtime, /consumeSnapshotFault/, "Runtime must consume only explicitly queued diagnostic faults.");
+assert.match(runtime, /Fault Injection: simulated HTTP 503/, "Runtime must support controlled one-shot HTTP failure.");
+assert.match(runtime, /checksum-corrupt-once/, "Runtime must support controlled one-shot checksum corruption.");
+
 assert.match(diagnostics, /record\.data\.length - 1/, "Diagnostics must count rows from persisted payloads.");
 assert.match(diagnostics, /dataDiagnostics.*=== ['"]1['"]/, "Diagnostics panel must be hidden unless explicitly enabled.");
 assert.match(app, /SnapshotDiagnosticsPanel/, "DEV diagnostics panel must be mounted in the authenticated app.");

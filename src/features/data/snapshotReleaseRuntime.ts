@@ -1,9 +1,14 @@
 import {
   commitSnapshotDatasets,
   getCachedSnapshotDatasets,
+  getSnapshotTransferRecords,
+  markSnapshotTransfersCommitted,
+  putSnapshotTransferRecord,
+  putSnapshotTransferRecords,
   SNAPSHOT_DATASET_IDS,
 } from "./moduleDataService";
 import type { SnapshotDatasetId } from "../../shared/contracts/moduleSnapshot";
+import type { SnapshotTransferRecord } from "./moduleDataService";
 
 const DATA_API_BASE_URL = import.meta.env.VITE_DATA_API_BASE_URL || "https://retailos-data-dev.go-retailos.workers.dev";
 const APP_PROTOCOL = "retailos-snapshot-v1";
@@ -13,6 +18,22 @@ const DIAGNOSTICS_ENABLED = (import.meta.env.DEV ||
   DATA_API_BASE_URL.includes('retailos-data-dev')) &&
   new URLSearchParams(window.location.search).get('dataDiagnostics') === '1';
 const DIAGNOSTICS_KEY = 'retailos:dev-snapshot-diagnostics:v1';
+const FAULT_INJECTION_KEY = 'retailos:dev-snapshot-fault:v1';
+type SnapshotFault = { mode: 'http-503-once' | 'checksum-corrupt-once'; datasetId: SnapshotDatasetId };
+function consumeSnapshotFault(datasetId: SnapshotDatasetId): SnapshotFault['mode'] | null {
+  if (!DIAGNOSTICS_ENABLED) return null;
+  try {
+    const raw = localStorage.getItem(FAULT_INJECTION_KEY);
+    if (!raw) return null;
+    const fault = JSON.parse(raw) as Partial<SnapshotFault>;
+    if (fault.datasetId !== datasetId ||
+        (fault.mode !== 'http-503-once' && fault.mode !== 'checksum-corrupt-once')) return null;
+    localStorage.removeItem(FAULT_INJECTION_KEY);
+    recordDiagnostic('fault-injection-consumed', fault.mode + ' · ' + datasetId);
+    return fault.mode;
+  } catch { return null; }
+}
+
 function recordDiagnostic(stage: string, detail?: string) {
   if (!DIAGNOSTICS_ENABLED) return;
   try {
@@ -147,6 +168,7 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
     if (cached.length === SNAPSHOT_DATASET_IDS.length &&
         cached.every((dataset) => dataset.releaseId === release.releaseId)) {
       recordDiagnostic("cache-already-current", release.releaseId + " · " + cached.length + "/5 datasets");
+      await markSnapshotTransfersCommitted(release.releaseId, SNAPSHOT_DATASET_IDS);
       return;
     }
 
@@ -157,29 +179,142 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
     const controller = new AbortController();
     activeDownload = controller;
     try {
-      const entries = await Promise.all(SNAPSHOT_DATASET_IDS.map(async (datasetId) => {
+      const checkpoints = await getSnapshotTransferRecords(release.releaseId, SNAPSHOT_DATASET_IDS);
+      const checkpointByDataset = new Map(checkpoints.map((checkpoint) => [checkpoint.datasetId, checkpoint]));
+
+      // Persist the release's dataset work list in one transaction before network requests start.
+      const pendingCheckpoints: SnapshotTransferRecord[] = [];
+      for (const datasetId of SNAPSHOT_DATASET_IDS) {
+        const metadata = release.datasets[datasetId];
+        const existing = checkpointByDataset.get(datasetId);
+        const matches = existing &&
+          existing.snapshotDate === release.snapshotDate &&
+          existing.expectedSha256 === metadata.sha256 &&
+          existing.expectedRows === metadata.rows &&
+          existing.expectedColumns === metadata.columns;
+        if (!matches) {
+          const pending: SnapshotTransferRecord = {
+            moduleId: ("transfer:" + release.releaseId + ":" + datasetId) as SnapshotTransferRecord["moduleId"],
+            recordType: "snapshot-transfer",
+            releaseId: release.releaseId,
+            datasetId,
+            snapshotDate: release.snapshotDate,
+            expectedSha256: metadata.sha256,
+            expectedRows: metadata.rows,
+            expectedColumns: metadata.columns,
+            status: "pending",
+            attempts: 0,
+            updatedAt: new Date().toISOString(),
+          };
+          pendingCheckpoints.push(pending);
+          checkpointByDataset.set(datasetId, pending);
+        }
+      }
+      await putSnapshotTransferRecords(pendingCheckpoints);
+
+      const transferResults = await Promise.allSettled(SNAPSHOT_DATASET_IDS.map(async (datasetId) => {
         const metadata = release.datasets[datasetId];
         const endpoint = new URL(
           "/v1/datasets/" + encodeURIComponent(release.releaseId) + "/" + encodeURIComponent(datasetId),
           DATA_API_BASE_URL,
         );
-        const response = await fetch(endpoint, {
-          method: "GET",
-          cache: "no-store",
-          headers: {
-            Accept: "application/gzip",
-            Authorization: "Bearer " + token,
-          },
-          signal: controller.signal,
+        const existing = checkpointByDataset.get(datasetId);
+        let checkpoint: SnapshotTransferRecord = existing &&
+          existing.snapshotDate === release.snapshotDate &&
+          existing.expectedSha256 === metadata.sha256 &&
+          existing.expectedRows === metadata.rows &&
+          existing.expectedColumns === metadata.columns ? existing : {
+          moduleId: ("transfer:" + release.releaseId + ":" + datasetId) as SnapshotTransferRecord["moduleId"],
+          recordType: "snapshot-transfer",
+          releaseId: release.releaseId,
+          datasetId,
+          snapshotDate: release.snapshotDate,
+          expectedSha256: metadata.sha256,
+          expectedRows: metadata.rows,
+          expectedColumns: metadata.columns,
+          status: "pending",
+          attempts: 0,
+          updatedAt: new Date().toISOString(),
+        };
+
+        const persist = async (next: Partial<SnapshotTransferRecord>) => {
+          checkpoint = { ...checkpoint, ...next, updatedAt: new Date().toISOString() };
+          await putSnapshotTransferRecord(checkpoint);
+        };
+
+        // A prior process may have completed the download but stopped before validation/commit.
+        // Reuse its compressed bytes and repeat deterministic integrity/schema validation locally.
+        if ((checkpoint.status === "downloaded" || checkpoint.status === "verified") &&
+            checkpoint.bytes instanceof ArrayBuffer) {
+          try {
+            const data = await decodeDataset(datasetId, checkpoint.bytes, metadata);
+            await persist({ status: "verified", lastError: undefined });
+            recordDiagnostic("dataset-resumed", datasetId + " · " + (data.length - 1) + " rows");
+            return [datasetId, data] as const;
+          } catch (error) {
+            await persist({ status: "failed", bytes: undefined,
+              lastError: error instanceof Error ? error.message : "Staged dataset validation failed." });
+          }
+        }
+
+        await persist({
+          status: "downloading",
+          attempts: checkpoint.attempts + 1,
+          bytes: undefined,
+          lastError: undefined,
         });
-        if (!response.ok) throw new Error("Tải " + datasetId + " thất bại (HTTP " + response.status + ").");
-        const responseSha = response.headers.get("x-dataset-sha256");
-        if (responseSha && responseSha !== metadata.sha256) throw new Error("Manifest và object checksum không khớp: " + datasetId + ".");
-        const compressed = await response.arrayBuffer();
-        const data = await decodeDataset(datasetId, compressed, metadata);
-        recordDiagnostic("dataset-verified", datasetId + " · " + (data.length - 1) + " rows · " + metadata.columns + " columns");
-        return [datasetId, data] as const;
+
+        try {
+          const injectedFault = consumeSnapshotFault(datasetId);
+          if (injectedFault === 'http-503-once') {
+            throw new Error('Fault Injection: simulated HTTP 503 for ' + datasetId + '.');
+          }
+          const response = await fetch(endpoint, {
+            method: "GET",
+            cache: "no-store",
+            headers: {
+              Accept: "application/gzip",
+              Authorization: "Bearer " + token,
+            },
+            signal: controller.signal,
+          });
+          if (!response.ok) throw new Error("Tải " + datasetId + " thất bại (HTTP " + response.status + ").");
+          const responseSha = response.headers.get("x-dataset-sha256");
+          if (responseSha && responseSha !== metadata.sha256) {
+            throw new Error("Manifest và object checksum không khớp: " + datasetId + ".");
+          }
+          let compressed = await response.arrayBuffer();
+          if (injectedFault === 'checksum-corrupt-once' && compressed.byteLength > 0) {
+            compressed = compressed.slice(0);
+            new Uint8Array(compressed)[0] ^= 0xff;
+            recordDiagnostic('fault-injection-applied', 'checksum-corrupt-once · ' + datasetId);
+          }
+          // Persist at dataset boundary before decoding. A restart can reuse these bytes
+          // and re-run checksum, decompression and schema validation without another GET.
+          await persist({ status: "downloaded", bytes: compressed });
+          const data = await decodeDataset(datasetId, compressed, metadata);
+          await persist({ status: "verified", bytes: compressed, lastError: undefined });
+          recordDiagnostic("dataset-verified", datasetId + " · " + (data.length - 1) + " rows · " + metadata.columns + " columns");
+          return [datasetId, data] as const;
+        } catch (error) {
+          await persist({
+            status: "failed",
+            bytes: undefined,
+            lastError: error instanceof Error ? error.message : "Unknown dataset transfer error.",
+          });
+          throw error;
+        }
       }));
+      // Wait for every dataset task to settle before scheduling a retry. This lets
+      // successful siblings finish their durable checkpoints and prevents overlap
+      // between a retry batch and requests still running from the previous batch.
+      const failedTransfer = transferResults.find((result): result is PromiseRejectedResult =>
+        result.status === "rejected");
+      if (failedTransfer) throw failedTransfer.reason;
+      const entries = transferResults.map((result) => {
+        if (result.status !== "fulfilled") throw new Error("Snapshot transfer did not settle.");
+        return result.value;
+      });
 
       if (stopped || controller.signal.aborted) return;
       const datasets = Object.fromEntries(entries) as Record<SnapshotDatasetId, unknown[][]>;
@@ -191,6 +326,8 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
         dataset.data.length - 1 === release.datasets[dataset.datasetId].rows);
       if (!verified) throw new Error("IndexedDB read-back verification failed after snapshot commit.");
       recordDiagnostic("indexeddb-readback-verified", release.releaseId + " · " + persisted.length + "/5 datasets");
+      await markSnapshotTransfersCommitted(release.releaseId, SNAPSHOT_DATASET_IDS);
+      recordDiagnostic("transfer-journal-committed", release.releaseId + " · " + persisted.length + "/5 datasets");
     } finally {
       if (activeDownload === controller) activeDownload = null;
     }
