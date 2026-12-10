@@ -19,7 +19,7 @@ const DIAGNOSTICS_ENABLED = (import.meta.env.DEV ||
   new URLSearchParams(window.location.search).get('dataDiagnostics') === '1';
 const DIAGNOSTICS_KEY = 'retailos:dev-snapshot-diagnostics:v1';
 const FAULT_INJECTION_KEY = 'retailos:dev-snapshot-fault:v1';
-type SnapshotFault = { mode: 'http-503-once' | 'checksum-corrupt-once' | 'pause-before-download-once' | 'delay-10s-once'; datasetId: SnapshotDatasetId };
+type SnapshotFault = { mode: 'http-503-once' | 'checksum-corrupt-once' | 'pause-before-download-once' | 'pause-after-checkpoint-once' | 'delay-10s-once'; datasetId: SnapshotDatasetId };
 function consumeSnapshotFault(datasetId: SnapshotDatasetId): SnapshotFault['mode'] | null {
   if (!DIAGNOSTICS_ENABLED) return null;
   try {
@@ -27,7 +27,7 @@ function consumeSnapshotFault(datasetId: SnapshotDatasetId): SnapshotFault['mode
     if (!raw) return null;
     const fault = JSON.parse(raw) as Partial<SnapshotFault>;
     if (fault.datasetId !== datasetId ||
-        (fault.mode !== 'http-503-once' && fault.mode !== 'checksum-corrupt-once' && fault.mode !== 'pause-before-download-once' && fault.mode !== 'delay-10s-once')) return null;
+        (fault.mode !== 'http-503-once' && fault.mode !== 'checksum-corrupt-once' && fault.mode !== 'pause-before-download-once' && fault.mode !== 'pause-after-checkpoint-once' && fault.mode !== 'delay-10s-once')) return null;
     localStorage.removeItem(FAULT_INJECTION_KEY);
     recordDiagnostic('fault-injection-consumed', fault.mode + ' · ' + datasetId);
     return fault.mode;
@@ -35,8 +35,8 @@ function consumeSnapshotFault(datasetId: SnapshotDatasetId): SnapshotFault['mode
 }
 
 
-function waitForDiagnosticResume(datasetId: SnapshotDatasetId, signal: AbortSignal): Promise<void> {
-  recordDiagnostic('dataset-paused-before-download', datasetId + ' · chờ thao tác Resume trong DEV diagnostics');
+function waitForDiagnosticResume(datasetId: SnapshotDatasetId, signal: AbortSignal, stage = 'dataset-paused-before-download'): Promise<void> {
+  recordDiagnostic(stage, datasetId + ' · chờ thao tác Resume trong DEV diagnostics');
   return new Promise((resolve, reject) => {
     const cleanup = () => {
       window.removeEventListener('retailos:dev-snapshot-resume', resume);
@@ -337,6 +337,9 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
           if (controller.signal.aborted) throw new DOMException('Snapshot transfer aborted before checkpoint.', 'AbortError');
           await persist({ status: "downloaded", bytes: compressed });
           recordDiagnostic('dataset-bytes-checkpointed', datasetId + ' · ' + compressed.byteLength + ' bytes persisted');
+          if (injectedFault === 'pause-after-checkpoint-once') {
+            await waitForDiagnosticResume(datasetId, controller.signal, 'dataset-paused-after-checkpoint');
+          }
           const data = await decodeDataset(datasetId, compressed, metadata);
           if (controller.signal.aborted) throw new DOMException('Snapshot transfer aborted before verification checkpoint.', 'AbortError');
           await persist({ status: "verified", bytes: compressed, lastError: undefined });
