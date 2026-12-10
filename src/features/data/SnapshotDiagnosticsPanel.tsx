@@ -129,12 +129,12 @@ export default function SnapshotDiagnosticsPanel() {
   const latestRelease = cache.length > 0 && cache.every((row) => row.releaseId === cache[0].releaseId)
     ? cache[0].releaseId : 'Chưa đồng nhất / chưa đủ dữ liệu';
 
-  return <div style={{ position: 'fixed', right: 12, bottom: 12, zIndex: 20000, fontFamily: 'ui-monospace, monospace', fontSize: 12, color: '#f8fafc' }}>
+  return <div style={{ position: 'fixed', right: 12, bottom: 12, zIndex: 20000, fontFamily: 'ui-monospace, monospace', fontSize: 13, color: '#f8fafc' }}>
     <button type="button" onClick={() => { setOpen((value) => !value); void inspectCache(); }}
       style={{ border: '1px solid #64748b', borderRadius: 10, padding: '9px 12px', background: '#111827', color: '#f8fafc', cursor: 'pointer' }}>
       DEV · Snapshot diagnostics
     </button>
-    {open && <section style={{ marginTop: 8, width: 'min(760px, calc(100vw - 24px))', maxHeight: '78vh', overflow: 'auto', padding: 14, border: '1px solid #64748b', borderRadius: 12, background: '#0f172a', boxShadow: '0 12px 40px #0008' }}>
+    {open && <section style={{ marginTop: 8, width: 'min(1100px, calc(100vw - 32px))', maxHeight: '88vh', overflow: 'auto', padding: 20, border: '1px solid #64748b', borderRadius: 12, background: '#0f172a', boxShadow: '0 12px 40px #0008' }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
         <strong>Snapshot runtime · DEV QA</strong>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
@@ -184,7 +184,7 @@ export default function SnapshotDiagnosticsPanel() {
       {faultQueued && <p style={{ color: '#fbbf24' }}>Đang chờ: {faultQueued}</p>}
       <p style={{ color: '#cbd5e1' }}>Ngắt mạng/đóng app được thực hiện từ trình duyệt hoặc thiết bị để kiểm tra phục hồi thực tế.</p>
       <h4>Runtime events</h4>
-      <div style={{ maxHeight: 220, overflow: 'auto' }}>
+      <div style={{ maxHeight: 'min(360px, 38vh)', overflow: 'auto' }}>
         {events.length === 0 ? <p>Chưa có sự kiện. Hãy đăng nhập và chờ app kết nối.</p> : events.slice().reverse().map((event, index) =>
           <div key={index} style={{ borderTop: '1px solid #334155', padding: '5px 0' }}>
             <span style={{ color: '#94a3b8' }}>{new Date(event.at).toLocaleTimeString()}</span> · <strong>{event.stage}</strong>
