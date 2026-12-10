@@ -51,7 +51,20 @@ A feature is not complete because the UI looks polished, a mockup is approved or
 - [ ] No unnecessary dependency, service, parallel design system, duplicate component or architecture layer is introduced.
 - [ ] Migration, existing consumers, rollback and regression impact are understood.
 
-## Gate 6 — Runtime and performance quality
+## Gate 6 — PCR-01 / data-to-experience continuity
+
+- [ ] Canonical PCR-01 v1.1 was read and applied; it was not redefined in feature documentation.
+- [ ] Last-known-good content remains usable during Snapshot refresh and feature computation.
+- [ ] Background discovery, transfer, validation, Shared Cache commit and Feature Cache preparation remain silent; no employee-facing technical sync/loading/progress UI or acknowledgement is introduced.
+- [ ] Data Platform emits reliable committed-data/version signals; the Feature owns its dataset selection, business calculations, derived cache and Working State.
+- [ ] Active/dirty Working State is preserved; data refresh cannot overwrite in-progress employee work.
+- [ ] Completed valid feature outputs can be replaced independently; unrelated outputs and UI regions are not reset.
+- [ ] Presentation updates only affected content and does not replay the whole screen or animate merely because background work completed.
+- [ ] First-use/no-cache, stale-but-usable, partial, failure, retry/resume and genuinely business-blocking cases are truthful.
+- [ ] User-facing warnings are limited to concrete business impact; internal pipeline errors remain diagnostics.
+- [ ] Snapshot/data lifecycle remains separate from application release consent, progress and activation.
+
+## Gate 7 — Runtime and performance quality
 
 - [ ] Implementation matches the approved experience and real data/state contracts.
 - [ ] Key journeys, navigation, interactions, state transitions and recovery paths are exercised.
@@ -62,7 +75,7 @@ A feature is not complete because the UI looks polished, a mockup is approved or
 - [ ] Tests/build/CI checks pass on the exact commit, or failures are reported.
 - [ ] Browser verification and physical-device acceptance are reported separately.
 
-## Gate 7 — Decision and documentation integrity
+## Gate 8 — Decision and documentation integrity
 
 - [ ] Recommended direction and rationale are recorded.
 - [ ] Alternatives are shown only when materially different product trade-offs exist.
