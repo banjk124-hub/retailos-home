@@ -46,6 +46,22 @@ Do not invent business rules, fabricate data or silently expand scope. Explain m
 
 **Output:** prioritized requirements, experience opportunities, edge cases and risk list.
 
+## PCR-01 cross-boundary analysis — required for every data-bearing feature
+
+Before finalizing the experience model, explicitly trace the relationship among Data Platform, Feature logic/cache and presentation under PCR-01 v1.1. Read the canonical [PCR-01 standard](../ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md) and the [RetailOS Data Platform contract](../retailos-data/README.md), then inspect the relevant source/runtime contracts.
+
+Answer these questions:
+- What is immediately available from last-known-good cache at feature entry?
+- Which data may refresh or be computed in the background, and what reliable commit/version signal announces a valid change?
+- Which datasets/fields does this feature choose to consume, and which calculations/derived cache does the feature itself own?
+- What active user Working State must remain untouched?
+- Which exact UI regions depend on changed outputs? Can they update independently without full-screen refresh?
+- Does the user need to know anything? If so, is it a concrete business consequence or merely internal data-processing status?
+- How are first-use/no-cache, stale-but-usable, partial output, failed refresh, retry/resume and unavailable-for-operation cases represented truthfully?
+- How will continuity be maintained without delaying available content, blocking interaction, replaying whole-screen animations or creating technical progress UI?
+
+The correct default is **silent background work + continuously usable last-known-good content + independently committed feature outputs + localized presentation updates**. PCR-01 does not make background processing a user journey, does not move feature calculations into Data Platform and does not require an animation whenever cache changes. A visible transition is chosen only when it improves comprehension of a real content change.
+
 ## Stage 3 — Build the feature experience model
 
 Design the experience as one coherent system. Decide the following based on the actual task; do not apply a universal page template.
@@ -120,7 +136,7 @@ Before implementation, map the proposal to the actual system:
 - React component ownership, routes/Journey, shell and state lifecycle.
 - Domain services, data contracts, source of truth, permissions and validation.
 - Persistence, snapshots, local cache, offline operation, synchronization and conflict handling.
-- Existing DS/PS, tokens, component governance, PCR and transition ownership.
+- Existing DS/PS, tokens, component governance, PCR-01 and transition ownership; trace data readiness → committed change signal → feature-owned computation/cache → affected presentation.
 - Browser APIs, platform capability, camera/scanner/keyboard/touch and OS lifecycle where relevant.
 - Accessibility: semantic structure, keyboard, focus order, screen reader, contrast, target size and reduced motion.
 - Performance: bundle impact, CPU/GPU, memory, layout/paint cost, animation frame stability and lower-end device fallback.
@@ -146,7 +162,8 @@ Verify both business correctness and experience quality on the running implement
 Test:
 - Primary and secondary journeys, frequent actions, bulk flows and task completion.
 - Navigation, context preservation, back/forward, overlays, focus and keyboard/touch behavior.
-- All relevant data states: loading, empty, partial, stale, offline, permission, conflict, validation, success, failure and recovery.
+- All relevant business/data states: first-use/no-cache, last-known-good/stale, partial, offline, permission, conflict, valid commit, failed refresh, retry/resume and business-unavailable cases.
+- PCR-01 conformance: no technical background sync/progress UI, no blocked interaction, no lost Working State, no full-screen reset, independent output replacement and localized continuity for affected content.
 - Responsive layout and platform capability—not just one desktop viewport.
 - Motion, interruption, reduced motion and fallback behavior.
 - Accessibility, localization, visual hierarchy, content density and discoverability.
