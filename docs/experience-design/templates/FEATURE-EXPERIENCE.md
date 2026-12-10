@@ -4,62 +4,94 @@
 **Owner approval scope:** Not approved | Screen | Workflow | Feature | Product-wide  
 **Last verified commit:** <SHA or not verified>
 
-## 1. Business outcome
+> Keep one feature-owned record. Use links to source, contracts, prototypes and evidence; do not duplicate their contents.
+
+## 1. Business frame
 - User/business problem:
-- Desired operational outcome:
-- Scope / non-goals:
+- Primary user job:
+- Desired operational outcome / success signal:
+- Scope:
+- Non-goals / adjacent opportunities:
 - Business rules and protected contracts:
 
 ## 2. User and operating context
-- Primary users and task frequency:
-- Environment, device and input:
-- Interruptions, time pressure and operational stakes:
-- Accessibility/localization considerations:
+- User roles, expertise and task frequency/volume:
+- Work environment, time pressure and operational stakes:
+- Devices, input/output and interruptions:
+- Connectivity, offline needs and shared-device context:
+- Accessibility, localization and privacy considerations:
 
 ## 3. Current-state evidence
-- Existing journey/source files:
-- Data, state, permissions and lifecycle:
-- Pain points and failure/recovery paths:
+- Existing journey, route, source files and runtime references:
+- Data sources, authority, freshness, permissions and lifecycle:
+- Current steps/friction/context switching:
+- Failure, conflict, interruption and recovery paths:
 - Verified facts:
-- Assumptions / open questions:
+- Assumptions / unknowns / focused questions:
 
-## 4. Experience opportunity
-- Main friction to remove:
-- Improvements within scope:
-- Adjacent opportunities (not silently included):
-- Success/acceptance signals:
+## 4. Opportunity and requirements
+- Required behavior:
+- Highest-value friction to remove:
+- Proactive opportunities:
+- Edge cases and exception paths:
+- Optional follow-ups / explicitly out of scope:
+- Acceptance signals:
 
-## 5. Proposed experience
+## 5. Proposed experience model
 - Recommended direction and rationale:
-- Information architecture / hierarchy:
-- Workflow and navigation:
-- Primary interactions and state feedback:
-- Empty/loading/partial/stale/offline/error/success behavior:
-- Feature-specific composition and platform differences:
+- End-to-end user journey:
+- Information architecture / content hierarchy:
+- Workflow sequence, branches and handoffs:
+- Navigation model / entry, exit and return-to-context:
+- Primary interactions and action-response behavior:
+- State/feedback model:
+- Empty/loading/partial/stale/offline/permission/conflict/error/success behavior:
+- Desktop / Tablet / Mobile capability and presentation differences:
 
-## 6. Visual and motion direction
-- Visual hierarchy, type, color, imagery, icons and surfaces:
-- Motion/transition purpose and reduced-motion behavior:
-- Existing DS/PS foundations reused or deliberately extended:
-- Patterns/techniques and why they fit:
+## 6. Visual, content and motion direction
+- Composition, hierarchy and information density:
+- Typography, color semantics, imagery, iconography, surfaces and depth:
+- Content/labels/status language and realistic sample data:
+- Motion/transition intent and affected states:
+- Timing, interruption and reduced-motion behavior:
+- Existing DS/PS/PCR/pattern foundations reused, extended or deliberately bypassed:
+- Feature-specific patterns/techniques and why they fit:
+- Implementation engine selection and constraints, if material:
 
-## 7. Feasibility
-- Component/state ownership and data integration:
-- Architecture/domain contracts affected:
-- Browser/platform/device constraints:
-- Accessibility/performance/offline implications:
-- Dependencies, migrations, risks and rollback:
+## 7. Visual evidence and owner decisions
+- Artifact type: annotated mockup | interaction map | clickable prototype | running prototype | comparison
+- Artifact links and what each is intended to validate:
+- Alternatives shown and material trade-offs (if any):
+- Owner feedback in plain language:
+- Changes made in response:
+- Decision status and explicit approval scope:
+- Unresolved owner decision, if any:
 
-## 8. Visual evidence and decisions
-- Mockup/prototype/screenshot references:
-- Options shown (only if materially different):
-- Owner feedback:
-- Decision, approval scope and date:
+## 8. Feasibility and impact
+- React/component/route/state ownership:
+- Domain/data/API/persistence contracts:
+- Offline/snapshot/cache/sync implications:
+- Platform/browser/device capability:
+- Accessibility/localization implications:
+- Performance/bundle/CPU/GPU/memory implications:
+- Dependencies, migration, affected consumers and rollback:
+- Risks and mitigations:
 
 ## 9. Implementation and verification
-- Implemented scope:
-- Tests/build/CI:
-- Browser/viewport verification:
-- Physical-device verification:
-- Quality gate results:
-- Known gaps and follow-ups:
+- Implemented scope and branch/commit:
+- Tests/build/CI and exact results:
+- Browser/viewport/platform verification:
+- Physical-device verification and device details:
+- Business correctness gate:
+- Workflow/interaction gate:
+- Visual/accessibility gate:
+- Architecture/platform gate:
+- Runtime/performance gate:
+- Known gaps, unverified paths and follow-up work:
+
+## 10. Change history
+- Date / commit:
+- Decision or feedback:
+- What changed:
+- Why:
+- Superseded decision or compatibility note:
