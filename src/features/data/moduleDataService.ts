@@ -390,6 +390,122 @@ export async function clearSharedSnapshotCache(): Promise<void> {
   }
 }
 
+export type SnapshotDp02IntegrityReport = {
+  runId: string;
+  startedAt: string;
+  finishedAt: string;
+  checks: Array<{ name: string; passed: boolean; detail: string }>;
+  passed: boolean;
+};
+
+/**
+ * DEV diagnostics self-test. All records use a run-scoped qa: namespace in the
+ * existing IndexedDB store; active dataset keys and transfer journals are never
+ * read, overwritten, or deleted by this suite.
+ */
+export async function runSnapshotDp02IntegritySuite(): Promise<SnapshotDp02IntegrityReport> {
+  const runId = (typeof crypto !== 'undefined' && 'randomUUID' in crypto)
+    ? crypto.randomUUID()
+    : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+  const startedAt = new Date().toISOString();
+  const prefix = 'qa:' + runId + ':';
+  const datasetKeys = SNAPSHOT_DATASET_IDS.map((id) => prefix + 'dataset:' + id);
+  const journalKeys = SNAPSHOT_DATASET_IDS.map((id) => prefix + 'transfer:release-test:' + id);
+  const sentinelKey = 'feature:dp02-qa-preservation-probe';
+  const checks: SnapshotDp02IntegrityReport['checks'] = [];
+  const check = (name: string, passed: boolean, detail: string) => checks.push({ name, passed, detail });
+
+  try {
+    await withTransaction<void>('readwrite', (store) => new Promise<void>((resolve, reject) => {
+      try {
+        store.put({ moduleId: sentinelKey, marker: 'must-survive' });
+        SNAPSHOT_DATASET_IDS.forEach((datasetId, index) => {
+          store.put({ moduleId: datasetKeys[index], datasetId, releaseId: 'qa-release-a', data: [[ 'HEADER' ], ['A-' + datasetId]] });
+          store.put({ moduleId: journalKeys[index], recordType: 'snapshot-transfer', datasetId, releaseId: 'qa-release-a', status: 'verified', bytes: new ArrayBuffer(8) });
+        });
+        resolve();
+      } catch (error) { reject(error); }
+    }));
+    check('QA fixture seeded', true, '5 dataset records + 5 transfer checkpoints created in isolated qa: namespace.');
+
+    const seeded = await withTransaction<Array<{ moduleId: string; releaseId: string }>>('readonly', (store) =>
+      new Promise((resolve, reject) => {
+        const request = store.getAll(datasetKeys);
+        request.onsuccess = () => resolve(request.result as Array<{ moduleId: string; releaseId: string }>);
+        request.onerror = () => reject(request.error);
+      }));
+    check('IndexedDB read-back', seeded.length === 5 && seeded.every((row) => row.releaseId === 'qa-release-a'),
+      'Expected 5 isolated records from one release; read ' + seeded.length + '.');
+
+    let abortObserved = false;
+    try {
+      await withTransaction<void>('readwrite', (store) => new Promise<void>((resolve, reject) => {
+        try {
+          store.put({ moduleId: datasetKeys[0], datasetId: SNAPSHOT_DATASET_IDS[0], releaseId: 'qa-release-b', data: [['MUTATED']] });
+          const duplicate = store.add({ moduleId: datasetKeys[0], releaseId: 'qa-duplicate' });
+          duplicate.onsuccess = () => resolve();
+          duplicate.onerror = () => reject(duplicate.error ?? new Error('Expected duplicate-key failure.'));
+        } catch (error) { reject(error); }
+      }));
+    } catch { abortObserved = true; }
+    const afterAbort = await withTransaction<{ releaseId?: string } | undefined>('readonly', (store) =>
+      new Promise((resolve, reject) => {
+        const request = store.get(datasetKeys[0]);
+        request.onsuccess = () => resolve(request.result as { releaseId?: string } | undefined);
+        request.onerror = () => reject(request.error);
+      }));
+    check('Atomic rollback', abortObserved && afterAbort?.releaseId === 'qa-release-a',
+      'Forced duplicate-key failure observed=' + abortObserved + '; original active QA record preserved=' + (afterAbort?.releaseId === 'qa-release-a') + '.');
+
+    await withTransaction<void>('readwrite', (store) => new Promise<void>((resolve, reject) => {
+      const request = store.getAllKeys();
+      request.onsuccess = () => {
+        try {
+          request.result.filter((key) => String(key).startsWith(prefix)).forEach((key) => store.delete(key));
+          resolve();
+        } catch (error) { reject(error); }
+      };
+      request.onerror = () => reject(request.error);
+    }));
+    const remaining = await withTransaction<IDBValidKey[]>('readonly', (store) =>
+      new Promise((resolve, reject) => {
+        const request = store.getAllKeys();
+        request.onsuccess = () => resolve(request.result.filter((key) => String(key).startsWith(prefix)));
+        request.onerror = () => reject(request.error);
+      }));
+    const sentinel = await withTransaction<{ marker?: string } | undefined>('readonly', (store) =>
+      new Promise((resolve, reject) => {
+        const request = store.get(sentinelKey);
+        request.onsuccess = () => resolve(request.result as { marker?: string } | undefined);
+        request.onerror = () => reject(request.error);
+      }));
+    check('Scoped QA cleanup', remaining.length === 0, 'Remaining records in this run namespace: ' + remaining.length + '.');
+    check('Unrelated cache preserved', sentinel?.marker === 'must-survive',
+      'Feature-owned sentinel preserved=' + (sentinel?.marker === 'must-survive') + '.');
+    await withTransaction<void>('readwrite', (store) => new Promise<void>((resolve, reject) => {
+      const request = store.delete(sentinelKey);
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+    }));
+  } catch (error) {
+    check('Suite execution', false, error instanceof Error ? error.message : String(error));
+    // Best-effort cleanup is strictly limited to this run's unique namespace.
+    try {
+      await withTransaction<void>('readwrite', (store) => new Promise<void>((resolve, reject) => {
+        const request = store.getAllKeys();
+        request.onsuccess = () => {
+          try {
+            request.result.filter((key) => String(key).startsWith(prefix)).forEach((key) => store.delete(key));
+            resolve();
+          } catch (cause) { reject(cause); }
+        };
+        request.onerror = () => reject(request.error);
+      }));
+    } catch { /* Preserve the original diagnostic failure. */ }
+  }
+  return { runId, startedAt, finishedAt: new Date().toISOString(), checks, passed: checks.length > 0 && checks.every((item) => item.passed) };
+}
+
 /** Persist one or more dataset checkpoints in a single IndexedDB transaction. */
 export async function putSnapshotTransferRecords(records: readonly SnapshotTransferRecord[]): Promise<void> {
   if (records.length === 0) return;
