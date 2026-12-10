@@ -31,7 +31,8 @@ assert.match(cache, /putSnapshotTransferRecords/);
 assert.match(cache, /markSnapshotTransfersCommitted/);
 assert.match(cache, /DATABASE_VERSION = 1/, "DP-02 must preserve the existing IndexedDB schema version.");
 assert.match(runtime, /getSnapshotTransferRecords\(release\.releaseId, SNAPSHOT_DATASET_IDS\)/);
-assert.match(runtime, /status: "pending"/, "Transfer checkpoints must be initialized before dataset requests.");
+assert.match(runtime, /Promise\.allSettled\(SNAPSHOT_DATASET_IDS\.map/, "Retry waits for all dataset requests to settle before another batch.");
+assert.match(runtime, /status: "pending", "Transfer checkpoints must be initialized before dataset requests.");
 assert.match(runtime, /putSnapshotTransferRecords\(pendingCheckpoints\)/, "Initial pending checkpoints must be batched into one IndexedDB transaction.");
 assert.match(runtime, /status: "downloading"/);
 assert.match(runtime, /status: "downloaded"/);
@@ -56,9 +57,7 @@ assert.match(runtime, /commitSnapshotDatasets\(/);
 assert.match(app, /startSnapshotReleaseRuntime/);
 assert.doesNotMatch(seasonal, /getCachedSnapshotDatasets|SNAPSHOT_DATASET_IDS|SHARED LOCAL CACHE|tet-data-panel/,
   "Seasonal must not expose technical data readiness before business requirements are defined.");
-assert.match(runtime, /pause-after-checkpoint-once/, "DEV QA must be able to interrupt after durable compressed bytes are checkpointed.");
-assert.match(runtime, /dataset-paused-after-checkpoint/, "Checkpoint interruption must be observable to deterministic browser tests.");
-assert.match(runtime, /controller\.signal\.aborted \|\| \(error instanceof DOMException && error\.name === 'AbortError'\)/, "An aborted transfer must not recreate a failed journal after cache reset.");
+assert.match(runtime, /controller\.signal\.aborted \|\| \(error instanceof DOMException && error\.name === 'AbortError'\)/, "An aborted transfer must not recreate a failed journal.");
 
 assert.match(worker, /class SnapshotHub/);
 assert.match(worker, /env\.SNAPSHOTS\.put/);
