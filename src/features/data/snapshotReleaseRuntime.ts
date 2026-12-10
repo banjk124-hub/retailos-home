@@ -506,7 +506,7 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
 
   const handleSnapshotCacheReset = () => {
     if (stopped) return;
-    cacheResetRequested = true;
+    cacheResetRequested = applyingRelease;
     clearRetryTimer();
     retryCount = 0;
     pendingRelease = null;
