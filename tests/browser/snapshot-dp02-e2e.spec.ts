@@ -112,7 +112,7 @@ async function setupRuntime(
     });
   });
 
-  await page.goto('/?dataDiagnostics=1', { waitUntil: 'domcontentloaded' });
+  await page.goto('./?dataDiagnostics=1', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('button', { name: /DEV · Snapshot diagnostics/ })).toBeVisible();
   return {
     counts,
