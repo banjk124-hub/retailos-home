@@ -50,8 +50,9 @@ Current dataset names and headers are recorded in [DATA_MAP.md](./DATA_MAP.md). 
 - Socket close triggers bounded exponential reconnect; reconnect receives the latest pointer and recovers missed signals.
 - `online` and auth-session changes may reconnect; foreground return reconnects only if the socket is missing/closed. No periodic polling or unconditional foreground HTTP latest check.
 - A complete local cache for the signaled release skips payload download.
-- A new release downloads the five current datasets, verifies compressed SHA-256, gzip decode, exact headers, row widths and manifest dimensions, commits through the existing IndexedDB transaction and reads the records back.
-- DP-02 workstream adds per-release/per-dataset transfer checkpoints in the existing `snapshots` store using `transfer:<releaseId>:<datasetId>` keys. Compressed bytes are persisted before decode/schema validation and reused after restart. This branch still requires CI and DEV interruption/resume acceptance.
+- A new release validates its manifest and all five dataset payloads, stages compressed bytes through DP-02 checkpoints, and activates the complete candidate through one IndexedDB transaction.
+- DP-03 adds a supersession-aware abort signal for activation, full read-back verification (dataset identity, release ID, snapshot date, headers, row/column dimensions and row shape), journal commit after verification, and the shared-data event only after that commit.
+- DP-03 code and docs are on the current workstream branch; exact-head CI and DEV runtime acceptance must be checked separately.
 
 **PR #324 merged baseline:** the HTTP `GET /v1/latest` replacement was removed before merge. MAIN retains authenticated WebSocket latest-on-connect and reconnect recovery. DP-02 adds only client-side IndexedDB transfer checkpoints; it does not change Worker routes.
 
@@ -68,8 +69,10 @@ DP-02 journal/staging compatibility requirements:
 1. Trace every reader/writer of `snapshots` and every record type.
 2. Keep existing module and dataset record reads compatible.
 3. DP-02 uses the disjoint `transfer:<releaseId>:<datasetId>` namespace; preserve it and keep `dataset:<id>` records unchanged.
-4. Test upgrade/open behavior across tabs and existing IndexedDB records.
-5. Do not bump DB version or create a new store/database without a demonstrated need and migration tests.
+4. DP-03 must keep all active `dataset:<id>` writes in one transaction and must not emit the shared-data event before read-back and journal commit.
+5. A newer release received during candidate processing must abort the older candidate before its transaction can complete.
+6. Test upgrade/open behavior across tabs and existing IndexedDB records.
+7. Do not bump DB version or create a new store/database without a demonstrated need and migration tests.
 
 ## 6. Legacy module sync — do not conflate
 
@@ -81,11 +84,9 @@ DP-02 journal/staging compatibility requirements:
 - Keep last-known-good cache readable during candidate work.
 - Pipeline errors/retries belong in internal diagnostics and logs, not employee UI.
 - Show a business warning only when a specific operation becomes unsafe/unavailable, and describe that impact rather than the internal pipeline failure.
-- DEV diagnostics are opt-in via `?dataDiagnostics=1`; keep them out of normal employee experience and Production unless explicitly authorized.
-- The temporary DEV Diagnostics Panel is the DP-02 acceptance harness: it reads active Shared Cache and the per-release Transfer Journal, and records runtime events.
-- Fault Injection controls are one-shot and dataset-scoped: simulated HTTP 503 before the GET, or a locally corrupted compressed payload to exercise checksum rejection. Queue/cancel faults only from the opt-in DEV panel; verify the corresponding `fault-injection-consumed` / `fault-injection-applied` events.
-- Real interruption tests (offline, browser close/force-close, reopen) must be performed from the browser/device. The panel does not fake app termination or claim background execution.
-- After each scenario, refresh the panel and verify checkpoint state, attempt count, staged bytes, error detail, and that active `dataset:<id>` records still reference the last-known-good release until coherent commit.
+- The temporary DP-02 Diagnostics Panel, fault-injection controls and test-only browser harness were removed after their acceptance work; do not restore them as runtime dependencies.
+- Real interruption and recovery acceptance is performed against the DEV browser runtime. Do not simulate force-close or claim background execution from an in-app diagnostic surface.
+- For DP-03 acceptance, inspect active `dataset:<id>` records and the transfer journal through approved developer tooling or targeted verification; keep employee UI silent.
 
 - Never log access tokens, publisher secrets or dataset payloads.
 
@@ -102,8 +103,10 @@ DP-02 journal/staging compatibility requirements:
 3. Open the DEV app, authenticate and confirm latest release is sent on WebSocket connect.
 4. Publish while connected; confirm signal and dataset transfer. Disconnect, publish, reconnect; confirm latest-on-connect recovery.
 5. Test DP-02: interrupt after a dataset's compressed bytes are staged, reopen/reconnect and verify that dataset is reused without another GET; confirm only missing/invalid datasets are fetched.
-6. Verify all active dataset records share the expected release ID and pass read-back.
-7. Confirm no employee-facing sync/loading/progress UI.
+6. Test DP-03: verify a complete candidate activates all five dataset keys in one transaction; an aborted/failed candidate leaves the prior release intact.
+7. Verify read-back of all five active records against release ID, snapshot date, headers, row/column dimensions and row shape.
+8. Verify the shared-data event fires only after read-back and transfer journal commit, and that a newer release signal prevents the older candidate from activating.
+9. Confirm no employee-facing sync/loading/progress UI.
 
 ### Production
 No Production deployment, migration or promotion is authorized by this PR/document update.
