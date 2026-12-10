@@ -180,7 +180,7 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
             dataset.snapshotDate === release.snapshotDate &&
             Array.isArray(dataset.data) && dataset.data.length === expected.rows + 1 &&
             dataset.data[0]?.length === expected.columns &&
-            dataset.data[0]?.every((header, index) => header === DATASET_HEADERS[datasetId][index]) &&
+            dataset.data[0]?.every((header: unknown, index: number) => header === DATASET_HEADERS[datasetId][index]) &&
             dataset.data.slice(1).every((row) => Array.isArray(row) && row.length === expected.columns);
         });
       if (cacheIsComplete) {
@@ -349,7 +349,7 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
             Array.isArray(dataset.data) &&
             dataset.data.length === expected.rows + 1 &&
             dataset.data[0]?.length === expected.columns &&
-            dataset.data[0]?.every((header, index) => header === headers[index]) &&
+            dataset.data[0]?.every((header: unknown, index: number) => header === headers[index]) &&
             dataset.data.slice(1).every((row) => Array.isArray(row) && row.length === expected.columns);
         });
       if (!verified) throw new Error("IndexedDB read-back verification failed after snapshot commit.");
@@ -375,7 +375,8 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
         } catch (error) {
           if (stopped) break;
           console.warn("[RetailOS Snapshot Runtime] Snapshot update retained the previous cache.", error);
-          if (pendingRelease && pendingRelease.releaseId !== release.releaseId) {
+          const queuedRelease = pendingRelease as SnapshotReleaseMessage | null;
+          if (queuedRelease && queuedRelease.releaseId !== release.releaseId) {
             retryCount = 0;
             continue;
           }
