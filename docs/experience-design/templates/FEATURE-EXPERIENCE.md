@@ -70,6 +70,13 @@
 ## 8. Feasibility and impact
 - React/component/route/state ownership:
 - Domain/data/API/persistence contracts:
+- PCR-01 v1.1 application and any justified feature-specific interpretation:
+- Last-known-good cache used at entry / first-use behavior:
+- Background refresh/computation and committed change/version signal:
+- Feature-owned datasets, calculations, Feature Cache and Working State:
+- Affected outputs/regions and independent replacement behavior:
+- PCR-01 continuity: silent processing, no blocking/progress UI, preserve Working State, localized reveal/update:
+- Business-impact warning conditions vs internal diagnostics:
 - Offline/snapshot/cache/sync implications:
 - Platform/browser/device capability:
 - Accessibility/localization implications:
