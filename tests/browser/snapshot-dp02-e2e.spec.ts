@@ -66,8 +66,8 @@ async function readCache(page: Page) {
   }));
 }
 
-async function waitForStage(page: Page, stage: string, timeout = 20_000) {
-  await expect.poll(async () => (await readDiagnostics(page)).some((event) => event.stage === stage), { timeout }).toBe(true);
+async function waitForStage(page: Page, stage: string, timeout = 20_000, detailIncludes?: string) {
+  await expect.poll(async () => (await readDiagnostics(page)).some((event) => event.stage === stage && (!detailIncludes || event.detail?.includes(detailIncludes))), { timeout }).toBe(true);
 }
 
 async function setupRuntime(
@@ -193,7 +193,7 @@ test('a real HTTP 503 on one dataset retries only that dataset and never exposes
   expect(activeDuringFailure).toHaveLength(5);
   expect(activeDuringFailure.every((record) => record.releaseId === RELEASE_A)).toBe(true);
 
-  await waitForStage(page, 'transfer-journal-committed', 25_000);
+  await waitForStage(page, 'transfer-journal-committed', 25_000, RELEASE_B);
   const finalRecords = await readCache(page);
   const finalActive = finalRecords.filter((record) => String(record.moduleId).startsWith('dataset:'));
   expect(finalActive).toHaveLength(5);
