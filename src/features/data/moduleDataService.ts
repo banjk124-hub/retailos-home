@@ -361,22 +361,25 @@ export async function clearSharedSnapshotCache(): Promise<void> {
   const activeKeys = new Set<string>(SNAPSHOT_DATASET_IDS.map((datasetId) => datasetCacheKey(datasetId)));
   beginModuleDataOperation();
   try {
+    // Read keys first, then enqueue all deletes synchronously in the same
+    // transaction. This avoids cursor mutation/continuation races in browsers.
     await withTransaction<void>('readwrite', (store) => new Promise<void>((resolve, reject) => {
-      const request = store.openKeyCursor();
+      const request = store.getAllKeys();
       request.onsuccess = () => {
-        const cursor = request.result;
-        if (!cursor) {
+        try {
+          for (const rawKey of request.result) {
+            const key = String(rawKey);
+            const isActiveDataset = activeKeys.has(key);
+            const isSnapshotTransfer = key.startsWith('transfer:') &&
+              SNAPSHOT_DATASET_IDS.some((datasetId) => key.endsWith(':' + datasetId));
+            if (isActiveDataset || isSnapshotTransfer) store.delete(rawKey);
+          }
           resolve();
-          return;
+        } catch (error) {
+          reject(error);
         }
-        const key = String(cursor.key);
-        const isActiveDataset = activeKeys.has(key);
-        const isSnapshotTransfer = key.startsWith('transfer:') &&
-          SNAPSHOT_DATASET_IDS.some((datasetId) => key.endsWith(':' + datasetId));
-        if (isActiveDataset || isSnapshotTransfer) cursor.delete();
-        cursor.continue();
       };
-      request.onerror = () => reject(request.error ?? new Error('Could not reset shared snapshot cache.'));
+      request.onerror = () => reject(request.error ?? new Error('Could not enumerate shared snapshot cache keys.'));
     }));
     window.dispatchEvent(new CustomEvent(MODULE_SNAPSHOTS_UPDATED_EVENT, {
       detail: { reset: true, clearedDatasetIds: [...SNAPSHOT_DATASET_IDS] },
