@@ -60,7 +60,7 @@
 
 - `docs/retailos-data/README.md` is the dedicated data-system tree and reading entry point. It owns data architecture, Snapshot/Shared Cache lifecycle, dataset/consumer mapping and data operations.
 - ADR-045 in `ARCHITECTURE.md` remains the owner-confirmed cross-app architecture decision; the data tree translates it into domain-specific contracts and evidence, not a competing ADR.
-- PCR-01 v1.1 remains the presentation/runtime experience standard. Its silent-background-processing rule applies to Snapshot sync and Feature Cache computation; it does not define Cloud sync correctness or feature calculation correctness.
+- PCR-01 v1.1 is the cross-boundary presentation/runtime contract linking ED with Data Platform: silent Snapshot/background processing, last-known-good continuity, committed change signals, feature-owned calculation/cache and localized content updates. Data Platform owns delivery/commit, Features own inputs/business calculations/Working State, ED owns feature experience, and PCR-01 constrains how changes surface. It does not define Cloud sync correctness or feature calculation correctness.
 - Current data lifecycle gaps and SL-01..SL-07 acceptance are recorded in `docs/retailos-data/LIFECYCLE.md`.
 
 ## Current technical workstreams
