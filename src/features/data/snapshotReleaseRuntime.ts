@@ -174,6 +174,7 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
     }
 
     const token = await getAccessToken();
+    if (cacheResetRequested) throw new DOMException("Snapshot cache reset requested.", "AbortError");
     if (!token) throw new Error("Không có phiên xác thực để tải snapshot.");
 
     recordDiagnostic("download-start", release.releaseId + " · 5 datasets");
