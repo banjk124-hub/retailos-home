@@ -416,6 +416,12 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
       }
     } finally {
       applyingRelease = false;
+      // A release can arrive while an aborted/resetting release is still unwinding.
+      // Its message handler cannot start a second processor while applyingRelease
+      // is true, so drain the queued release once this processor relinquishes ownership.
+      if (pendingRelease && retryTimer === null && !stopped) {
+        queueMicrotask(() => { void processPendingRelease(); });
+      }
     }
   };
 
