@@ -429,11 +429,11 @@ export async function runSnapshotDp02IntegritySuite(): Promise<SnapshotDp02Integ
     check('QA fixture seeded', true, '5 dataset records + 5 transfer checkpoints created in isolated qa: namespace.');
 
     const seeded = await withTransaction<Array<{ moduleId: string; releaseId: string }>>('readonly', (store) =>
-      new Promise((resolve, reject) => {
-        const request = store.getAll(datasetKeys);
-        request.onsuccess = () => resolve(request.result as Array<{ moduleId: string; releaseId: string }>);
+      Promise.all(datasetKeys.map((key) => new Promise<{ moduleId: string; releaseId: string } | undefined>((resolve, reject) => {
+        const request = store.get(key);
+        request.onsuccess = () => resolve(request.result as { moduleId: string; releaseId: string } | undefined);
         request.onerror = () => reject(request.error);
-      }));
+      })))).then((records) => records.filter((record): record is { moduleId: string; releaseId: string } => Boolean(record)));
     check('IndexedDB read-back', seeded.length === 5 && seeded.every((row) => row.releaseId === 'qa-release-a'),
       'Expected 5 isolated records from one release; read ' + seeded.length + '.');
 
