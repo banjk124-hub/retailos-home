@@ -1,49 +1,87 @@
 # Experience Design Quality Gates
 
-A feature is not complete because its UI looks polished or its build passes. Evaluate four independent gates and report evidence for each.
+A feature is not complete because the UI looks polished, a mockup is approved or the build passes. Evaluate the gates independently. Scale test depth to risk, but report every relevant gate and its evidence.
 
-## Gate 1 — Business correctness
+## Gate 1 — Business and domain correctness
 
-- [ ] Business outcome and scope are explicit.
-- [ ] Rules, permissions, validation and calculations match the owning domain contract.
-- [ ] Data shown is source-backed and its freshness/availability is truthful.
-- [ ] Loading, empty, partial, stale, offline, conflict and failure states are handled where relevant.
-- [ ] Persistence, synchronization, audit/history and recovery behavior remain correct.
-- [ ] No unapproved change to protected contracts.
+- [ ] Business outcome, user job, scope and non-goals are explicit.
+- [ ] Rules, calculations, validation, permissions and status transitions match the owning domain contract.
+- [ ] Displayed data is source-backed; freshness, completeness and uncertainty are truthful.
+- [ ] Presentation does not fabricate business state or bypass domain ownership.
+- [ ] Loading, empty, partial, stale, offline, conflict, permission, success and failure states are correct where relevant.
+- [ ] Persistence, synchronization, audit/history, idempotency and recovery behavior remain correct.
+- [ ] Protected contracts and existing consumers are unchanged or covered by an approved migration.
 
-## Gate 2 — Experience quality
+## Gate 2 — Task and workflow quality
 
-- [ ] The primary task is obvious and can be completed efficiently.
-- [ ] Information hierarchy and navigation fit the actual workflow.
-- [ ] Frequent actions, interruptions, bulk/repetitive work and recovery are considered.
-- [ ] Interactions have clear affordance, feedback and state continuity.
-- [ ] Feature composition is justified by its own semantics; no forced generic template.
-- [ ] Desktop, Tablet and Mobile capability/presentation are checked according to the platform matrix.
-- [ ] Vietnamese content, accessibility and discoverability are considered.
+- [ ] Primary task and next action are clear without requiring the user to understand internal system structure.
+- [ ] The end-to-end journey is efficient; unnecessary steps, context switches and repeated entry are removed where safe.
+- [ ] Frequent, repetitive, high-volume, bulk and time-sensitive operations are optimized.
+- [ ] Decision points, handoffs, interruptions, resume behavior and error recovery are designed.
+- [ ] Navigation, orientation, back/forward and return-to-task behavior are coherent.
+- [ ] Important states and exceptions are represented—not only the happy path.
+- [ ] Success/acceptance signals are observable and meaningful to the business.
 
-## Gate 3 — Design quality
+## Gate 3 — Interaction and feedback quality
 
-- [ ] Visual hierarchy, typography, spacing, density, color and surface use the existing design foundations coherently.
-- [ ] Feature-specific visual/interaction decisions are deliberate and documented.
-- [ ] Motion serves orientation, continuity, explanation or feedback—not decoration alone.
-- [ ] Reduced-motion behavior preserves meaning and task completion.
-- [ ] Focus, keyboard, touch targets, contrast and screen-reader semantics are addressed.
-- [ ] Visual artifacts use realistic content and representative states.
-- [ ] No duplicate token, component, navigation, motion or lifecycle system is introduced without an approved reason.
+- [ ] Every important action has a clear affordance and an appropriate response.
+- [ ] Loading, pending, success, warning, failure and disabled states are distinguishable.
+- [ ] Validation is timely, specific and placed where it helps correction.
+- [ ] Destructive/high-impact actions use proportionate safeguards; low-risk repetitive actions are not burdened by unnecessary confirmation.
+- [ ] Undo, retry, cancel, escape and recovery are available where appropriate.
+- [ ] Focus, keyboard, touch, gestures and pointer behavior are coherent for supported inputs.
+- [ ] Motion is interruptible, meaningful, and does not delay feedback or trigger duplicate actions.
+- [ ] Reduced-motion and no-motion alternatives preserve meaning and task completion.
 
-## Gate 4 — Runtime and engineering quality
+## Gate 4 — Visual and content quality
 
-- [ ] Implementation matches the approved experience specification.
-- [ ] Real data, state ownership, error handling and lifecycle are verified.
-- [ ] Relevant browser/viewport and platform paths are exercised.
-- [ ] Key interaction, navigation, transition and recovery paths are tested.
-- [ ] Performance is acceptable on target and lower-end devices; expensive effects have a fallback.
-- [ ] Offline/PWA behavior and update/release contracts remain intact where relevant.
-- [ ] Relevant tests/build/CI checks pass on the exact commit, or failures are explicitly reported.
+- [ ] Hierarchy, grouping, density and visual emphasis match the task's priorities.
+- [ ] Typography, color semantics, spacing, surfaces, imagery and iconography use existing foundations coherently.
+- [ ] Feature-specific composition is deliberate; no generic card/dashboard template is imposed by default.
+- [ ] Content is realistic, localized and understandable; units, dates, statuses and terminology are consistent.
+- [ ] Visual artifacts include representative data density and meaningful non-happy-path states.
+- [ ] Accessibility: contrast, text scaling, target size, semantic structure and screen-reader labels are addressed.
+
+## Gate 5 — Architecture and platform feasibility
+
+- [ ] Proposed behavior maps to actual component, route, state and domain ownership.
+- [ ] Platform capability is distinguished from responsive presentation; Desktop, Tablet and Mobile are evaluated separately where relevant.
+- [ ] Browser/API support, input/output devices, permissions and lifecycle are verified.
+- [ ] Offline, snapshot/cache, synchronization, PWA and release contracts remain intact where relevant.
+- [ ] No unnecessary dependency, service, parallel design system, duplicate component or architecture layer is introduced.
+- [ ] Migration, existing consumers, rollback and regression impact are understood.
+
+## Gate 6 — Runtime and performance quality
+
+- [ ] Implementation matches the approved experience and real data/state contracts.
+- [ ] Key journeys, navigation, interactions, state transitions and recovery paths are exercised.
+- [ ] Relevant viewports, browsers and platform variants are checked.
+- [ ] Startup, input response, scrolling, animation and rendering remain acceptable on target devices.
+- [ ] CPU/GPU, memory, bundle and animation costs are measured or explicitly marked as unmeasured where material.
+- [ ] Expensive visual effects have a suitable lower-end/reduced-motion fallback.
+- [ ] Tests/build/CI checks pass on the exact commit, or failures are reported.
 - [ ] Browser verification and physical-device acceptance are reported separately.
+
+## Gate 7 — Decision and documentation integrity
+
+- [ ] Recommended direction and rationale are recorded.
+- [ ] Alternatives are shown only when materially different product trade-offs exist.
+- [ ] Owner feedback is reflected in the design; approval scope is explicit.
+- [ ] Proposal, prototype, owner approval, implementation and verification statuses are not conflated.
+- [ ] Feature Experience Record links the relevant source, artifacts, decisions and evidence.
+- [ ] Canonical documents are updated only within their ownership; no duplicate authority is created.
 
 ## Evidence labels
 
-Use precise labels: **Source-inspected**, **Test-passed**, **CI-passed**, **Browser-verified**, **Device-tested**, **Owner-approved**, **Implemented**, **Merged** and **Deployed**. These are not interchangeable.
+Use precise labels:
+- **Source-inspected** — relevant source and contracts were read.
+- **Prototype-built** — an artifact exists; it may still be exploratory.
+- **Owner-approved** — the owner explicitly approved a stated scope.
+- **Implemented** — changes exist on the identified branch/commit.
+- **Test-passed** — named automated/manual tests passed.
+- **CI-passed** — CI passed for the identified commit.
+- **Browser-verified** — the running browser experience was inspected.
+- **Device-tested** — tested on a stated physical device/OS/browser.
+- **Merged / Deployed** — the corresponding repository/release action actually occurred.
 
-For each gate, report **Pass**, **Partial**, **Not tested** or **Blocked**, with the evidence and remaining gap. Do not infer a pass from an unrun check.
+For every gate report **Pass**, **Partial**, **Not tested** or **Blocked**, with evidence and remaining gap. Never infer a pass from a source review, mockup, build or unrun test.
