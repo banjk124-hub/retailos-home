@@ -5,6 +5,8 @@ import {
   getAllSnapshotTransferRecords,
   MODULE_SNAPSHOTS_UPDATED_EVENT,
   SNAPSHOT_DATASET_IDS,
+  runSnapshotDp02IntegritySuite,
+  type SnapshotDp02IntegrityReport,
   type SnapshotTransferRecord,
 } from './moduleDataService';
 
@@ -49,6 +51,8 @@ export default function SnapshotDiagnosticsPanel() {
   const [faultDataset, setFaultDataset] = useState<string>(SNAPSHOT_DATASET_IDS[0]);
   const [faultQueued, setFaultQueued] = useState('');
   const [resumeRequested, setResumeRequested] = useState(false);
+  const [runningIntegrity, setRunningIntegrity] = useState(false);
+  const [integrityReport, setIntegrityReport] = useState<SnapshotDp02IntegrityReport | null>(null);
 
   const testCorsPreflight = useCallback(async () => {
     setCorsChecking(true);
@@ -137,6 +141,29 @@ export default function SnapshotDiagnosticsPanel() {
     }
   };
 
+  const runIntegritySuite = async () => {
+    if (!enabled || runningIntegrity) return;
+    setRunningIntegrity(true);
+    setIntegrityReport(null);
+    setError('');
+    try {
+      const report = await runSnapshotDp02IntegritySuite();
+      setIntegrityReport(report);
+      const next = [...readEvents(), {
+        at: report.finishedAt,
+        stage: report.passed ? 'dp02-integrity-suite-passed' : 'dp02-integrity-suite-failed',
+        detail: report.checks.map((item) => (item.passed ? 'PASS ' : 'FAIL ') + item.name).join(' · '),
+      }].slice(-80);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      setEvents(next);
+      await inspectCache();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'DP-02 self-test failed.');
+    } finally {
+      setRunningIntegrity(false);
+    }
+  };
+
   const queueFault = (mode: 'http-503-once' | 'checksum-corrupt-once' | 'pause-before-download-once' | 'delay-10s-once') => {
     if (!enabled || !dataApi.includes('retailos-data-dev') && !import.meta.env.DEV) return;
     localStorage.setItem(FAULT_INJECTION_KEY, JSON.stringify({ mode, datasetId: faultDataset }));
@@ -219,6 +246,23 @@ export default function SnapshotDiagnosticsPanel() {
           <td style={{ maxWidth: 170, overflowWrap: 'anywhere', color: record.lastError ? '#fca5a5' : '#cbd5e1' }}>{record.lastError || '—'}</td>
         </tr>)}</tbody>
       </table>}
+      <h4>DP-02 Test Lab · chạy độc lập, không cần Cloud/Apps Script</h4>
+      <p>Dữ liệu QA dùng namespace riêng trong cùng IndexedDB store. Test không ghi đè 5 active dataset, không xóa Feature Cache và tự dọn dữ liệu sau khi chạy.</p>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <button type="button" onClick={() => void runIntegritySuite()} disabled={runningIntegrity} style={{ padding: '8px 12px', border: '1px solid #4ade80', background: '#14532d', color: '#f0fdf4' }}>
+          {runningIntegrity ? 'Đang chạy kiểm chứng…' : 'Chạy DP-02 Integrity Test'}
+        </button>
+        {integrityReport && <strong style={{ color: integrityReport.passed ? '#86efac' : '#fca5a5' }}>
+          {integrityReport.passed ? 'PASS' : 'FAIL'} · {integrityReport.checks.filter((item) => item.passed).length}/{integrityReport.checks.length} checks
+        </strong>}
+      </div>
+      {integrityReport && <div style={{ marginTop: 8, border: '1px solid #334155', borderRadius: 8, padding: 10 }}>
+        <div>Run: {integrityReport.runId}</div>
+        {integrityReport.checks.map((item) => <div key={item.name} style={{ borderTop: '1px solid #334155', padding: '6px 0' }}>
+          <strong style={{ color: item.passed ? '#86efac' : '#fca5a5' }}>{item.passed ? 'PASS' : 'FAIL'}</strong> · {item.name}
+          <div style={{ color: '#cbd5e1', overflowWrap: 'anywhere' }}>{item.detail}</div>
+        </div>)}
+      </div>}
       <h4>Fault Injection · DEV only</h4>
       <p>Chọn dataset. Mỗi fault được tiêu thụ một lần khi runtime xử lý đúng dataset. Pause giữ request tại ranh giới trước GET cho đến khi bấm Resume; đóng/reload app sẽ hủy phiên test như runtime thật.</p>
       <select value={faultDataset} onChange={(event) => setFaultDataset(event.target.value)} style={{ padding: 6, marginRight: 6 }}>
