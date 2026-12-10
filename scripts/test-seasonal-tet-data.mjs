@@ -62,7 +62,8 @@ assert.match(runtime, /indexeddb-readback-verified/, "Runtime must read back and
 assert.match(runtime, /dataset-verified/, "Runtime must report each validated dataset.");
 assert.match(runtime, /dataDiagnostics.*=== ['"]1['"]/, "Diagnostics logging must require explicit opt-in.");
 assert.match(diagnostics, /getCachedSnapshotDatasets/, "Diagnostics must inspect actual IndexedDB records.");
-assert.match(diagnostics, /getSnapshotTransferRecords/, "Diagnostics must inspect durable per-dataset transfer checkpoints.");
+assert.match(cache, /getAllSnapshotTransferRecords/, "Diagnostics must inspect pending transfer journals even before the first active cache commit.");
+assert.match(diagnostics, /getAllSnapshotTransferRecords/, "Diagnostics must inspect durable per-dataset transfer checkpoints.");
 assert.match(diagnostics, /Transfer Journal/, "Diagnostics must expose the transfer journal for runtime acceptance.");
 assert.match(diagnostics, /http-503-once/, "DEV diagnostics must support a one-shot simulated HTTP failure.");
 assert.match(diagnostics, /checksum-corrupt-once/, "DEV diagnostics must support a one-shot checksum corruption test.");
