@@ -381,6 +381,7 @@ export async function clearSharedSnapshotCache(): Promise<void> {
     window.dispatchEvent(new CustomEvent(MODULE_SNAPSHOTS_UPDATED_EVENT, {
       detail: { reset: true, clearedDatasetIds: [...SNAPSHOT_DATASET_IDS] },
     }));
+    window.dispatchEvent(new CustomEvent('retailos:snapshot-cache-reset'));
   } finally {
     endModuleDataOperation();
   }
