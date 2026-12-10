@@ -48,6 +48,7 @@ export default function SnapshotDiagnosticsPanel() {
   const [corsChecking, setCorsChecking] = useState(false);
   const [faultDataset, setFaultDataset] = useState<string>(SNAPSHOT_DATASET_IDS[0]);
   const [faultQueued, setFaultQueued] = useState('');
+  const [resumeRequested, setResumeRequested] = useState(false);
 
   const testCorsPreflight = useCallback(async () => {
     setCorsChecking(true);
@@ -136,13 +137,20 @@ export default function SnapshotDiagnosticsPanel() {
     }
   };
 
-  const queueFault = (mode: 'http-503-once' | 'checksum-corrupt-once') => {
+  const queueFault = (mode: 'http-503-once' | 'checksum-corrupt-once' | 'pause-before-download-once' | 'delay-10s-once') => {
     if (!enabled || !dataApi.includes('retailos-data-dev') && !import.meta.env.DEV) return;
     localStorage.setItem(FAULT_INJECTION_KEY, JSON.stringify({ mode, datasetId: faultDataset }));
-    setFaultQueued((mode === 'http-503-once' ? 'HTTP 503 giả lập' : 'Checksum sai giả lập') + ' · ' + LABELS[faultDataset]);
+    const labels: Record<string, string> = { 'http-503-once': 'HTTP 503 giả lập', 'checksum-corrupt-once': 'Checksum sai giả lập', 'pause-before-download-once': 'Tạm dừng trước GET', 'delay-10s-once': 'Delay 10 giây' };
+    setFaultQueued(labels[mode] + ' · ' + LABELS[faultDataset]);
     const next = [...readEvents(), { at: new Date().toISOString(), stage: 'fault-injection-queued', detail: mode + ' · ' + faultDataset }].slice(-80);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     setEvents(next);
+  };
+
+  const resumePausedDataset = () => {
+    setResumeRequested(true);
+    window.dispatchEvent(new Event('retailos:dev-snapshot-resume'));
+    window.setTimeout(() => setResumeRequested(false), 500);
   };
 
   const clearFault = () => {
@@ -212,13 +220,16 @@ export default function SnapshotDiagnosticsPanel() {
         </tr>)}</tbody>
       </table>}
       <h4>Fault Injection · DEV only</h4>
-      <p>Chọn dataset. Lỗi được tiêu thụ một lần khi runtime xử lý đúng dataset đó.</p>
+      <p>Chọn dataset. Mỗi fault được tiêu thụ một lần khi runtime xử lý đúng dataset. Pause giữ request tại ranh giới trước GET cho đến khi bấm Resume; đóng/reload app sẽ hủy phiên test như runtime thật.</p>
       <select value={faultDataset} onChange={(event) => setFaultDataset(event.target.value)} style={{ padding: 6, marginRight: 6 }}>
         {SNAPSHOT_DATASET_IDS.map((id) => <option key={id} value={id}>{LABELS[id]}</option>)}
       </select>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
         <button type="button" onClick={() => queueFault('http-503-once')} style={{ padding: '6px 8px' }}>Ép HTTP 503 (1 lần)</button>
         <button type="button" onClick={() => queueFault('checksum-corrupt-once')} style={{ padding: '6px 8px' }}>Ép sai checksum (1 lần)</button>
+        <button type="button" onClick={() => queueFault('pause-before-download-once')} style={{ padding: '6px 8px' }}>Pause trước GET</button>
+        <button type="button" onClick={() => queueFault('delay-10s-once')} style={{ padding: '6px 8px' }}>Delay 10 giây</button>
+        <button type="button" onClick={resumePausedDataset} style={{ padding: '6px 8px', border: '1px solid #4ade80' }}>{resumeRequested ? 'Đã gửi Resume' : 'Resume dataset đang pause'}</button>
         <button type="button" onClick={clearFault} style={{ padding: '6px 8px' }}>Hủy lỗi chờ</button>
       </div>
       {faultQueued && <p style={{ color: '#fbbf24' }}>Đang chờ: {faultQueued}</p>}
