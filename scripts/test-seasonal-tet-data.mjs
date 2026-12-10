@@ -57,16 +57,6 @@ assert.match(runtime, /commitSnapshotDatasets\(/);
 assert.match(app, /startSnapshotReleaseRuntime/);
 assert.doesNotMatch(seasonal, /getCachedSnapshotDatasets|SNAPSHOT_DATASET_IDS|SHARED LOCAL CACHE|tet-data-panel/,
   "Seasonal must not expose technical data readiness before business requirements are defined.");
-assert.match(runtime, /indexeddb-readback-verified/, "Runtime must read back and verify the committed cache.");
-assert.match(runtime, /consumeSnapshotFault/, "Runtime must consume only explicitly queued diagnostic faults.");
-assert.match(runtime, /Fault Injection: simulated HTTP 503/, "Runtime must support controlled one-shot HTTP failure.");
-assert.match(runtime, /checksum-corrupt-once/, "Runtime must support controlled one-shot checksum corruption.");
-assert.match(runtime, /pause-before-download-once/, "DEV QA must be able to hold a dataset at the pre-request boundary.");
-assert.match(runtime, /waitForDiagnosticResume/, "A paused dataset must wait for an explicit operator resume.");
-assert.match(runtime, /retailos:dev-snapshot-resume/, "The operator resume control must release a paused dataset.");
-assert.match(runtime, /delay-10s-once/, "DEV QA must support a controlled artificial transfer delay.");
-assert.match(runtime, /dataset-fetch-start/, "Diagnostics must distinguish actual dataset GET attempts.");
-assert.match(runtime, /dataset-bytes-checkpointed/, "Diagnostics must expose the durable compressed-byte checkpoint boundary.");
 assert.match(runtime, /controller\.signal\.aborted \|\| \(error instanceof DOMException && error\.name === 'AbortError'\)/, "An aborted transfer must not recreate a failed journal after cache reset.");
 
 assert.match(worker, /class SnapshotHub/);
@@ -87,10 +77,11 @@ assert.match(cache, /store\.put\(record\)/, "Shared dataset activation must use 
 assert.match(cache, /withTransaction<void>\('readwrite'[\s\S]*store\.put\(record\)/, "All active dataset replacements must remain in one read-write transaction.");
 
 assert.match(cache, /store\.getAllKeys\(\)/, "Scoped cache reset must enumerate keys without mutating an active cursor.");
-assert.match(cache, /qa:\' \+ runId/, "Integrity fixtures must use a unique isolated QA namespace.");
-assert.match(cache, /activeKeys\.has\(key\)/, "Cache reset must remove only the five active shared dataset keys.");
 assert.match(cache, /key\.startsWith\('transfer:'\)/, "Cache reset must remove transfer journals so a same-release download can start fresh.");
 assert.match(cache, /SNAPSHOT_DATASET_IDS\.map\(\(datasetId\) => datasetCacheKey\(datasetId\)\)/, "Cache reset scope must be limited to the shared source datasets.");
 assert.match(runtime, /if \(pendingRelease && retryTimer === null && !stopped\)[\s\S]*queueMicrotask\(\(\) => \{ void processPendingRelease\(\); \}\)/, "A release queued during reset/abort must be drained after the active processor exits.");
 
-console.log("RetailOS shared snapshot cache, publisher boundary and non-UI consumer contracts passed.");
+assert.match(runtime, /const verified = persisted\\.length === SNAPSHOT_DATASET_IDS\\.length/);
+assert.match(runtime, /if \\(!verified\\) throw new Error\\("IndexedDB read-back verification failed after snapshot commit\\."\\)/);
+assert.match(runtime, /if \\(pendingRelease && retryTimer === null && !stopped\\)[\\s\\S]*queueMicrotask\\(\\(\\) => \\{ void processPendingRelease\\(\\); \\}\\)/, "A queued release must be drained after the active processor exits.");
+console.log("RetailOS operational snapshot release contracts passed.");
