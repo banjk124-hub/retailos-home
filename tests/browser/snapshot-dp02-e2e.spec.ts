@@ -4,6 +4,7 @@ import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
 import { seedAuthenticatedSession } from './auth-fixtures';
 
 const DATA_API = 'https://retailos-data-dev.go-retailos.workers.dev';
+const DATA_WS = 'wss://retailos-data-dev.go-retailos.workers.dev/ws';
 const RELEASE_A = '20261210-0123456789abcdef';
 const RELEASE_B = '20261210-fedcba9876543210';
 const SNAPSHOT_DATE = '2026-12-10';
@@ -88,7 +89,7 @@ async function setupRuntime(
   await page.route('**/v1/ws-check', (route) => route.fulfill({
     status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }),
   }));
-  await page.routeWebSocket(DATA_API + '/ws', (socket) => {
+  await page.routeWebSocket(DATA_WS, (socket) => {
     activeSocket = socket;
     socket.send(JSON.stringify(initialRelease.message));
   });
@@ -114,6 +115,7 @@ async function setupRuntime(
 
   await page.goto('./?dataDiagnostics=1', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('button', { name: /DEV · Snapshot diagnostics/ })).toBeVisible();
+  await waitForStage(page, 'websocket-connected', 10_000);
   return {
     counts,
     sendRelease: (release: ReturnType<typeof makeRelease>) => {
