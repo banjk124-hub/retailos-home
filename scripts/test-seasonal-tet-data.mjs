@@ -71,6 +71,16 @@ assert.match(diagnostics, /FAULT_INJECTION_KEY/, "Fault injection must be contro
 assert.match(runtime, /consumeSnapshotFault/, "Runtime must consume only explicitly queued diagnostic faults.");
 assert.match(runtime, /Fault Injection: simulated HTTP 503/, "Runtime must support controlled one-shot HTTP failure.");
 assert.match(runtime, /checksum-corrupt-once/, "Runtime must support controlled one-shot checksum corruption.");
+assert.match(runtime, /pause-before-download-once/, "DEV QA must be able to hold a dataset at the pre-request boundary.");
+assert.match(runtime, /waitForDiagnosticResume/, "A paused dataset must wait for an explicit operator resume.");
+assert.match(runtime, /retailos:dev-snapshot-resume/, "The operator resume control must release a paused dataset.");
+assert.match(runtime, /delay-10s-once/, "DEV QA must support a controlled artificial transfer delay.");
+assert.match(runtime, /dataset-fetch-start/, "Diagnostics must distinguish actual dataset GET attempts.");
+assert.match(runtime, /dataset-bytes-checkpointed/, "Diagnostics must expose the durable compressed-byte checkpoint boundary.");
+assert.match(runtime, /controller\.signal\.aborted \|\| \(error instanceof DOMException && error\.name === 'AbortError'\)/, "An aborted transfer must not recreate a failed journal after cache reset.");
+assert.match(diagnostics, /Pause trước GET/, "DEV diagnostics must expose a manual dataset pause control.");
+assert.match(diagnostics, /Resume dataset đang pause/, "DEV diagnostics must expose a manual resume control.");
+assert.match(diagnostics, /Delay 10 giây/, "DEV diagnostics must expose an artificial delay control.");
 
 assert.match(diagnostics, /record\.data\.length - 1/, "Diagnostics must count rows from persisted payloads.");
 assert.match(diagnostics, /dataDiagnostics.*=== ['"]1['"]/, "Diagnostics panel must be hidden unless explicitly enabled.");
