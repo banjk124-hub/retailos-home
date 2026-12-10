@@ -14,70 +14,6 @@ const DATA_API_BASE_URL = import.meta.env.VITE_DATA_API_BASE_URL || "https://ret
 const APP_PROTOCOL = "retailos-snapshot-v1";
 const RECONNECT_BASE_MS = 1_000;
 const RECONNECT_MAX_MS = 60_000;
-const DIAGNOSTICS_ENABLED = (import.meta.env.DEV ||
-  DATA_API_BASE_URL.includes('retailos-data-dev')) &&
-  new URLSearchParams(window.location.search).get('dataDiagnostics') === '1';
-const DIAGNOSTICS_KEY = 'retailos:dev-snapshot-diagnostics:v1';
-const FAULT_INJECTION_KEY = 'retailos:dev-snapshot-fault:v1';
-type SnapshotFault = { mode: 'http-503-once' | 'checksum-corrupt-once' | 'pause-before-download-once' | 'pause-after-checkpoint-once' | 'delay-10s-once'; datasetId: SnapshotDatasetId };
-function consumeSnapshotFault(datasetId: SnapshotDatasetId): SnapshotFault['mode'] | null {
-  if (!DIAGNOSTICS_ENABLED) return null;
-  try {
-    const raw = localStorage.getItem(FAULT_INJECTION_KEY);
-    if (!raw) return null;
-    const fault = JSON.parse(raw) as Partial<SnapshotFault>;
-    if (fault.datasetId !== datasetId ||
-        (fault.mode !== 'http-503-once' && fault.mode !== 'checksum-corrupt-once' && fault.mode !== 'pause-before-download-once' && fault.mode !== 'pause-after-checkpoint-once' && fault.mode !== 'delay-10s-once')) return null;
-    localStorage.removeItem(FAULT_INJECTION_KEY);
-    recordDiagnostic('fault-injection-consumed', fault.mode + ' · ' + datasetId);
-    return fault.mode;
-  } catch { return null; }
-}
-
-
-function waitForDiagnosticResume(datasetId: SnapshotDatasetId, signal: AbortSignal, stage = 'dataset-paused-before-download'): Promise<void> {
-  recordDiagnostic(stage, datasetId + ' · chờ thao tác Resume trong DEV diagnostics');
-  return new Promise((resolve, reject) => {
-    const cleanup = () => {
-      window.removeEventListener('retailos:dev-snapshot-resume', resume);
-      signal.removeEventListener('abort', abort);
-    };
-    const resume = () => {
-      cleanup();
-      recordDiagnostic('dataset-resumed-by-operator', datasetId);
-      resolve();
-    };
-    const abort = () => {
-      cleanup();
-      reject(new DOMException('Snapshot transfer aborted while paused.', 'AbortError'));
-    };
-    if (signal.aborted) return abort();
-    window.addEventListener('retailos:dev-snapshot-resume', resume, { once: true });
-    signal.addEventListener('abort', abort, { once: true });
-  });
-}
-
-function waitWithAbort(milliseconds: number, signal: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const timer = window.setTimeout(() => { cleanup(); resolve(); }, milliseconds);
-    const abort = () => { window.clearTimeout(timer); cleanup(); reject(new DOMException('Snapshot transfer aborted during diagnostic delay.', 'AbortError')); };
-    const cleanup = () => signal.removeEventListener('abort', abort);
-    if (signal.aborted) return abort();
-    signal.addEventListener('abort', abort, { once: true });
-  });
-}
-
-function recordDiagnostic(stage: string, detail?: string) {
-  if (!DIAGNOSTICS_ENABLED) return;
-  try {
-    const previous = JSON.parse(localStorage.getItem(DIAGNOSTICS_KEY) || '[]');
-    const events = Array.isArray(previous) ? previous : [];
-    events.push({ at: new Date().toISOString(), stage, ...(detail ? { detail } : {}) });
-    localStorage.setItem(DIAGNOSTICS_KEY, JSON.stringify(events.slice(-40)));
-    window.dispatchEvent(new Event('retailos:dev-snapshot-diagnostic'));
-  } catch { /* Diagnostics must never interrupt snapshot delivery. */ }
-}
-
 const DATASET_HEADERS: Record<SnapshotDatasetId, readonly string[]> = {
   "ton-gia": ["NGUỒN", "GOLDCODE", "TÊN SẢN PHẨM", "BARCODE", "TỒN", "GIÁ BÁN", "NGÀY CẬP NHẬT", "THÔNG TIN", "ẢNH BARCODE", "BANNER", "GIÁ BÁN HIỂN THỊ"],
   "thay-doi-gia": ["GOLDCODE", "BARCODE", "TÊN SẢN PHẨM", "GIÁ CŨ", "GIÁ MỚI", "NGÀY", "PRICE_TYPE", "SOURCE"],
@@ -165,9 +101,7 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
   let stableConnectionTimer: number | null = null;
   let retryTimer: number | null = null;
   let retryCount = 0;
-  let websocketProbeCompleted = false;
   let pendingRelease: SnapshotReleaseMessage | null = null;
-  let cacheResetRequested = false;
   let applyingRelease = false;
   let activeDownload: AbortController | null = null;
 
@@ -197,20 +131,15 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
   };
 
   const applyRelease = async (release: SnapshotReleaseMessage) => {
-    recordDiagnostic("release-processing", release.releaseId);
     const cached = await getCachedSnapshotDatasets(SNAPSHOT_DATASET_IDS);
     if (cached.length === SNAPSHOT_DATASET_IDS.length &&
         cached.every((dataset) => dataset.releaseId === release.releaseId)) {
-      recordDiagnostic("cache-already-current", release.releaseId + " · " + cached.length + "/5 datasets");
       await markSnapshotTransfersCommitted(release.releaseId, SNAPSHOT_DATASET_IDS);
       return;
     }
 
     const token = await getAccessToken();
-    if (cacheResetRequested) throw new DOMException("Snapshot cache reset requested.", "AbortError");
     if (!token) throw new Error("Không có phiên xác thực để tải snapshot.");
-
-    recordDiagnostic("download-start", release.releaseId + " · 5 datasets");
     const controller = new AbortController();
     activeDownload = controller;
     try {
@@ -284,7 +213,6 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
           try {
             const data = await decodeDataset(datasetId, checkpoint.bytes, metadata);
             await persist({ status: "verified", lastError: undefined });
-            recordDiagnostic("dataset-resumed", datasetId + " · " + (data.length - 1) + " rows");
             return [datasetId, data] as const;
           } catch (error) {
             await persist({ status: "failed", bytes: undefined,
@@ -300,18 +228,7 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
         });
 
         try {
-          const injectedFault = consumeSnapshotFault(datasetId);
-          if (injectedFault === 'pause-before-download-once') await waitForDiagnosticResume(datasetId, controller.signal);
-          if (injectedFault === 'delay-10s-once') {
-            recordDiagnostic('dataset-artificial-delay-start', datasetId + ' · 10s');
-            await waitWithAbort(10_000, controller.signal);
-            recordDiagnostic('dataset-artificial-delay-end', datasetId);
-          }
           if (controller.signal.aborted) throw new DOMException('Snapshot transfer aborted before request.', 'AbortError');
-          if (injectedFault === 'http-503-once') {
-            throw new Error('Fault Injection: simulated HTTP 503 for ' + datasetId + '.');
-          }
-          recordDiagnostic('dataset-fetch-start', datasetId + ' · GET ' + endpoint.pathname);
           const response = await fetch(endpoint, {
             method: "GET",
             cache: "no-store",
@@ -327,27 +244,16 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
             throw new Error("Manifest và object checksum không khớp: " + datasetId + ".");
           }
           let compressed = await response.arrayBuffer();
-          if (injectedFault === 'checksum-corrupt-once' && compressed.byteLength > 0) {
-            compressed = compressed.slice(0);
-            new Uint8Array(compressed)[0] ^= 0xff;
-            recordDiagnostic('fault-injection-applied', 'checksum-corrupt-once · ' + datasetId);
-          }
           // Persist at dataset boundary before decoding. A restart can reuse these bytes
           // and re-run checksum, decompression and schema validation without another GET.
           if (controller.signal.aborted) throw new DOMException('Snapshot transfer aborted before checkpoint.', 'AbortError');
           await persist({ status: "downloaded", bytes: compressed });
-          recordDiagnostic('dataset-bytes-checkpointed', datasetId + ' · ' + compressed.byteLength + ' bytes persisted');
-          if (injectedFault === 'pause-after-checkpoint-once') {
-            await waitForDiagnosticResume(datasetId, controller.signal, 'dataset-paused-after-checkpoint');
-          }
           const data = await decodeDataset(datasetId, compressed, metadata);
           if (controller.signal.aborted) throw new DOMException('Snapshot transfer aborted before verification checkpoint.', 'AbortError');
           await persist({ status: "verified", bytes: compressed, lastError: undefined });
-          recordDiagnostic("dataset-verified", datasetId + " · " + (data.length - 1) + " rows · " + metadata.columns + " columns");
           return [datasetId, data] as const;
         } catch (error) {
           if (controller.signal.aborted || (error instanceof DOMException && error.name === 'AbortError')) throw error;
-          recordDiagnostic('dataset-transfer-failed', datasetId + ' · ' + (error instanceof Error ? error.message : 'Unknown error'));
           await persist({
             status: "failed",
             bytes: undefined,
@@ -369,16 +275,13 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
 
       if (stopped || controller.signal.aborted) return;
       const datasets = Object.fromEntries(entries) as Record<SnapshotDatasetId, unknown[][]>;
-      recordDiagnostic("indexeddb-commit-start", release.releaseId);
       await commitSnapshotDatasets(release.releaseId, release.snapshotDate, datasets);
       const persisted = await getCachedSnapshotDatasets(SNAPSHOT_DATASET_IDS);
       const verified = persisted.length === SNAPSHOT_DATASET_IDS.length && persisted.every((dataset) =>
         dataset.releaseId === release.releaseId && Array.isArray(dataset.data) &&
         dataset.data.length - 1 === release.datasets[dataset.datasetId].rows);
       if (!verified) throw new Error("IndexedDB read-back verification failed after snapshot commit.");
-      recordDiagnostic("indexeddb-readback-verified", release.releaseId + " · " + persisted.length + "/5 datasets");
       await markSnapshotTransfersCommitted(release.releaseId, SNAPSHOT_DATASET_IDS);
-      recordDiagnostic("transfer-journal-committed", release.releaseId + " · " + persisted.length + "/5 datasets");
     } finally {
       if (activeDownload === controller) activeDownload = null;
     }
@@ -396,12 +299,6 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
           retryCount = 0;
         } catch (error) {
           if (stopped) break;
-          if (cacheResetRequested) {
-            cacheResetRequested = false;
-            recordDiagnostic("release-restart-after-cache-reset", "Waiting for latest release from WebSocket.");
-            continue;
-          }
-          recordDiagnostic("release-failed", error instanceof Error ? error.message : "Unknown error");
           console.warn("[RetailOS Snapshot Runtime] Snapshot update retained the previous cache.", error);
           retryCount += 1;
           if (retryCount <= 3) {
@@ -419,9 +316,7 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
       }
     } finally {
       applyingRelease = false;
-      // A release can arrive while an aborted/resetting release is still unwinding.
-      // Its message handler cannot start a second processor while applyingRelease
-      // is true, so drain the queued release once this processor relinquishes ownership.
+      // Drain any release that arrived while the current processor was active.
       if (pendingRelease && retryTimer === null && !stopped) {
         queueMicrotask(() => { void processPendingRelease(); });
       }
@@ -432,7 +327,6 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
     if (stopped || !navigator.onLine || connecting ||
         (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING))) return;
     connecting = true;
-    recordDiagnostic("websocket-connecting");
     const generation = ++connectGeneration;
     let token: string | null = null;
     try {
@@ -449,49 +343,6 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
       return;
     }
 
-    if (DIAGNOSTICS_ENABLED && !websocketProbeCompleted) {
-      // Probe Auth directly before Data Worker so a downstream 503 can be
-      // attributed to the auth endpoint rather than guessed from the login state.
-      try {
-        const authProbe = await fetch("https://retailos-auth-dev.go-retailos.workers.dev/auth/me", {
-          method: "GET",
-          cache: "no-store",
-          headers: { Authorization: "Bearer " + token, Accept: "application/json" },
-        });
-        const authBody = await authProbe.text();
-        let authDetail = authBody;
-        try {
-          const parsed = JSON.parse(authBody);
-          authDetail = JSON.stringify(parsed);
-        } catch { /* Preserve a short plain-text response. */ }
-        recordDiagnostic("auth-session-preflight", "HTTP " + authProbe.status + " · " + authDetail.slice(0, 500));
-      } catch (error) {
-        recordDiagnostic("auth-session-preflight-failed", error instanceof Error ? error.message : "Network/CORS request failed");
-      }
-
-      try {
-        const probeUrl = new URL("/v1/ws-check", DATA_API_BASE_URL);
-        const probeResponse = await fetch(probeUrl, {
-          method: "GET",
-          cache: "no-store",
-          headers: { Authorization: "Bearer " + token, Accept: "application/json" },
-        });
-        const probeBody = await probeResponse.text();
-        let probeDetail = probeBody;
-        try {
-          const parsed = JSON.parse(probeBody);
-          probeDetail = JSON.stringify(parsed);
-        } catch { /* Preserve a short plain-text failure response. */ }
-        recordDiagnostic("websocket-preflight", "HTTP " + probeResponse.status + " · " + probeDetail.slice(0, 500));
-        // Any HTTP response (including 401/503) is useful diagnostic evidence.
-        websocketProbeCompleted = true;
-      } catch (error) {
-        // A browser-level fetch failure gives no HTTP status. Keep the probe eligible
-        // for the next reconnect instead of permanently suppressing diagnostics.
-        recordDiagnostic("websocket-preflight-failed", error instanceof Error ? error.message : "Network error");
-      }
-    }
-
     const endpoint = new URL("/ws", DATA_API_BASE_URL);
     endpoint.protocol = endpoint.protocol === "https:" ? "wss:" : "ws:";
     try {
@@ -501,7 +352,6 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
         if (socket !== nextSocket) return;
         connecting = false;
         clearStableConnectionTimer();
-        recordDiagnostic("websocket-connected", "protocol=" + (nextSocket.protocol || "none"));
         // Reset exponential backoff only after a genuinely stable connection.
         stableConnectionTimer = window.setTimeout(() => {
           stableConnectionTimer = null;
@@ -514,7 +364,6 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
           const message: unknown = JSON.parse(event.data);
           if (!isReleaseMessage(message)) return;
           pendingRelease = message;
-          recordDiagnostic("release-received", message.releaseId);
           retryCount = 0;
           clearRetryTimer();
           void processPendingRelease();
@@ -524,7 +373,6 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
       };
       nextSocket.onerror = () => {
         if (socket !== nextSocket) return;
-        recordDiagnostic("websocket-error", "readyState=" + nextSocket.readyState + " · browser không cung cấp HTTP handshake status");
         // Let the browser deliver the authoritative close event; do not force a second close.
       };
       nextSocket.onclose = (event) => {
@@ -532,7 +380,6 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
         socket = null;
         connecting = false;
         clearStableConnectionTimer();
-        recordDiagnostic("websocket-disconnected", "code=" + event.code + " · clean=" + event.wasClean + (event.reason ? " · reason=" + event.reason : ""));
         scheduleReconnect();
       };
     } catch (error) {
@@ -559,18 +406,6 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
     }
     void connect();
   };
-
-  const handleSnapshotCacheReset = () => {
-    if (stopped) return;
-    cacheResetRequested = applyingRelease;
-    clearRetryTimer();
-    retryCount = 0;
-    pendingRelease = null;
-    activeDownload?.abort();
-    recordDiagnostic("snapshot-cache-reset", "Reconnecting to rediscover the persisted latest release.");
-    reconnect();
-  };
-
   const handleOnline = () => reconnect();
   const handleVisibility = () => {
     if (document.visibilityState === "visible" &&
@@ -578,7 +413,6 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
   };
 
   window.addEventListener("online", handleOnline);
-  window.addEventListener("retailos:snapshot-cache-reset", handleSnapshotCacheReset);
   document.addEventListener("visibilitychange", handleVisibility);
   void connect();
 
@@ -593,7 +427,6 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
       activeDownload = null;
       pendingRelease = null;
       window.removeEventListener("online", handleOnline);
-      window.removeEventListener("retailos:snapshot-cache-reset", handleSnapshotCacheReset);
       document.removeEventListener("visibilitychange", handleVisibility);
       if (socket) {
         const previous = socket;

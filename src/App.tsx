@@ -10,7 +10,6 @@ import { validateEmployeeSession } from './features/auth/services/sessionProfile
 import { supabaseClient } from './features/auth/services/supabaseClient';
 import { clearCachedModuleData } from './features/data/moduleDataService';
 import { startSnapshotReleaseRuntime } from './features/data/snapshotReleaseRuntime';
-import SnapshotDiagnosticsPanel from './features/data/SnapshotDiagnosticsPanel';
 import type { EmployeeSession } from './shared/domain/employee';
 import { getDepartment } from './shared/config/departments';
 import { ExperienceBackground } from './shared/components/ExperienceBackground';
@@ -422,6 +421,5 @@ export default function App() {
       onLogout={handleLogout}
       onBootReady={reportBootHealthy}
     />
-    <SnapshotDiagnosticsPanel />
   </>;
 }
