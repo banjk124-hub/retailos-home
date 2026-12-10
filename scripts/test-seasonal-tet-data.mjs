@@ -131,5 +131,6 @@ assert.match(diagnostics, /window\.confirm/, "Snapshot cache reset must require 
 assert.match(diagnostics, /clearSharedSnapshotCache\(\)/, "Diagnostics must invoke the scoped cache reset operation.");
 assert.match(runtime, /retailos:snapshot-cache-reset/, "Runtime must listen for local cache reset requests.");
 assert.match(runtime, /release-restart-after-cache-reset/, "Runtime must restart cleanly when a cache reset aborts an active transfer.");
+assert.match(runtime, /if \(pendingRelease && retryTimer === null && !stopped\)[\s\S]*queueMicrotask\(\(\) => \{ void processPendingRelease\(\); \}\)/, "A release queued during reset/abort must be drained after the active processor exits.");
 
 console.log("RetailOS shared snapshot cache, publisher boundary and non-UI consumer contracts passed.");
