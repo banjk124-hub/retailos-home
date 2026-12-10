@@ -120,14 +120,8 @@ async function setupRuntime(
       if (!activeSocket) throw new Error('The fake Durable Object WebSocket has not connected.');
       activeSocket.send(JSON.stringify(release.message));
     },
-    setEndpointFixture: async (release: ReturnType<typeof makeRelease>) => {
-      // Route handler reads this map to serve the additional synthetic release.
-      endpointFixtures.set(release.message.releaseId, release);
-    },
   };
 }
-
-const endpointFixtures = new Map<string, ReturnType<typeof makeRelease>>();
 
 test.beforeEach(async ({ page }) => {
   await page.goto('about:blank');
@@ -137,7 +131,6 @@ test.beforeEach(async ({ page }) => {
     request.onerror = () => reject(request.error);
     request.onblocked = () => reject(new Error('IndexedDB delete blocked by an existing test page.'));
   }));
-  endpointFixtures.clear();
 });
 
 test('synthetic release runs through gzip, SHA-256, schema, checkpoint, atomic cache commit and read-back', async ({ page }) => {
@@ -163,23 +156,14 @@ test('a real HTTP 503 on one dataset retries only that dataset and never exposes
   await waitForStage(page, 'transfer-journal-committed');
 
   // Register the second release fixture and make the first request for thung-lo fail.
-  endpointFixtures.set(RELEASE_B, releaseB);
   let failedOnce = false;
-  await page.route('**/v1/datasets/' + RELEASE_B + '/thung-lo', async (route) => {
-    if (!failedOnce) {
+  await page.route('**/v1/datasets/' + RELEASE_B + '/*', async (route) => {
+    const id = new URL(route.request().url()).pathname.split('/').at(-1) as DatasetId;
+    if (id === 'thung-lo' && !failedOnce) {
       failedOnce = true;
       await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'synthetic upstream unavailable' }) });
       return;
     }
-    await route.fulfill({
-      status: 200, contentType: 'application/gzip',
-      headers: { 'x-dataset-sha256': releaseB.message.datasets['thung-lo'].sha256 },
-      body: releaseB.bytes['thung-lo'],
-    });
-  });
-  await page.route('**/v1/datasets/' + RELEASE_B + '/*', async (route) => {
-    const id = new URL(route.request().url()).pathname.split('/').at(-1) as DatasetId;
-    if (id === 'thung-lo') return route.fallback();
     await route.fulfill({
       status: 200, contentType: 'application/gzip',
       headers: { 'x-dataset-sha256': releaseB.message.datasets[id].sha256 },
