@@ -82,6 +82,11 @@ DP-02 journal/staging compatibility requirements:
 - Pipeline errors/retries belong in internal diagnostics and logs, not employee UI.
 - Show a business warning only when a specific operation becomes unsafe/unavailable, and describe that impact rather than the internal pipeline failure.
 - DEV diagnostics are opt-in via `?dataDiagnostics=1`; keep them out of normal employee experience and Production unless explicitly authorized.
+- The temporary DEV Diagnostics Panel is the DP-02 acceptance harness: it reads active Shared Cache and the per-release Transfer Journal, and records runtime events.
+- Fault Injection controls are one-shot and dataset-scoped: simulated HTTP 503 before the GET, or a locally corrupted compressed payload to exercise checksum rejection. Queue/cancel faults only from the opt-in DEV panel; verify the corresponding `fault-injection-consumed` / `fault-injection-applied` events.
+- Real interruption tests (offline, browser close/force-close, reopen) must be performed from the browser/device. The panel does not fake app termination or claim background execution.
+- After each scenario, refresh the panel and verify checkpoint state, attempt count, staged bytes, error detail, and that active `dataset:<id>` records still reference the last-known-good release until coherent commit.
+
 - Never log access tokens, publisher secrets or dataset payloads.
 
 ## 8. Verification runbook
