@@ -94,7 +94,7 @@ assert.match(diagnostics, /removeEventListener\(MODULE_SNAPSHOTS_UPDATED_EVENT/,
 assert.match(diagnostics, /inspectSequence = useRef\(0\)/, "Overlapping cache inspections must not allow an older read to overwrite a newer read.");
 assert.match(diagnostics, /Release ID/, "Diagnostics must show the actual active release ID for each dataset.");
 assert.match(diagnostics, /Cached at/, "Diagnostics must show when each active dataset record was written.");
-assert.match(diagnostics, /dataset:\$\{id\}/, "Diagnostics must identify the stable active key for each source dataset.");
+assert.match(diagnostics, /dataset:\\{id\\}/, "Diagnostics must identify the stable active key for each source dataset.");
 assert.match(cache, /moduleId: datasetCacheKey\(dataset\.datasetId\)/, "A new release must replace the active record at the same dataset key.");
 assert.match(cache, /store\.put\(record\)/, "Shared dataset activation must use IndexedDB put semantics on the stable key.");
 assert.match(cache, /withTransaction<void>\('readwrite'[\s\S]*store\.put\(record\)/, "All active dataset replacements must remain in one read-write transaction.");
