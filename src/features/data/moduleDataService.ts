@@ -433,7 +433,7 @@ export async function runSnapshotDp02IntegritySuite(): Promise<SnapshotDp02Integ
         const request = store.get(key);
         request.onsuccess = () => resolve(request.result as { moduleId: string; releaseId: string } | undefined);
         request.onerror = () => reject(request.error);
-      })))).then((records) => records.filter((record): record is { moduleId: string; releaseId: string } => Boolean(record)));
+      }))).then((records) => records.filter((record): record is { moduleId: string; releaseId: string } => Boolean(record))));
     check('IndexedDB read-back', seeded.length === 5 && seeded.every((row) => row.releaseId === 'qa-release-a'),
       'Expected 5 isolated records from one release; read ' + seeded.length + '.');
 
