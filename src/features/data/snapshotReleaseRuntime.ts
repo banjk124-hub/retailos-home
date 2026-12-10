@@ -18,6 +18,22 @@ const DIAGNOSTICS_ENABLED = (import.meta.env.DEV ||
   DATA_API_BASE_URL.includes('retailos-data-dev')) &&
   new URLSearchParams(window.location.search).get('dataDiagnostics') === '1';
 const DIAGNOSTICS_KEY = 'retailos:dev-snapshot-diagnostics:v1';
+const FAULT_INJECTION_KEY = 'retailos:dev-snapshot-fault:v1';
+type SnapshotFault = { mode: 'http-503-once' | 'checksum-corrupt-once'; datasetId: SnapshotDatasetId };
+function consumeSnapshotFault(datasetId: SnapshotDatasetId): SnapshotFault['mode'] | null {
+  if (!DIAGNOSTICS_ENABLED) return null;
+  try {
+    const raw = localStorage.getItem(FAULT_INJECTION_KEY);
+    if (!raw) return null;
+    const fault = JSON.parse(raw) as Partial<SnapshotFault>;
+    if (fault.datasetId !== datasetId ||
+        (fault.mode !== 'http-503-once' && fault.mode !== 'checksum-corrupt-once')) return null;
+    localStorage.removeItem(FAULT_INJECTION_KEY);
+    recordDiagnostic('fault-injection-consumed', fault.mode + ' · ' + datasetId);
+    return fault.mode;
+  } catch { return null; }
+}
+
 function recordDiagnostic(stage: string, detail?: string) {
   if (!DIAGNOSTICS_ENABLED) return;
   try {
@@ -249,6 +265,10 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
         });
 
         try {
+          const injectedFault = consumeSnapshotFault(datasetId);
+          if (injectedFault === 'http-503-once') {
+            throw new Error('Fault Injection: simulated HTTP 503 for ' + datasetId + '.');
+          }
           const response = await fetch(endpoint, {
             method: "GET",
             cache: "no-store",
@@ -263,7 +283,12 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
           if (responseSha && responseSha !== metadata.sha256) {
             throw new Error("Manifest và object checksum không khớp: " + datasetId + ".");
           }
-          const compressed = await response.arrayBuffer();
+          let compressed = await response.arrayBuffer();
+          if (injectedFault === 'checksum-corrupt-once' && compressed.byteLength > 0) {
+            compressed = compressed.slice(0);
+            new Uint8Array(compressed)[0] ^= 0xff;
+            recordDiagnostic('fault-injection-applied', 'checksum-corrupt-once · ' + datasetId);
+          }
           // Persist at dataset boundary before decoding. A restart can reuse these bytes
           // and re-run checksum, decompression and schema validation without another GET.
           await persist({ status: "downloaded", bytes: compressed });
