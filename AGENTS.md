@@ -10,7 +10,7 @@ Build and evolve RetailOS as a reliable retail operations workspace. Product qua
 4. Current official technical documentation and reproducible evidence.
 5. Historical records, prior chats and AI memory as investigative context, never proof.
 
-Start with `docs/ai-context/INDEX.md`, `docs/ai-context/PROJECT_CONTEXT.md`, `docs/ai-context/IMPLEMENTATION_STATUS.md` and `docs/ai-context/AI_HANDOFF.md`. Load the Product Skill and only the domain contracts relevant to the task. For experience work, use the experience workflow in the Product Skill; do not load superseded M0 visual direction as an active constraint.
+Start with `docs/ai-context/INDEX.md`, `docs/ai-context/PROJECT_CONTEXT.md`, `docs/ai-context/IMPLEMENTATION_STATUS.md` and `docs/ai-context/AI_HANDOFF.md`. Load the Product Skill and only the domain contracts relevant to the task. For user-facing feature work, apply the baseline experience checks in `docs/experience-design/README.md`. When the request includes `Experience Design`, `ED` or `ED Logic`, execute the full workflow in `docs/experience-design/WORKFLOW.md`. Load only the ED references relevant to the task; do not load superseded M0 visual direction as an active constraint.
 
 ## Knowledge, context and intellectual freedom
 
@@ -32,6 +32,16 @@ Start with `docs/ai-context/INDEX.md`, `docs/ai-context/PROJECT_CONTEXT.md`, `do
 8. Run relevant checks, inspect the actual rendered experience and review the final diff.
 9. Update the canonical status/handoff and decision records when their owned information changes.
 10. Report exact branch/commit, files, evidence, checks and unverified gaps.
+
+## Experience Design operating workflow
+
+- The canonical ED entry point is `docs/experience-design/README.md`; its workflow, terminology map, quality gates and feature template are the authoritative ED operating documents.
+- Treat `Experience Design`, `ED` and `ED Logic` as equivalent explicit triggers for the full ED workflow. A normal user-facing feature request still receives baseline experience analysis; explicit ED triggers require full discovery, proactive design, visual evidence, meaningful owner review and runtime validation.
+- Design business behavior and user experience in parallel. Do not wait for business implementation to finish before considering workflow, information architecture, interaction, visual communication or motion.
+- Infer and surface relevant experience opportunities, edge cases and missing decisions proactively. The owner is not required to know design terminology or specify implementation technologies.
+- Select one best-fit direction when evidence is sufficient. Do not manufacture multiple concepts; show alternatives only when materially different directions require an owner decision.
+- A feature may own a distinct composition and interaction model. Shared brand/design foundations do not require uniform layouts, components, navigation or motion.
+- Validate against real source, data, state, architecture, platform capability and device constraints. A polished mockup is not implementation or runtime evidence.
 
 ## Experience and design governance
 - No mandatory global aesthetic, design language, color palette, typography, imagery style, layout grammar, surface material, icon style or motion signature is prescribed by repository defaults.

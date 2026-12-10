@@ -2,6 +2,7 @@
 
 ## Start here
 1. `AGENTS.md` — agent operating contract, safety and evidence rules.
+2. `docs/experience-design/README.md` — mandatory ED entry point, trigger routing and task-specific reading map.
 2. `RETAILOS_PRODUCT_SKILL.md` — product principles, experience discovery, creative exploration and delivery workflow.
 3. `PROJECT_CONTEXT.md` — durable product/repository facts and current owner direction.
 4. `IMPLEMENTATION_STATUS.md` — verified implementation state and open gates.
@@ -24,6 +25,7 @@
 | Concern | Owner |
 |---|---|
 | Product principles and experience/creative workflow | RETAILOS_PRODUCT_SKILL.md |
+| Full Experience Design workflow, terminology map, quality gates and feature specification | docs/experience-design/README.md and its linked documents |
 | Cross-platform capability/presentation policy | DECISIONS.md (PD-007/PD-008), ARCHITECTURE.md (ADR-030), PLATFORM_CAPABILITY_MATRIX.md |
 | Shell & presentation ownership | SH-01_SHELL_PRESENTATION_OWNERSHIP.md |
 | Documentation inventory and role classification | DOCUMENTATION_CATALOG.md |
