@@ -119,3 +119,21 @@ CSS is not the default answer for every motion requirement; GSAP, Motion, Canvas
 - Record feature-specific usage in its Experience Record; do not force a feature's pattern into a global standard.
 - When two terms overlap, document the overlap and distinction instead of arbitrarily deleting one.
 - Prefer plain-language explanations when presenting a decision to the owner; the owner is not required to supply specialist vocabulary.
+## 8. PCR-01 as a cross-boundary contract
+
+PCR-01 is not a synonym for Motion Design, Progressive Disclosure or animation. It is a RetailOS application-wide presentation/runtime standard that constrains the relationship between data readiness, feature state and rendered content.
+
+Its position in the knowledge graph:
+- **part-of / governed-by:** the RetailOS application experience and runtime contract.
+- **constrained-by:** data truth, last-known-good cache, Feature Working State, domain correctness, platform lifecycle and performance.
+- **connects:** Data Platform committed-data/version signals → Feature-owned input selection and business computation → Feature Cache/Working State → feature-specific presentation.
+- **expressed-through:** immediate usable content, progressive reveal when useful, localized content replacement, continuity-preserving transitions and business-impact warnings only when necessary.
+- **does-not-mean:** a user-visible background-processing journey, mandatory animation for every data change, a central business calculation engine or permission for presentation to own data truth.
+
+Keep these responsibilities distinct:
+- **Data Platform:** discover, transfer, validate and commit source data; preserve durable recovery and last-known-good cache; emit reliable change/version signals.
+- **Feature/domain:** choose the data it needs; own business rules, calculations, derived Feature Cache and employee Working State.
+- **Experience Design / Presentation:** decide how the employee works with the feature and how valid changes to business content are communicated.
+- **PCR-01:** constrains the continuity and reveal behavior across these boundaries. Background processing stays silent; usable content and Working State remain intact; only affected valid outputs change independently.
+
+Use the canonical [PCR-01 standard](../ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md) for normative rules. The ED workflow and feature record reference it; they must not fork or redefine it.
