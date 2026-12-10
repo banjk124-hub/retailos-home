@@ -2,6 +2,10 @@
 
 **Authority:** Product-wide principles and workflow for all RetailOS work. Technical domain contracts and architecture ADRs remain authoritative for their scopes.
 
+## PCR-01 integration rule
+
+For every data-bearing feature, Product/ED analysis must read PCR-01 v1.1 together with the Data Platform contracts. Treat PCR-01 as a cross-cutting experience/runtime constraint connecting silent background data work, reliable committed-change signals, feature-owned computation/cache and the presentation of affected business content. Keep last-known-good content and employee Working State usable; never surface technical Snapshot/Feature Cache progress or block the user. Data Platform does not choose Feature inputs or calculate business outputs; each Feature owns those decisions. The canonical PCR-01 document remains authoritative—do not duplicate or redefine it in ED records.
+
 ## 1. Product objective
 RetailOS is an OS-like operational workspace for supermarket and retail operations—not an AppSheet reskin or generic admin dashboard. It must support accurate business workflows and deliver a deliberate, high-quality experience across desktop, tablet and mobile, including average and lower-end devices.
 
