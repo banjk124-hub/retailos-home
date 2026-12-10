@@ -62,6 +62,15 @@ assert.match(runtime, /indexeddb-readback-verified/, "Runtime must read back and
 assert.match(runtime, /dataset-verified/, "Runtime must report each validated dataset.");
 assert.match(runtime, /dataDiagnostics.*=== ['"]1['"]/, "Diagnostics logging must require explicit opt-in.");
 assert.match(diagnostics, /getCachedSnapshotDatasets/, "Diagnostics must inspect actual IndexedDB records.");
+assert.match(diagnostics, /getSnapshotTransferRecords/, "Diagnostics must inspect durable per-dataset transfer checkpoints.");
+assert.match(diagnostics, /Transfer Journal/, "Diagnostics must expose the transfer journal for runtime acceptance.");
+assert.match(diagnostics, /http-503-once/, "DEV diagnostics must support a one-shot simulated HTTP failure.");
+assert.match(diagnostics, /checksum-corrupt-once/, "DEV diagnostics must support a one-shot checksum corruption test.");
+assert.match(diagnostics, /FAULT_INJECTION_KEY/, "Fault injection must be controlled by a DEV-only diagnostic key.");
+assert.match(runtime, /consumeSnapshotFault/, "Runtime must consume only explicitly queued diagnostic faults.");
+assert.match(runtime, /Fault Injection: simulated HTTP 503/, "Runtime must support controlled one-shot HTTP failure.");
+assert.match(runtime, /checksum-corrupt-once/, "Runtime must support controlled one-shot checksum corruption.");
+
 assert.match(diagnostics, /record\.data\.length - 1/, "Diagnostics must count rows from persisted payloads.");
 assert.match(diagnostics, /dataDiagnostics.*=== ['"]1['"]/, "Diagnostics panel must be hidden unless explicitly enabled.");
 assert.match(app, /SnapshotDiagnosticsPanel/, "DEV diagnostics panel must be mounted in the authenticated app.");
