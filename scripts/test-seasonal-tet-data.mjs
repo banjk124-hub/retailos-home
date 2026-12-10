@@ -102,4 +102,17 @@ assert.match(cache, /moduleId: datasetCacheKey\(dataset\.datasetId\)/, "A new re
 assert.match(cache, /store\.put\(record\)/, "Shared dataset activation must use IndexedDB put semantics on the stable key.");
 assert.match(cache, /withTransaction<void>\('readwrite'[\s\S]*store\.put\(record\)/, "All active dataset replacements must remain in one read-write transaction.");
 
+
+assert.match(cache, /clearSharedSnapshotCache/, "DEV QA must expose a dedicated Shared Snapshot cache reset operation.");
+assert.match(cache, /activeKeys\.has\(key\)/, "Cache reset must remove only the five active shared dataset keys.");
+assert.match(cache, /key\.startsWith\('transfer:'\)/, "Cache reset must remove transfer journals so a same-release download can start fresh.");
+assert.match(cache, /MODULE_SNAPSHOTS_UPDATED_EVENT/, "Cache reset must notify diagnostics to re-read IndexedDB.");
+assert.match(cache, /retailos:snapshot-cache-reset/, "Cache reset must request runtime release rediscovery.");
+assert.match(cache, /SNAPSHOT_DATASET_IDS\.map\(\(datasetId\) => datasetCacheKey\(datasetId\)\)/, "Cache reset scope must be limited to the shared source datasets.");
+assert.match(diagnostics, /Reset Snapshot Cache/, "DEV diagnostics must expose the snapshot cache reset control.");
+assert.match(diagnostics, /window\.confirm/, "Snapshot cache reset must require explicit user confirmation.");
+assert.match(diagnostics, /clearSharedSnapshotCache\(\)/, "Diagnostics must invoke the scoped cache reset operation.");
+assert.match(runtime, /retailos:snapshot-cache-reset/, "Runtime must listen for local cache reset requests.");
+assert.match(runtime, /release-restart-after-cache-reset/, "Runtime must restart cleanly when a cache reset aborts an active transfer.");
+
 console.log("RetailOS shared snapshot cache, publisher boundary and non-UI consumer contracts passed.");
