@@ -27,7 +27,7 @@ function consumeSnapshotFault(datasetId: SnapshotDatasetId): SnapshotFault['mode
     if (!raw) return null;
     const fault = JSON.parse(raw) as Partial<SnapshotFault>;
     if (fault.datasetId !== datasetId ||
-        (!['http-503-once', 'checksum-corrupt-once', 'pause-before-download-once', 'delay-10s-once'].includes(String(fault.mode)))) return null;
+        (fault.mode !== 'http-503-once' && fault.mode !== 'checksum-corrupt-once' && fault.mode !== 'pause-before-download-once' && fault.mode !== 'delay-10s-once')) return null;
     localStorage.removeItem(FAULT_INJECTION_KEY);
     recordDiagnostic('fault-injection-consumed', fault.mode + ' · ' + datasetId);
     return fault.mode;
