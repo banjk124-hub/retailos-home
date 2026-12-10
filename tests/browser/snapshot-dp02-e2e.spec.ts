@@ -123,15 +123,8 @@ async function setupRuntime(
   };
 }
 
-test.beforeEach(async ({ page }) => {
-  await page.goto('about:blank');
-  await page.evaluate(() => new Promise<void>((resolve, reject) => {
-    const request = indexedDB.deleteDatabase('retailos-module-data');
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error('IndexedDB delete blocked by an existing test page.'));
-  }));
-});
+// Playwright creates a fresh browser context per test, so IndexedDB is isolated
+// automatically. Do not access IndexedDB from about:blank (opaque origin).
 
 test('synthetic release runs through gzip, SHA-256, schema, checkpoint, atomic cache commit and read-back', async ({ page }) => {
   const fixture = makeRelease(RELEASE_A);
