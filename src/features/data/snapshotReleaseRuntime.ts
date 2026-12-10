@@ -41,7 +41,7 @@ type SnapshotReleaseMessage = {
 type AccessTokenProvider = () => Promise<string | null>;
 
 function isValidSnapshotDate(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(value + "T00:00:00.000Z");
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
@@ -51,8 +51,13 @@ function isReleaseMessage(value: unknown): value is SnapshotReleaseMessage {
   const release = value as Partial<SnapshotReleaseMessage>;
   if (release.type !== "snapshot.release" || release.schemaVersion !== 1 ||
       typeof release.releaseId !== "string" || !/^\d{8}-[a-f0-9]{16}$/.test(release.releaseId) ||
-      typeof release.snapshotDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(release.snapshotDate) ||
+      !isValidSnapshotDate(release.snapshotDate) ||
+      typeof release.publishedAt !== "string" || !Number.isFinite(Date.parse(release.publishedAt)) ||
       !release.datasets || typeof release.datasets !== "object") return false;
+
+  const manifestDatasetIds = Object.keys(release.datasets);
+  if (manifestDatasetIds.length !== SNAPSHOT_DATASET_IDS.length ||
+      SNAPSHOT_DATASET_IDS.some((datasetId) => !Object.prototype.hasOwnProperty.call(release.datasets, datasetId))) return false;
 
   return SNAPSHOT_DATASET_IDS.every((datasetId) => {
     const entry = release.datasets?.[datasetId];
