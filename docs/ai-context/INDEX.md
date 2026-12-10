@@ -3,14 +3,14 @@
 ## Start here
 1. `AGENTS.md` — agent operating contract, safety and evidence rules.
 2. `docs/experience-design/README.md` — mandatory ED entry point, trigger routing and task-specific reading map.
-2. `RETAILOS_PRODUCT_SKILL.md` — product principles, experience discovery, creative exploration and delivery workflow.
-3. `PROJECT_CONTEXT.md` — durable product/repository facts and current owner direction.
-4. `IMPLEMENTATION_STATUS.md` — verified implementation state and open gates.
-5. `AI_HANDOFF.md` — current continuation point.
-6. Load only task-specific domain contracts and relevant decision history.
-7. Use [DOCUMENTATION_CATALOG.md](./DOCUMENTATION_CATALOG.md) for the complete repository documentation inventory and [DOCUMENTATION_AUTHORITY.md](./DOCUMENTATION_AUTHORITY.md) for authority/conflict resolution.
-8. Use [KNOWLEDGE_PRESERVATION_MAP.md](./KNOWLEDGE_PRESERVATION_MAP.md) to distinguish current Knowledge, History, proposals and continuity records.
-9. Use [IDEA_REGISTER.md](./IDEA_REGISTER.md) to recover owner-confirmed directions and open research opportunities.
+3. `RETAILOS_PRODUCT_SKILL.md` — product principles, experience discovery, creative exploration and delivery workflow.
+4. `PROJECT_CONTEXT.md` — durable product/repository facts and current owner direction.
+5. `IMPLEMENTATION_STATUS.md` — verified implementation state and open gates.
+6. `AI_HANDOFF.md` — current continuation point.
+7. Load only task-specific domain contracts and relevant decision history.
+8. Use [DOCUMENTATION_CATALOG.md](./DOCUMENTATION_CATALOG.md) for the complete repository documentation inventory and [DOCUMENTATION_AUTHORITY.md](./DOCUMENTATION_AUTHORITY.md) for authority/conflict resolution.
+9. Use [KNOWLEDGE_PRESERVATION_MAP.md](./KNOWLEDGE_PRESERVATION_MAP.md) to distinguish current Knowledge, History, proposals and continuity records.
+10. Use [IDEA_REGISTER.md](./IDEA_REGISTER.md) to recover owner-confirmed directions and open research opportunities.
 
 ## Current PS-08 continuation — 2026-12-06
 
@@ -96,7 +96,7 @@ There is no active global visual-style specification. Previous M0 art-direction 
 
 For a new experience:
 - Discover the user, task, environment, constraints and desired outcome.
-- Explore materially different creative directions before choosing.
+- Follow the triggerable workflow in [docs/experience-design/README.md](../experience-design/README.md); explore materially different directions only when the problem warrants a real product-level choice.
 - Prototype the proposed experience in the actual source/runtime when implementation feasibility or interaction matters.
 - Validate technical constraints and obtain explicit owner approval before substantial creative implementation.
 - Verify the result in browser/device contexts appropriate to the feature.
@@ -122,7 +122,6 @@ Historical audits, retired proposals, phase records and session logs preserve ev
 - Load only the context needed for the current task; do not bulk-load the archive.
 - Keep one current status and one current handoff.
 
-
 ## Progressive Content Reveal standard
 
 - **PCR-01 — Baseline Standard:** `PCR_01_PROGRESSIVE_CONTENT_REVEAL.md` governs how dynamic content becomes visible as UI/data become ready, including non-blocking interaction, data-driven chart/card reveal, continuity, runtime performance and reduced motion. It is a presentation contract; it does not claim that any particular runtime behavior is already implemented.
@@ -135,7 +134,6 @@ Historical audits, retired proposals, phase records and session logs preserve ev
 - Interactive prototype: `docs/prototypes/ps-07/index.html`; guide: `docs/prototypes/ps-07/README.md`.
 - Verification: `scripts/test-ps-07-prototype.mjs`, `playwright.ps07.config.ts`, `tests/ps-07/prototype.spec.ts`; CI workflow: `.github/workflows/ci.yml`.
 - Static audit/feature tracing, production rendered baseline capture and automated prototype Chromium verification are complete. Comparative visual review recommends Contextual as primary; physical-device/native keyboard, representative-user task, accessibility, full Import workflow, Journey/overlay motion and performance acceptance remain pending. Owner review and PS-08 migration approval are separate gates.
-
 
 ## PS-08 current implementation status — 2026-12-06
 
