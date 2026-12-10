@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   getCachedSnapshotDatasets,
-  getSnapshotTransferRecords,
+  getAllSnapshotTransferRecords,
   SNAPSHOT_DATASET_IDS,
   type SnapshotTransferRecord,
 } from './moduleDataService';
@@ -80,10 +80,7 @@ export default function SnapshotDiagnosticsPanel() {
         columns: Array.isArray(record.data) && Array.isArray(record.data[0]) ? record.data[0].length : 0,
       }));
       setCache(rows);
-      const releaseIds = [...new Set(rows.map((row) => row.releaseId))];
-      const transferRecords = await Promise.all(releaseIds.map((releaseId) =>
-        getSnapshotTransferRecords(releaseId, SNAPSHOT_DATASET_IDS)));
-      setJournal(transferRecords.flat().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
+      setJournal(await getAllSnapshotTransferRecords());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Không đọc được IndexedDB.');
     } finally { setChecking(false); }
