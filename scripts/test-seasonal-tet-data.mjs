@@ -87,4 +87,16 @@ assert.doesNotMatch(publisher, /PUBLISH_SECRET\s*=\s*["']/);
 
 assert.match(runtime, /document\.visibilityState === "visible"/, "Foreground recovery must reconnect only when the WebSocket is missing or closed.");
 assert.match(runtime, /getCachedSnapshotDatasets\(SNAPSHOT_DATASET_IDS\)/, "Runtime must compare discovered release against local cache.");
+
+assert.match(diagnostics, /MODULE_SNAPSHOTS_UPDATED_EVENT/, "Diagnostics must subscribe to the committed Shared Cache update event.");
+assert.match(diagnostics, /addEventListener\(MODULE_SNAPSHOTS_UPDATED_EVENT/, "Diagnostics must refresh IndexedDB automatically after a cache commit.");
+assert.match(diagnostics, /removeEventListener\(MODULE_SNAPSHOTS_UPDATED_EVENT/, "Diagnostics must remove its cache listener on unmount.");
+assert.match(diagnostics, /inspectSequence = useRef\(0\)/, "Overlapping cache inspections must not allow an older read to overwrite a newer read.");
+assert.match(diagnostics, /Release ID/, "Diagnostics must show the actual active release ID for each dataset.");
+assert.match(diagnostics, /Cached at/, "Diagnostics must show when each active dataset record was written.");
+assert.match(diagnostics, /dataset:\$\{id\}/, "Diagnostics must identify the stable active key for each source dataset.");
+assert.match(cache, /moduleId: datasetCacheKey\(dataset\.datasetId\)/, "A new release must replace the active record at the same dataset key.");
+assert.match(cache, /store\.put\(record\)/, "Shared dataset activation must use IndexedDB put semantics on the stable key.");
+assert.match(cache, /withTransaction<void>\('readwrite'[\s\S]*store\.put\(record\)/, "All active dataset replacements must remain in one read-write transaction.");
+
 console.log("RetailOS shared snapshot cache, publisher boundary and non-UI consumer contracts passed.");
