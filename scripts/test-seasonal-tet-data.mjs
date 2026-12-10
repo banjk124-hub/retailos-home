@@ -72,6 +72,9 @@ assert.match(runtime, /consumeSnapshotFault/, "Runtime must consume only explici
 assert.match(runtime, /Fault Injection: simulated HTTP 503/, "Runtime must support controlled one-shot HTTP failure.");
 assert.match(runtime, /checksum-corrupt-once/, "Runtime must support controlled one-shot checksum corruption.");
 assert.match(runtime, /pause-before-download-once/, "DEV QA must be able to hold a dataset at the pre-request boundary.");
+assert.match(runtime, /pause-after-checkpoint-once/, "DEV QA must be able to interrupt after durable compressed bytes are checkpointed.");
+assert.match(runtime, /dataset-paused-after-checkpoint/, "Checkpoint interruption must be observable to deterministic browser tests.");
+assert.match(diagnostics, /Pause sau checkpoint/, "DEV diagnostics must expose the durable-checkpoint interruption scenario.");
 assert.match(runtime, /waitForDiagnosticResume/, "A paused dataset must wait for an explicit operator resume.");
 assert.match(runtime, /retailos:dev-snapshot-resume/, "The operator resume control must release a paused dataset.");
 assert.match(runtime, /delay-10s-once/, "DEV QA must support a controlled artificial transfer delay.");

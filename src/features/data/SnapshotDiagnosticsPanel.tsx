@@ -164,10 +164,10 @@ export default function SnapshotDiagnosticsPanel() {
     }
   };
 
-  const queueFault = (mode: 'http-503-once' | 'checksum-corrupt-once' | 'pause-before-download-once' | 'delay-10s-once') => {
+  const queueFault = (mode: 'http-503-once' | 'checksum-corrupt-once' | 'pause-before-download-once' | 'pause-after-checkpoint-once' | 'delay-10s-once') => {
     if (!enabled || !dataApi.includes('retailos-data-dev') && !import.meta.env.DEV) return;
     localStorage.setItem(FAULT_INJECTION_KEY, JSON.stringify({ mode, datasetId: faultDataset }));
-    const labels: Record<string, string> = { 'http-503-once': 'HTTP 503 giả lập', 'checksum-corrupt-once': 'Checksum sai giả lập', 'pause-before-download-once': 'Tạm dừng trước GET', 'delay-10s-once': 'Delay 10 giây' };
+    const labels: Record<string, string> = { 'http-503-once': 'HTTP 503 giả lập', 'checksum-corrupt-once': 'Checksum sai giả lập', 'pause-before-download-once': 'Tạm dừng trước GET', 'pause-after-checkpoint-once': 'Tạm dừng sau checkpoint', 'delay-10s-once': 'Delay 10 giây' };
     setFaultQueued(labels[mode] + ' · ' + LABELS[faultDataset]);
     const next = [...readEvents(), { at: new Date().toISOString(), stage: 'fault-injection-queued', detail: mode + ' · ' + faultDataset }].slice(-80);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -272,6 +272,7 @@ export default function SnapshotDiagnosticsPanel() {
         <button type="button" onClick={() => queueFault('http-503-once')} style={{ padding: '6px 8px' }}>Ép HTTP 503 (1 lần)</button>
         <button type="button" onClick={() => queueFault('checksum-corrupt-once')} style={{ padding: '6px 8px' }}>Ép sai checksum (1 lần)</button>
         <button type="button" onClick={() => queueFault('pause-before-download-once')} style={{ padding: '6px 8px' }}>Pause trước GET</button>
+        <button type="button" onClick={() => queueFault('pause-after-checkpoint-once')} style={{ padding: '6px 8px' }}>Pause sau checkpoint</button>
         <button type="button" onClick={() => queueFault('delay-10s-once')} style={{ padding: '6px 8px' }}>Delay 10 giây</button>
         <button type="button" onClick={resumePausedDataset} style={{ padding: '6px 8px', border: '1px solid #4ade80' }}>{resumeRequested ? 'Đã gửi Resume' : 'Resume dataset đang pause'}</button>
         <button type="button" onClick={clearFault} style={{ padding: '6px 8px' }}>Hủy lỗi chờ</button>
