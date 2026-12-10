@@ -46,6 +46,17 @@ function isValidSnapshotDate(value: unknown): value is string {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
+function isNewerRelease(candidate: SnapshotReleaseMessage, current: SnapshotReleaseMessage | null): boolean {
+  if (!current) return true;
+  if (candidate.releaseId === current.releaseId) return false;
+  if (candidate.snapshotDate !== current.snapshotDate) return candidate.snapshotDate > current.snapshotDate;
+  const candidatePublishedAt = Date.parse(candidate.publishedAt);
+  const currentPublishedAt = Date.parse(current.publishedAt);
+  if (Number.isFinite(candidatePublishedAt) && Number.isFinite(currentPublishedAt) &&
+      candidatePublishedAt !== currentPublishedAt) return candidatePublishedAt > currentPublishedAt;
+  return candidate.releaseId > current.releaseId;
+}
+
 function isReleaseMessage(value: unknown): value is SnapshotReleaseMessage {
   if (!value || typeof value !== "object") return false;
   const release = value as Partial<SnapshotReleaseMessage>;
@@ -431,7 +442,7 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
         try {
           const message: unknown = JSON.parse(event.data);
           if (!isReleaseMessage(message)) return;
-          if (latestKnownRelease?.releaseId === message.releaseId) return;
+          if (!isNewerRelease(message, latestKnownRelease)) return;
           latestKnownRelease = message;
           if (activeDownload && !activeDownload.signal.aborted) {
             activeDownload.abort(new DOMException("A newer Snapshot release was received.", "AbortError"));
