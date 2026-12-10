@@ -411,7 +411,7 @@ export async function runSnapshotDp02IntegritySuite(): Promise<SnapshotDp02Integ
   const prefix = 'qa:' + runId + ':';
   const datasetKeys = SNAPSHOT_DATASET_IDS.map((id) => prefix + 'dataset:' + id);
   const journalKeys = SNAPSHOT_DATASET_IDS.map((id) => prefix + 'transfer:release-test:' + id);
-  const sentinelKey = 'feature:dp02-qa-preservation-probe';
+  const sentinelKey = 'feature:dp02-qa-preservation-probe:' + runId;
   const checks: SnapshotDp02IntegrityReport['checks'] = [];
   const check = (name: string, passed: boolean, detail: string) => checks.push({ name, passed, detail });
 
