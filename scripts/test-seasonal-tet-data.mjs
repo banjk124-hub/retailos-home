@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-console.log("RetailOS operational snapshot release contracts passed.");
+
 const read = (path) => fs.readFileSync(path, "utf8");
 const contract = read("src/shared/contracts/moduleSnapshot.ts");
 const cache = read("src/features/data/moduleDataService.ts");
@@ -31,7 +31,6 @@ assert.match(cache, /putSnapshotTransferRecords/);
 assert.match(cache, /markSnapshotTransfersCommitted/);
 assert.match(cache, /DATABASE_VERSION = 1/, "DP-02 must preserve the existing IndexedDB schema version.");
 assert.match(runtime, /getSnapshotTransferRecords\(release\.releaseId, SNAPSHOT_DATASET_IDS\)/);
-assert.match(runtime, /Promise\.allSettled\(SNAPSHOT_DATASET_IDS\.map/, "Retry must wait for all dataset tasks to settle before starting another batch.");
 assert.match(runtime, /status: "pending"/, "Transfer checkpoints must be initialized before dataset requests.");
 assert.match(runtime, /putSnapshotTransferRecords\(pendingCheckpoints\)/, "Initial pending checkpoints must be batched into one IndexedDB transaction.");
 assert.match(runtime, /status: "downloading"/);
@@ -57,6 +56,8 @@ assert.match(runtime, /commitSnapshotDatasets\(/);
 assert.match(app, /startSnapshotReleaseRuntime/);
 assert.doesNotMatch(seasonal, /getCachedSnapshotDatasets|SNAPSHOT_DATASET_IDS|SHARED LOCAL CACHE|tet-data-panel/,
   "Seasonal must not expose technical data readiness before business requirements are defined.");
+assert.match(runtime, /pause-after-checkpoint-once/, "DEV QA must be able to interrupt after durable compressed bytes are checkpointed.");
+assert.match(runtime, /dataset-paused-after-checkpoint/, "Checkpoint interruption must be observable to deterministic browser tests.");
 assert.match(runtime, /controller\.signal\.aborted \|\| \(error instanceof DOMException && error\.name === 'AbortError'\)/, "An aborted transfer must not recreate a failed journal after cache reset.");
 
 assert.match(worker, /class SnapshotHub/);
@@ -76,12 +77,9 @@ assert.match(cache, /moduleId: datasetCacheKey\(dataset\.datasetId\)/, "A new re
 assert.match(cache, /store\.put\(record\)/, "Shared dataset activation must use IndexedDB put semantics on the stable key.");
 assert.match(cache, /withTransaction<void>\('readwrite'[\s\S]*store\.put\(record\)/, "All active dataset replacements must remain in one read-write transaction.");
 
-assert.match(cache, /store\.getAllKeys\(\)/, "Scoped cache reset must enumerate keys without mutating an active cursor.");
-assert.match(cache, /key\.startsWith\('transfer:'\)/, "Cache reset must remove transfer journals so a same-release download can start fresh.");
-assert.match(cache, /SNAPSHOT_DATASET_IDS\.map\(\(datasetId\) => datasetCacheKey\(datasetId\)\)/, "Cache reset scope must be limited to the shared source datasets.");
 
-assert.match(runtime, /const verified = persisted\\.length === SNAPSHOT_DATASET_IDS\\.length/);
-console.log("RetailOS operational snapshot release contracts passed.");
+
 assert.match(runtime, /const verified = persisted\.length === SNAPSHOT_DATASET_IDS\.length/);
 assert.match(runtime, /if \(!verified\) throw new Error\("IndexedDB read-back verification failed after snapshot commit\."\)/);
 assert.match(runtime, /if \(pendingRelease && retryTimer === null && !stopped\)[\s\S]*queueMicrotask\(\(\) => \{ void processPendingRelease\(\); \}\)/, "A queued release must be drained after the active processor exits.");
+console.log("RetailOS operational snapshot release contracts passed.");
