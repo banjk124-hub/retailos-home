@@ -40,6 +40,12 @@ type SnapshotReleaseMessage = {
 
 type AccessTokenProvider = () => Promise<string | null>;
 
+function isValidSnapshotDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
 function isReleaseMessage(value: unknown): value is SnapshotReleaseMessage {
   if (!value || typeof value !== "object") return false;
   const release = value as Partial<SnapshotReleaseMessage>;
@@ -149,11 +155,27 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
       assertCurrent();
       const cached = await getCachedSnapshotDatasets(SNAPSHOT_DATASET_IDS);
       assertCurrent();
-      if (cached.length === SNAPSHOT_DATASET_IDS.length &&
-          cached.every((dataset) => dataset.releaseId === release.releaseId &&
+      const cachedById = new Map(cached.map((dataset) => [dataset.datasetId, dataset]));
+      const cacheIsComplete = cached.length === SNAPSHOT_DATASET_IDS.length &&
+        SNAPSHOT_DATASET_IDS.every((datasetId) => {
+          const dataset = cachedById.get(datasetId);
+          const expected = release.datasets[datasetId];
+          return !!dataset && dataset.releaseId === release.releaseId &&
             dataset.snapshotDate === release.snapshotDate &&
-            dataset.datasetId === SNAPSHOT_DATASET_IDS.find((id) => id === dataset.datasetId))) {
+            Array.isArray(dataset.data) && dataset.data.length === expected.rows + 1 &&
+            dataset.data[0]?.length === expected.columns &&
+            dataset.data[0]?.every((header, index) => header === DATASET_HEADERS[datasetId][index]) &&
+            dataset.data.slice(1).every((row) => Array.isArray(row) && row.length === expected.columns);
+        });
+      if (cacheIsComplete) {
+        const checkpoints = await getSnapshotTransferRecords(release.releaseId, SNAPSHOT_DATASET_IDS);
+        const needsCommitRecovery = !SNAPSHOT_DATASET_IDS.every((datasetId) =>
+          checkpoints.some((record) => record.datasetId === datasetId && record.status === "committed"));
         await markSnapshotTransfersCommitted(release.releaseId, SNAPSHOT_DATASET_IDS);
+        assertCurrent();
+        if (needsCommitRecovery) {
+          dispatchSnapshotDatasetsUpdated(release.releaseId, release.snapshotDate, SNAPSHOT_DATASET_IDS);
+        }
         return;
       }
 
@@ -404,9 +426,9 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
         try {
           const message: unknown = JSON.parse(event.data);
           if (!isReleaseMessage(message)) return;
+          if (latestKnownRelease?.releaseId === message.releaseId) return;
           latestKnownRelease = message;
-          if (activeDownload && activeDownload !== null &&
-              activeDownload.signal && activeDownload.signal.aborted === false) {
+          if (activeDownload && !activeDownload.signal.aborted) {
             activeDownload.abort(new DOMException("A newer Snapshot release was received.", "AbortError"));
           }
           pendingRelease = message;
