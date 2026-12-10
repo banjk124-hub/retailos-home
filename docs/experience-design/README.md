@@ -28,6 +28,22 @@ The requester supplies the business need. The agent is responsible for translati
 9. **Real-system feasibility:** validate against actual business rules, data, state, architecture, platform capability, offline/PWA behavior, accessibility and device performance.
 10. **Explicit approval boundaries:** routine decisions are autonomous; consequential product direction, protected-contract changes and scope expansion require the appropriate owner approval.
 
+## PCR-01 integration — mandatory cross-cutting contract
+
+PCR-01 is not a separate visual-effects checklist and must not be treated as an isolated ED concern. It is the application-wide contract connecting feature experience/presentation with data readiness, Shared Cache updates and background computation. The canonical authority is [PCR_01_PROGRESSIVE_CONTENT_REVEAL.md](../ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md); ED must apply it, not redefine or duplicate it.
+
+Every ED feature analysis must trace this complete chain:
+
+1. **Data/runtime side:** identify which content is already available from the last-known-good Local/Shared/Feature Cache; what is refreshed or computed in the background; what event/version signal is emitted after a valid commit; what can fail, retry or resume.
+2. **Feature/domain side:** identify which committed data the feature consumes, its own business calculations and derived Feature Cache, its Working State, and exactly which outputs become stale or change. Data Platform does not choose a feature's datasets or business calculations.
+3. **Experience/presentation side:** decide what the employee can continue using, what content changes, which regions need a local update, how continuity is preserved, and whether a change has a real business consequence requiring visible feedback.
+4. **PCR-01 boundary:** background Snapshot discovery/transfer/validation/commit and feature-cache preparation remain silent internal work. Do not expose technical sync/loading/progress UI, force acknowledgement, block interaction or reset unrelated content. Keep last-known-good content and active Working State. Replace each completed valid output independently; reveal or transition only the affected business content when it is actually read/rendered.
+5. **Exception boundary:** show a user-facing warning only when a concrete business operation is unsafe or unavailable. Explain the operational impact and available action—not internal pipeline stages or technical errors. Diagnostics and recovery remain internal.
+
+Do not confuse data lifecycle with application release lifecycle. PCR-01's silent data-processing rule does not authorize reusing the application update consent/progress/activation journey for Snapshot refresh.
+
+**Ownership:** Data Platform owns reliable data delivery, validation, commit and change signals; each Feature owns data selection, business calculations, Feature Cache and Working State; ED owns the user journey and feature-specific presentation decisions; PCR-01 constrains the continuity and reveal behavior across those boundaries. No layer takes over another layer's responsibility.
+
 ## Required execution sequence
 
 1. Understand the business problem, user job and operating context.
