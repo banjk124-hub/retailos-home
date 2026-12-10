@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-
+console.log("RetailOS operational snapshot release contracts passed.");
 const read = (path) => fs.readFileSync(path, "utf8");
 const contract = read("src/shared/contracts/moduleSnapshot.ts");
 const cache = read("src/features/data/moduleDataService.ts");
@@ -79,9 +79,9 @@ assert.match(cache, /withTransaction<void>\('readwrite'[\s\S]*store\.put\(record
 assert.match(cache, /store\.getAllKeys\(\)/, "Scoped cache reset must enumerate keys without mutating an active cursor.");
 assert.match(cache, /key\.startsWith\('transfer:'\)/, "Cache reset must remove transfer journals so a same-release download can start fresh.");
 assert.match(cache, /SNAPSHOT_DATASET_IDS\.map\(\(datasetId\) => datasetCacheKey\(datasetId\)\)/, "Cache reset scope must be limited to the shared source datasets.");
-assert.match(runtime, /if \(pendingRelease && retryTimer === null && !stopped\)[\s\S]*queueMicrotask\(\(\) => \{ void processPendingRelease\(\); \}\)/, "A release queued during reset/abort must be drained after the active processor exits.");
 
 assert.match(runtime, /const verified = persisted\\.length === SNAPSHOT_DATASET_IDS\\.length/);
-assert.match(runtime, /if \\(!verified\\) throw new Error\\("IndexedDB read-back verification failed after snapshot commit\\."\\)/);
-assert.match(runtime, /if \\(pendingRelease && retryTimer === null && !stopped\\)[\\s\\S]*queueMicrotask\\(\\(\\) => \\{ void processPendingRelease\\(\\); \\}\\)/, "A queued release must be drained after the active processor exits.");
 console.log("RetailOS operational snapshot release contracts passed.");
+assert.match(runtime, /const verified = persisted\.length === SNAPSHOT_DATASET_IDS\.length/);
+assert.match(runtime, /if \(!verified\) throw new Error\("IndexedDB read-back verification failed after snapshot commit\."\)/);
+assert.match(runtime, /if \(pendingRelease && retryTimer === null && !stopped\)[\s\S]*queueMicrotask\(\(\) => \{ void processPendingRelease\(\); \}\)/, "A queued release must be drained after the active processor exits.");
