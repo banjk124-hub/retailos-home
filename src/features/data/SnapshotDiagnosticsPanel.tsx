@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getCachedSnapshotDatasets, SNAPSHOT_DATASET_IDS } from './moduleDataService';
+import {
+  getCachedSnapshotDatasets,
+  getSnapshotTransferRecords,
+  SNAPSHOT_DATASET_IDS,
+  type SnapshotTransferRecord,
+} from './moduleDataService';
 
 type DiagnosticEvent = { at: string; stage: string; detail?: string };
 type CacheRow = { datasetId: string; releaseId: string; snapshotDate: string; cachedAt: string; rows: number; columns: number };
 
 const STORAGE_KEY = 'retailos:dev-snapshot-diagnostics:v1';
+const FAULT_INJECTION_KEY = 'retailos:dev-snapshot-fault:v1';
 const LABELS: Record<string, string> = {
   'ton-gia': 'Tồn giá',
   'thay-doi-gia': 'Thay đổi giá',
@@ -16,8 +22,12 @@ const LABELS: Record<string, string> = {
 function readEvents(): DiagnosticEvent[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    return Array.isArray(value) ? value.slice(-40) as DiagnosticEvent[] : [];
+    return Array.isArray(value) ? value.slice(-80) as DiagnosticEvent[] : [];
   } catch { return []; }
+}
+
+function statusLabel(status: SnapshotTransferRecord['status']): string {
+  return ({ pending: 'Chờ tải', downloading: 'Đang tải', downloaded: 'Đã tải', verified: 'Đã xác thực', committed: 'Đã commit', failed: 'Thất bại' })[status];
 }
 
 export default function SnapshotDiagnosticsPanel() {
@@ -27,16 +37,17 @@ export default function SnapshotDiagnosticsPanel() {
   const [open, setOpen] = useState(false);
   const [events, setEvents] = useState<DiagnosticEvent[]>(readEvents);
   const [cache, setCache] = useState<CacheRow[]>([]);
+  const [journal, setJournal] = useState<SnapshotTransferRecord[]>([]);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState('');
   const [corsChecking, setCorsChecking] = useState(false);
+  const [faultDataset, setFaultDataset] = useState<string>(SNAPSHOT_DATASET_IDS[0]);
+  const [faultQueued, setFaultQueued] = useState('');
 
   const testCorsPreflight = useCallback(async () => {
     setCorsChecking(true);
     const at = new Date().toISOString();
     try {
-      // Authorization forces the browser to perform an OPTIONS preflight before this GET.
-      // The health route ignores the dummy token; this test isolates browser CORS handling.
       const response = await fetch(new URL('/v1/health', dataApi), {
         method: 'GET',
         cache: 'no-store',
@@ -44,13 +55,12 @@ export default function SnapshotDiagnosticsPanel() {
       });
       const body = await response.text();
       const detail = 'HTTP ' + response.status + ' · ' + body.slice(0, 300);
-      const previous = readEvents();
-      const next = [...previous, { at, stage: 'cors-preflight-test', detail }].slice(-40);
+      const next = [...readEvents(), { at, stage: 'cors-preflight-test', detail }].slice(-80);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       setEvents(next);
     } catch (cause) {
       const detail = cause instanceof Error ? cause.message : 'Network/CORS request failed';
-      const next = [...readEvents(), { at, stage: 'cors-preflight-test-failed', detail }].slice(-40);
+      const next = [...readEvents(), { at, stage: 'cors-preflight-test-failed', detail }].slice(-80);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       setEvents(next);
     } finally { setCorsChecking(false); }
@@ -61,18 +71,37 @@ export default function SnapshotDiagnosticsPanel() {
     setError('');
     try {
       const records = await getCachedSnapshotDatasets(SNAPSHOT_DATASET_IDS);
-      setCache(records.map((record) => ({
+      const rows = records.map((record) => ({
         datasetId: record.datasetId,
         releaseId: record.releaseId,
         snapshotDate: record.snapshotDate,
         cachedAt: record.cachedAt,
         rows: Array.isArray(record.data) ? Math.max(0, record.data.length - 1) : -1,
         columns: Array.isArray(record.data) && Array.isArray(record.data[0]) ? record.data[0].length : 0,
-      })));
+      }));
+      setCache(rows);
+      const releaseIds = [...new Set(rows.map((row) => row.releaseId))];
+      const transferRecords = await Promise.all(releaseIds.map((releaseId) =>
+        getSnapshotTransferRecords(releaseId, SNAPSHOT_DATASET_IDS)));
+      setJournal(transferRecords.flat().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Không đọc được IndexedDB.');
     } finally { setChecking(false); }
   }, []);
+
+  const queueFault = (mode: 'http-503-once' | 'checksum-corrupt-once') => {
+    if (!enabled || !dataApi.includes('retailos-data-dev') && !import.meta.env.DEV) return;
+    localStorage.setItem(FAULT_INJECTION_KEY, JSON.stringify({ mode, datasetId: faultDataset }));
+    setFaultQueued((mode === 'http-503-once' ? 'HTTP 503 giả lập' : 'Checksum sai giả lập') + ' · ' + LABELS[faultDataset]);
+    const next = [...readEvents(), { at: new Date().toISOString(), stage: 'fault-injection-queued', detail: mode + ' · ' + faultDataset }].slice(-80);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    setEvents(next);
+  };
+
+  const clearFault = () => {
+    localStorage.removeItem(FAULT_INJECTION_KEY);
+    setFaultQueued('');
+  };
 
   useEffect(() => {
     if (!enabled) return;
@@ -92,16 +121,16 @@ export default function SnapshotDiagnosticsPanel() {
       style={{ border: '1px solid #64748b', borderRadius: 10, padding: '9px 12px', background: '#111827', color: '#f8fafc', cursor: 'pointer' }}>
       DEV · Snapshot diagnostics
     </button>
-    {open && <section style={{ marginTop: 8, width: 'min(560px, calc(100vw - 24px))', maxHeight: '70vh', overflow: 'auto', padding: 14, border: '1px solid #64748b', borderRadius: 12, background: '#0f172a', boxShadow: '0 12px 40px #0008' }}>
+    {open && <section style={{ marginTop: 8, width: 'min(680px, calc(100vw - 24px))', maxHeight: '78vh', overflow: 'auto', padding: 14, border: '1px solid #64748b', borderRadius: 12, background: '#0f172a', boxShadow: '0 12px 40px #0008' }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
-        <strong>Snapshot runtime · DEV</strong>
+        <strong>Snapshot runtime · DEV QA</strong>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <button type="button" onClick={() => void testCorsPreflight()} disabled={corsChecking} style={{ padding: '5px 8px' }}>{corsChecking ? 'Đang kiểm tra…' : 'Kiểm tra CORS'}</button>
-          <button type="button" onClick={() => void inspectCache()} disabled={checking} style={{ padding: '5px 8px' }}>{checking ? 'Đang đọc…' : 'Đọc lại IndexedDB'}</button>
+          <button type="button" onClick={() => void inspectCache()} disabled={checking} style={{ padding: '5px 8px' }}>{checking ? 'Đang đọc…' : 'Làm mới trạng thái'}</button>
         </div>
       </header>
-      <p style={{ overflowWrap: 'anywhere' }}>Release trong cache: <strong>{latestRelease}</strong></p>
-      <p>Đã đọc được {cache.length}/5 datasets từ IndexedDB.</p>
+      <p style={{ overflowWrap: 'anywhere' }}>Release trong Shared Cache: <strong>{latestRelease}</strong></p>
+      <p>Đã đọc {cache.length}/5 datasets từ IndexedDB.</p>
       {error && <p style={{ color: '#fca5a5' }}>Lỗi đọc cache: {error}</p>}
       <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
         <thead><tr><th>Dataset</th><th>Dòng</th><th>Cột</th><th>Release</th></tr></thead>
@@ -114,7 +143,28 @@ export default function SnapshotDiagnosticsPanel() {
           </tr>;
         })}</tbody>
       </table>
-      {cache.length > 0 && <p style={{ overflowWrap: 'anywhere' }}>Ghi cache gần nhất: {cache.map((row) => row.cachedAt).sort().slice(-1)[0]}</p>}
+      <h4>Transfer Journal · per dataset</h4>
+      {journal.length === 0 ? <p>Chưa có checkpoint cho release hiện tại trong cache.</p> : <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+        <thead><tr><th>Dataset</th><th>Trạng thái</th><th>Lần tải</th><th>Bytes</th><th>Lỗi</th></tr></thead>
+        <tbody>{journal.map((record) => <tr key={record.moduleId} style={{ borderTop: '1px solid #334155' }}>
+          <td style={{ padding: '6px 4px' }}>{LABELS[record.datasetId] || record.datasetId}</td>
+          <td>{statusLabel(record.status)}</td><td>{record.attempts}</td>
+          <td>{record.bytes?.byteLength ?? '—'}</td>
+          <td style={{ maxWidth: 170, overflowWrap: 'anywhere', color: record.lastError ? '#fca5a5' : '#cbd5e1' }}>{record.lastError || '—'}</td>
+        </tr>)}</tbody>
+      </table>}
+      <h4>Fault Injection · DEV only</h4>
+      <p>Chọn dataset. Lỗi được tiêu thụ một lần khi runtime xử lý đúng dataset đó.</p>
+      <select value={faultDataset} onChange={(event) => setFaultDataset(event.target.value)} style={{ padding: 6, marginRight: 6 }}>
+        {SNAPSHOT_DATASET_IDS.map((id) => <option key={id} value={id}>{LABELS[id]}</option>)}
+      </select>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+        <button type="button" onClick={() => queueFault('http-503-once')} style={{ padding: '6px 8px' }}>Ép HTTP 503 (1 lần)</button>
+        <button type="button" onClick={() => queueFault('checksum-corrupt-once')} style={{ padding: '6px 8px' }}>Ép sai checksum (1 lần)</button>
+        <button type="button" onClick={clearFault} style={{ padding: '6px 8px' }}>Hủy lỗi chờ</button>
+      </div>
+      {faultQueued && <p style={{ color: '#fbbf24' }}>Đang chờ: {faultQueued}</p>}
+      <p style={{ color: '#cbd5e1' }}>Ngắt mạng/đóng app được thực hiện từ trình duyệt hoặc thiết bị để kiểm tra phục hồi thực tế.</p>
       <h4>Runtime events</h4>
       <div style={{ maxHeight: 220, overflow: 'auto' }}>
         {events.length === 0 ? <p>Chưa có sự kiện. Hãy đăng nhập và chờ app kết nối.</p> : events.slice().reverse().map((event, index) =>
