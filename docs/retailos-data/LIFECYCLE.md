@@ -3,7 +3,7 @@
 **Authority:** Data Platform delivery scope and acceptance criteria.  
 **Architecture baseline:** merged `main` at `734695699c5c47ec15604a5a8938c6fce5c2a03f` (PR #324).  
 **Runtime baseline:** authenticated app-level WebSocket to Cloudflare Worker / Durable Object; this is the mechanism to preserve and extend.  
-**Status:** MAIN WebSocket release signaling and coherent five-dataset cache commit exist. DP-02 durable per-dataset checkpoints are implemented in the current workstream branch; exact-head CI and DEV interruption/resume acceptance are pending. Generalized manifest contract remains open.
+**Status:** DP-01 WebSocket release signaling and DP-02 durable per-dataset transfer checkpoints are merged on MAIN. DP-03 client-side candidate validation, abortable atomic activation, read-back verification and post-verification event ordering are implemented on the current workstream branch; exact-head CI and DEV runtime acceptance remain pending. DP-04..DP-06 remain open.
 
 ## 1. Scope and ownership
 
@@ -71,28 +71,35 @@ PCR-01 owns presentation continuity when displayed data changes, whether caused 
 - On restart, `downloaded`/`verified` bytes are rechecked (SHA-256, gzip, JSON, headers, row widths and manifest dimensions) locally; valid staged data is reused without another dataset GET.
 - Invalid/mismatched staged bytes are discarded and that dataset alone is downloaded again.
 - Existing all-datasets commit boundary remains (dataset tasks settle with `Promise.allSettled`): active Shared Cache is not written until every required dataset has been downloaded and validated. Verified compressed bytes remain staged if another dataset fails.
-- After the existing Shared Cache commit and read-back succeeds, records become `committed` and compressed staging bytes are removed.
+- After Shared Cache commit and full read-back succeeds, records become `committed` and compressed staging bytes are removed. DP-03 owns the final activation guard and post-verification event ordering.
 
 **Known boundaries / not claimed yet:**
 - Exact-head CI and deployed DEV force-close/resume acceptance are pending.
 - A process killed before a dataset's bytes have been persisted must download that dataset again.
 - Compressed staging consumes temporary IndexedDB quota; quota/storage-pressure behavior needs device validation.
-- This phase does not redesign atomic activation, event timing, cross-tab ownership, release supersession or cleanup policy; those are reviewed separately under DP-03/DP-06.
+- DP-03 adds the explicit activation guard and event ordering; cross-tab ownership and bounded staging cleanup remain separate follow-up concerns.
 - No byte-range resume, Background Sync guarantee, Web Push, device acknowledgement or employee-facing transfer UI.
 
 **Acceptance:** force-close after a dataset is staged; reopen and reuse its bytes without a dataset GET; force-close after validation and resume; one failed dataset does not force verified datasets to download again; active last-known-good records remain unchanged until the existing coherent commit.
 
 ### DP-03 — Validate and Publish Shared Cache Release
 
-**Purpose:** publish one coherent release while retaining last-known-good data.
+**Purpose:** activate one complete, validated release without exposing a mixed or superseded candidate, while retaining last-known-good data.
 
-Required:
-- Validate release identity, dataset identity, checksum, decompression, schema/header, dimensions and row shape.
-- Commit the coherent release set atomically when the manifest defines a coherent set. Never expose mixed-release datasets as current.
-- Preserve existing IndexedDB database `retailos-module-data`, object store `snapshots`, keyPath `moduleId`, and `dataset:<id>` record compatibility.
-- Verify transaction completion and read back committed records before treating local commit as complete.
-- Distinguish discovered, downloaded, verified and committed states. Device-to-cloud acknowledgement is optional and must not be assumed implemented.
-- A failed candidate must not replace last-known-good active data.
+**Implemented in the DP-03 workstream branch:**
+- Validate release type/schema version, release ID format, real calendar snapshot date, publication timestamp, exact five-dataset manifest membership, per-dataset row/column dimensions and SHA-256 format before processing.
+- Validate downloaded compressed bytes by SHA-256, gzip decompression, JSON array-of-arrays shape, exact dataset headers, row widths and manifest dimensions. Reused DP-02 staged bytes pass the same validation again.
+- Keep all five decoded datasets in candidate memory until every transfer task has settled and validated.
+- Activate all candidate datasets through one read-write IndexedDB transaction, preserving database `retailos-module-data`, version `1`, object store `snapshots`, keyPath `moduleId`, and existing `dataset:<id>` keys.
+- Abort the activation transaction when a newer release signal arrives before the transaction completes. A superseded candidate cannot continue to publish after the runtime has learned of a newer release.
+- Read back the full active dataset set and verify dataset identity, release ID, snapshot date, row count, column count, exact headers and every row width.
+- Mark the transfer journal committed and remove temporary compressed bytes only after read-back succeeds.
+- Emit `retailos:module-snapshots-updated` only after read-back and journal commit. The event includes release ID, snapshot date, changed dataset IDs and commit timestamp. Consumers re-read Shared Cache; the event carries no dataset payload.
+- Failed validation, failed activation transaction or aborted superseded candidate does not partially replace the last-known-good cache. IndexedDB transaction rollback preserves the previous active set.
+
+**Recovery boundary:** if the browser terminates after cache transaction completion but before journal/event completion, the next runtime verifies the already-active release against the manifest and reconciles its journal. A new runtime reads the active cache on startup; browser execution after force-close is not promised.
+
+**Not claimed:** cross-tab mutual exclusion, device-to-cloud acknowledgement, Background Sync, byte-range resume or generalized future-dataset schemas. Those require separate evidence and scope.
 
 ### DP-04 — Shared Cache Access & Dataset Contract
 
