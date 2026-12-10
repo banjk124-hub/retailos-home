@@ -252,3 +252,14 @@ test('reset during a paused transfer clears only Snapshot keys and rediscovers l
   const events = await readDiagnostics(page);
   expect(events.some((event) => event.stage === 'release-restart-after-cache-reset')).toBe(true);
 });
+
+test('invalid dataset header blocks activation of an incomplete release', async ({ page }) => {
+  const fixture = makeRelease(RELEASE_A, 'thay-doi-gia');
+  await setupRuntime(page, fixture);
+  await waitForStage(page, 'release-failed');
+  const records = await readCache(page);
+  expect(records.filter((record) => String(record.moduleId).startsWith('dataset:'))).toHaveLength(0);
+  const badJournal = records.find((record) => record.moduleId === 'transfer:' + RELEASE_A + ':thay-doi-gia');
+  expect(badJournal?.status).toBe('failed');
+  expect(badJournal?.lastError).toContain('Header dataset thay-doi-gia không khớp nguồn');
+});
