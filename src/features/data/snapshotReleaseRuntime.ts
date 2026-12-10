@@ -134,6 +134,7 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
   let retryCount = 0;
   let websocketProbeCompleted = false;
   let pendingRelease: SnapshotReleaseMessage | null = null;
+  let cacheResetRequested = false;
   let applyingRelease = false;
   let activeDownload: AbortController | null = null;
 
@@ -173,6 +174,7 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
     }
 
     const token = await getAccessToken();
+    if (cacheResetRequested) throw new DOMException("Snapshot cache reset requested.", "AbortError");
     if (!token) throw new Error("Không có phiên xác thực để tải snapshot.");
 
     recordDiagnostic("download-start", release.releaseId + " · 5 datasets");
@@ -345,6 +347,11 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
           retryCount = 0;
         } catch (error) {
           if (stopped) break;
+          if (cacheResetRequested) {
+            cacheResetRequested = false;
+            recordDiagnostic("release-restart-after-cache-reset", "Waiting for latest release from WebSocket.");
+            continue;
+          }
           recordDiagnostic("release-failed", error instanceof Error ? error.message : "Unknown error");
           console.warn("[RetailOS Snapshot Runtime] Snapshot update retained the previous cache.", error);
           retryCount += 1;
@@ -498,6 +505,17 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
     void connect();
   };
 
+  const handleSnapshotCacheReset = () => {
+    if (stopped) return;
+    cacheResetRequested = applyingRelease;
+    clearRetryTimer();
+    retryCount = 0;
+    pendingRelease = null;
+    activeDownload?.abort();
+    recordDiagnostic("snapshot-cache-reset", "Reconnecting to rediscover the persisted latest release.");
+    reconnect();
+  };
+
   const handleOnline = () => reconnect();
   const handleVisibility = () => {
     if (document.visibilityState === "visible" &&
@@ -505,6 +523,7 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
   };
 
   window.addEventListener("online", handleOnline);
+  window.addEventListener("retailos:snapshot-cache-reset", handleSnapshotCacheReset);
   document.addEventListener("visibilitychange", handleVisibility);
   void connect();
 
@@ -519,6 +538,7 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
       activeDownload = null;
       pendingRelease = null;
       window.removeEventListener("online", handleOnline);
+      window.removeEventListener("retailos:snapshot-cache-reset", handleSnapshotCacheReset);
       document.removeEventListener("visibilitychange", handleVisibility);
       if (socket) {
         const previous = socket;

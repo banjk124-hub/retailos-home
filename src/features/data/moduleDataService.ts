@@ -352,6 +352,41 @@ export async function getAllSnapshotTransferRecords(): Promise<SnapshotTransferR
   }));
 }
 
+/**
+ * Reset only the shared Snapshot Data Platform cache.
+ * Removes the five active dataset records and their per-release transfer journals,
+ * while preserving legacy module snapshots and Feature-owned cache records.
+ */
+export async function clearSharedSnapshotCache(): Promise<void> {
+  const activeKeys = new Set<string>(SNAPSHOT_DATASET_IDS.map((datasetId) => datasetCacheKey(datasetId)));
+  beginModuleDataOperation();
+  try {
+    await withTransaction<void>('readwrite', (store) => new Promise<void>((resolve, reject) => {
+      const request = store.openKeyCursor();
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) {
+          resolve();
+          return;
+        }
+        const key = String(cursor.key);
+        const isActiveDataset = activeKeys.has(key);
+        const isSnapshotTransfer = key.startsWith('transfer:') &&
+          SNAPSHOT_DATASET_IDS.some((datasetId) => key.endsWith(':' + datasetId));
+        if (isActiveDataset || isSnapshotTransfer) cursor.delete();
+        cursor.continue();
+      };
+      request.onerror = () => reject(request.error ?? new Error('Could not reset shared snapshot cache.'));
+    }));
+    window.dispatchEvent(new CustomEvent(MODULE_SNAPSHOTS_UPDATED_EVENT, {
+      detail: { reset: true, clearedDatasetIds: [...SNAPSHOT_DATASET_IDS] },
+    }));
+    window.dispatchEvent(new CustomEvent('retailos:snapshot-cache-reset'));
+  } finally {
+    endModuleDataOperation();
+  }
+}
+
 /** Persist one or more dataset checkpoints in a single IndexedDB transaction. */
 export async function putSnapshotTransferRecords(records: readonly SnapshotTransferRecord[]): Promise<void> {
   if (records.length === 0) return;

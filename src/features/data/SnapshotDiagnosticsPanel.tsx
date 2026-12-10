@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   getCachedSnapshotDatasets,
+  clearSharedSnapshotCache,
   getAllSnapshotTransferRecords,
   MODULE_SNAPSHOTS_UPDATED_EVENT,
   SNAPSHOT_DATASET_IDS,
@@ -40,6 +41,7 @@ export default function SnapshotDiagnosticsPanel() {
   const [cache, setCache] = useState<CacheRow[]>([]);
   const [journal, setJournal] = useState<SnapshotTransferRecord[]>([]);
   const [checking, setChecking] = useState(false);
+  const [clearingCache, setClearingCache] = useState(false);
   const [cacheInspectedAt, setCacheInspectedAt] = useState('');
   const inspectSequence = useRef(0);
   const [error, setError] = useState('');
@@ -97,6 +99,43 @@ export default function SnapshotDiagnosticsPanel() {
     }
   }, []);
 
+  const resetSnapshotCache = async () => {
+    if (!enabled || clearingCache) return;
+    const confirmed = window.confirm(
+      'Xóa Shared Snapshot Cache trên thiết bị này?\n\n' +
+      '- Xóa 5 active datasets và toàn bộ Transfer Journal của chúng.\n' +
+      '- Không xóa Feature Cache, legacy module cache hoặc dữ liệu nghiệp vụ khác.\n\n' +
+      'Sau khi xóa, thiết bị sẽ cần tải lại Snapshot khi runtime nhận release.'
+    );
+    if (!confirmed) return;
+
+    setClearingCache(true);
+    setError('');
+    try {
+      await clearSharedSnapshotCache();
+      const next = [...readEvents(), {
+        at: new Date().toISOString(),
+        stage: 'shared-snapshot-cache-reset',
+        detail: 'Cleared 5 active dataset keys and their transfer journals on this device.',
+      }].slice(-80);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      setEvents(next);
+      await inspectCache();
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'Không thể xóa Shared Snapshot Cache.';
+      setError(message);
+      const next = [...readEvents(), {
+        at: new Date().toISOString(),
+        stage: 'shared-snapshot-cache-reset-failed',
+        detail: message,
+      }].slice(-80);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      setEvents(next);
+    } finally {
+      setClearingCache(false);
+    }
+  };
+
   const queueFault = (mode: 'http-503-once' | 'checksum-corrupt-once') => {
     if (!enabled || !dataApi.includes('retailos-data-dev') && !import.meta.env.DEV) return;
     localStorage.setItem(FAULT_INJECTION_KEY, JSON.stringify({ mode, datasetId: faultDataset }));
@@ -140,6 +179,7 @@ export default function SnapshotDiagnosticsPanel() {
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <button type="button" onClick={() => void testCorsPreflight()} disabled={corsChecking} style={{ padding: '5px 8px' }}>{corsChecking ? 'Đang kiểm tra…' : 'Kiểm tra CORS'}</button>
           <button type="button" onClick={() => void inspectCache()} disabled={checking} style={{ padding: '5px 8px' }}>{checking ? 'Đang đọc…' : 'Làm mới trạng thái'}</button>
+          <button type="button" onClick={() => void resetSnapshotCache()} disabled={clearingCache || checking} style={{ padding: '5px 8px', border: '1px solid #f87171', color: '#991b1b', background: '#fee2e2' }}>{clearingCache ? 'Đang xóa…' : 'Reset Snapshot Cache'}</button>
         </div>
       </header>
       <p style={{ overflowWrap: 'anywhere' }}>Release trong Shared Cache: <strong>{latestRelease}</strong></p>
