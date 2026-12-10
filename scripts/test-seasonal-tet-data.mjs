@@ -113,6 +113,13 @@ assert.match(cache, /store\.put\(record\)/, "Shared dataset activation must use 
 assert.match(cache, /withTransaction<void>\('readwrite'[\s\S]*store\.put\(record\)/, "All active dataset replacements must remain in one read-write transaction.");
 
 
+assert.match(cache, /store\.getAllKeys\(\)/, "Scoped cache reset must enumerate keys without mutating an active cursor.");
+assert.match(cache, /runSnapshotDp02IntegritySuite/, "DEV must expose an offline IndexedDB integrity suite.");
+assert.match(cache, /qa:\' \+ runId/, "Integrity fixtures must use a unique isolated QA namespace.");
+assert.match(cache, /Atomic rollback/, "Integrity suite must verify IndexedDB transaction rollback.");
+assert.match(cache, /Unrelated cache preserved/, "Integrity suite must verify unrelated Feature cache records survive QA cleanup.");
+assert.match(diagnostics, /Chạy DP-02 Integrity Test/, "Diagnostics must expose a one-click offline integrity test.");
+assert.match(diagnostics, /runSnapshotDp02IntegritySuite\(\)/, "Panel must execute the isolated IndexedDB integrity suite.");
 assert.match(cache, /clearSharedSnapshotCache/, "DEV QA must expose a dedicated Shared Snapshot cache reset operation.");
 assert.match(cache, /activeKeys\.has\(key\)/, "Cache reset must remove only the five active shared dataset keys.");
 assert.match(cache, /key\.startsWith\('transfer:'\)/, "Cache reset must remove transfer journals so a same-release download can start fresh.");
