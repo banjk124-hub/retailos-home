@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   getCachedSnapshotDatasets,
   getAllSnapshotTransferRecords,
+  MODULE_SNAPSHOTS_UPDATED_EVENT,
   SNAPSHOT_DATASET_IDS,
   type SnapshotTransferRecord,
 } from './moduleDataService';
@@ -39,6 +40,8 @@ export default function SnapshotDiagnosticsPanel() {
   const [cache, setCache] = useState<CacheRow[]>([]);
   const [journal, setJournal] = useState<SnapshotTransferRecord[]>([]);
   const [checking, setChecking] = useState(false);
+  const [cacheInspectedAt, setCacheInspectedAt] = useState('');
+  const inspectSequence = useRef(0);
   const [error, setError] = useState('');
   const [corsChecking, setCorsChecking] = useState(false);
   const [faultDataset, setFaultDataset] = useState<string>(SNAPSHOT_DATASET_IDS[0]);
@@ -67,6 +70,7 @@ export default function SnapshotDiagnosticsPanel() {
   }, [dataApi]);
 
   const inspectCache = useCallback(async () => {
+    const sequence = ++inspectSequence.current;
     setChecking(true);
     setError('');
     try {
@@ -79,11 +83,18 @@ export default function SnapshotDiagnosticsPanel() {
         rows: Array.isArray(record.data) ? Math.max(0, record.data.length - 1) : -1,
         columns: Array.isArray(record.data) && Array.isArray(record.data[0]) ? record.data[0].length : 0,
       }));
+      const transfers = await getAllSnapshotTransferRecords();
+      if (sequence !== inspectSequence.current) return;
       setCache(rows);
-      setJournal(await getAllSnapshotTransferRecords());
+      setJournal(transfers);
+      setCacheInspectedAt(new Date().toISOString());
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Không đọc được IndexedDB.');
-    } finally { setChecking(false); }
+      if (sequence === inspectSequence.current) {
+        setError(cause instanceof Error ? cause.message : 'Không đọc được IndexedDB.');
+      }
+    } finally {
+      if (sequence === inspectSequence.current) setChecking(false);
+    }
   }, []);
 
   const queueFault = (mode: 'http-503-once' | 'checksum-corrupt-once') => {
@@ -102,10 +113,15 @@ export default function SnapshotDiagnosticsPanel() {
 
   useEffect(() => {
     if (!enabled) return;
-    const refresh = () => setEvents(readEvents());
-    window.addEventListener('retailos:dev-snapshot-diagnostic', refresh);
+    const refreshEvents = () => setEvents(readEvents());
+    const refreshCache = () => { void inspectCache(); };
+    window.addEventListener('retailos:dev-snapshot-diagnostic', refreshEvents);
+    window.addEventListener(MODULE_SNAPSHOTS_UPDATED_EVENT, refreshCache);
     void inspectCache();
-    return () => window.removeEventListener('retailos:dev-snapshot-diagnostic', refresh);
+    return () => {
+      window.removeEventListener('retailos:dev-snapshot-diagnostic', refreshEvents);
+      window.removeEventListener(MODULE_SNAPSHOTS_UPDATED_EVENT, refreshCache);
+    };
   }, [enabled, inspectCache]);
 
   if (!enabled) return null;
@@ -113,12 +129,12 @@ export default function SnapshotDiagnosticsPanel() {
   const latestRelease = cache.length > 0 && cache.every((row) => row.releaseId === cache[0].releaseId)
     ? cache[0].releaseId : 'Chưa đồng nhất / chưa đủ dữ liệu';
 
-  return <div style={{ position: 'fixed', right: 12, bottom: 12, zIndex: 20000, fontFamily: 'ui-monospace, monospace', fontSize: 12, color: '#f8fafc' }}>
+  return <div style={{ position: 'fixed', right: 12, bottom: 12, zIndex: 20000, fontFamily: 'ui-monospace, monospace', fontSize: 13, color: '#f8fafc' }}>
     <button type="button" onClick={() => { setOpen((value) => !value); void inspectCache(); }}
       style={{ border: '1px solid #64748b', borderRadius: 10, padding: '9px 12px', background: '#111827', color: '#f8fafc', cursor: 'pointer' }}>
       DEV · Snapshot diagnostics
     </button>
-    {open && <section style={{ marginTop: 8, width: 'min(680px, calc(100vw - 24px))', maxHeight: '78vh', overflow: 'auto', padding: 14, border: '1px solid #64748b', borderRadius: 12, background: '#0f172a', boxShadow: '0 12px 40px #0008' }}>
+    {open && <section style={{ marginTop: 8, width: 'min(1100px, calc(100vw - 32px))', maxHeight: '88vh', overflow: 'auto', padding: 20, border: '1px solid #64748b', borderRadius: 12, background: '#0f172a', boxShadow: '0 12px 40px #0008' }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
         <strong>Snapshot runtime · DEV QA</strong>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
@@ -127,19 +143,24 @@ export default function SnapshotDiagnosticsPanel() {
         </div>
       </header>
       <p style={{ overflowWrap: 'anywhere' }}>Release trong Shared Cache: <strong>{latestRelease}</strong></p>
-      <p>Đã đọc {cache.length}/5 datasets từ IndexedDB.</p>
+      <p>Đã đọc {cache.length}/5 datasets từ IndexedDB. Lần đọc gần nhất: {cacheInspectedAt ? new Date(cacheInspectedAt).toLocaleTimeString() : '—'}</p>
       {error && <p style={{ color: '#fca5a5' }}>Lỗi đọc cache: {error}</p>}
-      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-        <thead><tr><th>Dataset</th><th>Dòng</th><th>Cột</th><th>Release</th></tr></thead>
-        <tbody>{SNAPSHOT_DATASET_IDS.map((id) => {
-          const row = cache.find((item) => item.datasetId === id);
-          return <tr key={id} style={{ borderTop: '1px solid #334155' }}>
-            <td style={{ padding: '6px 4px' }}>{LABELS[id]}</td>
-            <td>{row?.rows ?? '—'}</td><td>{row?.columns ?? '—'}</td>
-            <td>{row ? (row.releaseId === latestRelease ? 'Đồng nhất' : 'Khác release') : 'Thiếu'}</td>
-          </tr>;
-        })}</tbody>
-      </table>
+      <p style={{ color: '#cbd5e1' }}>Mỗi dataset có một active key cố định (dataset:ID). Release mới ghi đè record tại key đó; bảng dưới đây hiển thị release thực tế đang nằm trong từng key, không phải lịch sử release.</p>
+      <div style={{ overflowX: 'auto' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+          <thead><tr><th>Dataset</th><th>Active key</th><th>Dòng</th><th>Cột</th><th>Release ID</th><th>Cached at</th></tr></thead>
+          <tbody>{SNAPSHOT_DATASET_IDS.map((id) => {
+            const row = cache.find((item) => item.datasetId === id);
+            return <tr key={id} style={{ borderTop: '1px solid #334155' }}>
+              <td style={{ padding: '6px 4px' }}>{LABELS[id]}</td>
+              <td>dataset:{id}</td>
+              <td>{row?.rows ?? '—'}</td><td>{row?.columns ?? '—'}</td>
+              <td style={{ overflowWrap: 'anywhere' }}>{row?.releaseId ?? 'Thiếu'}</td>
+              <td>{row ? new Date(row.cachedAt).toLocaleTimeString() : '—'}</td>
+            </tr>;
+          })}</tbody>
+        </table>
+      </div>
       <h4>Transfer Journal · per dataset</h4>
       {journal.length === 0 ? <p>Chưa có checkpoint cho release hiện tại trong cache.</p> : <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
         <thead><tr><th>Dataset</th><th>Trạng thái</th><th>Lần tải</th><th>Bytes</th><th>Lỗi</th></tr></thead>
@@ -163,7 +184,7 @@ export default function SnapshotDiagnosticsPanel() {
       {faultQueued && <p style={{ color: '#fbbf24' }}>Đang chờ: {faultQueued}</p>}
       <p style={{ color: '#cbd5e1' }}>Ngắt mạng/đóng app được thực hiện từ trình duyệt hoặc thiết bị để kiểm tra phục hồi thực tế.</p>
       <h4>Runtime events</h4>
-      <div style={{ maxHeight: 220, overflow: 'auto' }}>
+      <div style={{ maxHeight: 'min(360px, 38vh)', overflow: 'auto' }}>
         {events.length === 0 ? <p>Chưa có sự kiện. Hãy đăng nhập và chờ app kết nối.</p> : events.slice().reverse().map((event, index) =>
           <div key={index} style={{ borderTop: '1px solid #334155', padding: '5px 0' }}>
             <span style={{ color: '#94a3b8' }}>{new Date(event.at).toLocaleTimeString()}</span> · <strong>{event.stage}</strong>
