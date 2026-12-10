@@ -1,5 +1,6 @@
 import {
   commitSnapshotDatasets,
+  dispatchSnapshotDatasetsUpdated,
   getCachedSnapshotDatasets,
   getSnapshotTransferRecords,
   markSnapshotTransfersCommitted,
@@ -39,13 +40,35 @@ type SnapshotReleaseMessage = {
 
 type AccessTokenProvider = () => Promise<string | null>;
 
+function isValidSnapshotDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function isNewerRelease(candidate: SnapshotReleaseMessage, current: SnapshotReleaseMessage | null): boolean {
+  if (!current) return true;
+  if (candidate.releaseId === current.releaseId) return false;
+  if (candidate.snapshotDate !== current.snapshotDate) return candidate.snapshotDate > current.snapshotDate;
+  const candidatePublishedAt = Date.parse(candidate.publishedAt);
+  const currentPublishedAt = Date.parse(current.publishedAt);
+  if (Number.isFinite(candidatePublishedAt) && Number.isFinite(currentPublishedAt) &&
+      candidatePublishedAt !== currentPublishedAt) return candidatePublishedAt > currentPublishedAt;
+  return candidate.releaseId > current.releaseId;
+}
+
 function isReleaseMessage(value: unknown): value is SnapshotReleaseMessage {
   if (!value || typeof value !== "object") return false;
   const release = value as Partial<SnapshotReleaseMessage>;
   if (release.type !== "snapshot.release" || release.schemaVersion !== 1 ||
       typeof release.releaseId !== "string" || !/^\d{8}-[a-f0-9]{16}$/.test(release.releaseId) ||
-      typeof release.snapshotDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(release.snapshotDate) ||
+      !isValidSnapshotDate(release.snapshotDate) ||
+      typeof release.publishedAt !== "string" || !Number.isFinite(Date.parse(release.publishedAt)) ||
       !release.datasets || typeof release.datasets !== "object") return false;
+
+  const manifestDatasetIds = Object.keys(release.datasets);
+  if (manifestDatasetIds.length !== SNAPSHOT_DATASET_IDS.length ||
+      SNAPSHOT_DATASET_IDS.some((datasetId) => !Object.prototype.hasOwnProperty.call(release.datasets, datasetId))) return false;
 
   return SNAPSHOT_DATASET_IDS.every((datasetId) => {
     const entry = release.datasets?.[datasetId];
@@ -102,8 +125,14 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
   let retryTimer: number | null = null;
   let retryCount = 0;
   let pendingRelease: SnapshotReleaseMessage | null = null;
+  let latestKnownRelease: SnapshotReleaseMessage | null = null;
   let applyingRelease = false;
   let activeDownload: AbortController | null = null;
+
+  const isCurrentRelease = (release: SnapshotReleaseMessage) => (
+    !stopped && latestKnownRelease?.releaseId === release.releaseId &&
+    pendingRelease?.releaseId !== release.releaseId
+  );
 
   const clearReconnectTimer = () => {
     if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
@@ -131,18 +160,44 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
   };
 
   const applyRelease = async (release: SnapshotReleaseMessage) => {
-    const cached = await getCachedSnapshotDatasets(SNAPSHOT_DATASET_IDS);
-    if (cached.length === SNAPSHOT_DATASET_IDS.length &&
-        cached.every((dataset) => dataset.releaseId === release.releaseId)) {
-      await markSnapshotTransfersCommitted(release.releaseId, SNAPSHOT_DATASET_IDS);
-      return;
-    }
-
-    const token = await getAccessToken();
-    if (!token) throw new Error("Không có phiên xác thực để tải snapshot.");
     const controller = new AbortController();
     activeDownload = controller;
+    const assertCurrent = () => {
+      if (controller.signal.aborted || !isCurrentRelease(release)) {
+        throw new DOMException("Snapshot candidate superseded before activation.", "AbortError");
+      }
+    };
     try {
+      assertCurrent();
+      const cached = await getCachedSnapshotDatasets(SNAPSHOT_DATASET_IDS);
+      assertCurrent();
+      const cachedById = new Map(cached.map((dataset) => [dataset.datasetId, dataset]));
+      const cacheIsComplete = cached.length === SNAPSHOT_DATASET_IDS.length &&
+        SNAPSHOT_DATASET_IDS.every((datasetId) => {
+          const dataset = cachedById.get(datasetId);
+          const expected = release.datasets[datasetId];
+          return !!dataset && dataset.releaseId === release.releaseId &&
+            dataset.snapshotDate === release.snapshotDate &&
+            Array.isArray(dataset.data) && dataset.data.length === expected.rows + 1 &&
+            dataset.data[0]?.length === expected.columns &&
+            dataset.data[0]?.every((header: unknown, index: number) => header === DATASET_HEADERS[datasetId][index]) &&
+            dataset.data.slice(1).every((row) => Array.isArray(row) && row.length === expected.columns);
+        });
+      if (cacheIsComplete) {
+        const checkpoints = await getSnapshotTransferRecords(release.releaseId, SNAPSHOT_DATASET_IDS);
+        const needsCommitRecovery = !SNAPSHOT_DATASET_IDS.every((datasetId) =>
+          checkpoints.some((record) => record.datasetId === datasetId && record.status === "committed"));
+        await markSnapshotTransfersCommitted(release.releaseId, SNAPSHOT_DATASET_IDS);
+        assertCurrent();
+        if (needsCommitRecovery) {
+          dispatchSnapshotDatasetsUpdated(release.releaseId, release.snapshotDate, SNAPSHOT_DATASET_IDS);
+        }
+        return;
+      }
+
+      const token = await getAccessToken();
+      assertCurrent();
+      if (!token) throw new Error("Không có phiên xác thực để tải snapshot.");
       const checkpoints = await getSnapshotTransferRecords(release.releaseId, SNAPSHOT_DATASET_IDS);
       const checkpointByDataset = new Map(checkpoints.map((checkpoint) => [checkpoint.datasetId, checkpoint]));
 
@@ -273,15 +328,35 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
         return result.value;
       });
 
-      if (stopped || controller.signal.aborted) return;
+      assertCurrent();
       const datasets = Object.fromEntries(entries) as Record<SnapshotDatasetId, unknown[][]>;
-      await commitSnapshotDatasets(release.releaseId, release.snapshotDate, datasets);
+      await commitSnapshotDatasets(release.releaseId, release.snapshotDate, datasets, {
+        emitEvent: false,
+        signal: controller.signal,
+      });
+      assertCurrent();
       const persisted = await getCachedSnapshotDatasets(SNAPSHOT_DATASET_IDS);
-      const verified = persisted.length === SNAPSHOT_DATASET_IDS.length && persisted.every((dataset) =>
-        dataset.releaseId === release.releaseId && Array.isArray(dataset.data) &&
-        dataset.data.length - 1 === release.datasets[dataset.datasetId].rows);
+      const persistedById = new Map(persisted.map((dataset) => [dataset.datasetId, dataset]));
+      const verified = persisted.length === SNAPSHOT_DATASET_IDS.length &&
+        SNAPSHOT_DATASET_IDS.every((datasetId) => {
+          const dataset = persistedById.get(datasetId);
+          const expected = release.datasets[datasetId];
+          const headers = DATASET_HEADERS[datasetId];
+          return !!dataset &&
+            dataset.datasetId === datasetId &&
+            dataset.releaseId === release.releaseId &&
+            dataset.snapshotDate === release.snapshotDate &&
+            Array.isArray(dataset.data) &&
+            dataset.data.length === expected.rows + 1 &&
+            dataset.data[0]?.length === expected.columns &&
+            dataset.data[0]?.every((header: unknown, index: number) => header === headers[index]) &&
+            dataset.data.slice(1).every((row) => Array.isArray(row) && row.length === expected.columns);
+        });
       if (!verified) throw new Error("IndexedDB read-back verification failed after snapshot commit.");
+      assertCurrent();
       await markSnapshotTransfersCommitted(release.releaseId, SNAPSHOT_DATASET_IDS);
+      assertCurrent();
+      dispatchSnapshotDatasetsUpdated(release.releaseId, release.snapshotDate, SNAPSHOT_DATASET_IDS);
     } finally {
       if (activeDownload === controller) activeDownload = null;
     }
@@ -300,9 +375,14 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
         } catch (error) {
           if (stopped) break;
           console.warn("[RetailOS Snapshot Runtime] Snapshot update retained the previous cache.", error);
+          const queuedRelease = pendingRelease as SnapshotReleaseMessage | null;
+          if (queuedRelease && queuedRelease.releaseId !== release.releaseId) {
+            retryCount = 0;
+            continue;
+          }
           retryCount += 1;
           if (retryCount <= 3) {
-            pendingRelease = release;
+            if (!pendingRelease) pendingRelease = release;
             clearRetryTimer();
             retryTimer = window.setTimeout(() => {
               retryTimer = null;
@@ -363,6 +443,11 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
         try {
           const message: unknown = JSON.parse(event.data);
           if (!isReleaseMessage(message)) return;
+          if (!isNewerRelease(message, latestKnownRelease)) return;
+          latestKnownRelease = message;
+          if (activeDownload && !activeDownload.signal.aborted) {
+            activeDownload.abort(new DOMException("A newer Snapshot release was received.", "AbortError"));
+          }
           pendingRelease = message;
           retryCount = 0;
           clearRetryTimer();
@@ -423,9 +508,10 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
       clearReconnectTimer();
       clearStableConnectionTimer();
       clearRetryTimer();
-      activeDownload?.abort();
+      activeDownload?.abort(new DOMException("Snapshot runtime stopped.", "AbortError"));
       activeDownload = null;
       pendingRelease = null;
+      latestKnownRelease = null;
       window.removeEventListener("online", handleOnline);
       document.removeEventListener("visibilitychange", handleVisibility);
       if (socket) {

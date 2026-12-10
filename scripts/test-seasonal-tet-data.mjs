@@ -81,4 +81,17 @@ assert.match(cache, /withTransaction<void>\('readwrite'[\s\S]*store\.put\(record
 assert.match(runtime, /const verified = persisted\.length === SNAPSHOT_DATASET_IDS\.length/);
 assert.match(runtime, /if \(!verified\) throw new Error\("IndexedDB read-back verification failed after snapshot commit\."\)/);
 assert.match(runtime, /if \(pendingRelease && retryTimer === null && !stopped\)[\s\S]*queueMicrotask\(\(\) => \{ void processPendingRelease\(\); \}\)/, "A queued release must be drained after the active processor exits.");
+assert.match(runtime, /function isValidSnapshotDate/);
+assert.match(runtime, /Object\.keys\(release\.datasets\)/, "Release manifest must contain exactly the supported dataset set.");
+assert.match(runtime, /function isNewerRelease/, "Out-of-order release signals must be rejected.");
+assert.match(runtime, /activeDownload\.abort\(new DOMException\("A newer Snapshot release was received\."/,
+  "A newer release must cancel an older candidate before activation.");
+assert.match(cache, /options\.signal\?\.addEventListener\('abort', abortForSignal/);
+assert.match(cache, /options\.emitEvent !== false/, "The runtime must be able to defer events until after read-back.");
+assert.match(runtime, /emitEvent: false[\s\S]*signal: controller\.signal/);
+assert.match(runtime, /await markSnapshotTransfersCommitted\(release\.releaseId, SNAPSHOT_DATASET_IDS\);[\s\S]*dispatchSnapshotDatasetsUpdated\(release\.releaseId/,
+  "Event emission must follow transfer journal commit.");
+assert.match(runtime, /dataset\.snapshotDate === release\.snapshotDate/);
+assert.match(runtime, /dataset\.data\.slice\(1\)\.every\(\(row\) => Array\.isArray\(row\) && row\.length === expected\.columns\)/,
+  "Read-back must verify every row width.");
 console.log("RetailOS operational snapshot release contracts passed.");

@@ -255,6 +255,22 @@ export async function getCachedSnapshotDatasets(
   )).then((datasets) => datasets.filter((dataset): dataset is CachedSnapshotDataset => dataset !== undefined)));
 }
 
+/** Notify Shared Cache consumers after the caller has completed commit verification. */
+export function dispatchSnapshotDatasetsUpdated(
+  releaseId: string,
+  snapshotDate: string,
+  datasetIds: readonly SnapshotDatasetId[],
+): void {
+  window.dispatchEvent(new CustomEvent(MODULE_SNAPSHOTS_UPDATED_EVENT, {
+    detail: {
+      releaseId,
+      snapshotDate,
+      updatedDatasetIds: [...datasetIds],
+      committedAt: new Date().toISOString(),
+    },
+  }));
+}
+
 /**
  * Commit any set of shared datasets atomically. Dataset IDs and payload shapes
  * are opaque to the cache; domain consumers own interpretation and calculations.
@@ -264,6 +280,7 @@ export async function commitSharedSnapshotDatasets(
   releaseId: string,
   snapshotDate: string,
   datasets: ReadonlyArray<{ datasetId: SnapshotDatasetId; data: unknown; schemaVersion?: string }>,
+  options: { emitEvent?: boolean; signal?: AbortSignal } = {},
 ): Promise<void> {
   if (!releaseId.trim() || !snapshotDate.trim()) throw new Error('Snapshot release identity is required.');
   if (datasets.length === 0) throw new Error('At least one shared dataset is required.');
@@ -286,6 +303,18 @@ export async function commitSharedSnapshotDatasets(
   beginModuleDataOperation();
   try {
     await withTransaction<void>('readwrite', (store) => new Promise<void>((resolve, reject) => {
+      const transaction = store.transaction;
+      const abortForSignal = () => {
+        try { transaction.abort(); } catch {}
+      };
+      if (options.signal?.aborted) {
+        abortForSignal();
+        reject(options.signal.reason ?? new DOMException('Snapshot activation aborted.', 'AbortError'));
+        return;
+      }
+      options.signal?.addEventListener('abort', abortForSignal, { once: true });
+      transaction.addEventListener('complete', () => options.signal?.removeEventListener('abort', abortForSignal), { once: true });
+      transaction.addEventListener('abort', () => options.signal?.removeEventListener('abort', abortForSignal), { once: true });
       let remaining = records.length;
       records.forEach((record) => {
         const request = store.put(record);
@@ -296,9 +325,9 @@ export async function commitSharedSnapshotDatasets(
         request.onerror = () => reject(request.error ?? new Error('Shared snapshot cache commit failed.'));
       });
     }));
-    window.dispatchEvent(new CustomEvent(MODULE_SNAPSHOTS_UPDATED_EVENT, {
-      detail: { releaseId, updatedDatasetIds: ids },
-    }));
+    if (options.emitEvent !== false) {
+      dispatchSnapshotDatasetsUpdated(releaseId, snapshotDate, ids);
+    }
   } finally {
     endModuleDataOperation();
   }
@@ -410,6 +439,7 @@ export async function commitSnapshotDatasets(
   releaseId: string,
   snapshotDate: string,
   datasets: Record<string, unknown[][]>,
+  options: { emitEvent?: boolean; signal?: AbortSignal } = {},
 ): Promise<void> {
   const entries = SNAPSHOT_DATASET_IDS.map((datasetId) => {
     const data = datasets[datasetId];
@@ -418,7 +448,7 @@ export async function commitSnapshotDatasets(
     }
     return { datasetId, data };
   });
-  await commitSharedSnapshotDatasets(releaseId, snapshotDate, entries);
+  await commitSharedSnapshotDatasets(releaseId, snapshotDate, entries, options);
 }
 
 function putCachedSnapshot(snapshot: CachedModuleSnapshot): Promise<IDBValidKey> {
