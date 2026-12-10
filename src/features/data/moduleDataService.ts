@@ -324,6 +324,34 @@ export async function getSnapshotTransferRecords(
   )));
 }
 
+/** Read all transfer journal metadata without materializing large active dataset payloads. */
+export async function getAllSnapshotTransferRecords(): Promise<SnapshotTransferRecord[]> {
+  return withTransaction('readonly', (store) => new Promise<SnapshotTransferRecord[]>((resolve, reject) => {
+    const records: SnapshotTransferRecord[] = [];
+    const cursorRequest = store.openKeyCursor();
+    cursorRequest.onsuccess = () => {
+      const cursor = cursorRequest.result;
+      if (!cursor) {
+        resolve(records.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
+        return;
+      }
+      const key = String(cursor.key);
+      if (key.startsWith('transfer:')) {
+        const getRequest = store.get(cursor.key);
+        getRequest.onsuccess = () => {
+          const record = getRequest.result as SnapshotTransferRecord | undefined;
+          if (record?.recordType === 'snapshot-transfer') records.push(record);
+          cursor.continue();
+        };
+        getRequest.onerror = () => reject(getRequest.error ?? new Error('Snapshot transfer journal scan failed.'));
+      } else {
+        cursor.continue();
+      }
+    };
+    cursorRequest.onerror = () => reject(cursorRequest.error ?? new Error('Snapshot transfer journal scan failed.'));
+  }));
+}
+
 /** Persist one or more dataset checkpoints in a single IndexedDB transaction. */
 export async function putSnapshotTransferRecords(records: readonly SnapshotTransferRecord[]): Promise<void> {
   if (records.length === 0) return;
