@@ -530,9 +530,11 @@ async function pruneSnapshotTransferJournal(): Promise<void> {
         const now = Date.now();
         const obsolete = records.filter(({ value }) => {
           if (!isValidSnapshotDateKey(value.snapshotDate) || retainedDates.has(value.snapshotDate)) return false;
-          if (value.status !== 'pending' && value.status !== 'downloading') return true;
+          const activeStatus = value.status === 'pending' || value.status === 'downloading' ||
+            value.status === 'downloaded' || value.status === 'verified';
+          if (!activeStatus) return true;
           const updatedAt = Date.parse(value.updatedAt);
-          return !Number.isFinite(updatedAt) || now - updatedAt >= SNAPSHOT_TRANSFER_ACTIVE_LEASE_MS;
+          return Number.isFinite(updatedAt) && now - updatedAt >= SNAPSHOT_TRANSFER_ACTIVE_LEASE_MS;
         });
         if (obsolete.length === 0) { resolve(); return; }
         let remaining = obsolete.length;
