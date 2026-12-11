@@ -42,19 +42,20 @@ Current dataset names and headers are recorded in [DATA_MAP.md](./DATA_MAP.md). 
 
 ## 4. Client runtime source baseline
 
-**Current MAIN baseline:** `334717a82b6fb51ac73a689d382a3954127e4e36` (PR #335, 2026-12-10).  
-**Active hardening branch:** `fix/dp-02-05-integrity-recovery-events`, based on that MAIN commit.
-**DEV preview:** Cloudflare Pages preview deployments are enabled only for `fix/dp-02-05-integrity-recovery-events`; `main` remains the production branch and no Production deployment setting was changed.
+**Current DEV MAIN baseline:** `42984ecd268b85f6bbf2142300378cdebb4ea244` (PR #336, 2026-12-10).  
+**Active DP-06 branch:** `feat/dp-06-snapshot-retention`, PR #337, based on the DEV MAIN baseline.  
+**Runtime acceptance target:** Cloudflare Pages DEV at `https://retailos-home-eah.pages.dev` with DEV Data Worker `retailos-data-dev`. Use the merged MAIN app for acceptance; Preview does not provide the full MAIN Worker/Auth/Database integration. Production remains out of scope.
 
 - `App.tsx` starts `startSnapshotReleaseRuntime` for the authenticated employee session and stops it on cleanup.
 - Runtime uses authenticated app-level WebSocket `/ws`; Durable Object sends its persisted latest release on connect and broadcasts newly committed releases.
 - Socket close triggers bounded exponential reconnect; reconnect receives the latest pointer. No periodic polling or unconditional foreground HTTP latest check.
 - A complete local cache for the signaled release skips payload download.
 - DP-02 persists compressed bytes per dataset before decode/validation, reuses verified bytes after restart, applies a 45-second request/body timeout and retains failed releases for capped exponential retry (5 seconds to 60 seconds).
-- DP-03 compares the candidate against active snapshot metadata and performs active writes plus read-back verification in one IndexedDB read-write transaction. A stale candidate or failed verifier cannot replace the last-known-good records.
-- Transfer journal is marked committed and compressed bytes are cleared only after the active transaction completes. The Shared Cache event is emitted after journal commit.
-- DP-05 separates `retailos:shared-datasets-updated` from the legacy `retailos:module-snapshots-updated` event.
-- Exact-head CI and DEV interruption/recovery acceptance must be checked separately. No Production deployment is included.
+- DP-03 compares candidate metadata and performs active writes plus read-back verification in one IndexedDB read-write transaction. A stale candidate or failed verifier cannot replace last-known-good records.
+- Transfer journal commit clears staged bytes after active commit; Shared Cache event remains distinct from legacy module sync.
+- DP-06 adds local transfer-journal retention and scheduled R2 release retention. Runtime acceptance must verify current/previous snapshot preservation and that older release objects are deleted only after the DEV Cron runs.
+- No Production deployment or Production bucket operation is part of this work.
+
 
 ## 5. IndexedDB compatibility boundary
 
@@ -136,3 +137,14 @@ No Production deployment, migration or promotion is authorized by this PR/docume
 - [DATA_MAP.md](./DATA_MAP.md): current publisher inventory/schema.
 - PCR-01 v1.1: rendered-content continuity and silent data processing.
 - [PWA_RUNTIME_RELEASE.md](../ai-context/PWA_RUNTIME_RELEASE.md): application code/assets release, separate from data release.
+
+
+## 11. Snapshot retention and cleanup
+
+- DEV Worker Cron: daily at 11:00 UTC (18:00 Vietnam time), after the normal publisher window; configured in `workers/retailos-data/wrangler.toml`.
+- The Worker reads the authoritative latest release from the existing `SnapshotHub` Durable Object, then paginates only R2 keys under `releases/` with custom metadata.
+- Retention is based on the two newest distinct committed `snapshotDate` values, not a rolling 48-hour timestamp. Multiple release IDs on either date are retained.
+- The latest Durable Object pointer and its snapshot date are protected even if older object metadata is incomplete. A release group with missing or conflicting date metadata is skipped rather than guessed.
+- Expired release keys are deleted in batches of at most 1,000. No other bucket prefix is listed or deleted.
+- Local Transfer Journal cleanup uses the existing IndexedDB `snapshots` store and only deletes `recordType: snapshot-transfer` records outside the two-date window. Active records have a 15-minute lease; legacy module and `dataset:<id>` records are excluded.
+- Cron cleanup is independent from `commitRelease()`; failures are logged and retried at the next scheduled invocation. No Production deployment or bucket operation is part of this change.

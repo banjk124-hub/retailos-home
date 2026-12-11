@@ -50,7 +50,113 @@ function isValidReleaseId(value) {
 }
 
 function isValidSnapshotDate(value) {
-  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+export function planSnapshotReleaseRetention(releases, latestReleaseId, latestSnapshotDate) {
+  const committedDates = new Set();
+  if (isValidSnapshotDate(latestSnapshotDate)) committedDates.add(latestSnapshotDate);
+  for (const release of releases) {
+    if (!release.hasManifest || release.hasAmbiguousMetadata || release.snapshotDates.length !== 1) continue;
+    const snapshotDate = release.snapshotDates[0];
+    if (isValidSnapshotDate(snapshotDate)) committedDates.add(snapshotDate);
+  }
+  const orderedDates = [...committedDates].sort((left, right) => right.localeCompare(left));
+  const retainedSnapshotDates = orderedDates.slice(0, 2);
+  const cutoffDate = retainedSnapshotDates[retainedSnapshotDates.length - 1] || null;
+  const deleteReleaseIds = [];
+  for (const release of releases) {
+    if (release.releaseId === latestReleaseId || release.hasAmbiguousMetadata || release.snapshotDates.length !== 1) continue;
+    const snapshotDate = release.snapshotDates[0];
+    if (!isValidSnapshotDate(snapshotDate) || !cutoffDate || snapshotDate >= cutoffDate) continue;
+    deleteReleaseIds.push(release.releaseId);
+  }
+  return { retainedSnapshotDates, cutoffDate, deleteReleaseIds };
+}
+
+export async function cleanupSnapshotReleases(env) {
+  const hubId = env.SNAPSHOT_HUB.idFromName("retailos-snapshot");
+  const hubResponse = await env.SNAPSHOT_HUB.get(hubId).fetch("https://snapshot-hub/latest");
+  if (!hubResponse.ok) throw new Error("Could not read the latest committed Snapshot release.");
+  const hubPayload = await hubResponse.json();
+  const latestRelease = hubPayload && hubPayload.latestRelease;
+  if (!latestRelease || !isValidReleaseId(latestRelease.releaseId) ||
+      !isValidSnapshotDate(latestRelease.snapshotDate)) {
+    return { skipped: "no-valid-latest-release", scannedObjects: 0, deletedObjects: 0 };
+  }
+  const releases = new Map();
+  let cursor;
+  let scannedObjects = 0;
+  do {
+    const page = await env.SNAPSHOTS.list({
+      prefix: "releases/",
+      limit: 1000,
+      include: ["customMetadata"],
+      ...(cursor ? { cursor } : {})
+    });
+    for (const object of page.objects || []) {
+      scannedObjects += 1;
+      const match = object.key.match(/^releases\/([0-9]{8}-[a-f0-9]{16})\/(.+)$/);
+      if (!match) continue;
+      const releaseId = match[1];
+      let release = releases.get(releaseId);
+      if (!release) {
+        release = { releaseId, keys: [], snapshotDates: new Set(), hasManifest: false, hasAmbiguousMetadata: false };
+        releases.set(releaseId, release);
+      }
+      release.keys.push(object.key);
+      const metadata = object.customMetadata || {};
+      if (match[2] === "manifest.json") {
+        release.hasManifest = true;
+        if (metadata.snapshotDate !== undefined) {
+          if (isValidSnapshotDate(metadata.snapshotDate)) release.snapshotDates.add(metadata.snapshotDate);
+          else release.hasAmbiguousMetadata = true;
+        }
+      } else if (isValidSnapshotDate(metadata.snapshotDate)) {
+        release.snapshotDates.add(metadata.snapshotDate);
+      } else {
+        // Dataset objects without a trustworthy date cannot be safely aged out.
+        release.hasAmbiguousMetadata = true;
+      }
+    }
+    if (page.truncated) {
+      if (!page.cursor || page.cursor === cursor) throw new Error("R2 release listing returned an invalid continuation cursor.");
+      cursor = page.cursor;
+    } else cursor = undefined;
+  } while (cursor);
+
+  const latestGroup = releases.get(latestRelease.releaseId);
+  if (latestGroup) latestGroup.snapshotDates.add(latestRelease.snapshotDate);
+  else releases.set(latestRelease.releaseId, {
+    releaseId: latestRelease.releaseId, keys: [],
+    snapshotDates: new Set([latestRelease.snapshotDate]), hasManifest: true, hasAmbiguousMetadata: false
+  });
+  const groups = [...releases.values()].map((release) => ({
+    releaseId: release.releaseId,
+    keys: release.keys,
+    snapshotDates: [...release.snapshotDates],
+    hasManifest: release.hasManifest || release.releaseId === latestRelease.releaseId,
+    hasAmbiguousMetadata: release.hasAmbiguousMetadata
+  }));
+  const plan = planSnapshotReleaseRetention(groups, latestRelease.releaseId, latestRelease.snapshotDate);
+  let deletedObjects = 0;
+  for (const releaseId of plan.deleteReleaseIds) {
+    const release = releases.get(releaseId);
+    if (!release || release.keys.length === 0) continue;
+    for (let offset = 0; offset < release.keys.length; offset += 1000) {
+      const keys = release.keys.slice(offset, offset + 1000);
+      await env.SNAPSHOTS.delete(keys);
+      deletedObjects += keys.length;
+    }
+  }
+  return {
+    scannedObjects, scannedReleases: releases.size,
+    retainedSnapshotDates: plan.retainedSnapshotDates,
+    protectedReleaseId: latestRelease.releaseId,
+    deletedReleaseIds: plan.deleteReleaseIds, deletedObjects
+  };
 }
 
 function isDatasetId(value) {
@@ -226,7 +332,8 @@ async function commitRelease(request, env, releaseId) {
     httpMetadata: {
       contentType: "application/json; charset=utf-8",
       cacheControl: "private, max-age=31536000, immutable"
-    }
+    },
+    customMetadata: { releaseId, snapshotDate: payload.snapshotDate, recordType: "snapshot-release-manifest" }
   });
 
   const hubId = env.SNAPSHOT_HUB.idFromName("retailos-snapshot");
@@ -295,6 +402,9 @@ export class SnapshotHub {
     if (url.pathname === "/health" && request.method === "GET") {
       return json({ ok: true, service: "snapshot-hub" }, 200);
     }
+    if (url.pathname === "/latest" && request.method === "GET") {
+      return json({ latestRelease: await this.state.storage.get("latestRelease") || null }, 200);
+    }
     if (url.pathname === "/ws" && (request.headers.get("Upgrade") || "").toLowerCase() === "websocket") {
       const origin = request.headers.get("Origin");
       const offered = (request.headers.get("Sec-WebSocket-Protocol") || "").split(",").map((item) => item.trim()).filter(Boolean);
@@ -344,6 +454,14 @@ export class SnapshotHub {
 }
 
 export default {
+  async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(cleanupSnapshotReleases(env).catch((error) => {
+      console.error("[retailos-data] Snapshot retention cleanup failed", {
+        message: error instanceof Error ? error.message : "Unknown cleanup error."
+      });
+    }));
+  },
+
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
     const cors = corsHeaders(origin);

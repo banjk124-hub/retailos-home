@@ -493,13 +493,77 @@ export async function putSnapshotTransferRecord(record: SnapshotTransferRecord):
   await putSnapshotTransferRecords([record]);
 }
 
+const SNAPSHOT_TRANSFER_ACTIVE_LEASE_MS = 15 * 60 * 1000;
+
+function isValidSnapshotDateKey(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + 'T00:00:00.000Z');
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+/** Retain two newest snapshot dates; never touch legacy module or active dataset records. */
+async function pruneSnapshotTransferJournal(): Promise<void> {
+  beginModuleDataOperation();
+  try {
+    await withTransaction<void>('readwrite', (store) => new Promise<void>((resolve, reject) => {
+      const records: Array<{ key: IDBValidKey; value: SnapshotTransferRecord }> = [];
+      const snapshotDates = new Set<string>();
+      const request = store.openCursor();
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (cursor) {
+          const value = cursor.value as Partial<SnapshotTransferRecord> & { moduleId?: string };
+          if (value.recordType === 'snapshot-transfer' &&
+              typeof value.releaseId === 'string' && typeof value.datasetId === 'string') {
+            records.push({ key: cursor.primaryKey, value: value as SnapshotTransferRecord });
+            if (isValidSnapshotDateKey(value.snapshotDate)) snapshotDates.add(value.snapshotDate);
+          } else if (typeof value.moduleId === 'string' && value.moduleId.startsWith('dataset:') &&
+                     isValidSnapshotDateKey(value.snapshotDate)) {
+            snapshotDates.add(value.snapshotDate);
+          }
+          cursor.continue();
+          return;
+        }
+
+        const dates = [...snapshotDates].sort((left, right) => right.localeCompare(left));
+        const retainedDates = new Set(dates.slice(0, 2));
+        const now = Date.now();
+        const obsolete = records.filter(({ value }) => {
+          if (!isValidSnapshotDateKey(value.snapshotDate) || retainedDates.has(value.snapshotDate)) return false;
+          const activeStatus = value.status === 'pending' || value.status === 'downloading' ||
+            value.status === 'downloaded' || value.status === 'verified';
+          if (!activeStatus) return true;
+          const updatedAt = Date.parse(value.updatedAt);
+          return Number.isFinite(updatedAt) && now - updatedAt >= SNAPSHOT_TRANSFER_ACTIVE_LEASE_MS;
+        });
+        if (obsolete.length === 0) { resolve(); return; }
+        let remaining = obsolete.length;
+        for (const entry of obsolete) {
+          const deletion = store.delete(entry.key);
+          deletion.onsuccess = () => { remaining -= 1; if (remaining === 0) resolve(); };
+          deletion.onerror = () => reject(deletion.error ?? new Error('Obsolete snapshot transfer cleanup failed.'));
+        }
+      };
+      request.onerror = () => reject(request.error ?? new Error('Snapshot transfer journal scan failed.'));
+    }));
+  } catch (error) {
+    // Retention is maintenance, never part of the active release commit's success condition.
+    console.warn('[RetailOS Snapshot Runtime] Transfer journal retention will retry later.', error);
+  } finally {
+    endModuleDataOperation();
+  }
+}
+
 /** Mark a stale candidate as superseded and release its temporary compressed bytes. */
 export async function markSnapshotTransfersSuperseded(
   releaseId: string,
   datasetIds: readonly SnapshotDatasetId[],
 ): Promise<void> {
   const records = await getSnapshotTransferRecords(releaseId, datasetIds);
-  if (records.length === 0) return;
+  if (records.length === 0) {
+    await pruneSnapshotTransferJournal();
+    return;
+  }
   beginModuleDataOperation();
   try {
     await withTransaction<void>('readwrite', (store) => new Promise<void>((resolve, reject) => {
@@ -523,6 +587,7 @@ export async function markSnapshotTransfersSuperseded(
   } finally {
     endModuleDataOperation();
   }
+  await pruneSnapshotTransferJournal();
 }
 
 export async function markSnapshotTransfersCommitted(
@@ -530,7 +595,10 @@ export async function markSnapshotTransfersCommitted(
   datasetIds: readonly SnapshotDatasetId[],
 ): Promise<void> {
   const records = await getSnapshotTransferRecords(releaseId, datasetIds);
-  if (records.length === 0) return;
+  if (records.length === 0) {
+    await pruneSnapshotTransferJournal();
+    return;
+  }
   beginModuleDataOperation();
   try {
     await withTransaction<void>('readwrite', (store) => new Promise<void>((resolve, reject) => {
@@ -554,6 +622,7 @@ export async function markSnapshotTransfersCommitted(
   } finally {
     endModuleDataOperation();
   }
+  await pruneSnapshotTransferJournal();
 }
 
 /** Convenience reader for one dataset; consumers should request only what they use. */

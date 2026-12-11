@@ -1,9 +1,9 @@
 # RetailOS Data Platform — Implementation Plan
 
 **Authority:** Data Platform delivery scope and acceptance criteria.  
-**Architecture baseline:** DEV `main` at `334717a82b6fb51ac73a689d382a3954127e4e36` (PR #335, 2026-12-10).  
+**Architecture baseline:** DEV `main` at `42984ecd268b85f6bbf2142300378cdebb4ea244` (PR #336, 2026-12-10).  
 **Runtime baseline:** authenticated app-level WebSocket to Cloudflare Worker / Durable Object; preserve latest-on-connect and reconnect recovery.  
-**Status:** DP-01..DP-05 have an implemented source foundation. DP-02..DP-05 hardening is active on `fix/dp-02-05-integrity-recovery-events`: transactional read-back rollback, stale-release protection, bounded request timeout, non-exhausting retry and isolated Shared Cache event. Exact-head CI and DEV runtime acceptance remain pending. DP-06 diagnostics/performance is outside this delivery slice.
+**Status:** DP-01..DP-05 source foundations and hardening are merged. DP-06 Snapshot Retention is implemented in PR #337 on `feat/dp-06-snapshot-retention`; exact-head CI and merged-MAIN DEV runtime acceptance remain pending.
 
 ## 1. Scope and ownership
 
@@ -123,9 +123,19 @@ Required:
 - Events notify; they do not prescribe Feature calculations.
 - Use in-process events first. Add cross-context messaging only when a real multi-tab/worker requirement is demonstrated.
 
-### DP-06 — Recovery, Diagnostics and Performance
+### DP-06 — Recovery, Diagnostics, Performance & Retention
 
 **Purpose:** make failures recoverable and measurable without exposing pipeline state to employees.
+
+**Snapshot retention contract (two newest distinct snapshot dates):**
+- Local IndexedDB retains transfer-journal entries for the two newest valid `snapshotDate` values, including multiple release IDs on either date. This is not a rolling 48-hour TTL.
+- Pruning is scoped to `recordType === 'snapshot-transfer'`; legacy module records and active `dataset:<id>` Shared Cache records are never eligible. Active dataset dates anchor the retention window even when transfer history is absent.
+- Recent `pending`/`downloading`/`downloaded`/`verified` checkpoints receive a 15-minute activity lease. Commit/supersede reconciliation triggers pruning; stale abandoned checkpoints become eligible after the lease.
+- Cloud retention runs daily from the DEV Worker Cron, independently of publish. It paginates only the `releases/` prefix and deletes release groups older than the second-newest committed snapshot date.
+- The Durable Object's latest release date is authoritative and its release ID is always protected. Multiple release IDs on either retained date remain. Missing or conflicting metadata is handled conservatively.
+- New manifests carry `releaseId` and `snapshotDate` custom metadata; existing releases remain classifiable from dataset-object metadata.
+- Any future fixed/permanent data namespace is outside this cleanup and needs a separately defined retention policy.
+- Cleanup is idempotent/retryable and does not run inside `commitRelease()`; cleanup failure cannot roll back or block a successful publish.
 
 Required:
 - Internal diagnostics for connection, release receipt, transfer, validation, commit, retry, recovery and cleanup.

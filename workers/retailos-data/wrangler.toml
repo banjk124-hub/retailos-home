@@ -18,3 +18,7 @@ class_name = "SnapshotHub"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["SnapshotHub"]
+
+[triggers]
+# Daily at 11:00 UTC, after the normal publisher window.
+crons = [ "0 11 * * *" ]

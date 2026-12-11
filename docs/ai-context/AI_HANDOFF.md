@@ -1,27 +1,27 @@
-# Current handoff — Data Platform DP-02..DP-05 hardening (2026-12-11)
+# Current handoff — Data Platform DP-06 Snapshot Retention (2026-12-11)
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Verified MAIN parent:** `334717a82b6fb51ac73a689d382a3954127e4e36` (PR #335).  
-**Active branch:** `fix/dp-02-05-integrity-recovery-events`.  
-**Scope:** complete DP-02 → DP-05 hardening before Seasonal Tết consumes Shared Cache. No Feature-specific dependency or business logic belongs in this branch.
+**Verified DEV MAIN parent:** `42984ecd268b85f6bbf2142300378cdebb4ea244` (PR #336).  
+**Active branch:** `feat/dp-06-snapshot-retention`, PR #337.  
+**Scope:** align local Transfer Journal and Cloudflare R2 snapshot retention to the two newest distinct snapshot dates. Preserve current release, previous snapshot date, Shared Cache and legacy module behavior.
 
-## Work completed in the active branch (pending CI review)
+## Work completed in the active branch
 
-1. DP-03 read-back verification moved inside the same IndexedDB read-write transaction as active dataset writes. A failed verifier aborts and preserves the previous cache.
-2. Candidate freshness is checked against active snapshot date/publication time inside that transaction. A stale tab cannot overwrite a newer committed release; superseded staging bytes are cleared.
-3. DP-02 adds a 45-second request/body timeout, retained pending release and capped exponential retry (5 seconds to 60 seconds) without a fixed retry ceiling.
-4. DP-05 separates `retailos:shared-datasets-updated` from legacy `retailos:module-snapshots-updated`.
-5. Added browser-level IndexedDB tests for rollback, stale candidate protection, event separation, more-than-three retries and reuse of successful sibling datasets.
+1. Local pruning uses the existing IndexedDB `snapshots` store and only deletes `recordType: snapshot-transfer` entries outside the two-date window.
+2. Active `dataset:<id>` cache dates anchor the retention window. Recent `pending`/`downloading`/`downloaded`/`verified` records have a 15-minute lease; maintenance failure does not fail an already committed release.
+3. Cloudflare R2 cleanup reads the existing SnapshotHub latest pointer, paginates only `releases/`, retains all release IDs on the two newest committed dates, protects malformed/conflicting groups, and deletes expired keys in batches.
+4. New manifests carry `releaseId` and `snapshotDate` custom metadata. A daily DEV Cron runs at 11:00 UTC; cleanup is independent of the publisher commit path.
+5. Worker tests cover two-date selection, multiple releases per date, latest-pointer protection, pagination and ambiguous metadata. Browser tests cover IndexedDB scope isolation.
 
-## Immediate continuation
+## Remaining acceptance gates
 
-1. Review the complete branch diff and confirm no existing module snapshot, logout, PWA update-safety or offline contract was changed.
-2. Run `npm run preflight`, Data Worker tests, existing targeted Playwright tests and `npm run test:data-platform` on the exact PR head.
-3. Fix all CI failures before considering DEV acceptance.
-4. Verify DEV runtime separately: WebSocket latest-on-connect, one failed dataset retried without re-downloading verified siblings, interrupted transfer recovery, stale candidate protection, event ordering and silent employee experience.
-5. Update the canonical data docs/status with exact CI and DEV evidence. No Production deploy or merge without the separate owner gate.
+1. Exact-head CI for PR #337 must pass, including TypeScript/build, Data Worker contract tests and Chromium IndexedDB tests.
+2. Merge to DEV `main` after CI, then verify the actual Pages + DEV Worker/Auth/Database runtime. Do not use Preview as the acceptance environment.
+3. Verify a release for today and the previous snapshot date remain available, older local transfer records are pruned, and the next DEV Cron removes only expired R2 release prefixes.
+4. Confirm legacy module records, active Shared Cache datasets, WebSocket signaling and publish behavior remain unchanged.
+5. No Production deployment or Production bucket cleanup.
 
-**Important:** source implementation, CI, DEV runtime, physical-device acceptance and Production promotion are distinct evidence gates. Do not report unrun checks as passed.
+**Evidence rule:** source changes, CI, merged-MAIN DEV runtime and Production promotion are separate gates. Do not report unrun checks as passed.
 
 # AI handoff — RetailOS
 
