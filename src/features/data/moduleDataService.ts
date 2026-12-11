@@ -493,7 +493,7 @@ export async function putSnapshotTransferRecord(record: SnapshotTransferRecord):
   await putSnapshotTransferRecords([record]);
 }
 
-/** Mark a successfully published dataset checkpoint and release its temporary compressed bytes. */
+/** Mark a stale candidate as superseded and release its temporary compressed bytes. */
 export async function markSnapshotTransfersSuperseded(
   releaseId: string,
   datasetIds: readonly SnapshotDatasetId[],
