@@ -15,6 +15,7 @@ export type CachedSnapshotDataset = {
   datasetId: SnapshotDatasetId;
   releaseId: string;
   snapshotDate: string;
+  publishedAt?: string;
   cachedAt: string;
   schemaVersion?: string;
   data: unknown;

@@ -23,12 +23,15 @@ assert.match(cache, /datasetCacheKey = \(datasetId: SnapshotDatasetId\): CachedS
 assert.match(cache, /commitSharedSnapshotDatasets/);
 assert.match(cache, /getCachedSnapshotDataset/);
 assert.match(cache, /commitSnapshotDatasets/);
-assert.match(cache, /SnapshotTransferStatus = 'pending' \| 'downloading' \| 'downloaded' \| 'verified' \| 'committed' \| 'failed'/);
+assert.match(cache, /SnapshotTransferStatus = 'pending' \| 'downloading' \| 'downloaded' \| 'verified' \| 'committed' \| 'failed' \| 'superseded'/);
 assert.match(cache, /transferCacheKey = \(releaseId: string, datasetId: SnapshotDatasetId\)/);
 assert.match(cache, /getSnapshotTransferRecords/);
 assert.match(cache, /putSnapshotTransferRecord/);
 assert.match(cache, /putSnapshotTransferRecords/);
 assert.match(cache, /markSnapshotTransfersCommitted/);
+assert.match(cache, /markSnapshotTransfersSuperseded/);
+assert.match(cache, /isIncomingSnapshotOlder/,
+  "An older release must be rejected against active cache metadata inside the write transaction.");
 assert.match(cache, /DATABASE_VERSION = 1/, "DP-02 must preserve the existing IndexedDB schema version.");
 assert.match(runtime, /getSnapshotTransferRecords\(release\.releaseId, SNAPSHOT_DATASET_IDS\)/);
 assert.match(runtime, /Promise\.allSettled\(SNAPSHOT_DATASET_IDS\.map/, "Retry waits for all dataset requests to settle before another batch.");
@@ -57,7 +60,17 @@ assert.match(runtime, /commitSnapshotDatasets\(/);
 assert.match(app, /startSnapshotReleaseRuntime/);
 assert.doesNotMatch(seasonal, /getCachedSnapshotDatasets|SNAPSHOT_DATASET_IDS|SHARED LOCAL CACHE|tet-data-panel/,
   "Seasonal must not expose technical data readiness before business requirements are defined.");
-assert.match(runtime, /controller\.signal\.aborted \|\| \(error instanceof DOMException && error\.name === 'AbortError'\)/, "An aborted transfer must not recreate a failed journal.");
+assert.match(runtime, /DATASET_REQUEST_TIMEOUT_MS = 45_000/,
+  "Each dataset download must have a bounded request/body timeout.");
+assert.match(runtime, /retryCount = Math\.min\(retryCount \+ 1, 6\)/,
+  "Release retry must retain the candidate with capped exponential backoff instead of exhausting after a fixed number of attempts.");
+assert.doesNotMatch(runtime, /retryCount <= 3/);
+assert.match(runtime, /const handleOnline = \(\) => \{/,
+  "An online transition must wake a pending release retry.");
+assert.match(runtime, /if \(controller\.signal\.aborted\) throw controller\.signal\.reason \?\? error;/,
+  "A superseded release must not be recorded as a failed dataset transfer.");
+assert.match(runtime, /if \(error instanceof DOMException && error\.name === 'AbortError'\) throw error;/,
+  "An independently aborted request must not be recorded as a failed dataset transfer.");
 
 assert.match(worker, /class SnapshotHub/);
 assert.match(worker, /env\.SNAPSHOTS\.put/);
@@ -79,7 +92,16 @@ assert.match(cache, /withTransaction<void>\('readwrite'[\s\S]*store\.put\(record
 
 
 assert.match(runtime, /const verified = persisted\.length === SNAPSHOT_DATASET_IDS\.length/);
-assert.match(runtime, /if \(!verified\) throw new Error\("IndexedDB read-back verification failed after snapshot commit\."\)/);
+assert.match(cache, /verifyReadBack\?: \(records: readonly CachedSnapshotDataset\[\]\) => void/,
+  "Shared Cache read-back verification must run inside the active transaction.");
+assert.match(cache, /store\.get\(expected\.moduleId\)/,
+  "Commit must read back every written record before the transaction completes.");
+assert.match(cache, /abortWithError\(error\)/,
+  "A failed read-back verifier must abort the transaction and preserve the previous active records.");
+assert.match(runtime, /if \(!verified\) \{/);
+assert.match(runtime, /previous Shared Cache retained/);
+assert.match(runtime, /markSnapshotTransfersSuperseded/,
+  "A stale cross-tab candidate must release its temporary staged bytes.");
 assert.match(runtime, /if \(pendingRelease && retryTimer === null && !stopped\)[\s\S]*queueMicrotask\(\(\) => \{ void processPendingRelease\(\); \}\)/, "A queued release must be drained after the active processor exits.");
 assert.match(runtime, /function isValidSnapshotDate/);
 assert.match(runtime, /Object\.keys\(release\.datasets\)/, "Release manifest must contain exactly the supported dataset set.");
@@ -87,6 +109,11 @@ assert.match(runtime, /function isNewerRelease/, "Out-of-order release signals m
 assert.match(runtime, /activeDownload\.abort\(new DOMException\("A newer Snapshot release was received\."/,
   "A newer release must cancel an older candidate before activation.");
 assert.match(cache, /options\.signal\?\.addEventListener\('abort', abortForSignal/);
+assert.match(cache, /SHARED_DATASETS_UPDATED_EVENT = 'retailos:shared-datasets-updated'/,
+  "Shared Cache has a dedicated generic event, separate from legacy module snapshots.");
+assert.match(cache, /new CustomEvent\(SHARED_DATASETS_UPDATED_EVENT/);
+assert.match(cache, /new Event\(MODULE_SNAPSHOTS_UPDATED_EVENT\)/,
+  "Legacy module synchronization retains its existing event contract.");
 assert.match(cache, /options\.emitEvent !== false/, "The runtime must be able to defer events until after read-back.");
 assert.match(runtime, /emitEvent: false[\s\S]*signal: controller\.signal/);
 assert.match(runtime, /await markSnapshotTransfersCommitted\(release\.releaseId, SNAPSHOT_DATASET_IDS\);[\s\S]*dispatchSnapshotDatasetsUpdated\(release\.releaseId/,

@@ -80,10 +80,13 @@ Current implementation:
 - Object store: `snapshots`
 - Store keyPath: `moduleId`
 - Shared source records use `dataset:<datasetId>`
-- Existing event: `retailos:module-snapshots-updated`
-- Existing read/write APIs are in `src/features/data/moduleDataService.ts`.
+- Legacy module sync event: `retailos:module-snapshots-updated`.
+- Shared Cache event: `retailos:shared-datasets-updated`.
+- Shared Cache read/write APIs are in `src/features/data/moduleDataService.ts`.
 
-The Shared Cache stores source payloads as data records. It does not interpret business meaning. Consumers request only the dataset IDs they need. A future dataset can be introduced without changing Feature business rules in the platform, but publisher/manifest/client validation must support its schema. Current implementation still hard-codes five IDs and headers; therefore the implementation is not yet dataset-manifest-generic.
+The Shared Cache stores source payloads as opaque data records. It does not interpret business meaning. Consumers request only the dataset IDs they need. A future dataset can be introduced without changing Feature business rules in the platform, but publisher/manifest/client validation must support its schema. Current publisher/runtime still hard-code the five operational IDs and headers; this is the current release contract, not a permanent Shared Cache API limit.
+
+Shared Cache commit reads the active versions, checks candidate freshness, writes the candidate records and reads them back inside one IndexedDB read-write transaction. A stale candidate is rejected before writes; a failed read-back aborts the transaction and preserves the previous active records.
 
 Before adding journal/staging records, inspect keyPath compatibility and existing record readers. Do not write an unrelated record shape into the same object store without a safe discriminator and compatibility tests.
 
