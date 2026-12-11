@@ -42,7 +42,7 @@ Current dataset names and headers are recorded in [DATA_MAP.md](./DATA_MAP.md). 
 
 ## 4. Client runtime source baseline
 
-**Current DEV MAIN baseline:** `42984ecd268b85f6bbf2142300378cdebb4ea244` (PR #336, 2026-12-11).  
+**Current DEV MAIN baseline:** `42984ecd268b85f6bbf2142300378cdebb4ea244` (PR #336, 2026-12-10).  
 **Active DP-06 branch:** `feat/dp-06-snapshot-retention`, PR #337, based on the DEV MAIN baseline.  
 **Runtime acceptance target:** Cloudflare Pages DEV at `https://retailos-home-eah.pages.dev` with DEV Data Worker `retailos-data-dev`. Use the merged MAIN app for acceptance; Preview does not provide the full MAIN Worker/Auth/Database integration. Production remains out of scope.
 
