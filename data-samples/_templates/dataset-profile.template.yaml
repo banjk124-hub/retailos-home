@@ -1,0 +1,53 @@
+# Copy only after profiling source data and its real consumers.
+dataset_id: "<stable_dataset_id>"
+display_name: "<human-readable-name>"
+status: "proposed" # proposed | profiled | approved | deprecated
+classification: "unclassified" # public | internal | confidential | restricted
+semantic_owner: "<system/team responsible for this fact>"
+source_authority:
+  system: "<authoritative-source>"
+  object: "<file-sheet-table-endpoint>"
+  owner: "<responsible-system-or-team>"
+  extraction_method: "<how-obtained>"
+  extracted_at: "<ISO-8601 timestamp>"
+semantics:
+  description: "<business-meaning>"
+  grain: "<what-one-record-represents>"
+  identity_scope: "<scope in which keys are unique>"
+  update_pattern: "unknown" # full_snapshot | incremental | event | reference | unknown
+  effective_time_field: null
+  observed_time_field: null
+keys:
+  candidate_primary_key: []
+  uniqueness_evidence: "<profiling result or not tested>"
+  foreign_keys: []
+fields:
+  # Preserve source field name separately from normalized/output names.
+  - source_name: "<original-name>"
+    canonical_name: null
+    type_observed: "<observed-source-type>"
+    type_contract: null
+    nullable: "unknown" # yes | no | unknown
+    unit: null
+    description: "<meaning or unresolved>"
+    consumers: []
+    handling: "undecided" # preserve | rename | cast | derive | filter | drop
+    handling_reason: "<evidence-based reason>"
+lineage:
+  raw_artifacts: []
+  processing_stages: []
+  final_outputs: []
+consumers:
+  - application: "RetailOS"
+    module: "<module>"
+    fields_used: []
+    local_derivations: []
+retention:
+  source_evidence: "undecided"
+  production_policy: "undecided"
+promotion:
+  eligible: false
+  reason: "Not reviewed"
+  include_paths: []
+  exclude_paths: []
+open_questions: []

@@ -1,0 +1,48 @@
+# Copy this file to describe one real pipeline after inspecting its implementation.
+pipeline_id: "<stable_pipeline_id>"
+display_name: "<pipeline-name>"
+status: "proposed" # proposed | profiled | approved | deprecated
+purpose: "<business outcome>"
+owner: "<responsible system/team>"
+triggers: []
+sources:
+  - artifact_id: "<raw-artifact-id>"
+    dataset_id: "<dataset-id>"
+stages:
+  - stage_id: "stage-01"
+    order: 1
+    depends_on: []
+    runtime: "apps_script" # apps_script | local_compute | cloudflare | retailos | other
+    implementation:
+      repository_or_system: "<where implementation lives>"
+      file_or_function: "<exact script/function>"
+      code_version: "<commit/tag/version>"
+      configuration_version: null
+    inputs:
+      - artifact_id: "<input-artifact-id>"
+        schema_version: null
+        checksum_sha256: null
+    transformations:
+      - operation: "<map | cast | filter | join | deduplicate | aggregate | calculate | validate | other>"
+        purpose: "<business reason>"
+        input_fields: []
+        output_fields: []
+        rules: "<precise rule or reference to code>"
+        removed_fields: []
+    output_artifacts:
+      - artifact_id: "<output-artifact-id>"
+        layer: "intermediate" # intermediate | app_ready
+        schema_version: null
+        record_count: 0
+        checksum_sha256: null
+    validations: []
+    warnings: []
+final_app_outputs:
+  - artifact_id: "<final-output-artifact-id>"
+    dataset_id: "<dataset-id>"
+    contract_version: null
+    consumers: []
+replay:
+  deterministic: "unknown" # yes | no | unknown
+  instructions: "<how to reproduce safely>"
+open_questions: []
