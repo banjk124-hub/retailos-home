@@ -427,3 +427,60 @@ test('Snapshot runtime retries a failed dataset beyond the old retry limit and r
   expect(result.sharedEvents).toBe(1);
   expect(result.legacyEvents).toBe(0);
 });
+
+
+test('transfer journal retention keeps two snapshot dates and never touches module or active Shared Cache records', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const cache: any = await import(/* @vite-ignore */ '/src/features/data/moduleDataService.ts');
+    const makeRecord = (releaseId: string, snapshotDate: string, status: string) => ({
+      moduleId: `transfer:${releaseId}:ton-gia`, recordType: 'snapshot-transfer',
+      releaseId, datasetId: 'ton-gia', snapshotDate, expectedSha256: 'a'.repeat(64),
+      expectedRows: 0, expectedColumns: 11, status, attempts: 1, updatedAt: new Date().toISOString(),
+    });
+    await cache.putSnapshotTransferRecords([
+      makeRecord('20261211-aaaaaaaaaaaaaaaa', '2026-12-11', 'verified'),
+      makeRecord('20261211-bbbbbbbbbbbbbbbb', '2026-12-11', 'committed'),
+      makeRecord('20261210-cccccccccccccccc', '2026-12-10', 'failed'),
+      makeRecord('20261209-dddddddddddddddd', '2026-12-09', 'failed'),
+    ]);
+    await cache.commitSharedSnapshotDatasets('dp-retention-fixture', '2026-12-11', [
+      { datasetId: 'dp-retention-active', data: { keep: true } },
+    ], { emitEvent: false });
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('retailos-module-data', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction('snapshots', 'readwrite');
+      transaction.objectStore('snapshots').put({ moduleId: 'inventory', version: 'legacy-retention-fixture' });
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+    });
+    database.close();
+    await cache.markSnapshotTransfersCommitted('20261211-aaaaaaaaaaaaaaaa', ['ton-gia']);
+    const readDb = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('retailos-module-data', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const records = await new Promise<any[]>((resolve, reject) => {
+      const transaction = readDb.transaction('snapshots', 'readonly');
+      const request = transaction.objectStore('snapshots').getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    readDb.close();
+    return {
+      transferDates: records.filter((record) => record.recordType === 'snapshot-transfer').map((record) => record.snapshotDate).sort(),
+      hasOldRelease: records.some((record) => record.releaseId === '20261209-dddddddddddddddd'),
+      hasLegacyModule: records.some((record) => record.moduleId === 'inventory'),
+      hasActiveDataset: records.some((record) => record.moduleId === 'dataset:dp-retention-active'),
+    };
+  });
+  expect(result.transferDates).toEqual(['2026-12-10', '2026-12-11', '2026-12-11']);
+  expect(result.hasOldRelease).toBe(false);
+  expect(result.hasLegacyModule).toBe(true);
+  expect(result.hasActiveDataset).toBe(true);
+});
