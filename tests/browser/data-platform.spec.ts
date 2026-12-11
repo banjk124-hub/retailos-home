@@ -44,7 +44,7 @@ test('Shared Cache read-back failure aborts the active transaction and preserves
 });
 
 test('a stale tab cannot overwrite a newer active release', async ({ browser }) => {
-  const context = await browser.newContext();
+  const context = await browser.newContext({ baseURL: 'http://127.0.0.1:4174/' });
   const newerTab = await context.newPage();
   const staleTab = await context.newPage();
   await Promise.all([newerTab.goto('/'), staleTab.goto('/')]);
