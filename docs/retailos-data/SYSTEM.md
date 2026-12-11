@@ -135,3 +135,10 @@ Application release must not clear Shared Cache or employee Working State. Compa
 ## 10. Canonical implementation plan
 
 See [LIFECYCLE.md](./LIFECYCLE.md) for DP-01..DP-06 requirements, source baseline, implementation order and acceptance criteria. [DATA_MAP.md](./DATA_MAP.md) owns the current publisher dataset inventory. [OPERATIONS.md](./OPERATIONS.md) owns deployment and runbook details.
+
+
+## 11. Snapshot retention boundary
+
+Snapshot release objects under `releases/{releaseId}/` are temporary comparison history. The Worker retains the two newest distinct committed `snapshotDate` values and protects the Durable Object's current release pointer and snapshot date. All release IDs on those dates remain. Transfer Journal cleanup follows the same policy but is scoped to the `snapshot-transfer` discriminator in the existing IndexedDB store.
+
+Any future fixed/permanent dataset must use an explicitly separate namespace and retention policy. The scheduled cleanup never scans the whole bucket and never touches legacy module records or active Shared Cache dataset records.
