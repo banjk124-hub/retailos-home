@@ -7,7 +7,7 @@
 ## Current DP status
 
 - DP-01..DP-05: source foundations and hardening are merged. WebSocket release signaling, durable transfer recovery, transactional cache commit, generic Shared Cache and isolated Shared Cache event remain in place.
-- DP-06 local: pruning is scoped to `recordType: snapshot-transfer`; active Shared Cache dataset dates anchor the window; two newest distinct dates are retained; recent pending/downloading records are protected by a 15-minute lease.
+- DP-06 local: pruning is scoped to `recordType: snapshot-transfer`; active Shared Cache dataset dates anchor the window; two newest distinct dates are retained; recent pending/downloading/downloaded/verified records are protected by a 15-minute lease.
 - DP-06 cloud: daily DEV Worker Cron reads SnapshotHub's authoritative latest pointer, paginates only `releases/`, retains all release IDs on the two newest committed dates, and protects ambiguous metadata groups. No permanent-data prefix is touched.
 - **Pending:** exact-head PR #337 CI, merged-MAIN DEV runtime verification and confirmation that the scheduled DEV cleanup deletes only expired R2 release objects.
 - Production remains untouched. Do not claim DP-06 complete until the CI and DEV runtime gates pass.
