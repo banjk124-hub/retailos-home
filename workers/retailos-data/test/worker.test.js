@@ -114,3 +114,23 @@ test("R2 cleanup paginates releases/ only, protects latest pointer and keeps pre
     "releases/20261208-eeeeeeeeeeeeeeee/ton-gia.json.gz"
   ]);
 });
+
+
+test("retention skips destructive work without a valid latest pointer", async () => {
+  let listCalls = 0;
+  let deleteCalls = 0;
+  const env = {
+    SNAPSHOT_HUB: {
+      idFromName: (name) => name,
+      get: () => ({ fetch: async () => Response.json({ latestRelease: null }) })
+    },
+    SNAPSHOTS: {
+      list: async () => { listCalls += 1; throw new Error("R2 must not be listed"); },
+      delete: async () => { deleteCalls += 1; }
+    }
+  };
+  const result = await cleanupSnapshotReleases(env);
+  assert.equal(result.skipped, "no-valid-latest-release");
+  assert.equal(listCalls, 0);
+  assert.equal(deleteCalls, 0);
+});
