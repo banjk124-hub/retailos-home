@@ -1,7 +1,7 @@
 # RetailOS Data Platform — Implementation Plan
 
 **Authority:** Data Platform delivery scope and acceptance criteria.  
-**Architecture baseline:** DEV `main` at `42984ecd268b85f6bbf2142300378cdebb4ea244` (PR #336, 2026-12-11).  
+**Architecture baseline:** DEV `main` at `42984ecd268b85f6bbf2142300378cdebb4ea244` (PR #336, 2026-12-10).  
 **Runtime baseline:** authenticated app-level WebSocket to Cloudflare Worker / Durable Object; preserve latest-on-connect and reconnect recovery.  
 **Status:** DP-01..DP-05 source foundations and hardening are merged. DP-06 Snapshot Retention is implemented in PR #337 on `feat/dp-06-snapshot-retention`; exact-head CI and merged-MAIN DEV runtime acceptance remain pending.
 
