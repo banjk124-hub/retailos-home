@@ -30,7 +30,7 @@ PCR-01 là hợp đồng trình bày tính liên tục khi dữ liệu thay đ�
 
 ## Trạng thái implementation và baseline kiến trúc
 
-- **DEV MAIN baseline:** `42984ecd268b85f6bbf2142300378cdebb4ea244` (PR #336, 2026-12-11). DP-02..DP-05 hardening đã được merge; authenticated WebSocket, latest-on-connect, broadcast và reconnect được giữ nguyên.
+- **DEV MAIN baseline:** `42984ecd268b85f6bbf2142300378cdebb4ea244` (PR #336, 2026-12-10). DP-02..DP-05 hardening đã được merge; authenticated WebSocket, latest-on-connect, broadcast và reconnect được giữ nguyên.
 - **Active work:** DP-06 Snapshot Retention, PR #337, branch `feat/dp-06-snapshot-retention`, based on the verified DEV MAIN baseline above.
 - **DP-02:** durable per-dataset checkpoints, compressed staging, 45-second request/body timeout, capped exponential retry without a fixed retry ceiling, online wake-up and verified sibling reuse.
 - **DP-03:** candidate freshness check and read-back verification execute inside the same IndexedDB read-write transaction as active writes. Failed verification aborts and preserves last-known-good data.
