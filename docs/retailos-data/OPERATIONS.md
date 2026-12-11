@@ -42,19 +42,20 @@ Current dataset names and headers are recorded in [DATA_MAP.md](./DATA_MAP.md). 
 
 ## 4. Client runtime source baseline
 
-**Current MAIN baseline:** `334717a82b6fb51ac73a689d382a3954127e4e36` (PR #335, 2026-12-10).  
-**Active hardening branch:** `fix/dp-02-05-integrity-recovery-events`, based on that MAIN commit.
-**DEV preview:** Cloudflare Pages preview deployments are enabled only for `fix/dp-02-05-integrity-recovery-events`; `main` remains the production branch and no Production deployment setting was changed.
+**Current DEV MAIN baseline:** `42984ecd268b85f6bbf2142300378cdebb4ea244` (PR #336, 2026-12-11).  
+**Active DP-06 branch:** `feat/dp-06-snapshot-retention`, PR #337, based on the DEV MAIN baseline.  
+**Runtime acceptance target:** Cloudflare Pages DEV at `https://retailos-home-eah.pages.dev` with DEV Data Worker `retailos-data-dev`. Use the merged MAIN app for acceptance; Preview does not provide the full MAIN Worker/Auth/Database integration. Production remains out of scope.
 
 - `App.tsx` starts `startSnapshotReleaseRuntime` for the authenticated employee session and stops it on cleanup.
 - Runtime uses authenticated app-level WebSocket `/ws`; Durable Object sends its persisted latest release on connect and broadcasts newly committed releases.
 - Socket close triggers bounded exponential reconnect; reconnect receives the latest pointer. No periodic polling or unconditional foreground HTTP latest check.
 - A complete local cache for the signaled release skips payload download.
 - DP-02 persists compressed bytes per dataset before decode/validation, reuses verified bytes after restart, applies a 45-second request/body timeout and retains failed releases for capped exponential retry (5 seconds to 60 seconds).
-- DP-03 compares the candidate against active snapshot metadata and performs active writes plus read-back verification in one IndexedDB read-write transaction. A stale candidate or failed verifier cannot replace the last-known-good records.
-- Transfer journal is marked committed and compressed bytes are cleared only after the active transaction completes. The Shared Cache event is emitted after journal commit.
-- DP-05 separates `retailos:shared-datasets-updated` from the legacy `retailos:module-snapshots-updated` event.
-- Exact-head CI and DEV interruption/recovery acceptance must be checked separately. No Production deployment is included.
+- DP-03 compares candidate metadata and performs active writes plus read-back verification in one IndexedDB read-write transaction. A stale candidate or failed verifier cannot replace last-known-good records.
+- Transfer journal commit clears staged bytes after active commit; Shared Cache event remains distinct from legacy module sync.
+- DP-06 adds local transfer-journal retention and scheduled R2 release retention. Runtime acceptance must verify current/previous snapshot preservation and that older release objects are deleted only after the DEV Cron runs.
+- No Production deployment or Production bucket operation is part of this work.
+
 
 ## 5. IndexedDB compatibility boundary
 
