@@ -506,43 +506,47 @@ async function pruneSnapshotTransferJournal(): Promise<void> {
   beginModuleDataOperation();
   try {
     await withTransaction<void>('readwrite', (store) => new Promise<void>((resolve, reject) => {
-    const records: Array<{ key: IDBValidKey; value: SnapshotTransferRecord }> = [];
-    const snapshotDates = new Set<string>();
-    const request = store.openCursor();
-    request.onsuccess = () => {
-      const cursor = request.result;
-      if (cursor) {
-        const value = cursor.value as Partial<SnapshotTransferRecord> & { moduleId?: string };
-        if (value.recordType === 'snapshot-transfer' &&
-            typeof value.releaseId === 'string' && typeof value.datasetId === 'string') {
-          records.push({ key: cursor.primaryKey, value: value as SnapshotTransferRecord });
-          if (isValidSnapshotDateKey(value.snapshotDate)) snapshotDates.add(value.snapshotDate);
-        } else if (typeof value.moduleId === 'string' && value.moduleId.startsWith('dataset:') &&
-                   isValidSnapshotDateKey(value.snapshotDate)) {
-          snapshotDates.add(value.snapshotDate);
+      const records: Array<{ key: IDBValidKey; value: SnapshotTransferRecord }> = [];
+      const snapshotDates = new Set<string>();
+      const request = store.openCursor();
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (cursor) {
+          const value = cursor.value as Partial<SnapshotTransferRecord> & { moduleId?: string };
+          if (value.recordType === 'snapshot-transfer' &&
+              typeof value.releaseId === 'string' && typeof value.datasetId === 'string') {
+            records.push({ key: cursor.primaryKey, value: value as SnapshotTransferRecord });
+            if (isValidSnapshotDateKey(value.snapshotDate)) snapshotDates.add(value.snapshotDate);
+          } else if (typeof value.moduleId === 'string' && value.moduleId.startsWith('dataset:') &&
+                     isValidSnapshotDateKey(value.snapshotDate)) {
+            snapshotDates.add(value.snapshotDate);
+          }
+          cursor.continue();
+          return;
         }
-        cursor.continue();
-        return;
-      }
-      const dates = [...snapshotDates].sort((left, right) => right.localeCompare(left));
-      const retainedDates = new Set(dates.slice(0, 2));
-      const now = Date.now();
-      const obsolete = records.filter(({ value }) => {
-        if (!isValidSnapshotDateKey(value.snapshotDate) || retainedDates.has(value.snapshotDate)) return false;
-        if (value.status !== 'pending' && value.status !== 'downloading') return true;
-        const updatedAt = Date.parse(value.updatedAt);
-        return !Number.isFinite(updatedAt) || now - updatedAt >= SNAPSHOT_TRANSFER_ACTIVE_LEASE_MS;
-      });
-      if (obsolete.length === 0) { resolve(); return; }
-      let remaining = obsolete.length;
-      for (const entry of obsolete) {
-        const deletion = store.delete(entry.key);
-        deletion.onsuccess = () => { remaining -= 1; if (remaining === 0) resolve(); };
-        deletion.onerror = () => reject(deletion.error ?? new Error('Obsolete snapshot transfer cleanup failed.'));
-      }
-    };
-    request.onerror = () => reject(request.error ?? new Error('Snapshot transfer journal scan failed.'));
+
+        const dates = [...snapshotDates].sort((left, right) => right.localeCompare(left));
+        const retainedDates = new Set(dates.slice(0, 2));
+        const now = Date.now();
+        const obsolete = records.filter(({ value }) => {
+          if (!isValidSnapshotDateKey(value.snapshotDate) || retainedDates.has(value.snapshotDate)) return false;
+          if (value.status !== 'pending' && value.status !== 'downloading') return true;
+          const updatedAt = Date.parse(value.updatedAt);
+          return !Number.isFinite(updatedAt) || now - updatedAt >= SNAPSHOT_TRANSFER_ACTIVE_LEASE_MS;
+        });
+        if (obsolete.length === 0) { resolve(); return; }
+        let remaining = obsolete.length;
+        for (const entry of obsolete) {
+          const deletion = store.delete(entry.key);
+          deletion.onsuccess = () => { remaining -= 1; if (remaining === 0) resolve(); };
+          deletion.onerror = () => reject(deletion.error ?? new Error('Obsolete snapshot transfer cleanup failed.'));
+        }
+      };
+      request.onerror = () => reject(request.error ?? new Error('Snapshot transfer journal scan failed.'));
     }));
+  } catch (error) {
+    // Retention is maintenance, never part of the active release commit's success condition.
+    console.warn('[RetailOS Snapshot Runtime] Transfer journal retention will retry later.', error);
   } finally {
     endModuleDataOperation();
   }
