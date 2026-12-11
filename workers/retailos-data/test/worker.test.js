@@ -65,6 +65,7 @@ test("snapshot retention keeps the two newest committed snapshot dates and every
     { releaseId: "20261209-dddddddddddddddd", snapshotDates: ["2026-12-09"], hasManifest: true },
     { releaseId: "20261208-eeeeeeeeeeeeeeee", snapshotDates: ["2026-12-08"], hasManifest: false },
     { releaseId: "20261207-ffffffffffffffff", snapshotDates: [], hasManifest: true },
+    { releaseId: "20261207-2222222222222222", snapshotDates: ["2026-12-07"], hasManifest: false, hasAmbiguousMetadata: true },
     { releaseId: "20261206-1111111111111111", snapshotDates: ["2026-12-06", "2026-12-11"], hasManifest: true },
   ];
   const plan = planSnapshotReleaseRetention(releases, "20261211-aaaaaaaaaaaaaaaa", "2026-12-11");
@@ -72,6 +73,7 @@ test("snapshot retention keeps the two newest committed snapshot dates and every
   assert.deepEqual(plan.deleteReleaseIds, ["20261209-dddddddddddddddd", "20261208-eeeeeeeeeeeeeeee"]);
   assert.ok(!plan.deleteReleaseIds.includes("20261211-aaaaaaaaaaaaaaaa"));
   assert.ok(!plan.deleteReleaseIds.includes("20261206-1111111111111111"));
+  assert.ok(!plan.deleteReleaseIds.includes("20261207-2222222222222222"));
 });
 
 test("R2 cleanup paginates releases/ only, protects latest pointer and keeps previous snapshot date", async () => {
