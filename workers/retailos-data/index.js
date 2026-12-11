@@ -98,7 +98,7 @@ export async function cleanupSnapshotReleases(env) {
     });
     for (const object of page.objects || []) {
       scannedObjects += 1;
-      const match = object.key.match(/^releases\/([0-9]{8}-[a-f0-9]{16})\/([^/]+)$/);
+      const match = object.key.match(/^releases\/([0-9]{8}-[a-f0-9]{16})\/(.+)$/);
       if (!match) continue;
       const releaseId = match[1];
       let release = releases.get(releaseId);
