@@ -3,7 +3,7 @@
 **Authority:** Data Platform delivery scope and acceptance criteria.  
 **Architecture baseline:** DEV `main` at `334717a82b6fb51ac73a689d382a3954127e4e36` (PR #335, 2026-12-10).  
 **Runtime baseline:** authenticated app-level WebSocket to Cloudflare Worker / Durable Object; preserve latest-on-connect and reconnect recovery.  
-**Status:** DP-01..DP-05 have an implemented source foundation. DP-02..DP-05 hardening is active on `fix/dp-02-05-integrity-recovery-events`: transactional read-back rollback, stale-release protection, bounded request timeout, non-exhausting retry and isolated Shared Cache event. Exact-head CI and DEV runtime acceptance remain pending. DP-06 diagnostics/performance is outside this delivery slice.
+**Status:** DP-01..DP-05 have an implemented source foundation. DP-02..DP-05 hardening is active on `fix/dp-02-05-integrity-recovery-events`: transactional read-back rollback, stale-release protection, bounded request timeout, non-exhausting retry and isolated Shared Cache event. Exact-head CI and DEV runtime acceptance remain pending. DP-06 retention, diagnostics and performance follows the DP-02..DP-05 hardening baseline.
 
 ## 1. Scope and ownership
 
