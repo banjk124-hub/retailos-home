@@ -503,7 +503,9 @@ function isValidSnapshotDateKey(value: unknown): value is string {
 
 /** Retain two newest snapshot dates; never touch legacy module or active dataset records. */
 async function pruneSnapshotTransferJournal(): Promise<void> {
-  await withTransaction<void>('readwrite', (store) => new Promise<void>((resolve, reject) => {
+  beginModuleDataOperation();
+  try {
+    await withTransaction<void>('readwrite', (store) => new Promise<void>((resolve, reject) => {
     const records: Array<{ key: IDBValidKey; value: SnapshotTransferRecord }> = [];
     const snapshotDates = new Set<string>();
     const request = store.openCursor();
@@ -540,7 +542,10 @@ async function pruneSnapshotTransferJournal(): Promise<void> {
       }
     };
     request.onerror = () => reject(request.error ?? new Error('Snapshot transfer journal scan failed.'));
-  }));
+    }));
+  } finally {
+    endModuleDataOperation();
+  }
 }
 
 /** Mark a stale candidate as superseded and release its temporary compressed bytes. */
