@@ -8,7 +8,7 @@
 ## Work completed in the active branch
 
 1. Local pruning uses the existing IndexedDB `snapshots` store and only deletes `recordType: snapshot-transfer` entries outside the two-date window.
-2. Active `dataset:<id>` cache dates anchor the retention window. Recent `pending`/`downloading` records have a 15-minute lease; maintenance failure does not fail an already committed release.
+2. Active `dataset:<id>` cache dates anchor the retention window. Recent `pending`/`downloading`/`downloaded`/`verified` records have a 15-minute lease; maintenance failure does not fail an already committed release.
 3. Cloudflare R2 cleanup reads the existing SnapshotHub latest pointer, paginates only `releases/`, retains all release IDs on the two newest committed dates, protects malformed/conflicting groups, and deletes expired keys in batches.
 4. New manifests carry `releaseId` and `snapshotDate` custom metadata. A daily DEV Cron runs at 11:00 UTC; cleanup is independent of the publisher commit path.
 5. Worker tests cover two-date selection, multiple releases per date, latest-pointer protection, pagination and ambiguous metadata. Browser tests cover IndexedDB scope isolation.
