@@ -130,7 +130,7 @@ Required:
 **Snapshot retention contract (two newest distinct snapshot dates):**
 - Local IndexedDB retains transfer-journal entries for the two newest valid `snapshotDate` values, including multiple release IDs on either date. This is not a rolling 48-hour TTL.
 - Pruning is scoped to `recordType === 'snapshot-transfer'`; legacy module records and active `dataset:<id>` Shared Cache records are never eligible. Active dataset dates anchor the retention window even when transfer history is absent.
-- Recent `pending`/`downloading` checkpoints receive a 15-minute activity lease. Commit/supersede reconciliation triggers pruning; stale abandoned checkpoints become eligible after the lease.
+- Recent `pending`/`downloading`/`downloaded`/`verified` checkpoints receive a 15-minute activity lease. Commit/supersede reconciliation triggers pruning; stale abandoned checkpoints become eligible after the lease.
 - Cloud retention runs daily from the DEV Worker Cron, independently of publish. It paginates only the `releases/` prefix and deletes release groups older than the second-newest committed snapshot date.
 - The Durable Object's latest release date is authoritative and its release ID is always protected. Multiple release IDs on either retained date remain. Missing or conflicting metadata is handled conservatively.
 - New manifests carry `releaseId` and `snapshotDate` custom metadata; existing releases remain classifiable from dataset-object metadata.
