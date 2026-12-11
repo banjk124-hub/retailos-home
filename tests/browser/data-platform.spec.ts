@@ -443,6 +443,7 @@ test('transfer journal retention keeps two snapshot dates and never touches modu
       makeRecord('20261211-bbbbbbbbbbbbbbbb', '2026-12-11', 'committed'),
       makeRecord('20261210-cccccccccccccccc', '2026-12-10', 'failed'),
       makeRecord('20261209-dddddddddddddddd', '2026-12-09', 'failed'),
+      makeRecord('20261209-eeeeeeeeeeeeeeee', '2026-12-09', 'verified'),
     ]);
     await cache.commitSharedSnapshotDatasets('dp-retention-fixture', '2026-12-11', [
       { datasetId: 'dp-retention-active', data: { keep: true } },
@@ -475,12 +476,14 @@ test('transfer journal retention keeps two snapshot dates and never touches modu
     return {
       transferDates: records.filter((record) => record.recordType === 'snapshot-transfer').map((record) => record.snapshotDate).sort(),
       hasOldRelease: records.some((record) => record.releaseId === '20261209-dddddddddddddddd'),
+      hasActiveCheckpoint: records.some((record) => record.releaseId === '20261209-eeeeeeeeeeeeeeee'),
       hasLegacyModule: records.some((record) => record.moduleId === 'inventory'),
       hasActiveDataset: records.some((record) => record.moduleId === 'dataset:dp-retention-active'),
     };
   });
-  expect(result.transferDates).toEqual(['2026-12-10', '2026-12-11', '2026-12-11']);
+  expect(result.transferDates).toEqual(['2026-12-09', '2026-12-10', '2026-12-11', '2026-12-11']);
   expect(result.hasOldRelease).toBe(false);
+  expect(result.hasActiveCheckpoint).toBe(true);
   expect(result.hasLegacyModule).toBe(true);
   expect(result.hasActiveDataset).toBe(true);
 });
