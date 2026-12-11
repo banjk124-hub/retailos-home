@@ -4,6 +4,7 @@ import {
   getCachedSnapshotDatasets,
   getSnapshotTransferRecords,
   markSnapshotTransfersCommitted,
+  markSnapshotTransfersSuperseded,
   putSnapshotTransferRecord,
   putSnapshotTransferRecords,
   SNAPSHOT_DATASET_IDS,
@@ -15,6 +16,9 @@ const DATA_API_BASE_URL = import.meta.env.VITE_DATA_API_BASE_URL || "https://ret
 const APP_PROTOCOL = "retailos-snapshot-v1";
 const RECONNECT_BASE_MS = 1_000;
 const RECONNECT_MAX_MS = 60_000;
+const DATASET_REQUEST_TIMEOUT_MS = 45_000;
+const RETRY_BASE_MS = 5_000;
+const RETRY_MAX_MS = 60_000;
 const DATASET_HEADERS: Record<SnapshotDatasetId, readonly string[]> = {
   "ton-gia": ["NGUỒN", "GOLDCODE", "TÊN SẢN PHẨM", "BARCODE", "TỒN", "GIÁ BÁN", "NGÀY CẬP NHẬT", "THÔNG TIN", "ẢNH BARCODE", "BANNER", "GIÁ BÁN HIỂN THỊ"],
   "thay-doi-gia": ["GOLDCODE", "BARCODE", "TÊN SẢN PHẨM", "GIÁ CŨ", "GIÁ MỚI", "NGÀY", "PRICE_TYPE", "SOURCE"],
@@ -188,7 +192,6 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
         const needsCommitRecovery = !SNAPSHOT_DATASET_IDS.every((datasetId) =>
           checkpoints.some((record) => record.datasetId === datasetId && record.status === "committed"));
         await markSnapshotTransfersCommitted(release.releaseId, SNAPSHOT_DATASET_IDS);
-        assertCurrent();
         if (needsCommitRecovery) {
           dispatchSnapshotDatasetsUpdated(release.releaseId, release.snapshotDate, SNAPSHOT_DATASET_IDS);
         }
@@ -282,6 +285,15 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
           lastError: undefined,
         });
 
+        const requestController = new AbortController();
+        const abortForRelease = () => requestController.abort(controller.signal.reason);
+        controller.signal.addEventListener("abort", abortForRelease, { once: true });
+        const requestTimeout = window.setTimeout(() => {
+          requestController.abort(new DOMException(
+            "Dataset request timed out after " + DATASET_REQUEST_TIMEOUT_MS + " ms.",
+            "TimeoutError",
+          ));
+        }, DATASET_REQUEST_TIMEOUT_MS);
         try {
           if (controller.signal.aborted) throw new DOMException('Snapshot transfer aborted before request.', 'AbortError');
           const response = await fetch(endpoint, {
@@ -291,14 +303,14 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
               Accept: "application/gzip",
               Authorization: "Bearer " + token,
             },
-            signal: controller.signal,
+            signal: requestController.signal,
           });
           if (!response.ok) throw new Error("Tải " + datasetId + " thất bại (HTTP " + response.status + ").");
           const responseSha = response.headers.get("x-dataset-sha256");
           if (responseSha && responseSha !== metadata.sha256) {
             throw new Error("Manifest và object checksum không khớp: " + datasetId + ".");
           }
-          let compressed = await response.arrayBuffer();
+          const compressed = await response.arrayBuffer();
           // Persist at dataset boundary before decoding. A restart can reuse these bytes
           // and re-run checksum, decompression and schema validation without another GET.
           if (controller.signal.aborted) throw new DOMException('Snapshot transfer aborted before checkpoint.', 'AbortError');
@@ -308,13 +320,22 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
           await persist({ status: "verified", bytes: compressed, lastError: undefined });
           return [datasetId, data] as const;
         } catch (error) {
-          if (controller.signal.aborted || (error instanceof DOMException && error.name === 'AbortError')) throw error;
+          if (controller.signal.aborted) throw controller.signal.reason ?? error;
+          if (requestController.signal.aborted && requestController.signal.reason?.name === "TimeoutError") {
+            const timeoutError = new Error("Tải " + datasetId + " quá thời gian cho phép.");
+            await persist({ status: "failed", bytes: undefined, lastError: timeoutError.message });
+            throw timeoutError;
+          }
+          if (error instanceof DOMException && error.name === 'AbortError') throw error;
           await persist({
             status: "failed",
             bytes: undefined,
             lastError: error instanceof Error ? error.message : "Unknown dataset transfer error.",
           });
           throw error;
+        } finally {
+          window.clearTimeout(requestTimeout);
+          controller.signal.removeEventListener("abort", abortForRelease);
         }
       }));
       // Wait for every dataset task to settle before scheduling a retry. This lets
@@ -333,29 +354,33 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
       await commitSnapshotDatasets(release.releaseId, release.snapshotDate, datasets, {
         emitEvent: false,
         signal: controller.signal,
+        publishedAt: release.publishedAt,
+        verifyReadBack: (persisted) => {
+          const persistedById = new Map(persisted.map((dataset) => [dataset.datasetId, dataset]));
+          const verified = persisted.length === SNAPSHOT_DATASET_IDS.length &&
+            SNAPSHOT_DATASET_IDS.every((datasetId) => {
+              const dataset = persistedById.get(datasetId);
+              const expected = release.datasets[datasetId];
+              const headers = DATASET_HEADERS[datasetId];
+              return !!dataset &&
+                dataset.datasetId === datasetId &&
+                dataset.releaseId === release.releaseId &&
+                dataset.snapshotDate === release.snapshotDate &&
+                dataset.publishedAt === release.publishedAt &&
+                Array.isArray(dataset.data) &&
+                dataset.data.length === expected.rows + 1 &&
+                dataset.data[0]?.length === expected.columns &&
+                dataset.data[0]?.every((header: unknown, index: number) => header === headers[index]) &&
+                dataset.data.slice(1).every((row) => Array.isArray(row) && row.length === expected.columns);
+            });
+          if (!verified) {
+            throw new Error("IndexedDB transaction read-back verification failed; previous Shared Cache retained.");
+          }
+        },
       });
-      assertCurrent();
-      const persisted = await getCachedSnapshotDatasets(SNAPSHOT_DATASET_IDS);
-      const persistedById = new Map(persisted.map((dataset) => [dataset.datasetId, dataset]));
-      const verified = persisted.length === SNAPSHOT_DATASET_IDS.length &&
-        SNAPSHOT_DATASET_IDS.every((datasetId) => {
-          const dataset = persistedById.get(datasetId);
-          const expected = release.datasets[datasetId];
-          const headers = DATASET_HEADERS[datasetId];
-          return !!dataset &&
-            dataset.datasetId === datasetId &&
-            dataset.releaseId === release.releaseId &&
-            dataset.snapshotDate === release.snapshotDate &&
-            Array.isArray(dataset.data) &&
-            dataset.data.length === expected.rows + 1 &&
-            dataset.data[0]?.length === expected.columns &&
-            dataset.data[0]?.every((header: unknown, index: number) => header === headers[index]) &&
-            dataset.data.slice(1).every((row) => Array.isArray(row) && row.length === expected.columns);
-        });
-      if (!verified) throw new Error("IndexedDB read-back verification failed after snapshot commit.");
-      assertCurrent();
+      // Once the IndexedDB transaction completes, the release is committed. Do not
+      // suppress journal reconciliation or its event if a newer signal arrives now.
       await markSnapshotTransfersCommitted(release.releaseId, SNAPSHOT_DATASET_IDS);
-      assertCurrent();
       dispatchSnapshotDatasetsUpdated(release.releaseId, release.snapshotDate, SNAPSHOT_DATASET_IDS);
     } finally {
       if (activeDownload === controller) activeDownload = null;
@@ -378,19 +403,34 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
           const queuedRelease = pendingRelease as SnapshotReleaseMessage | null;
           if (queuedRelease && queuedRelease.releaseId !== release.releaseId) {
             retryCount = 0;
+            try {
+              await markSnapshotTransfersSuperseded(release.releaseId, SNAPSHOT_DATASET_IDS);
+            } catch (cleanupError) {
+              console.warn("[RetailOS Snapshot Runtime] Could not clear superseded transfer staging.", cleanupError);
+            }
             continue;
           }
-          retryCount += 1;
-          if (retryCount <= 3) {
-            if (!pendingRelease) pendingRelease = release;
-            clearRetryTimer();
+          if (error instanceof Error && error.name === "SupersededSnapshotError") {
+            retryCount = 0;
+            try {
+              await markSnapshotTransfersSuperseded(release.releaseId, SNAPSHOT_DATASET_IDS);
+            } catch (cleanupError) {
+              console.warn("[RetailOS Snapshot Runtime] Could not clear superseded transfer staging.", cleanupError);
+            }
+            break;
+          }
+          retryCount = Math.min(retryCount + 1, 6);
+          if (!pendingRelease) pendingRelease = release;
+          clearRetryTimer();
+          if (navigator.onLine) {
+            const retryDelay = Math.min(RETRY_MAX_MS, RETRY_BASE_MS * (2 ** (retryCount - 1)));
             retryTimer = window.setTimeout(() => {
               retryTimer = null;
               void processPendingRelease();
-            }, retryCount * 5_000);
-          } else {
-            retryCount = 0;
+            }, retryDelay);
           }
+          // Keep the release pending indefinitely with capped backoff. A transient
+          // outage must not require an app restart to become eligible for recovery.
           break;
         }
       }
@@ -491,7 +531,13 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
     }
     void connect();
   };
-  const handleOnline = () => reconnect();
+  const handleOnline = () => {
+    reconnect();
+    if (pendingRelease && !applyingRelease) {
+      clearRetryTimer();
+      void processPendingRelease();
+    }
+  };
   const handleVisibility = () => {
     if (document.visibilityState === "visible" &&
         (!socket || socket.readyState === WebSocket.CLOSED)) reconnect();

@@ -15,14 +15,17 @@ export const MODULE_DATA_IDS = [
 
 export type ModuleDataId = typeof MODULE_DATA_IDS[number];
 export type { CachedModuleSnapshot } from '../../shared/contracts/moduleSnapshot';
+/** Legacy Apps Script module-snapshot event. Do not use for Shared Cache releases. */
 export const MODULE_SNAPSHOTS_UPDATED_EVENT = 'retailos:module-snapshots-updated';
+/** Generic Shared Cache notification emitted only after a verified dataset commit. */
+export const SHARED_DATASETS_UPDATED_EVENT = 'retailos:shared-datasets-updated';
 
 /** Source datasets share the existing IndexedDB cache without a module-specific copy. */
 export const SNAPSHOT_DATASET_IDS = ['ton-gia', 'thay-doi-gia', 'thung-lo', 'date', 'in-gia'] as const satisfies readonly SnapshotDatasetId[];
 const datasetCacheKey = (datasetId: SnapshotDatasetId): CachedSnapshotDataset['moduleId'] => ('dataset:' + datasetId) as CachedSnapshotDataset['moduleId'];
 
 
-export type SnapshotTransferStatus = 'pending' | 'downloading' | 'downloaded' | 'verified' | 'committed' | 'failed';
+export type SnapshotTransferStatus = 'pending' | 'downloading' | 'downloaded' | 'verified' | 'committed' | 'failed' | 'superseded';
 
 /**
  * Durable per-release/per-dataset transfer journal record.
@@ -46,6 +49,24 @@ export type SnapshotTransferRecord = {
 
 const transferCacheKey = (releaseId: string, datasetId: SnapshotDatasetId): SnapshotTransferRecord['moduleId'] =>
   (`transfer:${releaseId}:${datasetId}`) as SnapshotTransferRecord['moduleId'];
+
+function isIncomingSnapshotOlder(
+  current: CachedSnapshotDataset,
+  releaseId: string,
+  snapshotDate: string,
+  publishedAt?: string,
+): boolean {
+  if (current.releaseId === releaseId) return false;
+  if (current.snapshotDate !== snapshotDate) return current.snapshotDate > snapshotDate;
+  const currentPublishedAt = Date.parse(current.publishedAt ?? '');
+  const incomingPublishedAt = Date.parse(publishedAt ?? '');
+  if (Number.isFinite(currentPublishedAt) && Number.isFinite(incomingPublishedAt)) {
+    if (currentPublishedAt !== incomingPublishedAt) return currentPublishedAt > incomingPublishedAt;
+    return current.releaseId > releaseId;
+  }
+  // A timestamped release supersedes legacy cache records that predate this metadata.
+  return Number.isFinite(currentPublishedAt) && !Number.isFinite(incomingPublishedAt);
+}
 
 export type ModuleManifestEntry = {
   version: string;
@@ -261,7 +282,7 @@ export function dispatchSnapshotDatasetsUpdated(
   snapshotDate: string,
   datasetIds: readonly SnapshotDatasetId[],
 ): void {
-  window.dispatchEvent(new CustomEvent(MODULE_SNAPSHOTS_UPDATED_EVENT, {
+  window.dispatchEvent(new CustomEvent(SHARED_DATASETS_UPDATED_EVENT, {
     detail: {
       releaseId,
       snapshotDate,
@@ -280,7 +301,12 @@ export async function commitSharedSnapshotDatasets(
   releaseId: string,
   snapshotDate: string,
   datasets: ReadonlyArray<{ datasetId: SnapshotDatasetId; data: unknown; schemaVersion?: string }>,
-  options: { emitEvent?: boolean; signal?: AbortSignal } = {},
+  options: {
+    emitEvent?: boolean;
+    signal?: AbortSignal;
+    publishedAt?: string;
+    verifyReadBack?: (records: readonly CachedSnapshotDataset[]) => void;
+  } = {},
 ): Promise<void> {
   if (!releaseId.trim() || !snapshotDate.trim()) throw new Error('Snapshot release identity is required.');
   if (datasets.length === 0) throw new Error('At least one shared dataset is required.');
@@ -295,6 +321,7 @@ export async function commitSharedSnapshotDatasets(
     datasetId: dataset.datasetId,
     releaseId,
     snapshotDate,
+    ...(options.publishedAt ? { publishedAt: options.publishedAt } : {}),
     cachedAt,
     ...(dataset.schemaVersion ? { schemaVersion: dataset.schemaVersion } : {}),
     data: dataset.data,
@@ -304,26 +331,98 @@ export async function commitSharedSnapshotDatasets(
   try {
     await withTransaction<void>('readwrite', (store) => new Promise<void>((resolve, reject) => {
       const transaction = store.transaction;
-      const abortForSignal = () => {
+      let failed = false;
+      const abortWithError = (error: unknown) => {
+        if (failed) return;
+        failed = true;
         try { transaction.abort(); } catch {}
+        reject(error);
       };
+      const abortForSignal = () => abortWithError(
+        options.signal?.reason ?? new DOMException('Snapshot activation aborted.', 'AbortError'),
+      );
       if (options.signal?.aborted) {
         abortForSignal();
-        reject(options.signal.reason ?? new DOMException('Snapshot activation aborted.', 'AbortError'));
         return;
       }
       options.signal?.addEventListener('abort', abortForSignal, { once: true });
-      transaction.addEventListener('complete', () => options.signal?.removeEventListener('abort', abortForSignal), { once: true });
-      transaction.addEventListener('abort', () => options.signal?.removeEventListener('abort', abortForSignal), { once: true });
-      let remaining = records.length;
-      records.forEach((record) => {
-        const request = store.put(record);
+      const cleanup = () => options.signal?.removeEventListener('abort', abortForSignal);
+      transaction.addEventListener('complete', cleanup, { once: true });
+      transaction.addEventListener('abort', cleanup, { once: true });
+
+      const verifyWrittenRecords = () => {
+        const readBack = new Map<string, CachedSnapshotDataset>();
+        let remainingReads = records.length;
+        for (const expected of records) {
+          const request = store.get(expected.moduleId);
+          request.onsuccess = () => {
+            const actual = request.result as CachedSnapshotDataset | undefined;
+            if (!actual ||
+                actual.moduleId !== expected.moduleId ||
+                actual.datasetId !== expected.datasetId ||
+                actual.releaseId !== releaseId ||
+                actual.snapshotDate !== snapshotDate ||
+                actual.publishedAt !== expected.publishedAt ||
+                actual.schemaVersion !== expected.schemaVersion) {
+              abortWithError(new Error('Shared snapshot transaction read-back identity verification failed.'));
+              return;
+            }
+            readBack.set(actual.datasetId, actual);
+            remainingReads -= 1;
+            if (remainingReads !== 0 || failed) return;
+            const orderedRecords = records.map((record) => readBack.get(record.datasetId));
+            if (orderedRecords.some((record) => !record)) {
+              abortWithError(new Error('Shared snapshot transaction read-back is incomplete.'));
+              return;
+            }
+            try {
+              options.verifyReadBack?.(orderedRecords as CachedSnapshotDataset[]);
+              resolve();
+            } catch (error) {
+              abortWithError(error);
+            }
+          };
+          request.onerror = () => abortWithError(
+            request.error ?? new Error('Shared snapshot transaction read-back failed.'),
+          );
+        }
+      };
+
+      const writeRecords = () => {
+        let remainingWrites = records.length;
+        for (const record of records) {
+          const request = store.put(record);
+          request.onsuccess = () => {
+            remainingWrites -= 1;
+            if (remainingWrites === 0 && !failed) verifyWrittenRecords();
+          };
+          request.onerror = () => abortWithError(
+            request.error ?? new Error('Shared snapshot cache commit failed.'),
+          );
+        }
+      };
+
+      // Read active versions and decide freshness in the same read-write transaction.
+      // IndexedDB serializes overlapping read-write transactions on this store, so a
+      // stale tab cannot overwrite a newer release committed by another tab.
+      let remainingCurrentReads = records.length;
+      for (const expected of records) {
+        const request = store.get(expected.moduleId);
         request.onsuccess = () => {
-          remaining -= 1;
-          if (remaining === 0) resolve();
+          const current = request.result as CachedSnapshotDataset | undefined;
+          if (current && isIncomingSnapshotOlder(current, releaseId, snapshotDate, options.publishedAt)) {
+            const staleError = new Error('A newer Shared Cache release is already active; stale candidate was rejected.');
+            staleError.name = 'SupersededSnapshotError';
+            abortWithError(staleError);
+            return;
+          }
+          remainingCurrentReads -= 1;
+          if (remainingCurrentReads === 0 && !failed) writeRecords();
         };
-        request.onerror = () => reject(request.error ?? new Error('Shared snapshot cache commit failed.'));
-      });
+        request.onerror = () => abortWithError(
+          request.error ?? new Error('Shared snapshot active-version check failed.'),
+        );
+      }
     }));
     if (options.emitEvent !== false) {
       dispatchSnapshotDatasetsUpdated(releaseId, snapshotDate, ids);
@@ -362,7 +461,7 @@ export async function putSnapshotTransferRecords(records: readonly SnapshotTrans
         !Number.isInteger(record.expectedRows) || record.expectedRows < 0 ||
         !Number.isInteger(record.expectedColumns) || record.expectedColumns < 1 ||
         !Number.isInteger(record.attempts) || record.attempts < 0 ||
-        !(['pending', 'downloading', 'downloaded', 'verified', 'committed', 'failed'] as const).includes(record.status) ||
+        !(['pending', 'downloading', 'downloaded', 'verified', 'committed', 'failed', 'superseded'] as const).includes(record.status) ||
         (record.bytes !== undefined && !(record.bytes instanceof ArrayBuffer))) {
       throw new Error('Snapshot transfer journal record is invalid.');
     }
@@ -394,7 +493,38 @@ export async function putSnapshotTransferRecord(record: SnapshotTransferRecord):
   await putSnapshotTransferRecords([record]);
 }
 
-/** Mark a successfully published dataset checkpoint and release its temporary compressed bytes. */
+/** Mark a stale candidate as superseded and release its temporary compressed bytes. */
+export async function markSnapshotTransfersSuperseded(
+  releaseId: string,
+  datasetIds: readonly SnapshotDatasetId[],
+): Promise<void> {
+  const records = await getSnapshotTransferRecords(releaseId, datasetIds);
+  if (records.length === 0) return;
+  beginModuleDataOperation();
+  try {
+    await withTransaction<void>('readwrite', (store) => new Promise<void>((resolve, reject) => {
+      let remaining = records.length;
+      records.forEach((record) => {
+        const superseded: SnapshotTransferRecord = {
+          ...record,
+          status: 'superseded',
+          updatedAt: new Date().toISOString(),
+          lastError: 'A newer release is already active.',
+        };
+        delete superseded.bytes;
+        const request = store.put(superseded);
+        request.onsuccess = () => {
+          remaining -= 1;
+          if (remaining === 0) resolve();
+        };
+        request.onerror = () => reject(request.error ?? new Error('Snapshot transfer supersession cleanup failed.'));
+      });
+    }));
+  } finally {
+    endModuleDataOperation();
+  }
+}
+
 export async function markSnapshotTransfersCommitted(
   releaseId: string,
   datasetIds: readonly SnapshotDatasetId[],
@@ -439,7 +569,12 @@ export async function commitSnapshotDatasets(
   releaseId: string,
   snapshotDate: string,
   datasets: Record<string, unknown[][]>,
-  options: { emitEvent?: boolean; signal?: AbortSignal } = {},
+  options: {
+    emitEvent?: boolean;
+    signal?: AbortSignal;
+    publishedAt?: string;
+    verifyReadBack?: (records: readonly CachedSnapshotDataset[]) => void;
+  } = {},
 ): Promise<void> {
   const entries = SNAPSHOT_DATASET_IDS.map((datasetId) => {
     const data = datasets[datasetId];

@@ -1,15 +1,19 @@
-# Current implementation status — PS-08C Home composition (2026-12-06)
+# Current implementation status — Data Platform DP-02..DP-05 hardening (2026-12-11)
 
-- PS-08A/B PR #291 was merged into DEV `main` at `063fbfff15ab457eb2db38b256f88934886ba938`. The owner reports the deployment was checked and no visible regression or error was observed.
-- PS-08C is active on `feat/ps-08c-home-composition`, based on that merge commit. Draft PR is the next delivery gate.
-- Current slice replaces the oversized decorative Spotlight with a compact operational overview: real snapshot status, priority notices with source/category and snapshot date, and a direct Calendar action.
-- Module discovery remains registry-driven; search, group composition, module IDs, readiness, platform availability and launch/return behavior are unchanged. Mobile group cards use two columns down to 361px and one column at 360px and below.
-- Activity remains an honest empty state, now presented as a compact secondary row. No KPI, feed, freshness timestamp or operational metric has been fabricated.
-- Home controller, snapshot hooks/rules, notification popover, Calendar modal, Scanner entry/camera lifecycle, Settings, Journey, persistence, offline and PWA behavior are not intentionally changed.
-- No broad CSS flattening or legacy selector retirement is included. The existing ordered Home stylesheet chain remains intact; only its existing Home presentation section is updated.
-- Fixed Shell Dock remains a viewport overlay. This composition reduces the oversized first-screen content but does not change the Shell scroll model or claim that the Dock disappears during earlier scroll positions.
-- Physical iOS Safari / Android Chrome and Tablet final acceptance remain separate. Do not claim those checks from Chromium CI.
-- Do not merge or promote to departmental Production without explicit approval.
+**Verified DEV MAIN:** `334717a82b6fb51ac73a689d382a3954127e4e36` (PR #335).  
+**Active branch:** `fix/dp-02-05-integrity-recovery-events`, created from the verified MAIN commit above.  
+**Scope:** DP-02 Transfer Manager, DP-03 Validation & Commit, DP-04 Shared Cache API, DP-05 Shared Data Event. No Feature dependency registry, business calculation, Seasonal Tết integration or employee-facing transfer UI is part of this branch.
+
+## Current DP hardening work
+
+- DP-02: durable per-dataset checkpoints and compressed staging are present. This branch adds a 45-second dataset request/body timeout, capped exponential retry without fixed exhaustion, online wake-up and explicit superseded-transfer cleanup.
+- DP-03: candidate freshness check, active writes and read-back validation execute in one IndexedDB read-write transaction. A failed verifier aborts the transaction; the previous active records remain usable. No database version bump or new store.
+- Multi-tab safety: tabs may duplicate immutable dataset downloads, but transaction-level freshness comparison prevents an older candidate from overwriting a newer active release. No BroadcastChannel or global transfer coordinator is introduced.
+- DP-04: Shared Cache remains dataset-ID/payload generic. The current publisher and runtime remain fixed to the five operational datasets.
+- DP-05: Shared Cache event is `retailos:shared-datasets-updated`; legacy module sync retains `retailos:module-snapshots-updated`.
+- Added Chromium/IndexedDB browser tests for read-back rollback, stale-candidate rejection, event isolation, retry beyond the old ceiling and per-dataset checkpoint reuse.
+- **Not yet verified:** exact-head CI, DEV runtime interruption/recovery, force-close/reopen behavior on deployed DEV, and physical-device/storage-pressure acceptance. Do not claim DP complete until the relevant gates pass.
+
 
 # Current verified implementation status — 2026-12-05 (PS-08 Home Experience active)
 

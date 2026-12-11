@@ -1,15 +1,27 @@
-# Current handoff — PS-08C Home composition (2026-12-06)
+# Current handoff — Data Platform DP-02..DP-05 hardening (2026-12-11)
 
-- PS-08A/B PR #291 was merged into DEV `main` at `063fbfff15ab457eb2db38b256f88934886ba938`. The owner reports the deployment was checked and no visible regression or error was observed.
-- PS-08C is active on `feat/ps-08c-home-composition`, based on that merge commit. Draft PR is the next delivery gate.
-- Current slice replaces the oversized decorative Spotlight with a compact operational overview: real snapshot status, priority notices with source/category and snapshot date, and a direct Calendar action.
-- Module discovery remains registry-driven; search, group composition, module IDs, readiness, platform availability and launch/return behavior are unchanged. Mobile group cards use two columns down to 361px and one column at 360px and below.
-- Activity remains an honest empty state, now presented as a compact secondary row. No KPI, feed, freshness timestamp or operational metric has been fabricated.
-- Home controller, snapshot hooks/rules, notification popover, Calendar modal, Scanner entry/camera lifecycle, Settings, Journey, persistence, offline and PWA behavior are not intentionally changed.
-- No broad CSS flattening or legacy selector retirement is included. The existing ordered Home stylesheet chain remains intact; only its existing Home presentation section is updated.
-- Fixed Shell Dock remains a viewport overlay. This composition reduces the oversized first-screen content but does not change the Shell scroll model or claim that the Dock disappears during earlier scroll positions.
-- Physical iOS Safari / Android Chrome and Tablet final acceptance remain separate. Do not claim those checks from Chromium CI.
-- Do not merge or promote to departmental Production without explicit approval.
+**Repository:** `banjk124-hub/retailos-home`  
+**Verified MAIN parent:** `334717a82b6fb51ac73a689d382a3954127e4e36` (PR #335).  
+**Active branch:** `fix/dp-02-05-integrity-recovery-events`.  
+**Scope:** complete DP-02 → DP-05 hardening before Seasonal Tết consumes Shared Cache. No Feature-specific dependency or business logic belongs in this branch.
+
+## Work completed in the active branch (pending CI review)
+
+1. DP-03 read-back verification moved inside the same IndexedDB read-write transaction as active dataset writes. A failed verifier aborts and preserves the previous cache.
+2. Candidate freshness is checked against active snapshot date/publication time inside that transaction. A stale tab cannot overwrite a newer committed release; superseded staging bytes are cleared.
+3. DP-02 adds a 45-second request/body timeout, retained pending release and capped exponential retry (5 seconds to 60 seconds) without a fixed retry ceiling.
+4. DP-05 separates `retailos:shared-datasets-updated` from legacy `retailos:module-snapshots-updated`.
+5. Added browser-level IndexedDB tests for rollback, stale candidate protection, event separation, more-than-three retries and reuse of successful sibling datasets.
+
+## Immediate continuation
+
+1. Review the complete branch diff and confirm no existing module snapshot, logout, PWA update-safety or offline contract was changed.
+2. Run `npm run preflight`, Data Worker tests, existing targeted Playwright tests and `npm run test:data-platform` on the exact PR head.
+3. Fix all CI failures before considering DEV acceptance.
+4. Verify DEV runtime separately: WebSocket latest-on-connect, one failed dataset retried without re-downloading verified siblings, interrupted transfer recovery, stale candidate protection, event ordering and silent employee experience.
+5. Update the canonical data docs/status with exact CI and DEV evidence. No Production deploy or merge without the separate owner gate.
+
+**Important:** source implementation, CI, DEV runtime, physical-device acceptance and Production promotion are distinct evidence gates. Do not report unrun checks as passed.
 
 # AI handoff — RetailOS
 

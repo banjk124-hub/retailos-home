@@ -42,19 +42,19 @@ Current dataset names and headers are recorded in [DATA_MAP.md](./DATA_MAP.md). 
 
 ## 4. Client runtime source baseline
 
-**MAIN baseline:** merged commit `734695699c5c47ec15604a5a8938c6fce5c2a03f` (PR #324).
+**Current MAIN baseline:** `334717a82b6fb51ac73a689d382a3954127e4e36` (PR #335, 2026-12-10).  
+**Active hardening branch:** `fix/dp-02-05-integrity-recovery-events`, based on that MAIN commit.
+**DEV preview:** Cloudflare Pages preview deployments are enabled only for `fix/dp-02-05-integrity-recovery-events`; `main` remains the production branch and no Production deployment setting was changed.
 
 - `App.tsx` starts `startSnapshotReleaseRuntime` for the authenticated employee session and stops it on cleanup.
-- Runtime uses an authenticated app-level WebSocket `/ws` while the employee session is active.
-- Durable Object sends its persisted latest release on connection and broadcasts newly committed releases to connected clients.
-- Socket close triggers bounded exponential reconnect; reconnect receives the latest pointer and recovers missed signals.
-- `online` and auth-session changes may reconnect; foreground return reconnects only if the socket is missing/closed. No periodic polling or unconditional foreground HTTP latest check.
+- Runtime uses authenticated app-level WebSocket `/ws`; Durable Object sends its persisted latest release on connect and broadcasts newly committed releases.
+- Socket close triggers bounded exponential reconnect; reconnect receives the latest pointer. No periodic polling or unconditional foreground HTTP latest check.
 - A complete local cache for the signaled release skips payload download.
-- A new release validates its manifest and all five dataset payloads, stages compressed bytes through DP-02 checkpoints, and activates the complete candidate through one IndexedDB transaction.
-- DP-03 adds a supersession-aware abort signal for activation, full read-back verification (dataset identity, release ID, snapshot date, headers, row/column dimensions and row shape), journal commit after verification, and the shared-data event only after that commit.
-- DP-03 code and docs are on the current workstream branch; exact-head CI and DEV runtime acceptance must be checked separately.
-
-**PR #324 merged baseline:** the HTTP `GET /v1/latest` replacement was removed before merge. MAIN retains authenticated WebSocket latest-on-connect and reconnect recovery. DP-02 adds only client-side IndexedDB transfer checkpoints; it does not change Worker routes.
+- DP-02 persists compressed bytes per dataset before decode/validation, reuses verified bytes after restart, applies a 45-second request/body timeout and retains failed releases for capped exponential retry (5 seconds to 60 seconds).
+- DP-03 compares the candidate against active snapshot metadata and performs active writes plus read-back verification in one IndexedDB read-write transaction. A stale candidate or failed verifier cannot replace the last-known-good records.
+- Transfer journal is marked committed and compressed bytes are cleared only after the active transaction completes. The Shared Cache event is emitted after journal commit.
+- DP-05 separates `retailos:shared-datasets-updated` from the legacy `retailos:module-snapshots-updated` event.
+- Exact-head CI and DEV interruption/recovery acceptance must be checked separately. No Production deployment is included.
 
 ## 5. IndexedDB compatibility boundary
 
@@ -63,16 +63,19 @@ Current dataset names and headers are recorded in [DATA_MAP.md](./DATA_MAP.md). 
 - Object store: `snapshots`
 - Key path: `moduleId`
 - Existing module records use module IDs.
-- Shared dataset records use `dataset:<id>` as the `moduleId` value.
+- Shared dataset records use `dataset:<id>` as the `moduleId` value and may carry optional `publishedAt` metadata for release freshness comparison.
 
 DP-02 journal/staging compatibility requirements:
 1. Trace every reader/writer of `snapshots` and every record type.
 2. Keep existing module and dataset record reads compatible.
 3. DP-02 uses the disjoint `transfer:<releaseId>:<datasetId>` namespace; preserve it and keep `dataset:<id>` records unchanged.
-4. DP-03 must keep all active `dataset:<id>` writes in one transaction and must not emit the shared-data event before read-back and journal commit.
-5. A newer release received during candidate processing must abort the older candidate before its transaction can complete.
-6. Test upgrade/open behavior across tabs and existing IndexedDB records.
-7. Do not bump DB version or create a new store/database without a demonstrated need and migration tests.
+4. DP-03 compares active release metadata, writes all candidate `dataset:<id>` records and verifies them by read-back inside one read-write transaction.
+5. A read-back mismatch aborts that transaction and preserves the previous active records.
+6. A candidate older than an active record is rejected in the same transaction; superseded transfer bytes are cleared.
+7. Shared Cache event fires only after transaction completion and transfer-journal commit.
+8. Keep legacy module event and Shared Cache event separate.
+9. Test existing module/dataset records and multiple-tab stale-candidate ordering.
+10. Do not bump DB version or create a new store/database without a demonstrated need and migration tests.
 
 ## 6. Legacy module sync — do not conflate
 
@@ -86,7 +89,9 @@ DP-02 journal/staging compatibility requirements:
 - Show a business warning only when a specific operation becomes unsafe/unavailable, and describe that impact rather than the internal pipeline failure.
 - The temporary DP-02 Diagnostics Panel, fault-injection controls and test-only browser harness were removed after their acceptance work; do not restore them as runtime dependencies.
 - Real interruption and recovery acceptance is performed against the DEV browser runtime. Do not simulate force-close or claim background execution from an in-app diagnostic surface.
-- For DP-03 acceptance, inspect active `dataset:<id>` records and the transfer journal through approved developer tooling or targeted verification; keep employee UI silent.
+- For DP-03 acceptance, inspect active `dataset:<id>` records and the transfer journal through approved developer tooling or targeted verification; verify a forced read-back mismatch rolls back the transaction and preserves the previous active release.
+- For DP-05 acceptance, confirm Shared Cache updates emit only `retailos:shared-datasets-updated`; legacy Apps Script module sync continues to emit only `retailos:module-snapshots-updated`.
+- For multi-tab acceptance, commit a newer release first and verify an older candidate is rejected by the transaction freshness guard.
 
 - Never log access tokens, publisher secrets or dataset payloads.
 
@@ -95,7 +100,8 @@ DP-02 journal/staging compatibility requirements:
 ### Source and CI
 1. Record exact branch and HEAD SHA.
 2. Check exact-head CI result; distinguish build/test success from skipped integrations.
-3. Inspect Worker route and client runtime source at the same commit.
+3. Run the targeted Chromium Data Platform suite (`npm run test:data-platform`) in addition to preflight and Worker tests.
+4. Inspect Worker route and client runtime source at the same commit.
 
 ### DEV runtime (verify MAIN + DP-02)
 1. Confirm deployed DEV Worker version and route availability.
