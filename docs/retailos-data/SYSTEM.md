@@ -100,7 +100,7 @@ The accepted MAIN architecture uses an authenticated app-level WebSocket while t
 - `online` and auth-session changes may initiate recovery. Foreground return reconnects only when the socket is absent/closed; it does not issue an unconditional HTTP latest check.
 - No periodic polling or Supabase Realtime subscription is used for Snapshot discovery. App closure ends the runtime; the next authenticated startup/reconnect converges to the latest release.
 
-PR #324's HTTP `/v1/latest` replacement is being removed. MAIN WebSocket runtime and Worker routes are the baseline to preserve.
+PR #324's HTTP `/v1/latest` replacement was reverted. Current MAIN preserves the authenticated WebSocket runtime, latest-on-connect, broadcast and reconnect recovery.
 
 ## 7. Interrupted work and silent processing
 

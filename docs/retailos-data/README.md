@@ -44,7 +44,7 @@ PCR-01 là hợp đồng trình bày tính liên tục khi dữ liệu thay đ�
 - Publisher/Worker/client đang khóa vào 5 dataset hiện hành và header cụ thể. Đây là legacy operational contract của STEP7, không phải kiến trúc mở rộng cuối cùng.
 - IndexedDB: database `retailos-module-data`, store `snapshots`, keyPath `moduleId`; Shared Cache dùng `dataset:<id>`, DP-02 dùng `transfer:<releaseId>:<datasetId>`. Không tăng DB version hoặc tạo store/database mới.
 - MAIN runtime giữ tải song song 5 dataset; DP-02 bổ sung durable staging theo từng dataset để lần mở sau tái sử dụng bytes đã tải và xác minh.
-- Event hiện tại: `retailos:module-snapshots-updated`. Giữ tương thích khi chuẩn hóa event.
+- Event legacy module sync: `retailos:module-snapshots-updated`; Shared Cache release event: `retailos:shared-datasets-updated`. Không gộp hai contract.
 - Legacy Apps Script module sync vẫn tồn tại trong `moduleDataService.ts`; không mặc định coi nó đã được hợp nhất với Snapshot Release Runtime.
 - Không có đảm bảo PWA tiếp tục chạy sau khi người dùng force-close. Thiết kế phải phục hồi ở lần mở/foreground kế tiếp.
 
