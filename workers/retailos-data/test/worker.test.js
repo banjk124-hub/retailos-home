@@ -67,7 +67,7 @@ test("snapshot retention keeps the two newest committed snapshot dates and every
     { releaseId: "20261207-ffffffffffffffff", snapshotDates: [], hasManifest: true },
     { releaseId: "20261206-1111111111111111", snapshotDates: ["2026-12-06", "2026-12-11"], hasManifest: true },
   ];
-  const plan = planSnapshotReleaseRetention(releases, "20261211-aaaaaaaaaaaaaaaa");
+  const plan = planSnapshotReleaseRetention(releases, "20261211-aaaaaaaaaaaaaaaa", "2026-12-11");
   assert.deepEqual(plan.retainedSnapshotDates, ["2026-12-11", "2026-12-10"]);
   assert.deepEqual(plan.deleteReleaseIds, ["20261209-dddddddddddddddd", "20261208-eeeeeeeeeeeeeeee"]);
   assert.ok(!plan.deleteReleaseIds.includes("20261211-aaaaaaaaaaaaaaaa"));
