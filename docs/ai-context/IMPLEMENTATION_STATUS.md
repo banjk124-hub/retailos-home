@@ -1,18 +1,16 @@
-# Current implementation status — Data Platform DP-02..DP-05 hardening (2026-12-11)
+# Current implementation status — Data Platform DP-06 Snapshot Retention (2026-12-11)
 
-**Verified DEV MAIN:** `334717a82b6fb51ac73a689d382a3954127e4e36` (PR #335).  
-**Active branch:** `fix/dp-02-05-integrity-recovery-events`, created from the verified MAIN commit above.  
-**Scope:** DP-02 Transfer Manager, DP-03 Validation & Commit, DP-04 Shared Cache API, DP-05 Shared Data Event. No Feature dependency registry, business calculation, Seasonal Tết integration or employee-facing transfer UI is part of this branch.
+**Verified DEV MAIN:** `42984ecd268b85f6bbf2142300378cdebb4ea244` (PR #336).  
+**Active branch:** `feat/dp-06-snapshot-retention`, PR #337, based on the verified DEV MAIN above.  
+**Scope:** two-date retention across local Transfer Journal and Cloudflare R2. No feature-specific dependency registry, business calculations, Seasonal Tết integration or employee-facing transfer UI.
 
-## Current DP hardening work
+## Current DP status
 
-- DP-02: durable per-dataset checkpoints and compressed staging are present. This branch adds a 45-second dataset request/body timeout, capped exponential retry without fixed exhaustion, online wake-up and explicit superseded-transfer cleanup.
-- DP-03: candidate freshness check, active writes and read-back validation execute in one IndexedDB read-write transaction. A failed verifier aborts the transaction; the previous active records remain usable. No database version bump or new store.
-- Multi-tab safety: tabs may duplicate immutable dataset downloads, but transaction-level freshness comparison prevents an older candidate from overwriting a newer active release. No BroadcastChannel or global transfer coordinator is introduced.
-- DP-04: Shared Cache remains dataset-ID/payload generic. The current publisher and runtime remain fixed to the five operational datasets.
-- DP-05: Shared Cache event is `retailos:shared-datasets-updated`; legacy module sync retains `retailos:module-snapshots-updated`.
-- Added Chromium/IndexedDB browser tests for read-back rollback, stale-candidate rejection, event isolation, retry beyond the old ceiling and per-dataset checkpoint reuse.
-- **Not yet verified:** exact-head CI, DEV runtime interruption/recovery, force-close/reopen behavior on deployed DEV, and physical-device/storage-pressure acceptance. Do not claim DP complete until the relevant gates pass.
+- DP-01..DP-05: source foundations and hardening are merged. WebSocket release signaling, durable transfer recovery, transactional cache commit, generic Shared Cache and isolated Shared Cache event remain in place.
+- DP-06 local: pruning is scoped to `recordType: snapshot-transfer`; active Shared Cache dataset dates anchor the window; two newest distinct dates are retained; recent pending/downloading records are protected by a 15-minute lease.
+- DP-06 cloud: daily DEV Worker Cron reads SnapshotHub's authoritative latest pointer, paginates only `releases/`, retains all release IDs on the two newest committed dates, and protects ambiguous metadata groups. No permanent-data prefix is touched.
+- **Pending:** exact-head PR #337 CI, merged-MAIN DEV runtime verification and confirmation that the scheduled DEV cleanup deletes only expired R2 release objects.
+- Production remains untouched. Do not claim DP-06 complete until the CI and DEV runtime gates pass.
 
 
 # Current verified implementation status — 2026-12-05 (PS-08 Home Experience active)
