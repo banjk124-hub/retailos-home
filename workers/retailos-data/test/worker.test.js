@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assertAllowedOrigin, DATASET_HEADERS, DATASET_IDS, extractBearerToken, getDatasetObjectKey, SnapshotHub, validateDatasetRows } from "../index.js";
+import { assertAllowedOrigin, cleanupSnapshotReleases, DATASET_HEADERS, DATASET_IDS, extractBearerToken, getDatasetObjectKey, planSnapshotReleaseRetention, SnapshotHub, validateDatasetRows } from "../index.js";
 
 test("the five approved Seasonal source datasets keep their exact source headers", () => {
   assert.deepEqual(DATASET_IDS, ["ton-gia", "thay-doi-gia", "thung-lo", "date", "in-gia"]);
@@ -54,4 +54,61 @@ test("extractBearerToken parses standard Authorization headers", () => {
   assert.equal(extractBearerToken("bearer token-value"), "token-value");
   assert.equal(extractBearerToken("Basic abc"), "");
   assert.equal(extractBearerToken(""), "");
+});
+
+
+test("snapshot retention keeps the two newest committed snapshot dates and every release on those dates", () => {
+  const releases = [
+    { releaseId: "20261211-aaaaaaaaaaaaaaaa", snapshotDates: ["2026-12-11"], hasManifest: true },
+    { releaseId: "20261211-bbbbbbbbbbbbbbbb", snapshotDates: ["2026-12-11"], hasManifest: true },
+    { releaseId: "20261210-cccccccccccccccc", snapshotDates: ["2026-12-10"], hasManifest: true },
+    { releaseId: "20261209-dddddddddddddddd", snapshotDates: ["2026-12-09"], hasManifest: true },
+    { releaseId: "20261208-eeeeeeeeeeeeeeee", snapshotDates: ["2026-12-08"], hasManifest: false },
+    { releaseId: "20261207-ffffffffffffffff", snapshotDates: [], hasManifest: true },
+    { releaseId: "20261206-1111111111111111", snapshotDates: ["2026-12-06", "2026-12-11"], hasManifest: true },
+  ];
+  const plan = planSnapshotReleaseRetention(releases, "20261211-aaaaaaaaaaaaaaaa");
+  assert.deepEqual(plan.retainedSnapshotDates, ["2026-12-11", "2026-12-10"]);
+  assert.deepEqual(plan.deleteReleaseIds, ["20261209-dddddddddddddddd", "20261208-eeeeeeeeeeeeeeee"]);
+  assert.ok(!plan.deleteReleaseIds.includes("20261211-aaaaaaaaaaaaaaaa"));
+  assert.ok(!plan.deleteReleaseIds.includes("20261206-1111111111111111"));
+});
+
+test("R2 cleanup paginates releases/ only, protects latest pointer and keeps previous snapshot date", async () => {
+  const pages = [
+    { objects: [
+      { key: "releases/20261211-aaaaaaaaaaaaaaaa/manifest.json", customMetadata: { snapshotDate: "2026-12-11" } },
+      { key: "releases/20261211-aaaaaaaaaaaaaaaa/ton-gia.json.gz", customMetadata: { snapshotDate: "2026-12-11" } },
+      { key: "releases/20261211-bbbbbbbbbbbbbbbb/manifest.json", customMetadata: { snapshotDate: "2026-12-11" } },
+    ], truncated: true, cursor: "page-2" },
+    { objects: [
+      { key: "releases/20261210-cccccccccccccccc/manifest.json", customMetadata: { snapshotDate: "2026-12-10" } },
+      { key: "releases/20261209-dddddddddddddddd/manifest.json", customMetadata: { snapshotDate: "2026-12-09" } },
+      { key: "releases/20261209-dddddddddddddddd/ton-gia.json.gz", customMetadata: { snapshotDate: "2026-12-09" } },
+      { key: "releases/20261208-eeeeeeeeeeeeeeee/ton-gia.json.gz", customMetadata: { snapshotDate: "2026-12-08" } },
+      { key: "releases/20261206-1111111111111111/manifest.json", customMetadata: {} },
+    ], truncated: false }
+  ];
+  const listCalls = [], deleted = [];
+  const env = {
+    SNAPSHOT_HUB: { idFromName: (name) => name, get: () => ({ fetch: async (url) => {
+      assert.equal(url, "https://snapshot-hub/latest");
+      return Response.json({ latestRelease: { releaseId: "20261211-aaaaaaaaaaaaaaaa", snapshotDate: "2026-12-11" } });
+    } }) },
+    SNAPSHOTS: {
+      list: async (options) => { listCalls.push(options); assert.equal(options.prefix, "releases/"); return pages[listCalls.length - 1]; },
+      delete: async (keys) => { deleted.push(...keys); }
+    }
+  };
+  const result = await cleanupSnapshotReleases(env);
+  assert.equal(listCalls.length, 2);
+  assert.equal(listCalls[1].cursor, "page-2");
+  assert.deepEqual(result.retainedSnapshotDates, ["2026-12-11", "2026-12-10"]);
+  assert.equal(result.protectedReleaseId, "20261211-aaaaaaaaaaaaaaaa");
+  assert.deepEqual(result.deletedReleaseIds, ["20261209-dddddddddddddddd", "20261208-eeeeeeeeeeeeeeee"]);
+  assert.deepEqual(deleted, [
+    "releases/20261209-dddddddddddddddd/manifest.json",
+    "releases/20261209-dddddddddddddddd/ton-gia.json.gz",
+    "releases/20261208-eeeeeeeeeeeeeeee/ton-gia.json.gz"
+  ]);
 });
