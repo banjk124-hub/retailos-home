@@ -55,8 +55,9 @@ function isValidSnapshotDate(value) {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
-export function planSnapshotReleaseRetention(releases, latestReleaseId) {
+export function planSnapshotReleaseRetention(releases, latestReleaseId, latestSnapshotDate) {
   const committedDates = new Set();
+  if (isValidSnapshotDate(latestSnapshotDate)) committedDates.add(latestSnapshotDate);
   for (const release of releases) {
     if (!release.hasManifest || release.snapshotDates.length !== 1) continue;
     const snapshotDate = release.snapshotDates[0];
@@ -128,7 +129,7 @@ export async function cleanupSnapshotReleases(env) {
     snapshotDates: [...release.snapshotDates],
     hasManifest: release.hasManifest || release.releaseId === latestRelease.releaseId
   }));
-  const plan = planSnapshotReleaseRetention(groups, latestRelease.releaseId);
+  const plan = planSnapshotReleaseRetention(groups, latestRelease.releaseId, latestRelease.snapshotDate);
   let deletedObjects = 0;
   for (const releaseId of plan.deleteReleaseIds) {
     const release = releases.get(releaseId);
