@@ -59,7 +59,7 @@ export function planSnapshotReleaseRetention(releases, latestReleaseId, latestSn
   const committedDates = new Set();
   if (isValidSnapshotDate(latestSnapshotDate)) committedDates.add(latestSnapshotDate);
   for (const release of releases) {
-    if (!release.hasManifest || release.snapshotDates.length !== 1) continue;
+    if (!release.hasManifest || release.hasAmbiguousMetadata || release.snapshotDates.length !== 1) continue;
     const snapshotDate = release.snapshotDates[0];
     if (isValidSnapshotDate(snapshotDate)) committedDates.add(snapshotDate);
   }
@@ -68,7 +68,7 @@ export function planSnapshotReleaseRetention(releases, latestReleaseId, latestSn
   const cutoffDate = retainedSnapshotDates[retainedSnapshotDates.length - 1] || null;
   const deleteReleaseIds = [];
   for (const release of releases) {
-    if (release.releaseId === latestReleaseId || release.snapshotDates.length !== 1) continue;
+    if (release.releaseId === latestReleaseId || release.hasAmbiguousMetadata || release.snapshotDates.length !== 1) continue;
     const snapshotDate = release.snapshotDates[0];
     if (!isValidSnapshotDate(snapshotDate) || !cutoffDate || snapshotDate >= cutoffDate) continue;
     deleteReleaseIds.push(release.releaseId);
@@ -103,13 +103,23 @@ export async function cleanupSnapshotReleases(env) {
       const releaseId = match[1];
       let release = releases.get(releaseId);
       if (!release) {
-        release = { releaseId, keys: [], snapshotDates: new Set(), hasManifest: false };
+        release = { releaseId, keys: [], snapshotDates: new Set(), hasManifest: false, hasAmbiguousMetadata: false };
         releases.set(releaseId, release);
       }
       release.keys.push(object.key);
-      if (match[2] === "manifest.json") release.hasManifest = true;
-      const snapshotDate = object.customMetadata && object.customMetadata.snapshotDate;
-      if (isValidSnapshotDate(snapshotDate)) release.snapshotDates.add(snapshotDate);
+      const metadata = object.customMetadata || {};
+      if (match[2] === "manifest.json") {
+        release.hasManifest = true;
+        if (metadata.snapshotDate !== undefined) {
+          if (isValidSnapshotDate(metadata.snapshotDate)) release.snapshotDates.add(metadata.snapshotDate);
+          else release.hasAmbiguousMetadata = true;
+        }
+      } else if (isValidSnapshotDate(metadata.snapshotDate)) {
+        release.snapshotDates.add(metadata.snapshotDate);
+      } else {
+        // Dataset objects without a trustworthy date cannot be safely aged out.
+        release.hasAmbiguousMetadata = true;
+      }
     }
     if (page.truncated) {
       if (!page.cursor || page.cursor === cursor) throw new Error("R2 release listing returned an invalid continuation cursor.");
@@ -121,13 +131,14 @@ export async function cleanupSnapshotReleases(env) {
   if (latestGroup) latestGroup.snapshotDates.add(latestRelease.snapshotDate);
   else releases.set(latestRelease.releaseId, {
     releaseId: latestRelease.releaseId, keys: [],
-    snapshotDates: new Set([latestRelease.snapshotDate]), hasManifest: true
+    snapshotDates: new Set([latestRelease.snapshotDate]), hasManifest: true, hasAmbiguousMetadata: false
   });
   const groups = [...releases.values()].map((release) => ({
     releaseId: release.releaseId,
     keys: release.keys,
     snapshotDates: [...release.snapshotDates],
-    hasManifest: release.hasManifest || release.releaseId === latestRelease.releaseId
+    hasManifest: release.hasManifest || release.releaseId === latestRelease.releaseId,
+    hasAmbiguousMetadata: release.hasAmbiguousMetadata
   }));
   const plan = planSnapshotReleaseRetention(groups, latestRelease.releaseId, latestRelease.snapshotDate);
   let deletedObjects = 0;
