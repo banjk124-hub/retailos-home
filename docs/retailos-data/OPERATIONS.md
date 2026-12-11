@@ -136,3 +136,14 @@ No Production deployment, migration or promotion is authorized by this PR/docume
 - [DATA_MAP.md](./DATA_MAP.md): current publisher inventory/schema.
 - PCR-01 v1.1: rendered-content continuity and silent data processing.
 - [PWA_RUNTIME_RELEASE.md](../ai-context/PWA_RUNTIME_RELEASE.md): application code/assets release, separate from data release.
+
+
+## 11. Snapshot retention and cleanup
+
+- DEV Worker Cron: daily at 11:00 UTC (18:00 Vietnam time), after the normal publisher window; configured in `workers/retailos-data/wrangler.toml`.
+- The Worker reads the authoritative latest release from the existing `SnapshotHub` Durable Object, then paginates only R2 keys under `releases/` with custom metadata.
+- Retention is based on the two newest distinct committed `snapshotDate` values, not a rolling 48-hour timestamp. Multiple release IDs on either date are retained.
+- The latest Durable Object pointer and its snapshot date are protected even if older object metadata is incomplete. A release group with missing or conflicting date metadata is skipped rather than guessed.
+- Expired release keys are deleted in batches of at most 1,000. No other bucket prefix is listed or deleted.
+- Local Transfer Journal cleanup uses the existing IndexedDB `snapshots` store and only deletes `recordType: snapshot-transfer` records outside the two-date window. Active records have a 15-minute lease; legacy module and `dataset:<id>` records are excluded.
+- Cron cleanup is independent from `commitRelease()`; failures are logged and retried at the next scheduled invocation. No Production deployment or bucket operation is part of this change.
