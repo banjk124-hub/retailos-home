@@ -589,7 +589,10 @@ export async function markSnapshotTransfersCommitted(
   datasetIds: readonly SnapshotDatasetId[],
 ): Promise<void> {
   const records = await getSnapshotTransferRecords(releaseId, datasetIds);
-  if (records.length === 0) return;
+  if (records.length === 0) {
+    await pruneSnapshotTransferJournal();
+    return;
+  }
   beginModuleDataOperation();
   try {
     await withTransaction<void>('readwrite', (store) => new Promise<void>((resolve, reject) => {
