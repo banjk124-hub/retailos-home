@@ -403,6 +403,11 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
           const queuedRelease = pendingRelease as SnapshotReleaseMessage | null;
           if (queuedRelease && queuedRelease.releaseId !== release.releaseId) {
             retryCount = 0;
+            try {
+              await markSnapshotTransfersSuperseded(release.releaseId, SNAPSHOT_DATASET_IDS);
+            } catch (cleanupError) {
+              console.warn("[RetailOS Snapshot Runtime] Could not clear superseded transfer staging.", cleanupError);
+            }
             continue;
           }
           if (error instanceof Error && error.name === "SupersededSnapshotError") {
