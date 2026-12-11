@@ -44,6 +44,7 @@ Current dataset names and headers are recorded in [DATA_MAP.md](./DATA_MAP.md). 
 
 **Current MAIN baseline:** `334717a82b6fb51ac73a689d382a3954127e4e36` (PR #335, 2026-12-10).  
 **Active hardening branch:** `fix/dp-02-05-integrity-recovery-events`, based on that MAIN commit.
+**DEV preview:** Cloudflare Pages preview deployments are enabled only for `fix/dp-02-05-integrity-recovery-events`; `main` remains the production branch and no Production deployment setting was changed.
 
 - `App.tsx` starts `startSnapshotReleaseRuntime` for the authenticated employee session and stops it on cleanup.
 - Runtime uses authenticated app-level WebSocket `/ws`; Durable Object sends its persisted latest release on connect and broadcasts newly committed releases.
