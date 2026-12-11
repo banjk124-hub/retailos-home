@@ -30,14 +30,15 @@ PCR-01 là hợp đồng trình bày tính liên tục khi dữ liệu thay đ�
 
 ## Trạng thái implementation và baseline kiến trúc
 
-- **MAIN baseline:** `334717a82b6fb51ac73a689d382a3954127e4e36` (PR #335, 2026-12-10). Giữ authenticated WebSocket, latest-on-connect, broadcast và reconnect.
-- **DP hardening branch:** `fix/dp-02-05-integrity-recovery-events`, tách từ MAIN baseline trên. Chưa merge; CI exact-head và DEV runtime acceptance là các gate bắt buộc.
-- **DP-02:** durable per-dataset checkpoints và compressed staging đã có. Đợt hardening bổ sung timeout 45 giây cho mỗi request/body, retry không mất release với exponential backoff có trần 60 giây, và tái sử dụng các dataset đã xác minh.
-- **DP-03:** read-back và kiểm tra candidate được chuyển vào cùng read-write IndexedDB transaction với bước ghi active records. Nếu xác minh thất bại, transaction abort và giữ nguyên last-known-good. Transaction cũng so sánh snapshotDate/publishedAt với record active để chặn candidate cũ từ tab khác.
-- **DP-04:** Shared Cache API giữ dataset ID và payload tổng quát; publisher/runtime hiện tại vẫn dùng contract năm dataset.
-- **DP-05:** event Shared Cache được tách thành `retailos:shared-datasets-updated`; event `retailos:module-snapshots-updated` tiếp tục dành cho legacy Apps Script module sync.
-- **Behavioral verification:** bổ sung Playwright browser tests chạy IndexedDB thật trong Chromium cho rollback khi read-back thất bại, stale-release guard, event isolation và retry quá ba lần. Chưa được coi là pass cho đến khi exact-head CI chạy xong.
-- **DEV runtime acceptance:** vẫn tách biệt với CI; chưa tuyên bố force-close/resume, network recovery hoặc thiết bị thật đã nghiệm thu.
+- **DEV MAIN baseline:** `42984ecd268b85f6bbf2142300378cdebb4ea244` (PR #336, 2026-12-11). DP-02..DP-05 hardening đã được merge; authenticated WebSocket, latest-on-connect, broadcast và reconnect được giữ nguyên.
+- **Active work:** DP-06 Snapshot Retention, PR #337, branch `feat/dp-06-snapshot-retention`, based on the verified DEV MAIN baseline above.
+- **DP-02:** durable per-dataset checkpoints, compressed staging, 45-second request/body timeout, capped exponential retry without a fixed retry ceiling, online wake-up and verified sibling reuse.
+- **DP-03:** candidate freshness check and read-back verification execute inside the same IndexedDB read-write transaction as active writes. Failed verification aborts and preserves last-known-good data.
+- **DP-04:** Shared Cache API remains dataset-ID/payload generic; current publisher/runtime retains the five-dataset operational contract.
+- **DP-05:** Shared Cache uses `retailos:shared-datasets-updated`; legacy module sync retains `retailos:module-snapshots-updated`.
+- **DP-02..DP-05 CI:** PR #336 exact-head CI passed, including Auth Worker security, Data Worker contract, Playwright runtime and IndexedDB/recovery coverage. DEV runtime has separately confirmed newly published data reaches Shared Cache; this does not replace DP-06 acceptance.
+- **DP-06 CI/runtime:** implementation and targeted tests are in PR #337. Exact-head CI and post-merge DEV runtime acceptance are pending. No Production deployment or R2 deletion is authorized by this branch.
+
 
 ## Các giới hạn hiện tại phải giữ rõ
 
