@@ -1292,10 +1292,7 @@
 }
 
 .tet-hamper-exit-dialog {
-  background: var(--color-surface-panel);
-  border: 1px solid var(--hamper-border);
   border-radius: var(--radius-2xl);
-  box-shadow: var(--shadow-ambient);
   display: grid;
   gap: var(--space-3);
   max-width: 420px;
