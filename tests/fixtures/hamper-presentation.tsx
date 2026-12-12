@@ -128,25 +128,42 @@ function Harness() {
 
   if (view === 'library') {
     return (
-      <HamperLibraryView
-        employeeName="Nhân viên kiểm thử"
-        workspaceRestored
-        busy={false}
-        onBack={() => setView('builder')}
-        localDraftError=""
-        notice={notice}
-        onDismissNotice={() => setNotice('')}
-        error=""
-        dirty={draftItems.length > 0}
-        hamperName={hamperName}
-        draftItemCount={draftItems.length}
-        localDraftSaved
-        onResumeDraft={() => setView('builder')}
-        onCreate={() => { setDraftItems([]); setHamperName(''); setView('builder'); }}
-        sharedListReady
-        sharedHampers={savedHampers}
-        onOpenHamper={() => setView('builder')}
-      />
+      <>
+        <MotionPresence as="div" preset={MOTION_PRESETS.presence} phase="reveal" className="tet-hamper-library-view-enter">
+          <HamperLibraryView
+            employeeName="Nhân viên kiểm thử"
+            workspaceRestored
+            busy={false}
+            isOffline={false}
+            onBack={() => setView('builder')}
+            localDraftError=""
+            notice={notice}
+            onDismissNotice={() => setNotice('')}
+            error=""
+            dirty={draftItems.length > 0}
+            hamperName={hamperName}
+            draftItemCount={draftItems.length}
+            localDraftSaved
+            onResumeDraft={() => setView('builder')}
+            onCreate={() => { setDraftItems([]); setHamperName(''); setView('builder'); }}
+            sharedListReady
+            sharedHampers={libraryHampers}
+            onOpenHamper={() => setView('builder')}
+            onArchiveHamper={setPendingArchive}
+          />
+        </MotionPresence>
+        <HamperArchiveConfirmation
+          hamper={pendingArchive}
+          busy={false}
+          isOffline={false}
+          onCancel={() => setPendingArchive(null)}
+          onConfirm={() => {
+            if (pendingArchive) setLibraryHampers((current) => current.filter((item) => item.id !== pendingArchive.id));
+            setPendingArchive(null);
+            setNotice('Đã xóa bộ quà khỏi thư viện.');
+          }}
+        />
+      </>
     );
   }
 
