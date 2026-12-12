@@ -2,7 +2,7 @@ import { Camera, ChevronRight, Search, X } from 'lucide-react';
 import BarcodeScanner from '../../scanner/components/BarcodeScanner';
 import { isScannerSupportedDevice } from '../../scanner/integration';
 import { useHamperWorkspace } from './useHamperWorkspace';
-import { formatHamperMoney } from './hamperPricing';
+import { formatHamperMoney, formatHamperSnapshotDate } from './hamperPricing';
 import { useModalFocus } from './useModalFocus';
 import HamperSelectedProductsPanel from './HamperSelectedProductsPanel';
 import HamperProductDetailSheet from './HamperProductDetailSheet';
@@ -143,7 +143,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                 </div>
                 <div className="tet-hamper-snapshot">
                   {catalogMeta
-                    ? 'Giá và tồn được tính từ danh mục sản phẩm đang có trên thiết bị.'
+                    ? `Giá và tồn đang dùng danh mục ngày ${formatHamperSnapshotDate(catalogMeta.snapshotDate)}.`
                     : 'Chưa có danh mục sản phẩm trên thiết bị. Kết nối mạng để tải danh mục trước khi tạo bộ quà.'}
                 </div>
 
