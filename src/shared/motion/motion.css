@@ -55,6 +55,12 @@
   animation: motion-fade-up var(--motion-phase-duration, var(--motion-duration-emphasized)) var(--motion-phase-easing, var(--motion-ease-enter)) both;
 }
 
+.motion-button {
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
 .motion-cascade[data-motion-phase="reveal"] > *:not([data-motion-cascade-ignore]) {
   animation: motion-cascade-settle var(--motion-duration-standard) var(--motion-ease-enter) both;
 }
