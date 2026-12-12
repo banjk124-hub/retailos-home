@@ -710,9 +710,10 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         }).catch(() => {
           // A failed local cache write must not clear the last-known-good list.
         });
-      } else {
-        // Until the forward database migration is deployed, refresh only the affected record.
-        void loadHamperDetails(hamperId, true, userId);
+      } else if (!reconciliationStarted) {
+        // A payload without the committed summary indicates schema drift; reconcile once, not once per item.
+        reconciliationStarted = true;
+        void loadSharedHampers(true, userId, Date.now() - 3000);
       }
 
       const current = selectedRef.current;
