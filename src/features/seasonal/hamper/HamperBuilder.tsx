@@ -68,7 +68,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     discardAndSwitchHamper,
     markDraftDirty,
   } = useHamperWorkspace({ isOffline, isPageActive });
-  const cartDialogRef = useModalFocus(cartOpen, () => setCartOpen(false));
+  const cartDialogRef = useModalFocus<HTMLDivElement>(cartOpen, () => setCartOpen(false));
   return (
     <section className="tet-hamper-builder" aria-label="Hamper tự chọn">
       {scannerOpen && (
