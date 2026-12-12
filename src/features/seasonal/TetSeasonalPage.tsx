@@ -6,6 +6,7 @@ import { useShellNavigationRegistration } from '../../platform/shell/shellNaviga
 import HamperBuilder from './hamper/HamperBuilder';
 import './seasonalPageBase.css';
 import './tetSeasonalPage.css';
+import './tetSeasonalWorkspaces.css';
 
 const NAV_ITEMS = [
   { id: 'home', label: 'Trang chủ', icon: House },
