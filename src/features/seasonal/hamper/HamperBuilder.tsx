@@ -213,13 +213,24 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     let cachedIndex: Awaited<ReturnType<typeof getHamperSharedIndex>> = undefined;
     try {
       cachedIndex = await getHamperSharedIndex(userId);
-      if (cachedIndex && (!workspaceUserId || workspaceUserId === userId)) {
-        setSharedHampers(cachedIndex.entries.map((entry) => ({ ...entry, items: [] })));
-      }
     } catch {
-      setError('Không thể đọc danh sách bộ quà đã lưu trên thiết bị.');
-      return [];
+      // A cache read failure must not erase the in-memory list or prevent an online recovery read.
+      setError('Không thể đọc bản lưu trên thiết bị. Đang thử lấy danh sách mới nhất.');
     }
+    const applyEntries = (entries: readonly HamperSharedSummary[]) => {
+      if (!workspaceUserId || workspaceUserId === userId) {
+        setSharedHampers(entries.map((entry) => ({ ...entry, items: [] })));
+      }
+      const current = selectedRef.current;
+      if (current && dirtyRef.current) {
+        const remote = entries.find((entry) => entry.id === current.id);
+        if (!remote || remote.revision > current.revision) {
+          setConflict(true);
+          setNotice('Bộ quà đã được người khác thay đổi. Bản bạn đang làm trên thiết bị vẫn được giữ nguyên.');
+        }
+      }
+    };
+    if (cachedIndex) applyEntries(cachedIndex.entries);
 
     if (cachedIndex && !force) {
       setError('');
@@ -265,9 +276,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         }
         throw new Error('Không thể xác minh danh sách bộ quà sau khi tải.');
       }
-      if (!workspaceUserId || workspaceUserId === userId) {
-        setSharedHampers(summaries.map((entry) => ({ ...entry, items: [] })));
-      }
+      applyEntries(summaries);
       setError('');
       return summaries.map((entry) => ({ ...entry, items: [] }));
     } catch {
@@ -563,9 +572,8 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   useEffect(() => {
     if (!isPageActive) return;
     void loadCatalog();
-    // Saved lists render from the durable local cache. Realtime Replay handles missed changes.
-    void loadSharedHampers();
-  }, [isPageActive, loadCatalog, loadSharedHampers]);
+    // The Realtime bootstrap owns the single initial shared-list read; repeat mounts use cache.
+  }, [isPageActive, loadCatalog]);
 
   useEffect(() => {
     const handleSnapshotUpdate = (event: Event) => {
