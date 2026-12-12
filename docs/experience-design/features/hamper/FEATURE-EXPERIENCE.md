@@ -107,21 +107,23 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 ### Supabase read/write
 
 - save_tet_hamper(...): mutation đầu cuối với expected revision và idempotency request ID.
+- get_tet_hamper_sync_snapshot(): full snapshot + server cursor chỉ dùng khi cache chưa có hoặc cần phục hồi.
+- list_tet_hampers() và get_tet_hamper_detail(uuid) đã được drop; UI không còn list/detail read RPC.
 - Không có Supabase write khi gõ, tìm kiếm, thêm sản phẩm, đổi số lượng hoặc lưu nháp.
 - Không truy vấn Supabase theo từng lần mở Library, mở chi tiết hoặc mỗi lần render; UI đọc shared-cache local.
-- Một lần bootstrap có kiểm soát khi thiết bị chưa có cache và reconciliation khi phát hiện mất event/quá retention là ngoại lệ phục hồi, không phải read path thường ngày. Cần giảm tối đa các trường hợp này và không dùng chúng làm polling.
+- Một lần full snapshot bootstrap khi thiết bị chưa có cache và reconciliation khi phát hiện mất event/quá retention là ngoại lệ phục hồi, không phải read path thường ngày. Không dùng chúng làm polling.
 - Save thành công cập nhật local cache từ kết quả mutation và dữ liệu đã gửi; không read-after-write.
 - Các migration DEV hiện có còn read RPC; cần đánh giá lại và chỉ giữ nếu cần cho bootstrap/recovery đã được chấp thuận. Production chưa thay đổi.
 
 ### Broadcast Replay
 
 - Một private channel cho danh sách đã chốt; không tạo subscription theo từng Hamper.
-- Payload hiện tại chỉ gồm summary: hamperId, revision, action, name, status, itemCount, createdAt và updatedAt. Đây chưa đủ để thiết bị nhận có thể cache đầy đủ detail mà không đọc lại server; cần bổ sung hợp đồng mutation event đầy đủ hoặc snapshot bootstrap có kiểm soát.
+- Broadcast sau commit chứa metadata và full committed Hamper snapshot để thiết bị nhận ghi thẳng detail vào app-scoped cache. image_url được bỏ khỏi event để giảm payload; thiết bị resolve ảnh từ local catalog. Payload vượt 180 KiB phát requiresSnapshot và chỉ gọi full snapshot recovery một lần.
 - Trigger là DEFERRABLE INITIALLY DEFERRED để itemCount phản ánh parent + items sau commit.
 - Project dùng @supabase/supabase-js 2.120.0. Replay hỗ trợ tối đa 100 message mỗi lần, mặc định 25 và retention 72 giờ.
 - Cursor epoch-millisecond lưu local.
 - Event revision cũ/equal bị bỏ qua. Replay event cập nhật summary nhưng không tiến cursor; cursor chỉ tiến khi nhận live event mới hoặc full-list reconciliation hoàn tất. Nếu reconnect trước đó, Replay có thể gửi lại event; revision guard khiến xử lý lặp an toàn.
-- Live event cập nhật cursor với overlap 3 giây; hiện tại detail cache thiếu sẽ còn phải đọc RPC khi mở. Đây là điểm chưa đạt mục tiêu nhận dữ liệu rồi cache lại; cần xử lý ở write/event contract, không che bằng query theo từng màn hình.
+- Live event cập nhật cursor với overlap 3 giây và ghi full detail vào local cache. Mở chi tiết chỉ đọc cache; không query theo từng Hamper.
 - Nếu detail đang mở và bản nháp chưa dirty, cập nhật detail. Nếu dirty, giữ nguyên bản nháp và yêu cầu giải quyết xung đột.
 - Full-list reconciliation chỉ khi cache chưa có, cursor quá retention, Replay đạt 100 message hoặc payload không đúng hợp đồng.
 - Không polling và không tải lại danh sách chỉ vì SUBSCRIBED.
@@ -173,8 +175,10 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 - [ ] Typography: role, scale, weight, line-height, truncation và số liệu VND tuân theo DS; không có font/scale riêng của Hamper.
 - [ ] Iconography: icon semantic từ registry/approved Lucide contract; icon chức năng có accessible name, kích thước/stroke nhất quán; không animate mặc định mọi icon.
 - [ ] Buttons/controls: rest, hover, focus-visible, pressed, disabled, busy, success và error; feedback tức thời, không double-submit.
-- [ ] Motion: dùng MotionProvider, shared motion tokens/presets và MotionSheet/MotionPresence/MotionButton khi semantics khớp; không tạo motion CSS/timing riêng nếu shared primitive đã đáp ứng.
-- [ ] Visual effects: surface/elevation/overlay/backdrop dùng shared semantic primitives; không thêm blur/glow/gradient chỉ để trang trí.
+- [x] Motion: dùng MotionProvider, shared motion tokens/presets, MotionSheet/MotionPresence/MotionButton và useMotionSheetPresence; không tạo timing riêng cho sheet/page reveal.
+- [x] Interaction Feedback: toàn bộ button trong Hamper chuyển qua MotionButton; trạng thái press/disabled/focus do shared primitive quản lý.
+- [x] Iconography: glyphs của Hamper chuyển qua shared Icon renderer; không tự đặt stroke/size theo từng SVG.
+- [ ] Visual effects: surface/elevation/overlay/backdrop dùng shared semantic primitives; backdrop và sheet đã dùng shared motion surface, còn card/surface ownership cần tiếp tục audit.
 - [ ] Accessibility: keyboard, focus trap/restore, Escape, touch target, contrast, screen reader và prefers-reduced-motion.
 
 ### Hamper-owned choreography
@@ -189,3 +193,12 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 - [ ] Physical device acceptance được ghi riêng; CI không được dùng thay thế.
 
 **Trạng thái:** Các mục trên là acceptance gates, chưa được coi là đã pass chỉ từ source inspection.
+
+## 11. Source integration status (2026-12-12)
+
+- Shared cache namespace đã chuyển sang App scope; Working State vẫn employee-scoped. Legacy shared cache user-key được migrate sang App key, giữ index theo cursor mới nhất và detail theo revision cao nhất.
+- Library/bootstrap dùng full snapshot RPC một lần; chi tiết đã cache không gọi per-Hamper read RPC. Realtime Broadcast sau commit mang full snapshot; event vượt budget 180 KiB kích hoạt recovery snapshot.
+- Supabase DEV đã áp dụng migration full snapshot và drop list/detail read RPC. Production chưa thay đổi.
+- Hamper page reveal, detail/cart sheet exit, reduced-motion handling, button feedback và icon rendering đã chuyển sang shared motion/icon primitives.
+- Typography và micro-interaction timing đã chuyển sang DS/motion tokens; custom layout/surface CSS vẫn còn và sẽ chỉ được giữ, sửa hoặc loại bỏ sau import/selector ownership audit.
+- Chưa nghiệm thu runtime hai thiết bị, multi-tab, mobile/tablet/desktop thực tế hoặc performance profiling. CI trên exact head vẫn là gate bắt buộc.
