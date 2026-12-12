@@ -1,5 +1,6 @@
 import { AlertTriangle, Minus, Plus, ShoppingBasket, Trash2 } from 'lucide-react';
 import { Icon } from '../../../shared/icons';
+import { MotionButton } from '../../../shared/motion';
 import { formatHamperMoney, type HamperPriceBaseline, type HamperProduct } from './hamperPricing';
 import type { HamperDraftItemSnapshot } from './hamperLocalStore';
 
@@ -138,9 +139,9 @@ export default function HamperSelectedProductsPanel({
           <button type="button" onClick={onKeepDraft}>Giữ bản của tôi và lưu tiếp</button>
         </div>
       )}
-      <button type="button" className="tet-hamper-save" disabled={!canSave} onClick={onSave}>
+      <MotionButton variant="brand" type="button" className="tet-hamper-save" disabled={!canSave} onClick={onSave}>
         {busy ? 'Đang lưu…' : selectedHamper ? 'Lưu thay đổi' : 'Lưu và chia sẻ bộ quà'}
-      </button>
+      </MotionButton>
       {isOffline && <p className="tet-hamper-offline">Bạn vẫn có thể tiếp tục chọn sản phẩm. Bộ quà chỉ được chia sẻ sau khi bạn xác nhận lưu khi có mạng.</p>}
     </section>
   );
