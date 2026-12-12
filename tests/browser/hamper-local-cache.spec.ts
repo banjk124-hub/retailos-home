@@ -198,9 +198,15 @@ test('HAM-04 caches finalized shared Hampers locally and applies only newer revi
     await local.commitHamperSharedDetail(userId, firstDetail);
     await local.upsertHamperSharedSummary(userId, {
       ...firstSummary, name: 'Bộ quà gia đình mới', revision: 2, updated_at: '2026-12-12T09:10:00.000Z',
+    });
+    await local.upsertHamperSharedSummary(userId, firstSummary);
+    const afterReplay = await local.getHamperSharedIndex(userId);
+    const replayCursorUnchanged = afterReplay?.lastEventAt === cursor;
+    await local.upsertHamperSharedSummary(userId, {
+      ...firstSummary, name: 'Bộ quà gia đình mới', revision: 2, updated_at: '2026-12-12T09:10:00.000Z',
     }, cursor + 1000);
-    await local.upsertHamperSharedSummary(userId, firstSummary, cursor + 2000);
     const afterNewerAndStale = await local.getHamperSharedIndex(userId);
+    const liveCursorAdvanced = (afterNewerAndStale?.lastEventAt ?? 0) >= cursor + 1000;
     const cachedOldDetail = await local.getHamperSharedDetail(userId, 'hamper-1');
     await local.commitHamperSharedDetail(userId, {
       ...firstDetail, name: 'Bộ quà gia đình mới', revision: 2, updated_at: '2026-12-12T09:10:00.000Z',
@@ -215,6 +221,8 @@ test('HAM-04 caches finalized shared Hampers locally and applies only newer revi
     return {
       cachedName: afterNewerAndStale?.entries[0]?.name,
       cachedRevision: afterNewerAndStale?.entries[0]?.revision,
+      replayCursorUnchanged,
+      liveCursorAdvanced,
       detailRevisionBeforeRefresh: cachedOldDetail?.revision,
       archivedCount: archivedIndex?.entries.length,
       archivedDetailRemoved: archivedDetail === undefined,
@@ -225,6 +233,8 @@ test('HAM-04 caches finalized shared Hampers locally and applies only newer revi
   expect(result).toEqual({
     cachedName: 'Bộ quà gia đình mới',
     cachedRevision: 2,
+    replayCursorUnchanged: true,
+    liveCursorAdvanced: true,
     detailRevisionBeforeRefresh: 1,
     archivedCount: 0,
     archivedDetailRemoved: true,
