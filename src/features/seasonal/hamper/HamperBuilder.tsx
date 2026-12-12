@@ -364,9 +364,6 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   }, [client, workspaceUserId, isOffline]);
 
   const selectHamper = useCallback((hamper: SavedHamper) => {
-    if (workspaceUserId) void clearHamperWorkingState(workspaceUserId).catch(() => {
-      setLocalDraftError('Không thể xóa bản nháp cũ khỏi bộ nhớ thiết bị.');
-    });
     openRequestRef.current += 1;
     setSelectedHamper(hamper);
     setHamperName(hamper.name);
@@ -382,12 +379,17 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     setNotice('');
     setCartOpen(false);
     requestIdRef.current = null;
-  }, [workspaceUserId]);
+  });
 
-  const startNewHamper = useCallback(() => {
-    if (workspaceUserId) void clearHamperWorkingState(workspaceUserId).catch(() => {
-      setLocalDraftError('Không thể xóa bản nháp cũ khỏi bộ nhớ thiết bị.');
-    });
+  const startNewHamper = useCallback(async (draftAlreadyCleared = false) => {
+    if (!draftAlreadyCleared && workspaceUserId) {
+      try {
+        await clearHamperWorkingState(workspaceUserId);
+      } catch {
+        setLocalDraftError('Không thể xóa bản nháp cũ khỏi thiết bị. Bản đang làm vẫn được giữ nguyên.');
+        return;
+      }
+    }
     openRequestRef.current += 1;
     setSelectedHamper(null);
     setHamperName('');
@@ -401,12 +403,21 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     requestIdRef.current = null;
   }, [workspaceUserId]);
 
-  const openHamper = useCallback(async (hamperId: string) => {
+  const openHamper = useCallback(async (hamperId: string, draftAlreadyCleared = false) => {
     const requestId = openRequestRef.current + 1;
     openRequestRef.current = requestId;
     const details = await loadHamperDetails(hamperId);
-    if (details && requestId === openRequestRef.current) selectHamper(details);
-  }, [loadHamperDetails, selectHamper]);
+    if (!details || requestId !== openRequestRef.current) return;
+    if (!draftAlreadyCleared && workspaceUserId) {
+      try {
+        await clearHamperWorkingState(workspaceUserId);
+      } catch {
+        setLocalDraftError('Không thể xóa bản nháp khỏi thiết bị. Bản đang làm vẫn được giữ nguyên; chưa chuyển bộ quà.');
+        return;
+      }
+    }
+    if (requestId === openRequestRef.current) selectHamper(details);
+  }, [loadHamperDetails, selectHamper, workspaceUserId]);
 
   const requestOpenHamper = (hamperId: string) => {
     if (selectedHamper?.id === hamperId) return;
@@ -424,7 +435,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       setShowSwitchPrompt(true);
       return;
     }
-    startNewHamper();
+    void startNewHamper();
   };
 
   const discardAndSwitchHamper = async () => {
@@ -443,8 +454,8 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     setDraftItems([]);
     setHamperName('');
     setSelectedHamper(null);
-    if (target === 'new') startNewHamper();
-    else if (target) void openHamper(target);
+    if (target === 'new') void startNewHamper(true);
+    else if (target) void openHamper(target, true);
   };
 
   useEffect(() => {
