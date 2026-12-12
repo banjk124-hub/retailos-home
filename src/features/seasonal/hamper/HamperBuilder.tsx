@@ -108,7 +108,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   const openRequestRef = useRef(0);
   const markDraftDirty = useCallback(() => {
     requestIdRef.current = null;
-    markDraftDirty();
+    setDirty(true);
   }, []);
   dirtyRef.current = dirty;
   selectedRef.current = selectedHamper;
