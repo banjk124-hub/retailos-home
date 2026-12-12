@@ -206,6 +206,8 @@ test('HAM-04 caches finalized shared Hampers locally and applies only newer revi
     }, cursor + 1000);
     const afterNewerAndStale = await local.getHamperSharedIndex(scopeId);
     const liveCursorAdvanced = (afterNewerAndStale?.lastEventAt ?? 0) >= cursor + 1000;
+    // App-scoped cache is shared by employees; assert this before the archive removes the entry.
+    const appScopedIndex = await local.getHamperSharedIndex(scopeId);
     const cachedOldDetail = await local.getHamperSharedDetail(scopeId, 'hamper-1');
     await local.commitHamperSharedDetail(scopeId, {
       ...firstDetail, name: 'Bộ quà gia đình mới', revision: 2, updated_at: '2026-12-12T09:10:00.000Z',
@@ -216,7 +218,6 @@ test('HAM-04 caches finalized shared Hampers locally and applies only newer revi
     }, cursor + 3000);
     const archivedIndex = await local.getHamperSharedIndex(scopeId);
     const archivedDetail = await local.getHamperSharedDetail(scopeId, 'hamper-1');
-    const otherEmployeeIndex = await local.getHamperSharedIndex(scopeId);
     return {
       cachedName: afterNewerAndStale?.entries[0]?.name,
       cachedRevision: afterNewerAndStale?.entries[0]?.revision,
@@ -225,7 +226,7 @@ test('HAM-04 caches finalized shared Hampers locally and applies only newer revi
       detailRevisionBeforeRefresh: cachedOldDetail?.revision,
       archivedCount: archivedIndex?.entries.length,
       archivedDetailRemoved: archivedDetail === undefined,
-      sharedWithinApp: Boolean(otherEmployeeIndex && otherEmployeeIndex.entries.some((entry: any) => entry.id === 'hamper-1')),
+      sharedWithinApp: Boolean(appScopedIndex && appScopedIndex.entries.some((entry: any) => entry.id === 'hamper-1')),
       cursorAdvanced: (archivedIndex?.lastEventAt ?? 0) >= cursor + 3000,
     };
   });
