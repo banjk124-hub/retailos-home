@@ -732,7 +732,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
 
       if (message.meta?.replayed) {
         replayedMessages += 1;
-        if (replayedMessages >= 25 && !reconciliationStarted) {
+        if (replayedMessages >= 100 && !reconciliationStarted) {
           reconciliationStarted = true;
           void loadSharedHampers(true, userId, Date.now() - 3000);
         }
@@ -768,7 +768,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       const targetChannel = client.channel('tet-hampers', {
         config: {
           private: true,
-          broadcast: { replay: { since: replaySince, limit: 25 } },
+          broadcast: { replay: { since: replaySince, limit: 100 } },
         },
       });
       const registerBroadcast = targetChannel.on as unknown as (
