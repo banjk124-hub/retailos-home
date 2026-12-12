@@ -337,3 +337,34 @@ test('HAM-06 commits a complete server snapshot into shared index and detail cac
     revisions: [3, 7],
   });
 });
+
+
+test('HAM-07 removes archived committed Hampers from the shared index and detail cache', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const createdAt = '2026-12-12T12:00:00.000Z';
+    const detail = {
+      id: 'hamper-archive', name: 'Bộ quà lưu trữ', revision: 5, status: 'active',
+      created_at: createdAt, updated_at: createdAt,
+      items: [{
+        id: 'item-archive', hamper_id: 'hamper-archive', goldcode: '000123', barcode: '0893123',
+        product_name: 'Sản phẩm lưu trữ', image_url: null, quantity: 1, applied_price: 10000,
+        regular_price: null, promotion_label: null, raw_display_price: '10.000đ',
+        snapshot_release_id: 'release-a', snapshot_date: '2026-12-12',
+      }],
+    };
+    await local.commitHamperSharedDetail('app', detail);
+    await local.upsertHamperSharedSummary('app', {
+      id: detail.id, name: detail.name, revision: 6, status: 'archived',
+      created_at: createdAt, updated_at: '2026-12-12T12:01:00.000Z', itemCount: 0,
+    }, 1797076860000);
+    const index = await local.getHamperSharedIndex('app');
+    const cachedDetail = await local.getHamperSharedDetail('app', detail.id);
+    return {
+      listed: Boolean(index?.entries.some((entry: any) => entry.id === detail.id)),
+      detailCached: Boolean(cachedDetail),
+    };
+  });
+  expect(result).toEqual({ listed: false, detailCached: false });
+});
