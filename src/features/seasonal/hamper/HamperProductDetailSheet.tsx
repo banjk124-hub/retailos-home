@@ -1,5 +1,5 @@
 import { Plus, ShoppingBasket, X } from 'lucide-react';
-import type { HamperProduct } from './hamperPricing';
+import { formatHamperMoney, type HamperProduct } from './hamperPricing';
 
 type Props = {
   product: HamperProduct | null;
@@ -9,7 +9,6 @@ type Props = {
   onAdd: (product: HamperProduct) => void;
 };
 
-import { formatHamperMoney } from './hamperPricing';
 
 export default function HamperProductDetailSheet({
   product,
