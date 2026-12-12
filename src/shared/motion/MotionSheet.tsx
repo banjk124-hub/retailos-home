@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import type { ComponentPropsWithoutRef } from 'react';
+import type { ComponentPropsWithoutRef, CSSProperties } from 'react';
 import { MOTION_PRESETS } from './motion.presets';
 
 export type MotionOrigin = {
@@ -7,7 +7,7 @@ export type MotionOrigin = {
   y: number;
 };
 
-type MotionStyle = React.CSSProperties & {
+type MotionStyle = CSSProperties & {
   '--motion-origin-x': string;
   '--motion-origin-y': string;
 };
