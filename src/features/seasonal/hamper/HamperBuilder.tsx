@@ -1,5 +1,6 @@
 import { useState, type AnimationEvent } from 'react';
 import { Camera, ChevronRight, Search, X } from 'lucide-react';
+import { Icon } from '../../../shared/icons';
 import { MotionPresence, MotionSheet, MOTION_PRESETS, useMotionState } from '../../../shared/motion';
 import BarcodeScanner from '../../scanner/components/BarcodeScanner';
 import { isScannerSupportedDevice } from '../../scanner/integration';
@@ -163,12 +164,12 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                   </div>
                   {isScannerSupportedDevice() && (
                     <button type="button" className="tet-hamper-scan" disabled={busy || !workspaceRestored || !catalogMeta} onClick={() => setScannerOpen(true)}>
-                      <Camera size={18} /> Quét mã
+                      <Icon icon={Camera} size={18} /> Quét mã
                     </button>
                   )}
                 </div>
                 <div className="tet-hamper-search__field">
-                  <Search size={19} />
+                  <Icon icon={Search} size={19} />
                   <input
                     disabled={busy || !workspaceRestored || !catalogMeta}
                     value={query}
@@ -176,7 +177,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                     placeholder="Tên sản phẩm, mã hàng hoặc mã vạch…"
                     aria-label="Tìm sản phẩm theo tên hoặc mã"
                   />
-                  {query && <button type="button" aria-label="Xóa nội dung tìm kiếm" onClick={() => setQuery('')}><X size={16} /></button>}
+                  {query && <button type="button" aria-label="Xóa nội dung tìm kiếm" onClick={() => setQuery('')}><Icon icon={X} size={16} /></button>}
                 </div>
                 {catalogMeta && (
                   <div className="tet-hamper-snapshot">
@@ -222,13 +223,13 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
 
           <div className="tet-hamper-mobile-bar">
             <span><small>TỔNG BỘ QUÀ</small><strong>{hasUnresolvedLine ? 'Chưa xác định' : formatHamperMoney(total)}</strong></span>
-            <button type="button" onClick={() => { setCartClosing(false); setCartOpen(true); }}>Sản phẩm đã chọn ({draftItems.length}) <ChevronRight size={17} /></button>
+            <button type="button" onClick={() => { setCartClosing(false); setCartOpen(true); }}>Sản phẩm đã chọn ({draftItems.length}) <Icon icon={ChevronRight} size={17} /></button>
           </div>
 
           {cartOpen && (
             <div className="tet-hamper-sheet-layer motion-backdrop" data-motion-preset="sheet-backdrop" data-motion-state={cartClosing ? 'exit' : 'enter'} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeCart(); }}>
               <MotionSheet ref={cartDialogRef} className="tet-hamper-sheet" exiting={cartClosing} onAnimationEnd={handleCartAnimationEnd} role="dialog" aria-modal="true" aria-label="Sản phẩm đã chọn" tabIndex={-1}>
-                <button type="button" className="tet-hamper-sheet__close" aria-label="Đóng danh sách sản phẩm" onClick={closeCart}><X size={20} /></button>
+                <button type="button" className="tet-hamper-sheet__close" aria-label="Đóng danh sách sản phẩm" onClick={closeCart}><Icon icon={X} size={20} /></button>
                 <HamperSelectedProductsPanel
                   draftItems={draftItems}
                   pricedLines={pricedLines}
