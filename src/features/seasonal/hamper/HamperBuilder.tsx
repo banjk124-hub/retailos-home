@@ -101,7 +101,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
 
   const loadCatalog = useCallback(async () => {
     const sequence = ++catalogLoadSequenceRef.current;
-    let featureCache: Awaited<ReturnType<typeof getHamperCatalogCache>>;
+    let featureCache: Awaited<ReturnType<typeof getHamperCatalogCache>> = undefined;
     try {
       featureCache = await getHamperCatalogCache();
       if (sequence !== catalogLoadSequenceRef.current) return;
@@ -681,7 +681,12 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       const savedId = (data as { id?: string } | null)?.id;
       requestIdRef.current = null;
       if (workspaceUserId) {
-        await clearHamperWorkingState(workspaceUserId);
+        try {
+          await clearHamperWorkingState(workspaceUserId);
+          setLocalDraftError('');
+        } catch {
+          setLocalDraftError('Hamper đã lưu thành công nhưng bản nháp cục bộ chưa được dọn khỏi thiết bị.');
+        }
       }
       await loadSharedHampers();
       const saved = savedId ? await loadHamperDetails(savedId) : null;
