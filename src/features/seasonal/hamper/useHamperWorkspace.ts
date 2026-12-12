@@ -198,7 +198,7 @@ export function useHamperWorkspace({
       cachedIndex = await getHamperSharedIndex(userId);
     } catch {
       // A cache read failure must not erase the in-memory list or prevent an online recovery read.
-      setError('Không thể đọc bản lưu trên thiết bị. Đang thử lấy danh sách mới nhất.');
+      setError('Chưa thể mở danh sách đã lưu trên thiết bị. Đang thử tải lại danh sách.');
     }
     const applyEntries = (entries: readonly HamperSharedSummary[]) => {
       if (!workspaceUserId || workspaceUserId === userId) {
@@ -247,7 +247,7 @@ export function useHamperWorkspace({
           return latest.entries.map((entry) => ({ ...entry, items: [] }));
         }
         applyEntries(summaries);
-        setError('Danh sách đã tải nhưng chưa thể lưu bản sao trên thiết bị. Hãy giữ kết nối để tiếp tục.');
+        setError('Đã mở danh sách nhưng chưa thể lưu lại trên thiết bị. Hãy giữ kết nối để tiếp tục.');
         return summaries.map((entry) => ({ ...entry, items: [] }));
       }
       applyEntries(summaries);
@@ -287,12 +287,12 @@ export function useHamperWorkspace({
       if (cached && !force && (!summary || cached.revision >= summary.revision)) return cached;
       if ((isOffline || !navigator.onLine) && cached) return cached;
       if ((isOffline || !navigator.onLine) && !cached) {
-        setError('Bộ quà này chưa được lưu trên thiết bị. Kết nối mạng để mở.');
+        setError('Chưa có bộ quà này trên thiết bị. Kết nối mạng để mở.');
         return null;
       }
     } catch {
       // Preserve the in-memory view and try the authorized server read when online.
-      setError('Không thể đọc bản lưu trên thiết bị. Đang thử mở bộ quà từ hệ thống.');
+      setError('Chưa thể mở bộ quà từ bản lưu trên thiết bị. Đang thử mở lại khi có mạng.');
     }
     if ((isOffline || !navigator.onLine) && !cached) {
       setError('Bộ quà này chưa có trên thiết bị. Kết nối mạng để mở.');
@@ -308,7 +308,7 @@ export function useHamperWorkspace({
       try {
         await commitHamperSharedDetail(userId, result);
       } catch {
-        setError('Đã mở được bộ quà nhưng chưa thể lưu bản sao trên thiết bị. Hãy giữ kết nối để hoàn tất.');
+        setError('Đã mở bộ quà nhưng chưa thể lưu lại trên thiết bị. Hãy giữ kết nối để hoàn tất.');
       }
       if (!workspaceUserId || workspaceUserId === userId) {
         setSharedHampers((current) => {
