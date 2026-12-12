@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
 import { Plus, ShoppingBasket, X } from 'lucide-react';
 import { formatHamperMoney, type HamperProduct } from './hamperPricing';
+import { useModalFocus } from './useModalFocus';
 
 type Props = {
   product: HamperProduct | null;
@@ -18,50 +18,7 @@ export default function HamperProductDetailSheet({
   onClose,
   onAdd,
 }: Props) {
-  const isOpen = Boolean(product);
-  const dialogRef = useRef<HTMLElement | null>(null);
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const dialog = dialogRef.current;
-    const focusableSelector = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-    const focusable = () => Array.from(dialog?.querySelectorAll<HTMLElement>(focusableSelector) ?? []);
-    focusable()[0]?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        closeRef.current();
-        return;
-      }
-      if (event.key !== 'Tab') return;
-      const nodes = focusable();
-      if (nodes.length === 0) {
-        event.preventDefault();
-        dialog?.focus();
-        return;
-      }
-      const first = nodes[0];
-      const last = nodes[nodes.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      previousFocus?.focus();
-    };
-  }, [isOpen]);
-
+  const dialogRef = useModalFocus(Boolean(product), onClose);
   if (!product) return null;
   const hasPrice = product.price.valid && product.price.appliedPrice !== null;
   const canAdd = !busy && workspaceRestored && hasPrice && product.stock !== null && product.stock > 0;
