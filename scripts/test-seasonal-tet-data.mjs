@@ -125,7 +125,9 @@ assert.match(hamperWorkspace, /currentUserId = undefined/,
   "A recovered account switch must re-enter restoration instead of silently skipping the same account.");
 assert.match(hamperWorkspace, /retryPendingAccountSwitch/,
   "A blocked account switch must expose an explicit retry path.");
-assert.match(hamperWorkspace, /busy \|\| accountSwitchBlocked/,
+assert.match(hamperWorkspace, /accountSwitchBlocked\s*\?/,
+  "Navigation must prioritize the fail-closed account-switch recovery guard.");
+assert.match(hamperWorkspace, /status: 'block'/,
   "Navigation must remain blocked while a previous account draft is not safely persisted.");
 assert.match(hamperWorkspace, /if \(!client \|\| !isPageActive \|\| accountSwitchBlocked\) return/,
   "Realtime reads must pause until the previous account draft is recovered.");
