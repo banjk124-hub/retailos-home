@@ -77,7 +77,6 @@ export function useHamperWorkspace({
   const pageIdentity = useJourneyPageIdentity();
   const [catalog, setCatalog] = useState<HamperProduct[]>([]);
   const [catalogMeta, setCatalogMeta] = useState<CatalogMeta | null>(null);
-  const [catalogError, setCatalogError] = useState('');
   const [sharedHampers, setSharedHampers] = useState<SavedHamper[]>([]);
   const [sharedListReady, setSharedListReady] = useState(false);
   const [workspaceView, setWorkspaceView] = useState<'library' | 'builder'>('library');
@@ -124,28 +123,18 @@ export function useHamperWorkspace({
       if (featureCache) {
         setCatalog(featureCache.products);
         setCatalogMeta({ releaseId: featureCache.releaseId, snapshotDate: featureCache.snapshotDate });
-        setCatalogError('');
       }
     } catch (cacheError) {
-      if (sequence === catalogLoadSequenceRef.current) {
-        setCatalogError('Không thể đọc danh mục sản phẩm đã lưu trên thiết bị.');
-      }
+      console.warn('[Hamper] Could not read the local product catalog; retaining the current in-memory catalog.', cacheError);
     }
 
     try {
       const records = await getCachedSnapshotDatasets(['ton-gia']);
       if (sequence !== catalogLoadSequenceRef.current) return;
       const record = records.find((item) => item.datasetId === 'ton-gia');
-      if (!record) {
-        if (!featureCache) setCatalogError('Thiết bị chưa có dữ liệu sản phẩm. Kết nối mạng để tải danh mục mới nhất.');
-        return;
-      }
-      if (featureCache?.releaseId === record.releaseId && featureCache.snapshotDate === record.snapshotDate) {
-        setCatalogError('');
-        return;
-      }
+      if (!record) return;
+      if (featureCache?.releaseId === record.releaseId && featureCache.snapshotDate === record.snapshotDate) return;
 
-      // Parse the complete snapshot before replacing the last-known-good feature catalog.
       const products = parseTonGiaDataset(record.data);
       if (sequence !== catalogLoadSequenceRef.current) return;
       try {
@@ -157,31 +146,25 @@ export function useHamperWorkspace({
         });
       } catch (cacheWriteError) {
         if (sequence !== catalogLoadSequenceRef.current) return;
-        // A valid source snapshot may still be used in this session, but a failed
-        // feature-cache commit must never erase the previous durable catalog.
         if (cacheWriteError instanceof Error && cacheWriteError.message.includes('Catalog cũ hơn')) {
           const activeCache = await getHamperCatalogCache().catch(() => featureCache);
           if (activeCache) {
             setCatalog(activeCache.products);
             setCatalogMeta({ releaseId: activeCache.releaseId, snapshotDate: activeCache.snapshotDate });
           }
-          setCatalogError('Dữ liệu cũ đã được bỏ qua; thông tin mới hơn trên thiết bị vẫn được giữ.');
           return;
         }
+        console.warn('[Hamper] Could not persist the refreshed catalog; using the verified source for this session.', cacheWriteError);
         setCatalog(products);
         setCatalogMeta({ releaseId: record.releaseId, snapshotDate: record.snapshotDate });
-        setCatalogError('Đã đọc được danh mục mới nhưng chưa thể lưu vào thiết bị. Danh mục trước đó vẫn được giữ.');
         return;
       }
       if (sequence !== catalogLoadSequenceRef.current) return;
       setCatalog(products);
       setCatalogMeta({ releaseId: record.releaseId, snapshotDate: record.snapshotDate });
-      setCatalogError('');
     } catch (loadError) {
       if (sequence !== catalogLoadSequenceRef.current) return;
-      setCatalogError(featureCache
-        ? 'Không thể cập nhật dữ liệu sản phẩm mới. Danh mục hợp lệ gần nhất trên thiết bị vẫn được giữ.'
-        : 'Không thể đọc dữ liệu sản phẩm. Kết nối mạng để thử lại.');
+      console.warn('[Hamper] Product catalog refresh failed; last-known-good data remains active.', loadError);
     }
   }, []);
 
@@ -971,7 +954,6 @@ export function useHamperWorkspace({
 
   return {
     catalogMeta,
-    catalogError,
     sharedHampers,
     sharedListReady,
     workspaceView,
