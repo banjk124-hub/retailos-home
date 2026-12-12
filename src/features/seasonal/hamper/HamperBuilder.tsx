@@ -78,6 +78,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     setShowSwitchPrompt(false);
     setPendingHamperId(null);
   });
+  const archiveDialogRef = useModalFocus<HTMLElement>(Boolean(pendingArchiveHamper), cancelArchiveHamper);
 
   if (accountSwitchBlocked) {
     return (
@@ -124,6 +125,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           sharedListReady={sharedListReady}
           sharedHampers={sharedHampers}
           onOpenHamper={requestOpenHamper}
+          onArchiveHamper={requestArchiveHamper}
         />
         </MotionPresence>
       ) : (
@@ -256,6 +258,31 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           />
         </>
         </MotionPresence>
+      )}
+
+      {pendingArchiveHamper && (
+        <div className="tet-hamper-exit-layer">
+          <MotionPresence as="div" preset={MOTION_PRESETS.presence} phase="reveal" className="tet-hamper-archive-presence">
+            <section
+              ref={archiveDialogRef}
+              className="tet-hamper-exit-dialog"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="tet-hamper-archive-title"
+              aria-describedby="tet-hamper-archive-description"
+              tabIndex={-1}
+            >
+              <strong id="tet-hamper-archive-title">Xóa bộ quà khỏi thư viện?</strong>
+              <p id="tet-hamper-archive-description">
+                “{pendingArchiveHamper.name}” sẽ được chuyển sang trạng thái lưu trữ và biến mất khỏi thư viện trên các thiết bị. Dữ liệu lịch sử vẫn được giữ lại.
+              </p>
+              <MotionButton variant="control" type="button" disabled={busy} onClick={cancelArchiveHamper}>Giữ lại</MotionButton>
+              <MotionButton variant="brand" type="button" disabled={busy} onClick={() => void confirmArchiveHamper()}>
+                {busy ? 'Đang lưu trữ…' : 'Xóa khỏi thư viện'}
+              </MotionButton>
+            </section>
+          </MotionPresence>
+        </div>
       )}
 
       {showSwitchPrompt && (
