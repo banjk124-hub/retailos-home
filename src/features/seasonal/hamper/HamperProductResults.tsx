@@ -10,13 +10,7 @@ type Props = {
   onAddProduct: (product: HamperProduct) => void;
 };
 
-const money = new Intl.NumberFormat('vi-VN', {
-  style: 'currency',
-  currency: 'VND',
-  maximumFractionDigits: 0,
-});
-
-const formatMoney = (value: number) => money.format(value);
+import { formatHamperMoney } from './hamperPricing';
 
 export default function HamperProductResults({
   query,
@@ -64,8 +58,8 @@ export default function HamperProductResults({
               <strong>{product.name}</strong>
               {product.price.valid && product.price.appliedPrice !== null ? (
                 <span className="tet-hamper-product__price">
-                  <strong>{formatMoney(product.price.appliedPrice)}</strong>
-                  {product.price.regularPrice !== null && <del>{formatMoney(product.price.regularPrice)}</del>}
+                  <strong>{formatHamperMoney(product.price.appliedPrice)}</strong>
+                  {product.price.regularPrice !== null && <del>{formatHamperMoney(product.price.regularPrice)}</del>}
                 </span>
               ) : (
                 <span className="tet-hamper-line__warning">{product.price.error || 'Chưa xác định được giá bán'}</span>
