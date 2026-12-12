@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Camera, ChevronRight, Minus, Plus, Search, ShoppingBasket, Trash2, X } from 'lucide-react';
+import { Camera, ChevronRight, Plus, Search, ShoppingBasket, X } from 'lucide-react';
 import { getCachedSnapshotDatasets, SHARED_DATASETS_UPDATED_EVENT } from '../../data/moduleDataService';
 import { supabaseClient } from '../../auth/services/supabaseClient';
 import BarcodeScanner from '../../scanner/components/BarcodeScanner';
@@ -14,6 +14,7 @@ import {
   type HamperProduct,
 } from './hamperPricing';
 import { subscribeToHamperChanges, type HamperBroadcastMessage } from './hamperSync';
+import HamperSelectedProductsPanel from './HamperSelectedProductsPanel';
 import {
   listSavedHampers,
   getSavedHamperDetail,
@@ -57,6 +58,7 @@ type Props = {
 type PricedLine = {
   draft: DraftItem;
   product: HamperProduct | null;
+  baseline: HamperPriceBaseline | null;
   priceChanged: boolean;
   stockExceeded: boolean;
 };
@@ -758,7 +760,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     const baseline = getDraftPriceBaseline(draft);
     const priceChanged = Boolean(baseline && product && hasHamperPriceChanged(baseline, product));
     const stockExceeded = !product || product.stock === null || draft.quantity > product.stock;
-    return { draft, product, priceChanged, stockExceeded };
+    return { draft, product, baseline, priceChanged, stockExceeded };
   }), [draftItems, productMap]);
 
   const total = pricedLines.reduce((sum, line) => {
@@ -974,87 +976,6 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       setBusy(false);
     }
   };
-
-  const renderCart = () => (
-    <section className="tet-hamper-cart" aria-label="Bộ quà đang chọn">
-      <header className="tet-hamper-cart__header">
-        <div>
-          <span className="tet-hamper-kicker">BỘ QUÀ ĐANG TẠO</span>
-          <h2>Sản phẩm đã chọn</h2>
-        </div>
-        <span className="tet-hamper-cart__count">{draftItems.length} sản phẩm</span>
-      </header>
-      <label className="tet-hamper-name">
-        <span>Tên bộ quà</span>
-        <input value={hamperName} maxLength={80} disabled={busy || !workspaceRestored} onChange={(event) => { setHamperName(event.target.value); markDraftDirty(); }} placeholder="Ví dụ: Quà Tết gia đình" />
-      </label>
-      {draftItems.length === 0 ? (
-        <div className="tet-hamper-cart__empty">
-          <ShoppingBasket size={28} />
-          <strong>Bộ quà chưa có sản phẩm</strong>
-          <p>Tìm sản phẩm hoặc quét mã để bắt đầu.</p>
-        </div>
-      ) : (
-        <div className="tet-hamper-cart__items">
-          {pricedLines.map((line) => {
-            const product = line.product;
-            const applied = product?.price.appliedPrice;
-            const baseline = getDraftPriceBaseline(line.draft);
-            return (
-              <article className="tet-hamper-line" key={line.draft.goldcode}>
-                {product?.imageUrl
-                  ? <img src={product.imageUrl} alt="" loading="lazy" />
-                  : <div className="tet-hamper-line__image"><ShoppingBasket size={20} /></div>}
-                <div className="tet-hamper-line__body">
-                  <strong>{product?.name ?? line.draft.savedItem?.product_name ?? line.draft.goldcode}</strong>
-                  <small>Mã hàng {line.draft.goldcode}{product?.source ? ' · ' + product.source : ''}</small>
-                  {applied !== null && applied !== undefined
-                    ? <span className="tet-hamper-line__price">{formatMoney(applied)} / sản phẩm</span>
-                    : <span className="tet-hamper-line__warning">Chưa xác định được giá mới</span>}
-                  {line.priceChanged && baseline && applied !== null && applied !== undefined && (
-                    <span className="tet-hamper-line__warning">Giá bán đã thay đổi: {formatMoney(baseline.appliedPrice)} → {formatMoney(applied)}. Tổng tiền đã được tính lại.</span>
-                  )}
-                  {line.stockExceeded && <span className="tet-hamper-line__warning">Tồn hiện tại {product?.stock ?? 'không xác định'} · Đang chọn {line.draft.quantity}</span>}
-                  <div className="tet-hamper-quantity">
-                    <button type="button" aria-label="Giảm số lượng" disabled={busy || !workspaceRestored} onClick={() => changeQuantity(line.draft.goldcode, -1)}><Minus size={14} /></button>
-                    <strong>{line.draft.quantity}</strong>
-                    <button type="button" aria-label="Tăng số lượng" disabled={busy || !product || product.stock === null || line.draft.quantity >= product.stock} onClick={() => changeQuantity(line.draft.goldcode, 1)}><Plus size={14} /></button>
-                    <button type="button" className="tet-hamper-quantity__remove" aria-label="Xóa sản phẩm" disabled={busy || !workspaceRestored} onClick={() => removeProduct(line.draft.goldcode)}><Trash2 size={14} /></button>
-                  </div>
-                </div>
-                <strong className="tet-hamper-line__total">{applied !== null && applied !== undefined ? formatMoney(applied * line.draft.quantity) : '—'}</strong>
-              </article>
-            );
-          })}
-        </div>
-      )}
-      <div className="tet-hamper-total">
-        <span>Tổng tạm tính</span>
-        <strong>{hasUnresolvedLine ? 'Chưa xác định' : formatMoney(total)}</strong>
-      </div>
-      <p className="tet-hamper-stock-note">Số lượng được kiểm tra theo tồn hiện tại. Việc tạo bộ quà không giữ chỗ hoặc trừ tồn.</p>
-      {changedPriceCount > 0 && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">
-        <AlertTriangle size={16} />
-        <span>{changedPriceCount} sản phẩm đã thay đổi giá so với lần lưu gần nhất. Tổng tiền đã được tính lại theo giá mới.</span>
-      </div>}
-      {hasUnresolvedLine && <div className="tet-hamper-alert tet-hamper-alert--warning" role="alert">Có sản phẩm chưa xác định được giá mới. Hãy cập nhật hoặc xóa sản phẩm đó trước khi lưu.</div>}
-      {hasStockIssue && <div className="tet-hamper-alert tet-hamper-alert--warning" role="alert">Có sản phẩm vượt tồn hiện tại. Hãy điều chỉnh số lượng trước khi lưu.</div>}
-      {error && <div className="tet-hamper-alert tet-hamper-alert--error" role="alert">{error}</div>}
-      {conflict && selectedHamper && (
-        <div className="tet-hamper-conflict">
-          <strong>Bộ quà đã được thay đổi</strong>
-          <p>Bản bạn đang làm vẫn được giữ nguyên. Chọn cách tiếp tục.</p>
-          <button type="button" onClick={() => void reloadLatestVersion()}>Dùng bản mới nhất</button>
-          <button type="button" onClick={() => void keepDraftOnLatestRevision()}>Giữ bản của tôi và lưu tiếp</button>
-        </div>
-      )}
-
-      <button type="button" className="tet-hamper-save" disabled={!canSave} onClick={() => void handleSave()}>
-        {busy ? 'Đang lưu…' : selectedHamper ? 'Lưu thay đổi' : 'Lưu và chia sẻ bộ quà'}
-      </button>
-      {isOffline && <p className="tet-hamper-offline">Bạn vẫn có thể tiếp tục chọn sản phẩm. Bộ quà chỉ được chia sẻ sau khi bạn xác nhận lưu khi có mạng.</p>}
-    </section>
-  );
 
   const renderProductDetail = () => {
     if (!detailProduct) return null;
@@ -1298,7 +1219,29 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                 )}
               </section>
             </div>
-            <aside className="tet-hamper-builder__aside">{renderCart()}</aside>
+            <aside className="tet-hamper-builder__aside"><HamperSelectedProductsPanel
+              draftItems={draftItems}
+              pricedLines={pricedLines}
+              hamperName={hamperName}
+              setHamperName={setHamperName}
+              markDraftDirty={markDraftDirty}
+              busy={busy}
+              workspaceRestored={workspaceRestored}
+              onChangeQuantity={changeQuantity}
+              onRemove={removeProduct}
+              total={total}
+              hasUnresolvedLine={hasUnresolvedLine}
+              changedPriceCount={changedPriceCount}
+              hasStockIssue={hasStockIssue}
+              error={error}
+              conflict={conflict}
+              selectedHamper={Boolean(selectedHamper)}
+              onReloadLatest={() => void reloadLatestVersion()}
+              onKeepDraft={() => void keepDraftOnLatestRevision()}
+              canSave={canSave}
+              onSave={() => void handleSave()}
+              isOffline={isOffline}
+            /></aside>
           </div>
 
           <div className="tet-hamper-mobile-bar">
