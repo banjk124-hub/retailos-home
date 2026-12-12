@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Camera, ChevronRight, Minus, Plus, Search, ShoppingBasket, Trash2, X } from 'lucide-react';
 import { getCachedSnapshotDatasets, SHARED_DATASETS_UPDATED_EVENT } from '../../data/moduleDataService';
 import { supabaseClient } from '../../auth/services/supabaseClient';
@@ -393,9 +393,10 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     && !busy,
   );
 
+  const deferredQuery = useDeferredValue(query);
   const searchResults = useMemo(
-    () => searchHamperProducts(catalog, query, 30),
-    [catalog, query],
+    () => searchHamperProducts(catalog, deferredQuery, 30),
+    [catalog, deferredQuery],
   );
 
   const addProduct = (product: HamperProduct) => {
