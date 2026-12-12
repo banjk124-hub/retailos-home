@@ -1,6 +1,6 @@
 import { Camera, ChevronRight, Search, X } from 'lucide-react';
 import { Icon } from '../../../shared/icons';
-import { MotionPresence, MotionSheet, MOTION_PRESETS, useMotionSheetPresence } from '../../../shared/motion';
+import { MotionButton, MotionPresence, MotionSheet, MOTION_PRESETS, useMotionSheetPresence } from '../../../shared/motion';
 import BarcodeScanner from '../../scanner/components/BarcodeScanner';
 import { isScannerSupportedDevice } from '../../scanner/integration';
 import { useHamperWorkspace } from './useHamperWorkspace';
@@ -86,9 +86,9 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           <strong>Chưa thể chuyển tài khoản an toàn</strong>
           <p>{localDraftError || 'Bản nháp của tài khoản trước chưa được lưu thành công.'}</p>
           <p>Nội dung đang được giữ tạm trong phiên hiện tại. Không đóng hoặc tải lại trang cho đến khi lưu lại thành công.</p>
-          <button type="button" disabled={busy} onClick={() => void retryPendingAccountSwitch()}>
+          <MotionButton variant="control" type="button" disabled={busy} onClick={() => void retryPendingAccountSwitch()}>
             {busy ? 'Đang bảo vệ bản nháp…' : 'Thử lưu bản nháp và tiếp tục'}
-          </button>
+          </MotionButton>
         </div>
       </section>
     );
@@ -130,7 +130,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         <MotionPresence as="div" preset={MOTION_PRESETS.presence} phase="reveal" className="tet-hamper-view-enter">
         <>
           <header className="tet-hamper-builder__top">
-            <button type="button" className="tet-hamper-back" disabled={busy} onClick={handleBack}>‹ <span>Danh sách bộ quà</span></button>
+            <MotionButton variant="control" type="button" className="tet-hamper-back" disabled={busy} onClick={handleBack}>‹ <span>Danh sách bộ quà</span></MotionButton>
             <div>
               <span className="tet-hamper-kicker">QUÀ TẾT · TỰ CHỌN</span>
               <h1>{selectedHamper ? 'Chỉnh sửa bộ quà' : 'Tạo bộ quà mới'}</h1>
@@ -141,7 +141,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
 
           {!workspaceRestored && <div className="tet-hamper-toast" role="status">Đang mở lại bản nháp của bạn…</div>}
           {localDraftError && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">{localDraftError}</div>}
-          {notice && <div className="tet-hamper-toast" role="status"><span>{notice}</span><button type="button" aria-label="Đóng thông báo" onClick={() => setNotice('')}>×</button></div>}
+          {notice && <div className="tet-hamper-toast" role="status"><span>{notice}</span><MotionButton variant="control" type="button" aria-label="Đóng thông báo" onClick={() => setNotice('')}>×</MotionButton></div>}
 
           <div className="tet-hamper-builder__layout">
             <div className="tet-hamper-builder__main">
@@ -153,9 +153,9 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                     <p>Tìm theo tên, mã hàng hoặc quét mã vạch.</p>
                   </div>
                   {isScannerSupportedDevice() && (
-                    <button type="button" className="tet-hamper-scan" disabled={busy || !workspaceRestored || !catalogMeta} onClick={() => setScannerOpen(true)}>
+                    <MotionButton variant="control" type="button" className="tet-hamper-scan" disabled={busy || !workspaceRestored || !catalogMeta} onClick={() => setScannerOpen(true)}>
                       <Icon icon={Camera} size={18} /> Quét mã
-                    </button>
+                    </MotionButton>
                   )}
                 </div>
                 <div className="tet-hamper-search__field">
@@ -167,7 +167,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                     placeholder="Tên sản phẩm, mã hàng hoặc mã vạch…"
                     aria-label="Tìm sản phẩm theo tên hoặc mã"
                   />
-                  {query && <button type="button" aria-label="Xóa nội dung tìm kiếm" onClick={() => setQuery('')}><Icon icon={X} size={16} /></button>}
+                  {query && <MotionButton variant="control" type="button" aria-label="Xóa nội dung tìm kiếm" onClick={() => setQuery('')}><Icon icon={X} size={16} /></MotionButton>}
                 </div>
                 {catalogMeta && (
                   <div className="tet-hamper-snapshot">
@@ -213,13 +213,13 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
 
           <div className="tet-hamper-mobile-bar">
             <span><small>TỔNG BỘ QUÀ</small><strong>{hasUnresolvedLine ? 'Chưa xác định' : formatHamperMoney(total)}</strong></span>
-            <button type="button" onClick={() => setCartOpen(true)}>Sản phẩm đã chọn ({draftItems.length}) <Icon icon={ChevronRight} size={17} /></button>
+            <MotionButton variant="control" type="button" onClick={() => setCartOpen(true)}>Sản phẩm đã chọn ({draftItems.length}) <Icon icon={ChevronRight} size={17} /></MotionButton>
           </div>
 
           {cartMotion.isPresent && (
             <div className="tet-hamper-sheet-layer motion-backdrop" data-motion-preset="sheet-backdrop" data-motion-state={cartMotion.isExiting ? 'exit' : 'enter'} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) cartMotion.requestClose(); }}>
               <MotionSheet ref={cartDialogRef} className="tet-hamper-sheet" exiting={cartMotion.isExiting} onAnimationEnd={cartMotion.onAnimationEnd} role="dialog" aria-modal="true" aria-label="Sản phẩm đã chọn" tabIndex={-1}>
-                <button type="button" className="tet-hamper-sheet__close" aria-label="Đóng danh sách sản phẩm" onClick={cartMotion.requestClose}><Icon icon={X} size={20} /></button>
+                <MotionButton variant="control" type="button" className="tet-hamper-sheet__close" aria-label="Đóng danh sách sản phẩm" onClick={cartMotion.requestClose}><Icon icon={X} size={20} /></MotionButton>
                 <HamperSelectedProductsPanel
                   draftItems={draftItems}
                   pricedLines={pricedLines}
@@ -263,8 +263,8 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           <section ref={switchDialogRef} className="tet-hamper-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="tet-hamper-switch-title" tabIndex={-1}>
             <strong id="tet-hamper-switch-title">Bản nháp chưa lưu</strong>
             <p>Chuyển sang bộ quà khác sẽ xóa bản nháp hiện tại trên thiết bị. Bạn có muốn tiếp tục?</p>
-            <button type="button" onClick={() => { setShowSwitchPrompt(false); setPendingHamperId(null); }}>Ở lại với bản nháp</button>
-            <button type="button" onClick={discardAndSwitchHamper}>Bỏ bản nháp và chuyển</button>
+            <MotionButton variant="control" type="button" onClick={() => { setShowSwitchPrompt(false); setPendingHamperId(null); }}>Ở lại với bản nháp</MotionButton>
+            <MotionButton variant="control" type="button" onClick={discardAndSwitchHamper}>Bỏ bản nháp và chuyển</MotionButton>
           </section>
         </div>
       )}
