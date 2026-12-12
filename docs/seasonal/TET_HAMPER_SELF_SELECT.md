@@ -1,0 +1,101 @@
+# Tết — Hamper tự chọn
+
+**Status:** Implementation workstream, DEV-only. This document records the accepted business and technical contract.
+
+## 1. Scope
+
+The Tết workspace contains three destinations:
+
+1. **Danh mục sản phẩm Tết** — spotlight only. No product data model or workflow is introduced in this phase.
+2. **Hamper Kit** — spotlight only. No kit/template data model is introduced in this phase.
+3. **Hamper tự chọn** — complete product-selection, pricing, saving and shared-list workflow.
+
+The shared audience is the employee population authenticated against this RetailOS Supabase project. The project is the deployment boundary; this implementation does not introduce cross-store or cross-organization sharing.
+
+## 2. Source data and field contract
+
+The Feature reads only dataset ID ton-gia through getCachedSnapshotDatasets(['ton-gia']). It does not read the source workbook directly and does not change the Data Platform schema or cache lifecycle.
+
+| TỒN GIÁ column | Feature use |
+|---|---|
+| NGUỒN | Product source shown in review |
+| GOLDCODE | Stable product key and search |
+| TÊN SẢN PHẨM | Product name and search |
+| BARCODE | Exact barcode search and scanner lookup |
+| TỒN | Current stock validation |
+| ẢNH BARCODE | Product image |
+| GIÁ BÁN HIỂN THỊ | Sole price source for calculation and display |
+
+GIÁ BÁN is not a fallback for GIÁ BÁN HIỂN THỊ. Stock is parsed as an integer from the source string; barcode and GOLDCODE remain strings so leading zeros are preserved.
+
+## 3. Price rules
+
+- A single valid price line is the applied price. No regular/original price or discount is inferred.
+- When the source provides exactly one promotional line and one THƯỜNG line, the promotional amount is applied and the ordinary amount is shown as the crossed-out reference price.
+- The source promotion label is preserved exactly (SPOT, THE1, CLEAR, etc.).
+- Ambiguous, malformed or unsupported multi-price values are marked for review; the Feature does not fall back to column 6 or guess.
+- Money is stored and calculated as integer VND. Discount percentage is presentation-only.
+
+Verified sample cases:
+- CLEAR: 19.000đ → applied 19,000đ; no inferred regular price.
+- SPOT: 104.000đ / THƯỜNG: 108.000đ → applied 104,000đ; saving 4,000đ (3.7%).
+- THE1: 103.500đ / THƯỜNG: 136.500đ → applied 103,500đ; saving 33,000đ (24.2%).
+
+## 4. Workflow
+
+1. Employee opens Tết → Hamper tự chọn.
+2. Search by camera barcode scan, manual barcode, product name or GOLDCODE.
+3. Review source, image, name, GOLDCODE, barcode, stock and displayed price.
+4. Add product and choose quantity. Stock zero is view-only; quantity must not exceed the latest stock value available in the device's committed snapshot.
+5. Add, remove or adjust multiple products. The current hamper total is recalculated locally.
+6. Name the hamper and explicitly save it to the shared list.
+7. Other employees can open and edit the shared hamper. Every save is one atomic mutation.
+
+A saved hamper is a shared selection/consultation list, not a stock issue or reservation. It does not decrement or reserve inventory. A newer snapshot can make a previously saved quantity exceed current stock; the Feature warns and blocks a new save until the quantity is corrected.
+
+## 5. Dynamic price and snapshot changes
+
+**Accepted rule: always use the latest available committed ton-gia price and warn when it differs from the last saved price.**
+
+- The last saved applied price, regular price, promotion label, raw source text and snapshot identity are retained as comparison evidence.
+- The displayed/current total is recalculated from the latest committed local snapshot whenever the Feature loads or receives retailos:shared-datasets-updated for ton-gia.
+- A price change warning identifies the product and old/new applied amounts. Current promotional/regular price details are rendered from the new snapshot.
+- The quantity and the employee's unsaved Working State are never replaced by an incoming snapshot.
+- If a product disappears or its latest price cannot be parsed, the line is marked unavailable/unresolved and is excluded from a trusted total; saving is blocked until the employee removes or resolves it.
+- The Feature reads the cache after the event; it does not put product rows in the event payload.
+
+## 6. Shared persistence and concurrency
+
+Supabase is the canonical persistence for shared hamper records and their saved product-price snapshots. The browser is not trusted for authorization or revision correctness.
+
+- public.tet_hampers stores hamper identity, status, revision and audit timestamps.
+- public.tet_hamper_items stores product identity, quantity, saved applied/regular prices, promotion label, raw price source and snapshot identity.
+- public.save_tet_hamper is the only browser mutation entry point. It checks the active RetailOS employee session, validates payload shape, commits parent and child rows in one transaction, and records an idempotency request ID.
+- The public RPC is SECURITY INVOKER. Its implementation is in the non-exposed private schema and is SECURITY DEFINER with an explicit active-session check and fixed search_path.
+- RLS limits reads to authenticated operational employee sessions. Browser roles have SELECT only; direct table mutations are not granted.
+- Every explicit save increments one integer revision. A save based on an older revision is rejected; it never silently overwrites another employee's changes.
+- This is project/deployment-scoped sharing, not a cross-project organization-wide directory.
+
+## 7. Realtime and notification policy
+
+- One private Realtime Broadcast topic: tet-hampers.
+- The database emits one small hamper.changed message from the parent-row trigger. The message is delivered after transaction commit and contains only hamper ID, revision, action and timestamp.
+- No broadcast for reads, opening a hamper, typing, quantity changes in an unsaved draft or product snapshot refresh.
+- A receiving client reloads the shared list and the affected saved hamper. If the current draft is dirty, it is preserved and marked as having a remote update; no remote payload overwrites it.
+- Reconnect/subscription recovery performs one list reconciliation. There is no polling, Presence, push notification or second snapshot-sync mechanism in this phase.
+
+## 8. Experience and platform behavior
+
+- Desktop: product search/review on the left; working hamper on the right.
+- Mobile: search and product review remain primary; a fixed total/cart bar opens the hamper sheet.
+- Camera lookup reuses the existing RetailOS BarcodeScanner and useScannerEngine runtime. Manual barcode entry remains available on every platform.
+- The Feature registers a Journey exit guard while a draft is dirty. The internal return action also requires explicit discard confirmation.
+- Snapshot refresh and price recomputation are silent background work under PCR-01. Only concrete business consequences (price changed, stock insufficient, product unavailable) are surfaced.
+
+## 9. Release gates and non-goals
+
+- No stock reservation, inventory decrement, sales order, checkout or warehouse transaction.
+- No data model for the Tết catalog spotlight or Hamper Kit spotlight.
+- No Presence, push notifications, polling, per-hamper Realtime channels or whole-product-dataset broadcast.
+- No Production database migration, Production deployment or cross-store sharing in this workstream.
+- DEV migration, CI, browser interaction, RLS and Realtime acceptance must be verified independently before this feature is considered complete.
