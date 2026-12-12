@@ -139,50 +139,60 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       setError('Dịch vụ danh sách Hamper dùng chung chưa được cấu hình.');
       return [];
     }
-    const { data: rows, error: listError } = await client
-      .from('tet_hampers')
-      .select('id,name,revision,status,created_at,updated_at')
-      .eq('status', 'active')
-      .order('updated_at', { ascending: false });
-    if (listError) {
+    try {
+      const { data: rows, error: listError } = await client
+        .from('tet_hampers')
+        .select('id,name,revision,status,created_at,updated_at')
+        .eq('status', 'active')
+        .order('updated_at', { ascending: false });
+      if (listError) {
+        setError('Không thể tải danh sách Hamper dùng chung. Vui lòng thử lại khi có kết nối.');
+        return [];
+      }
+      const result = (rows ?? []).map((row: Omit<SavedHamper, 'items'>) => ({
+        ...row,
+        revision: Number(row.revision),
+        items: [],
+      })) as SavedHamper[];
+      setSharedHampers(result);
+      setError('');
+      return result;
+    } catch {
       setError('Không thể tải danh sách Hamper dùng chung. Vui lòng thử lại khi có kết nối.');
       return [];
     }
-    const result = (rows ?? []).map((row: Omit<SavedHamper, 'items'>) => ({
-      ...row,
-      revision: Number(row.revision),
-      items: [],
-    })) as SavedHamper[];
-    setSharedHampers(result);
-    setError('');
-    return result;
   }, [client]);
 
   const loadHamperDetails = useCallback(async (hamperId: string): Promise<SavedHamper | null> => {
     if (!client) return null;
-    const { data: row, error: rowError } = await client
-      .from('tet_hampers')
-      .select('id,name,revision,status,created_at,updated_at')
-      .eq('id', hamperId)
-      .eq('status', 'active')
-      .maybeSingle();
-    if (rowError || !row) {
+    try {
+      const { data: row, error: rowError } = await client
+        .from('tet_hampers')
+        .select('id,name,revision,status,created_at,updated_at')
+        .eq('id', hamperId)
+        .eq('status', 'active')
+        .maybeSingle();
+      if (rowError || !row) {
+        setError('Không thể tải phiên bản Hamper được chọn.');
+        return null;
+      }
+      const { data: itemRows, error: itemError } = await client
+        .from('tet_hamper_items')
+        .select('id,hamper_id,goldcode,barcode,product_name,image_url,quantity,applied_price,regular_price,promotion_label,raw_display_price,snapshot_release_id,snapshot_date')
+        .eq('hamper_id', hamperId);
+      if (itemError) {
+        setError('Không thể tải sản phẩm trong Hamper được chọn.');
+        return null;
+      }
+      return {
+        ...row,
+        revision: Number(row.revision),
+        items: (itemRows ?? []) as SavedHamperItem[],
+      } as SavedHamper;
+    } catch {
       setError('Không thể tải phiên bản Hamper được chọn.');
       return null;
     }
-    const { data: itemRows, error: itemError } = await client
-      .from('tet_hamper_items')
-      .select('id,hamper_id,goldcode,barcode,product_name,image_url,quantity,applied_price,regular_price,promotion_label,raw_display_price,snapshot_release_id,snapshot_date')
-      .eq('hamper_id', hamperId);
-    if (itemError) {
-      setError('Không thể tải sản phẩm trong Hamper được chọn.');
-      return null;
-    }
-    return {
-      ...row,
-      revision: Number(row.revision),
-      items: (itemRows ?? []) as SavedHamperItem[],
-    } as SavedHamper;
   }, [client]);
 
   const selectHamper = useCallback((hamper: SavedHamper) => {
@@ -593,6 +603,8 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       const refreshed = await loadHamperDetails(selectedHamper.id);
       if (refreshed) selectHamper(refreshed);
       else setError('Không thể tải phiên bản mới nhất. Bản sửa hiện tại vẫn được giữ nguyên.');
+    } catch {
+      setError('Không thể tải phiên bản mới nhất. Bản sửa hiện tại vẫn được giữ nguyên.');
     } finally {
       setBusy(false);
     }
