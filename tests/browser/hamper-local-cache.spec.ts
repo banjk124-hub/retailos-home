@@ -62,7 +62,18 @@ test('HAM-02 persists employee drafts across reload and isolates them by authent
       userId: userA,
       selectedHamper: null,
       hamperName: 'Hamper bản nháp',
-      draftItems: [{ goldcode: '000123', quantity: 2 }],
+      draftItems: [{
+        goldcode: '000123',
+        quantity: 2,
+        priceBaseline: {
+          appliedPrice: 10000,
+          regularPrice: 12000,
+          promotionLabel: 'SPOT',
+          displayPriceRaw: 'SPOT: 10.000đ\\nTHƯỜNG: 12.000đ',
+          releaseId: 'price-release-a',
+          snapshotDate: '2026-12-12',
+        },
+      }],
     });
     await local.saveHamperWorkingState({
       userId: userB,
@@ -78,6 +89,8 @@ test('HAM-02 persists employee drafts across reload and isolates them by authent
       firstName: firstRead?.hamperName,
       firstQuantity: firstRead?.draftItems[0]?.quantity,
       schemaVersion: firstRead?.schemaVersion,
+      baselinePrice: firstRead?.draftItems[0]?.priceBaseline?.appliedPrice,
+      baselineRelease: firstRead?.draftItems[0]?.priceBaseline?.releaseId,
       stillPresentAfterOtherUserClear: secondRead?.hamperName,
       otherUserCleared: otherUserRead === undefined,
     };
@@ -92,10 +105,46 @@ test('HAM-02 persists employee drafts across reload and isolates them by authent
     firstName: 'Hamper bản nháp',
     firstQuantity: 2,
     schemaVersion: 1,
+    baselinePrice: 10000,
+    baselineRelease: 'price-release-a',
     stillPresentAfterOtherUserClear: 'Hamper bản nháp',
     otherUserCleared: true,
   });
   expect(afterReload).toEqual({ name: 'Hamper bản nháp', goldcode: '000123' });
+});
+
+test('HAM-03 captures and compares the first local price baseline for a new draft line', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const pricing: any = await import('/src/features/seasonal/hamper/hamperPricing.ts');
+    const product = {
+      source: 'KHO',
+      goldcode: '000123',
+      name: 'Sản phẩm thử nghiệm',
+      barcode: '0893123',
+      stock: 8,
+      imageUrl: null,
+      displayPriceRaw: 'SPOT: 10.000đ\\nTHƯỜNG: 12.000đ',
+      searchText: 'san pham thu nghiem',
+      price: {
+        valid: true,
+        appliedPrice: 10000,
+        regularPrice: 12000,
+        promotionLabel: 'SPOT',
+        savingAmount: 2000,
+        savingPercent: 16.7,
+      },
+    };
+    const baseline = pricing.captureHamperPriceBaseline(product, 'release-a', '2026-12-12');
+    const unchanged = pricing.hasHamperPriceChanged(baseline, product);
+    const changed = pricing.hasHamperPriceChanged(baseline, {
+      ...product,
+      displayPriceRaw: 'SPOT: 11.000đ\\nTHƯỜNG: 12.000đ',
+      price: { ...product.price, appliedPrice: 11000, savingAmount: 1000, savingPercent: 8.3 },
+    });
+    return { appliedPrice: baseline.appliedPrice, releaseId: baseline.releaseId, unchanged, changed };
+  });
+  expect(result).toEqual({ appliedPrice: 10000, releaseId: 'release-a', unchanged: false, changed: true });
 });
 
 test('HAM-01 catalog cache and HAM-02 working state have independent lifecycles', async ({ page }) => {
