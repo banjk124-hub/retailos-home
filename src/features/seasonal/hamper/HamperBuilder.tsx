@@ -217,7 +217,11 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       }
       userId = data.session?.user.id ?? '';
     }
-    if (!userId) return [];
+    if (!userId) {
+      setSharedListReady(true);
+      setError('Đăng nhập để xem danh sách bộ quà đã lưu.');
+      return [];
+    }
 
     let cachedIndex: Awaited<ReturnType<typeof getHamperSharedIndex>> = undefined;
     try {
@@ -281,14 +285,19 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       } catch {
         // A Broadcast may have advanced the local cache while this read was in flight.
         // Keep that newer cache instead of replacing it with this older query result.
-        const latest = await getHamperSharedIndex(userId);
+        let latest: Awaited<ReturnType<typeof getHamperSharedIndex>> = undefined;
+        try {
+          latest = await getHamperSharedIndex(userId);
+        } catch {
+          // The existing record is unreadable; keep the server result in memory without overwriting it.
+        }
         if (latest) {
-          if (!workspaceUserId || workspaceUserId === userId) {
-            setSharedHampers(latest.entries.map((entry) => ({ ...entry, items: [] })));
-          }
+          applyEntries(latest.entries);
           return latest.entries.map((entry) => ({ ...entry, items: [] }));
         }
-        throw new Error('Không thể xác minh danh sách bộ quà sau khi tải.');
+        applyEntries(summaries);
+        setError('Danh sách đã tải nhưng chưa thể lưu bản sao trên thiết bị. Hãy giữ kết nối để tiếp tục.');
+        return summaries.map((entry) => ({ ...entry, items: [] }));
       }
       applyEntries(summaries);
       setError('');
