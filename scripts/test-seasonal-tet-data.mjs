@@ -19,6 +19,7 @@ const hamperRepository = read("src/features/seasonal/hamper/hamperRepository.ts"
 const hamperSync = read("src/features/seasonal/hamper/hamperSync.ts");
 const hamperCss = read("src/features/seasonal/hamper/hamperBuilder.css");
 const motionSheet = read("src/shared/motion/MotionSheet.tsx");
+const motionSheetPresence = read("src/shared/motion/useMotionSheetPresence.ts");
 const hamperExperience = read("docs/experience-design/features/hamper/FEATURE-EXPERIENCE.md");
 const hamperRebuild = read("docs/seasonal/HAM_REBUILD_ARCHITECTURE.md");
 const hamperBroadcast = read("supabase/migrations/20261212095053_tet_hamper_broadcast_summary.sql");
@@ -114,8 +115,10 @@ assert.match(hamper, /ref=\{switchDialogRef\}/,
 assert.match(hamperDetail, /useModalFocus<HTMLElement>\(Boolean\(product\)/);
 assert.match(hamper, /MotionPresence/);
 assert.match(hamper, /MotionSheet/);
+assert.match(hamper, /useMotionSheetPresence/);
 assert.match(hamperDetail, /MotionSheet/);
-assert.match(hamperDetail, /motion-sheet-exit/);
+assert.match(hamperDetail, /useMotionSheetPresence/);
+assert.match(motionSheetPresence, /motion-sheet-exit/);
 assert.match(motionSheet, /forwardRef<HTMLElement, Props>/);
 assert.match(hamperLibrary, /MotionButton/);
 assert.match(hamperProducts, /MotionButton/);
