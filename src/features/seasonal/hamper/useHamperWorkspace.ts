@@ -96,6 +96,7 @@ export function useHamperWorkspace({
   const [workspaceRestored, setWorkspaceRestored] = useState(false);
   const [localDraftError, setLocalDraftError] = useState('');
   const [localDraftSaved, setLocalDraftSaved] = useState(false);
+  const [accountSwitchBlocked, setAccountSwitchBlocked] = useState(false);
   const [showSwitchPrompt, setShowSwitchPrompt] = useState(false);
   const [pendingHamperId, setPendingHamperId] = useState<string | null>(null);
   const dirtyRef = useRef(dirty);
@@ -105,9 +106,12 @@ export function useHamperWorkspace({
   const catalogLoadSequenceRef = useRef(0);
   const workingStateRef = useRef({ selectedHamper, hamperName, draftItems, dirty });
   const workingStateUserIdRef = useRef<string | null>(null);
+  const pendingAccountSwitchRef = useRef<{ userId: string; draft: typeof workingStateRef.current } | null>(null);
+  const restoreForUserRef = useRef<((userId: string | null) => Promise<void>) | null>(null);
   workingStateRef.current = { selectedHamper, hamperName, draftItems, dirty };
   const markDraftDirty = useCallback(() => {
     requestIdRef.current = null;
+    dirtyRef.current = true;
     setDirty(true);
     setLocalDraftSaved(false);
   }, []);
@@ -449,7 +453,14 @@ export function useHamperWorkspace({
     }
 
     const restoreForUser = async (userId: string | null) => {
-      if (!active || currentUserId === userId) return;
+      if (!active) return;
+      if (pendingAccountSwitchRef.current) {
+        currentUserId = pendingAccountSwitchRef.current.userId;
+        setAccountSwitchBlocked(true);
+        setWorkspaceRestored(false);
+        return;
+      }
+      if (currentUserId === userId) return;
       const previousUserId = workingStateUserIdRef.current;
       currentUserId = userId;
       const sequence = ++restoreSequence;
@@ -463,11 +474,30 @@ export function useHamperWorkspace({
             draftItems: previousDraft.draftItems,
           });
         } catch {
-          setLocalDraftError('Chưa thể lưu bản nháp trước khi đổi tài khoản. Hãy giữ nguyên phiên hiện tại và thử lại; chưa thể chuyển tài khoản an toàn.');
+          pendingAccountSwitchRef.current = { userId: previousUserId, draft: previousDraft };
+          currentUserId = previousUserId;
+          setAccountSwitchBlocked(true);
+          setWorkspaceRestored(false);
+          setWorkspaceUserId(null);
+          workingStateUserIdRef.current = null;
+          setSharedHampers([]);
+          setSharedListReady(true);
+          setWorkspaceView('library');
+          setSelectedHamper(null);
+          selectedRef.current = null;
+          setHamperName('');
+          setDraftItems([]);
+          setDirty(false);
+          dirtyRef.current = false;
+          setConflict(false);
+          setNotice('');
+          setLocalDraftError('Chưa thể lưu bản nháp của tài khoản trước. Nội dung được giữ tạm trong phiên này; hãy thử lưu lại trước khi tiếp tục tài khoản mới. Không đóng hoặc tải lại trang.');
+          return;
         }
       }
       if (!active || sequence !== restoreSequence) return;
 
+      setAccountSwitchBlocked(false);
       setWorkspaceRestored(false);
       setWorkspaceUserId(userId);
       workingStateUserIdRef.current = userId;
@@ -524,6 +554,8 @@ export function useHamperWorkspace({
       }
     };
 
+    restoreForUserRef.current = restoreForUser;
+
     const authListener = client.auth.onAuthStateChange((_event, session) => {
       const nextUserId = session?.user.id ?? null;
       queueMicrotask(() => { void restoreForUser(nextUserId); });
@@ -565,6 +597,32 @@ export function useHamperWorkspace({
     }, 150);
     return () => window.clearTimeout(timeout);
   }, [workspaceRestored, workspaceUserId, dirty, selectedHamper, hamperName, draftItems]);
+
+  const retryPendingAccountSwitch = useCallback(async () => {
+    const pending = pendingAccountSwitchRef.current;
+    if (!pending || !client) return;
+    setBusy(true);
+    try {
+      const { data, error: sessionError } = await client.auth.getSession();
+      if (sessionError) throw sessionError;
+      await saveHamperWorkingState({
+        userId: pending.userId,
+        selectedHamper: pending.draft.selectedHamper,
+        hamperName: pending.draft.hamperName,
+        draftItems: pending.draft.draftItems,
+      });
+      pendingAccountSwitchRef.current = null;
+      setAccountSwitchBlocked(false);
+      setLocalDraftError('');
+      await restoreForUserRef.current?.(data.session?.user.id ?? null);
+    } catch {
+      setAccountSwitchBlocked(true);
+      setWorkspaceRestored(false);
+      setLocalDraftError('Chưa thể lưu bản nháp của tài khoản trước. Nội dung vẫn được giữ tạm trong phiên này; hãy thử lại và không đóng hoặc tải lại trang.');
+    } finally {
+      setBusy(false);
+    }
+  }, [client]);
 
   useEffect(() => {
     if (!isPageActive) return;
@@ -725,7 +783,7 @@ export function useHamperWorkspace({
   }, [isPageActive]);
 
   useEffect(() => journey.registerExitGuard('tet-hamper-working-state', {
-    evaluate: () => busy
+    evaluate: () => busy || accountSwitchBlocked
       ? {
           status: 'block',
           reason: 'Hamper đang được lưu. Vui lòng đợi giao dịch hoàn tất trước khi rời trang.',
@@ -738,7 +796,7 @@ export function useHamperWorkspace({
             resolution: 'stay',
           }
         : { status: 'allow' },
-  }, pageIdentity), [busy, dirty, localDraftError, journey, pageIdentity]);
+  }, pageIdentity), [busy, accountSwitchBlocked, dirty, localDraftError, journey, pageIdentity]);
 
   const productMap = useMemo(() => new Map(catalog.map((product) => [product.goldcode, product])), [catalog]);
   const pricedLines = useMemo<PricedLine[]>(() => draftItems.map((draft) => {
@@ -996,6 +1054,8 @@ export function useHamperWorkspace({
     workspaceRestored,
     localDraftError,
     localDraftSaved,
+    accountSwitchBlocked,
+    retryPendingAccountSwitch,
     showSwitchPrompt,
     setShowSwitchPrompt,
     pendingHamperId,
