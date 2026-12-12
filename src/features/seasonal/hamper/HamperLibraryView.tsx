@@ -58,7 +58,7 @@ export default function HamperLibraryView({
         <span className="tet-hamper-employee">{employeeName}</span>
       </header>
 
-      {!workspaceRestored && <div className="tet-hamper-toast" role="status">Đang khôi phục công việc trên thiết bị…</div>}
+      {!workspaceRestored && <div className="tet-hamper-toast" role="status">Đang mở lại bản nháp của bạn…</div>}
       {localDraftError && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">{localDraftError}</div>}
       {notice && <div className="tet-hamper-toast" role="status"><span>{notice}</span><button type="button" aria-label="Đóng thông báo" onClick={onDismissNotice}>×</button></div>}
       {error && <div className="tet-hamper-alert tet-hamper-alert--error" role="alert">{error}</div>}
