@@ -1,4 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import { AlertTriangle, Camera, ChevronRight, Minus, Plus, Search, ShoppingBasket, Trash2, X } from 'lucide-react';
 import { getCachedSnapshotDatasets, SHARED_DATASETS_UPDATED_EVENT } from '../../data/moduleDataService';
 import { supabaseClient } from '../../auth/services/supabaseClient';
@@ -287,7 +288,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
 
   useEffect(() => {
     if (!client || !isPageActive) return;
-    let channel: ReturnType<typeof client.channel> | null = null;
+    let channel: RealtimeChannel | null = null;
     let cancelled = false;
     const authListener = client.auth.onAuthStateChange((_event, session) => {
       if (session?.access_token) client.realtime.setAuth(session.access_token);
