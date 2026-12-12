@@ -28,6 +28,11 @@ export function useModalFocus(isOpen: boolean, onClose: () => void) {
       }
       const first = nodes[0];
       const last = nodes[nodes.length - 1];
+      if (!dialog?.contains(document.activeElement)) {
+        event.preventDefault();
+        first.focus();
+        return;
+      }
       if (event.shiftKey && document.activeElement === first) {
         event.preventDefault();
         last.focus();
