@@ -104,6 +104,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   const dirtyRef = useRef(dirty);
   const selectedRef = useRef(selectedHamper);
   const requestIdRef = useRef<string | null>(null);
+  const openRequestRef = useRef(0);
   dirtyRef.current = dirty;
   selectedRef.current = selectedHamper;
 
@@ -180,6 +181,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   }, [client]);
 
   const selectHamper = useCallback((hamper: SavedHamper) => {
+    openRequestRef.current += 1;
     setSelectedHamper(hamper);
     setHamperName(hamper.name);
     setDraftItems(hamper.items.map((item) => ({
@@ -196,6 +198,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   }, []);
 
   const startNewHamper = useCallback(() => {
+    openRequestRef.current += 1;
     setSelectedHamper(null);
     setHamperName('');
     setDraftItems([]);
@@ -208,8 +211,10 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   }, []);
 
   const openHamper = useCallback(async (hamperId: string) => {
+    const requestId = openRequestRef.current + 1;
+    openRequestRef.current = requestId;
     const details = await loadHamperDetails(hamperId);
-    if (details) selectHamper(details);
+    if (details && requestId === openRequestRef.current) selectHamper(details);
   }, [loadHamperDetails, selectHamper]);
 
   const requestOpenHamper = (hamperId: string) => {
