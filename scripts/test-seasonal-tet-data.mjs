@@ -120,6 +120,12 @@ assert.match(hamperSync, /private: true/);
 assert.match(hamperSync, /replay: \{ since, limit: 100 \}/);
 assert.match(hamperSync, /event: 'hamper.changed'/);
 assert.match(hamperWorkspace, /subscribeToHamperChanges/);
+assert.match(hamperWorkspace, /setSharedHampers\(cachedIndex\.entries\.map\(\(entry\) => \(\{ \.\.\.entry, items: \[\] \}\)\)\)/,
+  "A valid shared-list cache hit must hydrate the library before waiting for Realtime.");
+assert.match(hamperWorkspace, /setSharedListReady\(true\)/,
+  "A valid shared-list cache hit must release the library loading state.");
+assert.match(hamperWorkspace, /await loadSharedHampers\(true, userId, replaySince\)/,
+  "A failed IndexedDB read must attempt authorized online reconciliation and expose an offline error state.");
 assert.match(hamperWorkspace, /payload\?\.hamperId/,
   "Realtime invalidation must read the Supabase Broadcast payload envelope.");
 assert.match(hamperWorkspace, /setConflict\(true\)/,
