@@ -1037,9 +1037,13 @@ export function useHamperWorkspace({
 
   const requestArchiveHamper = useCallback((hamper: HamperSharedSummary) => {
     if (busy || !workspaceRestored) return;
+    if (isOffline || !navigator.onLine) {
+      setError('Cần kết nối mạng để xóa bộ quà đã lưu. Bạn vẫn có thể xem và tạo bản nháp trên thiết bị.');
+      return;
+    }
     setError('');
     setPendingArchiveHamper(hamper);
-  }, [busy, workspaceRestored]);
+  }, [busy, workspaceRestored, isOffline]);
 
   const cancelArchiveHamper = useCallback(() => {
     setPendingArchiveHamper(null);
@@ -1047,7 +1051,10 @@ export function useHamperWorkspace({
 
   const confirmArchiveHamper = async () => {
     const target = pendingArchiveHamper;
-    if (!target || !client || busy || !workspaceRestored) return;
+    if (!target || !client || busy || !workspaceRestored || isOffline || !navigator.onLine) {
+      if (target && (isOffline || !navigator.onLine)) setError('Cần kết nối mạng để xóa bộ quà đã lưu.');
+      return;
+    }
     setBusy(true);
     setError('');
     setNotice('');
