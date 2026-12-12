@@ -93,6 +93,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   const openRequestRef = useRef(0);
   const catalogLoadSequenceRef = useRef(0);
   const workingStateRef = useRef({ selectedHamper, hamperName, draftItems, dirty });
+  const workingStateUserIdRef = useRef<string | null>(null);
   workingStateRef.current = { selectedHamper, hamperName, draftItems, dirty };
   const markDraftDirty = useCallback(() => {
     requestIdRef.current = null;
@@ -324,7 +325,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
 
     const restoreForUser = async (userId: string | null) => {
       if (!active || currentUserId === userId) return;
-      const previousUserId = currentUserId;
+      const previousUserId = workingStateUserIdRef.current;
       currentUserId = userId;
       const sequence = ++restoreSequence;
       if (previousUserId && dirtyRef.current) {
@@ -344,6 +345,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
 
       setWorkspaceRestored(false);
       setWorkspaceUserId(userId);
+      workingStateUserIdRef.current = userId;
       setSelectedHamper(null);
       selectedRef.current = null;
       setHamperName('');
@@ -590,7 +592,9 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         ? {
             status: 'confirm',
             title: 'Rời Hamper chưa lưu?',
-            message: 'Bản nháp hiện tại đã được lưu trên thiết bị. Bạn có thể quay lại tiếp tục hoặc chủ động xóa bản nháp trước khi rời.',
+            message: localDraftError
+              ? 'Không thể xác nhận bản nháp đã được lưu bền vững trên thiết bị. Nếu rời lúc này, nội dung có thể bị mất.'
+              : 'Bản nháp hiện tại đã được lưu trên thiết bị. Bạn có thể quay lại tiếp tục hoặc chủ động xóa bản nháp trước khi rời.',
             confirmLabel: 'Rời trang',
             cancelLabel: 'Ở lại',
           }
