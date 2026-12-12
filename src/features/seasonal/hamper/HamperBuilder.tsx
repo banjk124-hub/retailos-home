@@ -141,7 +141,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       }
     } catch (cacheError) {
       if (sequence === catalogLoadSequenceRef.current) {
-        setCatalogError(cacheError instanceof Error ? cacheError.message : 'Không thể đọc cache nghiệp vụ Hamper.');
+        setCatalogError('Không thể đọc danh mục sản phẩm đã lưu trên thiết bị.');
       }
     }
 
@@ -150,7 +150,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       if (sequence !== catalogLoadSequenceRef.current) return;
       const record = records.find((item) => item.datasetId === 'ton-gia');
       if (!record) {
-        if (!featureCache) setCatalogError('Thiết bị chưa có snapshot TỒN GIÁ và chưa có catalog Hamper đã lưu.');
+        if (!featureCache) setCatalogError('Thiết bị chưa có dữ liệu sản phẩm. Kết nối mạng để tải danh mục mới nhất.');
         return;
       }
       if (featureCache?.releaseId === record.releaseId && featureCache.snapshotDate === record.snapshotDate) {
@@ -178,14 +178,12 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
             setCatalog(activeCache.products);
             setCatalogMeta({ releaseId: activeCache.releaseId, snapshotDate: activeCache.snapshotDate });
           }
-          setCatalogError('Snapshot cũ đã bị từ chối; catalog mới hơn được giữ nguyên.');
+          setCatalogError('Dữ liệu cũ đã được bỏ qua; thông tin mới hơn trên thiết bị vẫn được giữ.');
           return;
         }
         setCatalog(products);
         setCatalogMeta({ releaseId: record.releaseId, snapshotDate: record.snapshotDate });
-        setCatalogError(cacheWriteError instanceof Error
-          ? 'Catalog mới đã được đọc nhưng chưa lưu được vào cache nghiệp vụ: ' + cacheWriteError.message
-          : 'Catalog mới đã được đọc nhưng chưa lưu được vào cache nghiệp vụ.');
+        setCatalogError('Đã đọc được danh mục mới nhưng chưa thể lưu vào thiết bị. Danh mục trước đó vẫn được giữ.');
         return;
       }
       if (sequence !== catalogLoadSequenceRef.current) return;
@@ -194,9 +192,9 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       setCatalogError('');
     } catch (loadError) {
       if (sequence !== catalogLoadSequenceRef.current) return;
-      setCatalogError(loadError instanceof Error
-        ? (featureCache ? 'Không thể cập nhật snapshot mới; đang giữ catalog hợp lệ gần nhất. ' + loadError.message : loadError.message)
-        : 'Không thể đọc dữ liệu sản phẩm; cache hợp lệ gần nhất vẫn được giữ.');
+      setCatalogError(featureCache
+        ? 'Không thể cập nhật dữ liệu sản phẩm mới. Danh mục hợp lệ gần nhất trên thiết bị vẫn được giữ.'
+        : 'Không thể đọc dữ liệu sản phẩm. Kết nối mạng để thử lại.');
     }
   }, []);
 
@@ -551,7 +549,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                   setConflict(true);
                   setNotice('Bộ quà đã có thay đổi mới. Bản nháp trên thiết bị vẫn được giữ nguyên để bạn quyết định.');
                 } else if (latest.revision < saved.selectedHamper.revision) {
-                  setNotice('Đã khôi phục bản nháp. Thiết bị sẽ đối chiếu lại khi kết nối đồng bộ sẵn sàng.');
+                  setNotice('Đã khôi phục bản nháp. Danh sách đã lưu sẽ được kiểm tra khi kết nối trở lại.');
                 }
               } catch {
                 setNotice('Đã khôi phục bản nháp. Chưa thể đối chiếu danh sách đã lưu trên thiết bị; nội dung vẫn được giữ nguyên.');
@@ -561,9 +559,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         }
       } catch (restoreError) {
         if (active && sequence === restoreSequence) {
-          setLocalDraftError(restoreError instanceof Error
-            ? 'Không thể khôi phục bản nháp Hamper: ' + restoreError.message
-            : 'Không thể khôi phục bản nháp Hamper trên thiết bị.');
+          setLocalDraftError('Không thể khôi phục bản nháp trên thiết bị. Dữ liệu cũ vẫn được giữ lại để kiểm tra.');
         }
       } finally {
         if (active && sequence === restoreSequence) setWorkspaceRestored(true);
@@ -1027,7 +1023,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   };
 
   const renderCart = () => (
-    <section className="tet-hamper-cart" aria-label="Nội dung Hamper đang chọn">
+    <section className="tet-hamper-cart" aria-label="Bộ quà đang chọn">
       <header className="tet-hamper-cart__header">
         <div>
           <span className="tet-hamper-kicker">BỘ QUÀ ĐANG TẠO</span>
