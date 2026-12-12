@@ -127,6 +127,10 @@ assert.match(hamperWorkspace, /retryPendingAccountSwitch/,
   "A blocked account switch must expose an explicit retry path.");
 assert.match(hamperWorkspace, /busy \|\| accountSwitchBlocked/,
   "Navigation must remain blocked while a previous account draft is not safely persisted.");
+assert.match(hamperWorkspace, /if \(!client \|\| !isPageActive \|\| accountSwitchBlocked\) return/,
+  "Realtime reads must pause until the previous account draft is recovered.");
+assert.match(hamperWorkspace, /dirtyRef\.current = true/,
+  "The dirty ref must update synchronously with employee edits before a remote event can overwrite the draft.");
 assert.match(hamper, /if \(accountSwitchBlocked\)/,
   "The previous account's draft must not remain visible to the next authenticated user while recovery is pending.");
 assert.match(hamperSync, /private: true/);
