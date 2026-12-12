@@ -3,6 +3,7 @@ import BarcodeScanner from '../../scanner/components/BarcodeScanner';
 import { isScannerSupportedDevice } from '../../scanner/integration';
 import { useHamperWorkspace } from './useHamperWorkspace';
 import { formatHamperMoney } from './hamperPricing';
+import { useModalFocus } from './useModalFocus';
 import HamperSelectedProductsPanel from './HamperSelectedProductsPanel';
 import HamperProductDetailSheet from './HamperProductDetailSheet';
 import HamperLibraryView from './HamperLibraryView';
@@ -68,6 +69,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     discardAndSwitchHamper,
     markDraftDirty,
   } = useHamperWorkspace({ isOffline, isPageActive });
+  const cartDialogRef = useModalFocus(cartOpen, () => setCartOpen(false));
   return (
     <section className="tet-hamper-builder" aria-label="Hamper tự chọn">
       {scannerOpen && (
@@ -186,7 +188,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
 
           {cartOpen && (
             <div className="tet-hamper-sheet-layer" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCartOpen(false); }}>
-              <div className="tet-hamper-sheet" role="dialog" aria-modal="true" aria-label="Sản phẩm đã chọn">
+              <div ref={cartDialogRef} className="tet-hamper-sheet" role="dialog" aria-modal="true" aria-label="Sản phẩm đã chọn" tabIndex={-1}>
                 <button type="button" className="tet-hamper-sheet__close" aria-label="Đóng danh sách sản phẩm" onClick={() => setCartOpen(false)}><X size={20} /></button>
                 <HamperSelectedProductsPanel
                   draftItems={draftItems}
