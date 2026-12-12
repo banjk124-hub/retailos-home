@@ -92,6 +92,8 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   const requestIdRef = useRef<string | null>(null);
   const openRequestRef = useRef(0);
   const catalogLoadSequenceRef = useRef(0);
+  const workingStateRef = useRef({ selectedHamper, hamperName, draftItems, dirty });
+  workingStateRef.current = { selectedHamper, hamperName, draftItems, dirty };
   const markDraftDirty = useCallback(() => {
     requestIdRef.current = null;
     setDirty(true);
@@ -304,21 +306,48 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
 
   useEffect(() => {
     let active = true;
+    let currentUserId: string | null | undefined;
+    let restoreSequence = 0;
     if (!client) {
       setWorkspaceRestored(true);
       return () => { active = false; };
     }
-    setWorkspaceRestored(false);
-    void (async () => {
+
+    const restoreForUser = async (userId: string | null) => {
+      if (!active || currentUserId === userId) return;
+      const previousUserId = currentUserId;
+      currentUserId = userId;
+      const sequence = ++restoreSequence;
+      if (previousUserId && dirtyRef.current) {
+        const previousDraft = workingStateRef.current;
+        try {
+          await saveHamperWorkingState({
+            userId: previousUserId,
+            selectedHamper: previousDraft.selectedHamper,
+            hamperName: previousDraft.hamperName,
+            draftItems: previousDraft.draftItems,
+          });
+        } catch {
+          setLocalDraftError('Không thể xác nhận lưu bản nháp trước khi đổi tài khoản. Bản nháp cũ vẫn được giữ trong bộ nhớ hiện tại cho đến khi phiên làm việc kết thúc.');
+        }
+      }
+      if (!active || sequence !== restoreSequence) return;
+
+      setWorkspaceRestored(false);
+      setWorkspaceUserId(userId);
+      setSelectedHamper(null);
+      selectedRef.current = null;
+      setHamperName('');
+      setDraftItems([]);
+      setDirty(false);
+      dirtyRef.current = false;
+      setConflict(false);
+      setNotice('');
+
       try {
-        const { data, error: sessionError } = await client.auth.getSession();
-        if (sessionError) throw sessionError;
-        const userId = data.session?.user.id ?? null;
-        if (!active) return;
-        setWorkspaceUserId(userId);
         if (userId) {
           const saved = await getHamperWorkingState(userId);
-          if (!active) return;
+          if (!active || sequence !== restoreSequence) return;
           if (saved) {
             setSelectedHamper(saved.selectedHamper);
             selectedRef.current = saved.selectedHamper;
@@ -330,7 +359,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
             setNotice('Đã khôi phục bản nháp được lưu trên thiết bị.');
             if (saved.selectedHamper) {
               const latest = await loadHamperDetails(saved.selectedHamper.id);
-              if (!active) return;
+              if (!active || sequence !== restoreSequence) return;
               if (!latest || latest.revision !== saved.selectedHamper.revision) {
                 setConflict(true);
                 setNotice('Bản nháp đã được khôi phục. Hamper dùng chung có revision mới hơn hoặc chưa thể đối chiếu; bản nháp trên thiết bị vẫn được giữ nguyên.');
@@ -342,14 +371,37 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           }
         }
       } catch (restoreError) {
-        if (active) setLocalDraftError(restoreError instanceof Error
-          ? 'Không thể khôi phục bản nháp Hamper: ' + restoreError.message
-          : 'Không thể khôi phục bản nháp Hamper trên thiết bị.');
+        if (active && sequence === restoreSequence) {
+          setLocalDraftError(restoreError instanceof Error
+            ? 'Không thể khôi phục bản nháp Hamper: ' + restoreError.message
+            : 'Không thể khôi phục bản nháp Hamper trên thiết bị.');
+        }
       } finally {
-        if (active) setWorkspaceRestored(true);
+        if (active && sequence === restoreSequence) setWorkspaceRestored(true);
       }
-    })();
-    return () => { active = false; };
+    };
+
+    const authListener = client.auth.onAuthStateChange((_event, session) => {
+      const nextUserId = session?.user.id ?? null;
+      queueMicrotask(() => { void restoreForUser(nextUserId); });
+    });
+
+    void client.auth.getSession().then(({ data, error: sessionError }) => {
+      if (sessionError) throw sessionError;
+      return restoreForUser(data.session?.user.id ?? null);
+    }).catch((restoreError) => {
+      if (active) {
+        setLocalDraftError(restoreError instanceof Error
+          ? 'Không thể xác định phiên làm việc để khôi phục bản nháp: ' + restoreError.message
+          : 'Không thể xác định phiên làm việc để khôi phục bản nháp.');
+        setWorkspaceRestored(true);
+      }
+    });
+
+    return () => {
+      active = false;
+      authListener.data.subscription.unsubscribe();
+    };
   }, [client, loadHamperDetails]);
 
   useEffect(() => {
