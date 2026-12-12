@@ -1,5 +1,5 @@
 import { AlertTriangle, Minus, Plus, ShoppingBasket, Trash2 } from 'lucide-react';
-import type { HamperPriceBaseline, HamperProduct } from './hamperPricing';
+import { formatHamperMoney, type HamperPriceBaseline, type HamperProduct } from './hamperPricing';
 import type { HamperDraftItemSnapshot } from './hamperLocalStore';
 
 type PricedLine = {
@@ -34,7 +34,6 @@ type Props = {
   isOffline: boolean;
 };
 
-import { formatHamperMoney } from './hamperPricing';
 
 export default function HamperSelectedProductsPanel({
   draftItems,
