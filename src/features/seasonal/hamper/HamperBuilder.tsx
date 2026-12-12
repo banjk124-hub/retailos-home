@@ -1,6 +1,6 @@
 import { Camera, ChevronRight, Search, X } from 'lucide-react';
 import { Icon } from '../../../shared/icons';
-import { MotionButton, MotionPresence, MotionSheet, MOTION_PRESETS, useMotionSheetPresence } from '../../../shared/motion';
+import { MotionButton, MotionCascade, MotionSheet, useMotionSheetPresence } from '../../../shared/motion';
 import BarcodeScanner from '../../scanner/components/BarcodeScanner';
 import { isScannerSupportedDevice } from '../../scanner/integration';
 import { useHamperWorkspace } from './useHamperWorkspace';
@@ -110,7 +110,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       )}
 
       {workspaceView === 'library' ? (
-        <MotionPresence as="div" preset={MOTION_PRESETS.presence} phase="reveal" className="tet-hamper-view-enter">
+        <MotionCascade as="div" step="medium" className="tet-hamper-view-enter">
         <HamperLibraryView
           employeeName={employeeName}
           workspaceRestored={workspaceRestored}
@@ -132,7 +132,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           onOpenHamper={requestOpenHamper}
           onArchiveHamper={requestArchiveHamper}
         />
-        </MotionPresence>
+        </MotionCascade>
       ) : (
         <MotionPresence as="div" preset={MOTION_PRESETS.presence} phase="reveal" className="tet-hamper-view-enter">
         <>
@@ -150,7 +150,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           {localDraftError && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">{localDraftError}</div>}
           {notice && <div className="tet-hamper-toast" role="status"><span>{notice}</span><MotionButton variant="control" type="button" aria-label="Đóng thông báo" onClick={() => setNotice('')}>×</MotionButton></div>}
 
-          <div className="tet-hamper-builder__layout">
+          <MotionCascade as="div" className="tet-hamper-builder__layout" step="short">
             <div className="tet-hamper-builder__main">
               <section className="tet-hamper-search" aria-label="Tìm và chọn sản phẩm">
                 <div className="tet-hamper-search__heading">
@@ -216,7 +216,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
               onSave={() => void handleSave()}
               isOffline={isOffline}
             /></aside>
-          </div>
+          </MotionCascade>
 
           <div className="tet-hamper-mobile-bar">
             <span><small>TỔNG BỘ QUÀ</small><strong>{hasUnresolvedLine ? 'Chưa xác định' : formatHamperMoney(total)}</strong></span>
@@ -224,7 +224,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           </div>
 
           {cartMotion.isPresent && (
-            <div className="tet-hamper-sheet-layer motion-backdrop" data-motion-preset="sheet-backdrop" data-motion-state={cartMotion.isExiting ? 'exit' : 'enter'} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) cartMotion.requestClose(); }}>
+            <div className="tet-hamper-sheet-layer motion-backdrop" data-motion-cascade-ignore data-motion-preset="sheet-backdrop" data-motion-state={cartMotion.isExiting ? 'exit' : 'enter'} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) cartMotion.requestClose(); }}>
               <MotionSheet ref={cartDialogRef} className="tet-hamper-sheet" exiting={cartMotion.isExiting} onAnimationEnd={cartMotion.onAnimationEnd} role="dialog" aria-modal="true" aria-label="Sản phẩm đã chọn" tabIndex={-1}>
                 <MotionButton variant="control" type="button" className="tet-hamper-sheet__close" aria-label="Đóng danh sách sản phẩm" onClick={cartMotion.requestClose}><Icon icon={X} size={20} /></MotionButton>
                 <HamperSelectedProductsPanel
