@@ -1,6 +1,7 @@
 import { ChevronRight, Plus, ShoppingBasket, Trash2 } from 'lucide-react';
 import { Icon } from '../../../shared/icons';
 import { MotionButton, MotionCascade } from '../../../shared/motion';
+import { Surface } from '../../../shared/components/surface/Surface';
 import type { HamperSharedSummary } from './hamperLocalStore';
 
 type Props = {
@@ -107,7 +108,7 @@ export default function HamperLibraryView({
           ) : (
             <div className="tet-hamper-library__grid">
               {sharedHampers.map((hamper, index) => (
-                <article className="tet-hamper-library-card" key={hamper.id}>
+                <Surface as="article" variant="raised" interactive className="tet-hamper-library-card" key={hamper.id}>
                   <MotionButton
                     variant="control"
                     type="button"
@@ -134,7 +135,7 @@ export default function HamperLibraryView({
                   >
                     <Icon icon={Trash2} size={17} />
                   </MotionButton>
-                </article>
+                </Surface>
               ))}
             </div>
           )}
