@@ -34,6 +34,11 @@ const checks = [
     args: ["scripts/test-seasonal-tet-data.mjs"],
   },
   {
+    name: "Tết Hamper price parsing and source-data contract tests",
+    command: process.execPath,
+    args: ["scripts/test-tet-hamper-pricing.mjs"],
+  },
+  {
     name: "Cloudflare Seasonal data Worker validation tests",
     command: process.execPath,
     args: ["--test", "workers/retailos-data/test/worker.test.js"],
