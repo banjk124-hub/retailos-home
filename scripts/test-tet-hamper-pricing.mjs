@@ -3,10 +3,12 @@ import fs from 'node:fs';
 import ts from 'typescript';
 
 const source = fs.readFileSync('src/features/seasonal/hamper/hamperPricing.ts', 'utf8');
-const compiled = ts.transpile(source, {
-  module: ts.ModuleKind.ESNext,
-  target: ts.ScriptTarget.ES2022,
-});
+const compiled = ts.transpileModule(source, {
+  compilerOptions: {
+    module: ts.ModuleKind.ESNext,
+    target: ts.ScriptTarget.ES2022,
+  },
+}).outputText;
 const moduleUrl = 'data:text/javascript;base64,' + Buffer.from(compiled).toString('base64');
 const pricing = await import(moduleUrl);
 
