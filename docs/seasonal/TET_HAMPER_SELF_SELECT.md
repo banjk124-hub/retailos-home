@@ -80,7 +80,8 @@ Supabase is the canonical persistence for shared hamper records and their saved 
 ## 7. Realtime and notification policy
 
 - One private Realtime Broadcast topic: tet-hampers.
-- The database emits one small hamper.changed message from the parent-row trigger. The message is delivered after transaction commit and contains only hamper ID, revision, action and timestamp.
+- The database emits one small hamper.changed message from the parent-row trigger. The message is delivered after transaction commit and contains only hamper ID, revision, action and timestamp, plus the Realtime-generated message ID.
+- Supabase creates the daily realtime.messages partition window when the first WebSocket client successfully joins a channel. Until a client has connected, database sends can be dropped because no listener exists; this is a cold-start lifecycle, not a reason to create partitions manually. The Feature surfaces a degraded-connection notice and reconciles the list when it reconnects. See the [Supabase troubleshooting guidance](https://supabase.com/kb/troubleshooting/realtime-warn-sending-broadcast-message).
 - No broadcast for reads, opening a hamper, typing, quantity changes in an unsaved draft or product snapshot refresh.
 - A receiving client reloads the shared list and the affected saved hamper. If the current draft is dirty, it is preserved and marked as having a remote update; no remote payload overwrites it.
 - Reconnect/subscription recovery performs one list reconciliation. There is no polling, Presence, push notification or second snapshot-sync mechanism in this phase.
