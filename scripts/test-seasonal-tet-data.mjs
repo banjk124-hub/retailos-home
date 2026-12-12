@@ -23,6 +23,8 @@ const motionSheetPresence = read("src/shared/motion/useMotionSheetPresence.ts");
 const hamperExperience = read("docs/experience-design/features/hamper/FEATURE-EXPERIENCE.md");
 const hamperRebuild = read("docs/seasonal/HAM_REBUILD_ARCHITECTURE.md");
 const hamperBroadcast = read("supabase/migrations/20261212095053_tet_hamper_broadcast_summary.sql");
+const hamperSnapshotSync = read("supabase/migrations/20261212120000_tet_hamper_full_snapshot_sync.sql");
+const hamperDropRead = read("supabase/migrations/20261212123000_tet_hamper_remove_legacy_read_rpcs.sql");
 const hamperReadApi = read("supabase/migrations/20261212095134_tet_hamper_read_api.sql");
 const hamperLedgerRls = read("supabase/migrations/20261212100916_tet_hamper_mutation_ledger_rls.sql");
 const pricing = read("src/features/seasonal/hamper/hamperPricing.ts");
@@ -108,11 +110,11 @@ assert.match(hamperProducts, /tet-hamper-product__detail/);
 assert.match(hamper, /catalogReady=\{Boolean\(catalogMeta\)\}/);
 assert.match(hamperProducts, /if \(!catalogReady\)/);
 assert.match(hamperPanel, /tet-hamper-cart/);
-assert.match(hamper, /useModalFocus<HTMLDivElement>\(cartOpen/);
+assert.match(hamper, /useModalFocus<HTMLElement>\(cartMotion\.isPresent, cartMotion\.requestClose\)/);
 assert.match(hamper, /useModalFocus<HTMLElement>\(showSwitchPrompt/);
 assert.match(hamper, /ref=\{switchDialogRef\}/,
   "The draft-switch confirmation must trap focus and restore focus when dismissed.");
-assert.match(hamperDetail, /useModalFocus<HTMLElement>\(Boolean\(product\)/);
+assert.match(hamperDetail, /useModalFocus<HTMLElement>\(isPresent, requestClose\)/);
 assert.match(hamper, /MotionPresence/);
 assert.match(hamper, /MotionSheet/);
 assert.match(hamper, /MotionButton/);
@@ -198,7 +200,7 @@ assert.match(hamperWorkspace, /commitHamperSharedDetail\(HAMPER_SHARED_CACHE_SCO
 assert.doesNotMatch(hamperWorkspace, /loadHamperDetails\(savedId\)/,
   "Saving must not issue a read-after-write detail query.");
 assert.doesNotMatch(hamperWorkspace, /\.from\(['"]tet_hampers['"]\)|\.from\(['"]tet_hamper_items['"]\)/,
-  "Shared reads must go through the authorized list/detail RPC contract.");
+  "Shared reads must use the local cache and one full-snapshot bootstrap, never direct table reads.");
 assert.match(hamperWorkspace, /replayedMessages >= 100/,
   "A full list reconciliation is required when Realtime Replay reaches its maximum result count of 100.");
 assert.match(hamperWorkspace, /3 \* 24 \* 60 \* 60 \* 1000/,
@@ -231,10 +233,11 @@ assert.doesNotMatch(hamperCss, /#[0-9a-f]{3,8}\b|rgba?\(/i,
 assert.match(hamperBroadcast, /deferrable initially deferred/i);
 assert.match(hamperBroadcast, /'itemCount'/);
 assert.match(hamperBroadcast, /'createdAt'/);
-assert.match(hamperReadApi, /security invoker/i);
-assert.match(hamperReadApi, /count\(i\.id\)/i);
-assert.match(hamperReadApi, /revoke all on function/i);
-assert.match(hamperReadApi, /grant execute on function public\.list_tet_hampers\(\) to authenticated/i);
+assert.match(hamperSnapshotSync, /security invoker/i);
+assert.match(hamperSnapshotSync, /get_tet_hamper_sync_snapshot/);
+assert.match(hamperSnapshotSync, /requiresSnapshot/);
+assert.match(hamperDropRead, /drop function public\.list_tet_hampers/);
+assert.match(hamperDropRead, /drop function public\.get_tet_hamper_detail/);
 assert.match(hamperLedgerRls, /alter table private\.tet_hamper_mutations enable row level security/i);
 assert.match(hamperLedgerRls, /revoke all on table private\.tet_hamper_mutations from public, anon, authenticated/i);
 assert.match(hamperExperience, /Hamper tự chọn/);
