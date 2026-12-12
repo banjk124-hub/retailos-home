@@ -588,27 +588,39 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
 
   const reloadLatestVersion = async () => {
     if (!selectedHamper) return;
-    const refreshed = await loadHamperDetails(selectedHamper.id);
-    if (refreshed) selectHamper(refreshed);
-    else startNewHamper();
+    setBusy(true);
+    try {
+      const refreshed = await loadHamperDetails(selectedHamper.id);
+      if (refreshed) selectHamper(refreshed);
+      else setError('Không thể tải phiên bản mới nhất. Bản sửa hiện tại vẫn được giữ nguyên.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const keepDraftOnLatestRevision = async () => {
     if (!client || !selectedHamper) return;
-    const { data, error: fetchError } = await client
-      .from('tet_hampers')
-      .select('id,name,revision,status,created_at,updated_at')
-      .eq('id', selectedHamper.id)
-      .eq('status', 'active')
-      .maybeSingle();
-    if (fetchError || !data) {
+    setBusy(true);
+    try {
+      const { data, error: fetchError } = await client
+        .from('tet_hampers')
+        .select('id,name,revision,status,created_at,updated_at')
+        .eq('id', selectedHamper.id)
+        .eq('status', 'active')
+        .maybeSingle();
+      if (fetchError || !data) {
+        setError('Không thể tải revision mới nhất. Bản sửa hiện tại vẫn được giữ nguyên.');
+        return;
+      }
+      requestIdRef.current = null;
+      setSelectedHamper({ ...selectedHamper, revision: Number(data.revision), name: data.name, updated_at: data.updated_at });
+      setConflict(false);
+      setNotice('Đã nhận revision mới. Khi lưu, bản sửa hiện tại sẽ thay thế nội dung mới nhất; hệ thống không tự động gộp thay đổi của nhân viên khác.');
+    } catch {
       setError('Không thể tải revision mới nhất. Bản sửa hiện tại vẫn được giữ nguyên.');
-      return;
+    } finally {
+      setBusy(false);
     }
-    requestIdRef.current = null;
-    setSelectedHamper({ ...selectedHamper, revision: Number(data.revision), name: data.name, updated_at: data.updated_at });
-    setConflict(false);
-    setNotice('Đã nhận revision mới. Khi lưu, bản sửa hiện tại sẽ thay thế nội dung mới nhất; hệ thống không tự động gộp thay đổi của nhân viên khác.');
   };
 
   const renderCart = () => (
