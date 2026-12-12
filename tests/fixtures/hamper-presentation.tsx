@@ -181,7 +181,7 @@ function Harness() {
         <span className="tet-hamper-employee">Nhân viên kiểm thử</span>
       </header>
 
-      <div className="tet-hamper-builder__layout">
+      <MotionCascade as="div" className="tet-hamper-builder__layout" step="short">
         <main className="tet-hamper-builder__main">
           <section className="tet-hamper-search">
             <div className="tet-hamper-search__heading">
@@ -211,7 +211,7 @@ function Harness() {
         <aside className="tet-hamper-builder__aside">
           <HamperSelectedProductsPanel {...panelProps} />
         </aside>
-      </div>
+      </MotionCascade>
 
       <div className="tet-hamper-mobile-bar">
         <span><small>TỔNG BỘ QUÀ</small><strong>{hasUnresolvedLine ? 'Chưa xác định' : formatHamperMoney(total)}</strong></span>
