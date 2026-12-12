@@ -49,6 +49,7 @@ Tại commit 8331a58f26f539bcd7652d21ba4fa491df0d3bb9:
 | HamperProductResults.tsx | Kết quả tìm kiếm sản phẩm |
 | HamperProductDetailSheet.tsx | Chi tiết sản phẩm theo ngữ cảnh |
 | HamperSelectedProductsPanel.tsx | Danh sách đã chọn, số lượng, tổng tiền, cảnh báo và lưu |
+| useModalFocus.ts | Focus trap, Escape và khôi phục focus cho modal sheet |
 
 ### Thư viện bộ quà
 
