@@ -119,6 +119,16 @@ assert.match(hamperWorkspace, /if \(!client \|\| !isPageActive\) return/,
 assert.match(hamper, /isScannerSupportedDevice/);
 assert.match(hamperWorkspace, /dirtyRef\.current/,
   "Remote updates must preserve a dirty employee Working State.");
+assert.match(hamperWorkspace, /pendingAccountSwitchRef/,
+  "A failed draft persist during account switching must retain the previous user's draft in a protected recovery slot.");
+assert.match(hamperWorkspace, /currentUserId = undefined/,
+  "A recovered account switch must re-enter restoration instead of silently skipping the same account.");
+assert.match(hamperWorkspace, /retryPendingAccountSwitch/,
+  "A blocked account switch must expose an explicit retry path.");
+assert.match(hamperWorkspace, /busy \|\| accountSwitchBlocked/,
+  "Navigation must remain blocked while a previous account draft is not safely persisted.");
+assert.match(hamper, /if \(accountSwitchBlocked\)/,
+  "The previous account's draft must not remain visible to the next authenticated user while recovery is pending.");
 assert.match(hamperSync, /private: true/);
 assert.match(hamperSync, /replay: \{ since, limit: 100 \}/);
 assert.match(hamperSync, /event: 'hamper.changed'/);
