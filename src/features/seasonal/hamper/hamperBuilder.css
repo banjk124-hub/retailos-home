@@ -1297,6 +1297,11 @@
   padding: var(--space-4);
 }
 
+.tet-hamper-archive-presence {
+  max-width: 420px;
+  width: 100%;
+}
+
 .tet-hamper-exit-dialog {
   background: var(--color-surface-panel);
   border: 1px solid var(--hamper-border);
