@@ -275,7 +275,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
 
       {showSwitchPrompt && (
         <div className="tet-hamper-exit-layer">
-          <section ref={switchDialogRef} className="tet-hamper-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="tet-hamper-switch-title" tabIndex={-1}>
+          <section ref={switchDialogRef} className="surface surface--floating tet-hamper-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="tet-hamper-switch-title" tabIndex={-1}>
             <strong id="tet-hamper-switch-title">Bản nháp chưa lưu</strong>
             <p>Chuyển sang bộ quà khác sẽ xóa bản nháp hiện tại trên thiết bị. Bạn có muốn tiếp tục?</p>
             <MotionButton variant="control" type="button" onClick={() => { setShowSwitchPrompt(false); setPendingHamperId(null); }}>Ở lại với bản nháp</MotionButton>
