@@ -173,7 +173,7 @@ assert.match(hamperLocalStore, /getHamperSharedDetail/);
 assert.match(hamperLocalStore, /commitHamperSharedDetail/);
 assert.match(hamperLocalStore, /upsertHamperSharedSummary/);
 assert.match(hamperLocalStore, /lastEventAt\?: number/);
-assert.match(hamperWorkspace, /const eventAt = replayed \? undefined : Date\.now\(\) - 3000/);
+assert.match(hamperWorkspace, /Date\.parse\(payload\.updatedAt\) - 3000/);
 assert.match(hamperWorkspace, /upsertHamperSharedSummary\(HAMPER_SHARED_CACHE_SCOPE, summary, eventAt\)/);
 assert.match(pricing, /captureHamperPriceBaseline/);
 assert.match(pricing, /hasHamperPriceChanged/);
@@ -181,10 +181,11 @@ assert.match(hamperWorkspace, /captureHamperPriceBaseline/);
 assert.match(hamperWorkspace, /const itemsPayload: HamperSaveItemInput\[\] = \[\]/);
 assert.match(hamperWorkspace, /applied_price: appliedPrice/);
 assert.match(hamperWorkspace, /product\.price\.valid/);
-assert.match(hamperWorkspace, /listSavedHampers\(client\)/);
+assert.match(hamperWorkspace, /getSavedHamperSyncSnapshot\(client\)/);
+assert.match(hamperWorkspace, /commitHamperSharedSnapshot/);
+assert.doesNotMatch(hamperWorkspace, /getSavedHamperDetail/);
 assert.match(hamperWorkspace, /getSavedHamperDetail\(client, hamperId\)/);
-assert.match(hamperRepository, /client\.rpc\('list_tet_hampers'\)/);
-assert.match(hamperRepository, /client\.rpc\('get_tet_hamper_detail'/);
+assert.match(hamperRepository, /client\.rpc\('get_tet_hamper_sync_snapshot'/);
 assert.match(hamperRepository, /client\.rpc\('save_tet_hamper'/);
 assert.doesNotMatch(hamper, /client\.rpc\(/,
   "HamperBuilder must not own direct Supabase RPC calls.");
@@ -198,8 +199,10 @@ assert.match(hamperWorkspace, /replayedMessages >= 100/,
   "A full list reconciliation is required when Realtime Replay reaches its maximum result count of 100.");
 assert.match(hamperWorkspace, /3 \* 24 \* 60 \* 60 \* 1000/,
   "A cursor outside the three-day Replay retention window requires one reconciliation.");
-assert.match(hamperWorkspace, /upsertHamperSharedSummary/,
-  "Committed events update the local summary without refetching every saved Hamper.");
+assert.match(hamperWorkspace, /commitHamperSharedDetail\(HAMPER_SHARED_CACHE_SCOPE, payload\.hamper!\)/,
+  "Committed Realtime events must update full local detail without a per-Hamper read RPC.");
+assert.match(hamperWorkspace, /payload\.requiresSnapshot/,
+  "Oversized or incomplete events must enter one bounded snapshot-recovery path.");
 assert.match(hamperWorkspace, /setWorkspaceView\('library'\)/);
 assert.match(hamperDetail, /tet-hamper-detail-layer/);
 assert.match(hamper, /tet-hamper-sheet-layer/);
