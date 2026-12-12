@@ -114,8 +114,8 @@ assert.match(hamperDetail, /useModalFocus<HTMLElement>\(Boolean\(product\)/);
 assert.match(hamperModalFocus, /event\.key === 'Escape'/);
 assert.match(hamperModalFocus, /event\.key !== 'Tab'/);
 assert.match(hamperModalFocus, /previousFocus\?\.focus\(\)/);
-assert.match(hamperWorkspace, /if \(!client \|\| !isPageActive\) return/,
-  "Realtime subscriptions must be scoped to the active Hamper workspace.");
+assert.match(hamperWorkspace, /if \(!client \|\| !isPageActive \|\| accountSwitchBlocked\) return/,
+  "Realtime subscriptions must be scoped to the active Hamper workspace and paused during account-switch recovery.");
 assert.match(hamper, /isScannerSupportedDevice/);
 assert.match(hamperWorkspace, /dirtyRef\.current/,
   "Remote updates must preserve a dirty employee Working State.");
