@@ -11,6 +11,7 @@ const hamper = read("src/features/seasonal/hamper/HamperBuilder.tsx");
 const pricing = read("src/features/seasonal/hamper/hamperPricing.ts");
 const hamperSchema = read("supabase/migrations/20261212060343_tet_hamper_shared_workflow.sql");
 const hamperSecurity = read("supabase/migrations/20261212060412_tet_hamper_mutation_function_boundary.sql");
+const hamperRevisionGuard = read("supabase/migrations/20261212061428_tet_hamper_revision_guard.sql");
 const worker = read("workers/retailos-data/index.js");
 const publisher = read("scripts/STEP_7_SNAPSHOT_PUBLISHER.gs");
 
@@ -99,6 +100,8 @@ assert.match(hamperSecurity, /security definer/i,
   "The privileged implementation must remain isolated in the non-exposed private schema.");
 assert.match(hamperSecurity, /revoke all on function private\.save_tet_hamper_impl/);
 assert.doesNotMatch(hamperSchema, /grant insert, update, delete on table public\.tet_hampers|grant all on table public\.tet_hampers to authenticated/);
+assert.match(hamperRevisionGuard, /p_expected_revision is null or p_expected_revision < 0/);
+assert.match(hamperRevisionGuard, /HAMPer_REVISION_CONFLICT/);
 assert.match(runtime, /DATASET_REQUEST_TIMEOUT_MS = 45_000/,
   "Each dataset download must have a bounded request/body timeout.");
 assert.match(runtime, /retryCount = Math\.min\(retryCount \+ 1, 6\)/,
