@@ -660,29 +660,4 @@ export async function upsertHamperSharedSummary(
   });
 }
 
-export async function advanceHamperSharedCursor(userId: string, lastEventAt: number): Promise<void> {
-  if (!userId.trim() || !Number.isFinite(lastEventAt) || lastEventAt < 0) return;
-  await transact<void>(SHARED_CACHE_STORE, 'readwrite', (store, resolve, reject) => {
-    const key = sharedIndexKey(userId);
-    const request = store.get(key);
-    request.onerror = () => reject(request.error ?? new Error('Không thể đọc mốc đồng bộ Hamper.'));
-    request.onsuccess = () => {
-      const current = request.result;
-      if (current !== undefined && !isValidSharedIndexRecord(current, userId)) {
-        reject(new Error('Cache danh sách Hamper không tương thích; không ghi đè dữ liệu cũ.'));
-        return;
-      }
-      const next: HamperSharedIndexRecord = {
-        key,
-        userId,
-        schemaVersion: SHARED_CACHE_SCHEMA_VERSION,
-        entries: isValidSharedIndexRecord(current, userId) ? current.entries : [],
-        lastEventAt: Math.max(isValidSharedIndexRecord(current, userId) ? current.lastEventAt : 0, lastEventAt),
-        syncedAt: isValidSharedIndexRecord(current, userId) ? current.syncedAt : new Date().toISOString(),
-      };
-      const write = store.put(next);
-      write.onerror = () => reject(write.error ?? new Error('Không thể lưu mốc đồng bộ Hamper.'));
-      write.onsuccess = () => resolve();
-    };
-  });
-}
+
