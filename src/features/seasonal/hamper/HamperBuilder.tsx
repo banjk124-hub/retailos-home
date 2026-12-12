@@ -86,6 +86,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   const [catalogMeta, setCatalogMeta] = useState<CatalogMeta | null>(null);
   const [catalogError, setCatalogError] = useState('');
   const [sharedHampers, setSharedHampers] = useState<SavedHamper[]>([]);
+  const [sharedListReady, setSharedListReady] = useState(false);
   const [workspaceView, setWorkspaceView] = useState<'library' | 'builder'>('library');
   const [detailProduct, setDetailProduct] = useState<HamperProduct | null>(null);
   const [selectedHamper, setSelectedHamper] = useState<SavedHamper | null>(null);
@@ -199,6 +200,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     initialCursor?: number,
   ): Promise<SavedHamper[]> => {
     if (!client) {
+      setSharedListReady(true);
       setError('Danh sách bộ quà chưa sẵn sàng.');
       return [];
     }
@@ -223,6 +225,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     const applyEntries = (entries: readonly HamperSharedSummary[]) => {
       if (!workspaceUserId || workspaceUserId === userId) {
         setSharedHampers(entries.map((entry) => ({ ...entry, items: [] })));
+        setSharedListReady(true);
       }
       const current = selectedRef.current;
       if (current && dirtyRef.current) {
@@ -240,7 +243,10 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       return cachedIndex.entries.map((entry) => ({ ...entry, items: [] }));
     }
     if (isOffline || !navigator.onLine) {
-      if (!cachedIndex) setError('Chưa có danh sách bộ quà trên thiết bị này. Kết nối mạng để tải lần đầu.');
+      if (!cachedIndex) {
+        setSharedListReady(true);
+        setError('Chưa có danh sách bộ quà trên thiết bị này. Kết nối mạng để tải lần đầu.');
+      }
       return cachedIndex?.entries.map((entry) => ({ ...entry, items: [] })) ?? [];
     }
 
@@ -252,6 +258,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         .eq('status', 'active')
         .order('updated_at', { ascending: false });
       if (listError) {
+        setSharedListReady(true);
         setError(cachedIndex
           ? 'Chưa thể làm mới danh sách bộ quà. Bản đã lưu trên thiết bị vẫn dùng được.'
           : 'Không thể tải danh sách bộ quà. Vui lòng thử lại khi có kết nối.');
@@ -283,6 +290,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       setError('');
       return summaries.map((entry) => ({ ...entry, items: [] }));
     } catch {
+      setSharedListReady(true);
       setError(cachedIndex
         ? 'Chưa thể đối chiếu danh sách bộ quà. Bản đã lưu trên thiết bị vẫn dùng được.'
         : 'Không thể tải danh sách bộ quà. Vui lòng thử lại khi có kết nối.');
@@ -503,6 +511,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       setWorkspaceUserId(userId);
       workingStateUserIdRef.current = userId;
       setSharedHampers([]);
+      setSharedListReady(false);
       setWorkspaceView('library');
       setSelectedHamper(null);
       selectedRef.current = null;
