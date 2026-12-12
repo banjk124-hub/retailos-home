@@ -22,7 +22,7 @@ const hamperCss = read("src/features/seasonal/hamper/hamperBuilder.css");
 const motionSheet = read("src/shared/motion/MotionSheet.tsx");
 const motionSheetPresence = read("src/shared/motion/useMotionSheetPresence.ts");
 const motionCascade = read("src/shared/motion/MotionCascade.tsx");
-const motionSheet = read("src/shared/motion/MotionSheet.tsx");
+
 const motionCss = read("src/shared/motion/motion.css");
 const hamperExperience = read("docs/experience-design/features/hamper/FEATURE-EXPERIENCE.md");
 const hamperRebuild = read("docs/seasonal/HAM_REBUILD_ARCHITECTURE.md");
