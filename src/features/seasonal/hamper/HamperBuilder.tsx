@@ -249,12 +249,28 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   };
 
   useEffect(() => {
+    if (!isPageActive) return;
     void loadCatalog();
     void loadSharedHampers();
-  }, [loadCatalog, loadSharedHampers]);
+    const current = selectedRef.current;
+    if (current) {
+      void loadHamperDetails(current.id).then((refreshed) => {
+        if (!refreshed || selectedRef.current?.id !== current.id) return;
+        if (dirtyRef.current) {
+          if (refreshed.revision !== current.revision) {
+            setConflict(true);
+            setNotice('Hamper đã thay đổi trong lúc không gian này không hoạt động. Bản sửa hiện tại vẫn được giữ nguyên.');
+          }
+        } else {
+          selectHamper(refreshed);
+        }
+      });
+    }
+  }, [isPageActive, loadCatalog, loadHamperDetails, loadSharedHampers, selectHamper]);
 
   useEffect(() => {
     const handleSnapshotUpdate = (event: Event) => {
+      if (!isPageActive) return;
       const detail = (event as CustomEvent<{ updatedDatasetIds?: string[] }>).detail;
       if (!detail?.updatedDatasetIds?.includes('ton-gia')) return;
       void loadCatalog().then(() => {
@@ -267,10 +283,10 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     };
     window.addEventListener(SHARED_DATASETS_UPDATED_EVENT, handleSnapshotUpdate);
     return () => window.removeEventListener(SHARED_DATASETS_UPDATED_EVENT, handleSnapshotUpdate);
-  }, [loadCatalog]);
+  }, [isPageActive, loadCatalog]);
 
   useEffect(() => {
-    if (!client) return;
+    if (!client || !isPageActive) return;
     let channel: ReturnType<typeof client.channel> | null = null;
     let cancelled = false;
     const authListener = client.auth.onAuthStateChange((_event, session) => {
@@ -309,9 +325,17 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           if (status === 'SUBSCRIBED') {
             void loadSharedHampers();
             const current = selectedRef.current;
-            if (current && !dirtyRef.current) {
+            if (current) {
               void loadHamperDetails(current.id).then((refreshed) => {
-                if (refreshed && !dirtyRef.current && selectedRef.current?.id === current.id) selectHamper(refreshed);
+                if (!refreshed || selectedRef.current?.id !== current.id) return;
+                if (dirtyRef.current) {
+                  if (refreshed.revision !== current.revision) {
+                    setConflict(true);
+                    setNotice('Hamper đã thay đổi trong lúc kết nối Realtime bị gián đoạn. Bản sửa hiện tại vẫn được giữ nguyên.');
+                  }
+                } else {
+                  selectHamper(refreshed);
+                }
               });
             }
           }
@@ -323,22 +347,31 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       authListener.data.subscription.unsubscribe();
       if (channel) void client.removeChannel(channel);
     };
-  }, [client, loadHamperDetails, loadSharedHampers, selectHamper]);
+  }, [client, isPageActive, loadHamperDetails, loadSharedHampers, selectHamper]);
 
   useEffect(() => {
     const handleOnline = () => {
+      if (!isPageActive) return;
       void loadCatalog();
       void loadSharedHampers();
       const current = selectedRef.current;
-      if (current && !dirtyRef.current) {
+      if (current) {
         void loadHamperDetails(current.id).then((refreshed) => {
-          if (refreshed && !dirtyRef.current && selectedRef.current?.id === current.id) selectHamper(refreshed);
+          if (!refreshed || selectedRef.current?.id !== current.id) return;
+          if (dirtyRef.current) {
+            if (refreshed.revision !== current.revision) {
+              setConflict(true);
+              setNotice('Hamper đã được cập nhật trong lúc mất kết nối. Bản sửa hiện tại vẫn được giữ nguyên.');
+            }
+          } else {
+            selectHamper(refreshed);
+          }
         });
       }
     };
     window.addEventListener('online', handleOnline);
     return () => window.removeEventListener('online', handleOnline);
-  }, [loadCatalog, loadHamperDetails, loadSharedHampers, selectHamper]);
+  }, [isPageActive, loadCatalog, loadHamperDetails, loadSharedHampers, selectHamper]);
 
   useEffect(() => {
     if (!isPageActive) {
