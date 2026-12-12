@@ -348,16 +348,22 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   }, [isPageActive]);
 
   useEffect(() => journey.registerExitGuard('tet-hamper-working-state', {
-    evaluate: () => dirty
+    evaluate: () => busy
       ? {
-          status: 'confirm',
-          title: 'Rời Hamper chưa lưu?',
-          message: 'Các thay đổi chưa lưu sẽ bị bỏ khi rời không gian Hamper. Bạn có muốn tiếp tục rời trang?',
-          confirmLabel: 'Rời trang',
-          cancelLabel: 'Ở lại',
+          status: 'block',
+          reason: 'Hamper đang được lưu. Vui lòng đợi giao dịch hoàn tất trước khi rời trang.',
+          resolution: 'stay',
         }
-      : { status: 'allow' },
-  }, pageIdentity), [dirty, journey, pageIdentity]);
+      : dirty
+        ? {
+            status: 'confirm',
+            title: 'Rời Hamper chưa lưu?',
+            message: 'Các thay đổi chưa lưu sẽ bị bỏ khi rời không gian Hamper. Bạn có muốn tiếp tục rời trang?',
+            confirmLabel: 'Rời trang',
+            cancelLabel: 'Ở lại',
+          }
+        : { status: 'allow' },
+  }, pageIdentity), [busy, dirty, journey, pageIdentity]);
 
   const productMap = useMemo(() => new Map(catalog.map((product) => [product.goldcode, product])), [catalog]);
   const pricedLines = useMemo<PricedLine[]>(() => draftItems.map((draft) => {
