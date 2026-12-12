@@ -49,6 +49,7 @@ assert.equal(products.length, 2);
 assert.equal(products[0].goldcode, '00001726');
 assert.equal(products[0].stock, 35);
 assert.equal(products[0].price.appliedPrice, 103500);
+assert.match(products[0].searchText, /anchor/);
 assert.equal(products[1].price.appliedPrice, 19000);
 assert.equal(products[1].price.regularPrice, null);
 assert.equal(pricing.searchHamperProducts(products, '8930000000001')[0].goldcode, '00001726');
