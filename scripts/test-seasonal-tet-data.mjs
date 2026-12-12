@@ -103,6 +103,8 @@ assert.doesNotMatch(hamper, /supabaseClient|getCachedSnapshotDatasets|useEffect|
   "The presentation component must not own data lifecycle or Supabase subscriptions.");
 assert.match(hamperLibrary, /tet-hamper-library__grid/);
 assert.match(hamperProducts, /tet-hamper-product__detail/);
+assert.match(hamper, /catalogReady=\{Boolean\(catalogMeta\)\}/);
+assert.match(hamperProducts, /if \(!catalogReady\)/);
 assert.match(hamperPanel, /tet-hamper-cart/);
 assert.match(hamper, /useModalFocus\(cartOpen/);
 assert.match(hamperDetail, /useModalFocus\(Boolean\(product\)/);
