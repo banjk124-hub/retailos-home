@@ -540,21 +540,12 @@
 
 .tet-hamper-product {
   align-items: stretch;
-  background: var(--color-surface-panel);
-  border: 1px solid var(--hamper-border);
   border-radius: var(--radius-xl);
   display: grid;
   gap: var(--space-3);
   grid-template-columns: minmax(0, 1fr) auto;
   min-width: 0;
   padding: var(--space-3);
-  transition: border-color var(--motion-duration-fast) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
-}
-
-.tet-hamper-product:focus-within,
-.tet-hamper-product:hover {
-  border-color: var(--color-border-strong);
-  box-shadow: var(--shadow-ambient);
 }
 
 .tet-hamper-product__detail {
