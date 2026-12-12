@@ -55,6 +55,28 @@
   animation: motion-fade-up var(--motion-phase-duration, var(--motion-duration-emphasized)) var(--motion-phase-easing, var(--motion-ease-enter)) both;
 }
 
+.motion-cascade[data-motion-phase="reveal"] > *:not([data-motion-cascade-ignore]) {
+  animation: motion-fade-up var(--motion-duration-enter) var(--motion-ease-enter) both;
+}
+
+.motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(2) { animation-delay: var(--motion-stagger-short); }
+.motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(3) { animation-delay: 90ms; }
+.motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(4) { animation-delay: 135ms; }
+.motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(5) { animation-delay: 180ms; }
+.motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(6) { animation-delay: 225ms; }
+
+.motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(2) { animation-delay: var(--motion-stagger-medium); }
+.motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(3) { animation-delay: 160ms; }
+.motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(4) { animation-delay: 240ms; }
+.motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(5) { animation-delay: 320ms; }
+.motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(6) { animation-delay: 400ms; }
+
+.motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(2) { animation-delay: var(--motion-stagger-long); }
+.motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(3) { animation-delay: 280ms; }
+.motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(4) { animation-delay: 420ms; }
+.motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(5) { animation-delay: 560ms; }
+.motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(6) { animation-delay: 700ms; }
+
 .motion-presence[data-motion-preset="presence"],
 .motion-presence[data-motion-phase="reveal"] {
   animation: motion-fade-up var(--motion-phase-duration, var(--motion-duration-standard)) var(--motion-phase-easing, var(--motion-ease-enter)) both;
@@ -305,6 +327,7 @@
 
   .motion-page > *,
   .motion-presence,
+  .motion-cascade > *,
   .motion-energy-sweep,
   .ro-icon-motion svg {
     animation: none !important;
