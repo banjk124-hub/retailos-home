@@ -109,7 +109,7 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 - Hai read RPC dùng SECURITY INVOKER, chỉ cấp EXECUTE cho authenticated.
 - Không có Supabase write khi gõ, tìm kiếm, thêm hoặc thay đổi số lượng.
 - Save thành công cập nhật local cache từ kết quả RPC và payload đã gửi; không read-after-write.
-- Hai migration read API và deferred Broadcast summary đã áp dụng trên Supabase DEV; Production chưa thay đổi.
+- Các migration read API, deferred Broadcast summary và private-ledger RLS đã áp dụng trên Supabase DEV; Production chưa thay đổi.
 
 ### Broadcast Replay
 
@@ -146,7 +146,7 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 - Supabase DEV project: vaqljqzriyhcdudpfupk.
 - Public tables có RLS; policy hiện tại cho phép active operational employees trong cùng Supabase project. Chưa giới hạn theo site/store.
 - employee_accounts hiện không có site_id/store_id. Không suy ra SITE=1508 từ ETL.
-- private.tet_hamper_mutations chưa bật RLS, dù anon/authenticated không có quyền trực tiếp; cần forward migration defense-in-depth sau khi kiểm tra owner/grants.
+- private.tet_hamper_mutations đã bật RLS và thu hồi quyền trực tiếp của PUBLIC/anon/authenticated. Không tạo policy cố ý để giữ deny-by-default; chỉ private SECURITY DEFINER implementation do postgres sở hữu được dùng trong luồng lưu.
 - **Blocker:** chưa chốt danh sách đã chốt chia sẻ toàn tổ chức, theo cửa hàng/chi nhánh hay nhiều cửa hàng. Không merge/deploy trước khi chốt scope và nguồn định danh.
 
 ## 9. Acceptance còn thiếu
