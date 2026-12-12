@@ -68,9 +68,9 @@ Hai migration mới đã áp dụng trên Supabase DEV:
 - 20261212095053_tet_hamper_broadcast_summary.sql
 - 20261212095134_tet_hamper_read_api.sql
 - 20261212100916_tet_hamper_mutation_ledger_rls.sql
-- 20261212120000_tet_hamper_full_snapshot_sync.sql
-- 20261212123000_tet_hamper_remove_legacy_read_rpcs.sql
-- 20261212130000_tet_hamper_archive_mutation.sql
+- 20261212121643_tet_hamper_full_snapshot_sync.sql
+- 20261212121728_tet_hamper_remove_legacy_read_rpcs.sql
+- 20261212122222_tet_hamper_archive_mutation.sql
 
 RPC:
 - save_tet_hamper(...): mutation đầu cuối với expected revision và idempotency request ID.
@@ -270,3 +270,19 @@ Còn blocker:
 
 - Deployment boundary: mỗi cửa hàng là một App deployment độc lập với cấu hình và data environment riêng (Supabase project/Cloudflare environment riêng khi clone triển khai). Không tạo tenant/SITE dimension dùng chung trong một project.
 - Supabase chỉ xác thực identity/session hợp lệ và bảo vệ ranh giới dữ liệu của App; không triển khai role/feature authorization cho Hamper. Quyền thao tác nghiệp vụ do Frontend/Experience layer quyết định.
+
+
+## 15. MIG-01 — DEV migration history alignment (2026-12-12)
+
+The live Supabase DEV migration ledger records the following four applied versions:
+
+- `20261212121643_tet_hamper_full_snapshot_sync`
+- `20261212121728_tet_hamper_remove_legacy_read_rpcs`
+- `20261212122222_tet_hamper_archive_mutation`
+- `20261212123921_tet_hamper_archive_security_boundary`
+
+The repository migration filenames have been renamed to those exact versions. SQL bodies are preserved unchanged. This is a repository filename/history alignment only: it does not execute SQL, modify `supabase_migrations.schema_migrations`, or change the database schema.
+
+CI runs `scripts/test-seasonal-tet-data.mjs` through `npm run preflight`; its explicit migration file reads now fail if these canonical files are absent. The current `.github/workflows/ci.yml` contains no Supabase CLI setup, `db push`, migration apply, or Production database credentials. Database migrations therefore remain a separately controlled operation and are not auto-applied by this CI workflow.
+
+**Safety boundary:** DEV history was inspected read-only. No migration was re-run, no migration repair was issued, and Production was not accessed or modified during this reconciliation.
