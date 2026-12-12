@@ -608,7 +608,8 @@ export function useHamperWorkspace({
       const payload = message.payload;
       const hamperId = payload?.hamperId;
       if (!hamperId || typeof payload.revision !== 'number') return;
-      const eventAt = Date.now() - 3000;
+      const replayed = message.meta?.replayed === true;
+      const eventAt = replayed ? undefined : Date.now() - 3000;
 
       if (typeof payload.name === 'string' && (payload.status === 'active' || payload.status === 'archived') &&
           typeof payload.createdAt === 'string' && typeof payload.updatedAt === 'string') {
@@ -649,7 +650,7 @@ export function useHamperWorkspace({
         }
       }
 
-      if (message.meta?.replayed) {
+      if (replayed) {
         replayedMessages += 1;
         if (replayedMessages >= 100 && !reconciliationStarted) {
           reconciliationStarted = true;
