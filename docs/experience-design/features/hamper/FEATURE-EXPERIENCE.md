@@ -43,8 +43,8 @@ Tại commit 8331a58f26f539bcd7652d21ba4fa491df0d3bb9:
 | useHamperWorkspace.ts | Workspace state, catalog, local draft, save/conflict và Realtime lifecycle |
 | hamperLocalStore.ts | IndexedDB catalog, Working State và shared cache |
 | hamperPricing.ts | Parse giá/tồn, tìm kiếm, baseline, kiểm tra thay đổi giá, format VND |
-| hamperRepository.ts | Supabase RPC boundary cho list, detail và explicit save |
-| hamperSync.ts | Một private Broadcast channel với Replay |
+| hamperRepository.ts | Full snapshot bootstrap và explicit save/archive mutation boundary |
+| hamperSync.ts | Một private Broadcast channel với Replay và full committed-state payload |
 | HamperLibraryView.tsx | Thư viện bộ quà đã lưu và bản nháp trên thiết bị |
 | HamperProductResults.tsx | Kết quả tìm kiếm sản phẩm |
 | HamperProductDetailSheet.tsx | Chi tiết sản phẩm theo ngữ cảnh |
@@ -58,6 +58,7 @@ Tại commit 8331a58f26f539bcd7652d21ba4fa491df0d3bb9:
 - Nếu có bản nháp chưa hoàn tất trên thiết bị, hiển thị thẻ để tiếp tục.
 - Chuyển từ builder về library không xóa bản nháp.
 - Chỉ khi chủ động bỏ bản nháp để chuyển sang bộ quà khác mới xóa Working State.
+- Bộ quà đã lưu có hành động “Xóa khỏi thư viện”; đây là soft archive, có xác nhận, expected-revision guard và đồng bộ trạng thái archived sang các thiết bị.
 
 ### Builder
 
@@ -109,6 +110,7 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 - save_tet_hamper(...): mutation đầu cuối với expected revision và idempotency request ID.
 - get_tet_hamper_sync_snapshot(): full snapshot + server cursor chỉ dùng khi cache chưa có hoặc cần phục hồi.
 - list_tet_hampers() và get_tet_hamper_detail(uuid) đã được drop; UI không còn list/detail read RPC.
+- archive_tet_hamper(...): soft archive theo expected revision + idempotency request ID; trigger deferred phát trạng thái archived sau commit.
 - Không có Supabase write khi gõ, tìm kiếm, thêm sản phẩm, đổi số lượng hoặc lưu nháp.
 - Không truy vấn Supabase theo từng lần mở Library, mở chi tiết hoặc mỗi lần render; UI đọc shared-cache local.
 - Một lần full snapshot bootstrap khi thiết bị chưa có cache và reconciliation khi phát hiện mất event/quá retention là ngoại lệ phục hồi, không phải read path thường ngày. Không dùng chúng làm polling.
@@ -198,7 +200,8 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 
 - Shared cache namespace đã chuyển sang App scope; Working State vẫn employee-scoped. Legacy shared cache user-key được migrate sang App key, giữ index theo cursor mới nhất và detail theo revision cao nhất.
 - Library/bootstrap dùng full snapshot RPC một lần; chi tiết đã cache không gọi per-Hamper read RPC. Realtime Broadcast sau commit mang full snapshot; event vượt budget 180 KiB kích hoạt recovery snapshot.
-- Supabase DEV đã áp dụng migration full snapshot và drop list/detail read RPC. Production chưa thay đổi.
+- Supabase DEV đã áp dụng migration full snapshot, drop list/detail read RPC và archive mutation. DEV grants đã xác nhận: anon không EXECUTE, authenticated có EXECUTE. Production chưa thay đổi.
 - Hamper page reveal, detail/cart sheet exit, reduced-motion handling, button feedback và icon rendering đã chuyển sang shared motion/icon primitives.
 - Typography và micro-interaction timing đã chuyển sang DS/motion tokens; custom layout/surface CSS vẫn còn và sẽ chỉ được giữ, sửa hoặc loại bỏ sau import/selector ownership audit.
+- Soft archive đã có RPC/UI confirmation; chưa chạy mutation trên dữ liệu nhân viên thật để tránh phát event thử lên thiết bị đang hoạt động.
 - Chưa nghiệm thu runtime hai thiết bị, multi-tab, mobile/tablet/desktop thực tế hoặc performance profiling. CI trên exact head vẫn là gate bắt buộc.
