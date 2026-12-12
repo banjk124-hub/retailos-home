@@ -294,8 +294,14 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       if (session?.access_token) client.realtime.setAuth(session.access_token);
     });
 
-    const handleBroadcast = (message: { hamperId?: string; revision?: number; action?: string; updatedAt?: string }) => {
-      const hamperId = message.hamperId;
+    type HamperBroadcastPayload = {
+      hamperId?: string;
+      revision?: number;
+      action?: 'created' | 'updated';
+      updatedAt?: string;
+    };
+    const handleBroadcast = (message: { payload: HamperBroadcastPayload }) => {
+      const hamperId = message.payload?.hamperId;
       if (!hamperId) return;
       const current = selectedRef.current;
       void loadSharedHampers();
@@ -319,9 +325,15 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       const { data } = await client.auth.getSession();
       if (cancelled || !data.session) return;
       client.realtime.setAuth(data.session.access_token);
-      channel = client
-        .channel('tet-hampers', { config: { private: true } })
-        .on('broadcast', { event: 'hamper.changed' }, handleBroadcast)
+      const targetChannel = client.channel('tet-hampers', { config: { private: true } });
+      // Realtime JS 2.120.0's overloaded on() type resolves this documented broadcast call to its final "system" overload.
+      // Keep the runtime call exact and isolate the type assertion to this SDK boundary.
+      const registerBroadcast = targetChannel.on as unknown as (
+        type: 'broadcast',
+        filter: { event: string },
+        callback: (message: { payload: HamperBroadcastPayload }) => void,
+      ) => RealtimeChannel;
+      channel = registerBroadcast.call(targetChannel, 'broadcast', { event: 'hamper.changed' }, handleBroadcast)
         .subscribe((status) => {
           if (status === 'SUBSCRIBED') {
             void loadSharedHampers();
