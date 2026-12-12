@@ -938,7 +938,7 @@
   font-size: var(--font-size-metric);
   font-variant-numeric: var(--font-variant-data);
   font-weight: var(--font-weight-metric);
-  line-height: 1.1;
+  line-height: var(--line-height-tight);
   text-align: right;
 }
 
@@ -988,7 +988,7 @@
   color: inherit;
   cursor: pointer;
   font-size: var(--font-size-heading-sm);
-  line-height: 1;
+  line-height: var(--line-height-tight);
 }
 
 .tet-hamper-conflict {
