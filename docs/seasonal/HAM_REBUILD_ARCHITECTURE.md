@@ -79,7 +79,7 @@ All cache writes must be transactional, version-aware, validated and read-back v
 - The RPC validates and commits parent + items atomically, advances revision, and emits one private Broadcast in the same transaction.
 - The saving device updates its own local shared cache from the RPC response and submitted payload. No read-after-write fetch.
 - Other devices receive a small event containing `hamperId`, `revision`, `status/action`, `name` and `updatedAt`; no catalog rows, image payloads or draft content.
-- Use Realtime Replay with a locally persisted cursor. Replay is available in the current Supabase release; messages are retained for 72 hours and Replay returns at most 100 messages. If the cursor is outside retention or the result may be truncated, reconcile the authorized list once.
+- Use private-channel Broadcast Replay with a locally persisted epoch-millisecond cursor. The pinned `@supabase/supabase-js 2.120.0` exceeds the documented JavaScript minimum 2.74.0. Database Broadcast messages are retained for three days and Replay returns at most 25 messages. Count callbacks with `meta.replayed`; if 25 arrive, the cursor is older than three days, or replay cannot be confirmed, reconcile the authorized list once.
 - If an event revision is older/equal to the cached revision, ignore it.
 - If an event advances a saved Hamper, update its summary and mark its detail stale. Fetch only that detail when needed. If it is currently open and clean, refresh the visible detail; if dirty, retain the draft and surface a conflict.
 - Realtime is not a substitute for durable cache. Cache-first is the read path; Broadcast/Replay is the invalidation and change-delivery path.
