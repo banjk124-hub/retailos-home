@@ -25,6 +25,7 @@ const hamperRebuild = read("docs/seasonal/HAM_REBUILD_ARCHITECTURE.md");
 const hamperBroadcast = read("supabase/migrations/20261212095053_tet_hamper_broadcast_summary.sql");
 const hamperSnapshotSync = read("supabase/migrations/20261212120000_tet_hamper_full_snapshot_sync.sql");
 const hamperDropRead = read("supabase/migrations/20261212123000_tet_hamper_remove_legacy_read_rpcs.sql");
+const hamperArchiveMutation = read("supabase/migrations/20261212130000_tet_hamper_archive_mutation.sql");
 const hamperReadApi = read("supabase/migrations/20261212095134_tet_hamper_read_api.sql");
 const hamperLedgerRls = read("supabase/migrations/20261212100916_tet_hamper_mutation_ledger_rls.sql");
 const pricing = read("src/features/seasonal/hamper/hamperPricing.ts");
@@ -156,6 +157,7 @@ assert.match(hamperSync, /private: true/);
 assert.match(hamperSync, /replay: \{ since, limit: 100 \}/);
 assert.match(hamperSync, /event: 'hamper.changed'/);
 assert.match(hamperSync, /hamper\?: HamperSavedSnapshot \| null/);
+assert.match(hamperSync, /'archived'/);
 assert.match(hamperWorkspace, /subscribeToHamperChanges/);
 assert.match(hamperWorkspace, /setSharedHampers\(cachedIndex\.entries\.map\(\(entry\) => \(\{ \.\.\.entry, items: \[\] \}\)\)\)/,
   "A valid shared-list cache hit must hydrate the library before waiting for Realtime.");
@@ -192,6 +194,7 @@ assert.match(hamperWorkspace, /commitHamperSharedSnapshot/);
 assert.doesNotMatch(hamperWorkspace, /getSavedHamperDetail/);
 assert.match(hamperWorkspace, /getHamperSharedDetail\(HAMPER_SHARED_CACHE_SCOPE, hamperId\)/);
 assert.match(hamperRepository, /client\.rpc\('get_tet_hamper_sync_snapshot'/);
+assert.match(hamperRepository, /client\.rpc\('archive_tet_hamper'/);
 assert.match(hamperRepository, /client\.rpc\('save_tet_hamper'/);
 assert.doesNotMatch(hamper, /client\.rpc\(/,
   "HamperBuilder must not own direct Supabase RPC calls.");
@@ -209,6 +212,13 @@ assert.match(hamperWorkspace, /commitHamperSharedDetail\(HAMPER_SHARED_CACHE_SCO
   "Committed Realtime events must update full local detail without a per-Hamper read RPC.");
 assert.match(hamperWorkspace, /payload\.requiresSnapshot/,
   "Oversized or incomplete events must enter one bounded snapshot-recovery path.");
+assert.match(hamperWorkspace, /archiveSavedHamper/);
+assert.match(hamperWorkspace, /p_expected_revision: target\.revision/);
+assert.match(hamperWorkspace, /status: 'archived'/);
+assert.match(hamperLibrary, /onArchiveHamper/);
+assert.match(hamper, /pendingArchiveHamper/);
+assert.match(hamper, /role="alertdialog"/);
+assert.match(hamperArchiveMutation, /create or replace function public\.archive_tet_hamper/);
 assert.match(hamperWorkspace, /setWorkspaceView\('library'\)/);
 assert.match(hamperDetail, /tet-hamper-detail-layer/);
 assert.match(hamper, /tet-hamper-sheet-layer/);
