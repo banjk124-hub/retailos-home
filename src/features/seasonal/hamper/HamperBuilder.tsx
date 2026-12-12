@@ -724,7 +724,12 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
 
     void (async () => {
       const { data, error: sessionError } = await client.auth.getSession();
-      if (cancelled || sessionError || !data.session) return;
+      if (cancelled) return;
+      if (sessionError || !data.session) {
+        setSharedListReady(true);
+        setError('Đăng nhập để xem danh sách bộ quà đã lưu.');
+        return;
+      }
       const userId = data.session.user.id;
       client.realtime.setAuth(data.session.access_token);
 
