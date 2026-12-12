@@ -299,3 +299,41 @@ test('HAM-05 migrates legacy employee-keyed shared cache into the App cache with
   });
   expect(result).toEqual({ scopeId: 'app', summaryRevision: 4, detailRevision: 4 });
 });
+
+
+test('HAM-06 commits a complete server snapshot into shared index and detail cache atomically', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const createdAt = '2026-12-12T11:00:00.000Z';
+    const makeHamper = (id: string, revision: number) => ({
+      id, name: 'Bộ quà ' + id, revision, status: 'active',
+      created_at: createdAt, updated_at: createdAt,
+      items: [{
+        id: 'item-' + id, hamper_id: id, goldcode: '000123', barcode: '0893123',
+        product_name: 'Sản phẩm ' + id, image_url: null, quantity: 2, applied_price: 10000,
+        regular_price: 12000, promotion_label: null, raw_display_price: '10.000đ',
+        snapshot_release_id: 'release-a', snapshot_date: '2026-12-12',
+      }],
+    });
+    const hampers = [makeHamper('hamper-a', 3), makeHamper('hamper-b', 7)];
+    await local.commitHamperSharedSnapshot({
+      scopeId: 'app',
+      hampers,
+      lastEventAt: 1797073200000,
+    });
+    const index = await local.getHamperSharedIndex('app');
+    const detailA = await local.getHamperSharedDetail('app', 'hamper-a');
+    const detailB = await local.getHamperSharedDetail('app', 'hamper-b');
+    return {
+      scopeId: index?.scopeId,
+      ids: index?.entries.map((entry: any) => entry.id).sort(),
+      revisions: [detailA?.revision, detailB?.revision],
+    };
+  });
+  expect(result).toEqual({
+    scopeId: 'app',
+    ids: ['hamper-a', 'hamper-b'],
+    revisions: [3, 7],
+  });
+});
