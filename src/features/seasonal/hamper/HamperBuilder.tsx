@@ -561,7 +561,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       active = false;
       authListener.data.subscription.unsubscribe();
     };
-  }, [client, loadHamperDetails]);
+  }, [client]);
 
   useEffect(() => {
     if (!workspaceRestored || !workspaceUserId || !dirty) return;
