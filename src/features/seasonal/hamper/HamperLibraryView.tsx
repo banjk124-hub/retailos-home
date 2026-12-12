@@ -1,4 +1,4 @@
-import { ChevronRight, Plus, ShoppingBasket } from 'lucide-react';
+import { ChevronRight, Plus, ShoppingBasket, Trash2 } from 'lucide-react';
 import { Icon } from '../../../shared/icons';
 import { MotionButton } from '../../../shared/motion';
 import type { HamperSharedSummary } from './hamperLocalStore';
@@ -21,6 +21,7 @@ type Props = {
   sharedListReady: boolean;
   sharedHampers: HamperSharedSummary[];
   onOpenHamper: (hamperId: string) => void;
+  onArchiveHamper: (hamper: HamperSharedSummary) => void;
 };
 
 function formatHamperDate(value: string): string {
@@ -47,6 +48,7 @@ export default function HamperLibraryView({
   sharedListReady,
   sharedHampers,
   onOpenHamper,
+  onArchiveHamper,
 }: Props) {
   return (
     <>
@@ -103,20 +105,34 @@ export default function HamperLibraryView({
           ) : (
             <div className="tet-hamper-library__grid">
               {sharedHampers.map((hamper, index) => (
-                <MotionButton variant="control"
-                  type="button"
-                  disabled={busy || !workspaceRestored}
-                  key={hamper.id}
-                  className="tet-hamper-library-card"
-                  onClick={() => onOpenHamper(hamper.id)}
-                >
-                  <span className="tet-hamper-library-card__index">{String(index + 1).padStart(2, '0')}</span>
-                  <span className="tet-hamper-library-card__body">
-                    <strong>{hamper.name}</strong>
-                    <small>{hamper.itemCount !== undefined ? hamper.itemCount + ' sản phẩm' : 'Mở để xem sản phẩm'} · {formatHamperDate(hamper.updated_at)}</small>
-                  </span>
-                  <Icon icon={ChevronRight} size={19} />
-                </MotionButton>
+                <article className="tet-hamper-library-card" key={hamper.id}>
+                  <MotionButton
+                    variant="control"
+                    type="button"
+                    disabled={busy || !workspaceRestored}
+                    className="tet-hamper-library-card__open"
+                    aria-label={`Mở bộ quà ${hamper.name}`}
+                    onClick={() => onOpenHamper(hamper.id)}
+                  >
+                    <span className="tet-hamper-library-card__index">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="tet-hamper-library-card__body">
+                      <strong>{hamper.name}</strong>
+                      <small>{hamper.itemCount !== undefined ? hamper.itemCount + ' sản phẩm' : 'Mở để xem sản phẩm'} · {formatHamperDate(hamper.updated_at)}</small>
+                    </span>
+                    <Icon icon={ChevronRight} size={19} />
+                  </MotionButton>
+                  <MotionButton
+                    variant="control"
+                    type="button"
+                    className="tet-hamper-library-card__archive"
+                    disabled={busy || !workspaceRestored}
+                    aria-label={`Xóa bộ quà ${hamper.name}`}
+                    title="Xóa khỏi thư viện"
+                    onClick={() => onArchiveHamper(hamper)}
+                  >
+                    <Icon icon={Trash2} size={17} />
+                  </MotionButton>
+                </article>
               ))}
             </div>
           )}
