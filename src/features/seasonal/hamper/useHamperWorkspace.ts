@@ -641,7 +641,7 @@ export function useHamperWorkspace({
   }, [isPageActive, loadCatalog]);
 
   useEffect(() => {
-    if (!client || !isPageActive) return;
+    if (!client || !isPageActive || accountSwitchBlocked) return;
     let channel: ReturnType<typeof subscribeToHamperChanges> | null = null;
     let cancelled = false;
     let replayedMessages = 0;
@@ -761,7 +761,7 @@ export function useHamperWorkspace({
       authListener.data.subscription.unsubscribe();
       if (channel) void client.removeChannel(channel);
     };
-  }, [client, isPageActive, loadHamperDetails, loadSharedHampers, selectHamper, upsertHamperSharedSummary, workspaceUserId]);
+  }, [client, isPageActive, accountSwitchBlocked, loadHamperDetails, loadSharedHampers, selectHamper, upsertHamperSharedSummary, workspaceUserId]);
 
   useEffect(() => {
     const handleOnline = () => {
