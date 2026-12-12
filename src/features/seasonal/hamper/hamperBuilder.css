@@ -1082,7 +1082,6 @@
 }
 
 .tet-hamper-sheet {
-  background: var(--color-surface-panel);
   border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
   max-height: min(88dvh, 820px);
   overflow-y: auto;
@@ -1116,8 +1115,7 @@
 }
 
 .tet-hamper-detail {
-  background: var(--color-surface-panel);
-  box-shadow: var(--shadow-ambient);
+  border-radius: var(--radius-2xl) 0 0 var(--radius-2xl);
   display: flex;
   flex-direction: column;
   height: 100%;
