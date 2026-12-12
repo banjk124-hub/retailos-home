@@ -31,7 +31,7 @@ Các phát hiện này là baseline lịch sử, không phải mô tả kiến t
 | useHamperWorkspace.ts | Workspace state, local persistence lifecycle, catalog refresh, save/conflict flow và Realtime event handling |
 | hamperLocalStore.ts | IndexedDB cho catalog, Working State và shared cache |
 | hamperPricing.ts | Parse giá/tồn từ TỒN GIÁ, tìm kiếm, baseline, kiểm tra thay đổi giá và format VND |
-| hamperRepository.ts | Typed Supabase RPC boundary: list, detail, explicit save |
+| hamperRepository.ts | Typed Supabase boundary: full snapshot bootstrap + explicit save mutation |
 | hamperSync.ts | Một private Broadcast channel và Replay subscription |
 | HamperLibraryView.tsx | Thư viện các bộ quà đã lưu và thẻ bản nháp trên thiết bị |
 | HamperProductResults.tsx | Trình bày kết quả tìm kiếm sản phẩm |
@@ -71,30 +71,30 @@ Hai migration mới đã áp dụng trên Supabase DEV:
 
 RPC:
 - save_tet_hamper(...): mutation đầu cuối với expected revision và idempotency request ID.
-- Các read RPC hiện có chỉ được dùng cho bootstrap/reconciliation được định nghĩa rõ; không được gọi trong luồng đọc thông thường. Cần đánh giá bỏ detail read theo từng Hamper bằng cách chuyển payload đầy đủ vào mutation event và cache.
+- get_tet_hamper_sync_snapshot(): trả full snapshot + server cursor, chỉ dùng khi thiết bị chưa có cache hoặc phục hồi sau mất event/quá Replay retention. list_tet_hampers() và get_tet_hamper_detail(uuid) đã được drop; không còn per-screen/per-detail read RPC.
 
-Hai RPC đọc mới dùng SECURITY INVOKER, thu hồi EXECUTE của PUBLIC/anon và chỉ cấp cho authenticated. Đã kiểm tra trên DEV: anon không gọi được; authenticated có EXECUTE. Việc đọc vẫn chịu RLS của các bảng.
+Full snapshot RPC dùng SECURITY INVOKER, thu hồi EXECUTE của PUBLIC/anon và chỉ cấp cho authenticated. Đã kiểm tra trên DEV: anon không gọi được; authenticated có EXECUTE. Việc đọc vẫn chịu RLS của các bảng.
 
 ### Broadcast
 
 Migration 20261212095053 thay trigger cũ bằng DEFERRABLE INITIALLY DEFERRED constraint trigger. Trigger phát sau khi giao dịch hoàn tất, vì vậy item_count được tính sau khi parent và items đã được ghi.
 
-Payload hiện tại gồm summary (hamperId, revision, action, name, status, itemCount, createdAt, updatedAt). Đây chưa đủ để thiết bị nhận cache toàn bộ detail; phải bổ sung hợp đồng event cho dữ liệu đã chốt hoặc snapshot bootstrap một lần. Không đưa product catalog hay Working State lên Realtime.
+Broadcast sau commit mang metadata và full committed Hamper snapshot (items, revision, status). Không đưa product catalog hay Working State lên Realtime; image_url được bỏ khỏi event để giữ payload gọn, thiết bị resolve ảnh từ local catalog. Payload vượt budget 180 KiB gửi requiresSnapshot và chỉ kích hoạt một full snapshot recovery có kiểm soát.
 
 ### Cache-first và Replay
 
 - Một private channel: tet-hampers; event: hamper.changed.
-- @supabase/supabase-js trong project là 2.120.0; Realtime Replay hiện hỗ trợ tối đa 100 message mỗi lần Replay, mặc định 25, retention 72 giờ.
+- @supabase/supabase-js trong project là 2.120.0; Realtime Replay hỗ trợ tối đa 100 message mỗi lần Replay, retention 72 giờ.
 - Cursor epoch-millisecond được lưu local.
 - Event có revision cũ/equal bị bỏ qua.
-- Replay event cập nhật summary nhưng không đẩy cursor theo thời điểm nhận ở client; cursor chỉ tiến khi có live event mới hoặc full-list reconciliation hoàn tất. Điều này tránh bỏ sót các replay event còn lại nếu kết nối đứt giữa chừng. Replay có thể gửi lại event cũ ở lần reconnect tiếp theo; revision guard làm thao tác này idempotent.
+- Replay event áp dụng full committed snapshot vào local cache nhưng không đẩy cursor theo thời điểm nhận ở client; cursor chỉ tiến khi có live event mới hoặc full snapshot reconciliation hoàn tất. Điều này tránh bỏ sót các replay event còn lại nếu kết nối đứt giữa chừng. Replay có thể gửi lại event cũ ở lần reconnect tiếp theo; revision guard làm thao tác này idempotent.
 - Live event cập nhật cursor với overlap 3 giây. Hiện detail cache miss còn dẫn đến RPC đọc detail khi mở; đây là điểm chưa đạt mục tiêu nhận thay đổi rồi lưu cache. Cần sửa event/cache contract để tránh query theo từng Hamper.
 - Nếu detail đang dirty, giữ nguyên bản nháp và yêu cầu nhân viên giải quyết thay đổi.
-- Full-list reconciliation chỉ xảy ra khi cache chưa có, cursor quá retention, Replay trả đủ 100 message hoặc payload không đúng hợp đồng.
+- Full snapshot bootstrap/reconciliation chỉ xảy ra khi cache chưa có, cursor quá retention, Replay trả đủ 100 message, payload vượt 180 KiB hoặc payload không đúng hợp đồng.
 - Không polling; SUBSCRIBED không phải lý do tải lại danh sách.
-- Thiết bị lưu bản mới sau khi nhận và xác minh; các lần mở sau đọc local cache.
+- Thiết bị lưu full detail mới sau khi nhận và xác minh; các lần mở sau đọc app-scoped local cache.
 
-Khi lưu thành công, thiết bị tạo detail/index cache từ kết quả RPC và payload đã gửi. Không đọc lại detail hoặc list sau save.
+Khi lưu thành công, thiết bị tạo detail/index cache từ kết quả mutation. Broadcast sau commit mang full detail để thiết bị khác cập nhật cache; không read-after-write, không per-detail read.
 
 ## 6. Quy tắc nghiệp vụ
 
@@ -144,7 +144,7 @@ Không có thay đổi Cloudflare trong rebuild này. Snapshot Worker, R2, Snaps
 - Bỏ query chain trực tiếp khỏi HamperBuilder.
 - Bỏ per-event full-list/detail fetch và read-after-write.
 - Thêm price baseline cho item mới trong draft.
-- Bổ sung read RPC và broadcast summary metadata.
+- Bổ sung full snapshot bootstrap, full committed Broadcast payload và loại bỏ các list/detail read RPC cũ.
 
 Còn blocker:
 1. Chốt sharing scope và triển khai RLS/cache namespace tương ứng.
@@ -160,7 +160,7 @@ Còn blocker:
 |---|---|
 | Data ownership | Không có draft/giỏ hàng trên Supabase; save là thao tác chủ động |
 | Local continuity | Catalog, draft và shared cache có vòng đời độc lập; reload/offline giữ được dữ liệu |
-| Shared sync | RPC save atomic; deferred Broadcast; Replay; không polling; không read-after-write |
+| Shared sync | RPC save atomic; full-snapshot bootstrap; full-detail deferred Broadcast; Replay; app-scoped cache; không polling/per-detail read |
 | Authorization | App/store boundary độc lập; Auth định danh; frontend điều khiển quyền nghiệp vụ; RLS giữ boundary dữ liệu và từ chối truy cập trái phép |
 | Business correctness | Giá cột 11, baseline, tồn kho, conflict và promotion parser được kiểm chứng |
 | Experience | Library/builder tách biệt; mobile sheets; desktop panels; microcopy và typography đúng RetailOS |
@@ -186,7 +186,7 @@ Còn blocker:
 
 ### Acceptance còn bắt buộc
 - [ ] Chốt sharing scope: toàn tổ chức hay theo cửa hàng/chi nhánh; xác định nguồn định danh scope có thẩm quyền. Không suy ra SITE từ ETL.
-- [ ] Sau khi scope được chốt: đồng bộ scope ID trong schema, RLS, RPC authorization, Broadcast topic/policy và IndexedDB namespace.
+- [x] Owner chốt một App = một cửa hàng; shared cache app-scoped, Working State employee-scoped. Đã cập nhật namespace và migration cache cũ.
 - [ ] Test fail-closed account switch bằng cách mô phỏng IndexedDB write failure; xác minh không mất draft và không hiển thị dữ liệu tài khoản trước cho tài khoản sau.
 - [ ] Authenticated acceptance trên hai thiết bị: save, live Broadcast, Replay, offline/reconnect, duplicate event, revision conflict và archive.
 - [ ] Multi-tab cùng tài khoản: hai tab sửa cùng một Hamper, stale save, tab sleep/reconnect và xử lý idempotency.
