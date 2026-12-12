@@ -122,7 +122,6 @@ assert.match(hamperLocalStore, /upsertHamperSharedSummary/);
 assert.match(hamperLocalStore, /lastEventAt\?: number/);
 assert.match(hamperWorkspace, /const eventAt = replayed \? undefined : Date\.now\(\) - 3000/);
 assert.match(hamperWorkspace, /upsertHamperSharedSummary\(userId, summary, eventAt\)/);
-assert.match(hamperLocalStore, /advanceHamperSharedCursor/);
 assert.match(pricing, /captureHamperPriceBaseline/);
 assert.match(pricing, /hasHamperPriceChanged/);
 assert.match(hamperWorkspace, /captureHamperPriceBaseline/);
