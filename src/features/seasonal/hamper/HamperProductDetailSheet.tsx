@@ -9,13 +9,7 @@ type Props = {
   onAdd: (product: HamperProduct) => void;
 };
 
-const money = new Intl.NumberFormat('vi-VN', {
-  style: 'currency',
-  currency: 'VND',
-  maximumFractionDigits: 0,
-});
-
-const formatMoney = (value: number) => money.format(value);
+import { formatHamperMoney } from './hamperPricing';
 
 export default function HamperProductDetailSheet({
   product,
@@ -49,8 +43,8 @@ export default function HamperProductDetailSheet({
           <h2 id="tet-hamper-detail-title">{product.name}</h2>
           {hasPrice ? (
             <div className="tet-hamper-detail__price">
-              <strong>{formatMoney(product.price.appliedPrice!)}</strong>
-              {product.price.regularPrice !== null && <del>{formatMoney(product.price.regularPrice)}</del>}
+              <strong>{formatHamperMoney(product.price.appliedPrice!)}</strong>
+              {product.price.regularPrice !== null && <del>{formatHamperMoney(product.price.regularPrice)}</del>}
               {product.price.promotionLabel && <span>{product.price.promotionLabel}</span>}
             </div>
           ) : (
@@ -61,7 +55,7 @@ export default function HamperProductDetailSheet({
             {product.stock !== null && <strong>{new Intl.NumberFormat('vi-VN').format(product.stock)}</strong>}
           </div>
           {product.price.savingAmount > 0 && (
-            <p className="tet-hamper-detail__saving">Tiết kiệm {formatMoney(product.price.savingAmount)} ({Math.round(product.price.savingPercent)}%)</p>
+            <p className="tet-hamper-detail__saving">Tiết kiệm {formatHamperMoney(product.price.savingAmount)} ({Math.round(product.price.savingPercent)}%)</p>
           )}
           <dl className="tet-hamper-detail__identifiers">
             <div><dt>Mã hàng</dt><dd>{product.goldcode}</dd></div>
