@@ -1,6 +1,8 @@
 import { forwardRef } from 'react';
 import type { ComponentPropsWithoutRef, CSSProperties } from 'react';
 import { MOTION_PRESETS } from './motion.presets';
+import '../components/surface/surface.css';
+import './motion.css';
 
 export type MotionOrigin = {
   x: number;
@@ -34,7 +36,7 @@ export const MotionSheet = forwardRef<HTMLElement, Props>(function MotionSheet({
     <section
       {...props}
       ref={ref}
-      className={`motion-sheet${className ? ` ${className}` : ''}`}
+      className={`motion-sheet surface surface--floating${className ? ` ${className}` : ''}`}
       data-motion-preset={MOTION_PRESETS.sheet}
       data-motion-state={exiting ? 'exit' : 'enter'}
       style={motionStyle}
