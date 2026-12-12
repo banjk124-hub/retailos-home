@@ -98,6 +98,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
+  const [showLeavePrompt, setShowLeavePrompt] = useState(false);
   const dirtyRef = useRef(dirty);
   const selectedRef = useRef(selectedHamper);
   const requestIdRef = useRef<string | null>(null);
@@ -222,8 +223,8 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       if (session?.access_token) client.realtime.setAuth(session.access_token);
     });
 
-    const handleBroadcast = (message: { payload?: { hamperId?: string; revision?: number; action?: string } }) => {
-      const hamperId = message.payload?.hamperId;
+    const handleBroadcast = (message: { hamperId?: string; revision?: number; action?: string; updatedAt?: string }) => {
+      const hamperId = message.hamperId;
       if (!hamperId) return;
       const current = selectedRef.current;
       if (current?.id === hamperId && dirtyRef.current) {
@@ -311,6 +312,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     && draftItems.length
     && !hasUnresolvedLine
     && !hasStockIssue
+    && !conflict
     && !busy,
   );
 
@@ -367,6 +369,23 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     setError('');
   };
 
+  const handleBack = () => {
+    if (dirty) {
+      setShowLeavePrompt(true);
+      return;
+    }
+    onBack();
+  };
+
+  const discardDraftAndBack = () => {
+    setShowLeavePrompt(false);
+    setDirty(false);
+    setDraftItems([]);
+    setHamperName('');
+    setSelectedHamper(null);
+    onBack();
+  };
+
   const handleSave = async () => {
     if (!client || !canSave || !catalogMeta) return;
     const itemsPayload = pricedLines.map((line) => {
@@ -411,11 +430,23 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       requestIdRef.current = null;
       const latest = await loadSharedHampers();
       const saved = latest.find((item) => item.id === savedId);
-      if (saved) selectHamper(saved);
-      else {
-        setSelectedHamper(null);
+      if (saved) {
+        selectHamper(saved);
+      } else if (savedId) {
+        const savedResult = data as { id: string; name: string; revision: number; status: 'active'; updated_at: string };
+        const localItems = itemsPayload.map((item, index) => ({
+          ...item,
+          id: savedId + ':' + index,
+          hamper_id: savedId,
+        })) as SavedHamperItem[];
+        setSelectedHamper({
+          id: savedId, name: savedResult.name, revision: Number(savedResult.revision), status: 'active',
+          created_at: savedResult.updated_at, updated_at: savedResult.updated_at, items: localItems,
+        });
+        setDraftItems(localItems.map((item) => ({ goldcode: item.goldcode, quantity: item.quantity, savedItem: item })));
         setDirty(false);
-        setDraftItems([]);
+        setNotice('Hamper đã được lưu. Danh sách chưa tải lại được; dữ liệu vừa lưu vẫn được giữ trên màn hình.');
+        return;
       }
       setNotice('Hamper đã được lưu và chia sẻ với nhân viên.');
     } catch {
@@ -541,7 +572,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     <section className="tet-hamper-builder" aria-label="Hamper tự chọn">
       {scannerOpen && <BarcodeScanner mode="single" onDetected={(value) => setQuery(value)} onClose={() => setScannerOpen(false)} />}
       <header className="tet-hamper-builder__top">
-        <button type="button" className="tet-hamper-back" onClick={onBack}>‹ <span>Không gian Tết</span></button>
+        <button type="button" className="tet-hamper-back" onClick={handleBack}>‹ <span>Không gian Tết</span></button>
         <div>
           <span className="tet-hamper-kicker">TẾT CONTEMPORARY RETAIL</span>
           <h1>Hamper tự chọn</h1>
@@ -614,6 +645,14 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         <aside className="tet-hamper-builder__aside">{renderCart()}</aside>
       </div>
 
+      {showLeavePrompt && <div className="tet-hamper-exit-layer">
+        <section className="tet-hamper-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="tet-hamper-exit-title">
+          <strong id="tet-hamper-exit-title">Rời Hamper chưa lưu?</strong>
+          <p>Bản nháp hiện tại chưa được lưu vào danh sách dùng chung.</p>
+          <button type="button" onClick={() => setShowLeavePrompt(false)}>Tiếp tục chỉnh sửa</button>
+          <button type="button" onClick={discardDraftAndBack}>Bỏ bản nháp và quay lại</button>
+        </section>
+      </div>}
       <div className="tet-hamper-mobile-bar">
         <span><small>TỔNG HAMPer</small><strong>{formatMoney(total)}</strong></span>
         <button type="button" onClick={() => setCartOpen(true)}>Giỏ hàng ({draftItems.length}) <ChevronRight size={17} /></button>
