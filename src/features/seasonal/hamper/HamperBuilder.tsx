@@ -1,6 +1,6 @@
 import { useState, type AnimationEvent } from 'react';
 import { Camera, ChevronRight, Search, X } from 'lucide-react';
-import { MotionSheet, useMotionState } from '../../../shared/motion';
+import { MotionPresence, MotionSheet, MOTION_PRESETS, useMotionState } from '../../../shared/motion';
 import BarcodeScanner from '../../scanner/components/BarcodeScanner';
 import { isScannerSupportedDevice } from '../../scanner/integration';
 import { useHamperWorkspace } from './useHamperWorkspace';
@@ -114,6 +114,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       )}
 
       {workspaceView === 'library' ? (
+        <MotionPresence as="div" preset={MOTION_PRESETS.presence} phase="reveal" className="tet-hamper-view-enter">
         <HamperLibraryView
           employeeName={employeeName}
           workspaceRestored={workspaceRestored}
@@ -133,7 +134,9 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           sharedHampers={sharedHampers}
           onOpenHamper={requestOpenHamper}
         />
+        </MotionPresence>
       ) : (
+        <MotionPresence as="div" preset={MOTION_PRESETS.presence} phase="reveal" className="tet-hamper-view-enter">
         <>
           <header className="tet-hamper-builder__top">
             <button type="button" className="tet-hamper-back" disabled={busy} onClick={handleBack}>‹ <span>Danh sách bộ quà</span></button>
@@ -261,6 +264,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
             onAdd={addProduct}
           />
         </>
+        </MotionPresence>
       )}
 
       {showSwitchPrompt && (
