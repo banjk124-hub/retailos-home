@@ -338,6 +338,8 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                 }
               });
             }
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            setNotice('Thông báo cập nhật Hamper đang gián đoạn. Dữ liệu vẫn được lưu an toàn; danh sách sẽ được đối chiếu khi kết nối lại.');
           }
         });
     })();
