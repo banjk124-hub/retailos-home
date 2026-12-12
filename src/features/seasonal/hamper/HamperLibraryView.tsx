@@ -96,7 +96,7 @@ export default function HamperLibraryView({
             <div><h2>Bộ quà đã lưu</h2><p>Những bộ quà đã lưu để xem lại hoặc tiếp tục chỉnh sửa.</p></div>
             <span>{sharedListReady ? `${sharedHampers.length} bộ` : ''}</span>
           </header>
-          {sharedListReady && sharedHampers.length === 0 && (
+          {sharedListReady && sharedHampers.length === 0 && !error && (
             <div className="tet-hamper-library__empty">
               <Icon icon={ShoppingBasket} size={30} />
               <h3>Chưa có bộ quà nào</h3>
