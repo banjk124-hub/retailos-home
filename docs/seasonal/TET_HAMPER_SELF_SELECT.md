@@ -75,7 +75,7 @@ Supabase is the canonical persistence for shared hamper records and their saved 
 - RLS limits reads to authenticated operational employee sessions. Browser roles have SELECT only; direct table mutations are not granted.
 - Every explicit save increments one integer revision. A save based on an older revision is rejected; it never silently overwrites another employee's changes.
 - On conflict, the employee can discard the local draft and reload the latest version, then reapply changes manually; or explicitly rebase and save their draft as the next revision, replacing the other employee's latest contents. There is no automatic merge.
-- This is project/deployment-scoped sharing, not a cross-project organization-wide directory.
+- This is project/deployment-scoped sharing, not a cross-project organization-wide directory. The current employee_accounts schema has no site_id/store_id field, so the current DEV boundary is every active employee session in this Supabase project. If one Supabase project is shared by multiple stores, a site-level ownership field and RLS scope must be added before Production rollout.
 
 ## 7. Realtime and notification policy
 
