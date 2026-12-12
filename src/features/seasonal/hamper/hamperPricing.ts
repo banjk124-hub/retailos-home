@@ -20,6 +20,43 @@ export type HamperProduct = {
   price: ParsedPrice;
 };
 
+export type HamperPriceBaseline = {
+  appliedPrice: number;
+  regularPrice: number | null;
+  promotionLabel: string | null;
+  displayPriceRaw: string;
+  releaseId: string;
+  snapshotDate: string;
+};
+
+export function captureHamperPriceBaseline(
+  product: HamperProduct,
+  releaseId: string,
+  snapshotDate: string,
+): HamperPriceBaseline {
+  if (!product.price.valid || product.price.appliedPrice === null) {
+    throw new Error('Không thể ghi nhận giá ban đầu của sản phẩm chưa xác định được giá.');
+  }
+  return {
+    appliedPrice: product.price.appliedPrice,
+    regularPrice: product.price.regularPrice,
+    promotionLabel: product.price.promotionLabel,
+    displayPriceRaw: product.displayPriceRaw,
+    releaseId,
+    snapshotDate,
+  };
+}
+
+export function hasHamperPriceChanged(
+  baseline: HamperPriceBaseline,
+  product: HamperProduct,
+): boolean {
+  if (!product.price.valid || product.price.appliedPrice === null) return false;
+  return baseline.appliedPrice !== product.price.appliedPrice
+    || baseline.regularPrice !== product.price.regularPrice
+    || baseline.promotionLabel !== product.price.promotionLabel;
+}
+
 const EXPECTED_HEADERS = [
   'NGUỒN',
   'GOLDCODE',
