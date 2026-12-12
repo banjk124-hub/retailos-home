@@ -12,8 +12,7 @@ import {
 } from './hamperPricing';
 import { subscribeToHamperChanges, type HamperBroadcastMessage } from './hamperSync';
 import {
-  listSavedHampers,
-  getSavedHamperDetail,
+  getSavedHamperSyncSnapshot,
   saveSavedHamper,
   type HamperSaveItemInput,
   type HamperSaveResult,
@@ -26,6 +25,7 @@ import {
   saveHamperWorkingState,
   getHamperSharedIndex,
   commitHamperSharedIndex,
+  commitHamperSharedSnapshot,
   getHamperSharedDetail,
   commitHamperSharedDetail,
   upsertHamperSharedSummary,
@@ -240,11 +240,24 @@ export function useHamperWorkspace({
       return cachedIndex?.entries.map((entry) => ({ ...entry, items: [] })) ?? [];
     }
 
-    const cursor = initialCursor ?? cachedIndex?.lastEventAt ?? Date.now() - 5000;
     try {
-      const summaries = await listSavedHampers(client);
+      const snapshot = await getSavedHamperSyncSnapshot(client);
+      const snapshotCursor = Date.parse(snapshot.asOf);
+      const summaries: HamperSharedSummary[] = snapshot.hampers.map((hamper) => ({
+        id: hamper.id,
+        name: hamper.name,
+        revision: hamper.revision,
+        status: hamper.status,
+        created_at: hamper.created_at,
+        updated_at: hamper.updated_at,
+        itemCount: hamper.items.length,
+      }));
       try {
-        await commitHamperSharedIndex({ scopeId: HAMPER_SHARED_CACHE_SCOPE, entries: summaries, lastEventAt: cursor });
+        await commitHamperSharedSnapshot({
+          scopeId: HAMPER_SHARED_CACHE_SCOPE,
+          hampers: snapshot.hampers,
+          lastEventAt: snapshotCursor,
+        });
       } catch {
         // A Broadcast may have advanced the local cache while this read was in flight.
         // Keep that newer cache instead of replacing it with this older query result.
@@ -259,7 +272,7 @@ export function useHamperWorkspace({
           return latest.entries.map((entry) => ({ ...entry, items: [] }));
         }
         applyEntries(summaries);
-        setError('Đã mở danh sách nhưng chưa thể lưu lại trên thiết bị. Hãy giữ kết nối để tiếp tục.');
+        setError('Đã mở danh sách nhưng chưa thể lưu ảnh chụp đầy đủ trên thiết bị. Hãy giữ kết nối để tiếp tục.');
         return summaries.map((entry) => ({ ...entry, items: [] }));
       }
       applyEntries(summaries);
@@ -312,30 +325,17 @@ export function useHamperWorkspace({
     }
 
     try {
-      const result = await getSavedHamperDetail(client, hamperId);
-      if (!result) {
-        setError('Không thể mở bộ quà đã chọn.');
+      // A detail miss is repaired through one full cache bootstrap, never a per-Hamper read RPC.
+      await loadSharedHampers(true, userId);
+      const refreshed = await getHamperSharedDetail(HAMPER_SHARED_CACHE_SCOPE, hamperId);
+      if (!refreshed) {
+        setError('Chi tiết bộ quà chưa có trong bộ nhớ thiết bị. Hãy thử đồng bộ lại khi có kết nối.');
         return cached ?? null;
       }
-      try {
-        await commitHamperSharedDetail(HAMPER_SHARED_CACHE_SCOPE, result);
-      } catch {
-        setError('Đã mở bộ quà nhưng chưa thể lưu lại trên thiết bị. Hãy giữ kết nối để hoàn tất.');
-      }
-      if (!workspaceUserId || workspaceUserId === userId) {
-        setSharedHampers((current) => {
-          const summary = {
-            id: result.id, name: result.name, revision: result.revision, status: result.status,
-            created_at: result.created_at, updated_at: result.updated_at, itemCount: result.items.length, items: [],
-          } as SavedHamper;
-          const next = current.filter((entry) => entry.id !== result.id);
-          return [summary, ...next].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
-        });
-      }
       setError('');
-      return result;
+      return refreshed;
     } catch {
-      setError('Không thể tải bộ quà đã chọn. Bản đã lưu trên thiết bị vẫn được giữ nguyên.');
+      setError('Không thể đồng bộ chi tiết bộ quà vào bộ nhớ thiết bị. Bản đã lưu trước đó vẫn được giữ nguyên.');
       return cached ?? null;
     }
   }, [client, workspaceUserId, isOffline]);
