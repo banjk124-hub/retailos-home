@@ -151,14 +151,14 @@ assert.match(hamperWorkspace, /setConflict\(true\)/,
   "A remote update to the active draft must be surfaced as a revision conflict.");
 assert.match(hamperLocalStore, /DATABASE_VERSION = 2/);
 assert.match(hamperLocalStore, /SHARED_CACHE_STORE = 'shared-cache'/);
-assert.match(hamperLocalStore, /getHamperSharedIndex/);
+assert.match(hamperLocalStore, /HAMPER_SHARED_CACHE_SCOPE = 'app'/,\n  'Committed Hamper cache must be shared within the App, not partitioned by employee.');\nassert.match(hamperLocalStore, /getHamperSharedIndex/);
 assert.match(hamperLocalStore, /commitHamperSharedIndex/);
 assert.match(hamperLocalStore, /getHamperSharedDetail/);
 assert.match(hamperLocalStore, /commitHamperSharedDetail/);
 assert.match(hamperLocalStore, /upsertHamperSharedSummary/);
 assert.match(hamperLocalStore, /lastEventAt\?: number/);
 assert.match(hamperWorkspace, /const eventAt = replayed \? undefined : Date\.now\(\) - 3000/);
-assert.match(hamperWorkspace, /upsertHamperSharedSummary\(userId, summary, eventAt\)/);
+assert.match(hamperWorkspace, /upsertHamperSharedSummary\(HAMPER_SHARED_CACHE_SCOPE, summary, eventAt\)/);
 assert.match(pricing, /captureHamperPriceBaseline/);
 assert.match(pricing, /hasHamperPriceChanged/);
 assert.match(hamperWorkspace, /captureHamperPriceBaseline/);
@@ -172,7 +172,7 @@ assert.match(hamperRepository, /client\.rpc\('get_tet_hamper_detail'/);
 assert.match(hamperRepository, /client\.rpc\('save_tet_hamper'/);
 assert.doesNotMatch(hamper, /client\.rpc\(/,
   "HamperBuilder must not own direct Supabase RPC calls.");
-assert.match(hamperWorkspace, /commitHamperSharedDetail\(userId, saved\)/,
+assert.match(hamperWorkspace, /commitHamperSharedDetail\(HAMPER_SHARED_CACHE_SCOPE, saved\)/,
   "A successful save must populate local cache from the committed RPC result, not read it back from Supabase.");
 assert.doesNotMatch(hamperWorkspace, /loadHamperDetails\(savedId\)/,
   "Saving must not issue a read-after-write detail query.");
