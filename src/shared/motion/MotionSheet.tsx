@@ -1,4 +1,5 @@
-import type { ComponentPropsWithoutRef, CSSProperties } from 'react';
+import { forwardRef } from 'react';
+import type { ComponentPropsWithoutRef } from 'react';
 import { MOTION_PRESETS } from './motion.presets';
 
 export type MotionOrigin = {
@@ -6,7 +7,7 @@ export type MotionOrigin = {
   y: number;
 };
 
-type MotionStyle = CSSProperties & {
+type MotionStyle = React.CSSProperties & {
   '--motion-origin-x': string;
   '--motion-origin-y': string;
 };
@@ -16,13 +17,13 @@ type Props = ComponentPropsWithoutRef<'section'> & {
   exiting?: boolean;
 };
 
-export function MotionSheet({
+export const MotionSheet = forwardRef<HTMLElement, Props>(function MotionSheet({
   origin,
   exiting = false,
   className = '',
   style,
   ...props
-}: Props) {
+}, ref) {
   const motionStyle: MotionStyle = {
     ...style,
     '--motion-origin-x': origin ? `${origin.x}px` : '50vw',
@@ -32,10 +33,11 @@ export function MotionSheet({
   return (
     <section
       {...props}
+      ref={ref}
       className={`motion-sheet${className ? ` ${className}` : ''}`}
       data-motion-preset={MOTION_PRESETS.sheet}
       data-motion-state={exiting ? 'exit' : 'enter'}
       style={motionStyle}
     />
   );
-}
+});
