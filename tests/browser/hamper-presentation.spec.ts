@@ -50,3 +50,43 @@ test('Hamper mobile uses a selected-products sheet and restores keyboard focus',
   await expect(cart).toHaveCount(0);
   await expect(openCart).toBeFocused();
 });
+
+
+test('Hamper library archive action confirms intent, traps focus and removes the archived card', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(fixture);
+  await page.getByRole('button', { name: 'Danh sách bộ quà' }).click();
+
+  const archive = page.getByRole('button', { name: 'Xóa bộ quà Bộ quà gia đình' });
+  await archive.click();
+  const dialog = page.getByRole('alertdialog', { name: 'Xóa bộ quà khỏi thư viện?' });
+  await expect(dialog).toBeVisible();
+  const keepButton = page.getByRole('button', { name: 'Giữ lại' });
+  await expect(keepButton).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(archive).toBeFocused();
+
+  await archive.click();
+  await page.getByRole('button', { name: 'Xóa khỏi thư viện' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('.tet-hamper-library-card')).toHaveCount(0);
+  await expect(page.getByText('Đã xóa bộ quà khỏi thư viện.')).toBeVisible();
+});
+
+test('Hamper sheet respects reduced-motion preference on exit', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(fixture);
+
+  await page.getByRole('button', { name: 'Thêm Bơ lạt Anchor 200G vào bộ quà' }).click();
+  const openCart = page.getByRole('button', { name: /Sản phẩm đã chọn/ });
+  await openCart.click();
+  const cart = page.getByRole('dialog', { name: 'Sản phẩm đã chọn' });
+  await expect(cart).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(cart).toHaveCount(0);
+  await expect(openCart).toBeFocused();
+});
