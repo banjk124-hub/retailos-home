@@ -760,15 +760,11 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           reason: 'Hamper đang được lưu. Vui lòng đợi giao dịch hoàn tất trước khi rời trang.',
           resolution: 'stay',
         }
-      : dirty
+      : dirty && (!localDraftSaved || localDraftError)
         ? {
-            status: 'confirm',
-            title: 'Rời Hamper chưa lưu?',
-            message: localDraftError
-              ? 'Không thể xác nhận bản nháp đã được lưu bền vững trên thiết bị. Nếu rời lúc này, nội dung có thể bị mất.'
-              : 'Bản nháp hiện tại đã được lưu trên thiết bị. Bạn có thể quay lại tiếp tục hoặc chủ động xóa bản nháp trước khi rời.',
-            confirmLabel: 'Rời trang',
-            cancelLabel: 'Ở lại',
+            status: 'block',
+            reason: 'Bản nháp chưa được lưu an toàn trên thiết bị. Hãy ở lại để hoàn tất lưu bản nháp.',
+            resolution: 'stay',
           }
         : { status: 'allow' },
   }, pageIdentity), [busy, dirty, localDraftError, journey, pageIdentity]);
