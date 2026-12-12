@@ -29,6 +29,7 @@ const hamperBroadcast = read("supabase/migrations/20261212095053_tet_hamper_broa
 const hamperSnapshotSync = read("supabase/migrations/20261212120000_tet_hamper_full_snapshot_sync.sql");
 const hamperDropRead = read("supabase/migrations/20261212123000_tet_hamper_remove_legacy_read_rpcs.sql");
 const hamperArchiveMutation = read("supabase/migrations/20261212130000_tet_hamper_archive_mutation.sql");
+const hamperArchiveSecurity = read("supabase/migrations/20261212140000_tet_hamper_archive_security_boundary.sql");
 const hamperLedgerRls = read("supabase/migrations/20261212100916_tet_hamper_mutation_ledger_rls.sql");
 const pricing = read("src/features/seasonal/hamper/hamperPricing.ts");
 const hamperSchema = read("supabase/migrations/20261212060343_tet_hamper_shared_workflow.sql");
@@ -233,6 +234,10 @@ assert.match(hamperArchiveDialog, /role="alertdialog"/);
 assert.match(hamperArchiveDialog, /useModalFocus/);
 assert.match(hamperArchiveDialog, /MotionPresence/);
 assert.match(hamperArchiveMutation, /create or replace function public\.archive_tet_hamper/);
+assert.match(hamperArchiveSecurity, /create or replace function private\.archive_tet_hamper_impl/);
+assert.match(hamperArchiveSecurity, /create or replace function public\.archive_tet_hamper/);
+assert.match(hamperArchiveSecurity, /security invoker/i);
+assert.match(hamperArchiveSecurity, /security definer/i);
 assert.match(hamperWorkspace, /setWorkspaceView\('library'\)/);
 assert.match(hamperDetail, /tet-hamper-detail-layer/);
 assert.match(hamper, /tet-hamper-sheet-layer/);
