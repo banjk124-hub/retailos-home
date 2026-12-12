@@ -80,6 +80,7 @@ assert.match(hamper, /if \(!client \|\| !isPageActive\) return/,
 assert.match(hamper, /isScannerSupportedDevice/);
 assert.match(hamper, /dirtyRef\.current/,
   "Remote updates must preserve a dirty employee Working State.");
+assert.match(hamper, /CHANNEL_ERROR/);
 assert.match(hamper, /setConflict\(true\)/,
   "A remote update to the active draft must be surfaced as a revision conflict.");
 assert.doesNotMatch(hamper, /setInterval\s*\(/,
