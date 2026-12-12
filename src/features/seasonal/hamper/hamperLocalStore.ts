@@ -1,4 +1,4 @@
-import type { HamperProduct } from './hamperPricing';
+import type { HamperPriceBaseline, HamperProduct } from './hamperPricing';
 
 const DATABASE_NAME = 'retailos-hamper-feature';
 const DATABASE_VERSION = 1;
@@ -37,6 +37,7 @@ export type HamperDraftItemSnapshot = {
   goldcode: string;
   quantity: number;
   savedItem?: HamperSavedItemSnapshot;
+  priceBaseline?: HamperPriceBaseline;
 };
 
 export type HamperWorkingState = {
@@ -171,6 +172,18 @@ function isValidSavedHamper(value: unknown): value is HamperSavedSnapshot {
     Array.isArray(hamper.items) && hamper.items.every(isValidSavedItem);
 }
 
+function isValidPriceBaseline(value: unknown): value is HamperPriceBaseline {
+  if (!value || typeof value !== 'object') return false;
+  const baseline = value as Partial<HamperPriceBaseline>;
+  return typeof baseline.appliedPrice === 'number' &&
+    Number.isSafeInteger(baseline.appliedPrice) && baseline.appliedPrice > 0 &&
+    (baseline.regularPrice === null || (typeof baseline.regularPrice === 'number' && Number.isSafeInteger(baseline.regularPrice))) &&
+    (baseline.promotionLabel === null || typeof baseline.promotionLabel === 'string') &&
+    typeof baseline.displayPriceRaw === 'string' &&
+    typeof baseline.releaseId === 'string' &&
+    typeof baseline.snapshotDate === 'string';
+}
+
 function isValidWorkingState(value: unknown, userId: string): value is HamperWorkingState {
   if (!value || typeof value !== 'object') return false;
   const state = value as Partial<HamperWorkingState>;
@@ -182,7 +195,8 @@ function isValidWorkingState(value: unknown, userId: string): value is HamperWor
     Array.isArray(state.draftItems) &&
     state.draftItems.every((item) => item && typeof item.goldcode === 'string' &&
       Number.isSafeInteger(item.quantity) && item.quantity > 0 &&
-      (item.savedItem === undefined || isValidSavedItem(item.savedItem)));
+      (item.savedItem === undefined || isValidSavedItem(item.savedItem)) &&
+      (item.priceBaseline === undefined || isValidPriceBaseline(item.priceBaseline)));
 }
 
 export async function getHamperCatalogCache(): Promise<HamperCatalogRecord | undefined> {
