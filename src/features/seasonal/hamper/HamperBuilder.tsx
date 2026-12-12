@@ -260,11 +260,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
 
     const cursor = initialCursor ?? cachedIndex?.lastEventAt ?? Date.now() - 5000;
     try {
-      const { data: rows, error: listError } = await client
-        .from('tet_hampers')
-        .select('id,name,revision,status,created_at,updated_at')
-        .eq('status', 'active')
-        .order('updated_at', { ascending: false });
+      const { data: rows, error: listError } = await client.rpc('list_tet_hampers');
       if (listError) {
         setSharedListReady(true);
         setError(cachedIndex
@@ -279,6 +275,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         status: row.status,
         created_at: row.created_at,
         updated_at: row.updated_at,
+        itemCount: Number(row.item_count ?? 0),
       })) as HamperSharedSummary[];
       try {
         await commitHamperSharedIndex({ userId, entries: summaries, lastEventAt: cursor });
@@ -349,28 +346,39 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     }
 
     try {
-      const { data: row, error: rowError } = await client
-        .from('tet_hampers')
-        .select('id,name,revision,status,created_at,updated_at')
-        .eq('id', hamperId)
-        .eq('status', 'active')
-        .maybeSingle();
-      if (rowError || !row) {
+      const { data: detailData, error: detailError } = await client.rpc('get_tet_hamper_detail', {
+        p_hamper_id: hamperId,
+      });
+      if (detailError || !detailData || typeof detailData !== 'object') {
         setError('Không thể mở bộ quà đã chọn.');
         return cached ?? null;
       }
-      const { data: itemRows, error: itemError } = await client
-        .from('tet_hamper_items')
-        .select('id,hamper_id,goldcode,barcode,product_name,image_url,quantity,applied_price,regular_price,promotion_label,raw_display_price,snapshot_release_id,snapshot_date')
-        .eq('hamper_id', hamperId);
-      if (itemError) {
-        setError('Không thể tải các sản phẩm trong bộ quà.');
+      const row = detailData as {
+        id: string;
+        name: string;
+        revision: number | string;
+        status: 'active' | 'archived';
+        created_at: string;
+        updated_at: string;
+        items: Array<Omit<SavedHamperItem, 'applied_price' | 'regular_price' | 'quantity'> & {
+          applied_price: number | string;
+          regular_price: number | string | null;
+          quantity: number | string;
+        }>;
+      };
+      if (row.id !== hamperId || !Array.isArray(row.items)) {
+        setError('Thông tin bộ quà nhận được chưa đầy đủ.');
         return cached ?? null;
       }
       const result = {
         ...row,
         revision: Number(row.revision),
-        items: (itemRows ?? []) as SavedHamperItem[],
+        items: row.items.map((item) => ({
+          ...item,
+          quantity: Number(item.quantity),
+          applied_price: Number(item.applied_price),
+          regular_price: item.regular_price === null ? null : Number(item.regular_price),
+        })),
       } as SavedHamper;
       try {
         await commitHamperSharedDetail(userId, result);
