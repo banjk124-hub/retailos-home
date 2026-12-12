@@ -563,22 +563,9 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   useEffect(() => {
     if (!isPageActive) return;
     void loadCatalog();
+    // Saved lists render from the durable local cache. Realtime Replay handles missed changes.
     void loadSharedHampers();
-    const current = selectedRef.current;
-    if (current) {
-      void loadHamperDetails(current.id).then((refreshed) => {
-        if (!refreshed || selectedRef.current?.id !== current.id) return;
-        if (dirtyRef.current) {
-          if (refreshed.revision !== current.revision) {
-            setConflict(true);
-            setNotice('Hamper đã thay đổi trong lúc không gian này không hoạt động. Bản sửa hiện tại vẫn được giữ nguyên.');
-          }
-        } else {
-          selectHamper(refreshed);
-        }
-      });
-    }
-  }, [isPageActive, loadCatalog, loadHamperDetails, loadSharedHampers, selectHamper]);
+  }, [isPageActive, loadCatalog, loadSharedHampers]);
 
   useEffect(() => {
     const handleSnapshotUpdate = (event: Event) => {
@@ -595,6 +582,8 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     if (!client || !isPageActive) return;
     let channel: RealtimeChannel | null = null;
     let cancelled = false;
+    let replayedMessages = 0;
+    let reconciliationStarted = false;
     const authListener = client.auth.onAuthStateChange((_event, session) => {
       if (session?.access_token) client.realtime.setAuth(session.access_token);
     });
@@ -603,64 +592,114 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       hamperId?: string;
       revision?: number;
       action?: 'created' | 'updated';
+      name?: string;
+      status?: 'active' | 'archived';
+      itemCount?: number;
+      createdAt?: string;
       updatedAt?: string;
     };
-    const handleBroadcast = (message: { payload: HamperBroadcastPayload }) => {
-      const hamperId = message.payload?.hamperId;
-      if (!hamperId) return;
-      const current = selectedRef.current;
-      void loadSharedHampers();
-      if (current?.id === hamperId && dirtyRef.current) {
-        if (typeof message.payload.revision === 'number' && message.payload.revision <= current.revision) return;
-        setConflict(true);
-        setNotice('Hamper đang mở vừa được nhân viên khác cập nhật. Bản sửa hiện tại vẫn được giữ nguyên.');
-      } else if (current?.id === hamperId) {
-        setNotice('Hamper đang mở vừa được cập nhật. Đang tải phiên bản mới nhất.');
-        void loadHamperDetails(hamperId).then((refreshed) => {
-          if (refreshed && !dirtyRef.current && selectedRef.current?.id === hamperId) {
-            selectHamper(refreshed);
-            setNotice('Hamper đã được cập nhật bởi nhân viên khác.');
+    type HamperBroadcastMessage = {
+      payload: HamperBroadcastPayload;
+      meta?: { replayed?: boolean };
+    };
+
+    const handleBroadcast = (message: HamperBroadcastMessage, userId: string) => {
+      const payload = message.payload;
+      const hamperId = payload?.hamperId;
+      if (!hamperId || typeof payload.revision !== 'number') return;
+      const eventAt = Date.now() - 3000;
+
+      if (typeof payload.name === 'string' && (payload.status === 'active' || payload.status === 'archived') &&
+          typeof payload.createdAt === 'string' && typeof payload.updatedAt === 'string') {
+        const summary: HamperSharedSummary = {
+          id: hamperId,
+          name: payload.name,
+          revision: payload.revision,
+          status: payload.status,
+          created_at: payload.createdAt,
+          updated_at: payload.updatedAt,
+          ...(typeof payload.itemCount === 'number' ? { itemCount: payload.itemCount } : {}),
+        };
+        void upsertHamperSharedSummary(userId, summary, eventAt).then(async () => {
+          const index = await getHamperSharedIndex(userId);
+          if (index && (!workspaceUserId || workspaceUserId === userId)) {
+            setSharedHampers(index.entries.map((entry) => ({ ...entry, items: [] })));
           }
+        }).catch(() => {
+          // A failed local cache write must not clear the last-known-good list.
         });
       } else {
-        setNotice('Danh sách Hamper dùng chung vừa có thay đổi từ nhân viên khác.');
+        // Until the forward database migration is deployed, refresh only the affected record.
+        void loadHamperDetails(hamperId, true, userId);
+      }
+
+      const current = selectedRef.current;
+      if (current?.id === hamperId && payload.revision > current.revision) {
+        if (dirtyRef.current) {
+          setConflict(true);
+          setNotice('Bộ quà này vừa được người khác thay đổi. Phần bạn đang làm vẫn được giữ nguyên.');
+        } else {
+          void loadHamperDetails(hamperId, true, userId).then((refreshed) => {
+            if (refreshed && !dirtyRef.current && selectedRef.current?.id === hamperId) {
+              selectHamper(refreshed);
+            }
+          });
+        }
+      }
+
+      if (message.meta?.replayed) {
+        replayedMessages += 1;
+        if (replayedMessages >= 25 && !reconciliationStarted) {
+          reconciliationStarted = true;
+          void loadSharedHampers(true, userId, Date.now() - 3000);
+        }
       }
     };
 
     void (async () => {
-      const { data } = await client.auth.getSession();
-      if (cancelled || !data.session) return;
+      const { data, error: sessionError } = await client.auth.getSession();
+      if (cancelled || sessionError || !data.session) return;
+      const userId = data.session.user.id;
       client.realtime.setAuth(data.session.access_token);
-      const targetChannel = client.channel('tet-hampers', { config: { private: true } });
-      // Realtime JS 2.120.0's overloaded on() type resolves this documented broadcast call to its final "system" overload.
-      // Keep the runtime call exact and isolate the type assertion to this SDK boundary.
+
+      let replaySince = Date.now() - 3000;
+      try {
+        const cachedIndex = await getHamperSharedIndex(userId);
+        if (cachedIndex) replaySince = cachedIndex.lastEventAt || replaySince;
+        const replayExpired = !cachedIndex || cachedIndex.lastEventAt === 0 ||
+          Date.now() - cachedIndex.lastEventAt >= 3 * 24 * 60 * 60 * 1000;
+        if (replayExpired) {
+          replaySince = Date.now() - 3000;
+          await loadSharedHampers(true, userId, replaySince);
+        }
+      } catch {
+        // Keep the current in-memory list. A failed cache read must not trigger a destructive reset.
+      }
+      if (cancelled) return;
+
+      const targetChannel = client.channel('tet-hampers', {
+        config: {
+          private: true,
+          broadcast: { replay: { since: replaySince, limit: 25 } },
+        },
+      });
       const registerBroadcast = targetChannel.on as unknown as (
         type: 'broadcast',
         filter: { event: string },
-        callback: (message: { payload: HamperBroadcastPayload }) => void,
+        callback: (message: HamperBroadcastMessage) => void,
       ) => RealtimeChannel;
-      channel = registerBroadcast.call(targetChannel, 'broadcast', { event: 'hamper.changed' }, handleBroadcast)
-        .subscribe((status) => {
-          if (status === 'SUBSCRIBED') {
-            void loadSharedHampers();
-            const current = selectedRef.current;
-            if (current) {
-              void loadHamperDetails(current.id).then((refreshed) => {
-                if (!refreshed || selectedRef.current?.id !== current.id) return;
-                if (dirtyRef.current) {
-                  if (refreshed.revision !== current.revision) {
-                    setConflict(true);
-                    setNotice('Hamper đã thay đổi trong lúc kết nối Realtime bị gián đoạn. Bản sửa hiện tại vẫn được giữ nguyên.');
-                  }
-                } else {
-                  selectHamper(refreshed);
-                }
-              });
-            }
-          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-            setNotice('Thông báo cập nhật Hamper đang gián đoạn. Dữ liệu vẫn được lưu an toàn; danh sách sẽ được đối chiếu khi kết nối lại.');
-          }
-        });
+      channel = registerBroadcast.call(
+        targetChannel,
+        'broadcast',
+        { event: 'hamper.changed' },
+        (message) => handleBroadcast(message, userId),
+      ).subscribe((status) => {
+        // Cache is the read path. SUBSCRIBED only confirms the notification channel;
+        // Replay delivers missed committed changes without reloading the whole list.
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          // Keep the cached list available; the channel will reconnect and Replay on recovery.
+        }
+      });
     })();
 
     return () => {
@@ -668,31 +707,18 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       authListener.data.subscription.unsubscribe();
       if (channel) void client.removeChannel(channel);
     };
-  }, [client, isPageActive, loadHamperDetails, loadSharedHampers, selectHamper]);
+  }, [client, isPageActive, loadHamperDetails, loadSharedHampers, selectHamper, upsertHamperSharedSummary, workspaceUserId]);
 
   useEffect(() => {
     const handleOnline = () => {
       if (!isPageActive) return;
       void loadCatalog();
-      void loadSharedHampers();
-      const current = selectedRef.current;
-      if (current) {
-        void loadHamperDetails(current.id).then((refreshed) => {
-          if (!refreshed || selectedRef.current?.id !== current.id) return;
-          if (dirtyRef.current) {
-            if (refreshed.revision !== current.revision) {
-              setConflict(true);
-              setNotice('Hamper đã được cập nhật trong lúc mất kết nối. Bản sửa hiện tại vẫn được giữ nguyên.');
-            }
-          } else {
-            selectHamper(refreshed);
-          }
-        });
-      }
+      // Supabase Realtime reconnect + Replay is responsible for shared-list changes.
+      // Do not refetch the list or selected detail on every online transition.
     };
     window.addEventListener('online', handleOnline);
     return () => window.removeEventListener('online', handleOnline);
-  }, [isPageActive, loadCatalog, loadHamperDetails, loadSharedHampers, selectHamper]);
+  }, [isPageActive, loadCatalog]);
 
   useEffect(() => {
     if (!isPageActive) {
