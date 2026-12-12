@@ -105,11 +105,15 @@ function transact<T>(
     };
     transaction.onerror = () => fail(transaction.error ?? new Error('Giao dịch bộ nhớ Hamper thất bại.'));
     transaction.onabort = () => fail(transaction.error ?? new Error('Giao dịch bộ nhớ Hamper đã bị hủy.'));
+    const abort = (error: unknown) => {
+      try { transaction.abort(); } catch {}
+      fail(error);
+    };
     try {
       operation(transaction.objectStore(storeName), (value) => {
         result = value;
         resultReady = true;
-      }, fail);
+      }, abort);
     } catch (error) {
       try { transaction.abort(); } catch {}
       fail(error);
@@ -219,10 +223,7 @@ export async function commitHamperCatalogCache(input: {
       const current = currentRequest.result as HamperCatalogRecord | undefined;
       if (isValidCatalogRecord(current)) {
         const olderDate = current.snapshotDate > next.snapshotDate;
-        const olderSameDayRelease = current.snapshotDate === next.snapshotDate &&
-          current.releaseId !== next.releaseId &&
-          current.cachedAt > next.cachedAt;
-        if (olderDate || olderSameDayRelease) {
+        if (olderDate) {
           reject(new Error('Catalog cũ hơn đang được sử dụng; không ghi đè cache Hamper mới hơn.'));
           return;
         }
@@ -262,7 +263,7 @@ export async function getHamperWorkingState(userId: string): Promise<HamperWorki
 export async function saveHamperWorkingState(
   state: Omit<HamperWorkingState, 'schemaVersion' | 'updatedAt' | 'dirty'>,
 ): Promise<void> {
-  if (!state.userId.trim() || !state.hamperName || !Array.isArray(state.draftItems) ||
+  if (!state.userId.trim() || typeof state.hamperName !== 'string' || !Array.isArray(state.draftItems) ||
       state.draftItems.some((item) => !item.goldcode.trim() || !Number.isSafeInteger(item.quantity) || item.quantity <= 0)) {
     throw new Error('Bản nháp Hamper không hợp lệ; không ghi vào bộ nhớ cục bộ.');
   }
