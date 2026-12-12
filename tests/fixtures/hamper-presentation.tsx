@@ -170,9 +170,9 @@ function Harness() {
   return (
     <section className="tet-hamper-builder">
       <header className="tet-hamper-builder__top">
-        <button type="button" className="tet-hamper-back" onClick={() => setView('library')}>
+        <MotionButton variant="control" type="button" className="tet-hamper-back" onClick={() => setView('library')}>
           <span>Danh sách bộ quà</span>
-        </button>
+        </MotionButton>
         <div>
           <span className="tet-hamper-kicker">QUÀ TẾT · TỰ CHỌN</span>
           <h1>Tạo bộ quà mới</h1>
@@ -192,9 +192,9 @@ function Harness() {
               </div>
             </div>
             <div className="tet-hamper-search__field">
-              <Search size={19} />
+              <Icon icon={Search} size={19} />
               <input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Tìm sản phẩm theo tên hoặc mã" />
-              {query && <button type="button" aria-label="Xóa nội dung tìm kiếm" onClick={() => setQuery('')}><X size={16} /></button>}
+              {query && <MotionButton variant="control" type="button" aria-label="Xóa nội dung tìm kiếm" onClick={() => setQuery('')}><Icon icon={X} size={16} /></MotionButton>}
             </div>
             <div className="tet-hamper-snapshot">Giá và tồn đang dùng danh mục ngày 12/12/2026.</div>
             <HamperProductResults
@@ -215,15 +215,29 @@ function Harness() {
 
       <div className="tet-hamper-mobile-bar">
         <span><small>TỔNG BỘ QUÀ</small><strong>{hasUnresolvedLine ? 'Chưa xác định' : formatHamperMoney(total)}</strong></span>
-        <button type="button" onClick={() => setCartOpen(true)}>Sản phẩm đã chọn ({draftItems.length}) <ChevronRight size={17} /></button>
+        <MotionButton variant="control" type="button" onClick={() => setCartOpen(true)}>Sản phẩm đã chọn ({draftItems.length}) <Icon icon={ChevronRight} size={17} /></MotionButton>
       </div>
 
-      {cartOpen && (
-        <div className="tet-hamper-sheet-layer" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCartOpen(false); }}>
-          <div ref={cartDialogRef} className="tet-hamper-sheet" role="dialog" aria-modal="true" aria-label="Sản phẩm đã chọn" tabIndex={-1}>
-            <button type="button" className="tet-hamper-sheet__close" aria-label="Đóng danh sách sản phẩm" onClick={() => setCartOpen(false)}><X size={20} /></button>
+      {cartMotion.isPresent && (
+        <div
+          className="tet-hamper-sheet-layer motion-backdrop"
+          data-motion-state={cartMotion.isExiting ? 'exit' : 'enter'}
+          role="presentation"
+          onMouseDown={(event) => { if (event.target === event.currentTarget) cartMotion.requestClose(); }}
+        >
+          <MotionSheet
+            ref={cartDialogRef}
+            className="tet-hamper-sheet"
+            exiting={cartMotion.isExiting}
+            onAnimationEnd={cartMotion.onAnimationEnd}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Sản phẩm đã chọn"
+            tabIndex={-1}
+          >
+            <MotionButton variant="control" type="button" className="tet-hamper-sheet__close" aria-label="Đóng danh sách sản phẩm" onClick={cartMotion.requestClose}><Icon icon={X} size={20} /></MotionButton>
             <HamperSelectedProductsPanel {...panelProps} />
-          </div>
+          </MotionSheet>
         </div>
       )}
 
@@ -238,4 +252,4 @@ function Harness() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<Harness />);
+createRoot(document.getElementById('root')!).render(<MotionProvider><Harness /></MotionProvider>);
