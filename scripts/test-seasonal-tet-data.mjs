@@ -123,6 +123,9 @@ assert.match(hamperDetail, /useModalFocus<HTMLElement>\(isPresent, requestClose\
 assert.match(hamper, /MotionPresence/);
 assert.match(hamper, /MotionSheet/);
 assert.match(hamper, /MotionCascade/);
+assert.match(hamperLibrary, /Surface as="article"/);
+assert.match(hamperProducts, /Surface as="article"/);
+assert.match(motionSheet, /surface--floating/);
 assert.match(hamperLibrary, /MotionCascade/);
 assert.match(hamperLibrary, /Surface as="article"/);
 assert.match(hamperProducts, /Surface as="article"/);
@@ -131,6 +134,7 @@ assert.match(hamperDetail, /MotionCascade/);
 assert.match(motionCascade, /data-motion-step/);
 assert.match(motionCss, /motion-cascade\\[data-motion-step="medium"\\]/);
 assert.match(motionCss, /prefers-reduced-motion: reduce/);
+assert.match(motionCss, /data-motion-preference="reduced" \.motion-cascade/);
 assert.match(hamper, /MotionButton/);
 assert.match(hamper, /useMotionSheetPresence/);
 assert.match(hamperDetail, /MotionSheet/);
@@ -231,7 +235,7 @@ assert.match(hamperWorkspace, /status: 'archived'/);
 assert.match(hamperLibrary, /onArchiveHamper/);
 assert.match(hamperLibrary, /isOffline: boolean/);
 assert.match(hamperWorkspace, /if \(isOffline \|\| !navigator\.onLine\)/);
-assert.match(hamper, /disabled=\{busy \|\| isOffline \|\| !navigator\.onLine\}/);
+assert.match(hamperArchiveDialog, /disabled=\{busy \|\| offline\}/);
 assert.match(hamper, /pendingArchiveHamper/);
 assert.match(hamper, /HamperArchiveConfirmation/);
 assert.match(hamperArchiveDialog, /role="alertdialog"/);
@@ -249,7 +253,7 @@ assert.doesNotMatch(hamper + hamperWorkspace, /showLeavePrompt|discardDraftAndBa
   "Leaving the builder for its library must preserve the local draft.");
 assert.match(hamperCss, /var\(--font-family-ui\)/);
 assert.match(hamperCss, /var\(--color-brand-primary\)/);
-const hamperPresentation = [hamper, hamperLibrary, hamperProducts, hamperDetail, hamperPanel].join('\n');
+const hamperPresentation = [hamper, hamperLibrary, hamperProducts, hamperDetail, hamperPanel, hamperArchiveDialog].join('\n');
 assert.doesNotMatch(hamperPresentation, /<button\\b/,
   "Hamper controls must use the shared MotionButton interaction contract.");
 assert.match(hamperPresentation, /<MotionButton variant=/);
