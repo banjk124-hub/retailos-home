@@ -110,7 +110,7 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 - save_tet_hamper(...): mutation đầu cuối với expected revision và idempotency request ID.
 - get_tet_hamper_sync_snapshot(): full snapshot + server cursor chỉ dùng khi cache chưa có hoặc cần phục hồi.
 - list_tet_hampers() và get_tet_hamper_detail(uuid) đã được drop; UI không còn list/detail read RPC.
-- archive_tet_hamper(...): soft archive theo expected revision + idempotency request ID; trigger deferred phát trạng thái archived sau commit.
+- archive_tet_hamper(...): public SECURITY INVOKER wrapper gọi private SECURITY DEFINER implementation; soft archive theo expected revision + idempotency request ID; trigger deferred phát trạng thái archived sau commit.
 - Không có Supabase write khi gõ, tìm kiếm, thêm sản phẩm, đổi số lượng hoặc lưu nháp.
 - Không truy vấn Supabase theo từng lần mở Library, mở chi tiết hoặc mỗi lần render; UI đọc shared-cache local.
 - Một lần full snapshot bootstrap khi thiết bị chưa có cache và reconciliation khi phát hiện mất event/quá retention là ngoại lệ phục hồi, không phải read path thường ngày. Không dùng chúng làm polling.
