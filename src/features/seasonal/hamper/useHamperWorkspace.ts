@@ -455,7 +455,6 @@ export function useHamperWorkspace({
     const restoreForUser = async (userId: string | null) => {
       if (!active) return;
       if (pendingAccountSwitchRef.current) {
-        currentUserId = pendingAccountSwitchRef.current.userId;
         setAccountSwitchBlocked(true);
         setWorkspaceRestored(false);
         return;
@@ -475,7 +474,7 @@ export function useHamperWorkspace({
           });
         } catch {
           pendingAccountSwitchRef.current = { userId: previousUserId, draft: previousDraft };
-          currentUserId = previousUserId;
+          currentUserId = undefined;
           setAccountSwitchBlocked(true);
           setWorkspaceRestored(false);
           setWorkspaceUserId(null);
