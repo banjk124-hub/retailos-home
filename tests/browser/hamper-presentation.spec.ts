@@ -90,3 +90,28 @@ test('Hamper sheet respects reduced-motion preference on exit', async ({ page })
   await expect(cart).toHaveCount(0);
   await expect(openCart).toBeFocused();
 });
+
+
+test('Hamper page and layout use shared top-to-bottom stagger tokens', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(fixture);
+  const delays = await page.evaluate(() => {
+    const root = document.querySelector('.tet-hamper-builder.motion-cascade');
+    const layout = root?.querySelector(':scope > .tet-hamper-builder__layout');
+    const readDelay = (element: Element | null | undefined) => element ? getComputedStyle(element).animationDelay : null;
+    return {
+      header: readDelay(root?.querySelector(':scope > .tet-hamper-builder__top')),
+      layout: readDelay(layout),
+      mobileBar: readDelay(root?.querySelector(':scope > .tet-hamper-mobile-bar')),
+      main: readDelay(layout?.querySelector(':scope > .tet-hamper-builder__main')),
+      aside: readDelay(layout?.querySelector(':scope > .tet-hamper-builder__aside')),
+    };
+  });
+  expect(delays).toEqual({
+    header: '0s',
+    layout: '0.08s',
+    mobileBar: '0.16s',
+    main: '0s',
+    aside: '0.045s',
+  });
+});
