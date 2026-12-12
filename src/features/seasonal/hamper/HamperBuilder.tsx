@@ -582,7 +582,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                     ? <span className="tet-hamper-line__price">{formatMoney(applied)} / sản phẩm</span>
                     : <span className="tet-hamper-line__warning">Chưa xác định được giá mới</span>}
                   {line.priceChanged && line.draft.savedItem && applied !== null && applied !== undefined && (
-                    <span className="tet-hamper-line__warning">Giá/ưu đãi thay đổi: {formatMoney(Number(line.draft.savedItem.applied_price))} ({line.draft.savedItem.promotion_label || 'giá lưu'}) → {formatMoney(applied)} ({product?.price.promotionLabel || 'giá hiện tại'})</span>
+                    <span className="tet-hamper-line__warning">Giá/ưu đãi thay đổi: {formatMoney(Number(line.draft.savedItem.applied_price))} ({line.draft.savedItem.promotion_label || 'giá lưu'}) → {formatMoney(applied)} ({product?.price.promotionLabel || 'giá hiện tại'}){line.draft.savedItem.regular_price !== null ? ' · Giá thường cũ ' + formatMoney(Number(line.draft.savedItem.regular_price)) : ''}{product?.price.regularPrice !== null && product?.price.regularPrice !== undefined ? ' · Giá thường mới ' + formatMoney(product.price.regularPrice) : ''}</span>
                   )}
                   {line.stockExceeded && <span className="tet-hamper-line__warning">Tồn hiện tại {product?.stock ?? 'không xác định'} · Đang chọn {line.draft.quantity}</span>}
                   <div className="tet-hamper-quantity">
