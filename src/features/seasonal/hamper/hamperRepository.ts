@@ -75,6 +75,34 @@ export async function getSavedHamperSyncSnapshot(client: SupabaseClient): Promis
   return { asOf: snapshot.asOf, hampers };
 }
 
+export async function archiveSavedHamper(
+  client: SupabaseClient,
+  input: { p_hamper_id: string; p_expected_revision: number; p_request_id: string },
+): Promise<HamperSaveResult> {
+  const { data, error } = await client.rpc('archive_tet_hamper', input);
+  if (error) throw error;
+  if (!data || typeof data !== 'object') throw new Error('Phản hồi xóa bộ quà không hợp lệ.');
+
+  const result = data as Partial<HamperSaveResult>;
+  if (
+    typeof result.id !== 'string' ||
+    typeof result.name !== 'string' ||
+    !Number.isSafeInteger(Number(result.revision)) ||
+    result.status !== 'archived' ||
+    typeof result.updated_at !== 'string'
+  ) {
+    throw new Error('Phản hồi xóa bộ quà chưa đầy đủ.');
+  }
+
+  return {
+    id: result.id,
+    name: result.name,
+    revision: Number(result.revision),
+    status: 'archived',
+    updated_at: result.updated_at,
+  };
+}
+
 export async function saveSavedHamper(
   client: SupabaseClient,
   input: HamperSaveInput,
