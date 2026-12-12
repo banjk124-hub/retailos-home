@@ -18,7 +18,7 @@ export default function HamperProductDetailSheet({
   onClose,
   onAdd,
 }: Props) {
-  const dialogRef = useModalFocus(Boolean(product), onClose);
+  const dialogRef = useModalFocus<HTMLElement>(Boolean(product), onClose);
   if (!product) return null;
   const hasPrice = product.price.valid && product.price.appliedPrice !== null;
   const canAdd = !busy && workspaceRestored && hasPrice && product.stock !== null && product.stock > 0;
