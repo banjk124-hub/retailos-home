@@ -595,7 +595,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
             cancelLabel: 'Ở lại',
           }
         : { status: 'allow' },
-  }, pageIdentity), [busy, dirty, journey, pageIdentity]);
+  }, pageIdentity), [busy, dirty, localDraftError, journey, pageIdentity]);
 
   const productMap = useMemo(() => new Map(catalog.map((product) => [product.goldcode, product])), [catalog]);
   const pricedLines = useMemo<PricedLine[]>(() => draftItems.map((draft) => {
@@ -991,7 +991,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       {showLeavePrompt && <div className="tet-hamper-exit-layer">
         <section className="tet-hamper-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="tet-hamper-exit-title">
           <strong id="tet-hamper-exit-title">Rời Hamper chưa lưu?</strong>
-          <p>Bản nháp hiện tại được lưu riêng trên thiết bị này, chưa chia sẻ với nhân viên khác.</p>
+          <p>{localDraftError ? 'Không thể xác nhận bản nháp đã được lưu bền vững trên thiết bị; nếu rời lúc này, nội dung có thể bị mất.' : 'Bản nháp hiện tại được lưu riêng trên thiết bị này, chưa chia sẻ với nhân viên khác.'}</p>
           <button type="button" onClick={() => setShowLeavePrompt(false)}>Tiếp tục chỉnh sửa</button>
           <button type="button" onClick={discardDraftAndBack}>Bỏ bản nháp và quay lại</button>
         </section>
