@@ -170,3 +170,65 @@ test('HAM-01 catalog cache and HAM-02 working state have independent lifecycles'
   });
   expect(result).toEqual({ catalogRelease: 'catalog-release', catalogProduct: '000789', draftCleared: true });
 });
+
+
+test('HAM-04 caches finalized shared Hampers locally and applies only newer revisions', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const userId = 'employee-cache-owner';
+    const otherUserId = 'employee-other-cache-owner';
+    const createdAt = '2026-12-12T09:00:00.000Z';
+    const firstSummary = {
+      id: 'hamper-1', name: 'Bộ quà gia đình', revision: 1, status: 'active',
+      created_at: createdAt, updated_at: createdAt, itemCount: 1,
+    };
+    const firstDetail = {
+      id: 'hamper-1', name: 'Bộ quà gia đình', revision: 1, status: 'active',
+      created_at: createdAt, updated_at: createdAt,
+      items: [{
+        id: 'item-1', hamper_id: 'hamper-1', goldcode: '000123', barcode: '0893123',
+        product_name: 'Sản phẩm kiểm thử', image_url: null, quantity: 2, applied_price: 10000,
+        regular_price: 12000, promotion_label: 'SPOT', raw_display_price: 'SPOT: 10.000đ\\nTHƯỜNG: 12.000đ',
+        snapshot_release_id: 'release-a', snapshot_date: '2026-12-12',
+      }],
+    };
+    const cursor = Date.now() - 5000;
+    await local.commitHamperSharedIndex({ userId, entries: [firstSummary], lastEventAt: cursor });
+    await local.commitHamperSharedDetail(userId, firstDetail);
+    await local.upsertHamperSharedSummary(userId, {
+      ...firstSummary, name: 'Bộ quà gia đình mới', revision: 2, updated_at: '2026-12-12T09:10:00.000Z',
+    }, cursor + 1000);
+    await local.upsertHamperSharedSummary(userId, firstSummary, cursor + 2000);
+    const afterNewerAndStale = await local.getHamperSharedIndex(userId);
+    const cachedOldDetail = await local.getHamperSharedDetail(userId, 'hamper-1');
+    await local.commitHamperSharedDetail(userId, {
+      ...firstDetail, name: 'Bộ quà gia đình mới', revision: 2, updated_at: '2026-12-12T09:10:00.000Z',
+    });
+    await local.upsertHamperSharedSummary(userId, {
+      ...firstSummary, name: 'Bộ quà gia đình mới', revision: 3, status: 'archived',
+      updated_at: '2026-12-12T09:20:00.000Z',
+    }, cursor + 3000);
+    const archivedIndex = await local.getHamperSharedIndex(userId);
+    const archivedDetail = await local.getHamperSharedDetail(userId, 'hamper-1');
+    const otherUserIndex = await local.getHamperSharedIndex(otherUserId);
+    return {
+      cachedName: afterNewerAndStale?.entries[0]?.name,
+      cachedRevision: afterNewerAndStale?.entries[0]?.revision,
+      detailRevisionBeforeRefresh: cachedOldDetail?.revision,
+      archivedCount: archivedIndex?.entries.length,
+      archivedDetailRemoved: archivedDetail === undefined,
+      otherUserIsolated: otherUserIndex === undefined,
+      cursorAdvanced: (archivedIndex?.lastEventAt ?? 0) >= cursor + 3000,
+    };
+  });
+  expect(result).toEqual({
+    cachedName: 'Bộ quà gia đình mới',
+    cachedRevision: 2,
+    detailRevisionBeforeRefresh: 1,
+    archivedCount: 0,
+    archivedDetailRemoved: true,
+    otherUserIsolated: true,
+    cursorAdvanced: true,
+  });
+});
