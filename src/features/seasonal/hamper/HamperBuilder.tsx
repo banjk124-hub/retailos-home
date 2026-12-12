@@ -211,7 +211,8 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   }, [loadHamperDetails, selectHamper]);
 
   const requestOpenHamper = (hamperId: string) => {
-    if (dirty && selectedHamper?.id !== hamperId) {
+    if (selectedHamper?.id === hamperId) return;
+    if (dirty) {
       setPendingHamperId(hamperId);
       setShowSwitchPrompt(true);
       return;
@@ -276,7 +277,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       } else if (current?.id === hamperId) {
         setNotice('Hamper đang mở vừa được cập nhật. Đang tải phiên bản mới nhất.');
         void loadHamperDetails(hamperId).then((refreshed) => {
-          if (refreshed && !dirtyRef.current) selectHamper(refreshed);
+          if (refreshed && !dirtyRef.current && selectedRef.current?.id === hamperId) selectHamper(refreshed);
         });
       } else {
         setNotice('Danh sách Hamper dùng chung vừa có thay đổi từ nhân viên khác.');
@@ -296,7 +297,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
             const current = selectedRef.current;
             if (current && !dirtyRef.current) {
               void loadHamperDetails(current.id).then((refreshed) => {
-                if (refreshed && !dirtyRef.current) selectHamper(refreshed);
+                if (refreshed && !dirtyRef.current && selectedRef.current?.id === current.id) selectHamper(refreshed);
               });
             }
           }
@@ -317,7 +318,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       const current = selectedRef.current;
       if (current && !dirtyRef.current) {
         void loadHamperDetails(current.id).then((refreshed) => {
-          if (refreshed && !dirtyRef.current) selectHamper(refreshed);
+          if (refreshed && !dirtyRef.current && selectedRef.current?.id === current.id) selectHamper(refreshed);
         });
       }
     };
