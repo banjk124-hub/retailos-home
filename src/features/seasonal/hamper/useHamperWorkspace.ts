@@ -456,7 +456,7 @@ export function useHamperWorkspace({
             draftItems: previousDraft.draftItems,
           });
         } catch {
-          setLocalDraftError('Không thể xác nhận lưu bản nháp trước khi đổi tài khoản. Bản nháp cũ vẫn được giữ trong bộ nhớ hiện tại cho đến khi phiên làm việc kết thúc.');
+          setLocalDraftError('Chưa thể lưu bản nháp trước khi đổi tài khoản. Hãy giữ nguyên phiên hiện tại và thử lại; chưa thể chuyển tài khoản an toàn.');
         }
       }
       if (!active || sequence !== restoreSequence) return;
@@ -502,14 +502,15 @@ export function useHamperWorkspace({
                   setNotice('Đã khôi phục bản nháp. Danh sách đã lưu sẽ được kiểm tra khi kết nối trở lại.');
                 }
               } catch {
-                setNotice('Đã khôi phục bản nháp. Chưa thể đối chiếu danh sách đã lưu trên thiết bị; nội dung vẫn được giữ nguyên.');
+                setNotice('Đã mở lại bản nháp. Chưa thể kiểm tra bản đã lưu; nội dung bạn đang làm vẫn được giữ nguyên.');
               }
             }
           }
         }
       } catch (restoreError) {
         if (active && sequence === restoreSequence) {
-          setLocalDraftError('Không thể khôi phục bản nháp trên thiết bị. Dữ liệu cũ vẫn được giữ lại để kiểm tra.');
+          console.warn('[Hamper] Local draft restore failed.', restoreError);
+          setLocalDraftError('Chưa thể mở lại bản nháp. Dữ liệu cũ vẫn được giữ nguyên; hãy thử tải lại trang.');
         }
       } finally {
         if (active && sequence === restoreSequence) setWorkspaceRestored(true);
@@ -526,9 +527,8 @@ export function useHamperWorkspace({
       return restoreForUser(data.session?.user.id ?? null);
     }).catch((restoreError) => {
       if (active) {
-        setLocalDraftError(restoreError instanceof Error
-          ? 'Không thể xác định phiên làm việc để khôi phục bản nháp: ' + restoreError.message
-          : 'Không thể xác định phiên làm việc để khôi phục bản nháp.');
+        console.warn('[Hamper] Could not read the authenticated session for draft restore.', restoreError);
+        setLocalDraftError('Chưa thể xác định tài khoản để mở lại bản nháp. Hãy thử tải lại trang.');
         setWorkspaceRestored(true);
       }
     });
@@ -552,9 +552,8 @@ export function useHamperWorkspace({
         setLocalDraftSaved(true);
       }).catch((saveError) => {
         setLocalDraftSaved(false);
-        setLocalDraftError(saveError instanceof Error
-          ? 'Bản nháp vẫn đang mở nhưng chưa lưu bền vững được trên thiết bị: ' + saveError.message
-          : 'Không thể lưu bản nháp trên thiết bị.');
+        console.warn('[Hamper] Local draft persistence failed.', saveError);
+        setLocalDraftError('Bản nháp vẫn đang mở nhưng chưa được lưu trên thiết bị. Hãy giữ nguyên trang và thử lại.');
       });
     }, 150);
     return () => window.clearTimeout(timeout);
@@ -901,13 +900,13 @@ export function useHamperWorkspace({
         await clearHamperWorkingState(userId);
         setLocalDraftError('');
       } catch {
-        setLocalDraftError('Bộ quà đã lưu và chia sẻ, nhưng bản nháp trên thiết bị chưa được dọn. Đừng tạo thêm bản mới từ bản nháp cũ.');
+        setLocalDraftError('Bộ quà đã được lưu. Bản nháp cũ vẫn còn trên thiết bị; hãy mở bộ quà vừa lưu thay vì tạo thêm từ bản nháp này.');
       }
       selectHamper(saved);
-      setNotice('Đã lưu bộ quà và chia sẻ với nhân viên.');
+      setNotice('Đã lưu bộ quà.');
     } catch {
       setError(serverCommitted
-        ? 'Bộ quà đã được lưu trên hệ thống nhưng thiết bị chưa cập nhật xong bản lưu cục bộ. Nội dung vẫn được giữ lại để hoàn tất.'
+        ? 'Bộ quà đã được lưu nhưng thiết bị chưa cập nhật được danh sách. Nội dung đang làm vẫn được giữ nguyên để hoàn tất.'
         : 'Kết nối bị gián đoạn. Nội dung đang chỉnh sửa vẫn được giữ nguyên; bạn có thể thử lưu lại.');
     } finally {
       setBusy(false);
