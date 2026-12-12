@@ -1,14 +1,17 @@
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
+import type { HamperSavedSnapshot } from './hamperLocalStore';
 
 export type HamperBroadcastPayload = {
   hamperId?: string;
   revision?: number;
-  action?: 'created' | 'updated';
+  action?: 'created' | 'updated' | 'archived';
   name?: string;
   status?: 'active' | 'archived';
   itemCount?: number;
   createdAt?: string;
   updatedAt?: string;
+  hamper?: HamperSavedSnapshot | null;
+  requiresSnapshot?: boolean;
 };
 
 export type HamperBroadcastMessage = {
