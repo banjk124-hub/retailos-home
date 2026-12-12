@@ -607,7 +607,13 @@ export function useHamperWorkspace({
     const handleBroadcast = (message: HamperBroadcastMessage, userId: string) => {
       const payload = message.payload;
       const hamperId = payload?.hamperId;
-      if (!hamperId || typeof payload.revision !== 'number') return;
+      if (!hamperId || typeof payload.revision !== 'number') {
+        if (!reconciliationStarted) {
+          reconciliationStarted = true;
+          void loadSharedHampers(true, userId, Date.now() - 3000);
+        }
+        return;
+      }
       const replayed = message.meta?.replayed === true;
       const eventAt = replayed ? undefined : Date.now() - 3000;
 
