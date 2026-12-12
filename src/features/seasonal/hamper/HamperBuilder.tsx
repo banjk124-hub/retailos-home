@@ -15,6 +15,12 @@ import {
   type HamperProduct,
 } from './hamperPricing';
 import {
+  listSavedHampers,
+  getSavedHamperDetail,
+  saveSavedHamper,
+  type HamperSaveResult,
+} from './hamperRepository';
+import {
   clearHamperWorkingState,
   commitHamperCatalogCache,
   getHamperCatalogCache,
@@ -260,31 +266,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
 
     const cursor = initialCursor ?? cachedIndex?.lastEventAt ?? Date.now() - 5000;
     try {
-      const { data: rows, error: listError } = await client.rpc('list_tet_hampers');
-      if (listError) {
-        setSharedListReady(true);
-        setError(cachedIndex
-          ? 'Chưa thể làm mới danh sách bộ quà. Bản đã lưu trên thiết bị vẫn dùng được.'
-          : 'Không thể tải danh sách bộ quà. Vui lòng thử lại khi có kết nối.');
-        return cachedIndex?.entries.map((entry) => ({ ...entry, items: [] })) ?? [];
-      }
-      const summaries = (rows ?? []).map((row: {
-        id: string;
-        name: string;
-        revision: number | string;
-        status: 'active' | 'archived';
-        created_at: string;
-        updated_at: string;
-        item_count: number | string;
-      }) => ({
-        id: row.id,
-        name: row.name,
-        revision: Number(row.revision),
-        status: row.status,
-        created_at: row.created_at,
-        updated_at: row.updated_at,
-        itemCount: Number(row.item_count ?? 0),
-      })) as HamperSharedSummary[];
+      const summaries = await listSavedHampers(client);
       try {
         await commitHamperSharedIndex({ userId, entries: summaries, lastEventAt: cursor });
       } catch {
@@ -354,40 +336,11 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     }
 
     try {
-      const { data: detailData, error: detailError } = await client.rpc('get_tet_hamper_detail', {
-        p_hamper_id: hamperId,
-      });
-      if (detailError || !detailData || typeof detailData !== 'object') {
+      const result = await getSavedHamperDetail(client, hamperId);
+      if (!result) {
         setError('Không thể mở bộ quà đã chọn.');
         return cached ?? null;
       }
-      const row = detailData as {
-        id: string;
-        name: string;
-        revision: number | string;
-        status: 'active' | 'archived';
-        created_at: string;
-        updated_at: string;
-        items: Array<Omit<SavedHamperItem, 'applied_price' | 'regular_price' | 'quantity'> & {
-          applied_price: number | string;
-          regular_price: number | string | null;
-          quantity: number | string;
-        }>;
-      };
-      if (row.id !== hamperId || !Array.isArray(row.items)) {
-        setError('Thông tin bộ quà nhận được chưa đầy đủ.');
-        return cached ?? null;
-      }
-      const result = {
-        ...row,
-        revision: Number(row.revision),
-        items: row.items.map((item) => ({
-          ...item,
-          quantity: Number(item.quantity),
-          applied_price: Number(item.applied_price),
-          regular_price: item.regular_price === null ? null : Number(item.regular_price),
-        })),
-      } as SavedHamper;
       try {
         await commitHamperSharedDetail(userId, result);
       } catch {
@@ -948,18 +901,22 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     setBusy(true);
     setError('');
     setNotice('');
-    requestIdRef.current = requestIdRef.current ?? crypto.randomUUID();
+    const requestId = requestIdRef.current ?? crypto.randomUUID();
+    requestIdRef.current = requestId;
     let serverCommitted = false;
     try {
-      const { data, error: saveError } = await client.rpc('save_tet_hamper', {
-        p_hamper_id: selectedHamper?.id ?? null,
-        p_expected_revision: selectedHamper?.revision ?? 0,
-        p_request_id: requestIdRef.current,
-        p_name: hamperName.trim(),
-        p_items: itemsPayload,
-      });
-      if (saveError) {
-        if (saveError.code === '40001' || String(saveError.message).includes('HAMPer_REVISION_CONFLICT')) {
+      let savedResult: HamperSaveResult;
+      try {
+        savedResult = await saveSavedHamper(client, {
+          p_hamper_id: selectedHamper?.id ?? null,
+          p_expected_revision: selectedHamper?.revision ?? 0,
+          p_request_id: requestId,
+          p_name: hamperName.trim(),
+          p_items: itemsPayload,
+        });
+      } catch (saveError) {
+        const failure = saveError as { code?: string; message?: string };
+        if (failure.code === '40001' || String(failure.message).includes('HAMPer_REVISION_CONFLICT')) {
           setConflict(true);
           setError('Bộ quà đã được người khác cập nhật trước bạn. Bản đang làm vẫn được giữ nguyên. Hãy chọn cách xử lý trước khi lưu tiếp.');
           if (selectedHamper) await loadHamperDetails(selectedHamper.id, true);
@@ -967,17 +924,6 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           setError('Không thể lưu bộ quà. Nội dung đang chỉnh sửa vẫn được giữ nguyên để thử lại.');
         }
         return;
-      }
-
-      const savedResult = data as {
-        id: string;
-        name: string;
-        revision: number;
-        status: 'active' | 'archived';
-        updated_at: string;
-      } | null;
-      if (!savedResult?.id || !savedResult.updated_at) {
-        throw new Error('Phản hồi lưu bộ quà không đầy đủ.');
       }
       serverCommitted = true;
       const userId = workspaceUserId ?? (await client.auth.getSession()).data.session?.user.id ?? '';
