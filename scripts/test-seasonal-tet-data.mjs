@@ -21,6 +21,7 @@ const hamperExperience = read("docs/experience-design/features/hamper/FEATURE-EX
 const hamperRebuild = read("docs/seasonal/HAM_REBUILD_ARCHITECTURE.md");
 const hamperBroadcast = read("supabase/migrations/20261212095053_tet_hamper_broadcast_summary.sql");
 const hamperReadApi = read("supabase/migrations/20261212095134_tet_hamper_read_api.sql");
+const hamperLedgerRls = read("supabase/migrations/20261212100916_tet_hamper_mutation_ledger_rls.sql");
 const pricing = read("src/features/seasonal/hamper/hamperPricing.ts");
 const hamperSchema = read("supabase/migrations/20261212060343_tet_hamper_shared_workflow.sql");
 const hamperSecurity = read("supabase/migrations/20261212060412_tet_hamper_mutation_function_boundary.sql");
@@ -160,6 +161,8 @@ assert.match(hamperReadApi, /security invoker/i);
 assert.match(hamperReadApi, /count\(i\.id\)/i);
 assert.match(hamperReadApi, /revoke all on function/i);
 assert.match(hamperReadApi, /grant execute on function public\.list_tet_hampers\(\) to authenticated/i);
+assert.match(hamperLedgerRls, /alter table private\.tet_hamper_mutations enable row level security/i);
+assert.match(hamperLedgerRls, /revoke all on table private\.tet_hamper_mutations from public, anon, authenticated/i);
 assert.match(hamperExperience, /Hamper tự chọn/);
 assert.match(hamperRebuild, /scope/i);
 assert.doesNotMatch(hamper + hamperWorkspace, /setInterval\s*\(/,
