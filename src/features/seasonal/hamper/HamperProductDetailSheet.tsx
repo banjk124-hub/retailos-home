@@ -1,7 +1,7 @@
 import { useEffect, useState, type AnimationEvent } from 'react';
 import { Plus, ShoppingBasket, X } from 'lucide-react';
 import { Icon } from '../../../shared/icons';
-import { MotionSheet, useMotionState } from '../../../shared/motion';
+import { MotionButton, MotionSheet, useMotionState } from '../../../shared/motion';
 import { formatHamperMoney, type HamperProduct } from './hamperPricing';
 import { useModalFocus } from './useModalFocus';
 
@@ -78,9 +78,9 @@ export default function HamperProductDetailSheet({
             <div><dt>Mã hàng</dt><dd>{product.goldcode}</dd></div>
             <div><dt>Mã vạch</dt><dd>{product.barcode || 'Chưa có'}</dd></div>
           </dl>
-          <button type="button" className="tet-hamper-detail__add" disabled={!canAdd} onClick={() => { onAdd(product); requestClose(); }}>
+          <MotionButton variant="brand" type="button" className="tet-hamper-detail__add" disabled={!canAdd} onClick={() => { onAdd(product); requestClose(); }}>
             <Icon icon={Plus} size={18} /> Thêm vào bộ quà
-          </button>
+          </MotionButton>
         </div>
       </MotionSheet>
     </div>
