@@ -14,6 +14,7 @@ import { subscribeToHamperChanges, type HamperBroadcastMessage } from './hamperS
 import {
   getSavedHamperSyncSnapshot,
   saveSavedHamper,
+  archiveSavedHamper,
   type HamperSaveItemInput,
   type HamperSaveResult,
 } from './hamperRepository';
@@ -99,6 +100,7 @@ export function useHamperWorkspace({
   const [accountSwitchBlocked, setAccountSwitchBlocked] = useState(false);
   const [showSwitchPrompt, setShowSwitchPrompt] = useState(false);
   const [pendingHamperId, setPendingHamperId] = useState<string | null>(null);
+  const [pendingArchiveHamper, setPendingArchiveHamper] = useState<HamperSharedSummary | null>(null);
   const dirtyRef = useRef(dirty);
   const selectedRef = useRef(selectedHamper);
   const requestIdRef = useRef<string | null>(null);
@@ -1025,6 +1027,81 @@ export function useHamperWorkspace({
     }
   };
 
+  const requestArchiveHamper = useCallback((hamper: HamperSharedSummary) => {
+    if (busy || !workspaceRestored) return;
+    setError('');
+    setPendingArchiveHamper(hamper);
+  }, [busy, workspaceRestored]);
+
+  const cancelArchiveHamper = useCallback(() => {
+    setPendingArchiveHamper(null);
+  }, []);
+
+  const confirmArchiveHamper = async () => {
+    const target = pendingArchiveHamper;
+    if (!target || !client || busy || !workspaceRestored) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    setPendingArchiveHamper(null);
+
+    let archived: HamperSaveResult;
+    try {
+      archived = await archiveSavedHamper(client, {
+        p_hamper_id: target.id,
+        p_expected_revision: target.revision,
+        p_request_id: crypto.randomUUID(),
+      });
+    } catch (archiveError) {
+      const failure = archiveError as { code?: string; message?: string };
+      setError(failure.code === '40001' || String(failure.message).includes('HAMPer_REVISION_CONFLICT')
+        ? 'Bộ quà vừa được cập nhật ở thiết bị khác. Danh sách sẽ được đồng bộ lại trước khi bạn thử tiếp.'
+        : 'Không thể xóa bộ quà. Bộ quà đã lưu vẫn được giữ nguyên.');
+      void loadSharedHampers(true, workspaceUserId ?? undefined);
+      setBusy(false);
+      return;
+    }
+
+    try {
+      await upsertHamperSharedSummary(HAMPER_SHARED_CACHE_SCOPE, {
+        ...target,
+        revision: archived.revision,
+        status: 'archived',
+        updated_at: archived.updated_at,
+      }, Date.parse(archived.updated_at) - 3000);
+      const index = await getHamperSharedIndex(HAMPER_SHARED_CACHE_SCOPE);
+      if (index) setSharedHampers(index.entries.map((entry) => ({ ...entry, items: [] })));
+
+      if (selectedRef.current?.id === target.id) {
+        if (dirtyRef.current) {
+          setConflict(true);
+          setNotice('Bộ quà đã được lưu trữ. Bản nháp đang làm vẫn được giữ nguyên nhưng không thể ghi đè bộ quà đã lưu trữ.');
+        } else {
+          if (workspaceUserId) {
+            try {
+              await clearHamperWorkingState(workspaceUserId);
+            } catch {
+              setLocalDraftError('Bộ quà đã được lưu trữ nhưng bản nháp cũ vẫn còn trên thiết bị. Hãy kiểm tra trước khi tạo bộ quà mới.');
+            }
+          }
+          setSelectedHamper(null);
+          selectedRef.current = null;
+          setDraftItems([]);
+          setHamperName('');
+          setDirty(false);
+          dirtyRef.current = false;
+          setWorkspaceView('library');
+        }
+      }
+      setNotice('Đã xóa bộ quà khỏi thư viện.');
+    } catch {
+      setError('Bộ quà đã được lưu trữ trên hệ thống nhưng cache thiết bị chưa cập nhật. Đang phục hồi danh sách.');
+      void loadSharedHampers(true, workspaceUserId ?? undefined);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const reloadLatestVersion = async () => {
     if (!selectedHamper) return;
     setBusy(true);
@@ -1096,6 +1173,10 @@ export function useHamperWorkspace({
     setShowSwitchPrompt,
     pendingHamperId,
     setPendingHamperId,
+    pendingArchiveHamper,
+    requestArchiveHamper,
+    cancelArchiveHamper,
+    confirmArchiveHamper,
     pricedLines,
     total,
     changedPriceCount,
