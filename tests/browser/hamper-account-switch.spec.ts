@@ -22,7 +22,7 @@ test('HAM-10 fails closed on account switch when IndexedDB write aborts, then re
     dirty: true,
     localDraftSaved: true,
     hamperName: 'Bản nháp của nhân viên A',
-    draftItems: [{ goldcode: '000123', quantity: 2 }],
+    draftItems: [{ goldcode: '000123', quantity: 1 }],
   });
 
   await page.evaluate(() => (window as any).__hamperAccountSwitchFixture.failNextWorkingStateWrite());
@@ -61,6 +61,6 @@ test('HAM-10 fails closed on account switch when IndexedDB write aborts, then re
   expect(previousEmployeeDraft).toEqual({
     hamperName: 'Bản nháp của nhân viên A',
     goldcode: '000123',
-    quantity: 2,
+    quantity: 1,
   });
 });
