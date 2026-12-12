@@ -1,4 +1,5 @@
 import { AlertTriangle, Minus, Plus, ShoppingBasket, Trash2 } from 'lucide-react';
+import { Icon } from '../../../shared/icons';
 import { formatHamperMoney, type HamperPriceBaseline, type HamperProduct } from './hamperPricing';
 import type { HamperDraftItemSnapshot } from './hamperLocalStore';
 
@@ -79,7 +80,7 @@ export default function HamperSelectedProductsPanel({
       </label>
       {draftItems.length === 0 ? (
         <div className="tet-hamper-cart__empty">
-          <ShoppingBasket size={28} />
+          <Icon icon={ShoppingBasket} size={28} />
           <strong>Bộ quà chưa có sản phẩm</strong>
           <p>Tìm sản phẩm hoặc quét mã để bắt đầu.</p>
         </div>
@@ -93,7 +94,7 @@ export default function HamperSelectedProductsPanel({
               <article className="tet-hamper-line" key={line.draft.goldcode}>
                 {product?.imageUrl
                   ? <img src={product.imageUrl} alt="" loading="lazy" />
-                  : <div className="tet-hamper-line__image"><ShoppingBasket size={20} /></div>}
+                  : <div className="tet-hamper-line__image"><Icon icon={ShoppingBasket} size={20} /></div>}
                 <div className="tet-hamper-line__body">
                   <strong>{product?.name ?? line.draft.savedItem?.product_name ?? line.draft.goldcode}</strong>
                   <small>Mã hàng {line.draft.goldcode}{product?.source ? ' · ' + product.source : ''}</small>
@@ -105,10 +106,10 @@ export default function HamperSelectedProductsPanel({
                   )}
                   {line.stockExceeded && <span className="tet-hamper-line__warning">Tồn hiện tại {product?.stock ?? 'không xác định'} · Đang chọn {line.draft.quantity}</span>}
                   <div className="tet-hamper-quantity">
-                    <button type="button" aria-label="Giảm số lượng" disabled={busy || !workspaceRestored} onClick={() => onChangeQuantity(line.draft.goldcode, -1)}><Minus size={14} /></button>
+                    <button type="button" aria-label="Giảm số lượng" disabled={busy || !workspaceRestored} onClick={() => onChangeQuantity(line.draft.goldcode, -1)}><Icon icon={Minus} size={14} /></button>
                     <strong>{line.draft.quantity}</strong>
-                    <button type="button" aria-label="Tăng số lượng" disabled={busy || !product || product.stock === null || line.draft.quantity >= product.stock} onClick={() => onChangeQuantity(line.draft.goldcode, 1)}><Plus size={14} /></button>
-                    <button type="button" className="tet-hamper-quantity__remove" aria-label="Xóa sản phẩm" disabled={busy || !workspaceRestored} onClick={() => onRemove(line.draft.goldcode)}><Trash2 size={14} /></button>
+                    <button type="button" aria-label="Tăng số lượng" disabled={busy || !product || product.stock === null || line.draft.quantity >= product.stock} onClick={() => onChangeQuantity(line.draft.goldcode, 1)}><Icon icon={Plus} size={14} /></button>
+                    <button type="button" className="tet-hamper-quantity__remove" aria-label="Xóa sản phẩm" disabled={busy || !workspaceRestored} onClick={() => onRemove(line.draft.goldcode)}><Icon icon={Trash2} size={14} /></button>
                   </div>
                 </div>
                 <strong className="tet-hamper-line__total">{applied !== null && applied !== undefined ? formatHamperMoney(applied * line.draft.quantity) : '—'}</strong>
@@ -123,7 +124,7 @@ export default function HamperSelectedProductsPanel({
       </div>
       <p className="tet-hamper-stock-note">Số lượng được kiểm tra theo tồn hiện tại. Việc tạo bộ quà không giữ chỗ hoặc trừ tồn.</p>
       {changedPriceCount > 0 && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">
-        <AlertTriangle size={16} />
+        <Icon icon={AlertTriangle} size={16} />
         <span>{changedPriceCount} sản phẩm đã thay đổi giá so với lần lưu gần nhất. Tổng tiền đã được tính lại theo giá mới.</span>
       </div>}
       {hasUnresolvedLine && <div className="tet-hamper-alert tet-hamper-alert--warning" role="alert">Có sản phẩm chưa xác định được giá mới. Hãy cập nhật hoặc xóa sản phẩm đó trước khi lưu.</div>}
