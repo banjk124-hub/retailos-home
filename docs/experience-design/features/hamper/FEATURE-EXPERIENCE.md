@@ -177,7 +177,7 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 - [ ] Typography: role, scale, weight, line-height, truncation và số liệu VND tuân theo DS; không có font/scale riêng của Hamper.
 - [ ] Iconography: icon semantic từ registry/approved Lucide contract; icon chức năng có accessible name, kích thước/stroke nhất quán; không animate mặc định mọi icon.
 - [ ] Buttons/controls: rest, hover, focus-visible, pressed, disabled, busy, success và error; feedback tức thời, không double-submit.
-- [x] Motion: dùng MotionProvider, shared motion tokens/presets, MotionSheet/MotionPresence/MotionButton và useMotionSheetPresence; không tạo timing riêng cho sheet/page reveal.
+- [x] Motion: dùng MotionProvider, shared motion tokens/presets, MotionSheet/MotionPresence/MotionButton, MotionCascade và useMotionSheetPresence; page, library, layout và detail content reveal theo nhịp stagger tokens.
 - [x] Interaction Feedback: toàn bộ button trong Hamper chuyển qua MotionButton; trạng thái press/disabled/focus do shared primitive quản lý.
 - [x] Iconography: glyphs của Hamper chuyển qua shared Icon renderer; không tự đặt stroke/size theo từng SVG.
 - [ ] Visual effects: surface/elevation/overlay/backdrop dùng shared semantic primitives; backdrop và sheet đã dùng shared motion surface, còn card/surface ownership cần tiếp tục audit.
@@ -201,7 +201,8 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 - Shared cache namespace đã chuyển sang App scope; Working State vẫn employee-scoped. Legacy shared cache user-key được migrate sang App key, giữ index theo cursor mới nhất và detail theo revision cao nhất.
 - Library/bootstrap dùng full snapshot RPC một lần; chi tiết đã cache không gọi per-Hamper read RPC. Realtime Broadcast sau commit mang full snapshot; event vượt budget 180 KiB kích hoạt recovery snapshot.
 - Supabase DEV đã áp dụng migration full snapshot, drop list/detail read RPC và archive mutation. DEV grants đã xác nhận: anon không EXECUTE, authenticated có EXECUTE. Production chưa thay đổi.
-- Hamper page reveal, detail/cart sheet exit, reduced-motion handling, button feedback và icon rendering đã chuyển sang shared motion/icon primitives.
+- Hamper page/library/layout/detail content reveal dùng MotionCascade theo stagger tokens; detail/cart sheet exit dùng MotionSheet + shared presence lifecycle; reduced-motion được tôn trọng.
+- Button feedback dùng MotionButton; glyph rendering dùng shared Icon renderer.
 - Typography và micro-interaction timing đã chuyển sang DS/motion tokens; custom layout/surface CSS vẫn còn và sẽ chỉ được giữ, sửa hoặc loại bỏ sau import/selector ownership audit.
 - Soft archive đã có RPC/UI confirmation; chưa chạy mutation trên dữ liệu nhân viên thật để tránh phát event thử lên thiết bị đang hoạt động.
 - Chưa nghiệm thu runtime hai thiết bị, multi-tab, mobile/tablet/desktop thực tế hoặc performance profiling. CI trên exact head vẫn là gate bắt buộc.
