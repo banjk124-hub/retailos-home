@@ -1302,23 +1302,6 @@
   margin: 0;
 }
 
-.tet-hamper-exit-dialog button {
-  background: var(--color-surface-subtle);
-  border: 1px solid var(--hamper-border);
-  border-radius: var(--radius-md);
-  color: var(--color-text-primary);
-  cursor: pointer;
-  font-size: var(--font-size-description);
-  min-height: 44px;
-  padding: var(--space-2) var(--space-3);
-}
-
-.tet-hamper-exit-dialog button:last-child {
-  background: var(--color-brand-primary);
-  border-color: var(--color-brand-primary);
-  color: var(--color-text-inverse);
-}
-
 @media (max-width: 920px) {
   .tet-hamper-builder {
     padding: var(--space-4);
