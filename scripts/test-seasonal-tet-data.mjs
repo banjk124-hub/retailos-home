@@ -18,6 +18,7 @@ const hamperLocalStore = read("src/features/seasonal/hamper/hamperLocalStore.ts"
 const hamperRepository = read("src/features/seasonal/hamper/hamperRepository.ts");
 const hamperSync = read("src/features/seasonal/hamper/hamperSync.ts");
 const hamperCss = read("src/features/seasonal/hamper/hamperBuilder.css");
+const motionSheet = read("src/shared/motion/MotionSheet.tsx");
 const hamperExperience = read("docs/experience-design/features/hamper/FEATURE-EXPERIENCE.md");
 const hamperRebuild = read("docs/seasonal/HAM_REBUILD_ARCHITECTURE.md");
 const hamperBroadcast = read("supabase/migrations/20261212095053_tet_hamper_broadcast_summary.sql");
@@ -111,6 +112,16 @@ assert.match(hamper, /useModalFocus<HTMLElement>\(showSwitchPrompt/);
 assert.match(hamper, /ref=\{switchDialogRef\}/,
   "The draft-switch confirmation must trap focus and restore focus when dismissed.");
 assert.match(hamperDetail, /useModalFocus<HTMLElement>\(Boolean\(product\)/);
+assert.match(hamper, /MotionPresence/);
+assert.match(hamper, /MotionSheet/);
+assert.match(hamperDetail, /MotionSheet/);
+assert.match(hamperDetail, /motion-sheet-exit/);
+assert.match(motionSheet, /forwardRef<HTMLElement, Props>/);
+assert.match(hamperLibrary, /MotionButton/);
+assert.match(hamperProducts, /MotionButton/);
+assert.match(hamperPanel, /MotionButton/);
+assert.match(hamper, /from '\.\.\/\.\.\/\.\.\/shared\/icons'/);
+assert.match(hamperDetail, /from '\.\.\/\.\.\/\.\.\/shared\/icons'/);
 assert.match(hamperModalFocus, /event\.key === 'Escape'/);
 assert.match(hamperModalFocus, /event\.key !== 'Tab'/);
 assert.match(hamperModalFocus, /previousFocus\?\.focus\(\)/);
