@@ -376,6 +376,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       savedItem: item,
     })));
     setDirty(false);
+    setLocalDraftSaved(true);
     setConflict(false);
     setLocalDraftError('');
     setError('');
@@ -398,11 +399,13 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     setHamperName('');
     setDraftItems([]);
     setDirty(false);
+    setLocalDraftSaved(false);
     setConflict(false);
     setLocalDraftError('');
     setError('');
     setNotice('');
     setCartOpen(false);
+    setWorkspaceView('builder');
     requestIdRef.current = null;
   }, [workspaceUserId]);
 
@@ -419,11 +422,17 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         return;
       }
     }
-    if (requestId === openRequestRef.current) selectHamper(details);
+    if (requestId === openRequestRef.current) {
+      selectHamper(details);
+      setWorkspaceView('builder');
+    }
   }, [loadHamperDetails, selectHamper, workspaceUserId]);
 
   const requestOpenHamper = (hamperId: string) => {
-    if (selectedHamper?.id === hamperId) return;
+    if (selectedHamper?.id === hamperId) {
+      setWorkspaceView('builder');
+      return;
+    }
     if (dirty) {
       setPendingHamperId(hamperId);
       setShowSwitchPrompt(true);
