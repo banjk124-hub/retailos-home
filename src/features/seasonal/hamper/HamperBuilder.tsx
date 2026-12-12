@@ -174,7 +174,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                     placeholder="Tên sản phẩm, mã hàng hoặc mã vạch…"
                     aria-label="Tìm sản phẩm theo tên hoặc mã"
                   />
-                  {query && <MotionButton variant="control" type="button" aria-label="Xóa nội dung tìm kiếm" onClick={() => setQuery('')}><Icon icon={X} size={16} /></MotionButton>}
+                  {query && <MotionButton variant="control" type="button" className="tet-hamper-search__clear" aria-label="Xóa nội dung tìm kiếm" onClick={() => setQuery('')}><Icon icon={X} size={16} /></MotionButton>}
                 </div>
                 {catalogMeta && (
                   <div className="tet-hamper-snapshot">
