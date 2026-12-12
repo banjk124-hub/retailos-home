@@ -1,5 +1,6 @@
 import { ChevronRight, Plus, ShoppingBasket } from 'lucide-react';
 import { Icon } from '../../../shared/icons';
+import { MotionButton } from '../../../shared/motion';
 import type { HamperSharedSummary } from './hamperLocalStore';
 
 type Props = {
@@ -71,9 +72,9 @@ export default function HamperLibraryView({
             <h2>Những bộ quà đã lưu</h2>
             <p>Mở một bộ quà để xem và chỉnh sửa, hoặc bắt đầu một bộ quà mới.</p>
           </div>
-          <button type="button" className="tet-hamper-library__create" disabled={busy || !workspaceRestored} onClick={onCreate}>
+          <MotionButton variant="brand" type="button" className="tet-hamper-library__create" disabled={busy || !workspaceRestored} onClick={onCreate}>
             <Icon icon={Plus} size={18} /> Tạo bộ quà
-          </button>
+          </MotionButton>
         </section>
 
         {dirty && (
