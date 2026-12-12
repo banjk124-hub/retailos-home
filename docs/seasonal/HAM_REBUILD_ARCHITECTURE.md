@@ -56,7 +56,7 @@ Nguyên tắc:
 - Shared cache là bản sao local của dữ liệu đã chốt; đọc cache trước, chỉ gọi Supabase khi cache miss hoặc cần reconciliation/refresh có chủ đích.
 - Ghi cache có transaction, kiểm tra revision và read-back verification.
 - Dữ liệu mới không hợp lệ hoặc cũ hơn không được ghi đè last-known-good.
-- Hiện tại cache partition theo user ID để cô lập người dùng trên cùng thiết bị. Scope chia sẻ cuối cùng chưa được chốt; nếu scope là cửa hàng/chi nhánh hoặc tổ chức, phải đưa server-authoritative scope ID vào cache namespace và RLS trước khi nghiệm thu.
+- Working State phân vùng theo authenticated user; shared-cache thuộc phạm vi App và dùng chung giữa nhân viên trong cùng cửa hàng. Một App là một cửa hàng, không phân chia SITE/store bên trong App. Mỗi cửa hàng triển khai App độc lập, dữ liệu không truy cập chéo giữa các App. IndexedDB được cô lập theo origin/App; cần migration các shared-cache key cũ từ user scope sang app scope để bảo toàn last-known-good.
 
 ## 5. Supabase boundary và đồng bộ
 
