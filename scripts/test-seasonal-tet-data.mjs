@@ -120,16 +120,13 @@ assert.match(hamper, /useModalFocus<HTMLElement>\(showSwitchPrompt/);
 assert.match(hamper, /ref=\{switchDialogRef\}/,
   "The draft-switch confirmation must trap focus and restore focus when dismissed.");
 assert.match(hamperDetail, /useModalFocus<HTMLElement>\(isPresent, requestClose\)/);
-assert.match(hamper, /MotionPresence/);
+assert.match(hamperArchiveDialog, /MotionPresence/);
 assert.match(hamper, /MotionSheet/);
 assert.match(hamper, /MotionCascade/);
 assert.match(hamperLibrary, /Surface as="article"/);
 assert.match(hamperProducts, /Surface as="article"/);
 assert.match(motionSheet, /surface--floating/);
 assert.match(hamperLibrary, /MotionCascade/);
-assert.match(hamperLibrary, /Surface as="article"/);
-assert.match(hamperProducts, /Surface as="article"/);
-assert.match(motionSheet, /surface--floating/);
 assert.match(hamperDetail, /MotionCascade/);
 assert.match(motionCascade, /data-motion-step/);
 assert.match(motionCss, /motion-cascade\\[data-motion-step="medium"\\]/);
