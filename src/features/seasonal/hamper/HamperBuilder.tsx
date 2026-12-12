@@ -125,7 +125,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                     <p>Tìm theo tên, mã hàng hoặc quét mã vạch.</p>
                   </div>
                   {isScannerSupportedDevice() && (
-                    <button type="button" className="tet-hamper-scan" disabled={busy || !workspaceRestored} onClick={() => setScannerOpen(true)}>
+                    <button type="button" className="tet-hamper-scan" disabled={busy || !workspaceRestored || !catalogMeta} onClick={() => setScannerOpen(true)}>
                       <Camera size={18} /> Quét mã
                     </button>
                   )}
@@ -133,6 +133,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                 <div className="tet-hamper-search__field">
                   <Search size={19} />
                   <input
+                    disabled={busy || !workspaceRestored || !catalogMeta}
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder="Tên sản phẩm, mã hàng hoặc mã vạch…"
