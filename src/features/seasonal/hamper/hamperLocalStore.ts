@@ -588,9 +588,10 @@ export async function commitHamperSharedDetail(userId: string, hamper: HamperSav
 export async function upsertHamperSharedSummary(
   userId: string,
   summary: HamperSharedSummary,
-  lastEventAt = Date.now(),
+  lastEventAt?: number,
 ): Promise<void> {
-  if (!userId.trim() || !isValidSharedSummary(summary) || !Number.isFinite(lastEventAt) || lastEventAt < 0) {
+  if (!userId.trim() || !isValidSharedSummary(summary) ||
+      (lastEventAt !== undefined && (!Number.isFinite(lastEventAt) || lastEventAt < 0))) {
     throw new Error('Thông tin cập nhật Hamper không hợp lệ.');
   }
   await transact<void>(SHARED_CACHE_STORE, 'readwrite', (store, resolve, reject) => {
@@ -611,7 +612,9 @@ export async function upsertHamperSharedSummary(
           userId,
           schemaVersion: SHARED_CACHE_SCHEMA_VERSION,
           entries,
-          lastEventAt: Math.max(isValidSharedIndexRecord(current, userId) ? current.lastEventAt : 0, lastEventAt),
+          lastEventAt: lastEventAt === undefined
+            ? (isValidSharedIndexRecord(current, userId) ? current.lastEventAt : 0)
+            : Math.max(isValidSharedIndexRecord(current, userId) ? current.lastEventAt : 0, lastEventAt),
           syncedAt: new Date().toISOString(),
         };
         const write = store.put(nextIndex);
@@ -633,7 +636,9 @@ export async function upsertHamperSharedSummary(
         userId,
         schemaVersion: SHARED_CACHE_SCHEMA_VERSION,
         entries,
-        lastEventAt: Math.max(isValidSharedIndexRecord(current, userId) ? current.lastEventAt : 0, lastEventAt),
+        lastEventAt: lastEventAt === undefined
+          ? (isValidSharedIndexRecord(current, userId) ? current.lastEventAt : 0)
+          : Math.max(isValidSharedIndexRecord(current, userId) ? current.lastEventAt : 0, lastEventAt),
         syncedAt: new Date().toISOString(),
       };
       const write = store.put(nextIndex);
