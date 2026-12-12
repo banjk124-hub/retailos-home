@@ -65,6 +65,12 @@ function formatMoney(value: number): string {
   return money.format(value);
 }
 
+function formatHamperDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Vừa cập nhật';
+  return new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
+}
+
 function getDraftPriceBaseline(draft: DraftItem): HamperPriceBaseline | null {
   if (draft.priceBaseline) return draft.priceBaseline;
   if (!draft.savedItem) return null;
@@ -1101,105 +1107,279 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     </section>
   );
 
+  const renderProductDetail = () => {
+    if (!detailProduct) return null;
+    const product = detailProduct;
+    const hasPrice = product.price.valid && product.price.appliedPrice !== null;
+    const canAdd = !busy && workspaceRestored && hasPrice && product.stock !== null && product.stock > 0;
+    return (
+      <div
+        className="tet-hamper-detail-layer"
+        role="presentation"
+        onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailProduct(null); }}
+      >
+        <section className="tet-hamper-detail" role="dialog" aria-modal="true" aria-labelledby="tet-hamper-detail-title">
+          <header className="tet-hamper-detail__header">
+            <span>Thông tin sản phẩm</span>
+            <button type="button" aria-label="Đóng thông tin sản phẩm" onClick={() => setDetailProduct(null)}><X size={19} /></button>
+          </header>
+          <div className="tet-hamper-detail__media">
+            {product.imageUrl
+              ? <img src={product.imageUrl} alt={product.name} />
+              : <ShoppingBasket size={42} />}
+          </div>
+          <div className="tet-hamper-detail__content">
+            <span className="tet-hamper-detail__source">{product.source}</span>
+            <h2 id="tet-hamper-detail-title">{product.name}</h2>
+            {hasPrice ? (
+              <div className="tet-hamper-detail__price">
+                <strong>{formatMoney(product.price.appliedPrice!)}</strong>
+                {product.price.regularPrice !== null && <del>{formatMoney(product.price.regularPrice)}</del>}
+                {product.price.promotionLabel && <span>{product.price.promotionLabel}</span>}
+              </div>
+            ) : (
+              <p className="tet-hamper-alert tet-hamper-alert--warning">{product.price.error || 'Chưa xác định được giá bán.'}</p>
+            )}
+            <div className={'tet-hamper-detail__stock' + (product.stock === null || product.stock <= 0 ? ' is-low' : '')}>
+              <span>{product.stock === null ? 'Chưa xác định tồn' : product.stock <= 0 ? 'Hiện đã hết hàng' : 'Còn hàng'}</span>
+              {product.stock !== null && <strong>{new Intl.NumberFormat('vi-VN').format(product.stock)}</strong>}
+            </div>
+            {product.price.savingAmount > 0 && (
+              <p className="tet-hamper-detail__saving">Tiết kiệm {formatMoney(product.price.savingAmount)} ({Math.round(product.price.savingPercent)}%)</p>
+            )}
+            <dl className="tet-hamper-detail__identifiers">
+              <div><dt>Mã hàng</dt><dd>{product.goldcode}</dd></div>
+              <div><dt>Mã vạch</dt><dd>{product.barcode || 'Chưa có'}</dd></div>
+            </dl>
+            <button type="button" className="tet-hamper-detail__add" disabled={!canAdd} onClick={() => { addProduct(product); setDetailProduct(null); }}>
+              <Plus size={18} /> Thêm vào bộ quà
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  };
+
   return (
     <section className="tet-hamper-builder" aria-label="Hamper tự chọn">
-      {scannerOpen && <BarcodeScanner mode="single" onDetected={(value) => setQuery(value)} onClose={() => setScannerOpen(false)} />}
-      <header className="tet-hamper-builder__top">
-        <button type="button" className="tet-hamper-back" disabled={busy} onClick={handleBack}>‹ <span>Không gian Tết</span></button>
-        <div>
-          <span className="tet-hamper-kicker">TẾT CONTEMPORARY RETAIL</span>
-          <h1>Hamper tự chọn</h1>
-          <p>Chọn sản phẩm, kiểm tra giá và lưu danh sách dùng chung.</p>
-        </div>
-        <span className="tet-hamper-employee">{employeeName}</span>
-      </header>
+      {scannerOpen && (
+        <BarcodeScanner
+          mode="single"
+          onDetected={(value) => { setQuery(value); setScannerOpen(false); }}
+          onClose={() => setScannerOpen(false)}
+        />
+      )}
 
-      {!workspaceRestored && <div className="tet-hamper-toast" role="status"><span>Đang khôi phục phiên làm việc trên thiết bị…</span></div>}
-      {localDraftError && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">{localDraftError}</div>}
-      {notice && <div className="tet-hamper-toast" role="status"><span>{notice}</span><button type="button" aria-label="Đóng thông báo" onClick={() => setNotice('')}>×</button></div>}
-      <div className="tet-hamper-builder__layout">
-        <div className="tet-hamper-builder__main">
-          <section className="tet-hamper-search" aria-label="Tìm sản phẩm">
-            <div className="tet-hamper-search__heading">
-              <div><span className="tet-hamper-kicker">PRODUCT LOOKUP</span><h2>Tìm sản phẩm</h2></div>
-              {isScannerSupportedDevice() && <button type="button" className="tet-hamper-scan" disabled={busy} onClick={() => setScannerOpen(true)}><Camera size={17} /> Quét barcode</button>}
+      {workspaceView === 'library' ? (
+        <>
+          <header className="tet-hamper-builder__top">
+            <button type="button" className="tet-hamper-back" disabled={busy} onClick={onBack}>‹ <span>Không gian Tết</span></button>
+            <div>
+              <span className="tet-hamper-kicker">QUÀ TẾT · BỘ QUÀ CỦA CỬA HÀNG</span>
+              <h1>Hamper tự chọn</h1>
+              <p>Tạo bộ quà theo nhu cầu và chia sẻ với đồng nghiệp.</p>
             </div>
-            <div className="tet-hamper-search__field">
-              <Search size={18} />
-              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tên sản phẩm, GOLDCODE hoặc barcode…" aria-label="Tìm theo tên, GOLDCODE hoặc barcode" />
-              {query && <button type="button" aria-label="Xóa nội dung tìm kiếm" onClick={() => setQuery('')}><X size={16} /></button>}
-            </div>
-            <div className="tet-hamper-snapshot">
-              {catalogMeta ? <span>Giá và tồn theo snapshot: {catalogMeta.snapshotDate}</span> : <span>{catalogError || 'Đang chờ dữ liệu sản phẩm khả dụng.'}</span>}
-            </div>
-            {catalogError && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">{catalogError}</div>}
-            {query.trim() && (
-              <div className="tet-hamper-products">
-                {searchResults.length === 0
-                  ? <p className="tet-hamper-empty-search">Không tìm thấy sản phẩm phù hợp.</p>
-                  : searchResults.map((product) => (
-                    <article className="tet-hamper-product" key={product.goldcode}>
-                      {product.imageUrl
-                        ? <img src={product.imageUrl} alt="" loading="lazy" />
-                        : <div className="tet-hamper-product__image"><ShoppingBasket size={24} /></div>}
-                      <div className="tet-hamper-product__body">
-                        <strong>{product.name}</strong>
-                        <span>{product.source} · GOLDCODE {product.goldcode}</span>
-                        <span>Barcode: {product.barcode || 'Chưa có'}</span>
-                        <span>Tồn hiện tại: {product.stock ?? 'Không xác định'}</span>
-                        {product.price.valid && product.price.appliedPrice !== null ? (
-                          <div className="tet-hamper-product__price">
-                            <strong>{formatMoney(product.price.appliedPrice)}</strong>
-                            {product.price.regularPrice !== null && <del>{formatMoney(product.price.regularPrice)}</del>}
-                            {product.price.promotionLabel && <small>{product.price.promotionLabel}{product.price.savingAmount > 0 ? ' · Tiết kiệm ' + formatMoney(product.price.savingAmount) + ' (' + product.price.savingPercent + '%)' : ''}</small>}
-                          </div>
-                        ) : <span className="tet-hamper-line__warning">{product.price.error || 'Giá chưa xác định'}</span>}
-                      </div>
-                      <button type="button" className="tet-hamper-add" disabled={busy || !workspaceRestored || !product.price.valid || product.stock === null || product.stock <= 0} onClick={() => addProduct(product)}>
-                        <Plus size={17} /><span>Thêm</span>
-                      </button>
-                    </article>
-                  ))}
+            <span className="tet-hamper-employee">{employeeName}</span>
+          </header>
+
+          {!workspaceRestored && <div className="tet-hamper-toast" role="status">Đang khôi phục công việc trên thiết bị…</div>}
+          {localDraftError && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">{localDraftError}</div>}
+          {notice && <div className="tet-hamper-toast" role="status"><span>{notice}</span><button type="button" aria-label="Đóng thông báo" onClick={() => setNotice('')}>×</button></div>}
+          {error && <div className="tet-hamper-alert tet-hamper-alert--error" role="alert">{error}</div>}
+
+          <div className="tet-hamper-library">
+            <section className="tet-hamper-library__intro">
+              <div>
+                <span className="tet-hamper-kicker">BẮT ĐẦU TỪ ĐÂU?</span>
+                <h2>Những bộ quà đã lưu</h2>
+                <p>Mở một bộ quà để xem và chỉnh sửa, hoặc bắt đầu một bộ quà mới.</p>
               </div>
+              <button type="button" className="tet-hamper-library__create" disabled={busy || !workspaceRestored} onClick={requestNewHamper}>
+                <Plus size={18} /> Tạo bộ quà
+              </button>
+            </section>
+
+            {dirty && (
+              <button type="button" className="tet-hamper-draft-card" onClick={() => setWorkspaceView('builder')}>
+                <span className="tet-hamper-draft-card__eyebrow">BỘ QUÀ ĐANG LÀM</span>
+                <strong>{hamperName.trim() || 'Bộ quà chưa đặt tên'}</strong>
+                <span>{draftItems.length} sản phẩm · {localDraftSaved ? 'Đã lưu trên thiết bị này' : 'Đang lưu trên thiết bị này'}</span>
+                <span className="tet-hamper-draft-card__action">Tiếp tục <ChevronRight size={17} /></span>
+              </button>
             )}
-          </section>
 
-          <section className="tet-hamper-shared" aria-label="Danh sách Hamper dùng chung">
-            <header><div><span className="tet-hamper-kicker">SHARED COLLECTION</span><h2>Hamper dùng chung</h2></div><button type="button" disabled={busy || !workspaceRestored} onClick={requestNewHamper}>+ Tạo mới</button></header>
-            {sharedHampers.length === 0
-              ? <p className="tet-hamper-shared__empty">Chưa có Hamper nào được lưu. Tạo Hamper đầu tiên để chia sẻ với nhân viên.</p>
-              : <div className="tet-hamper-shared__list">
-                {sharedHampers.map((hamper) => (
-                  <button type="button" disabled={busy || !workspaceRestored} key={hamper.id} className={'tet-hamper-shared__item' + (selectedHamper?.id === hamper.id ? ' is-active' : '')} onClick={() => requestOpenHamper(hamper.id)}>
-                    <span><strong>{hamper.name}</strong><small>Revision {hamper.revision} · Cập nhật {new Date(hamper.updated_at).toLocaleString('vi-VN')}</small></span>
-                    <span><ChevronRight size={16} /></span>
-                  </button>
-                ))}
-              </div>}
+            <section className="tet-hamper-library__collection" aria-label="Bộ quà đã lưu">
+              <header>
+                <div><h2>Bộ quà đã lưu</h2><p>Danh sách được lưu và chia sẻ trong phạm vi được cấp quyền.</p></div>
+                <span>{sharedHampers.length} bộ</span>
+              </header>
+              {!sharedListReady ? (
+                <div className="tet-hamper-library__loading">Đang mở danh sách bộ quà…</div>
+              ) : sharedHampers.length === 0 ? (
+                <div className="tet-hamper-library__empty">
+                  <ShoppingBasket size={30} />
+                  <h3>Chưa có bộ quà nào</h3>
+                  <p>Bắt đầu chọn sản phẩm để tạo bộ quà đầu tiên.</p>
+                  <button type="button" disabled={busy || !workspaceRestored} onClick={requestNewHamper}>Tạo bộ quà đầu tiên <ChevronRight size={17} /></button>
+                </div>
+              ) : (
+                <div className="tet-hamper-library__grid">
+                  {sharedHampers.map((hamper, index) => (
+                    <button
+                      type="button"
+                      disabled={busy || !workspaceRestored}
+                      key={hamper.id}
+                      className="tet-hamper-library-card"
+                      onClick={() => requestOpenHamper(hamper.id)}
+                    >
+                      <span className="tet-hamper-library-card__index">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="tet-hamper-library-card__body">
+                        <strong>{hamper.name}</strong>
+                        <small>{hamper.itemCount !== undefined ? hamper.itemCount + ' sản phẩm' : 'Bộ quà đã lưu'} · {formatHamperDate(hamper.updated_at)}</small>
+                      </span>
+                      <ChevronRight size={19} />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+        </>
+      ) : (
+        <>
+          <header className="tet-hamper-builder__top">
+            <button type="button" className="tet-hamper-back" disabled={busy} onClick={handleBack}>‹ <span>Danh sách bộ quà</span></button>
+            <div>
+              <span className="tet-hamper-kicker">HAMper TỰ CHỌN</span>
+              <h1>{selectedHamper ? 'Chỉnh sửa bộ quà' : 'Tạo bộ quà mới'}</h1>
+              <p>{hamperName.trim() || 'Tìm sản phẩm, kiểm tra thông tin và thêm vào bộ quà.'}</p>
+            </div>
+            <span className="tet-hamper-employee">{employeeName}</span>
+          </header>
+
+          {!workspaceRestored && <div className="tet-hamper-toast" role="status">Đang khôi phục bản nháp trên thiết bị…</div>}
+          {localDraftError && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">{localDraftError}</div>}
+          {notice && <div className="tet-hamper-toast" role="status"><span>{notice}</span><button type="button" aria-label="Đóng thông báo" onClick={() => setNotice('')}>×</button></div>}
+
+          <div className="tet-hamper-builder__layout">
+            <div className="tet-hamper-builder__main">
+              <section className="tet-hamper-search" aria-label="Tìm và chọn sản phẩm">
+                <div className="tet-hamper-search__heading">
+                  <div>
+                    <span className="tet-hamper-kicker">KHÁM PHÁ SẢN PHẨM</span>
+                    <h2>Thêm sản phẩm vào bộ quà</h2>
+                    <p>Tìm theo tên, mã hàng hoặc quét mã vạch.</p>
+                  </div>
+                  {isScannerSupportedDevice() && (
+                    <button type="button" className="tet-hamper-scan" disabled={busy || !workspaceRestored} onClick={() => setScannerOpen(true)}>
+                      <Camera size={18} /> Quét mã
+                    </button>
+                  )}
+                </div>
+                <div className="tet-hamper-search__field">
+                  <Search size={19} />
+                  <input
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Tên sản phẩm, mã hàng hoặc mã vạch…"
+                    aria-label="Tìm sản phẩm theo tên hoặc mã"
+                  />
+                  {query && <button type="button" aria-label="Xóa nội dung tìm kiếm" onClick={() => setQuery('')}><X size={16} /></button>}
+                </div>
+                <div className="tet-hamper-snapshot">
+                  {catalogMeta ? 'Giá bán và tồn hiện tại được lấy từ dữ liệu mới nhất trên thiết bị.' : catalogError || 'Đang chuẩn bị dữ liệu sản phẩm.'}
+                </div>
+                {catalogError && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">{catalogError}</div>}
+
+                {query.trim() ? (
+                  <div className="tet-hamper-products">
+                    {searchResults.length === 0 ? (
+                      <div className="tet-hamper-empty-search">
+                        <Search size={25} />
+                        <strong>Chưa tìm thấy sản phẩm phù hợp</strong>
+                        <span>Thử tên khác hoặc quét lại mã vạch.</span>
+                      </div>
+                    ) : searchResults.map((product) => (
+                      <article className="tet-hamper-product" key={product.goldcode}>
+                        <button
+                          type="button"
+                          className="tet-hamper-product__detail"
+                          onClick={() => setDetailProduct(product)}
+                          aria-label={'Xem thông tin ' + product.name}
+                        >
+                          {product.imageUrl
+                            ? <img src={product.imageUrl} alt="" loading="lazy" />
+                            : <span className="tet-hamper-product__image"><ShoppingBasket size={25} /></span>}
+                          <span className="tet-hamper-product__body">
+                            <small className="tet-hamper-product__source">{product.source}</small>
+                            <strong>{product.name}</strong>
+                            {product.price.valid && product.price.appliedPrice !== null ? (
+                              <span className="tet-hamper-product__price">
+                                <strong>{formatMoney(product.price.appliedPrice)}</strong>
+                                {product.price.regularPrice !== null && <del>{formatMoney(product.price.regularPrice)}</del>}
+                              </span>
+                            ) : (
+                              <span className="tet-hamper-line__warning">{product.price.error || 'Chưa xác định được giá bán'}</span>
+                            )}
+                            <span className="tet-hamper-product__meta">
+                              {product.price.promotionLabel && <em>{product.price.promotionLabel}</em>}
+                              <span className={product.stock === null || product.stock <= 0 ? 'is-low' : 'is-available'}>
+                                {product.stock === null ? 'Chưa rõ tồn' : product.stock <= 0 ? 'Hết hàng' : 'Còn ' + new Intl.NumberFormat('vi-VN').format(product.stock)}
+                              </span>
+                            </span>
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="tet-hamper-add"
+                          disabled={busy || !workspaceRestored || !product.price.valid || product.stock === null || product.stock <= 0}
+                          onClick={() => addProduct(product)}
+                        >
+                          <Plus size={17} /><span>Thêm</span>
+                        </button>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="tet-hamper-search-empty">
+                    <span className="tet-hamper-search-empty__icon"><Search size={28} /></span>
+                    <strong>Tìm món quà phù hợp</strong>
+                    <p>Nhập tên hoặc mã sản phẩm. Bạn cũng có thể quét mã vạch để tìm nhanh.</p>
+                  </div>
+                )}
+              </section>
+            </div>
+            <aside className="tet-hamper-builder__aside">{renderCart()}</aside>
+          </div>
+
+          <div className="tet-hamper-mobile-bar">
+            <span><small>TỔNG BỘ QUÀ</small><strong>{hasUnresolvedLine ? 'Chưa xác định' : formatMoney(total)}</strong></span>
+            <button type="button" onClick={() => setCartOpen(true)}>Sản phẩm đã chọn ({draftItems.length}) <ChevronRight size={17} /></button>
+          </div>
+
+          {cartOpen && (
+            <div className="tet-hamper-sheet-layer" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCartOpen(false); }}>
+              <div className="tet-hamper-sheet" role="dialog" aria-modal="true" aria-label="Sản phẩm đã chọn">
+                <button type="button" className="tet-hamper-sheet__close" aria-label="Đóng danh sách sản phẩm" onClick={() => setCartOpen(false)}><X size={20} /></button>
+                {renderCart()}
+              </div>
+            </div>
+          )}
+
+          {renderProductDetail()}
+        </>
+      )}
+
+      {showSwitchPrompt && (
+        <div className="tet-hamper-exit-layer">
+          <section className="tet-hamper-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="tet-hamper-switch-title">
+            <strong id="tet-hamper-switch-title">Bản nháp chưa lưu</strong>
+            <p>Chuyển sang bộ quà khác sẽ xóa bản nháp hiện tại trên thiết bị. Bạn có muốn tiếp tục?</p>
+            <button type="button" onClick={() => { setShowSwitchPrompt(false); setPendingHamperId(null); }}>Ở lại với bản nháp</button>
+            <button type="button" onClick={discardAndSwitchHamper}>Bỏ bản nháp và chuyển</button>
           </section>
         </div>
-        <aside className="tet-hamper-builder__aside">{renderCart()}</aside>
-      </div>
-
-      {showSwitchPrompt && <div className="tet-hamper-exit-layer">
-        <section className="tet-hamper-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="tet-hamper-switch-title">
-          <strong id="tet-hamper-switch-title">Bản nháp chưa lưu</strong>
-          <p>Chuyển Hamper sẽ xóa bản nháp hiện tại trên thiết bị. Bạn có muốn tiếp tục?</p>
-          <button type="button" onClick={() => { setShowSwitchPrompt(false); setPendingHamperId(null); }}>Ở lại chỉnh sửa</button>
-          <button type="button" onClick={discardAndSwitchHamper}>Bỏ bản nháp và chuyển</button>
-        </section>
-      </div>}
-      
-      <div className="tet-hamper-mobile-bar">
-        <span><small>TỔNG BỘ QUÀ</small><strong>{hasUnresolvedLine ? 'Chưa xác định' : formatMoney(total)}</strong></span>
-        <button type="button" onClick={() => setCartOpen(true)}>Sản phẩm đã chọn ({draftItems.length}) <ChevronRight size={17} /></button>
-      </div>
-      {cartOpen && <div className="tet-hamper-sheet-layer" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCartOpen(false); }}>
-        <div className="tet-hamper-sheet" role="dialog" aria-modal="true" aria-label="Sản phẩm đã chọn">
-          <button type="button" className="tet-hamper-sheet__close" aria-label="Đóng danh sách sản phẩm" onClick={() => setCartOpen(false)}><X size={20} /></button>
-          {renderCart()}
-        </div>
-      </div>}
+      )}
     </section>
   );
 }
