@@ -217,6 +217,11 @@ assert.doesNotMatch(hamper + hamperWorkspace, /showLeavePrompt|discardDraftAndBa
 assert.match(hamperCss, /var\(--font-family-ui\)/);
 assert.match(hamperCss, /var\(--color-brand-primary\)/);
 const hamperPresentation = [hamper, hamperLibrary, hamperProducts, hamperDetail, hamperPanel].join('\n');
+assert.doesNotMatch(hamperPresentation, /<button\\b/,
+  "Hamper controls must use the shared MotionButton interaction contract.");
+assert.match(hamperPresentation, /<MotionButton variant=/);
+assert.match(hamperPresentation, /<Icon icon=/);
+assert.match(motionSheetPresence, /prefersReducedMotion/);
 const hamperCssSelectors = new Set([...hamperCss.matchAll(/\.([A-Za-z_][\w-]*)/g)]
   .map((match) => match[1])
   .filter((selector) => selector.startsWith("tet-hamper-")));
