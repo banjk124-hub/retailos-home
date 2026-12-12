@@ -106,6 +106,10 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   const selectedRef = useRef(selectedHamper);
   const requestIdRef = useRef<string | null>(null);
   const openRequestRef = useRef(0);
+  const markDraftDirty = useCallback(() => {
+    requestIdRef.current = null;
+    markDraftDirty();
+  }, []);
   dirtyRef.current = dirty;
   selectedRef.current = selectedHamper;
 
@@ -467,7 +471,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       if (found) return current.map((item) => item.goldcode === product.goldcode ? { ...item, quantity: item.quantity + 1 } : item);
       return [...current, { goldcode: product.goldcode, quantity: 1 }];
     });
-    setDirty(true);
+    markDraftDirty();
     setNotice('');
   };
 
@@ -477,7 +481,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     const next = line.draft.quantity + delta;
     if (next <= 0) {
       setDraftItems((current) => current.filter((item) => item.goldcode !== goldcode));
-      setDirty(true);
+      markDraftDirty();
       return;
     }
     if (line.product.stock === null || next > line.product.stock) {
@@ -485,13 +489,13 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       return;
     }
     setDraftItems((current) => current.map((item) => item.goldcode === goldcode ? { ...item, quantity: next } : item));
-    setDirty(true);
+    markDraftDirty();
     setError('');
   };
 
   const removeProduct = (goldcode: string) => {
     setDraftItems((current) => current.filter((item) => item.goldcode !== goldcode));
-    setDirty(true);
+    markDraftDirty();
     setError('');
   };
 
@@ -601,6 +605,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       setError('Không thể tải revision mới nhất. Bản sửa hiện tại vẫn được giữ nguyên.');
       return;
     }
+    requestIdRef.current = null;
     setSelectedHamper({ ...selectedHamper, revision: Number(data.revision), name: data.name, updated_at: data.updated_at });
     setConflict(false);
     setNotice('Đã nhận revision mới. Khi lưu, bản sửa hiện tại sẽ thay thế nội dung mới nhất; hệ thống không tự động gộp thay đổi của nhân viên khác.');
@@ -617,7 +622,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       </header>
       <label className="tet-hamper-name">
         <span>Tên Hamper</span>
-        <input value={hamperName} maxLength={80} disabled={busy} onChange={(event) => { setHamperName(event.target.value); setDirty(true); }} placeholder="Ví dụ: Hamper Tết gia đình" />
+        <input value={hamperName} maxLength={80} disabled={busy} onChange={(event) => { setHamperName(event.target.value); markDraftDirty(); }} placeholder="Ví dụ: Hamper Tết gia đình" />
       </label>
       {draftItems.length === 0 ? (
         <div className="tet-hamper-cart__empty">
