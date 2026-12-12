@@ -345,7 +345,7 @@
   }
 }
 
- :root[data-power-mode="conserve"] {
+:root[data-power-mode="conserve"] {
   --motion-stagger-short: 30ms;
   --motion-stagger-medium: 50ms;
   --motion-stagger-long: 80ms;
@@ -354,6 +354,11 @@
   --motion-duration-emphasized: 180ms;
   --motion-duration-transition: 220ms;
   --motion-duration-identity-expansion: 360ms;
+}
+
+:root[data-motion-preference="reduced"] .motion-cascade > * {
+  animation-delay: 0ms !important;
+  animation-duration: 1ms !important;
 }
 
 :root[data-motion-preference="reduced"] {
