@@ -47,6 +47,45 @@ type HamperDetailRow = {
   }>;
 };
 
+
+export type HamperSyncSnapshot = {
+  asOf: string;
+  hampers: HamperSavedSnapshot[];
+};
+
+export async function getSavedHamperSyncSnapshot(client: SupabaseClient): Promise<HamperSyncSnapshot> {
+  const { data, error } = await client.rpc('get_tet_hamper_sync_snapshot');
+  if (error) throw error;
+  if (!data || typeof data !== 'object') throw new Error('Ảnh chụp đồng bộ bộ quà trả về không hợp lệ.');
+
+  const snapshot = data as { asOf?: unknown; hampers?: unknown };
+  if (
+    typeof snapshot.asOf !== 'string' ||
+    !Number.isFinite(Date.parse(snapshot.asOf)) ||
+    !Array.isArray(snapshot.hampers)
+  ) {
+    throw new Error('Ảnh chụp đồng bộ bộ quà chưa đầy đủ.');
+  }
+
+  const hampers = (snapshot.hampers as HamperDetailRow[]).map((row) => {
+    if (!row || typeof row.id !== 'string' || !Array.isArray(row.items)) {
+      throw new Error('Một bộ quà trong ảnh chụp đồng bộ không hợp lệ.');
+    }
+    return {
+      ...row,
+      revision: Number(row.revision),
+      items: row.items.map((item) => ({
+        ...item,
+        quantity: Number(item.quantity),
+        applied_price: Number(item.applied_price),
+        regular_price: item.regular_price === null ? null : Number(item.regular_price),
+      })),
+    };
+  });
+
+  return { asOf: snapshot.asOf, hampers };
+}
+
 export async function listSavedHampers(client: SupabaseClient): Promise<HamperSharedSummary[]> {
   const { data, error } = await client.rpc('list_tet_hampers');
   if (error) throw error;
