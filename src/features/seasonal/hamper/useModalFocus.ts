@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
-export function useModalFocus(isOpen: boolean, onClose: () => void) {
-  const dialogRef = useRef<HTMLElement | null>(null);
+export function useModalFocus<T extends HTMLElement = HTMLElement>(isOpen: boolean, onClose: () => void) {
+  const dialogRef = useRef<T | null>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
