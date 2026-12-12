@@ -9,6 +9,7 @@ const app = read("src/App.tsx");
 const seasonal = read("src/features/seasonal/TetSeasonalPage.tsx");
 const hamper = read("src/features/seasonal/hamper/HamperBuilder.tsx");
 const hamperLocalStore = read("src/features/seasonal/hamper/hamperLocalStore.ts");
+const hamperRepository = read("src/features/seasonal/hamper/hamperRepository.ts");
 const hamperCss = read("src/features/seasonal/hamper/hamperBuilder.css");
 const hamperExperience = read("docs/experience-design/features/hamper/FEATURE-EXPERIENCE.md");
 const hamperRebuild = read("docs/seasonal/HAM_REBUILD_ARCHITECTURE.md");
@@ -102,8 +103,13 @@ assert.match(hamperLocalStore, /advanceHamperSharedCursor/);
 assert.match(pricing, /captureHamperPriceBaseline/);
 assert.match(pricing, /hasHamperPriceChanged/);
 assert.match(hamper, /captureHamperPriceBaseline/);
-assert.match(hamper, /client\.rpc\('list_tet_hampers'\)/);
-assert.match(hamper, /client\.rpc\('get_tet_hamper_detail'/);
+assert.match(hamper, /listSavedHampers\(client\)/);
+assert.match(hamper, /getSavedHamperDetail\(client, hamperId\)/);
+assert.match(hamperRepository, /client\.rpc\('list_tet_hampers'\)/);
+assert.match(hamperRepository, /client\.rpc\('get_tet_hamper_detail'/);
+assert.match(hamperRepository, /client\.rpc\('save_tet_hamper'/);
+assert.doesNotMatch(hamper, /client\.rpc\(/,
+  "HamperBuilder must not own direct Supabase RPC calls.");
 assert.match(hamper, /commitHamperSharedDetail\(userId, saved\)/,
   "A successful save must populate local cache from the committed RPC result, not read it back from Supabase.");
 assert.doesNotMatch(hamper, /loadHamperDetails\(savedId\)/,
