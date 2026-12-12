@@ -502,16 +502,18 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
             setConflict(false);
             setNotice('Đã khôi phục bản nháp được lưu trên thiết bị.');
             if (saved.selectedHamper) {
-              const latest = await loadHamperDetails(saved.selectedHamper.id);
-              if (!active || sequence !== restoreSequence) return;
-              if (latest && latest.revision !== saved.selectedHamper.revision) {
-                setConflict(true);
-                setNotice('Bản nháp đã được khôi phục nhưng Hamper dùng chung có revision mới hơn. Bản nháp trên thiết bị vẫn được giữ nguyên.');
-              } else if (latest) {
-                setSelectedHamper(latest);
-                selectedRef.current = latest;
-              } else {
-                setNotice('Đã khôi phục bản nháp. Chưa thể đối chiếu revision với Hamper dùng chung; việc lưu sẽ được máy chủ kiểm tra lại.');
+              try {
+                const cachedIndex = await getHamperSharedIndex(userId);
+                if (!active || sequence !== restoreSequence) return;
+                const latest = cachedIndex?.entries.find((entry) => entry.id === saved.selectedHamper?.id);
+                if (!latest || latest.revision > saved.selectedHamper.revision) {
+                  setConflict(true);
+                  setNotice('Bộ quà đã có thay đổi mới. Bản nháp trên thiết bị vẫn được giữ nguyên để bạn quyết định.');
+                } else if (latest.revision < saved.selectedHamper.revision) {
+                  setNotice('Đã khôi phục bản nháp. Thiết bị sẽ đối chiếu lại khi kết nối đồng bộ sẵn sàng.');
+                }
+              } catch {
+                setNotice('Đã khôi phục bản nháp. Chưa thể đối chiếu danh sách đã lưu trên thiết bị; nội dung vẫn được giữ nguyên.');
               }
             }
           }
