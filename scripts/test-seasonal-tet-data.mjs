@@ -77,7 +77,7 @@ assert.match(seasonal, /HamperBuilder/);
 assert.match(hamper, /getCachedSnapshotDatasets\(\['ton-gia'\]\)/,
   "Hamper must read the selected source dataset through Shared Local Cache.");
 assert.match(hamper, /SHARED_DATASETS_UPDATED_EVENT/);
-assert.match(hamper, /save_tet_hamper/);
+assert.match(hamperRepository, /save_tet_hamper/);
 assert.match(hamper, /registerExitGuard/);
 assert.match(hamper, /status: 'block'/,
   "Journey navigation must stay blocked while the shared save transaction is pending.");
