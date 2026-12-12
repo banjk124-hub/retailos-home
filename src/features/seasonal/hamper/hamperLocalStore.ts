@@ -448,6 +448,14 @@ export async function commitHamperSharedIndex(input: {
     currentRequest.onerror = () => reject(currentRequest.error ?? new Error('Không thể kiểm tra cache danh sách Hamper.'));
     currentRequest.onsuccess = () => {
       const current = currentRequest.result;
+      if (current !== undefined && !isValidSharedIndexRecord(current, input.userId)) {
+        reject(new Error('Cache danh sách Hamper không tương thích; không ghi đè dữ liệu cũ.'));
+        return;
+      }
+      if (isValidSharedIndexRecord(current, input.userId) && current.lastEventAt > input.lastEventAt) {
+        reject(new Error('Danh sách Hamper đã nhận thay đổi mới trong lúc đối chiếu; giữ cache hiện tại.'));
+        return;
+      }
       const lastEventAt = isValidSharedIndexRecord(current, input.userId)
         ? Math.max(current.lastEventAt, input.lastEventAt)
         : input.lastEventAt;
@@ -502,6 +510,10 @@ export async function commitHamperSharedDetail(userId: string, hamper: HamperSav
     indexRequest.onerror = () => reject(indexRequest.error ?? new Error('Không thể kiểm tra danh sách Hamper trước khi lưu chi tiết.'));
     indexRequest.onsuccess = () => {
       const current = indexRequest.result;
+      if (current !== undefined && !isValidSharedIndexRecord(current, userId)) {
+        reject(new Error('Cache danh sách Hamper không tương thích; không ghi đè dữ liệu cũ.'));
+        return;
+      }
       const entries = isValidSharedIndexRecord(current, userId) ? [...current.entries] : [];
       const summary: HamperSharedSummary = {
         id: hamper.id,
@@ -587,6 +599,10 @@ export async function upsertHamperSharedSummary(
     request.onerror = () => reject(request.error ?? new Error('Không thể kiểm tra danh sách Hamper.'));
     request.onsuccess = () => {
       const current = request.result;
+      if (current !== undefined && !isValidSharedIndexRecord(current, userId)) {
+        reject(new Error('Cache danh sách Hamper không tương thích; không ghi đè dữ liệu cũ.'));
+        return;
+      }
       const entries = isValidSharedIndexRecord(current, userId) ? [...current.entries] : [];
       const index = entries.findIndex((entry) => entry.id === summary.id);
       if (index >= 0 && entries[index].revision >= summary.revision) {
@@ -647,6 +663,10 @@ export async function advanceHamperSharedCursor(userId: string, lastEventAt: num
     request.onerror = () => reject(request.error ?? new Error('Không thể đọc mốc đồng bộ Hamper.'));
     request.onsuccess = () => {
       const current = request.result;
+      if (current !== undefined && !isValidSharedIndexRecord(current, userId)) {
+        reject(new Error('Cache danh sách Hamper không tương thích; không ghi đè dữ liệu cũ.'));
+        return;
+      }
       const next: HamperSharedIndexRecord = {
         key,
         userId,
