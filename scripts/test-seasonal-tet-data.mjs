@@ -26,11 +26,13 @@ const motionCascade = read("src/shared/motion/MotionCascade.tsx");
 const motionCss = read("src/shared/motion/motion.css");
 const hamperExperience = read("docs/experience-design/features/hamper/FEATURE-EXPERIENCE.md");
 const hamperRebuild = read("docs/seasonal/HAM_REBUILD_ARCHITECTURE.md");
+// These four filenames intentionally match the already-applied Supabase DEV history versions.
+// Never alter their timestamps or replay their SQL; verify `supabase migration list --remote` first.
 const hamperBroadcast = read("supabase/migrations/20261212095053_tet_hamper_broadcast_summary.sql");
-const hamperSnapshotSync = read("supabase/migrations/20261212120000_tet_hamper_full_snapshot_sync.sql");
-const hamperDropRead = read("supabase/migrations/20261212123000_tet_hamper_remove_legacy_read_rpcs.sql");
-const hamperArchiveMutation = read("supabase/migrations/20261212130000_tet_hamper_archive_mutation.sql");
-const hamperArchiveSecurity = read("supabase/migrations/20261212140000_tet_hamper_archive_security_boundary.sql");
+const hamperSnapshotSync = read("supabase/migrations/20261212121643_tet_hamper_full_snapshot_sync.sql");
+const hamperDropRead = read("supabase/migrations/20261212121728_tet_hamper_remove_legacy_read_rpcs.sql");
+const hamperArchiveMutation = read("supabase/migrations/20261212122222_tet_hamper_archive_mutation.sql");
+const hamperArchiveSecurity = read("supabase/migrations/20261212123921_tet_hamper_archive_security_boundary.sql");
 const hamperLedgerRls = read("supabase/migrations/20261212100916_tet_hamper_mutation_ledger_rls.sql");
 const pricing = read("src/features/seasonal/hamper/hamperPricing.ts");
 const hamperSchema = read("supabase/migrations/20261212060343_tet_hamper_shared_workflow.sql");
