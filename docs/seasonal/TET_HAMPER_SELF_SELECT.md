@@ -89,6 +89,7 @@ Supabase is the canonical persistence for shared hamper records and their saved 
 - Desktop: product search/review on the left; working hamper on the right.
 - Mobile: search and product review remain primary; a fixed total/cart bar opens the hamper sheet.
 - Camera lookup reuses the existing RetailOS BarcodeScanner and useScannerEngine runtime. Manual barcode entry remains available on every platform.
+- The product lookup key is normalized once per committed snapshot and filtering uses React deferred input state to keep typing responsive. No second Worker runtime is introduced for this Feature. If profiling on the real dataset shows snapshot parsing creates a long task, move this Feature-owned parse/index step into the established background-processing contract rather than reusing the scanner Worker.
 - The Feature registers a Journey exit guard while a draft is dirty. The internal return action also requires explicit discard confirmation.
 - Snapshot refresh and price recomputation are silent background work under PCR-01. Only concrete business consequences (price changed, stock insufficient, product unavailable) are surfaced.
 
