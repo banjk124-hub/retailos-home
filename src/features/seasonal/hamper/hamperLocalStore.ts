@@ -417,20 +417,125 @@ function isValidSharedDetailRecord(value: unknown, scopeId: string, hamperId: st
     typeof record.cachedAt === 'string';
 }
 
+
+type LegacySharedIndexRecord = {
+  key: string;
+  userId: string;
+  schemaVersion: 1;
+  entries: HamperSharedSummary[];
+  lastEventAt: number;
+  syncedAt: string;
+};
+
+type LegacySharedDetailRecord = {
+  key: string;
+  userId: string;
+  hamperId: string;
+  schemaVersion: 1;
+  revision: number;
+  value: HamperSavedSnapshot;
+  cachedAt: string;
+};
+
+function isValidLegacySharedIndexRecord(value: unknown): value is LegacySharedIndexRecord {
+  if (!value || typeof value !== 'object') return false;
+  const record = value as Partial<LegacySharedIndexRecord>;
+  return typeof record.userId === 'string' &&
+    record.key === 'index:' + record.userId &&
+    record.schemaVersion === 1 &&
+    Array.isArray(record.entries) && record.entries.every(isValidSharedSummary) &&
+    typeof record.lastEventAt === 'number' && Number.isFinite(record.lastEventAt) && record.lastEventAt >= 0 &&
+    typeof record.syncedAt === 'string';
+}
+
+function isValidLegacySharedDetailRecord(value: unknown): value is LegacySharedDetailRecord {
+  if (!value || typeof value !== 'object') return false;
+  const record = value as Partial<LegacySharedDetailRecord>;
+  return typeof record.userId === 'string' &&
+    typeof record.hamperId === 'string' &&
+    record.key === 'detail:' + record.userId + ':' + record.hamperId &&
+    record.schemaVersion === 1 &&
+    typeof record.revision === 'number' && Number.isSafeInteger(record.revision) &&
+    isValidSavedHamper(record.value) &&
+    record.value.id === record.hamperId &&
+    record.value.revision === record.revision &&
+    typeof record.cachedAt === 'string';
+}
+
 export async function getHamperSharedIndex(scopeId: string): Promise<HamperSharedIndex | undefined> {
   if (!scopeId.trim()) return undefined;
-  return transact<HamperSharedIndex | undefined>(SHARED_CACHE_STORE, 'readonly', (store, resolve, reject) => {
-    const request = store.get(sharedIndexKey(scopeId));
+  return transact<HamperSharedIndex | undefined>(SHARED_CACHE_STORE, 'readwrite', (store, resolve, reject) => {
+    const key = sharedIndexKey(scopeId);
+    const request = store.get(key);
     request.onerror = () => reject(request.error ?? new Error('Không thể đọc danh sách Hamper đã lưu trên thiết bị.'));
     request.onsuccess = () => {
       const value = request.result;
-      if (value === undefined) resolve(undefined);
-      else if (isValidSharedIndexRecord(value, scopeId)) {
-        const { entries, lastEventAt, syncedAt } = value;
-        resolve({ scopeId, entries, lastEventAt, syncedAt });
-      } else {
-        reject(new Error('Danh sách Hamper đã lưu trên thiết bị không tương thích; dữ liệu cũ được giữ nguyên.'));
+      if (value !== undefined) {
+        if (isValidSharedIndexRecord(value, scopeId)) {
+          const { entries, lastEventAt, syncedAt } = value;
+          resolve({ scopeId, entries, lastEventAt, syncedAt });
+        } else {
+          reject(new Error('Danh sách Hamper đã lưu trên thiết bị không tương thích; dữ liệu cũ được giữ nguyên.'));
+        }
+        return;
       }
+      if (scopeId !== HAMPER_SHARED_CACHE_SCOPE) {
+        resolve(undefined);
+        return;
+      }
+
+      // Migrate legacy employee-partitioned cache into the App-scoped cache.
+      // Pick the index with the newest replay cursor; merge details by highest revision.
+      const allRequest = store.getAll();
+      allRequest.onerror = () => reject(allRequest.error ?? new Error('Không thể kiểm tra cache Hamper cũ.'));
+      allRequest.onsuccess = () => {
+        const records = allRequest.result as unknown[];
+        const legacyIndexes = records.filter(isValidLegacySharedIndexRecord)
+          .sort((a, b) => b.lastEventAt - a.lastEventAt);
+        if (legacyIndexes.length === 0) {
+          resolve(undefined);
+          return;
+        }
+        const latest = legacyIndexes[0];
+        const next: HamperSharedIndexRecord = {
+          key,
+          scopeId,
+          schemaVersion: SHARED_CACHE_SCHEMA_VERSION,
+          entries: [...latest.entries],
+          lastEventAt: latest.lastEventAt,
+          syncedAt: latest.syncedAt,
+        };
+        const details = new Map<string, LegacySharedDetailRecord>();
+        for (const record of records) {
+          if (!isValidLegacySharedDetailRecord(record)) continue;
+          const current = details.get(record.hamperId);
+          if (!current || record.revision > current.revision) details.set(record.hamperId, record);
+        }
+        const writeIndex = store.put(next);
+        writeIndex.onerror = () => reject(writeIndex.error ?? new Error('Không thể chuyển cache Hamper sang phạm vi App.'));
+        for (const legacy of details.values()) {
+          store.put({
+            key: sharedDetailKey(scopeId, legacy.hamperId),
+            scopeId,
+            hamperId: legacy.hamperId,
+            schemaVersion: SHARED_CACHE_SCHEMA_VERSION,
+            revision: legacy.revision,
+            value: legacy.value,
+            cachedAt: legacy.cachedAt,
+          } satisfies HamperSharedDetailRecord);
+        }
+        writeIndex.onsuccess = () => {
+          const readBack = store.get(key);
+          readBack.onerror = () => reject(readBack.error ?? new Error('Không thể xác minh cache Hamper sau migration.'));
+          readBack.onsuccess = () => {
+            if (!isValidSharedIndexRecord(readBack.result, scopeId)) {
+              reject(new Error('Xác minh cache Hamper sau migration thất bại.'));
+              return;
+            }
+            resolve({ scopeId, entries: readBack.result.entries, lastEventAt: readBack.result.lastEventAt, syncedAt: readBack.result.syncedAt });
+          };
+        };
+      };
     };
   });
 }
