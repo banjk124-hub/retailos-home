@@ -100,10 +100,10 @@
 - First use on a device with no shared-list cache: fetch the authorized saved-list index once and persist it locally.
 - Subsequent entry: render the cached list immediately; do not fetch the whole list on every mount.
 - Subscribe to one private Realtime topic for the authorized sharing scope.
-- Use Supabase Realtime Replay (available in the current Supabase release and supported by the pinned `@supabase/supabase-js 2.120.0`) to replay committed change notifications since the locally persisted event cursor. Replay retention is 72 hours and returns at most 100 messages.
+- Use Supabase Realtime Replay (supported by the pinned `@supabase/supabase-js 2.120.0`) on the private database-Broadcast channel. Replay uses an epoch-millisecond `since` cursor, retains messages for three days and returns at most 25 messages. Count `meta.replayed` callbacks; if 25 are returned, conservatively reconcile once because the result may be truncated.
 - A change event carries only the committed Hamper identity, revision, status/action and update metadata; it does not carry a draft or the full product catalog.
 - Ignore an event whose revision is not newer than the local cache. For a newer event, fetch only the affected saved Hamper once when its detail is needed, update the relevant local cache entry and preserve any dirty draft.
-- If the cache is absent, replay history is outside the retention window, or the replay limit may have been exceeded, perform one explicit reconciliation of the authorized saved-list index and persist it. This is recovery, not periodic polling.
+- If the cache is absent, replay history is outside the retention window, or the replay limit may have been reached, perform one explicit reconciliation of the authorized saved-list index and persist it. This is recovery, not periodic polling.
 - On successful save, update the saving device's local shared cache from the authoritative RPC response and submitted payload. Do not immediately fetch the same list/detail back from Supabase.
 - Never use Supabase as the read path for data that the device already knows to be current.
 
