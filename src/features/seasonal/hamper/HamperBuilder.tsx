@@ -320,6 +320,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       const current = selectedRef.current;
       void loadSharedHampers();
       if (current?.id === hamperId && dirtyRef.current) {
+        if (typeof message.payload.revision === 'number' && message.payload.revision <= current.revision) return;
         setConflict(true);
         setNotice('Hamper đang mở vừa được nhân viên khác cập nhật. Bản sửa hiện tại vẫn được giữ nguyên.');
       } else if (current?.id === hamperId) {
