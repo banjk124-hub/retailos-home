@@ -1073,8 +1073,9 @@ export function useHamperWorkspace({
       const index = await getHamperSharedIndex(HAMPER_SHARED_CACHE_SCOPE);
       if (index) setSharedHampers(index.entries.map((entry) => ({ ...entry, items: [] })));
 
+      const archivedTargetHasDirtyDraft = selectedRef.current?.id === target.id && dirtyRef.current;
       if (selectedRef.current?.id === target.id) {
-        if (dirtyRef.current) {
+        if (archivedTargetHasDirtyDraft) {
           setConflict(true);
           setNotice('Bộ quà đã được lưu trữ. Bản nháp đang làm vẫn được giữ nguyên nhưng không thể ghi đè bộ quà đã lưu trữ.');
         } else {
@@ -1094,7 +1095,9 @@ export function useHamperWorkspace({
           setWorkspaceView('library');
         }
       }
-      setNotice('Đã xóa bộ quà khỏi thư viện.');
+      setNotice(archivedTargetHasDirtyDraft
+        ? 'Bộ quà đã được lưu trữ. Bản nháp đang làm vẫn được giữ nguyên nhưng không thể ghi đè bộ quà đã lưu trữ.'
+        : 'Đã xóa bộ quà khỏi thư viện.');
     } catch {
       setError('Bộ quà đã được lưu trữ trên hệ thống nhưng cache thiết bị chưa cập nhật. Đang phục hồi danh sách.');
       void loadSharedHampers(true, workspaceUserId ?? undefined);
