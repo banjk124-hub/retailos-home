@@ -1,4 +1,5 @@
 import { ChevronRight, Plus, ShoppingBasket } from 'lucide-react';
+import { Icon } from '../../../shared/icons';
 import type { HamperSharedSummary } from './hamperLocalStore';
 
 type Props = {
@@ -71,7 +72,7 @@ export default function HamperLibraryView({
             <p>Mở một bộ quà để xem và chỉnh sửa, hoặc bắt đầu một bộ quà mới.</p>
           </div>
           <button type="button" className="tet-hamper-library__create" disabled={busy || !workspaceRestored} onClick={onCreate}>
-            <Plus size={18} /> Tạo bộ quà
+            <Icon icon={Plus} size={18} /> Tạo bộ quà
           </button>
         </section>
 
@@ -80,7 +81,7 @@ export default function HamperLibraryView({
             <span className="tet-hamper-draft-card__eyebrow">BỘ QUÀ ĐANG LÀM</span>
             <strong>{hamperName.trim() || 'Bộ quà chưa đặt tên'}</strong>
             <span>{draftItemCount} sản phẩm · {localDraftSaved ? 'Đã lưu trên thiết bị này' : 'Đang lưu trên thiết bị này'}</span>
-            <span className="tet-hamper-draft-card__action">Tiếp tục <ChevronRight size={17} /></span>
+            <span className="tet-hamper-draft-card__action">Tiếp tục <Icon icon={ChevronRight} size={17} /></span>
           </button>
         )}
 
@@ -93,10 +94,10 @@ export default function HamperLibraryView({
             <div className="tet-hamper-library__loading">Đang mở danh sách bộ quà…</div>
           ) : sharedHampers.length === 0 ? (
             <div className="tet-hamper-library__empty">
-              <ShoppingBasket size={30} />
+              <Icon icon={ShoppingBasket} size={30} />
               <h3>Chưa có bộ quà nào</h3>
               <p>Bắt đầu chọn sản phẩm để tạo bộ quà đầu tiên.</p>
-              <button type="button" disabled={busy || !workspaceRestored} onClick={onCreate}>Tạo bộ quà đầu tiên <ChevronRight size={17} /></button>
+              <button type="button" disabled={busy || !workspaceRestored} onClick={onCreate}>Tạo bộ quà đầu tiên <Icon icon={ChevronRight} size={17} /></button>
             </div>
           ) : (
             <div className="tet-hamper-library__grid">
@@ -113,7 +114,7 @@ export default function HamperLibraryView({
                     <strong>{hamper.name}</strong>
                     <small>{hamper.itemCount !== undefined ? hamper.itemCount + ' sản phẩm' : 'Mở để xem sản phẩm'} · {formatHamperDate(hamper.updated_at)}</small>
                   </span>
-                  <ChevronRight size={19} />
+                  <Icon icon={ChevronRight} size={19} />
                 </button>
               ))}
             </div>
