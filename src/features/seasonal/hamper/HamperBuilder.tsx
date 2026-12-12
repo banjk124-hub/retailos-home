@@ -134,7 +134,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         />
         </MotionCascade>
       ) : (
-        <MotionPresence as="div" preset={MOTION_PRESETS.presence} phase="reveal" className="tet-hamper-view-enter">
+        <MotionCascade as="div" step="medium" className="tet-hamper-view-enter">
         <>
           <header className="tet-hamper-builder__top">
             <MotionButton variant="control" type="button" className="tet-hamper-back" disabled={busy} onClick={handleBack}>‹ <span>Danh sách bộ quà</span></MotionButton>
@@ -262,7 +262,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
             onAdd={addProduct}
           />
         </>
-        </MotionPresence>
+        </MotionCascade>
       )}
 
       <HamperArchiveConfirmation
