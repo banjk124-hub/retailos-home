@@ -722,9 +722,17 @@ export function useHamperWorkspace({
           setConflict(true);
           setNotice('Bộ quà này vừa được người khác thay đổi. Phần bạn đang làm vẫn được giữ nguyên.');
         } else if (payload.status === 'archived') {
+          if (workspaceUserId === userId) {
+            void clearHamperWorkingState(userId).catch(() => {
+              setLocalDraftError('Bộ quà đã được lưu trữ trên thiết bị khác nhưng bản làm việc cũ chưa thể xóa khỏi thiết bị này.');
+            });
+          }
           setSelectedHamper(null);
+          selectedRef.current = null;
           setDraftItems([]);
           setHamperName('');
+          setDirty(false);
+          dirtyRef.current = false;
           setWorkspaceView('library');
           setNotice('Bộ quà đã được xóa khỏi thư viện trên thiết bị khác.');
         } else if (hasFullSnapshot) {
