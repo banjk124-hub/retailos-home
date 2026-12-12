@@ -1,0 +1,77 @@
+import { Plus, ShoppingBasket, X } from 'lucide-react';
+import type { HamperProduct } from './hamperPricing';
+
+type Props = {
+  product: HamperProduct | null;
+  busy: boolean;
+  workspaceRestored: boolean;
+  onClose: () => void;
+  onAdd: (product: HamperProduct) => void;
+};
+
+const money = new Intl.NumberFormat('vi-VN', {
+  style: 'currency',
+  currency: 'VND',
+  maximumFractionDigits: 0,
+});
+
+const formatMoney = (value: number) => money.format(value);
+
+export default function HamperProductDetailSheet({
+  product,
+  busy,
+  workspaceRestored,
+  onClose,
+  onAdd,
+}: Props) {
+  if (!product) return null;
+  const hasPrice = product.price.valid && product.price.appliedPrice !== null;
+  const canAdd = !busy && workspaceRestored && hasPrice && product.stock !== null && product.stock > 0;
+
+  return (
+    <div
+      className="tet-hamper-detail-layer"
+      role="presentation"
+      onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
+    >
+      <section className="tet-hamper-detail" role="dialog" aria-modal="true" aria-labelledby="tet-hamper-detail-title">
+        <header className="tet-hamper-detail__header">
+          <span>Thông tin sản phẩm</span>
+          <button type="button" aria-label="Đóng thông tin sản phẩm" onClick={onClose}><X size={19} /></button>
+        </header>
+        <div className="tet-hamper-detail__media">
+          {product.imageUrl
+            ? <img src={product.imageUrl} alt={product.name} />
+            : <ShoppingBasket size={42} />}
+        </div>
+        <div className="tet-hamper-detail__content">
+          <span className="tet-hamper-detail__source">{product.source}</span>
+          <h2 id="tet-hamper-detail-title">{product.name}</h2>
+          {hasPrice ? (
+            <div className="tet-hamper-detail__price">
+              <strong>{formatMoney(product.price.appliedPrice!)}</strong>
+              {product.price.regularPrice !== null && <del>{formatMoney(product.price.regularPrice)}</del>}
+              {product.price.promotionLabel && <span>{product.price.promotionLabel}</span>}
+            </div>
+          ) : (
+            <p className="tet-hamper-alert tet-hamper-alert--warning">{product.price.error || 'Chưa xác định được giá bán.'}</p>
+          )}
+          <div className={'tet-hamper-detail__stock' + (product.stock === null || product.stock <= 0 ? ' is-low' : '')}>
+            <span>{product.stock === null ? 'Chưa xác định tồn' : product.stock <= 0 ? 'Hiện đã hết hàng' : 'Còn hàng'}</span>
+            {product.stock !== null && <strong>{new Intl.NumberFormat('vi-VN').format(product.stock)}</strong>}
+          </div>
+          {product.price.savingAmount > 0 && (
+            <p className="tet-hamper-detail__saving">Tiết kiệm {formatMoney(product.price.savingAmount)} ({Math.round(product.price.savingPercent)}%)</p>
+          )}
+          <dl className="tet-hamper-detail__identifiers">
+            <div><dt>Mã hàng</dt><dd>{product.goldcode}</dd></div>
+            <div><dt>Mã vạch</dt><dd>{product.barcode || 'Chưa có'}</dd></div>
+          </dl>
+          <button type="button" className="tet-hamper-detail__add" disabled={!canAdd} onClick={() => { onAdd(product); onClose(); }}>
+            <Plus size={18} /> Thêm vào bộ quà
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
