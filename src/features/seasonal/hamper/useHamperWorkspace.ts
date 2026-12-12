@@ -782,13 +782,19 @@ export function useHamperWorkspace({
   }, [isPageActive]);
 
   useEffect(() => journey.registerExitGuard('tet-hamper-working-state', {
-    evaluate: () => busy || accountSwitchBlocked
+    evaluate: () => accountSwitchBlocked
       ? {
           status: 'block',
-          reason: 'Hamper đang được lưu. Vui lòng đợi giao dịch hoàn tất trước khi rời trang.',
+          reason: 'Bản nháp của tài khoản trước chưa được lưu an toàn. Hãy hoàn tất khôi phục trước khi rời trang.',
           resolution: 'stay',
         }
-      : dirty && (!localDraftSaved || localDraftError)
+      : busy
+        ? {
+            status: 'block',
+            reason: 'Hamper đang được lưu. Vui lòng đợi giao dịch hoàn tất trước khi rời trang.',
+            resolution: 'stay',
+          }
+        : dirty && (!localDraftSaved || localDraftError)
         ? {
             status: 'block',
             reason: 'Bản nháp chưa được lưu an toàn trên thiết bị. Hãy ở lại để hoàn tất lưu bản nháp.',
