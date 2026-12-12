@@ -148,7 +148,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
 
           {!workspaceRestored && <div className="tet-hamper-toast" role="status">Bản nháp cũ chưa sẵn sàng để tiếp tục.</div>}
           {localDraftError && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">{localDraftError}</div>}
-          {notice && <div className="tet-hamper-toast" role="status"><span>{notice}</span><MotionButton variant="control" type="button" aria-label="Đóng thông báo" onClick={() => setNotice('')}>×</MotionButton></div>}
+          {notice && <div className="tet-hamper-toast" role="status"><span>{notice}</span><MotionButton variant="control" type="button" className="tet-hamper-toast__dismiss" aria-label="Đóng thông báo" onClick={() => setNotice('')}><Icon icon={X} size={16} /></MotionButton></div>}
 
           <MotionCascade as="div" className="tet-hamper-builder__layout" step="short">
             <div className="tet-hamper-builder__main">
@@ -220,7 +220,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
 
           <div className="tet-hamper-mobile-bar">
             <span><small>TỔNG BỘ QUÀ</small><strong>{hasUnresolvedLine ? 'Chưa xác định' : formatHamperMoney(total)}</strong></span>
-            <MotionButton variant="control" type="button" onClick={() => setCartOpen(true)}>Sản phẩm đã chọn ({draftItems.length}) <Icon icon={ChevronRight} size={17} /></MotionButton>
+            <MotionButton variant="brand" type="button" className="tet-hamper-mobile-bar__open" onClick={() => setCartOpen(true)}>Sản phẩm đã chọn ({draftItems.length}) <Icon icon={ChevronRight} size={17} /></MotionButton>
           </div>
 
           {cartMotion.isPresent && (
