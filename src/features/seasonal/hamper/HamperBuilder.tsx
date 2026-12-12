@@ -1,7 +1,6 @@
-import { useEffect, useState, type AnimationEvent } from 'react';
 import { Camera, ChevronRight, Search, X } from 'lucide-react';
 import { Icon } from '../../../shared/icons';
-import { MotionPresence, MotionSheet, MOTION_PRESETS, useMotionState } from '../../../shared/motion';
+import { MotionPresence, MotionSheet, MOTION_PRESETS, useMotionSheetPresence } from '../../../shared/motion';
 import BarcodeScanner from '../../scanner/components/BarcodeScanner';
 import { isScannerSupportedDevice } from '../../scanner/integration';
 import { useHamperWorkspace } from './useHamperWorkspace';
@@ -73,36 +72,8 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     discardAndSwitchHamper,
     markDraftDirty,
   } = useHamperWorkspace({ isOffline, isPageActive });
-  const [cartPresent, setCartPresent] = useState(cartOpen);
-  const [cartClosing, setCartClosing] = useState(false);
-  const { prefersReducedMotion } = useMotionState();
-  const closeCart = () => {
-    if (!cartOpen || cartClosing) return;
-    if (prefersReducedMotion) {
-      setCartOpen(false);
-      setCartPresent(false);
-    } else {
-      setCartClosing(true);
-    }
-  };
-  const finishCartClose = () => {
-    setCartClosing(false);
-    setCartPresent(false);
-    setCartOpen(false);
-  };
-  const handleCartAnimationEnd = (event: AnimationEvent<HTMLElement>) => {
-    if (cartClosing && event.target === event.currentTarget && event.animationName === 'motion-sheet-exit') finishCartClose();
-  };
-  useEffect(() => {
-    if (cartOpen) {
-      setCartPresent(true);
-      setCartClosing(false);
-    } else if (cartPresent && !cartClosing) {
-      if (prefersReducedMotion) setCartPresent(false);
-      else setCartClosing(true);
-    }
-  }, [cartOpen, cartPresent, cartClosing, prefersReducedMotion, setCartOpen]);
-  const cartDialogRef = useModalFocus<HTMLElement>(cartPresent, closeCart);
+  const cartMotion = useMotionSheetPresence(cartOpen, () => setCartOpen(false));
+  const cartDialogRef = useModalFocus<HTMLElement>(cartMotion.isPresent, cartMotion.requestClose);
   const switchDialogRef = useModalFocus<HTMLElement>(showSwitchPrompt, () => {
     setShowSwitchPrompt(false);
     setPendingHamperId(null);
@@ -242,13 +213,13 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
 
           <div className="tet-hamper-mobile-bar">
             <span><small>TỔNG BỘ QUÀ</small><strong>{hasUnresolvedLine ? 'Chưa xác định' : formatHamperMoney(total)}</strong></span>
-            <button type="button" onClick={() => { setCartClosing(false); setCartOpen(true); }}>Sản phẩm đã chọn ({draftItems.length}) <Icon icon={ChevronRight} size={17} /></button>
+            <button type="button" onClick={() => setCartOpen(true)}>Sản phẩm đã chọn ({draftItems.length}) <Icon icon={ChevronRight} size={17} /></button>
           </div>
 
-          {cartPresent && (
-            <div className="tet-hamper-sheet-layer motion-backdrop" data-motion-preset="sheet-backdrop" data-motion-state={cartClosing ? 'exit' : 'enter'} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeCart(); }}>
-              <MotionSheet ref={cartDialogRef} className="tet-hamper-sheet" exiting={cartClosing} onAnimationEnd={handleCartAnimationEnd} role="dialog" aria-modal="true" aria-label="Sản phẩm đã chọn" tabIndex={-1}>
-                <button type="button" className="tet-hamper-sheet__close" aria-label="Đóng danh sách sản phẩm" onClick={closeCart}><Icon icon={X} size={20} /></button>
+          {cartMotion.isPresent && (
+            <div className="tet-hamper-sheet-layer motion-backdrop" data-motion-preset="sheet-backdrop" data-motion-state={cartMotion.isExiting ? 'exit' : 'enter'} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) cartMotion.requestClose(); }}>
+              <MotionSheet ref={cartDialogRef} className="tet-hamper-sheet" exiting={cartMotion.isExiting} onAnimationEnd={cartMotion.onAnimationEnd} role="dialog" aria-modal="true" aria-label="Sản phẩm đã chọn" tabIndex={-1}>
+                <button type="button" className="tet-hamper-sheet__close" aria-label="Đóng danh sách sản phẩm" onClick={cartMotion.requestClose}><Icon icon={X} size={20} /></button>
                 <HamperSelectedProductsPanel
                   draftItems={draftItems}
                   pricedLines={pricedLines}
