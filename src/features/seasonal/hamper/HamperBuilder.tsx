@@ -86,6 +86,8 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   const [catalogMeta, setCatalogMeta] = useState<CatalogMeta | null>(null);
   const [catalogError, setCatalogError] = useState('');
   const [sharedHampers, setSharedHampers] = useState<SavedHamper[]>([]);
+  const [workspaceView, setWorkspaceView] = useState<'library' | 'builder'>('library');
+  const [detailProduct, setDetailProduct] = useState<HamperProduct | null>(null);
   const [selectedHamper, setSelectedHamper] = useState<SavedHamper | null>(null);
   const [hamperName, setHamperName] = useState('');
   const [draftItems, setDraftItems] = useState<DraftItem[]>([]);
@@ -100,7 +102,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   const [workspaceUserId, setWorkspaceUserId] = useState<string | null>(null);
   const [workspaceRestored, setWorkspaceRestored] = useState(false);
   const [localDraftError, setLocalDraftError] = useState('');
-  const [showLeavePrompt, setShowLeavePrompt] = useState(false);
+  const [localDraftSaved, setLocalDraftSaved] = useState(false);
   const [showSwitchPrompt, setShowSwitchPrompt] = useState(false);
   const [pendingHamperId, setPendingHamperId] = useState<string | null>(null);
   const dirtyRef = useRef(dirty);
@@ -114,6 +116,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   const markDraftDirty = useCallback(() => {
     requestIdRef.current = null;
     setDirty(true);
+    setLocalDraftSaved(false);
   }, []);
   dirtyRef.current = dirty;
   selectedRef.current = selectedHamper;
@@ -573,7 +576,9 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         draftItems,
       }).then(() => {
         setLocalDraftError('');
+        setLocalDraftSaved(true);
       }).catch((saveError) => {
+        setLocalDraftSaved(false);
         setLocalDraftError(saveError instanceof Error
           ? 'Bản nháp vẫn đang mở nhưng chưa lưu bền vững được trên thiết bị: ' + saveError.message
           : 'Không thể lưu bản nháp trên thiết bị.');
