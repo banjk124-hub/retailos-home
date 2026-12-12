@@ -1,5 +1,6 @@
 import type { HamperSharedSummary } from './hamperLocalStore';
 import { MotionButton, MotionPresence, MOTION_PRESETS } from '../../../shared/motion';
+import '../../../shared/components/surface/surface.css';
 import { useModalFocus } from './useModalFocus';
 
 type Props = {
@@ -27,7 +28,7 @@ export default function HamperArchiveConfirmation({
       <MotionPresence as="div" preset={MOTION_PRESETS.presence} phase="reveal" className="tet-hamper-archive-presence">
         <section
           ref={dialogRef}
-          className="tet-hamper-exit-dialog"
+          className="surface surface--floating tet-hamper-exit-dialog"
           role="alertdialog"
           aria-modal="true"
           aria-labelledby="tet-hamper-archive-title"
