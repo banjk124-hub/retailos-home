@@ -1,7 +1,7 @@
-import { useEffect, useState, type AnimationEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus, ShoppingBasket, X } from 'lucide-react';
 import { Icon } from '../../../shared/icons';
-import { MotionButton, MotionSheet, useMotionState } from '../../../shared/motion';
+import { MotionButton, MotionSheet, useMotionSheetPresence } from '../../../shared/motion';
 import { formatHamperMoney, type HamperProduct } from './hamperPricing';
 import { useModalFocus } from './useModalFocus';
 
@@ -22,32 +22,13 @@ export default function HamperProductDetailSheet({
   onAdd,
 }: Props) {
   const [displayProduct, setDisplayProduct] = useState(product);
-  const [exiting, setExiting] = useState(false);
-  const { prefersReducedMotion } = useMotionState();
-  const finishClose = () => {
-    setDisplayProduct(null);
-    setExiting(false);
-    onClose();
-  };
-  const requestClose = () => {
-    if (!displayProduct || exiting) return;
-    if (prefersReducedMotion) finishClose();
-    else setExiting(true);
-  };
-  const handleAnimationEnd = (event: AnimationEvent<HTMLElement>) => {
-    if (exiting && event.target === event.currentTarget && event.animationName === 'motion-sheet-exit') finishClose();
-  };
-  const dialogRef = useModalFocus<HTMLElement>(Boolean(displayProduct), requestClose);
+  const { isPresent, isExiting, requestClose, onAnimationEnd } = useMotionSheetPresence(Boolean(product), onClose);
+  const dialogRef = useModalFocus<HTMLElement>(isPresent, requestClose);
   useEffect(() => {
-    if (product) {
-      setDisplayProduct(product);
-      setExiting(false);
-    } else if (displayProduct && !exiting) {
-      if (prefersReducedMotion) setDisplayProduct(null);
-      else setExiting(true);
-    }
-  }, [product, displayProduct, exiting, prefersReducedMotion]);
-  if (!displayProduct) return null;
+    if (product) setDisplayProduct(product);
+    else if (!isPresent) setDisplayProduct(null);
+  }, [product, isPresent]);
+  if (!isPresent || !displayProduct) return null;
   const activeProduct = displayProduct;
   const hasPrice = activeProduct.price.valid && activeProduct.price.appliedPrice !== null;
   const canAdd = !busy && workspaceRestored && hasPrice && activeProduct.stock !== null && activeProduct.stock > 0;
@@ -56,11 +37,11 @@ export default function HamperProductDetailSheet({
     <div
       className="tet-hamper-detail-layer motion-backdrop"
       data-motion-preset="sheet-backdrop"
-      data-motion-state={exiting ? 'exit' : 'enter'}
+      data-motion-state={isExiting ? 'exit' : 'enter'}
       role="presentation"
       onMouseDown={(event) => { if (event.target === event.currentTarget) requestClose(); }}
     >
-      <MotionSheet ref={dialogRef} className="tet-hamper-detail" exiting={exiting} onAnimationEnd={handleAnimationEnd} role="dialog" aria-modal="true" aria-labelledby="tet-hamper-detail-title" tabIndex={-1}>
+      <MotionSheet ref={dialogRef} className="tet-hamper-detail" exiting={isExiting} onAnimationEnd={onAnimationEnd} role="dialog" aria-modal="true" aria-labelledby="tet-hamper-detail-title" tabIndex={-1}>
         <header className="tet-hamper-detail__header">
           <span>Thông tin sản phẩm</span>
           <button type="button" aria-label="Đóng thông tin sản phẩm" onClick={requestClose}><Icon icon={X} size={19} /></button>
