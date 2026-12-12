@@ -129,7 +129,7 @@ assert.match(motionSheet, /surface--floating/);
 assert.match(hamperLibrary, /MotionCascade/);
 assert.match(hamperDetail, /MotionCascade/);
 assert.match(motionCascade, /data-motion-step/);
-assert.match(motionCss, /motion-cascade\\[data-motion-step="medium"\\]/);
+assert.match(motionCss, /\.motion-cascade\[data-motion-step="medium"\]\[data-motion-phase="reveal"\]/);
 assert.match(motionCss, /prefers-reduced-motion: reduce/);
 assert.match(motionCss, /data-motion-preference="reduced" \.motion-cascade/);
 assert.match(hamper, /MotionButton/);
