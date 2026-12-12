@@ -33,7 +33,7 @@ import {
 import './hamperBuilder.css';
 
 type SavedHamperItem = HamperSavedItemSnapshot;
-type SavedHamper = HamperSavedSnapshot;
+type SavedHamper = HamperSavedSnapshot & { itemCount?: number };
 type DraftItem = HamperDraftItemSnapshot;
 
 type CatalogMeta = {
@@ -1015,20 +1015,20 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     <section className="tet-hamper-cart" aria-label="Nội dung Hamper đang chọn">
       <header className="tet-hamper-cart__header">
         <div>
-          <span className="tet-hamper-kicker">HAMPer WORKSPACE</span>
-          <h2>Giỏ Hamper</h2>
+          <span className="tet-hamper-kicker">BỘ QUÀ ĐANG TẠO</span>
+          <h2>Sản phẩm đã chọn</h2>
         </div>
         <span className="tet-hamper-cart__count">{draftItems.length} sản phẩm</span>
       </header>
       <label className="tet-hamper-name">
-        <span>Tên Hamper</span>
-        <input value={hamperName} maxLength={80} disabled={busy || !workspaceRestored} onChange={(event) => { setHamperName(event.target.value); markDraftDirty(); }} placeholder="Ví dụ: Hamper Tết gia đình" />
+        <span>Tên bộ quà</span>
+        <input value={hamperName} maxLength={80} disabled={busy || !workspaceRestored} onChange={(event) => { setHamperName(event.target.value); markDraftDirty(); }} placeholder="Ví dụ: Quà Tết gia đình" />
       </label>
       {draftItems.length === 0 ? (
         <div className="tet-hamper-cart__empty">
           <ShoppingBasket size={28} />
-          <strong>Chưa có sản phẩm</strong>
-          <p>Tìm và thêm sản phẩm để bắt đầu tạo Hamper.</p>
+          <strong>Bộ quà chưa có sản phẩm</strong>
+          <p>Tìm sản phẩm hoặc quét mã để bắt đầu.</p>
         </div>
       ) : (
         <div className="tet-hamper-cart__items">
@@ -1043,7 +1043,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                   : <div className="tet-hamper-line__image"><ShoppingBasket size={20} /></div>}
                 <div className="tet-hamper-line__body">
                   <strong>{product?.name ?? line.draft.savedItem?.product_name ?? line.draft.goldcode}</strong>
-                  <small>{line.draft.goldcode} · {product?.source ?? 'Không còn trong snapshot'}</small>
+                  <small>Mã hàng {line.draft.goldcode}{product?.source ? ' · ' + product.source : ''}</small>
                   {applied !== null && applied !== undefined
                     ? <span className="tet-hamper-line__price">{formatMoney(applied)} / sản phẩm</span>
                     : <span className="tet-hamper-line__warning">Chưa xác định được giá mới</span>}
@@ -1065,10 +1065,10 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         </div>
       )}
       <div className="tet-hamper-total">
-        <span>Tổng theo giá mới nhất</span>
+        <span>Tổng tạm tính</span>
         <strong>{hasUnresolvedLine ? 'Chưa xác định' : formatMoney(total)}</strong>
       </div>
-      <p className="tet-hamper-stock-note">Tồn kho được kiểm tra theo snapshot hiện có. Hamper không giữ chỗ và không trừ tồn kho.</p>
+      <p className="tet-hamper-stock-note">Số lượng được kiểm tra theo tồn hiện tại. Việc tạo bộ quà không giữ chỗ hoặc trừ tồn.</p>
       {changedPriceCount > 0 && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">
         <AlertTriangle size={16} />
         <span>{changedPriceCount} sản phẩm đã thay đổi giá so với lần lưu gần nhất. Tổng tiền đã được tính lại theo giá mới.</span>
@@ -1078,17 +1078,17 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       {error && <div className="tet-hamper-alert tet-hamper-alert--error" role="alert">{error}</div>}
       {conflict && selectedHamper && (
         <div className="tet-hamper-conflict">
-          <strong>Phát hiện xung đột phiên bản</strong>
-          <p>Không tự động ghi đè thay đổi của nhân viên khác.</p>
-          <button type="button" onClick={() => void reloadLatestVersion()}>Bỏ bản sửa và nạp bản mới</button>
-          <button type="button" onClick={() => void keepDraftOnLatestRevision()}>Ghi bản sửa của tôi lên phiên bản mới</button>
+          <strong>Bộ quà đã được thay đổi</strong>
+          <p>Bản bạn đang làm vẫn được giữ nguyên. Chọn cách tiếp tục.</p>
+          <button type="button" onClick={() => void reloadLatestVersion()}>Dùng bản mới nhất</button>
+          <button type="button" onClick={() => void keepDraftOnLatestRevision()}>Giữ bản của tôi và lưu tiếp</button>
         </div>
       )}
 
       <button type="button" className="tet-hamper-save" disabled={!canSave} onClick={() => void handleSave()}>
-        {busy ? 'Đang lưu…' : selectedHamper ? 'Lưu thay đổi Hamper' : 'Lưu Hamper dùng chung'}
+        {busy ? 'Đang lưu…' : selectedHamper ? 'Lưu thay đổi' : 'Lưu và chia sẻ bộ quà'}
       </button>
-      {isOffline && <p className="tet-hamper-offline">Bạn vẫn có thể xem và chỉnh sửa bản nháp, nhưng cần kết nối mạng để lưu Hamper dùng chung.</p>}
+      {isOffline && <p className="tet-hamper-offline">Bạn vẫn có thể tiếp tục chọn sản phẩm. Bộ quà chỉ được chia sẻ sau khi bạn xác nhận lưu khi có mạng.</p>}
     </section>
   );
 
@@ -1182,12 +1182,12 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       </div>}
       
       <div className="tet-hamper-mobile-bar">
-        <span><small>TỔNG HAMPer</small><strong>{hasUnresolvedLine ? 'Chưa xác định' : formatMoney(total)}</strong></span>
-        <button type="button" onClick={() => setCartOpen(true)}>Giỏ hàng ({draftItems.length}) <ChevronRight size={17} /></button>
+        <span><small>TỔNG BỘ QUÀ</small><strong>{hasUnresolvedLine ? 'Chưa xác định' : formatMoney(total)}</strong></span>
+        <button type="button" onClick={() => setCartOpen(true)}>Sản phẩm đã chọn ({draftItems.length}) <ChevronRight size={17} /></button>
       </div>
       {cartOpen && <div className="tet-hamper-sheet-layer" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCartOpen(false); }}>
-        <div className="tet-hamper-sheet" role="dialog" aria-modal="true" aria-label="Giỏ Hamper">
-          <button type="button" className="tet-hamper-sheet__close" aria-label="Đóng giỏ hàng" onClick={() => setCartOpen(false)}><X size={20} /></button>
+        <div className="tet-hamper-sheet" role="dialog" aria-modal="true" aria-label="Sản phẩm đã chọn">
+          <button type="button" className="tet-hamper-sheet__close" aria-label="Đóng danh sách sản phẩm" onClick={() => setCartOpen(false)}><X size={20} /></button>
           {renderCart()}
         </div>
       </div>}
