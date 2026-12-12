@@ -74,7 +74,7 @@ Hai migration mới đã áp dụng trên Supabase DEV:
 
 RPC:
 - save_tet_hamper(...): mutation đầu cuối với expected revision và idempotency request ID.
-- archive_tet_hamper(...): soft archive, expected revision, idempotency request ID; phát trạng thái archived sau commit.
+- archive_tet_hamper(...): public SECURITY INVOKER wrapper gọi private SECURITY DEFINER implementation; soft archive, expected revision, idempotency request ID; phát trạng thái archived sau commit.
 - get_tet_hamper_sync_snapshot(): trả full snapshot + server cursor, chỉ dùng khi thiết bị chưa có cache hoặc phục hồi sau mất event/quá Replay retention. list_tet_hampers() và get_tet_hamper_detail(uuid) đã được drop; không còn per-screen/per-detail read RPC.
 
 Full snapshot RPC dùng SECURITY INVOKER, thu hồi EXECUTE của PUBLIC/anon và chỉ cấp cho authenticated. Đã kiểm tra trên DEV: anon không gọi được; authenticated có EXECUTE. Việc đọc vẫn chịu RLS của các bảng.
@@ -265,3 +265,5 @@ Còn blocker:
 - [ ] Exact-head CI PASS after the latest source and workflow changes.
 - [ ] Authenticated two-device and multi-tab runtime evidence.
 - [ ] Real-device responsive, accessibility and visual parity acceptance.
+
+- Security boundary: DEV xác nhận public archive RPC là SECURITY INVOKER; private implementation mới là SECURITY DEFINER và không cấp EXECUTE cho anon. Security Advisor không còn cảnh báo SECURITY DEFINER trên public archive RPC.
