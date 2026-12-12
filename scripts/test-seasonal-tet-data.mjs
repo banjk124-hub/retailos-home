@@ -91,6 +91,10 @@ assert.match(hamperWorkspace, /status: 'block'/,
   "Journey navigation must stay blocked while the shared save transaction is pending.");
 assert.match(hamper, /BarcodeScanner/);
 assert.match(hamper, /useHamperWorkspace/);
+assert.doesNotMatch(hamper, /catalogError|setCatalogError/,
+  "Background catalog refresh errors must not leak into employee-facing UI.");
+assert.match(hamper, /formatHamperSnapshotDate/);
+assert.match(hamperWorkspace, /last-known-good data remains active/);
 assert.match(hamper, /HamperLibraryView/);
 assert.match(hamper, /HamperProductResults/);
 assert.match(hamper, /HamperProductDetailSheet/);
