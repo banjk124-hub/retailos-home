@@ -593,6 +593,135 @@ export async function commitHamperSharedIndex(input: {
   });
 }
 
+
+export async function commitHamperSharedSnapshot(input: {
+  scopeId: string;
+  hampers: readonly HamperSavedSnapshot[];
+  lastEventAt: number;
+}): Promise<void> {
+  if (
+    !input.scopeId.trim() ||
+    !Number.isFinite(input.lastEventAt) ||
+    input.lastEventAt < 0 ||
+    !Array.isArray(input.hampers) ||
+    !input.hampers.every(isValidSavedHamper) ||
+    input.hampers.some((hamper) => hamper.status !== 'active')
+  ) {
+    throw new Error('Ảnh chụp danh sách Hamper không hợp lệ; cache hiện tại được giữ nguyên.');
+  }
+
+  await transact<void>(SHARED_CACHE_STORE, 'readwrite', (store, resolve, reject) => {
+    const indexKey = sharedIndexKey(input.scopeId);
+    const currentRequest = store.get(indexKey);
+    currentRequest.onerror = () => reject(currentRequest.error ?? new Error('Không thể kiểm tra cache trước khi đồng bộ ảnh chụp Hamper.'));
+    currentRequest.onsuccess = () => {
+      const current = currentRequest.result;
+      if (current !== undefined && !isValidSharedIndexRecord(current, input.scopeId)) {
+        reject(new Error('Cache danh sách Hamper không tương thích; không ghi đè dữ liệu cũ.'));
+        return;
+      }
+      if (isValidSharedIndexRecord(current, input.scopeId) && current.lastEventAt > input.lastEventAt) {
+        reject(new Error('Có thay đổi Hamper mới hơn trong lúc bootstrap; giữ cache hiện tại.'));
+        return;
+      }
+
+      const currentEntries = new Map<string, HamperSharedSummary>(
+        isValidSharedIndexRecord(current, input.scopeId)
+          ? current.entries.map((entry) => [entry.id, entry])
+          : [],
+      );
+      const snapshotIds = new Set(input.hampers.map((hamper) => hamper.id));
+      const mergedEntries = new Map<string, HamperSharedSummary>();
+
+      for (const hamper of input.hampers) {
+        const summary: HamperSharedSummary = {
+          id: hamper.id,
+          name: hamper.name,
+          revision: hamper.revision,
+          status: hamper.status,
+          created_at: hamper.created_at,
+          updated_at: hamper.updated_at,
+          itemCount: hamper.items.length,
+        };
+        const previous = currentEntries.get(hamper.id);
+        mergedEntries.set(hamper.id, previous && previous.revision > summary.revision ? previous : summary);
+      }
+
+      // Keep locally committed entries created after the server snapshot began.
+      for (const [id, previous] of currentEntries) {
+        if (!snapshotIds.has(id) && Date.parse(previous.updated_at) > input.lastEventAt) {
+          mergedEntries.set(id, previous);
+        }
+      }
+
+      let pendingDetails = input.hampers.length;
+      const finalize = () => {
+        if (pendingDetails > 0) return;
+        const entries = [...mergedEntries.values()].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+        const next: HamperSharedIndexRecord = {
+          key: indexKey,
+          scopeId: input.scopeId,
+          schemaVersion: SHARED_CACHE_SCHEMA_VERSION,
+          entries,
+          lastEventAt: input.lastEventAt,
+          syncedAt: new Date().toISOString(),
+        };
+        const write = store.put(next);
+        write.onerror = () => reject(write.error ?? new Error('Không thể lưu ảnh chụp Hamper vào cache.'));
+        write.onsuccess = () => {
+          const readBack = store.get(indexKey);
+          readBack.onerror = () => reject(readBack.error ?? new Error('Không thể xác minh ảnh chụp Hamper trong cache.'));
+          readBack.onsuccess = () => {
+            if (
+              !isValidSharedIndexRecord(readBack.result, input.scopeId) ||
+              readBack.result.lastEventAt !== next.lastEventAt ||
+              readBack.result.entries.length !== next.entries.length
+            ) {
+              reject(new Error('Xác minh ảnh chụp Hamper trong cache thất bại.'));
+              return;
+            }
+            resolve();
+          };
+        };
+      };
+
+      for (const hamper of input.hampers) {
+        const detailKey = sharedDetailKey(input.scopeId, hamper.id);
+        const detailRequest = store.get(detailKey);
+        detailRequest.onerror = () => reject(detailRequest.error ?? new Error('Không thể kiểm tra chi tiết Hamper trong cache.'));
+        detailRequest.onsuccess = () => {
+          const existing = detailRequest.result;
+          if (existing !== undefined && !isValidSharedDetailRecord(existing, input.scopeId, hamper.id)) {
+            reject(new Error('Chi tiết Hamper trong cache không tương thích; dữ liệu cũ được giữ nguyên.'));
+            return;
+          }
+          if (!isValidSharedDetailRecord(existing, input.scopeId, hamper.id) || existing.revision <= hamper.revision) {
+            const nextDetail: HamperSharedDetailRecord = {
+              key: detailKey,
+              scopeId: input.scopeId,
+              hamperId: hamper.id,
+              schemaVersion: SHARED_CACHE_SCHEMA_VERSION,
+              revision: hamper.revision,
+              value: hamper,
+              cachedAt: new Date().toISOString(),
+            };
+            const writeDetail = store.put(nextDetail);
+            writeDetail.onerror = () => reject(writeDetail.error ?? new Error('Không thể lưu chi tiết Hamper trong cache.'));
+            writeDetail.onsuccess = () => {
+              pendingDetails -= 1;
+              finalize();
+            };
+          } else {
+            pendingDetails -= 1;
+            finalize();
+          }
+        };
+      }
+      finalize();
+    };
+  });
+}
+
 export async function getHamperSharedDetail(scopeId: string, hamperId: string): Promise<HamperSavedSnapshot | undefined> {
   if (!scopeId.trim() || !hamperId.trim()) return undefined;
   return transact<HamperSavedSnapshot | undefined>(SHARED_CACHE_STORE, 'readonly', (store, resolve, reject) => {
