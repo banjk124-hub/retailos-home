@@ -11,39 +11,21 @@ import {
   searchHamperProducts,
   type HamperProduct,
 } from './hamperPricing';
+import {
+  clearHamperWorkingState,
+  commitHamperCatalogCache,
+  getHamperCatalogCache,
+  getHamperWorkingState,
+  saveHamperWorkingState,
+  type HamperDraftItemSnapshot,
+  type HamperSavedItemSnapshot,
+  type HamperSavedSnapshot,
+} from './hamperLocalStore';
 import './hamperBuilder.css';
 
-type SavedHamperItem = {
-  id: string;
-  hamper_id: string;
-  goldcode: string;
-  barcode: string;
-  product_name: string;
-  image_url: string | null;
-  quantity: number;
-  applied_price: number;
-  regular_price: number | null;
-  promotion_label: string | null;
-  raw_display_price: string;
-  snapshot_release_id: string;
-  snapshot_date: string;
-};
-
-type SavedHamper = {
-  id: string;
-  name: string;
-  revision: number;
-  status: 'active' | 'archived';
-  created_at: string;
-  updated_at: string;
-  items: SavedHamperItem[];
-};
-
-type DraftItem = {
-  goldcode: string;
-  quantity: number;
-  savedItem?: SavedHamperItem;
-};
+type SavedHamperItem = HamperSavedItemSnapshot;
+type SavedHamper = HamperSavedSnapshot;
+type DraftItem = HamperDraftItemSnapshot;
 
 type CatalogMeta = {
   releaseId: string;
@@ -99,6 +81,9 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
+  const [workspaceUserId, setWorkspaceUserId] = useState<string | null>(null);
+  const [workspaceRestored, setWorkspaceRestored] = useState(false);
+  const [localDraftError, setLocalDraftError] = useState('');
   const [showLeavePrompt, setShowLeavePrompt] = useState(false);
   const [showSwitchPrompt, setShowSwitchPrompt] = useState(false);
   const [pendingHamperId, setPendingHamperId] = useState<string | null>(null);
@@ -106,6 +91,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   const selectedRef = useRef(selectedHamper);
   const requestIdRef = useRef<string | null>(null);
   const openRequestRef = useRef(0);
+  const catalogLoadSequenceRef = useRef(0);
   const markDraftDirty = useCallback(() => {
     requestIdRef.current = null;
     setDirty(true);
@@ -114,23 +100,64 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   selectedRef.current = selectedHamper;
 
   const loadCatalog = useCallback(async () => {
+    const sequence = ++catalogLoadSequenceRef.current;
+    let featureCache: Awaited<ReturnType<typeof getHamperCatalogCache>>;
+    try {
+      featureCache = await getHamperCatalogCache();
+      if (sequence !== catalogLoadSequenceRef.current) return;
+      if (featureCache) {
+        setCatalog(featureCache.products);
+        setCatalogMeta({ releaseId: featureCache.releaseId, snapshotDate: featureCache.snapshotDate });
+        setCatalogError('');
+      }
+    } catch (cacheError) {
+      if (sequence === catalogLoadSequenceRef.current) {
+        setCatalogError(cacheError instanceof Error ? cacheError.message : 'Không thể đọc cache nghiệp vụ Hamper.');
+      }
+    }
+
     try {
       const records = await getCachedSnapshotDatasets(['ton-gia']);
+      if (sequence !== catalogLoadSequenceRef.current) return;
       const record = records.find((item) => item.datasetId === 'ton-gia');
       if (!record) {
-        setCatalog([]);
-        setCatalogMeta(null);
-        setCatalogError('Chưa có dữ liệu sản phẩm khả dụng trên thiết bị này.');
+        if (!featureCache) setCatalogError('Thiết bị chưa có snapshot TỒN GIÁ và chưa có catalog Hamper đã lưu.');
         return;
       }
+      if (featureCache?.releaseId === record.releaseId && featureCache.snapshotDate === record.snapshotDate) {
+        setCatalogError('');
+        return;
+      }
+
+      // Parse the complete snapshot before replacing the last-known-good feature catalog.
       const products = parseTonGiaDataset(record.data);
+      if (sequence !== catalogLoadSequenceRef.current) return;
+      try {
+        await commitHamperCatalogCache({
+          releaseId: record.releaseId,
+          snapshotDate: record.snapshotDate,
+          products,
+        });
+      } catch (cacheWriteError) {
+        if (sequence !== catalogLoadSequenceRef.current) return;
+        // A valid source snapshot may still be used in this session, but a failed
+        // feature-cache commit must never erase the previous durable catalog.
+        setCatalog(products);
+        setCatalogMeta({ releaseId: record.releaseId, snapshotDate: record.snapshotDate });
+        setCatalogError(cacheWriteError instanceof Error
+          ? 'Catalog mới đã được đọc nhưng chưa lưu được vào cache nghiệp vụ: ' + cacheWriteError.message
+          : 'Catalog mới đã được đọc nhưng chưa lưu được vào cache nghiệp vụ.');
+        return;
+      }
+      if (sequence !== catalogLoadSequenceRef.current) return;
       setCatalog(products);
       setCatalogMeta({ releaseId: record.releaseId, snapshotDate: record.snapshotDate });
       setCatalogError('');
     } catch (loadError) {
-      setCatalog([]);
-      setCatalogMeta(null);
-      setCatalogError(loadError instanceof Error ? loadError.message : 'Không thể đọc dữ liệu sản phẩm.');
+      if (sequence !== catalogLoadSequenceRef.current) return;
+      setCatalogError(loadError instanceof Error
+        ? (featureCache ? 'Không thể cập nhật snapshot mới; đang giữ catalog hợp lệ gần nhất. ' + loadError.message : loadError.message)
+        : 'Không thể đọc dữ liệu sản phẩm; cache hợp lệ gần nhất vẫn được giữ.');
     }
   }, []);
 
@@ -196,6 +223,9 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   }, [client]);
 
   const selectHamper = useCallback((hamper: SavedHamper) => {
+    if (workspaceUserId) void clearHamperWorkingState(workspaceUserId).catch(() => {
+      setLocalDraftError('Không thể xóa bản nháp cũ khỏi bộ nhớ thiết bị.');
+    });
     openRequestRef.current += 1;
     setSelectedHamper(hamper);
     setHamperName(hamper.name);
@@ -206,24 +236,29 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     })));
     setDirty(false);
     setConflict(false);
+    setLocalDraftError('');
     setError('');
     setNotice('');
     setCartOpen(false);
     requestIdRef.current = null;
-  }, []);
+  }, [workspaceUserId]);
 
   const startNewHamper = useCallback(() => {
+    if (workspaceUserId) void clearHamperWorkingState(workspaceUserId).catch(() => {
+      setLocalDraftError('Không thể xóa bản nháp cũ khỏi bộ nhớ thiết bị.');
+    });
     openRequestRef.current += 1;
     setSelectedHamper(null);
     setHamperName('');
     setDraftItems([]);
     setDirty(false);
     setConflict(false);
+    setLocalDraftError('');
     setError('');
     setNotice('');
     setCartOpen(false);
     requestIdRef.current = null;
-  }, []);
+  }, [workspaceUserId]);
 
   const openHamper = useCallback(async (hamperId: string) => {
     const requestId = openRequestRef.current + 1;
@@ -252,6 +287,9 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   };
 
   const discardAndSwitchHamper = () => {
+    if (workspaceUserId) void clearHamperWorkingState(workspaceUserId).catch(() => {
+      setLocalDraftError('Không thể xóa bản nháp khỏi bộ nhớ thiết bị.');
+    });
     const target = pendingHamperId;
     setShowSwitchPrompt(false);
     setPendingHamperId(null);
@@ -262,6 +300,81 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     if (target === 'new') startNewHamper();
     else if (target) void openHamper(target);
   };
+
+  useEffect(() => {
+    let active = true;
+    if (!client) {
+      setWorkspaceRestored(true);
+      return () => { active = false; };
+    }
+    setWorkspaceRestored(false);
+    void (async () => {
+      try {
+        const { data, error: sessionError } = await client.auth.getSession();
+        if (sessionError) throw sessionError;
+        const userId = data.session?.user.id ?? null;
+        if (!active) return;
+        setWorkspaceUserId(userId);
+        if (userId) {
+          const saved = await getHamperWorkingState(userId);
+          if (!active) return;
+          if (saved) {
+            setSelectedHamper(saved.selectedHamper);
+            selectedRef.current = saved.selectedHamper;
+            setHamperName(saved.hamperName);
+            setDraftItems(saved.draftItems);
+            setDirty(true);
+            dirtyRef.current = true;
+            setConflict(false);
+            setNotice('Đã khôi phục bản nháp được lưu trên thiết bị.');
+            if (saved.selectedHamper) {
+              const latest = await loadHamperDetails(saved.selectedHamper.id);
+              if (!active) return;
+              if (!latest || latest.revision !== saved.selectedHamper.revision) {
+                setConflict(true);
+                setNotice('Bản nháp đã được khôi phục. Hamper dùng chung có revision mới hơn hoặc chưa thể đối chiếu; bản nháp trên thiết bị vẫn được giữ nguyên.');
+              } else {
+                setSelectedHamper(latest);
+                selectedRef.current = latest;
+              }
+            }
+          }
+        }
+      } catch (restoreError) {
+        if (active) setLocalDraftError(restoreError instanceof Error
+          ? 'Không thể khôi phục bản nháp Hamper: ' + restoreError.message
+          : 'Không thể khôi phục bản nháp Hamper trên thiết bị.');
+      } finally {
+        if (active) setWorkspaceRestored(true);
+      }
+    })();
+    return () => { active = false; };
+  }, [client, loadHamperDetails]);
+
+  useEffect(() => {
+    if (!workspaceRestored || !workspaceUserId) return;
+    if (!dirty) {
+      void clearHamperWorkingState(workspaceUserId).catch(() => {
+        setLocalDraftError('Không thể dọn bản nháp đã hoàn tất khỏi bộ nhớ thiết bị.');
+      });
+      return;
+    }
+    const timeout = window.setTimeout(() => {
+      void saveHamperWorkingState({
+        userId: workspaceUserId,
+        selectedHamper,
+        hamperName,
+        draftItems,
+      }).then(() => {
+        setLocalDraftError('');
+      }).catch((saveError) => {
+        setLocalDraftError(saveError instanceof Error
+          ? 'Bản nháp vẫn đang mở nhưng chưa lưu bền vững được trên thiết bị: ' + saveError.message
+          : 'Bản nháp trên thiết bị bền vững được trên thiết bị.');
+      });
+    }, 150);
+    return () => window.clearTimeout(timeout);
+  }, [workspaceRestored, workspaceUserId, dirty, selectedHamper, hamperName, draftItems]);
 
   useEffect(() => {
     if (!isPageActive) return;
@@ -288,13 +401,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       if (!isPageActive) return;
       const detail = (event as CustomEvent<{ updatedDatasetIds?: string[] }>).detail;
       if (!detail?.updatedDatasetIds?.includes('ton-gia')) return;
-      void loadCatalog().then(() => {
-        if (dirtyRef.current) {
-          setNotice('Giá hoặc tồn kho vừa được cập nhật. Nội dung đang chỉnh sửa được giữ nguyên; hãy kiểm tra các cảnh báo trước khi lưu.');
-        } else {
-          setNotice('Snapshot TỒN GIÁ đã cập nhật. Giá và tồn trong Hamper đang mở đã được tính lại.');
-        }
-      });
+      void loadCatalog();
     };
     window.addEventListener(SHARED_DATASETS_UPDATED_EVENT, handleSnapshotUpdate);
     return () => window.removeEventListener(SHARED_DATASETS_UPDATED_EVENT, handleSnapshotUpdate);
@@ -421,7 +528,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         ? {
             status: 'confirm',
             title: 'Rời Hamper chưa lưu?',
-            message: 'Các thay đổi chưa lưu sẽ bị bỏ khi rời không gian Hamper. Bạn có muốn tiếp tục rời trang?',
+            message: 'Bản nháp hiện tại đã được lưu trên thiết bị. Bạn có thể quay lại tiếp tục hoặc chủ động xóa bản nháp trước khi rời.',
             confirmLabel: 'Rời trang',
             cancelLabel: 'Ở lại',
           }
@@ -447,6 +554,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     client
     && !isOffline
     && navigator.onLine
+    && workspaceRestored
     && catalogMeta
     && hamperName.trim()
     && draftItems.length
@@ -519,6 +627,9 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   };
 
   const discardDraftAndBack = () => {
+    if (workspaceUserId) void clearHamperWorkingState(workspaceUserId).catch(() => {
+      setLocalDraftError('Không thể xóa bản nháp khỏi bộ nhớ thiết bị.');
+    });
     setShowLeavePrompt(false);
     setDirty(false);
     setDraftItems([]);
@@ -528,7 +639,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   };
 
   const handleSave = async () => {
-    if (!client || !canSave || !catalogMeta) return;
+    if (!client || !canSave || !catalogMeta || !workspaceRestored) return;
     const itemsPayload = pricedLines.map((line) => {
       const product = line.product!;
       return {
@@ -569,6 +680,9 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       }
       const savedId = (data as { id?: string } | null)?.id;
       requestIdRef.current = null;
+      if (workspaceUserId) {
+        await clearHamperWorkingState(workspaceUserId);
+      }
       await loadSharedHampers();
       const saved = savedId ? await loadHamperDetails(savedId) : null;
       if (saved) {
@@ -602,7 +716,10 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     setBusy(true);
     try {
       const refreshed = await loadHamperDetails(selectedHamper.id);
-      if (refreshed) selectHamper(refreshed);
+      if (refreshed) {
+        if (workspaceUserId) await clearHamperWorkingState(workspaceUserId);
+        selectHamper(refreshed);
+      }
       else setError('Không thể tải phiên bản mới nhất. Bản sửa hiện tại vẫn được giữ nguyên.');
     } catch {
       setError('Không thể tải phiên bản mới nhất. Bản sửa hiện tại vẫn được giữ nguyên.');
@@ -647,7 +764,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       </header>
       <label className="tet-hamper-name">
         <span>Tên Hamper</span>
-        <input value={hamperName} maxLength={80} disabled={busy} onChange={(event) => { setHamperName(event.target.value); markDraftDirty(); }} placeholder="Ví dụ: Hamper Tết gia đình" />
+        <input value={hamperName} maxLength={80} disabled={busy || !workspaceRestored} onChange={(event) => { setHamperName(event.target.value); markDraftDirty(); }} placeholder="Ví dụ: Hamper Tết gia đình" />
       </label>
       {draftItems.length === 0 ? (
         <div className="tet-hamper-cart__empty">
@@ -676,10 +793,10 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                   )}
                   {line.stockExceeded && <span className="tet-hamper-line__warning">Tồn hiện tại {product?.stock ?? 'không xác định'} · Đang chọn {line.draft.quantity}</span>}
                   <div className="tet-hamper-quantity">
-                    <button type="button" aria-label="Giảm số lượng" disabled={busy} onClick={() => changeQuantity(line.draft.goldcode, -1)}><Minus size={14} /></button>
+                    <button type="button" aria-label="Giảm số lượng" disabled={busy || !workspaceRestored} onClick={() => changeQuantity(line.draft.goldcode, -1)}><Minus size={14} /></button>
                     <strong>{line.draft.quantity}</strong>
                     <button type="button" aria-label="Tăng số lượng" disabled={busy || !product || product.stock === null || line.draft.quantity >= product.stock} onClick={() => changeQuantity(line.draft.goldcode, 1)}><Plus size={14} /></button>
-                    <button type="button" className="tet-hamper-quantity__remove" aria-label="Xóa sản phẩm" disabled={busy} onClick={() => removeProduct(line.draft.goldcode)}><Trash2 size={14} /></button>
+                    <button type="button" className="tet-hamper-quantity__remove" aria-label="Xóa sản phẩm" disabled={busy || !workspaceRestored} onClick={() => removeProduct(line.draft.goldcode)}><Trash2 size={14} /></button>
                   </div>
                 </div>
                 <strong className="tet-hamper-line__total">{applied !== null && applied !== undefined ? formatMoney(applied * line.draft.quantity) : '—'}</strong>
@@ -729,6 +846,8 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         <span className="tet-hamper-employee">{employeeName}</span>
       </header>
 
+      {!workspaceRestored && <div className="tet-hamper-toast" role="status"><span>Đang khôi phục phiên làm việc trên thiết bị…</span></div>}
+      {localDraftError && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">{localDraftError}</div>}
       {notice && <div className="tet-hamper-toast" role="status"><span>{notice}</span><button type="button" aria-label="Đóng thông báo" onClick={() => setNotice('')}>×</button></div>}
       <div className="tet-hamper-builder__layout">
         <div className="tet-hamper-builder__main">
@@ -768,7 +887,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                           </div>
                         ) : <span className="tet-hamper-line__warning">{product.price.error || 'Giá chưa xác định'}</span>}
                       </div>
-                      <button type="button" className="tet-hamper-add" disabled={busy || !product.price.valid || product.stock === null || product.stock <= 0} onClick={() => addProduct(product)}>
+                      <button type="button" className="tet-hamper-add" disabled={busy || !workspaceRestored || !product.price.valid || product.stock === null || product.stock <= 0} onClick={() => addProduct(product)}>
                         <Plus size={17} /><span>Thêm</span>
                       </button>
                     </article>
@@ -778,12 +897,12 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           </section>
 
           <section className="tet-hamper-shared" aria-label="Danh sách Hamper dùng chung">
-            <header><div><span className="tet-hamper-kicker">SHARED COLLECTION</span><h2>Hamper dùng chung</h2></div><button type="button" disabled={busy} onClick={requestNewHamper}>+ Tạo mới</button></header>
+            <header><div><span className="tet-hamper-kicker">SHARED COLLECTION</span><h2>Hamper dùng chung</h2></div><button type="button" disabled={busy || !workspaceRestored} onClick={requestNewHamper}>+ Tạo mới</button></header>
             {sharedHampers.length === 0
               ? <p className="tet-hamper-shared__empty">Chưa có Hamper nào được lưu. Tạo Hamper đầu tiên để chia sẻ với nhân viên.</p>
               : <div className="tet-hamper-shared__list">
                 {sharedHampers.map((hamper) => (
-                  <button type="button" disabled={busy} key={hamper.id} className={'tet-hamper-shared__item' + (selectedHamper?.id === hamper.id ? ' is-active' : '')} onClick={() => requestOpenHamper(hamper.id)}>
+                  <button type="button" disabled={busy || !workspaceRestored} key={hamper.id} className={'tet-hamper-shared__item' + (selectedHamper?.id === hamper.id ? ' is-active' : '')} onClick={() => requestOpenHamper(hamper.id)}>
                     <span><strong>{hamper.name}</strong><small>Revision {hamper.revision} · Cập nhật {new Date(hamper.updated_at).toLocaleString('vi-VN')}</small></span>
                     <span><ChevronRight size={16} /></span>
                   </button>
@@ -797,7 +916,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       {showSwitchPrompt && <div className="tet-hamper-exit-layer">
         <section className="tet-hamper-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="tet-hamper-switch-title">
           <strong id="tet-hamper-switch-title">Bản nháp chưa lưu</strong>
-          <p>Chuyển Hamper sẽ bỏ các thay đổi hiện tại. Bạn có muốn tiếp tục?</p>
+          <p>Chuyển Hamper sẽ xóa bản nháp hiện tại trên thiết bị. Bạn có muốn tiếp tục?</p>
           <button type="button" onClick={() => { setShowSwitchPrompt(false); setPendingHamperId(null); }}>Ở lại chỉnh sửa</button>
           <button type="button" onClick={discardAndSwitchHamper}>Bỏ bản nháp và chuyển</button>
         </section>
@@ -805,7 +924,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       {showLeavePrompt && <div className="tet-hamper-exit-layer">
         <section className="tet-hamper-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="tet-hamper-exit-title">
           <strong id="tet-hamper-exit-title">Rời Hamper chưa lưu?</strong>
-          <p>Bản nháp hiện tại chưa được lưu vào danh sách dùng chung.</p>
+          <p>Bản nháp hiện tại được lưu riêng trên thiết bị này, chưa chia sẻ với nhân viên khác.</p>
           <button type="button" onClick={() => setShowLeavePrompt(false)}>Tiếp tục chỉnh sửa</button>
           <button type="button" onClick={discardDraftAndBack}>Bỏ bản nháp và quay lại</button>
         </section>
