@@ -51,7 +51,7 @@ export default function HamperLibraryView({
   return (
     <>
       <header className="tet-hamper-builder__top">
-        <button type="button" className="tet-hamper-back" disabled={busy} onClick={onBack}>‹ <span>Không gian Tết</span></button>
+        <MotionButton variant="control" type="button" className="tet-hamper-back" disabled={busy} onClick={onBack}>‹ <span>Không gian Tết</span></MotionButton>
         <div>
           <span className="tet-hamper-kicker">QUÀ TẾT · THƯ VIỆN BỘ QUÀ</span>
           <h1>Hamper tự chọn</h1>
@@ -62,7 +62,7 @@ export default function HamperLibraryView({
 
       {!workspaceRestored && <div className="tet-hamper-toast" role="status">Đang mở lại bản nháp của bạn…</div>}
       {localDraftError && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">{localDraftError}</div>}
-      {notice && <div className="tet-hamper-toast" role="status"><span>{notice}</span><button type="button" aria-label="Đóng thông báo" onClick={onDismissNotice}>×</button></div>}
+      {notice && <div className="tet-hamper-toast" role="status"><span>{notice}</span><MotionButton variant="control" type="button" aria-label="Đóng thông báo" onClick={onDismissNotice}>×</MotionButton></div>}
       {error && <div className="tet-hamper-alert tet-hamper-alert--error" role="alert">{error}</div>}
 
       <div className="tet-hamper-library">
@@ -78,12 +78,12 @@ export default function HamperLibraryView({
         </section>
 
         {dirty && (
-          <button type="button" className="tet-hamper-draft-card" onClick={onResumeDraft}>
+          <MotionButton variant="control" type="button" className="tet-hamper-draft-card" onClick={onResumeDraft}>
             <span className="tet-hamper-draft-card__eyebrow">BỘ QUÀ ĐANG LÀM</span>
             <strong>{hamperName.trim() || 'Bộ quà chưa đặt tên'}</strong>
             <span>{draftItemCount} sản phẩm · {localDraftSaved ? 'Đã lưu trên thiết bị này' : 'Đang lưu trên thiết bị này'}</span>
             <span className="tet-hamper-draft-card__action">Tiếp tục <Icon icon={ChevronRight} size={17} /></span>
-          </button>
+          </MotionButton>
         )}
 
         <section className="tet-hamper-library__collection" aria-label="Bộ quà đã lưu">
@@ -98,12 +98,12 @@ export default function HamperLibraryView({
               <Icon icon={ShoppingBasket} size={30} />
               <h3>Chưa có bộ quà nào</h3>
               <p>Bắt đầu chọn sản phẩm để tạo bộ quà đầu tiên.</p>
-              <button type="button" disabled={busy || !workspaceRestored} onClick={onCreate}>Tạo bộ quà đầu tiên <Icon icon={ChevronRight} size={17} /></button>
+              <MotionButton variant="control" type="button" disabled={busy || !workspaceRestored} onClick={onCreate}>Tạo bộ quà đầu tiên <Icon icon={ChevronRight} size={17} /></MotionButton>
             </div>
           ) : (
             <div className="tet-hamper-library__grid">
               {sharedHampers.map((hamper, index) => (
-                <button
+                <MotionButton variant="control"
                   type="button"
                   disabled={busy || !workspaceRestored}
                   key={hamper.id}
@@ -116,7 +116,7 @@ export default function HamperLibraryView({
                     <small>{hamper.itemCount !== undefined ? hamper.itemCount + ' sản phẩm' : 'Mở để xem sản phẩm'} · {formatHamperDate(hamper.updated_at)}</small>
                   </span>
                   <Icon icon={ChevronRight} size={19} />
-                </button>
+                </MotionButton>
               ))}
             </div>
           )}
