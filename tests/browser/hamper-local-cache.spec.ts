@@ -368,3 +368,61 @@ test('HAM-07 removes archived committed Hampers from the shared index and detail
   });
   expect(result).toEqual({ listed: false, detailCached: false });
 });
+
+
+test('HAM-08 preserves the previous employee draft when an IndexedDB write transaction aborts', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const original = {
+      userId: 'employee-a',
+      selectedHamper: null,
+      hamperName: 'Bản nháp an toàn',
+      draftItems: [{ goldcode: '000111', quantity: 2 }],
+    };
+    await local.saveHamperWorkingState(original);
+
+    const originalPut = IDBObjectStore.prototype.put;
+    let injectedFailure = false;
+    IDBObjectStore.prototype.put = function (...args: any[]) {
+      const request = originalPut.apply(this, args as [any, ...any[]]);
+      if (!injectedFailure && this.name === 'working-state') {
+        injectedFailure = true;
+        const transaction = this.transaction;
+        queueMicrotask(() => {
+          try { transaction.abort(); } catch { /* The transaction may already have completed. */ }
+        });
+      }
+      return request;
+    };
+
+    let rejected = false;
+    try {
+      await local.saveHamperWorkingState({
+        ...original,
+        hamperName: 'Bản nháp mới không được ghi đè',
+        draftItems: [{ goldcode: '000222', quantity: 5 }],
+      });
+    } catch {
+      rejected = true;
+    } finally {
+      IDBObjectStore.prototype.put = originalPut;
+    }
+
+    const restored = await local.getHamperWorkingState('employee-a');
+    return {
+      rejected,
+      injectedFailure,
+      hamperName: restored?.hamperName,
+      goldcode: restored?.draftItems?.[0]?.goldcode,
+      quantity: restored?.draftItems?.[0]?.quantity,
+    };
+  });
+  expect(result).toEqual({
+    rejected: true,
+    injectedFailure: true,
+    hamperName: 'Bản nháp an toàn',
+    goldcode: '000111',
+    quantity: 2,
+  });
+});
