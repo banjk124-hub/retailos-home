@@ -54,6 +54,7 @@ type HamperCatalogRecord = {
   schemaVersion: number;
   releaseId: string;
   snapshotDate: string;
+  publishedAt?: string;
   cachedAt: string;
   products: HamperProduct[];
 };
@@ -141,6 +142,7 @@ function isValidCatalogRecord(value: unknown): value is HamperCatalogRecord {
     record.schemaVersion === SCHEMA_VERSION &&
     typeof record.releaseId === 'string' && record.releaseId.length > 0 &&
     typeof record.snapshotDate === 'string' && record.snapshotDate.length > 0 &&
+    (record.publishedAt === undefined || typeof record.publishedAt === 'string') &&
     Array.isArray(record.products) && record.products.every(isValidProduct);
 }
 
@@ -202,6 +204,7 @@ export async function getHamperCatalogCache(): Promise<HamperCatalogRecord | und
 export async function commitHamperCatalogCache(input: {
   releaseId: string;
   snapshotDate: string;
+  publishedAt?: string;
   products: readonly HamperProduct[];
 }): Promise<void> {
   if (!input.releaseId.trim() || !input.snapshotDate.trim() ||
@@ -213,6 +216,7 @@ export async function commitHamperCatalogCache(input: {
     schemaVersion: SCHEMA_VERSION,
     releaseId: input.releaseId,
     snapshotDate: input.snapshotDate,
+    ...(input.publishedAt ? { publishedAt: input.publishedAt } : {}),
     cachedAt: new Date().toISOString(),
     products: [...input.products],
   };
@@ -222,8 +226,15 @@ export async function commitHamperCatalogCache(input: {
     currentRequest.onsuccess = () => {
       const current = currentRequest.result as HamperCatalogRecord | undefined;
       if (isValidCatalogRecord(current)) {
-        const olderDate = current.snapshotDate > next.snapshotDate;
-        if (olderDate) {
+        const currentPublishedAt = Date.parse(current.publishedAt ?? '');
+        const incomingPublishedAt = Date.parse(next.publishedAt ?? '');
+        const olderSameDateRelease = current.snapshotDate === next.snapshotDate &&
+          current.releaseId !== next.releaseId &&
+          (Number.isFinite(currentPublishedAt) && Number.isFinite(incomingPublishedAt)
+            ? currentPublishedAt > incomingPublishedAt ||
+              (currentPublishedAt === incomingPublishedAt && current.releaseId > next.releaseId)
+            : Number.isFinite(currentPublishedAt) && !Number.isFinite(incomingPublishedAt));
+        if (current.snapshotDate > next.snapshotDate || olderSameDateRelease) {
           reject(new Error('Catalog cũ hơn đang được sử dụng; không ghi đè cache Hamper mới hơn.'));
           return;
         }
@@ -237,6 +248,7 @@ export async function commitHamperCatalogCache(input: {
           if (!isValidCatalogRecord(readBack.result) ||
               readBack.result.releaseId !== next.releaseId ||
               readBack.result.snapshotDate !== next.snapshotDate ||
+              readBack.result.publishedAt !== next.publishedAt ||
               readBack.result.products.length !== next.products.length) {
             reject(new Error('Xác minh cache catalog Hamper thất bại.'));
             return;
