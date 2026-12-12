@@ -31,8 +31,8 @@ function loginRequest(body, origin = ORIGIN) {
 
 test("DEV Pages preview branch origins are present in the deployed Auth allowlist", () => {
   const config = readFileSync(new URL("../wrangler.toml", import.meta.url), "utf8");
-  assert.match(config, /https:\/\/feat-tet-hamper-self-select\\.retailos-home-eah\\.pages\\.dev/);
-  assert.match(config, /https:\/\/fix-dp-02-05-integrity-recovery-events\\.retailos-home-eah\\.pages\\.dev/);
+  assert.ok(config.includes("https://feat-tet-hamper-self-select.retailos-home-eah.pages.dev"));
+  assert.ok(config.includes("https://fix-dp-02-05-integrity-recovery-events.retailos-home-eah.pages.dev"));
 });
 
 test("health endpoint is public but does not allow an untrusted browser origin", async () => {
