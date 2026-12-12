@@ -16,6 +16,7 @@ import {
 import { subscribeToHamperChanges, type HamperBroadcastMessage } from './hamperSync';
 import HamperSelectedProductsPanel from './HamperSelectedProductsPanel';
 import HamperProductDetailSheet from './HamperProductDetailSheet';
+import HamperLibraryView from './HamperLibraryView';
 import {
   listSavedHampers,
   getSavedHamperDetail,
@@ -63,12 +64,6 @@ type PricedLine = {
   priceChanged: boolean;
   stockExceeded: boolean;
 };
-
-function formatHamperDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Vừa cập nhật';
-  return new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
-}
 
 function getDraftPriceBaseline(draft: DraftItem): HamperPriceBaseline | null {
   if (draft.priceBaseline) return draft.priceBaseline;
@@ -979,80 +974,25 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       )}
 
       {workspaceView === 'library' ? (
-        <>
-          <header className="tet-hamper-builder__top">
-            <button type="button" className="tet-hamper-back" disabled={busy} onClick={onBack}>‹ <span>Không gian Tết</span></button>
-            <div>
-              <span className="tet-hamper-kicker">QUÀ TẾT · BỘ QUÀ CỦA CỬA HÀNG</span>
-              <h1>Hamper tự chọn</h1>
-              <p>Tạo bộ quà theo nhu cầu và chia sẻ với đồng nghiệp.</p>
-            </div>
-            <span className="tet-hamper-employee">{employeeName}</span>
-          </header>
-
-          {!workspaceRestored && <div className="tet-hamper-toast" role="status">Đang khôi phục công việc trên thiết bị…</div>}
-          {localDraftError && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">{localDraftError}</div>}
-          {notice && <div className="tet-hamper-toast" role="status"><span>{notice}</span><button type="button" aria-label="Đóng thông báo" onClick={() => setNotice('')}>×</button></div>}
-          {error && <div className="tet-hamper-alert tet-hamper-alert--error" role="alert">{error}</div>}
-
-          <div className="tet-hamper-library">
-            <section className="tet-hamper-library__intro">
-              <div>
-                <span className="tet-hamper-kicker">BẮT ĐẦU TỪ ĐÂU?</span>
-                <h2>Những bộ quà đã lưu</h2>
-                <p>Mở một bộ quà để xem và chỉnh sửa, hoặc bắt đầu một bộ quà mới.</p>
-              </div>
-              <button type="button" className="tet-hamper-library__create" disabled={busy || !workspaceRestored} onClick={requestNewHamper}>
-                <Plus size={18} /> Tạo bộ quà
-              </button>
-            </section>
-
-            {dirty && (
-              <button type="button" className="tet-hamper-draft-card" onClick={() => setWorkspaceView('builder')}>
-                <span className="tet-hamper-draft-card__eyebrow">BỘ QUÀ ĐANG LÀM</span>
-                <strong>{hamperName.trim() || 'Bộ quà chưa đặt tên'}</strong>
-                <span>{draftItems.length} sản phẩm · {localDraftSaved ? 'Đã lưu trên thiết bị này' : 'Đang lưu trên thiết bị này'}</span>
-                <span className="tet-hamper-draft-card__action">Tiếp tục <ChevronRight size={17} /></span>
-              </button>
-            )}
-
-            <section className="tet-hamper-library__collection" aria-label="Bộ quà đã lưu">
-              <header>
-                <div><h2>Bộ quà đã lưu</h2><p>Danh sách được lưu và chia sẻ trong phạm vi được cấp quyền.</p></div>
-                <span>{sharedHampers.length} bộ</span>
-              </header>
-              {!sharedListReady ? (
-                <div className="tet-hamper-library__loading">Đang mở danh sách bộ quà…</div>
-              ) : sharedHampers.length === 0 ? (
-                <div className="tet-hamper-library__empty">
-                  <ShoppingBasket size={30} />
-                  <h3>Chưa có bộ quà nào</h3>
-                  <p>Bắt đầu chọn sản phẩm để tạo bộ quà đầu tiên.</p>
-                  <button type="button" disabled={busy || !workspaceRestored} onClick={requestNewHamper}>Tạo bộ quà đầu tiên <ChevronRight size={17} /></button>
-                </div>
-              ) : (
-                <div className="tet-hamper-library__grid">
-                  {sharedHampers.map((hamper, index) => (
-                    <button
-                      type="button"
-                      disabled={busy || !workspaceRestored}
-                      key={hamper.id}
-                      className="tet-hamper-library-card"
-                      onClick={() => requestOpenHamper(hamper.id)}
-                    >
-                      <span className="tet-hamper-library-card__index">{String(index + 1).padStart(2, '0')}</span>
-                      <span className="tet-hamper-library-card__body">
-                        <strong>{hamper.name}</strong>
-                        <small>{hamper.itemCount !== undefined ? hamper.itemCount + ' sản phẩm' : 'Bộ quà đã lưu'} · {formatHamperDate(hamper.updated_at)}</small>
-                      </span>
-                      <ChevronRight size={19} />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </section>
-          </div>
-        </>
+        <HamperLibraryView
+          employeeName={employeeName}
+          workspaceRestored={workspaceRestored}
+          busy={busy}
+          onBack={onBack}
+          localDraftError={localDraftError}
+          notice={notice}
+          onDismissNotice={() => setNotice('')}
+          error={error}
+          dirty={dirty}
+          hamperName={hamperName}
+          draftItemCount={draftItems.length}
+          localDraftSaved={localDraftSaved}
+          onResumeDraft={() => setWorkspaceView('builder')}
+          onCreate={requestNewHamper}
+          sharedListReady={sharedListReady}
+          sharedHampers={sharedHampers}
+          onOpenHamper={requestOpenHamper}
+        />
       ) : (
         <>
           <header className="tet-hamper-builder__top">
