@@ -116,7 +116,7 @@ export function useHamperWorkspace({
 
   const loadCatalog = useCallback(async () => {
     const sequence = ++catalogLoadSequenceRef.current;
-    let featureCache: Awaited<ReturnType<typeof getHamperCatalogCache>> = undefined;
+    let featureCache: Awaited<ReturnType<typeof getHamperCatalogCache>> | undefined;
     try {
       featureCache = await getHamperCatalogCache();
       if (sequence !== catalogLoadSequenceRef.current) return;
