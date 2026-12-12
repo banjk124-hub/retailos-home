@@ -21,12 +21,13 @@ export default function HamperProductDetailSheet({
   if (!product) return null;
   const hasPrice = product.price.valid && product.price.appliedPrice !== null;
   const canAdd = !busy && workspaceRestored && hasPrice && product.stock !== null && product.stock > 0;
+  const isOpen = Boolean(product);
   const dialogRef = useRef<HTMLElement | null>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
   useEffect(() => {
-    if (!product) return;
+    if (!isOpen) return;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const dialog = dialogRef.current;
     const focusableSelector = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -62,7 +63,7 @@ export default function HamperProductDetailSheet({
       document.removeEventListener('keydown', handleKeyDown);
       previousFocus?.focus();
     };
-  }, [Boolean(product)]);
+  }, [isOpen]);
 
   return (
     <div
