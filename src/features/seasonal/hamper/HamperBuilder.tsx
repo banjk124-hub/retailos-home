@@ -136,6 +136,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         await commitHamperCatalogCache({
           releaseId: record.releaseId,
           snapshotDate: record.snapshotDate,
+          publishedAt: record.publishedAt,
           products,
         });
       } catch (cacheWriteError) {
@@ -370,7 +371,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       }).catch((saveError) => {
         setLocalDraftError(saveError instanceof Error
           ? 'Bản nháp vẫn đang mở nhưng chưa lưu bền vững được trên thiết bị: ' + saveError.message
-          : 'Bản nháp trên thiết bị bền vững được trên thiết bị.');
+          : 'Không thể lưu bản nháp trên thiết bị.');
       });
     }, 150);
     return () => window.clearTimeout(timeout);
