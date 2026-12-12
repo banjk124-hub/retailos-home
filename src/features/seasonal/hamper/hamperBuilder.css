@@ -1321,7 +1321,7 @@
     background: var(--color-surface-panel);
     border-top: 1px solid var(--hamper-border);
     bottom: 0;
-    box-shadow: 0 -8px 28px rgba(31, 41, 55, .1);
+    box-shadow: var(--shadow-ambient);
     display: flex;
     gap: var(--space-3);
     justify-content: space-between;
