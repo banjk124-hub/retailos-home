@@ -122,6 +122,8 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       setCatalogMeta({ releaseId: record.releaseId, snapshotDate: record.snapshotDate });
       setCatalogError('');
     } catch (loadError) {
+      setCatalog([]);
+      setCatalogMeta(null);
       setCatalogError(loadError instanceof Error ? loadError.message : 'Không thể đọc dữ liệu sản phẩm.');
     }
   }, []);
@@ -240,7 +242,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   useEffect(() => {
     void loadCatalog();
     void loadSharedHampers();
-  }, [loadCatalog, loadHamperDetails, loadSharedHampers, selectHamper]);
+  }, [loadCatalog, loadSharedHampers]);
 
   useEffect(() => {
     const handleSnapshotUpdate = (event: Event) => {
@@ -256,7 +258,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     };
     window.addEventListener(SHARED_DATASETS_UPDATED_EVENT, handleSnapshotUpdate);
     return () => window.removeEventListener(SHARED_DATASETS_UPDATED_EVENT, handleSnapshotUpdate);
-  }, [loadCatalog, loadSharedHampers, selectHamper]);
+  }, [loadCatalog]);
 
   useEffect(() => {
     if (!client) return;
@@ -324,7 +326,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     };
     window.addEventListener('online', handleOnline);
     return () => window.removeEventListener('online', handleOnline);
-  }, [loadCatalog, loadSharedHampers]);
+  }, [loadCatalog, loadHamperDetails, loadSharedHampers, selectHamper]);
 
   useEffect(() => {
     if (!isPageActive) {
