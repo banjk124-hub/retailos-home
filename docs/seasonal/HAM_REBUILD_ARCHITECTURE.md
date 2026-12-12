@@ -267,3 +267,4 @@ Còn blocker:
 - [ ] Real-device responsive, accessibility and visual parity acceptance.
 
 - Security boundary: DEV xác nhận public archive RPC là SECURITY INVOKER; private implementation mới là SECURITY DEFINER và không cấp EXECUTE cho anon. Security Advisor không còn cảnh báo SECURITY DEFINER trên public archive RPC.
+- Security Advisor DEV: private.tet_hamper_mutations RLS-enabled/no-policy is intentional deny-by-default; public.account_directory_revision no-policy is unrelated. Project-level leaked-password protection remains disabled and was not changed in this feature migration.
