@@ -40,6 +40,15 @@ assert.equal(pricing.parseStock('0'), 0);
 assert.equal(pricing.parseStock('7'), 7);
 assert.equal(pricing.parseStock('1.250'), 1250);
 assert.equal(pricing.parseStock('7.5'), null);
+assert.equal(
+  pricing.formatHamperMoney(103500),
+  new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(103500),
+);
+assert.equal(
+  pricing.formatHamperSnapshotDate('20261212'),
+  new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date('2026-12-12')),
+);
+assert.equal(pricing.formatHamperSnapshotDate(''), 'chưa rõ ngày');
 
 const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
 const products = pricing.parseTonGiaDataset([

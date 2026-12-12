@@ -8,6 +8,21 @@ const runtime = read("src/features/data/snapshotReleaseRuntime.ts");
 const app = read("src/App.tsx");
 const seasonal = read("src/features/seasonal/TetSeasonalPage.tsx");
 const hamper = read("src/features/seasonal/hamper/HamperBuilder.tsx");
+const hamperWorkspace = read("src/features/seasonal/hamper/useHamperWorkspace.ts");
+const hamperLibrary = read("src/features/seasonal/hamper/HamperLibraryView.tsx");
+const hamperProducts = read("src/features/seasonal/hamper/HamperProductResults.tsx");
+const hamperDetail = read("src/features/seasonal/hamper/HamperProductDetailSheet.tsx");
+const hamperPanel = read("src/features/seasonal/hamper/HamperSelectedProductsPanel.tsx");
+const hamperModalFocus = read("src/features/seasonal/hamper/useModalFocus.ts");
+const hamperLocalStore = read("src/features/seasonal/hamper/hamperLocalStore.ts");
+const hamperRepository = read("src/features/seasonal/hamper/hamperRepository.ts");
+const hamperSync = read("src/features/seasonal/hamper/hamperSync.ts");
+const hamperCss = read("src/features/seasonal/hamper/hamperBuilder.css");
+const hamperExperience = read("docs/experience-design/features/hamper/FEATURE-EXPERIENCE.md");
+const hamperRebuild = read("docs/seasonal/HAM_REBUILD_ARCHITECTURE.md");
+const hamperBroadcast = read("supabase/migrations/20261212095053_tet_hamper_broadcast_summary.sql");
+const hamperReadApi = read("supabase/migrations/20261212095134_tet_hamper_read_api.sql");
+const hamperLedgerRls = read("supabase/migrations/20261212100916_tet_hamper_mutation_ledger_rls.sql");
 const pricing = read("src/features/seasonal/hamper/hamperPricing.ts");
 const hamperSchema = read("supabase/migrations/20261212060343_tet_hamper_shared_workflow.sql");
 const hamperSecurity = read("supabase/migrations/20261212060412_tet_hamper_mutation_function_boundary.sql");
@@ -67,27 +82,141 @@ assert.match(seasonal, /Danh mục sản phẩm Tết/);
 assert.match(seasonal, /Hamper Kit/);
 assert.match(seasonal, /Hamper tự chọn/);
 assert.match(seasonal, /HamperBuilder/);
-assert.match(hamper, /getCachedSnapshotDatasets\(\['ton-gia'\]\)/,
+assert.match(hamperWorkspace, /getCachedSnapshotDatasets\(\['ton-gia'\]\)/,
   "Hamper must read the selected source dataset through Shared Local Cache.");
-assert.match(hamper, /SHARED_DATASETS_UPDATED_EVENT/);
-assert.match(hamper, /save_tet_hamper/);
-assert.match(hamper, /registerExitGuard/);
-assert.match(hamper, /status: 'block'/,
+assert.match(hamperWorkspace, /SHARED_DATASETS_UPDATED_EVENT/);
+assert.match(hamperRepository, /save_tet_hamper/);
+assert.match(hamperWorkspace, /registerExitGuard/);
+assert.match(hamperWorkspace, /status: 'block'/,
   "Journey navigation must stay blocked while the shared save transaction is pending.");
 assert.match(hamper, /BarcodeScanner/);
-assert.match(hamper, /if \(!client \|\| !isPageActive\) return/,
+assert.match(hamper, /useHamperWorkspace/);
+assert.doesNotMatch(hamper, /catalogError|setCatalogError/,
+  "Background catalog refresh errors must not leak into employee-facing UI.");
+assert.match(hamper, /formatHamperSnapshotDate/);
+assert.match(hamperWorkspace, /last-known-good data remains active/);
+assert.match(hamper, /HamperLibraryView/);
+assert.match(hamper, /HamperProductResults/);
+assert.match(hamper, /HamperProductDetailSheet/);
+assert.match(hamper, /HamperSelectedProductsPanel/);
+assert.doesNotMatch(hamper, /supabaseClient|getCachedSnapshotDatasets|useEffect|useState|client\.channel/,
+  "The presentation component must not own data lifecycle or Supabase subscriptions.");
+assert.match(hamperLibrary, /tet-hamper-library__grid/);
+assert.match(hamperProducts, /tet-hamper-product__detail/);
+assert.match(hamper, /catalogReady=\{Boolean\(catalogMeta\)\}/);
+assert.match(hamperProducts, /if \(!catalogReady\)/);
+assert.match(hamperPanel, /tet-hamper-cart/);
+assert.match(hamper, /useModalFocus<HTMLDivElement>\(cartOpen/);
+assert.match(hamper, /useModalFocus<HTMLElement>\(showSwitchPrompt/);
+assert.match(hamper, /ref=\{switchDialogRef\}/,
+  "The draft-switch confirmation must trap focus and restore focus when dismissed.");
+assert.match(hamperDetail, /useModalFocus<HTMLElement>\(Boolean\(product\)/);
+assert.match(hamperModalFocus, /event\.key === 'Escape'/);
+assert.match(hamperModalFocus, /event\.key !== 'Tab'/);
+assert.match(hamperModalFocus, /previousFocus\?\.focus\(\)/);
+assert.match(hamperWorkspace, /if \(!client \|\| !isPageActive\) return/,
   "Realtime subscriptions must be scoped to the active Hamper workspace.");
 assert.match(hamper, /isScannerSupportedDevice/);
-assert.match(hamper, /dirtyRef\.current/,
+assert.match(hamperWorkspace, /dirtyRef\.current/,
   "Remote updates must preserve a dirty employee Working State.");
-assert.match(hamper, /CHANNEL_ERROR/);
-assert.match(hamper, /message\.payload\?\.hamperId/,
+assert.match(hamperWorkspace, /pendingAccountSwitchRef/,
+  "A failed draft persist during account switching must retain the previous user's draft in a protected recovery slot.");
+assert.match(hamperWorkspace, /currentUserId = undefined/,
+  "A recovered account switch must re-enter restoration instead of silently skipping the same account.");
+assert.match(hamperWorkspace, /retryPendingAccountSwitch/,
+  "A blocked account switch must expose an explicit retry path.");
+assert.match(hamperWorkspace, /busy \|\| accountSwitchBlocked/,
+  "Navigation must remain blocked while a previous account draft is not safely persisted.");
+assert.match(hamperWorkspace, /if \(!client \|\| !isPageActive \|\| accountSwitchBlocked\) return/,
+  "Realtime reads must pause until the previous account draft is recovered.");
+assert.match(hamperWorkspace, /dirtyRef\.current = true/,
+  "The dirty ref must update synchronously with employee edits before a remote event can overwrite the draft.");
+assert.match(hamper, /if \(accountSwitchBlocked\)/,
+  "The previous account's draft must not remain visible to the next authenticated user while recovery is pending.");
+assert.match(hamperSync, /private: true/);
+assert.match(hamperSync, /replay: \{ since, limit: 100 \}/);
+assert.match(hamperSync, /event: 'hamper.changed'/);
+assert.match(hamperWorkspace, /subscribeToHamperChanges/);
+assert.match(hamperWorkspace, /setSharedHampers\(cachedIndex\.entries\.map\(\(entry\) => \(\{ \.\.\.entry, items: \[\] \}\)\)\)/,
+  "A valid shared-list cache hit must hydrate the library before waiting for Realtime.");
+assert.match(hamperWorkspace, /setSharedListReady\(true\)/,
+  "A valid shared-list cache hit must release the library loading state.");
+assert.match(hamperWorkspace, /await loadSharedHampers\(true, userId, replaySince\)/,
+  "A failed IndexedDB read must attempt authorized online reconciliation and expose an offline error state.");
+assert.match(hamperWorkspace, /payload\?\.hamperId/,
   "Realtime invalidation must read the Supabase Broadcast payload envelope.");
-assert.match(hamper, /setConflict\(true\)/,
+assert.match(hamperWorkspace, /setConflict\(true\)/,
   "A remote update to the active draft must be surfaced as a revision conflict.");
-assert.doesNotMatch(hamper, /setInterval\s*\(/,
+assert.match(hamperLocalStore, /DATABASE_VERSION = 2/);
+assert.match(hamperLocalStore, /SHARED_CACHE_STORE = 'shared-cache'/);
+assert.match(hamperLocalStore, /getHamperSharedIndex/);
+assert.match(hamperLocalStore, /commitHamperSharedIndex/);
+assert.match(hamperLocalStore, /getHamperSharedDetail/);
+assert.match(hamperLocalStore, /commitHamperSharedDetail/);
+assert.match(hamperLocalStore, /upsertHamperSharedSummary/);
+assert.match(hamperLocalStore, /lastEventAt\?: number/);
+assert.match(hamperWorkspace, /const eventAt = replayed \? undefined : Date\.now\(\) - 3000/);
+assert.match(hamperWorkspace, /upsertHamperSharedSummary\(userId, summary, eventAt\)/);
+assert.match(pricing, /captureHamperPriceBaseline/);
+assert.match(pricing, /hasHamperPriceChanged/);
+assert.match(hamperWorkspace, /captureHamperPriceBaseline/);
+assert.match(hamperWorkspace, /const itemsPayload: HamperSaveItemInput\[\] = \[\]/);
+assert.match(hamperWorkspace, /applied_price: appliedPrice/);
+assert.match(hamperWorkspace, /product\.price\.valid/);
+assert.match(hamperWorkspace, /listSavedHampers\(client\)/);
+assert.match(hamperWorkspace, /getSavedHamperDetail\(client, hamperId\)/);
+assert.match(hamperRepository, /client\.rpc\('list_tet_hampers'\)/);
+assert.match(hamperRepository, /client\.rpc\('get_tet_hamper_detail'/);
+assert.match(hamperRepository, /client\.rpc\('save_tet_hamper'/);
+assert.doesNotMatch(hamper, /client\.rpc\(/,
+  "HamperBuilder must not own direct Supabase RPC calls.");
+assert.match(hamperWorkspace, /commitHamperSharedDetail\(userId, saved\)/,
+  "A successful save must populate local cache from the committed RPC result, not read it back from Supabase.");
+assert.doesNotMatch(hamperWorkspace, /loadHamperDetails\(savedId\)/,
+  "Saving must not issue a read-after-write detail query.");
+assert.doesNotMatch(hamperWorkspace, /\.from\(['"]tet_hampers['"]\)|\.from\(['"]tet_hamper_items['"]\)/,
+  "Shared reads must go through the authorized list/detail RPC contract.");
+assert.match(hamperWorkspace, /replayedMessages >= 100/,
+  "A full list reconciliation is required when Realtime Replay reaches its maximum result count of 100.");
+assert.match(hamperWorkspace, /3 \* 24 \* 60 \* 60 \* 1000/,
+  "A cursor outside the three-day Replay retention window requires one reconciliation.");
+assert.match(hamperWorkspace, /upsertHamperSharedSummary/,
+  "Committed events update the local summary without refetching every saved Hamper.");
+assert.match(hamperWorkspace, /setWorkspaceView\('library'\)/);
+assert.match(hamperDetail, /tet-hamper-detail-layer/);
+assert.match(hamper, /tet-hamper-sheet-layer/);
+assert.doesNotMatch(hamper + hamperWorkspace, /showLeavePrompt|discardDraftAndBack/,
+  "Leaving the builder for its library must preserve the local draft.");
+assert.match(hamperCss, /var\(--font-family-ui\)/);
+assert.match(hamperCss, /var\(--color-brand-primary\)/);
+const hamperPresentation = [hamper, hamperLibrary, hamperProducts, hamperDetail, hamperPanel].join('\n');
+const hamperCssSelectors = new Set([...hamperCss.matchAll(/\.([A-Za-z_][\w-]*)/g)]
+  .map((match) => match[1])
+  .filter((selector) => selector.startsWith("tet-hamper-")));
+const hamperUsedClasses = new Set([...hamperPresentation.matchAll(/["'\`]([^"'\`]*tet-hamper-[^"'\`]*)["'\`]/g)]
+  .flatMap((match) => match[1].split(/\s+/))
+  .filter((className) => className.startsWith("tet-hamper-")));
+assert.deepEqual(
+  [...hamperCssSelectors].filter((selector) => !hamperUsedClasses.has(selector)),
+  [],
+  "Hamper stylesheet must not retain unused/legacy selectors.",
+);
+assert.doesNotMatch(hamperCss, /#[0-9a-f]{3,8}\b|rgba?\(/i,
+  "Hamper presentation must use RetailOS semantic tokens, not hardcoded colors.");
+assert.match(hamperBroadcast, /deferrable initially deferred/i);
+assert.match(hamperBroadcast, /'itemCount'/);
+assert.match(hamperBroadcast, /'createdAt'/);
+assert.match(hamperReadApi, /security invoker/i);
+assert.match(hamperReadApi, /count\(i\.id\)/i);
+assert.match(hamperReadApi, /revoke all on function/i);
+assert.match(hamperReadApi, /grant execute on function public\.list_tet_hampers\(\) to authenticated/i);
+assert.match(hamperLedgerRls, /alter table private\.tet_hamper_mutations enable row level security/i);
+assert.match(hamperLedgerRls, /revoke all on table private\.tet_hamper_mutations from public, anon, authenticated/i);
+assert.match(hamperExperience, /Hamper tự chọn/);
+assert.match(hamperRebuild, /scope/i);
+assert.doesNotMatch(hamper + hamperWorkspace, /setInterval\s*\(/,
   "Shared Hamper updates must not use polling.");
-assert.match(hamper, /useDeferredValue/);
+assert.match(hamperWorkspace, /useDeferredValue/);
 assert.match(pricing, /searchText: normalizeSearch/);
 assert.match(pricing, /parseDisplayedPrice/);
 assert.match(pricing, /parseStock/);

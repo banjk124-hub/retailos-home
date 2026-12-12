@@ -1,0 +1,198 @@
+# Hamper — Kiến trúc đích và trạng thái triển khai
+
+**Trạng thái:** Rebuild đang thực hiện; chưa đủ điều kiện merge hoặc triển khai Production.  
+**Branch:** fix/ham-01-feature-cache-ham-02-working-state  
+**PR:** #339 — Draft.  
+**Baseline đã rà soát:** 8331a58f26f539bcd7652d21ba4fa491df0d3bb9.  
+**Môi trường:** Chỉ thay đổi branch và Supabase DEV; Production chưa bị tác động.
+
+## 1. Quyết định kiến trúc
+
+Hamper tự chọn được xây lại theo ba ranh giới độc lập:
+
+1. **Local workspace:** danh mục sản phẩm đã xử lý, bản nháp và giỏ hàng đang thao tác nằm trên thiết bị.
+2. **Shared saved list:** Supabase chỉ lưu danh sách Hamper đã được nhân viên xác nhận và phát tín hiệu thay đổi.
+3. **Experience:** thư viện bộ quà và workspace tạo/chỉnh sửa là hai không gian riêng; mobile dùng sheet theo ngữ cảnh, desktop dùng side panel.
+
+Không đưa bản nháp, giỏ hàng, thao tác tăng/giảm số lượng hoặc nội dung tìm kiếm lên Supabase. Không dùng Cloudflare Snapshot Worker làm kho lưu Hamper.
+
+## 2. Kết quả rà soát baseline
+
+Tại baseline 8331a58, HamperBuilder.tsx là một component đơn lớn, đồng thời sở hữu catalog, local Working State, Supabase queries, Realtime, scanner, pricing, save/conflict và toàn bộ UI. Shared list bị đọc lại khi mount, Broadcast, SUBSCRIBED và online; không có cache bền vững cho shared list. Giao diện trộn tìm kiếm, thư viện và giỏ hàng trong một màn hình. Bản nháp mới thêm chưa có price baseline riêng.
+
+Các phát hiện này là baseline lịch sử, không phải mô tả kiến trúc hiện tại của branch sau rebuild.
+
+## 3. Kiến trúc frontend hiện tại
+
+| Thành phần | Trách nhiệm |
+|---|---|
+| HamperBuilder.tsx | Composition layer: điều phối các vùng UI và truyền dữ liệu/hành động |
+| useHamperWorkspace.ts | Workspace state, local persistence lifecycle, catalog refresh, save/conflict flow và Realtime event handling |
+| hamperLocalStore.ts | IndexedDB cho catalog, Working State và shared cache |
+| hamperPricing.ts | Parse giá/tồn từ TỒN GIÁ, tìm kiếm, baseline, kiểm tra thay đổi giá và format VND |
+| hamperRepository.ts | Typed Supabase RPC boundary: list, detail, explicit save |
+| hamperSync.ts | Một private Broadcast channel và Replay subscription |
+| HamperLibraryView.tsx | Thư viện các bộ quà đã lưu và thẻ bản nháp trên thiết bị |
+| HamperProductResults.tsx | Trình bày kết quả tìm kiếm sản phẩm |
+| HamperProductDetailSheet.tsx | Chi tiết sản phẩm: giá, khuyến mãi, tồn, mã hàng và hành động thêm |
+| HamperSelectedProductsPanel.tsx | Danh sách đã chọn, số lượng, tổng tiền, cảnh báo và lưu |
+| useModalFocus.ts | Focus trap, Escape, khôi phục focus cho các modal sheet |
+
+HamperBuilder không sở hữu Supabase query, IndexedDB transaction hoặc Realtime subscription. Data access được gom vào repository/local store; subscription được gom vào sync module; presentation components không tự đọc dữ liệu.
+
+## 4. Local persistence
+
+Hamper dùng IndexedDB riêng, database version 2, tách biệt Data Platform Shared Local Cache. Ba object stores hiện có:
+
+- catalog: danh mục TỒN GIÁ đã parse và metadata release.
+- working-state: bản nháp cục bộ theo authenticated user.
+- shared-cache: summary, detail và Replay cursor của danh sách đã chốt.
+
+Shared cache sử dụng các record type trong cùng object store shared-cache; không có ba object stores riêng tên shared-index/shared-details/sync-state. Replay cursor được lưu cùng record index.
+
+Nguyên tắc:
+- Data Platform Shared Local Cache là nguồn snapshot đã xác minh; Hamper catalog là dữ liệu dẫn xuất.
+- Working State chỉ tồn tại local, không gọi Supabase khi gõ tên, thêm sản phẩm hoặc đổi số lượng.
+- Shared cache là bản sao local của dữ liệu đã chốt; đọc cache trước, chỉ gọi Supabase khi cache miss hoặc cần reconciliation/refresh có chủ đích.
+- Ghi cache có transaction, kiểm tra revision và read-back verification.
+- Dữ liệu mới không hợp lệ hoặc cũ hơn không được ghi đè last-known-good.
+- Hiện tại cache partition theo user ID để cô lập người dùng trên cùng thiết bị. Scope chia sẻ cuối cùng chưa được chốt; nếu scope là cửa hàng/chi nhánh hoặc tổ chức, phải đưa server-authoritative scope ID vào cache namespace và RLS trước khi nghiệm thu.
+
+## 5. Supabase boundary và đồng bộ
+
+### RPC
+
+Hai migration mới đã áp dụng trên Supabase DEV:
+
+- 20261212095053_tet_hamper_broadcast_summary.sql
+- 20261212095134_tet_hamper_read_api.sql
+- 20261212100916_tet_hamper_mutation_ledger_rls.sql
+
+RPC:
+- list_tet_hampers(): trả summary cùng item_count.
+- get_tet_hamper_detail(p_hamper_id): trả parent và toàn bộ items trong một lần đọc.
+- save_tet_hamper(...): giao dịch lưu chính thức với expected revision và idempotency request ID.
+
+Hai RPC đọc mới dùng SECURITY INVOKER, thu hồi EXECUTE của PUBLIC/anon và chỉ cấp cho authenticated. Đã kiểm tra trên DEV: anon không gọi được; authenticated có EXECUTE. Việc đọc vẫn chịu RLS của các bảng.
+
+### Broadcast
+
+Migration 20261212095053 thay trigger cũ bằng DEFERRABLE INITIALLY DEFERRED constraint trigger. Trigger phát sau khi giao dịch hoàn tất, vì vậy item_count được tính sau khi parent và items đã được ghi.
+
+Payload gồm hamperId, revision, action, name, status, itemCount, createdAt và updatedAt. Payload chỉ chứa metadata của danh sách đã chốt; không chứa product catalog, hình ảnh, bản nháp hay giỏ hàng.
+
+### Cache-first và Replay
+
+- Một private channel: tet-hampers; event: hamper.changed.
+- @supabase/supabase-js trong project là 2.120.0; Realtime Replay hiện hỗ trợ tối đa 100 message mỗi lần Replay, mặc định 25, retention 72 giờ.
+- Cursor epoch-millisecond được lưu local.
+- Event có revision cũ/equal bị bỏ qua.
+- Replay event cập nhật summary nhưng không đẩy cursor theo thời điểm nhận ở client; cursor chỉ tiến khi có live event mới hoặc full-list reconciliation hoàn tất. Điều này tránh bỏ sót các replay event còn lại nếu kết nối đứt giữa chừng. Replay có thể gửi lại event cũ ở lần reconnect tiếp theo; revision guard làm thao tác này idempotent.
+- Live event cập nhật cursor với overlap 3 giây để tránh lệch thời điểm nhận; chỉ tải detail khi người dùng mở hoặc khi detail đang hiển thị và không có bản nháp dirty.
+- Nếu detail đang dirty, giữ nguyên bản nháp và yêu cầu nhân viên giải quyết thay đổi.
+- Full-list reconciliation chỉ xảy ra khi cache chưa có, cursor quá retention, Replay trả đủ 100 message hoặc payload không đúng hợp đồng.
+- Không polling; SUBSCRIBED không phải lý do tải lại danh sách.
+- Thiết bị lưu bản mới sau khi nhận và xác minh; các lần mở sau đọc local cache.
+
+Khi lưu thành công, thiết bị tạo detail/index cache từ kết quả RPC và payload đã gửi. Không đọc lại detail hoặc list sau save.
+
+## 6. Quy tắc nghiệp vụ
+
+- Giá bán hiện tại lấy từ TỒN GIÁ cột 11; cột 6 không thay thế.
+- Tiền lưu bằng integer VND.
+- Giữ nguyên nhãn khuyến mãi; định dạng không xác định phải báo kiểm tra, không tự suy đoán.
+- Mỗi sản phẩm có price baseline ngay khi thêm vào bản nháp hoặc khi tải từ Hamper đã lưu.
+- Snapshot mới chỉ làm tính lại giá/tồn; không tự sửa nội dung bản nháp.
+- Chỉ cảnh báo khi giá thực sự đổi, giá hiện tại không hợp lệ, tồn không đủ/không xác định hoặc có xung đột khi lưu.
+- Tồn bằng 0 vẫn được xem nhưng không được thêm với số lượng dương.
+- Hamper không giữ chỗ và không trừ tồn kho.
+
+## 7. Experience và presentation
+
+- Thư viện bộ quà là màn hình riêng; builder chỉ tập trung tìm và ghép sản phẩm.
+- Mobile: sản phẩm đã chọn và chi tiết sản phẩm mở thành bottom sheet; tổng tiền/hành động luôn có trên bottom bar; scanner dùng runtime hiện có.
+- Desktop: kết quả tìm kiếm ở vùng chính; sản phẩm đã chọn nằm ở side panel; chi tiết sản phẩm mở thành side panel.
+- Thông tin sản phẩm ưu tiên hình ảnh, tên, giá bán hiện tại và trạng thái tồn. Mã hàng, mã vạch và nguồn là thông tin phụ.
+- Typography, màu, trạng thái và spacing sử dụng RetailOS semantic tokens; không tạo bảng token song song.
+- Nội dung hiển thị dùng tiếng Việt nghiệp vụ bán lẻ; cache, revision, replay, snapshot và Working State không xuất hiện như nội dung hướng dẫn nhân viên.
+- Motion phải tuân thủ PCR-01: không làm mất bản nháp, không che khuất thao tác chính, không phát toast chung cho một lần snapshot refresh không gây ảnh hưởng.
+
+Code UI mới đã được triển khai; runtime review trên thiết bị thực tế chưa hoàn tất.
+
+## 8. Supabase DEV — bảo mật và scope
+
+- Project: vaqljqzriyhcdudpfupk.
+- Tables: public.tet_hampers, public.tet_hamper_items, private.tet_hamper_mutations.
+- Public tables có RLS.
+- Policy hiện tại cho phép active operational employee trong cùng Supabase project; chưa giới hạn theo store/site.
+- employee_accounts hiện không có site_id/store_id. Không được suy ra SITE=1508 từ ETL.
+- private.tet_hamper_mutations đã bật RLS và thu hồi toàn bộ quyền trực tiếp của PUBLIC/anon/authenticated. Không tạo policy cố ý; bảng chỉ được truy cập bởi private SECURITY DEFINER implementation do postgres sở hữu. Security advisor vẫn báo RLS-enabled-no-policy ở mức info — đây là trạng thái deny-by-default có chủ đích, không phải thiếu policy cần mở quyền.
+- Scope chia sẻ (toàn tổ chức hay từng cửa hàng/chi nhánh) vẫn là blocker. Không merge/deploy trước khi quyết định và xác định nguồn định danh scope.
+
+## 9. Cloudflare và Data Platform
+
+Không có thay đổi Cloudflare trong rebuild này. Snapshot Worker, R2, SnapshotHub và Auth service tiếp tục làm nhiệm vụ phát hành snapshot. Hamper không gửi bản nháp/giỏ hàng qua Cloudflare, không lưu danh sách đã chốt trong R2/KV/D1 và không dùng WebSocket snapshot để truyền dữ liệu Hamper. Supabase Broadcast chỉ báo danh sách đã chốt thay đổi.
+
+## 10. Nợ kỹ thuật đã xử lý và còn lại
+
+Đã xử lý trong branch:
+- Thay composition multi-workspace bằng library và builder riêng.
+- Thay CSS cũ bằng stylesheet dùng semantic tokens.
+- Tách workspace lifecycle, Supabase repository, Realtime sync và presentation components.
+- Bổ sung shared local cache và Replay cursor.
+- Bỏ query chain trực tiếp khỏi HamperBuilder.
+- Bỏ per-event full-list/detail fetch và read-after-write.
+- Thêm price baseline cho item mới trong draft.
+- Bổ sung read RPC và broadcast summary metadata.
+
+Còn blocker:
+1. Chốt sharing scope và triển khai RLS/cache namespace tương ứng.
+2. RLS và direct grants của private mutation ledger đã được khóa trong migration 20261212100916; giữ trạng thái không policy để deny-by-default.
+3. Chạy exact-head CI; CI xanh ở commit 8331a58 không phải bằng chứng cho head hiện tại.
+4. Authenticated browser acceptance trên hai thiết bị, bao gồm offline/reconnect, revision conflict và price/stock change.
+5. Kiểm chứng UI thực tế trên mobile/desktop và đối chiếu ED/PCR-01.
+6. Xác minh route parity, CSS/import inventory và không còn selector/component cũ không được dùng.
+
+## 11. Delivery gates
+
+| Gate | Điều kiện |
+|---|---|
+| Data ownership | Không có draft/giỏ hàng trên Supabase; save là thao tác chủ động |
+| Local continuity | Catalog, draft và shared cache có vòng đời độc lập; reload/offline giữ được dữ liệu |
+| Shared sync | RPC save atomic; deferred Broadcast; Replay; không polling; không read-after-write |
+| Authorization | Scope được chốt; RLS, function grants và cache partition cùng một scope |
+| Business correctness | Giá cột 11, baseline, tồn kho, conflict và promotion parser được kiểm chứng |
+| Experience | Library/builder tách biệt; mobile sheets; desktop panels; microcopy và typography đúng RetailOS |
+| Runtime | Exact-head CI và browser acceptance hai thiết bị pass |
+| Release | Chỉ sau khi tất cả gate pass; Production chưa được thay đổi |
+
+**PR #339 tiếp tục ở trạng thái Draft. Không merge, không deploy Production và không áp dụng migration lên Production trong giai đoạn này.**
+
+## 12. HAM-ACCEPTANCE — audit bổ sung ngày 2026-12-12
+
+### Baseline và các sửa lỗi đã đưa vào branch
+- HAM-AUDIT-001: cache hit phải hydrate shared library ngay; cache read failure phải thử authorized reconciliation. Đã sửa trong `useHamperWorkspace.ts`; source-contract guard nằm trong `scripts/test-seasonal-tet-data.mjs`.
+- HAM-AUDIT-002: đã đối chiếu live Supabase DEV migration history, RLS policies, function grants và table grants. Anonymous không có EXECUTE trên Hamper RPC; authenticated không có quyền ghi trực tiếp vào hai bảng public Hamper. Production không được truy cập hoặc thay đổi trong đợt audit.
+- HAM-AUDIT-003: draft-switch confirmation dùng `useModalFocus` để focus trap, Escape và restore focus.
+- HAM-AUDIT-004: khi persist Working State của tài khoản trước thất bại trong lúc đổi tài khoản, luồng phải fail-closed: giữ bản nháp trong protected in-memory recovery slot, ẩn dữ liệu cũ khỏi UI tài khoản mới, khóa navigation và pause Realtime reads cho đến khi retry persist thành công.
+- Đồng bộ dirty ref ngay trong thao tác chỉnh sửa để tránh cửa sổ thời gian trước lần render kế tiếp.
+
+### Kiểm chứng CI
+- Run `48964050528`: PASS trên head `39c7f77`.
+- Run `48966313965`: PASS trên commit `102202e`; bao gồm build, preflight, Worker security/contract, responsive/runtime evidence và IndexedDB recovery.
+- Run `48966561471`: bị cancel khi branch tiếp tục nhận commit mới; không được tính là PASS.
+- Các commit sau `102202e` chưa có CI PASS được xác nhận. Phải chạy lại CI trên exact final head trước khi chuyển PR khỏi Draft.
+
+### Acceptance còn bắt buộc
+- [ ] Chốt sharing scope: toàn tổ chức hay theo cửa hàng/chi nhánh; xác định nguồn định danh scope có thẩm quyền. Không suy ra SITE từ ETL.
+- [ ] Sau khi scope được chốt: đồng bộ scope ID trong schema, RLS, RPC authorization, Broadcast topic/policy và IndexedDB namespace.
+- [ ] Test fail-closed account switch bằng cách mô phỏng IndexedDB write failure; xác minh không mất draft và không hiển thị dữ liệu tài khoản trước cho tài khoản sau.
+- [ ] Authenticated acceptance trên hai thiết bị: save, live Broadcast, Replay, offline/reconnect, duplicate event, revision conflict và archive.
+- [ ] Multi-tab cùng tài khoản: hai tab sửa cùng một Hamper, stale save, tab sleep/reconnect và xử lý idempotency.
+- [ ] Business acceptance: giá/khuyến mãi/tồn thay đổi giữa lúc thêm và lưu; cảnh báo đúng dòng; không tự động ghi đè draft; kiểm tra tồn không giữ chỗ.
+- [ ] Runtime experience trên mobile, tablet và desktop thật: responsive layout, bottom sheet, side panel, keyboard, focus, scroll, reduced motion.
+- [ ] Architecture cleanup: route parity, import graph, CSS selector inventory, API boundary và loại bỏ mọi đường chạy cũ không còn sử dụng.
+- [ ] Exact-head CI PASS sau toàn bộ sửa đổi và cập nhật tài liệu.
+- [ ] Chỉ sau các mục trên mới đề xuất merge; Production vẫn bất biến.
+
+**Trạng thái nghiệm thu: IN PROGRESS. Không coi CI của commit cũ hoặc source-contract assertions là thay thế cho authenticated multi-device runtime acceptance.**

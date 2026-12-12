@@ -1,0 +1,1087 @@
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { getCachedSnapshotDatasets, SHARED_DATASETS_UPDATED_EVENT } from '../../data/moduleDataService';
+import { supabaseClient } from '../../auth/services/supabaseClient';
+import { useJourneyController, useJourneyPageIdentity } from '../../../platform/journey/JourneyControllerProvider';
+import {
+  parseTonGiaDataset,
+  searchHamperProducts,
+  captureHamperPriceBaseline,
+  hasHamperPriceChanged,
+  type HamperPriceBaseline,
+  type HamperProduct,
+} from './hamperPricing';
+import { subscribeToHamperChanges, type HamperBroadcastMessage } from './hamperSync';
+import {
+  listSavedHampers,
+  getSavedHamperDetail,
+  saveSavedHamper,
+  type HamperSaveItemInput,
+  type HamperSaveResult,
+} from './hamperRepository';
+import {
+  clearHamperWorkingState,
+  commitHamperCatalogCache,
+  getHamperCatalogCache,
+  getHamperWorkingState,
+  saveHamperWorkingState,
+  getHamperSharedIndex,
+  commitHamperSharedIndex,
+  getHamperSharedDetail,
+  commitHamperSharedDetail,
+  upsertHamperSharedSummary,
+  type HamperSharedSummary,
+  type HamperDraftItemSnapshot,
+  type HamperSavedItemSnapshot,
+  type HamperSavedSnapshot,
+} from './hamperLocalStore';
+
+type SavedHamperItem = HamperSavedItemSnapshot;
+type SavedHamper = HamperSavedSnapshot & { itemCount?: number };
+type DraftItem = HamperDraftItemSnapshot;
+
+type CatalogMeta = {
+  releaseId: string;
+  snapshotDate: string;
+};
+
+type PricedLine = {
+  draft: DraftItem;
+  product: HamperProduct | null;
+  baseline: HamperPriceBaseline | null;
+  priceChanged: boolean;
+  stockExceeded: boolean;
+};
+
+function getDraftPriceBaseline(draft: DraftItem): HamperPriceBaseline | null {
+  if (draft.priceBaseline) return draft.priceBaseline;
+  if (!draft.savedItem) return null;
+  return {
+    appliedPrice: Number(draft.savedItem.applied_price),
+    regularPrice: draft.savedItem.regular_price === null ? null : Number(draft.savedItem.regular_price),
+    promotionLabel: draft.savedItem.promotion_label ?? null,
+    displayPriceRaw: draft.savedItem.raw_display_price,
+    releaseId: draft.savedItem.snapshot_release_id,
+    snapshotDate: draft.savedItem.snapshot_date,
+  };
+}
+
+export function useHamperWorkspace({
+  isOffline,
+  isPageActive,
+}: {
+  isOffline: boolean;
+  isPageActive: boolean;
+}) {
+  const client = supabaseClient;
+  const journey = useJourneyController();
+  const pageIdentity = useJourneyPageIdentity();
+  const [catalog, setCatalog] = useState<HamperProduct[]>([]);
+  const [catalogMeta, setCatalogMeta] = useState<CatalogMeta | null>(null);
+  const [sharedHampers, setSharedHampers] = useState<SavedHamper[]>([]);
+  const [sharedListReady, setSharedListReady] = useState(false);
+  const [workspaceView, setWorkspaceView] = useState<'library' | 'builder'>('library');
+  const [detailProduct, setDetailProduct] = useState<HamperProduct | null>(null);
+  const [selectedHamper, setSelectedHamper] = useState<SavedHamper | null>(null);
+  const [hamperName, setHamperName] = useState('');
+  const [draftItems, setDraftItems] = useState<DraftItem[]>([]);
+  const [query, setQuery] = useState('');
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const [conflict, setConflict] = useState(false);
+  const [workspaceUserId, setWorkspaceUserId] = useState<string | null>(null);
+  const [workspaceRestored, setWorkspaceRestored] = useState(false);
+  const [localDraftError, setLocalDraftError] = useState('');
+  const [localDraftSaved, setLocalDraftSaved] = useState(false);
+  const [accountSwitchBlocked, setAccountSwitchBlocked] = useState(false);
+  const [showSwitchPrompt, setShowSwitchPrompt] = useState(false);
+  const [pendingHamperId, setPendingHamperId] = useState<string | null>(null);
+  const dirtyRef = useRef(dirty);
+  const selectedRef = useRef(selectedHamper);
+  const requestIdRef = useRef<string | null>(null);
+  const openRequestRef = useRef(0);
+  const catalogLoadSequenceRef = useRef(0);
+  const workingStateRef = useRef({ selectedHamper, hamperName, draftItems, dirty });
+  const workingStateUserIdRef = useRef<string | null>(null);
+  const pendingAccountSwitchRef = useRef<{ userId: string; draft: typeof workingStateRef.current } | null>(null);
+  const restoreForUserRef = useRef<((userId: string | null) => Promise<void>) | null>(null);
+  workingStateRef.current = { selectedHamper, hamperName, draftItems, dirty };
+  const markDraftDirty = useCallback(() => {
+    requestIdRef.current = null;
+    dirtyRef.current = true;
+    setDirty(true);
+    setLocalDraftSaved(false);
+  }, []);
+  dirtyRef.current = dirty;
+  selectedRef.current = selectedHamper;
+
+  const loadCatalog = useCallback(async () => {
+    const sequence = ++catalogLoadSequenceRef.current;
+    let featureCache: Awaited<ReturnType<typeof getHamperCatalogCache>> | undefined;
+    try {
+      featureCache = await getHamperCatalogCache();
+      if (sequence !== catalogLoadSequenceRef.current) return;
+      if (featureCache) {
+        setCatalog(featureCache.products);
+        setCatalogMeta({ releaseId: featureCache.releaseId, snapshotDate: featureCache.snapshotDate });
+      }
+    } catch (cacheError) {
+      console.warn('[Hamper] Could not read the local product catalog; retaining the current in-memory catalog.', cacheError);
+    }
+
+    try {
+      const records = await getCachedSnapshotDatasets(['ton-gia']);
+      if (sequence !== catalogLoadSequenceRef.current) return;
+      const record = records.find((item) => item.datasetId === 'ton-gia');
+      if (!record) return;
+      if (featureCache?.releaseId === record.releaseId && featureCache.snapshotDate === record.snapshotDate) return;
+
+      const products = parseTonGiaDataset(record.data);
+      if (sequence !== catalogLoadSequenceRef.current) return;
+      try {
+        await commitHamperCatalogCache({
+          releaseId: record.releaseId,
+          snapshotDate: record.snapshotDate,
+          publishedAt: record.publishedAt,
+          products,
+        });
+      } catch (cacheWriteError) {
+        if (sequence !== catalogLoadSequenceRef.current) return;
+        if (cacheWriteError instanceof Error && cacheWriteError.message.includes('Catalog cũ hơn')) {
+          const activeCache = await getHamperCatalogCache().catch(() => featureCache);
+          if (activeCache) {
+            setCatalog(activeCache.products);
+            setCatalogMeta({ releaseId: activeCache.releaseId, snapshotDate: activeCache.snapshotDate });
+          }
+          return;
+        }
+        console.warn('[Hamper] Could not persist the refreshed catalog; using the verified source for this session.', cacheWriteError);
+        setCatalog(products);
+        setCatalogMeta({ releaseId: record.releaseId, snapshotDate: record.snapshotDate });
+        return;
+      }
+      if (sequence !== catalogLoadSequenceRef.current) return;
+      setCatalog(products);
+      setCatalogMeta({ releaseId: record.releaseId, snapshotDate: record.snapshotDate });
+    } catch (loadError) {
+      if (sequence !== catalogLoadSequenceRef.current) return;
+      console.warn('[Hamper] Product catalog refresh failed; last-known-good data remains active.', loadError);
+    }
+  }, []);
+
+  const loadSharedHampers = useCallback(async (
+    force = false,
+    targetUserId?: string,
+    initialCursor?: number,
+  ): Promise<SavedHamper[]> => {
+    if (!client) {
+      setSharedListReady(true);
+      setError('Danh sách bộ quà chưa sẵn sàng.');
+      return [];
+    }
+    let userId = targetUserId ?? workspaceUserId;
+    if (!userId) {
+      const { data, error: sessionError } = await client.auth.getSession();
+      if (sessionError) {
+        setSharedListReady(true);
+        setError('Chưa thể xác định tài khoản đang đăng nhập.');
+        return [];
+      }
+      userId = data.session?.user.id ?? '';
+    }
+    if (!userId) {
+      setSharedListReady(true);
+      setError('Đăng nhập để xem danh sách bộ quà đã lưu.');
+      return [];
+    }
+
+    let cachedIndex: Awaited<ReturnType<typeof getHamperSharedIndex>> = undefined;
+    let cacheReadFailed = false;
+    try {
+      cachedIndex = await getHamperSharedIndex(userId);
+    } catch {
+      // A cache read failure must not erase the in-memory list or prevent an online recovery read.
+      cacheReadFailed = true;
+      setError('Chưa thể mở danh sách đã lưu trên thiết bị. Đang thử tải lại danh sách.');
+    }
+    const applyEntries = (entries: readonly HamperSharedSummary[]) => {
+      if (!workspaceUserId || workspaceUserId === userId) {
+        setSharedHampers(entries.map((entry) => ({ ...entry, items: [] })));
+        setSharedListReady(true);
+      }
+      const current = selectedRef.current;
+      if (current && dirtyRef.current) {
+        const remote = entries.find((entry) => entry.id === current.id);
+        if (!remote || remote.revision > current.revision) {
+          setConflict(true);
+          setNotice('Bộ quà đã được người khác thay đổi. Bản bạn đang làm trên thiết bị vẫn được giữ nguyên.');
+        }
+      }
+    };
+    if (cachedIndex) applyEntries(cachedIndex.entries);
+
+    if (cachedIndex && !force) {
+      setError('');
+      return cachedIndex.entries.map((entry) => ({ ...entry, items: [] }));
+    }
+    if (isOffline || !navigator.onLine) {
+      if (!cachedIndex) {
+        setSharedListReady(true);
+        if (cacheReadFailed) {
+          setError('Chưa thể mở danh sách đã lưu trên thiết bị. Kết nối mạng để thử lại.');
+          return [];
+        }
+        setError('Chưa có danh sách bộ quà trên thiết bị này. Kết nối mạng để tải lần đầu.');
+      }
+      return cachedIndex?.entries.map((entry) => ({ ...entry, items: [] })) ?? [];
+    }
+
+    const cursor = initialCursor ?? cachedIndex?.lastEventAt ?? Date.now() - 5000;
+    try {
+      const summaries = await listSavedHampers(client);
+      try {
+        await commitHamperSharedIndex({ userId, entries: summaries, lastEventAt: cursor });
+      } catch {
+        // A Broadcast may have advanced the local cache while this read was in flight.
+        // Keep that newer cache instead of replacing it with this older query result.
+        let latest: Awaited<ReturnType<typeof getHamperSharedIndex>> = undefined;
+        try {
+          latest = await getHamperSharedIndex(userId);
+        } catch {
+          // The existing record is unreadable; keep the server result in memory without overwriting it.
+        }
+        if (latest) {
+          applyEntries(latest.entries);
+          return latest.entries.map((entry) => ({ ...entry, items: [] }));
+        }
+        applyEntries(summaries);
+        setError('Đã mở danh sách nhưng chưa thể lưu lại trên thiết bị. Hãy giữ kết nối để tiếp tục.');
+        return summaries.map((entry) => ({ ...entry, items: [] }));
+      }
+      applyEntries(summaries);
+      setError('');
+      return summaries.map((entry) => ({ ...entry, items: [] }));
+    } catch {
+      setSharedListReady(true);
+      setError(cachedIndex
+        ? 'Chưa thể đối chiếu danh sách bộ quà. Bản đã lưu trên thiết bị vẫn dùng được.'
+        : 'Không thể tải danh sách bộ quà. Vui lòng thử lại khi có kết nối.');
+      return cachedIndex?.entries.map((entry) => ({ ...entry, items: [] })) ?? [];
+    }
+  }, [client, workspaceUserId, isOffline]);
+
+  const loadHamperDetails = useCallback(async (
+    hamperId: string,
+    force = false,
+    targetUserId?: string,
+  ): Promise<SavedHamper | null> => {
+    if (!client) return null;
+    let userId = targetUserId ?? workspaceUserId;
+    if (!userId) {
+      const { data, error: sessionError } = await client.auth.getSession();
+      if (sessionError) return null;
+      userId = data.session?.user.id ?? '';
+    }
+    if (!userId) return null;
+
+    let cached: SavedHamper | undefined;
+    try {
+      const [index, detail] = await Promise.all([
+        getHamperSharedIndex(userId),
+        getHamperSharedDetail(userId, hamperId),
+      ]);
+      cached = detail;
+      const summary = index?.entries.find((entry) => entry.id === hamperId);
+      if (cached && !force && (!summary || cached.revision >= summary.revision)) return cached;
+      if ((isOffline || !navigator.onLine) && cached) return cached;
+      if ((isOffline || !navigator.onLine) && !cached) {
+        setError('Chưa có bộ quà này trên thiết bị. Kết nối mạng để mở.');
+        return null;
+      }
+    } catch {
+      // Preserve the in-memory view and try the authorized server read when online.
+      setError('Chưa thể mở bộ quà từ bản lưu trên thiết bị. Đang thử mở lại khi có mạng.');
+    }
+    if ((isOffline || !navigator.onLine) && !cached) {
+      setError('Bộ quà này chưa có trên thiết bị. Kết nối mạng để mở.');
+      return null;
+    }
+
+    try {
+      const result = await getSavedHamperDetail(client, hamperId);
+      if (!result) {
+        setError('Không thể mở bộ quà đã chọn.');
+        return cached ?? null;
+      }
+      try {
+        await commitHamperSharedDetail(userId, result);
+      } catch {
+        setError('Đã mở bộ quà nhưng chưa thể lưu lại trên thiết bị. Hãy giữ kết nối để hoàn tất.');
+      }
+      if (!workspaceUserId || workspaceUserId === userId) {
+        setSharedHampers((current) => {
+          const summary = {
+            id: result.id, name: result.name, revision: result.revision, status: result.status,
+            created_at: result.created_at, updated_at: result.updated_at, itemCount: result.items.length, items: [],
+          } as SavedHamper;
+          const next = current.filter((entry) => entry.id !== result.id);
+          return [summary, ...next].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+        });
+      }
+      setError('');
+      return result;
+    } catch {
+      setError('Không thể tải bộ quà đã chọn. Bản đã lưu trên thiết bị vẫn được giữ nguyên.');
+      return cached ?? null;
+    }
+  }, [client, workspaceUserId, isOffline]);
+
+  const selectHamper = useCallback((hamper: SavedHamper) => {
+    openRequestRef.current += 1;
+    setSelectedHamper(hamper);
+    setHamperName(hamper.name);
+    setDraftItems(hamper.items.map((item) => ({
+      goldcode: item.goldcode,
+      quantity: Number(item.quantity),
+      savedItem: item,
+    })));
+    setDirty(false);
+    setLocalDraftSaved(true);
+    setConflict(false);
+    setLocalDraftError('');
+    setError('');
+    setNotice('');
+    setCartOpen(false);
+    requestIdRef.current = null;
+  }, []);
+
+  const startNewHamper = useCallback(async (draftAlreadyCleared = false) => {
+    if (!draftAlreadyCleared && workspaceUserId) {
+      try {
+        await clearHamperWorkingState(workspaceUserId);
+      } catch {
+        setLocalDraftError('Không thể xóa bản nháp cũ khỏi thiết bị. Bản đang làm vẫn được giữ nguyên.');
+        return;
+      }
+    }
+    openRequestRef.current += 1;
+    setSelectedHamper(null);
+    setHamperName('');
+    setDraftItems([]);
+    setDirty(false);
+    setLocalDraftSaved(false);
+    setConflict(false);
+    setLocalDraftError('');
+    setError('');
+    setNotice('');
+    setCartOpen(false);
+    setWorkspaceView('builder');
+    requestIdRef.current = null;
+  }, [workspaceUserId]);
+
+  const openHamper = useCallback(async (hamperId: string, draftAlreadyCleared = false) => {
+    const requestId = openRequestRef.current + 1;
+    openRequestRef.current = requestId;
+    const details = await loadHamperDetails(hamperId);
+    if (!details || requestId !== openRequestRef.current) return;
+    if (!draftAlreadyCleared && workspaceUserId) {
+      try {
+        await clearHamperWorkingState(workspaceUserId);
+      } catch {
+        setLocalDraftError('Không thể xóa bản nháp khỏi thiết bị. Bản đang làm vẫn được giữ nguyên; chưa chuyển bộ quà.');
+        return;
+      }
+    }
+    if (requestId === openRequestRef.current) {
+      selectHamper(details);
+      setWorkspaceView('builder');
+    }
+  }, [loadHamperDetails, selectHamper, workspaceUserId]);
+
+  const requestOpenHamper = (hamperId: string) => {
+    if (selectedHamper?.id === hamperId) {
+      setWorkspaceView('builder');
+      return;
+    }
+    if (dirty) {
+      setPendingHamperId(hamperId);
+      setShowSwitchPrompt(true);
+      return;
+    }
+    void openHamper(hamperId);
+  };
+
+  const requestNewHamper = () => {
+    if (dirty) {
+      setPendingHamperId('new');
+      setShowSwitchPrompt(true);
+      return;
+    }
+    void startNewHamper();
+  };
+
+  const discardAndSwitchHamper = async () => {
+    if (workspaceUserId) {
+      try {
+        await clearHamperWorkingState(workspaceUserId);
+      } catch {
+        setLocalDraftError('Không thể xóa bản nháp khỏi bộ nhớ thiết bị. Bản nháp vẫn được giữ nguyên; chưa chuyển Hamper.');
+        return;
+      }
+    }
+    const target = pendingHamperId;
+    setShowSwitchPrompt(false);
+    setPendingHamperId(null);
+    setDirty(false);
+    setDraftItems([]);
+    setHamperName('');
+    setSelectedHamper(null);
+    if (target === 'new') void startNewHamper(true);
+    else if (target) void openHamper(target, true);
+  };
+
+  useEffect(() => {
+    let active = true;
+    let currentUserId: string | null | undefined;
+    let restoreSequence = 0;
+    if (!client) {
+      setWorkspaceRestored(true);
+      return () => { active = false; };
+    }
+
+    const restoreForUser = async (userId: string | null) => {
+      if (!active) return;
+      if (pendingAccountSwitchRef.current) {
+        setAccountSwitchBlocked(true);
+        setWorkspaceRestored(false);
+        return;
+      }
+      if (currentUserId === userId) return;
+      const previousUserId = workingStateUserIdRef.current;
+      currentUserId = userId;
+      const sequence = ++restoreSequence;
+      if (previousUserId && dirtyRef.current) {
+        const previousDraft = workingStateRef.current;
+        try {
+          await saveHamperWorkingState({
+            userId: previousUserId,
+            selectedHamper: previousDraft.selectedHamper,
+            hamperName: previousDraft.hamperName,
+            draftItems: previousDraft.draftItems,
+          });
+        } catch {
+          pendingAccountSwitchRef.current = { userId: previousUserId, draft: previousDraft };
+          currentUserId = undefined;
+          setAccountSwitchBlocked(true);
+          setWorkspaceRestored(false);
+          setWorkspaceUserId(null);
+          workingStateUserIdRef.current = null;
+          setSharedHampers([]);
+          setSharedListReady(true);
+          setWorkspaceView('library');
+          setSelectedHamper(null);
+          selectedRef.current = null;
+          setHamperName('');
+          setDraftItems([]);
+          setDirty(false);
+          dirtyRef.current = false;
+          setConflict(false);
+          setNotice('');
+          setLocalDraftError('Chưa thể lưu bản nháp của tài khoản trước. Nội dung được giữ tạm trong phiên này; hãy thử lưu lại trước khi tiếp tục tài khoản mới. Không đóng hoặc tải lại trang.');
+          return;
+        }
+      }
+      if (!active || sequence !== restoreSequence) return;
+
+      setAccountSwitchBlocked(false);
+      setWorkspaceRestored(false);
+      setWorkspaceUserId(userId);
+      workingStateUserIdRef.current = userId;
+      setSharedHampers([]);
+      setSharedListReady(false);
+      setWorkspaceView('library');
+      setSelectedHamper(null);
+      selectedRef.current = null;
+      setHamperName('');
+      setDraftItems([]);
+      setDirty(false);
+      dirtyRef.current = false;
+      setConflict(false);
+      setNotice('');
+
+      try {
+        if (userId) {
+          const saved = await getHamperWorkingState(userId);
+          if (!active || sequence !== restoreSequence) return;
+          if (saved) {
+            setSelectedHamper(saved.selectedHamper);
+            selectedRef.current = saved.selectedHamper;
+            setHamperName(saved.hamperName);
+            setDraftItems(saved.draftItems);
+            setDirty(true);
+            setLocalDraftSaved(true);
+            dirtyRef.current = true;
+            setConflict(false);
+            setNotice('Đã khôi phục bản nháp được lưu trên thiết bị.');
+            if (saved.selectedHamper) {
+              try {
+                const cachedIndex = await getHamperSharedIndex(userId);
+                if (!active || sequence !== restoreSequence) return;
+                const latest = cachedIndex?.entries.find((entry) => entry.id === saved.selectedHamper?.id);
+                if (!latest || latest.revision > saved.selectedHamper.revision) {
+                  setConflict(true);
+                  setNotice('Bộ quà đã có thay đổi mới. Bản nháp trên thiết bị vẫn được giữ nguyên để bạn quyết định.');
+                } else if (latest.revision < saved.selectedHamper.revision) {
+                  setNotice('Đã khôi phục bản nháp. Danh sách đã lưu sẽ được kiểm tra khi kết nối trở lại.');
+                }
+              } catch {
+                setNotice('Đã mở lại bản nháp. Chưa thể kiểm tra bản đã lưu; nội dung bạn đang làm vẫn được giữ nguyên.');
+              }
+            }
+          }
+        }
+      } catch (restoreError) {
+        if (active && sequence === restoreSequence) {
+          console.warn('[Hamper] Local draft restore failed.', restoreError);
+          setLocalDraftError('Chưa thể mở lại bản nháp. Dữ liệu cũ vẫn được giữ nguyên; hãy thử tải lại trang.');
+        }
+      } finally {
+        if (active && sequence === restoreSequence) setWorkspaceRestored(true);
+      }
+    };
+
+    restoreForUserRef.current = restoreForUser;
+
+    const authListener = client.auth.onAuthStateChange((_event, session) => {
+      const nextUserId = session?.user.id ?? null;
+      queueMicrotask(() => { void restoreForUser(nextUserId); });
+    });
+
+    void client.auth.getSession().then(({ data, error: sessionError }) => {
+      if (sessionError) throw sessionError;
+      return restoreForUser(data.session?.user.id ?? null);
+    }).catch((restoreError) => {
+      if (active) {
+        console.warn('[Hamper] Could not read the authenticated session for draft restore.', restoreError);
+        setLocalDraftError('Chưa thể xác định tài khoản để mở lại bản nháp. Hãy thử tải lại trang.');
+        setWorkspaceRestored(true);
+      }
+    });
+
+    return () => {
+      active = false;
+      authListener.data.subscription.unsubscribe();
+    };
+  }, [client]);
+
+  useEffect(() => {
+    if (!workspaceRestored || !workspaceUserId || !dirty) return;
+    const timeout = window.setTimeout(() => {
+      void saveHamperWorkingState({
+        userId: workspaceUserId,
+        selectedHamper,
+        hamperName,
+        draftItems,
+      }).then(() => {
+        setLocalDraftError('');
+        setLocalDraftSaved(true);
+      }).catch((saveError) => {
+        setLocalDraftSaved(false);
+        console.warn('[Hamper] Local draft persistence failed.', saveError);
+        setLocalDraftError('Bản nháp vẫn đang mở nhưng chưa được lưu trên thiết bị. Hãy giữ nguyên trang và thử lại.');
+      });
+    }, 150);
+    return () => window.clearTimeout(timeout);
+  }, [workspaceRestored, workspaceUserId, dirty, selectedHamper, hamperName, draftItems]);
+
+  const retryPendingAccountSwitch = useCallback(async () => {
+    const pending = pendingAccountSwitchRef.current;
+    if (!pending || !client) return;
+    setBusy(true);
+    try {
+      const { data, error: sessionError } = await client.auth.getSession();
+      if (sessionError) throw sessionError;
+      await saveHamperWorkingState({
+        userId: pending.userId,
+        selectedHamper: pending.draft.selectedHamper,
+        hamperName: pending.draft.hamperName,
+        draftItems: pending.draft.draftItems,
+      });
+      pendingAccountSwitchRef.current = null;
+      setAccountSwitchBlocked(false);
+      setLocalDraftError('');
+      await restoreForUserRef.current?.(data.session?.user.id ?? null);
+    } catch {
+      setAccountSwitchBlocked(true);
+      setWorkspaceRestored(false);
+      setLocalDraftError('Chưa thể lưu bản nháp của tài khoản trước. Nội dung vẫn được giữ tạm trong phiên này; hãy thử lại và không đóng hoặc tải lại trang.');
+    } finally {
+      setBusy(false);
+    }
+  }, [client]);
+
+  useEffect(() => {
+    if (!isPageActive) return;
+    void loadCatalog();
+    // The Realtime bootstrap owns the single initial shared-list read; repeat mounts use cache.
+  }, [isPageActive, loadCatalog]);
+
+  useEffect(() => {
+    const handleSnapshotUpdate = (event: Event) => {
+      if (!isPageActive) return;
+      const detail = (event as CustomEvent<{ updatedDatasetIds?: string[] }>).detail;
+      if (!detail?.updatedDatasetIds?.includes('ton-gia')) return;
+      void loadCatalog();
+    };
+    window.addEventListener(SHARED_DATASETS_UPDATED_EVENT, handleSnapshotUpdate);
+    return () => window.removeEventListener(SHARED_DATASETS_UPDATED_EVENT, handleSnapshotUpdate);
+  }, [isPageActive, loadCatalog]);
+
+  useEffect(() => {
+    if (!client || !isPageActive || accountSwitchBlocked) return;
+    let channel: ReturnType<typeof subscribeToHamperChanges> | null = null;
+    let cancelled = false;
+    let replayedMessages = 0;
+    let reconciliationStarted = false;
+    const authListener = client.auth.onAuthStateChange((_event, session) => {
+      if (session?.access_token) client.realtime.setAuth(session.access_token);
+    });
+
+    const handleBroadcast = (message: HamperBroadcastMessage, userId: string) => {
+      const payload = message.payload;
+      const hamperId = payload?.hamperId;
+      if (!hamperId || typeof payload.revision !== 'number') {
+        if (!reconciliationStarted) {
+          reconciliationStarted = true;
+          void loadSharedHampers(true, userId, Date.now() - 3000);
+        }
+        return;
+      }
+      const replayed = message.meta?.replayed === true;
+      const eventAt = replayed ? undefined : Date.now() - 3000;
+
+      if (typeof payload.name === 'string' && (payload.status === 'active' || payload.status === 'archived') &&
+          typeof payload.createdAt === 'string' && typeof payload.updatedAt === 'string') {
+        const summary: HamperSharedSummary = {
+          id: hamperId,
+          name: payload.name,
+          revision: payload.revision,
+          status: payload.status,
+          created_at: payload.createdAt,
+          updated_at: payload.updatedAt,
+          ...(typeof payload.itemCount === 'number' ? { itemCount: payload.itemCount } : {}),
+        };
+        void upsertHamperSharedSummary(userId, summary, eventAt).then(async () => {
+          const index = await getHamperSharedIndex(userId);
+          if (index && (!workspaceUserId || workspaceUserId === userId)) {
+            setSharedHampers(index.entries.map((entry) => ({ ...entry, items: [] })));
+          }
+        }).catch(() => {
+          // A failed local cache write must not clear the last-known-good list.
+        });
+      } else if (!reconciliationStarted) {
+        // A payload without the committed summary indicates schema drift; reconcile once, not once per item.
+        reconciliationStarted = true;
+        void loadSharedHampers(true, userId, Date.now() - 3000);
+      }
+
+      const current = selectedRef.current;
+      if (current?.id === hamperId && payload.revision > current.revision) {
+        if (dirtyRef.current) {
+          setConflict(true);
+          setNotice('Bộ quà này vừa được người khác thay đổi. Phần bạn đang làm vẫn được giữ nguyên.');
+        } else {
+          void loadHamperDetails(hamperId, true, userId).then((refreshed) => {
+            if (refreshed && !dirtyRef.current && selectedRef.current?.id === hamperId) {
+              selectHamper(refreshed);
+            }
+          });
+        }
+      }
+
+      if (replayed) {
+        replayedMessages += 1;
+        if (replayedMessages >= 100 && !reconciliationStarted) {
+          reconciliationStarted = true;
+          void loadSharedHampers(true, userId, Date.now() - 3000);
+        }
+      }
+    };
+
+    void (async () => {
+      const { data, error: sessionError } = await client.auth.getSession();
+      if (cancelled) return;
+      if (sessionError || !data.session) {
+        setSharedListReady(true);
+        setError('Đăng nhập để xem danh sách bộ quà đã lưu.');
+        return;
+      }
+      const userId = data.session.user.id;
+      client.realtime.setAuth(data.session.access_token);
+
+      let replaySince = Date.now() - 3000;
+      try {
+        const cachedIndex = await getHamperSharedIndex(userId);
+        if (cachedIndex) {
+          replaySince = cachedIndex.lastEventAt || replaySince;
+          // A valid cache hit is the primary read path: hydrate the library immediately
+          // instead of waiting for a Realtime event that may never arrive.
+          if (!workspaceUserId || workspaceUserId === userId) {
+            setSharedHampers(cachedIndex.entries.map((entry) => ({ ...entry, items: [] })));
+            setSharedListReady(true);
+          }
+        }
+        const replayExpired = !cachedIndex || cachedIndex.lastEventAt === 0 ||
+          Date.now() - cachedIndex.lastEventAt >= 3 * 24 * 60 * 60 * 1000;
+        if (replayExpired) {
+          replaySince = Date.now() - 3000;
+          await loadSharedHampers(true, userId, replaySince);
+        }
+      } catch {
+        // If IndexedDB cannot be read, attempt an authorized online reconciliation.
+        // loadSharedHampers also exposes a usable offline/error state when that is impossible.
+        replaySince = Date.now() - 3000;
+        await loadSharedHampers(true, userId, replaySince);
+      }
+      if (cancelled) return;
+
+      // The cache remains the read path; this channel only delivers committed-change signals.
+      channel = subscribeToHamperChanges(
+        client,
+        replaySince,
+        (message) => handleBroadcast(message, userId),
+      );
+    })();
+
+    return () => {
+      cancelled = true;
+      authListener.data.subscription.unsubscribe();
+      if (channel) void client.removeChannel(channel);
+    };
+  }, [client, isPageActive, accountSwitchBlocked, loadHamperDetails, loadSharedHampers, selectHamper, upsertHamperSharedSummary, workspaceUserId]);
+
+  useEffect(() => {
+    const handleOnline = () => {
+      if (!isPageActive) return;
+      void loadCatalog();
+      // Supabase Realtime reconnect + Replay is responsible for shared-list changes.
+      // Do not refetch the list or selected detail on every online transition.
+    };
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, [isPageActive, loadCatalog]);
+
+  useEffect(() => {
+    if (!isPageActive) {
+      setScannerOpen(false);
+      setCartOpen(false);
+    }
+  }, [isPageActive]);
+
+  useEffect(() => journey.registerExitGuard('tet-hamper-working-state', {
+    evaluate: () => accountSwitchBlocked
+      ? {
+          status: 'block',
+          reason: 'Bản nháp của tài khoản trước chưa được lưu an toàn. Hãy hoàn tất khôi phục trước khi rời trang.',
+          resolution: 'stay',
+        }
+      : busy
+        ? {
+            status: 'block',
+            reason: 'Hamper đang được lưu. Vui lòng đợi giao dịch hoàn tất trước khi rời trang.',
+            resolution: 'stay',
+          }
+        : dirty && (!localDraftSaved || localDraftError)
+        ? {
+            status: 'block',
+            reason: 'Bản nháp chưa được lưu an toàn trên thiết bị. Hãy ở lại để hoàn tất lưu bản nháp.',
+            resolution: 'stay',
+          }
+        : { status: 'allow' },
+  }, pageIdentity), [busy, accountSwitchBlocked, dirty, localDraftError, journey, pageIdentity]);
+
+  const productMap = useMemo(() => new Map(catalog.map((product) => [product.goldcode, product])), [catalog]);
+  const pricedLines = useMemo<PricedLine[]>(() => draftItems.map((draft) => {
+    const product = productMap.get(draft.goldcode) ?? null;
+    const baseline = getDraftPriceBaseline(draft);
+    const priceChanged = Boolean(baseline && product && hasHamperPriceChanged(baseline, product));
+    const stockExceeded = !product || product.stock === null || draft.quantity > product.stock;
+    return { draft, product, baseline, priceChanged, stockExceeded };
+  }), [draftItems, productMap]);
+
+  const total = pricedLines.reduce((sum, line) => {
+    const amount = line.product?.price.appliedPrice;
+    return amount === null || amount === undefined ? sum : sum + amount * line.draft.quantity;
+  }, 0);
+  const changedPriceCount = pricedLines.filter((line) => line.priceChanged).length;
+  const hasUnresolvedLine = pricedLines.some((line) => !line.product || !line.product.price.valid || line.product.price.appliedPrice === null);
+  const hasStockIssue = pricedLines.some((line) => line.stockExceeded);
+  const canSave = Boolean(
+    client
+    && !isOffline
+    && navigator.onLine
+    && workspaceRestored
+    && catalogMeta
+    && hamperName.trim()
+    && draftItems.length
+    && !hasUnresolvedLine
+    && !hasStockIssue
+    && !conflict
+    && !busy,
+  );
+
+  const deferredQuery = useDeferredValue(query);
+  const searchResults = useMemo(
+    () => searchHamperProducts(catalog, deferredQuery, 30),
+    [catalog, deferredQuery],
+  );
+
+  const addProduct = (product: HamperProduct) => {
+    setError('');
+    if (!product.price.valid || product.price.appliedPrice === null) {
+      setError('Giá hiển thị của sản phẩm chưa xác định được. Không thể thêm vào Hamper.');
+      return;
+    }
+    if (product.stock === null || product.stock <= 0) {
+      setError('Sản phẩm hiện không có tồn khả dụng để chọn.');
+      return;
+    }
+    const existing = draftItems.find((item) => item.goldcode === product.goldcode);
+    if (existing && existing.quantity + 1 > product.stock) {
+      setError('Số lượng chọn đã chạm mức tồn hiện tại.');
+      return;
+    }
+    setDraftItems((current) => {
+      const found = current.find((item) => item.goldcode === product.goldcode);
+      const baseline = catalogMeta
+        ? captureHamperPriceBaseline(product, catalogMeta.releaseId, catalogMeta.snapshotDate)
+        : undefined;
+      if (found) return current.map((item) => item.goldcode === product.goldcode
+        ? { ...item, quantity: item.quantity + 1, priceBaseline: item.priceBaseline ?? (item.savedItem ? undefined : baseline) }
+        : item);
+      return [...current, { goldcode: product.goldcode, quantity: 1, ...(baseline ? { priceBaseline: baseline } : {}) }];
+    });
+    markDraftDirty();
+    setNotice('');
+  };
+
+  const changeQuantity = (goldcode: string, delta: number) => {
+    const line = pricedLines.find((item) => item.draft.goldcode === goldcode);
+    if (!line?.product) return;
+    const next = line.draft.quantity + delta;
+    if (next <= 0) {
+      setDraftItems((current) => current.filter((item) => item.goldcode !== goldcode));
+      markDraftDirty();
+      return;
+    }
+    if (line.product.stock === null || next > line.product.stock) {
+      setError('Số lượng không được vượt quá tồn hiện tại của sản phẩm.');
+      return;
+    }
+    setDraftItems((current) => current.map((item) => item.goldcode === goldcode ? { ...item, quantity: next } : item));
+    markDraftDirty();
+    setError('');
+  };
+
+  const removeProduct = (goldcode: string) => {
+    setDraftItems((current) => current.filter((item) => item.goldcode !== goldcode));
+    markDraftDirty();
+    setError('');
+  };
+
+  const handleBack = () => {
+    if (busy) return;
+    setCartOpen(false);
+    setDetailProduct(null);
+    setWorkspaceView('library');
+  };
+
+  const handleSave = async () => {
+    if (!client || !canSave || !catalogMeta || !workspaceRestored) return;
+    const itemsPayload: HamperSaveItemInput[] = [];
+    for (const line of pricedLines) {
+      const product = line.product;
+      const appliedPrice = product?.price.appliedPrice;
+      if (!product || !product.price.valid || appliedPrice === null || appliedPrice === undefined) {
+        setError('Có sản phẩm chưa xác định được giá bán. Hãy kiểm tra lại trước khi lưu.');
+        return;
+      }
+      itemsPayload.push({
+        goldcode: product.goldcode,
+        barcode: product.barcode,
+        product_name: product.name,
+        image_url: product.imageUrl,
+        quantity: line.draft.quantity,
+        applied_price: appliedPrice,
+        regular_price: product.price.regularPrice,
+        promotion_label: product.price.promotionLabel,
+        raw_display_price: product.displayPriceRaw,
+        snapshot_release_id: catalogMeta.releaseId,
+        snapshot_date: catalogMeta.snapshotDate,
+      });
+    }
+    setBusy(true);
+    setError('');
+    setNotice('');
+    const requestId = requestIdRef.current ?? crypto.randomUUID();
+    requestIdRef.current = requestId;
+    let serverCommitted = false;
+    try {
+      let savedResult: HamperSaveResult;
+      try {
+        savedResult = await saveSavedHamper(client, {
+          p_hamper_id: selectedHamper?.id ?? null,
+          p_expected_revision: selectedHamper?.revision ?? 0,
+          p_request_id: requestId,
+          p_name: hamperName.trim(),
+          p_items: itemsPayload,
+        });
+      } catch (saveError) {
+        const failure = saveError as { code?: string; message?: string };
+        if (failure.code === '40001' || String(failure.message).includes('HAMPer_REVISION_CONFLICT')) {
+          setConflict(true);
+          setError('Bộ quà đã được người khác cập nhật trước bạn. Bản đang làm vẫn được giữ nguyên. Hãy chọn cách xử lý trước khi lưu tiếp.');
+          if (selectedHamper) await loadHamperDetails(selectedHamper.id, true);
+        } else {
+          setError('Không thể lưu bộ quà. Nội dung đang chỉnh sửa vẫn được giữ nguyên để thử lại.');
+        }
+        return;
+      }
+      serverCommitted = true;
+      const userId = workspaceUserId ?? (await client.auth.getSession()).data.session?.user.id ?? '';
+      if (!userId) throw new Error('Không xác định được nhân viên để cập nhật bản lưu trên thiết bị.');
+      const localItems = itemsPayload.map((item, index) => ({
+        ...item,
+        id: savedResult.id + ':' + index,
+        hamper_id: savedResult.id,
+      })) as SavedHamperItem[];
+      const saved: SavedHamper = {
+        id: savedResult.id,
+        name: savedResult.name,
+        revision: Number(savedResult.revision),
+        status: savedResult.status,
+        created_at: selectedHamper?.created_at ?? savedResult.updated_at,
+        updated_at: savedResult.updated_at,
+        items: localItems,
+      };
+
+      // The RPC response and submitted payload are authoritative for this device.
+      // Persist them locally instead of issuing read-after-write list/detail queries.
+      await commitHamperSharedDetail(userId, saved);
+      const updatedIndex = await getHamperSharedIndex(userId);
+      if (updatedIndex && (!workspaceUserId || workspaceUserId === userId)) {
+        setSharedHampers(updatedIndex.entries.map((entry) => ({ ...entry, items: [] })));
+      }
+      requestIdRef.current = null;
+
+      try {
+        await clearHamperWorkingState(userId);
+        setLocalDraftError('');
+      } catch {
+        setLocalDraftError('Bộ quà đã được lưu. Bản nháp cũ vẫn còn trên thiết bị; hãy mở bộ quà vừa lưu thay vì tạo thêm từ bản nháp này.');
+      }
+      selectHamper(saved);
+      setNotice('Đã lưu bộ quà.');
+    } catch {
+      setError(serverCommitted
+        ? 'Bộ quà đã được lưu nhưng thiết bị chưa cập nhật được danh sách. Nội dung đang làm vẫn được giữ nguyên để hoàn tất.'
+        : 'Kết nối bị gián đoạn. Nội dung đang chỉnh sửa vẫn được giữ nguyên; bạn có thể thử lưu lại.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const reloadLatestVersion = async () => {
+    if (!selectedHamper) return;
+    setBusy(true);
+    try {
+      const refreshed = await loadHamperDetails(selectedHamper.id, true);
+      if (refreshed) {
+        if (workspaceUserId) await clearHamperWorkingState(workspaceUserId);
+        selectHamper(refreshed);
+      }
+      else setError('Không thể tải phiên bản mới nhất. Bản sửa hiện tại vẫn được giữ nguyên.');
+    } catch {
+      setError('Không thể tải phiên bản mới nhất. Bản sửa hiện tại vẫn được giữ nguyên.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const keepDraftOnLatestRevision = async () => {
+    if (!selectedHamper) return;
+    setBusy(true);
+    try {
+      const latest = await loadHamperDetails(selectedHamper.id, true);
+      if (!latest) {
+        setError('Không thể tải bộ quà mới nhất. Bản đang làm vẫn được giữ nguyên.');
+        return;
+      }
+      requestIdRef.current = null;
+      setSelectedHamper(latest);
+      selectedRef.current = latest;
+      setConflict(false);
+      setNotice('Bạn đang giữ bản chỉnh sửa của mình. Khi lưu, nội dung này sẽ thay thế bộ quà mới nhất; hệ thống không tự gộp hai bản.');
+    } catch {
+      setError('Không thể tải bộ quà mới nhất. Bản đang làm vẫn được giữ nguyên.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return {
+    catalogMeta,
+    sharedHampers,
+    sharedListReady,
+    workspaceView,
+    setWorkspaceView,
+    detailProduct,
+    setDetailProduct,
+    selectedHamper,
+    hamperName,
+    setHamperName,
+    draftItems,
+    query,
+    setQuery,
+    scannerOpen,
+    setScannerOpen,
+    cartOpen,
+    setCartOpen,
+    dirty,
+    busy,
+    notice,
+    setNotice,
+    error,
+    conflict,
+    workspaceRestored,
+    localDraftError,
+    localDraftSaved,
+    accountSwitchBlocked,
+    retryPendingAccountSwitch,
+    showSwitchPrompt,
+    setShowSwitchPrompt,
+    pendingHamperId,
+    setPendingHamperId,
+    pricedLines,
+    total,
+    changedPriceCount,
+    hasUnresolvedLine,
+    hasStockIssue,
+    canSave,
+    searchResults,
+    handleBack,
+    requestNewHamper,
+    requestOpenHamper,
+    addProduct,
+    changeQuantity,
+    removeProduct,
+    reloadLatestVersion,
+    keepDraftOnLatestRevision,
+    handleSave,
+    discardAndSwitchHamper,
+    markDraftDirty,
+  };
+}
