@@ -8,6 +8,16 @@ export function formatHamperMoney(value: number): string {
   return VND_FORMATTER.format(value);
 }
 
+export function formatHamperSnapshotDate(value: string): string {
+  const normalized = /^\d{8}$/.test(value)
+    ? `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}`
+    : value;
+  const date = new Date(normalized);
+  return Number.isNaN(date.getTime())
+    ? value
+    : new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
+}
+
 export type ParsedPrice = {
   valid: boolean;
   appliedPrice: number | null;
