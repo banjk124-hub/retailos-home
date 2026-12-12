@@ -7,6 +7,8 @@ const cache = read("src/features/data/moduleDataService.ts");
 const runtime = read("src/features/data/snapshotReleaseRuntime.ts");
 const app = read("src/App.tsx");
 const seasonal = read("src/features/seasonal/TetSeasonalPage.tsx");
+const hamper = read("src/features/seasonal/hamper/HamperBuilder.tsx");
+const pricing = read("src/features/seasonal/hamper/hamperPricing.ts");
 const worker = read("workers/retailos-data/index.js");
 const publisher = read("scripts/STEP_7_SNAPSHOT_PUBLISHER.gs");
 
@@ -58,8 +60,28 @@ assert.doesNotMatch(worker, /url\.pathname === "\/v1\/latest"/, "Worker must not
 assert.doesNotMatch(runtime, /setInterval\s*\(/, "Snapshot runtime must not poll.");
 assert.match(runtime, /commitSnapshotDatasets\(/);
 assert.match(app, /startSnapshotReleaseRuntime/);
-assert.doesNotMatch(seasonal, /getCachedSnapshotDatasets|SNAPSHOT_DATASET_IDS|SHARED LOCAL CACHE|tet-data-panel/,
-  "Seasonal must not expose technical data readiness before business requirements are defined.");
+assert.match(seasonal, /Danh mục sản phẩm Tết/);
+assert.match(seasonal, /Hamper Kit/);
+assert.match(seasonal, /Hamper tự chọn/);
+assert.match(seasonal, /HamperBuilder/);
+assert.match(hamper, /getCachedSnapshotDatasets\(\['ton-gia'\]\)/,
+  "Hamper must read the selected source dataset through Shared Local Cache.");
+assert.match(hamper, /SHARED_DATASETS_UPDATED_EVENT/);
+assert.match(hamper, /save_tet_hamper/);
+assert.match(hamper, /registerExitGuard/);
+assert.match(hamper, /BarcodeScanner/);
+assert.match(hamper, /isScannerSupportedDevice/);
+assert.match(hamper, /dirtyRef\.current/,
+  "Remote updates must preserve a dirty employee Working State.");
+assert.match(hamper, /setConflict\(true\)/,
+  "A remote update to the active draft must be surfaced as a revision conflict.");
+assert.doesNotMatch(hamper, /setInterval\s*\(/,
+  "Shared Hamper updates must not use polling.");
+assert.match(pricing, /parseDisplayedPrice/);
+assert.match(pricing, /parseStock/);
+assert.match(pricing, /GIÁ BÁN HIỂN THỊ/);
+assert.doesNotMatch(pricing, /row\[5\].*fallback|GIÁ BÁN.*fallback/,
+  "GIÁ BÁN must never silently replace GIÁ BÁN HIỂN THỊ.");
 assert.match(runtime, /DATASET_REQUEST_TIMEOUT_MS = 45_000/,
   "Each dataset download must have a bounded request/body timeout.");
 assert.match(runtime, /retryCount = Math\.min\(retryCount \+ 1, 6\)/,
