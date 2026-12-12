@@ -427,3 +427,82 @@ test('HAM-08 preserves the previous employee draft when an IndexedDB write trans
     quantity: 2,
   });
 });
+
+test('HAM-09 two tabs share the App cache and a stale tab cannot overwrite a newer committed revision', async ({ page, context }) => {
+  await resetHamperDatabase(page);
+  const secondTab = await context.newPage();
+  await secondTab.goto('/');
+
+  const seed = {
+    id: 'hamper-two-tabs',
+    name: 'Bộ quà phiên bản 1',
+    revision: 1,
+    status: 'active',
+    created_at: '2026-12-12T13:00:00.000Z',
+    updated_at: '2026-12-12T13:00:00.000Z',
+    items: [{
+      id: 'item-two-tabs',
+      hamper_id: 'hamper-two-tabs',
+      goldcode: '000123',
+      barcode: '0893123',
+      product_name: 'Sản phẩm kiểm thử',
+      image_url: null,
+      quantity: 1,
+      applied_price: 10000,
+      regular_price: null,
+      promotion_label: null,
+      raw_display_price: '10.000đ',
+      snapshot_release_id: 'release-a',
+      snapshot_date: '2026-12-12',
+    }],
+  };
+
+  await page.evaluate(async (detail) => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    await local.commitHamperSharedDetail('app', detail);
+  }, seed);
+
+  const firstReadInSecondTab = await secondTab.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    return local.getHamperSharedDetail('app', 'hamper-two-tabs');
+  });
+
+  await page.evaluate(async (detail) => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    await local.commitHamperSharedDetail('app', {
+      ...detail,
+      name: 'Bộ quà phiên bản 2',
+      revision: 2,
+      updated_at: '2026-12-12T13:01:00.000Z',
+    });
+  }, seed);
+
+  const staleWriteRejected = await secondTab.evaluate(async (detail) => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    try {
+      await local.commitHamperSharedDetail('app', detail);
+      return false;
+    } catch {
+      return true;
+    }
+  }, seed);
+
+  const latestReadInSecondTab = await secondTab.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    return local.getHamperSharedDetail('app', 'hamper-two-tabs');
+  });
+
+  expect({
+    firstRevision: firstReadInSecondTab?.revision,
+    staleWriteRejected,
+    latestRevision: latestReadInSecondTab?.revision,
+    latestName: latestReadInSecondTab?.name,
+  }).toEqual({
+    firstRevision: 1,
+    staleWriteRejected: true,
+    latestRevision: 2,
+    latestName: 'Bộ quà phiên bản 2',
+  });
+
+  await secondTab.close();
+});
