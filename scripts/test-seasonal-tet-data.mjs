@@ -166,12 +166,12 @@ assert.doesNotMatch(hamper + hamperWorkspace, /showLeavePrompt|discardDraftAndBa
   "Leaving the builder for its library must preserve the local draft.");
 assert.match(hamperCss, /var\(--font-family-ui\)/);
 assert.match(hamperCss, /var\(--color-brand-primary\)/);
-const hamperPresentation = [hamper, hamperLibrary, hamperProducts, hamperDetail, hamperPanel].join("\\n");
-const hamperCssSelectors = new Set([...hamperCss.matchAll(/\\.([A-Za-z_][\\w-]*)/g)]
+const hamperPresentation = [hamper, hamperLibrary, hamperProducts, hamperDetail, hamperPanel].join('\n');
+const hamperCssSelectors = new Set([...hamperCss.matchAll(/\.([A-Za-z_][\w-]*)/g)]
   .map((match) => match[1])
   .filter((selector) => selector.startsWith("tet-hamper-")));
-const hamperUsedClasses = new Set([...hamperPresentation.matchAll(/["'` ]([^"' `]*tet-hamper-[^"' ` ]*)["'` ]/g)]
-  .flatMap((match) => match[1].split(/\\s+/))
+const hamperUsedClasses = new Set([...hamperPresentation.matchAll(/["'\`]([^"'\`]*tet-hamper-[^"'\`]*)["'\`]/g)]
+  .flatMap((match) => match[1].split(/\s+/))
   .filter((className) => className.startsWith("tet-hamper-")));
 assert.deepEqual(
   [...hamperCssSelectors].filter((selector) => !hamperUsedClasses.has(selector)),
