@@ -148,11 +148,11 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 - Số lượng vượt tồn hoặc tồn không xác định phải được xử lý trước khi lưu.
 - Hamper không giữ chỗ và không trừ tồn.
 
-## 8. Bảo mật và quyết định chưa chốt
+## 8. Bảo mật và quyết định đã chốt
 
 - Supabase DEV project: vaqljqzriyhcdudpfupk.
-- Public tables có RLS; policy hiện tại cho phép active operational employees trong cùng Supabase project. Chưa giới hạn theo site/store.
-- employee_accounts hiện không có site_id/store_id. Không suy ra SITE=1508 từ ETL.
+- Public tables có RLS; policy cho phép active operational employees trong Supabase project dành riêng cho App/cửa hàng này. Không có phân vùng SITE/store bên trong App.
+- Không tạo hoặc suy ra site_id/store_id từ ETL để làm tầng phân quyền Hamper.
 - private.tet_hamper_mutations đã bật RLS và thu hồi quyền trực tiếp của PUBLIC/anon/authenticated. Không tạo policy cố ý để giữ deny-by-default; chỉ private SECURITY DEFINER implementation do postgres sở hữu được dùng trong luồng lưu.
 - **Đã chốt:** một App = một cửa hàng; Go! Hồng Ngự 1508 là App độc lập. Không phân chia SITE/store bên trong App, không chia sẻ dữ liệu giữa các App cửa hàng. Authentication dùng để định danh; quyền nghiệp vụ chủ yếu do Frontend điều khiển. RLS/function grants vẫn bảo vệ boundary dữ liệu và từ chối truy cập anonymous.
 
@@ -166,7 +166,8 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 - [ ] Giá/khuyến mãi/tồn thay đổi giữa lúc thêm sản phẩm và lưu.
 - [ ] Draft không mất khi quay lại library, reload, đổi tài khoản hoặc snapshot refresh.
 - [ ] UI runtime trên mobile, tablet và desktop; kiểm tra focus, keyboard, sheet, scroll và reduced motion.
-- [ ] RLS/function grants được kiểm tra theo App boundary; shared-cache app-scoped và Working State employee-scoped.
+- [x] RLS/function grants và App boundary đã được kiểm tra trên Supabase DEV; shared-cache app-scoped và Working State employee-scoped.
+- [x] Soft archive source lifecycle: confirmation UI, offline guard, expected-revision + idempotency RPC, local cache update và deferred Realtime event contract. Live two-device event verification vẫn nằm trong acceptance hai thiết bị.
 - [ ] Route parity, CSS/import inventory và loại bỏ selector/component cũ không dùng.
 
 **Chưa được coi là hoàn thiện:** CI của commit cũ không thay thế exact-head CI; UI code đã được triển khai nhưng chưa có bằng chứng runtime; scope và hai thiết bị chưa được nghiệm thu.
