@@ -1,6 +1,6 @@
 # Tết — Hamper tự chọn
 
-**Status:** Implementation workstream, DEV-only. This document records the accepted business and technical contract.
+**Status:** DEV implementation complete; GitHub CI green; Cloudflare Pages preview deployed. Authenticated live Realtime delivery and employee browser acceptance remain pending. Production has not been changed.
 
 ## 1. Scope
 
@@ -146,3 +146,17 @@ sequenceDiagram
 ```
 
 The diagrams describe two separate paths: snapshot refresh changes the local product view; shared hamper save changes the canonical hamper record. Neither path transfers the full product dataset through Realtime.
+
+
+## 11. Acceptance status
+
+- [x] Tết destinations and Hamper self-select workflow implemented.
+- [x] Pricing parser and stock validation covered by regression tests.
+- [x] Supabase DEV migrations applied; local migration versions aligned with remote DEV history.
+- [x] Authenticated rollback transaction verified: RLS read, direct-write denial, create, idempotency, revision increment/conflict and atomic item replacement.
+- [x] GitHub Actions run 3194 completed successfully, including preflight, Auth/Data Worker tests, Playwright responsive/runtime evidence and IndexedDB/recovery tests.
+- [x] Cloudflare Pages DEV preview deployed for `feat/tet-hamper-self-select`.
+- [ ] First authenticated WebSocket channel join and live private Broadcast delivery. Supabase initializes the daily message partitions on that first successful connection.
+- [ ] Employee browser acceptance using a real DEV login, including two-device conflict and price-change scenarios.
+- [ ] Confirm whether the DEV/Production Supabase project is single-store or multi-store. If multi-store, add site-level ownership and RLS before Production.
+- [ ] Merge and Production rollout are intentionally not performed in this workstream.
