@@ -127,14 +127,18 @@ export function parseTonGiaDataset(data: unknown): HamperProduct[] {
     }
     const row = rawRow as unknown[];
     const imageUrl = toText(row[8]);
+    const goldcode = toText(row[1]);
+    const name = toText(row[2]);
+    const barcode = toText(row[3]);
     return {
       source: toText(row[0]),
-      goldcode: toText(row[1]),
-      name: toText(row[2]),
-      barcode: toText(row[3]),
+      goldcode,
+      name,
+      barcode,
       stock: parseStock(row[4]),
       imageUrl: /^https?:\/\//i.test(imageUrl) ? imageUrl : null,
       displayPriceRaw: toText(row[10]),
+      searchText: normalizeSearch([name, goldcode, barcode].join(' ')),
       price: parseDisplayedPrice(row[10]),
     };
   }).filter((product) => product.goldcode && product.name);
