@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Camera, Check, ChevronRight, Minus, Plus, Search, ShoppingBasket, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Camera, ChevronRight, Minus, Plus, Search, ShoppingBasket, Trash2, X } from 'lucide-react';
 import { getCachedSnapshotDatasets, SHARED_DATASETS_UPDATED_EVENT } from '../../data/moduleDataService';
 import { supabaseClient } from '../../auth/services/supabaseClient';
 import BarcodeScanner from '../../scanner/components/BarcodeScanner';
@@ -279,7 +279,10 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       } else if (current?.id === hamperId) {
         setNotice('Hamper đang mở vừa được cập nhật. Đang tải phiên bản mới nhất.');
         void loadHamperDetails(hamperId).then((refreshed) => {
-          if (refreshed && !dirtyRef.current && selectedRef.current?.id === hamperId) selectHamper(refreshed);
+          if (refreshed && !dirtyRef.current && selectedRef.current?.id === hamperId) {
+            selectHamper(refreshed);
+            setNotice('Hamper đã được cập nhật bởi nhân viên khác.');
+          }
         });
       } else {
         setNotice('Danh sách Hamper dùng chung vừa có thay đổi từ nhân viên khác.');
@@ -575,7 +578,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                     ? <span className="tet-hamper-line__price">{formatMoney(applied)} / sản phẩm</span>
                     : <span className="tet-hamper-line__warning">Chưa xác định được giá mới</span>}
                   {line.priceChanged && line.draft.savedItem && applied !== null && applied !== undefined && (
-                    <span className="tet-hamper-line__warning">Giá thay đổi: {formatMoney(Number(line.draft.savedItem.applied_price))} → {formatMoney(applied)}</span>
+                    <span className="tet-hamper-line__warning">Giá/ưu đãi thay đổi: {formatMoney(Number(line.draft.savedItem.applied_price))} ({line.draft.savedItem.promotion_label || 'giá lưu'}) → {formatMoney(applied)} ({product?.price.promotionLabel || 'giá hiện tại'})</span>
                   )}
                   {line.stockExceeded && <span className="tet-hamper-line__warning">Tồn hiện tại {product?.stock ?? 'không xác định'} · Đang chọn {line.draft.quantity}</span>}
                   <div className="tet-hamper-quantity">
@@ -593,7 +596,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       )}
       <div className="tet-hamper-total">
         <span>Tổng theo giá mới nhất</span>
-        <strong>{formatMoney(total)}</strong>
+        <strong>{hasUnresolvedLine ? 'Chưa xác định' : formatMoney(total)}</strong>
       </div>
       <p className="tet-hamper-stock-note">Tồn kho được kiểm tra theo snapshot hiện có. Hamper không giữ chỗ và không trừ tồn kho.</p>
       {changedPriceCount > 0 && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">
@@ -714,7 +717,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         </section>
       </div>}
       <div className="tet-hamper-mobile-bar">
-        <span><small>TỔNG HAMPer</small><strong>{formatMoney(total)}</strong></span>
+        <span><small>TỔNG HAMPer</small><strong>{hasUnresolvedLine ? 'Chưa xác định' : formatMoney(total)}</strong></span>
         <button type="button" onClick={() => setCartOpen(true)}>Giỏ hàng ({draftItems.length}) <ChevronRight size={17} /></button>
       </div>
       {cartOpen && <div className="tet-hamper-sheet-layer" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCartOpen(false); }}>
