@@ -44,7 +44,7 @@ export default function HamperProductDetailSheet({
       <MotionSheet ref={dialogRef} className="tet-hamper-detail" exiting={isExiting} onAnimationEnd={onAnimationEnd} role="dialog" aria-modal="true" aria-labelledby="tet-hamper-detail-title" tabIndex={-1}>
         <header className="tet-hamper-detail__header">
           <span>Thông tin sản phẩm</span>
-          <button type="button" aria-label="Đóng thông tin sản phẩm" onClick={requestClose}><Icon icon={X} size={19} /></button>
+          <MotionButton variant="control" type="button" aria-label="Đóng thông tin sản phẩm" onClick={requestClose}><Icon icon={X} size={19} /></MotionButton>
         </header>
         <div className="tet-hamper-detail__media">
           {activeProduct.imageUrl
