@@ -3,6 +3,7 @@ import { formatHamperMoney, type HamperProduct } from './hamperPricing';
 
 type Props = {
   query: string;
+  catalogReady: boolean;
   products: HamperProduct[];
   busy: boolean;
   workspaceRestored: boolean;
@@ -13,12 +14,23 @@ type Props = {
 
 export default function HamperProductResults({
   query,
+  catalogReady,
   products,
   busy,
   workspaceRestored,
   onOpenProduct,
   onAddProduct,
 }: Props) {
+  if (!catalogReady) {
+    return (
+      <div className="tet-hamper-search-empty">
+        <span className="tet-hamper-search-empty__icon"><Search size={28} /></span>
+        <strong>Chưa có danh mục sản phẩm</strong>
+        <p>Kết nối mạng để tải danh mục trước khi chọn quà.</p>
+      </div>
+    );
+  }
+
   if (!query.trim()) {
     return (
       <div className="tet-hamper-search-empty">
