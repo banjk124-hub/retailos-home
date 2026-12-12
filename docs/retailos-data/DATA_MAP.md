@@ -86,3 +86,23 @@ Các class trên là taxonomy đích, chưa có nghĩa manifest hiện đã hỗ
 ## 5. Khi thêm dataset hoặc output cache
 
 Ghi nhận contract tại §3.1 và cập nhật consumer/dependency matrix. Bảo toàn quy tắc blank/null/date, duplicate/order và thứ tự header. Không thêm output cache vào source dataset inventory; output cache thuộc feature owner và phải có ID riêng.
+
+
+## Feature consumer mapping — Tết Hamper tự chọn
+
+The Seasonal Tết Feature is a business consumer of the existing Shared Local Cache. It reads only the committed dataset ID `ton-gia`; it does not register a central consumer or change Data Platform ownership.
+
+| Dataset field | Consumer behavior |
+|---|---|
+| NGUỒN | Display product source |
+| GOLDCODE | Stable product key; preserve as text |
+| TÊN SẢN PHẨM | Product lookup and display |
+| BARCODE | Manual lookup and existing scanner lookup; preserve as text |
+| TỒN | Parse as integer and validate selected quantity |
+| ẢNH BARCODE | Product image |
+| GIÁ BÁN HIỂN THỊ | Parse price lines and calculate current price |
+| GIÁ BÁN | Not a fallback for displayed-price parsing |
+
+The Feature subscribes to `retailos:shared-datasets-updated`, filters for `ton-gia`, then rereads that dataset from Shared Local Cache. It preserves local Working State and recalculates current price/stock presentation.
+
+Saved hamper data is separate from the source dataset and is stored in Supabase DEV tables `tet_hampers` and `tet_hamper_items`. Supabase Realtime carries only hamper invalidation/version metadata; it does not transport product rows or snapshot releases.
