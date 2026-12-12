@@ -1,6 +1,7 @@
 import { createElement } from 'react';
 import type { ComponentPropsWithoutRef, ElementType, ReactNode } from 'react';
 import type { MotionPhase } from './motion.tokens';
+import './motion.css';
 
 export type MotionCascadeProps<T extends ElementType> = {
   as?: T;
