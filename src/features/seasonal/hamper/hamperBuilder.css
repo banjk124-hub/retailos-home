@@ -374,7 +374,6 @@
   color: var(--color-text-muted);
 }
 
-.tet-hamper-library__loading,
 .tet-hamper-library__empty {
   align-items: center;
   color: var(--color-text-secondary);
