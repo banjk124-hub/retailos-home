@@ -190,7 +190,7 @@ assert.match(hamperWorkspace, /product\.price\.valid/);
 assert.match(hamperWorkspace, /getSavedHamperSyncSnapshot\(client\)/);
 assert.match(hamperWorkspace, /commitHamperSharedSnapshot/);
 assert.doesNotMatch(hamperWorkspace, /getSavedHamperDetail/);
-assert.match(hamperWorkspace, /getSavedHamperDetail\(client, hamperId\)/);
+assert.match(hamperWorkspace, /getHamperSharedDetail\(HAMPER_SHARED_CACHE_SCOPE, hamperId\)/);
 assert.match(hamperRepository, /client\.rpc\('get_tet_hamper_sync_snapshot'/);
 assert.match(hamperRepository, /client\.rpc\('save_tet_hamper'/);
 assert.doesNotMatch(hamper, /client\.rpc\(/,
