@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ChevronRight, Search, X } from 'lucide-react';
 import { Icon } from '../../src/shared/icons';
-import { MotionButton, MotionPresence, MotionSheet, MOTION_PRESETS, useMotionSheetPresence } from '../../src/shared/motion';
+import { MotionButton, MotionCascade, MotionSheet, useMotionSheetPresence } from '../../src/shared/motion';
 import { MotionProvider } from '../../src/shared/motion/MotionProvider';
 import HamperLibraryView from '../../src/features/seasonal/hamper/HamperLibraryView';
 import HamperArchiveConfirmation from '../../src/features/seasonal/hamper/HamperArchiveConfirmation';
@@ -129,7 +129,7 @@ function Harness() {
   if (view === 'library') {
     return (
       <>
-        <MotionPresence as="div" preset={MOTION_PRESETS.presence} phase="reveal" className="tet-hamper-library-view-enter">
+        <MotionCascade as="div" step="medium" className="tet-hamper-library-view-enter">
           <HamperLibraryView
             employeeName="Nhân viên kiểm thử"
             workspaceRestored
@@ -151,7 +151,7 @@ function Harness() {
             onOpenHamper={() => setView('builder')}
             onArchiveHamper={setPendingArchive}
           />
-        </MotionPresence>
+        </MotionCascade>
         <HamperArchiveConfirmation
           hamper={pendingArchive}
           busy={false}
@@ -168,7 +168,7 @@ function Harness() {
   }
 
   return (
-    <section className="tet-hamper-builder">
+    <MotionCascade as="section" className="tet-hamper-builder" step="medium">
       <header className="tet-hamper-builder__top">
         <MotionButton variant="control" type="button" className="tet-hamper-back" onClick={() => setView('library')}>
           <span>Danh sách bộ quà</span>
@@ -220,7 +220,7 @@ function Harness() {
 
       {cartMotion.isPresent && (
         <div
-          className="tet-hamper-sheet-layer motion-backdrop"
+          className="tet-hamper-sheet-layer motion-backdrop" data-motion-cascade-ignore
           data-motion-state={cartMotion.isExiting ? 'exit' : 'enter'}
           role="presentation"
           onMouseDown={(event) => { if (event.target === event.currentTarget) cartMotion.requestClose(); }}
@@ -248,7 +248,7 @@ function Harness() {
         onClose={() => setDetailProduct(null)}
         onAdd={addProduct}
       />
-    </section>
+    </MotionCascade>
   );
 }
 
