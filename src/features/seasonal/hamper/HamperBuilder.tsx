@@ -141,17 +141,18 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                   />
                   {query && <button type="button" aria-label="Xóa nội dung tìm kiếm" onClick={() => setQuery('')}><X size={16} /></button>}
                 </div>
-                <div className="tet-hamper-snapshot">
-                  {catalogMeta
-                    ? `Giá và tồn đang dùng danh mục ngày ${formatHamperSnapshotDate(catalogMeta.snapshotDate)}.`
-                    : 'Chưa có danh mục sản phẩm trên thiết bị. Kết nối mạng để tải danh mục trước khi tạo bộ quà.'}
-                </div>
+                {catalogMeta && (
+                  <div className="tet-hamper-snapshot">
+                    Giá và tồn đang dùng danh mục ngày {formatHamperSnapshotDate(catalogMeta.snapshotDate)}.
+                  </div>
+                )}
 
                 <HamperProductResults
                   query={query}
                   products={searchResults}
+                  catalogReady={Boolean(catalogMeta)}
                   busy={busy}
-                  workspaceRestored={workspaceRestored && Boolean(catalogMeta)}
+                  workspaceRestored={workspaceRestored}
                   onOpenProduct={setDetailProduct}
                   onAddProduct={addProduct}
                 />
