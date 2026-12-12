@@ -16,13 +16,10 @@ export type HamperBroadcastMessage = {
   meta?: { replayed?: boolean };
 };
 
-export type HamperSyncStatus = 'SUBSCRIBED' | 'CHANNEL_ERROR' | 'TIMED_OUT' | 'CLOSED' | string;
-
 export function subscribeToHamperChanges(
   client: SupabaseClient,
   since: number,
   onMessage: (message: HamperBroadcastMessage) => void,
-  onStatus?: (status: HamperSyncStatus) => void,
 ): RealtimeChannel {
   const targetChannel = client.channel('tet-hampers', {
     config: {
@@ -43,5 +40,5 @@ export function subscribeToHamperChanges(
     'broadcast',
     { event: 'hamper.changed' },
     onMessage,
-  ).subscribe((status) => onStatus?.(status));
+  ).subscribe();
 }
