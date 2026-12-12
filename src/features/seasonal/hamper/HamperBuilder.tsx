@@ -69,6 +69,10 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     markDraftDirty,
   } = useHamperWorkspace({ isOffline, isPageActive });
   const cartDialogRef = useModalFocus<HTMLDivElement>(cartOpen, () => setCartOpen(false));
+  const switchDialogRef = useModalFocus<HTMLElement>(showSwitchPrompt, () => {
+    setShowSwitchPrompt(false);
+    setPendingHamperId(null);
+  });
   return (
     <section className="tet-hamper-builder" aria-label="Hamper tự chọn">
       {scannerOpen && (
@@ -231,7 +235,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
 
       {showSwitchPrompt && (
         <div className="tet-hamper-exit-layer">
-          <section className="tet-hamper-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="tet-hamper-switch-title">
+          <section ref={switchDialogRef} className="tet-hamper-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="tet-hamper-switch-title" tabIndex={-1}>
             <strong id="tet-hamper-switch-title">Bản nháp chưa lưu</strong>
             <p>Chuyển sang bộ quà khác sẽ xóa bản nháp hiện tại trên thiết bị. Bạn có muốn tiếp tục?</p>
             <button type="button" onClick={() => { setShowSwitchPrompt(false); setPendingHamperId(null); }}>Ở lại với bản nháp</button>
