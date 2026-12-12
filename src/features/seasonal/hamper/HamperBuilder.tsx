@@ -268,7 +268,15 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           : 'Không thể tải danh sách bộ quà. Vui lòng thử lại khi có kết nối.');
         return cachedIndex?.entries.map((entry) => ({ ...entry, items: [] })) ?? [];
       }
-      const summaries = (rows ?? []).map((row: Omit<SavedHamper, 'items'>) => ({
+      const summaries = (rows ?? []).map((row: {
+        id: string;
+        name: string;
+        revision: number | string;
+        status: 'active' | 'archived';
+        created_at: string;
+        updated_at: string;
+        item_count: number | string;
+      }) => ({
         id: row.id,
         name: row.name,
         revision: Number(row.revision),
