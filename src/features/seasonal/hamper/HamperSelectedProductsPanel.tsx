@@ -34,13 +34,7 @@ type Props = {
   isOffline: boolean;
 };
 
-const money = new Intl.NumberFormat('vi-VN', {
-  style: 'currency',
-  currency: 'VND',
-  maximumFractionDigits: 0,
-});
-
-const formatMoney = (value: number) => money.format(value);
+import { formatHamperMoney } from './hamperPricing';
 
 export default function HamperSelectedProductsPanel({
   draftItems,
@@ -105,10 +99,10 @@ export default function HamperSelectedProductsPanel({
                   <strong>{product?.name ?? line.draft.savedItem?.product_name ?? line.draft.goldcode}</strong>
                   <small>Mã hàng {line.draft.goldcode}{product?.source ? ' · ' + product.source : ''}</small>
                   {applied !== null && applied !== undefined
-                    ? <span className="tet-hamper-line__price">{formatMoney(applied)} / sản phẩm</span>
+                    ? <span className="tet-hamper-line__price">{formatHamperMoney(applied)} / sản phẩm</span>
                     : <span className="tet-hamper-line__warning">Chưa xác định được giá mới</span>}
                   {line.priceChanged && baseline && applied !== null && applied !== undefined && (
-                    <span className="tet-hamper-line__warning">Giá bán đã thay đổi: {formatMoney(baseline.appliedPrice)} → {formatMoney(applied)}. Tổng tiền đã được tính lại.</span>
+                    <span className="tet-hamper-line__warning">Giá bán đã thay đổi: {formatHamperMoney(baseline.appliedPrice)} → {formatHamperMoney(applied)}. Tổng tiền đã được tính lại.</span>
                   )}
                   {line.stockExceeded && <span className="tet-hamper-line__warning">Tồn hiện tại {product?.stock ?? 'không xác định'} · Đang chọn {line.draft.quantity}</span>}
                   <div className="tet-hamper-quantity">
@@ -118,7 +112,7 @@ export default function HamperSelectedProductsPanel({
                     <button type="button" className="tet-hamper-quantity__remove" aria-label="Xóa sản phẩm" disabled={busy || !workspaceRestored} onClick={() => onRemove(line.draft.goldcode)}><Trash2 size={14} /></button>
                   </div>
                 </div>
-                <strong className="tet-hamper-line__total">{applied !== null && applied !== undefined ? formatMoney(applied * line.draft.quantity) : '—'}</strong>
+                <strong className="tet-hamper-line__total">{applied !== null && applied !== undefined ? formatHamperMoney(applied * line.draft.quantity) : '—'}</strong>
               </article>
             );
           })}
@@ -126,7 +120,7 @@ export default function HamperSelectedProductsPanel({
       )}
       <div className="tet-hamper-total">
         <span>Tổng tạm tính</span>
-        <strong>{hasUnresolvedLine ? 'Chưa xác định' : formatMoney(total)}</strong>
+        <strong>{hasUnresolvedLine ? 'Chưa xác định' : formatHamperMoney(total)}</strong>
       </div>
       <p className="tet-hamper-stock-note">Số lượng được kiểm tra theo tồn hiện tại. Việc tạo bộ quà không giữ chỗ hoặc trừ tồn.</p>
       {changedPriceCount > 0 && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">
