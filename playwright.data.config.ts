@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests/browser',
-  testMatch: ['data-platform.spec.ts', 'hamper-local-cache.spec.ts'],
+  testMatch: ['data-platform.spec.ts', 'hamper-local-cache.spec.ts', 'hamper-presentation.spec.ts'],
   fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
