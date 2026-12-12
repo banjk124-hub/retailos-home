@@ -46,6 +46,8 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     workspaceRestored,
     localDraftError,
     localDraftSaved,
+    accountSwitchBlocked,
+    retryPendingAccountSwitch,
     showSwitchPrompt,
     setShowSwitchPrompt,
     setPendingHamperId,
@@ -73,6 +75,22 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     setShowSwitchPrompt(false);
     setPendingHamperId(null);
   });
+
+  if (accountSwitchBlocked) {
+    return (
+      <section className="tet-hamper-builder" aria-label="Bảo vệ bản nháp khi chuyển tài khoản">
+        <div className="tet-hamper-alert tet-hamper-alert--warning" role="alert">
+          <strong>Chưa thể chuyển tài khoản an toàn</strong>
+          <p>{localDraftError || 'Bản nháp của tài khoản trước chưa được lưu thành công.'}</p>
+          <p>Nội dung đang được giữ tạm trong phiên hiện tại. Không đóng hoặc tải lại trang cho đến khi lưu lại thành công.</p>
+          <button type="button" className="tet-hamper-save" disabled={busy} onClick={() => void retryPendingAccountSwitch()}>
+            {busy ? 'Đang bảo vệ bản nháp…' : 'Thử lưu bản nháp và tiếp tục'}
+          </button>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="tet-hamper-builder" aria-label="Hamper tự chọn">
       {scannerOpen && (
