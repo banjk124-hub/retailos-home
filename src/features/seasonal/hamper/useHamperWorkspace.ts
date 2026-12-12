@@ -668,7 +668,15 @@ export function useHamperWorkspace({
       let replaySince = Date.now() - 3000;
       try {
         const cachedIndex = await getHamperSharedIndex(userId);
-        if (cachedIndex) replaySince = cachedIndex.lastEventAt || replaySince;
+        if (cachedIndex) {
+          replaySince = cachedIndex.lastEventAt || replaySince;
+          // A valid cache hit is the primary read path: hydrate the library immediately
+          // instead of waiting for a Realtime event that may never arrive.
+          if (!workspaceUserId || workspaceUserId === userId) {
+            setSharedHampers(cachedIndex.entries.map((entry) => ({ ...entry, items: [] })));
+            setSharedListReady(true);
+          }
+        }
         const replayExpired = !cachedIndex || cachedIndex.lastEventAt === 0 ||
           Date.now() - cachedIndex.lastEventAt >= 3 * 24 * 60 * 60 * 1000;
         if (replayExpired) {
@@ -676,7 +684,10 @@ export function useHamperWorkspace({
           await loadSharedHampers(true, userId, replaySince);
         }
       } catch {
-        // Keep the current in-memory list. A failed cache read must not trigger a destructive reset.
+        // If IndexedDB cannot be read, attempt an authorized online reconciliation.
+        // loadSharedHampers also exposes a usable offline/error state when that is impossible.
+        replaySince = Date.now() - 3000;
+        await loadSharedHampers(true, userId, replaySince);
       }
       if (cancelled) return;
 
