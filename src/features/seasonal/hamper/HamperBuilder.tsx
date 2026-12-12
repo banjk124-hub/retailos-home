@@ -982,7 +982,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     if (!selectedHamper) return;
     setBusy(true);
     try {
-      const refreshed = await loadHamperDetails(selectedHamper.id);
+      const refreshed = await loadHamperDetails(selectedHamper.id, true);
       if (refreshed) {
         if (workspaceUserId) await clearHamperWorkingState(workspaceUserId);
         selectHamper(refreshed);
@@ -996,25 +996,21 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   };
 
   const keepDraftOnLatestRevision = async () => {
-    if (!client || !selectedHamper) return;
+    if (!selectedHamper) return;
     setBusy(true);
     try {
-      const { data, error: fetchError } = await client
-        .from('tet_hampers')
-        .select('id,name,revision,status,created_at,updated_at')
-        .eq('id', selectedHamper.id)
-        .eq('status', 'active')
-        .maybeSingle();
-      if (fetchError || !data) {
-        setError('Không thể tải revision mới nhất. Bản sửa hiện tại vẫn được giữ nguyên.');
+      const latest = await loadHamperDetails(selectedHamper.id, true);
+      if (!latest) {
+        setError('Không thể tải bộ quà mới nhất. Bản đang làm vẫn được giữ nguyên.');
         return;
       }
       requestIdRef.current = null;
-      setSelectedHamper({ ...selectedHamper, revision: Number(data.revision), name: data.name, updated_at: data.updated_at });
+      setSelectedHamper(latest);
+      selectedRef.current = latest;
       setConflict(false);
-      setNotice('Đã nhận revision mới. Khi lưu, bản sửa hiện tại sẽ thay thế nội dung mới nhất; hệ thống không tự động gộp thay đổi của nhân viên khác.');
+      setNotice('Bạn đang giữ bản chỉnh sửa của mình. Khi lưu, nội dung này sẽ thay thế bộ quà mới nhất; hệ thống không tự gộp hai bản.');
     } catch {
-      setError('Không thể tải revision mới nhất. Bản sửa hiện tại vẫn được giữ nguyên.');
+      setError('Không thể tải bộ quà mới nhất. Bản đang làm vẫn được giữ nguyên.');
     } finally {
       setBusy(false);
     }
