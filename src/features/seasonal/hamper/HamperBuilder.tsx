@@ -371,12 +371,14 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
             if (saved.selectedHamper) {
               const latest = await loadHamperDetails(saved.selectedHamper.id);
               if (!active || sequence !== restoreSequence) return;
-              if (!latest || latest.revision !== saved.selectedHamper.revision) {
+              if (latest && latest.revision !== saved.selectedHamper.revision) {
                 setConflict(true);
-                setNotice('Bản nháp đã được khôi phục. Hamper dùng chung có revision mới hơn hoặc chưa thể đối chiếu; bản nháp trên thiết bị vẫn được giữ nguyên.');
-              } else {
+                setNotice('Bản nháp đã được khôi phục nhưng Hamper dùng chung có revision mới hơn. Bản nháp trên thiết bị vẫn được giữ nguyên.');
+              } else if (latest) {
                 setSelectedHamper(latest);
                 selectedRef.current = latest;
+              } else {
+                setNotice('Đã khôi phục bản nháp. Chưa thể đối chiếu revision với Hamper dùng chung; việc lưu sẽ được máy chủ kiểm tra lại.');
               }
             }
           }
