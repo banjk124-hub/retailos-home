@@ -1,4 +1,4 @@
-import { ChevronRight, Plus, ShoppingBasket, Trash2 } from 'lucide-react';
+import { ChevronRight, Plus, ShoppingBasket, Trash2, X } from 'lucide-react';
 import { Icon } from '../../../shared/icons';
 import { MotionButton, MotionCascade } from '../../../shared/motion';
 import { Surface } from '../../../shared/components/surface/Surface';
@@ -67,7 +67,7 @@ export default function HamperLibraryView({
 
       {!workspaceRestored && <div className="tet-hamper-toast" role="status">Bản nháp cũ chưa sẵn sàng để tiếp tục.</div>}
       {localDraftError && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">{localDraftError}</div>}
-      {notice && <div className="tet-hamper-toast" role="status"><span>{notice}</span><MotionButton variant="control" type="button" aria-label="Đóng thông báo" onClick={onDismissNotice}>×</MotionButton></div>}
+      {notice && <div className="tet-hamper-toast" role="status"><span>{notice}</span><MotionButton variant="control" type="button" className="tet-hamper-toast__dismiss" aria-label="Đóng thông báo" onClick={onDismissNotice}><Icon icon={X} size={16} /></MotionButton></div>}
       {error && <div className="tet-hamper-alert tet-hamper-alert--error" role="alert">{error}</div>}
 
       <MotionCascade as="div" className="tet-hamper-library" step="short">
@@ -101,7 +101,7 @@ export default function HamperLibraryView({
               <Icon icon={ShoppingBasket} size={30} />
               <h3>Chưa có bộ quà nào</h3>
               <p>Bắt đầu chọn sản phẩm để tạo bộ quà đầu tiên.</p>
-              <MotionButton variant="control" type="button" disabled={busy || !workspaceRestored} onClick={onCreate}>Tạo bộ quà đầu tiên <Icon icon={ChevronRight} size={17} /></MotionButton>
+              <MotionButton variant="brand" type="button" className="tet-hamper-library__empty-cta" disabled={busy || !workspaceRestored} onClick={onCreate}>Tạo bộ quà đầu tiên <Icon icon={ChevronRight} size={17} /></MotionButton>
             </div>
           )}
           {sharedListReady && sharedHampers.length > 0 && (
