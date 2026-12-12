@@ -65,6 +65,7 @@ Hai migration mới đã áp dụng trên Supabase DEV:
 
 - 20261212095053_tet_hamper_broadcast_summary.sql
 - 20261212095134_tet_hamper_read_api.sql
+- 20261212100916_tet_hamper_mutation_ledger_rls.sql
 
 RPC:
 - list_tet_hampers(): trả summary cùng item_count.
@@ -123,7 +124,7 @@ Code UI mới đã được triển khai; runtime review trên thiết bị th�
 - Public tables có RLS.
 - Policy hiện tại cho phép active operational employee trong cùng Supabase project; chưa giới hạn theo store/site.
 - employee_accounts hiện không có site_id/store_id. Không được suy ra SITE=1508 từ ETL.
-- private.tet_hamper_mutations hiện chưa bật RLS, nhưng không có quyền trực tiếp cho anon/authenticated; truy cập nghiệp vụ đi qua private SECURITY DEFINER implementation. Cần forward migration bật RLS làm defense-in-depth và kiểm tra owner/grants trước khi hoàn tất.
+- private.tet_hamper_mutations đã bật RLS và thu hồi toàn bộ quyền trực tiếp của PUBLIC/anon/authenticated. Không tạo policy cố ý; bảng chỉ được truy cập bởi private SECURITY DEFINER implementation do postgres sở hữu. Security advisor vẫn báo RLS-enabled-no-policy ở mức info — đây là trạng thái deny-by-default có chủ đích, không phải thiếu policy cần mở quyền.
 - Scope chia sẻ (toàn tổ chức hay từng cửa hàng/chi nhánh) vẫn là blocker. Không merge/deploy trước khi quyết định và xác định nguồn định danh scope.
 
 ## 9. Cloudflare và Data Platform
@@ -144,7 +145,7 @@ Không có thay đổi Cloudflare trong rebuild này. Snapshot Worker, R2, Snaps
 
 Còn blocker:
 1. Chốt sharing scope và triển khai RLS/cache namespace tương ứng.
-2. Bật RLS cho private mutation ledger sau khi xác minh grants/owner.
+2. RLS và direct grants của private mutation ledger đã được khóa trong migration 20261212100916; giữ trạng thái không policy để deny-by-default.
 3. Chạy exact-head CI; CI xanh ở commit 8331a58 không phải bằng chứng cho head hiện tại.
 4. Authenticated browser acceptance trên hai thiết bị, bao gồm offline/reconnect, revision conflict và price/stock change.
 5. Kiểm chứng UI thực tế trên mobile/desktop và đối chiếu ED/PCR-01.
