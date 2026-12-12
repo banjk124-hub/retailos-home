@@ -24,7 +24,6 @@ import {
   getHamperWorkingState,
   saveHamperWorkingState,
   getHamperSharedIndex,
-  commitHamperSharedIndex,
   commitHamperSharedSnapshot,
   getHamperSharedDetail,
   commitHamperSharedDetail,
@@ -176,7 +175,7 @@ export function useHamperWorkspace({
   const loadSharedHampers = useCallback(async (
     force = false,
     targetUserId?: string,
-    initialCursor?: number,
+    _initialCursor?: number,
   ): Promise<SavedHamper[]> => {
     if (!client) {
       setSharedListReady(true);
