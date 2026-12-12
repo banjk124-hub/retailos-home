@@ -15,6 +15,7 @@ import {
   listSavedHampers,
   getSavedHamperDetail,
   saveSavedHamper,
+  type HamperSaveItemInput,
   type HamperSaveResult,
 } from './hamperRepository';
 import {
@@ -830,22 +831,28 @@ export function useHamperWorkspace({
 
   const handleSave = async () => {
     if (!client || !canSave || !catalogMeta || !workspaceRestored) return;
-    const itemsPayload = pricedLines.map((line) => {
-      const product = line.product!;
-      return {
+    const itemsPayload: HamperSaveItemInput[] = [];
+    for (const line of pricedLines) {
+      const product = line.product;
+      const appliedPrice = product?.price.appliedPrice;
+      if (!product || !product.price.valid || appliedPrice === null || appliedPrice === undefined) {
+        setError('Có sản phẩm chưa xác định được giá bán. Hãy kiểm tra lại trước khi lưu.');
+        return;
+      }
+      itemsPayload.push({
         goldcode: product.goldcode,
         barcode: product.barcode,
         product_name: product.name,
         image_url: product.imageUrl,
         quantity: line.draft.quantity,
-        applied_price: product.price.appliedPrice,
+        applied_price: appliedPrice,
         regular_price: product.price.regularPrice,
         promotion_label: product.price.promotionLabel,
         raw_display_price: product.displayPriceRaw,
         snapshot_release_id: catalogMeta.releaseId,
         snapshot_date: catalogMeta.snapshotDate,
-      };
-    });
+      });
+    }
     setBusy(true);
     setError('');
     setNotice('');
