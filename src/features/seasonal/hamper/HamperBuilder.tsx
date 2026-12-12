@@ -588,7 +588,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     }
     setSelectedHamper({ ...selectedHamper, revision: Number(data.revision), name: data.name, updated_at: data.updated_at });
     setConflict(false);
-    setNotice('Đã nhận revision mới. Khi lưu, nội dung đang chỉnh sửa sẽ trở thành phiên bản mới; hãy kiểm tra lại trước khi xác nhận.');
+    setNotice('Đã nhận revision mới. Khi lưu, bản sửa hiện tại sẽ thay thế nội dung mới nhất; hệ thống không tự động gộp thay đổi của nhân viên khác.');
   };
 
   const renderCart = () => (
@@ -660,7 +660,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           <strong>Phát hiện xung đột phiên bản</strong>
           <p>Không tự động ghi đè thay đổi của nhân viên khác.</p>
           <button type="button" onClick={() => void reloadLatestVersion()}>Bỏ bản sửa và nạp bản mới</button>
-          <button type="button" onClick={() => void keepDraftOnLatestRevision()}>Giữ bản sửa của tôi</button>
+          <button type="button" onClick={() => void keepDraftOnLatestRevision()}>Ghi bản sửa của tôi lên phiên bản mới</button>
         </div>
       )}
 
