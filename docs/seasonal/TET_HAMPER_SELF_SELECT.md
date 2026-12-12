@@ -99,3 +99,46 @@ Supabase is the canonical persistence for shared hamper records and their saved 
 - No Presence, push notifications, polling, per-hamper Realtime channels or whole-product-dataset broadcast.
 - No Production database migration, Production deployment or cross-store sharing in this workstream.
 - DEV migration, CI, browser interaction, RLS and Realtime acceptance must be verified independently before this feature is considered complete.
+
+
+## 10. Runtime sequence
+
+### Product snapshot refresh
+
+```mermaid
+sequenceDiagram
+  participant DP as Data Platform
+  participant Cache as Shared Local Cache
+  participant Feature as Hamper Feature
+  participant Draft as Local Working State
+  DP->>Cache: Verify and commit ton-gia snapshot
+  DP-->>Feature: retailos:shared-datasets-updated
+  Feature->>Cache: Read ton-gia only
+  Cache-->>Feature: Current product rows + snapshot identity
+  Feature->>Feature: Reparse price and stock
+  Feature->>Draft: Recalculate display values; retain quantities and edits
+  Feature-->>Draft: Surface price/stock warnings when needed
+```
+
+### Shared hamper save and notification
+
+```mermaid
+sequenceDiagram
+  participant A as Employee A
+  participant UIA as Hamper Feature A
+  participant DB as Supabase Database
+  participant RT as Private Broadcast
+  participant UIB as Hamper Feature B
+  participant B as Employee B
+  A->>UIA: Explicitly save hamper
+  UIA->>DB: save_tet_hamper(id, expectedRevision, requestId, items)
+  DB->>DB: Validate employee session, idempotency and revision
+  DB->>DB: Replace child rows and increment parent revision
+  DB->>RT: Commit one hamper.changed signal
+  RT-->>UIB: hamperId + revision + action + updatedAt
+  UIB->>DB: Refresh list and affected hamper only
+  DB-->>UIB: Latest saved revision and items
+  UIB-->>B: Update view or preserve dirty draft and show conflict
+```
+
+The diagrams describe two separate paths: snapshot refresh changes the local product view; shared hamper save changes the canonical hamper record. Neither path transfers the full product dataset through Realtime.
