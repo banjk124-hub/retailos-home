@@ -7,6 +7,7 @@ type Props = {
   employeeName: string;
   workspaceRestored: boolean;
   busy: boolean;
+  isOffline: boolean;
   onBack: () => void;
   localDraftError: string;
   notice: string;
@@ -34,6 +35,7 @@ export default function HamperLibraryView({
   employeeName,
   workspaceRestored,
   busy,
+  isOffline,
   onBack,
   localDraftError,
   notice,
@@ -127,7 +129,7 @@ export default function HamperLibraryView({
                     className="tet-hamper-library-card__archive"
                     disabled={busy || !workspaceRestored}
                     aria-label={`Xóa bộ quà ${hamper.name}`}
-                    title="Xóa khỏi thư viện"
+                    title={isOffline ? 'Cần kết nối mạng để xóa bộ quà' : 'Xóa khỏi thư viện'}
                     onClick={() => onArchiveHamper(hamper)}
                   >
                     <Icon icon={Trash2} size={17} />
