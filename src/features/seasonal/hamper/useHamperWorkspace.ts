@@ -656,15 +656,27 @@ export function useHamperWorkspace({
       if (!hamperId || typeof payload.revision !== 'number') {
         if (!reconciliationStarted) {
           reconciliationStarted = true;
-          void loadSharedHampers(true, userId, Date.now() - 3000);
+          void loadSharedHampers(true, userId);
         }
         return;
       }
-      const replayed = message.meta?.replayed === true;
-      const eventAt = replayed ? undefined : Date.now() - 3000;
 
-      if (typeof payload.name === 'string' && (payload.status === 'active' || payload.status === 'archived') &&
-          typeof payload.createdAt === 'string' && typeof payload.updatedAt === 'string') {
+      const replayed = message.meta?.replayed === true;
+      const eventTimestamp = typeof payload.updatedAt === 'string' ? Date.parse(payload.updatedAt) : NaN;
+      const eventAt = replayed || !Number.isFinite(eventTimestamp) ? undefined : eventTimestamp - 3000;
+      const hasFullSnapshot = Boolean(
+        payload.hamper &&
+        payload.hamper.id === hamperId &&
+        payload.hamper.revision === payload.revision &&
+        payload.hamper.status === payload.status
+      );
+
+      if (
+        typeof payload.name === 'string' &&
+        (payload.status === 'active' || payload.status === 'archived') &&
+        typeof payload.createdAt === 'string' &&
+        typeof payload.updatedAt === 'string'
+      ) {
         const summary: HamperSharedSummary = {
           id: hamperId,
           name: payload.name,
@@ -674,18 +686,32 @@ export function useHamperWorkspace({
           updated_at: payload.updatedAt,
           ...(typeof payload.itemCount === 'number' ? { itemCount: payload.itemCount } : {}),
         };
-        void upsertHamperSharedSummary(HAMPER_SHARED_CACHE_SCOPE, summary, eventAt).then(async () => {
-          const index = await getHamperSharedIndex(HAMPER_SHARED_CACHE_SCOPE);
-          if (index && (!workspaceUserId || workspaceUserId === userId)) {
-            setSharedHampers(index.entries.map((entry) => ({ ...entry, items: [] })));
-          }
-        }).catch(() => {
-          // A failed local cache write must not clear the last-known-good list.
-        });
+        const writeSnapshot = payload.status === 'active' && hasFullSnapshot
+          ? commitHamperSharedDetail(HAMPER_SHARED_CACHE_SCOPE, payload.hamper!)
+          : Promise.resolve();
+        void writeSnapshot
+          .then(() => upsertHamperSharedSummary(HAMPER_SHARED_CACHE_SCOPE, summary, eventAt))
+          .then(async () => {
+            const index = await getHamperSharedIndex(HAMPER_SHARED_CACHE_SCOPE);
+            if (index && (!workspaceUserId || workspaceUserId === userId)) {
+              setSharedHampers(index.entries.map((entry) => ({ ...entry, items: [] })));
+            }
+          })
+          .catch(() => {
+            // Keep the last-known-good cache; a single full snapshot reconciliation repairs the gap.
+            if (!reconciliationStarted) {
+              reconciliationStarted = true;
+              void loadSharedHampers(true, userId);
+            }
+          });
       } else if (!reconciliationStarted) {
-        // A payload without the committed summary indicates schema drift; reconcile once, not once per item.
         reconciliationStarted = true;
-        void loadSharedHampers(true, userId, Date.now() - 3000);
+        void loadSharedHampers(true, userId);
+      }
+
+      if ((payload.requiresSnapshot || (payload.status === 'active' && !hasFullSnapshot)) && !reconciliationStarted) {
+        reconciliationStarted = true;
+        void loadSharedHampers(true, userId);
       }
 
       const current = selectedRef.current;
@@ -693,12 +719,17 @@ export function useHamperWorkspace({
         if (dirtyRef.current) {
           setConflict(true);
           setNotice('Bộ quà này vừa được người khác thay đổi. Phần bạn đang làm vẫn được giữ nguyên.');
-        } else {
-          void loadHamperDetails(hamperId, true, userId).then((refreshed) => {
-            if (refreshed && !dirtyRef.current && selectedRef.current?.id === hamperId) {
-              selectHamper(refreshed);
-            }
-          });
+        } else if (payload.status === 'archived') {
+          setSelectedHamper(null);
+          setDraftItems([]);
+          setHamperName('');
+          setWorkspaceView('library');
+          setNotice('Bộ quà đã được xóa khỏi thư viện trên thiết bị khác.');
+        } else if (hasFullSnapshot) {
+          selectHamper(payload.hamper as SavedHamper);
+        } else if (!reconciliationStarted) {
+          reconciliationStarted = true;
+          void loadSharedHampers(true, userId);
         }
       }
 
@@ -706,7 +737,7 @@ export function useHamperWorkspace({
         replayedMessages += 1;
         if (replayedMessages >= 100 && !reconciliationStarted) {
           reconciliationStarted = true;
-          void loadSharedHampers(true, userId, Date.now() - 3000);
+          void loadSharedHampers(true, userId);
         }
       }
     };
