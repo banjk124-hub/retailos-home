@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Plus, ShoppingBasket, X } from 'lucide-react';
 import { Icon } from '../../../shared/icons';
-import { MotionButton, MotionSheet, useMotionSheetPresence } from '../../../shared/motion';
+import { MotionButton, MotionCascade, MotionSheet, useMotionSheetPresence } from '../../../shared/motion';
 import { formatHamperMoney, type HamperProduct } from './hamperPricing';
 import { useModalFocus } from './useModalFocus';
 
@@ -35,7 +35,7 @@ export default function HamperProductDetailSheet({
 
   return (
     <div
-      className="tet-hamper-detail-layer motion-backdrop"
+      className="tet-hamper-detail-layer motion-backdrop" data-motion-cascade-ignore
       data-motion-preset="sheet-backdrop"
       data-motion-state={isExiting ? 'exit' : 'enter'}
       role="presentation"
@@ -51,7 +51,7 @@ export default function HamperProductDetailSheet({
             ? <img src={activeProduct.imageUrl} alt={activeProduct.name} />
             : <Icon icon={ShoppingBasket} size={42} />}
         </div>
-        <div className="tet-hamper-detail__content">
+        <MotionCascade as="div" className="tet-hamper-detail__content" step="short">
           <span className="tet-hamper-detail__source">{activeProduct.source}</span>
           <h2 id="tet-hamper-detail-title">{activeProduct.name}</h2>
           {hasPrice ? (
@@ -77,7 +77,7 @@ export default function HamperProductDetailSheet({
           <MotionButton variant="brand" type="button" className="tet-hamper-detail__add" disabled={!canAdd} onClick={() => { onAdd(activeProduct); requestClose(); }}>
             <Icon icon={Plus} size={18} /> Thêm vào bộ quà
           </MotionButton>
-        </div>
+        </MotionCascade>
       </MotionSheet>
     </div>
   );
