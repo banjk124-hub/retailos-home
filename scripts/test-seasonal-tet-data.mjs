@@ -72,6 +72,8 @@ assert.match(hamper, /getCachedSnapshotDatasets\(\['ton-gia'\]\)/,
 assert.match(hamper, /SHARED_DATASETS_UPDATED_EVENT/);
 assert.match(hamper, /save_tet_hamper/);
 assert.match(hamper, /registerExitGuard/);
+assert.match(hamper, /status: 'block'/,
+  "Journey navigation must stay blocked while the shared save transaction is pending.");
 assert.match(hamper, /BarcodeScanner/);
 assert.match(hamper, /isScannerSupportedDevice/);
 assert.match(hamper, /dirtyRef\.current/,
