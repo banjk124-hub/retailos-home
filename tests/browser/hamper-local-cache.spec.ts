@@ -241,3 +241,61 @@ test('HAM-04 caches finalized shared Hampers locally and applies only newer revi
     cursorAdvanced: true,
   });
 });
+
+
+test('HAM-05 migrates legacy employee-keyed shared cache into the App cache without losing last-known-good data', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const request = indexedDB.open('retailos-hamper-feature', 2);
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains('shared-cache')) {
+          request.result.createObjectStore('shared-cache', { keyPath: 'key' });
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const createdAt = '2026-12-12T09:00:00.000Z';
+    const summary = {
+      id: 'hamper-legacy', name: 'Bộ quà đã có trên thiết bị', revision: 4, status: 'active',
+      created_at: createdAt, updated_at: createdAt, itemCount: 1,
+    };
+    const detail = {
+      id: 'hamper-legacy', name: summary.name, revision: 4, status: 'active',
+      created_at: createdAt, updated_at: createdAt,
+      items: [{
+        id: 'item-legacy', hamper_id: 'hamper-legacy', goldcode: '000123', barcode: '0893123',
+        product_name: 'Sản phẩm đã lưu', image_url: null, quantity: 2, applied_price: 10000,
+        regular_price: 12000, promotion_label: 'SPOT', raw_display_price: 'SPOT: 10.000đ',
+        snapshot_release_id: 'release-a', snapshot_date: '2026-12-12',
+      }],
+    };
+    await new Promise<void>((resolve, reject) => {
+      const tx = database.transaction('shared-cache', 'readwrite');
+      const store = tx.objectStore('shared-cache');
+      store.put({
+        key: 'index:employee-old', userId: 'employee-old', schemaVersion: 1,
+        entries: [summary], lastEventAt: 1797066000000, syncedAt: createdAt,
+      });
+      store.put({
+        key: 'detail:employee-old:hamper-legacy', userId: 'employee-old',
+        hamperId: 'hamper-legacy', schemaVersion: 1, revision: 4, value: detail, cachedAt: createdAt,
+      });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+    database.close();
+
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const migratedIndex = await local.getHamperSharedIndex('app');
+    const migratedDetail = await local.getHamperSharedDetail('app', 'hamper-legacy');
+    return {
+      scopeId: migratedIndex?.scopeId,
+      summaryRevision: migratedIndex?.entries[0]?.revision,
+      detailRevision: migratedDetail?.revision,
+    };
+  });
+  expect(result).toEqual({ scopeId: 'app', summaryRevision: 4, detailRevision: 4 });
+});
