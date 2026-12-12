@@ -7,7 +7,7 @@ const WORKING_STATE_STORE = 'working-state';
 const SHARED_CACHE_STORE = 'shared-cache';
 const CATALOG_KEY = 'ton-gia';
 const SCHEMA_VERSION = 1;
-const SHARED_CACHE_SCHEMA_VERSION = 1;
+const SHARED_CACHE_SCHEMA_VERSION = 2;
 
 export type HamperSavedItemSnapshot = {
   id: string;
@@ -348,8 +348,10 @@ export type HamperSharedSummary = {
   itemCount?: number;
 };
 
+export const HAMPER_SHARED_CACHE_SCOPE = 'app';
+
 export type HamperSharedIndex = {
-  userId: string;
+  scopeId: string;
   entries: HamperSharedSummary[];
   lastEventAt: number;
   syncedAt: string;
@@ -362,7 +364,7 @@ type HamperSharedIndexRecord = HamperSharedIndex & {
 
 type HamperSharedDetailRecord = {
   key: string;
-  userId: string;
+  scopeId: string;
   hamperId: string;
   schemaVersion: number;
   revision: number;
@@ -370,12 +372,12 @@ type HamperSharedDetailRecord = {
   cachedAt: string;
 };
 
-function sharedIndexKey(userId: string): string {
-  return 'index:' + userId;
+function sharedIndexKey(scopeId: string): string {
+  return 'index:' + scopeId;
 }
 
-function sharedDetailKey(userId: string, hamperId: string): string {
-  return 'detail:' + userId + ':' + hamperId;
+function sharedDetailKey(scopeId: string, hamperId: string): string {
+  return 'detail:' + scopeId + ':' + hamperId;
 }
 
 function isValidSharedSummary(value: unknown): value is HamperSharedSummary {
@@ -390,22 +392,22 @@ function isValidSharedSummary(value: unknown): value is HamperSharedSummary {
     (entry.itemCount === undefined || (typeof entry.itemCount === 'number' && Number.isSafeInteger(entry.itemCount) && entry.itemCount >= 0));
 }
 
-function isValidSharedIndexRecord(value: unknown, userId: string): value is HamperSharedIndexRecord {
+function isValidSharedIndexRecord(value: unknown, scopeId: string): value is HamperSharedIndexRecord {
   if (!value || typeof value !== 'object') return false;
   const record = value as Partial<HamperSharedIndexRecord>;
-  return record.key === sharedIndexKey(userId) &&
-    record.userId === userId &&
+  return record.key === sharedIndexKey(scopeId) &&
+    record.scopeId === scopeId &&
     record.schemaVersion === SHARED_CACHE_SCHEMA_VERSION &&
     Array.isArray(record.entries) && record.entries.every(isValidSharedSummary) &&
     typeof record.lastEventAt === 'number' && Number.isFinite(record.lastEventAt) && record.lastEventAt >= 0 &&
     typeof record.syncedAt === 'string';
 }
 
-function isValidSharedDetailRecord(value: unknown, userId: string, hamperId: string): value is HamperSharedDetailRecord {
+function isValidSharedDetailRecord(value: unknown, scopeId: string, hamperId: string): value is HamperSharedDetailRecord {
   if (!value || typeof value !== 'object') return false;
   const record = value as Partial<HamperSharedDetailRecord>;
-  return record.key === sharedDetailKey(userId, hamperId) &&
-    record.userId === userId &&
+  return record.key === sharedDetailKey(scopeId, hamperId) &&
+    record.scopeId === scopeId &&
     record.hamperId === hamperId &&
     record.schemaVersion === SHARED_CACHE_SCHEMA_VERSION &&
     typeof record.revision === 'number' && Number.isSafeInteger(record.revision) &&
@@ -415,17 +417,17 @@ function isValidSharedDetailRecord(value: unknown, userId: string, hamperId: str
     typeof record.cachedAt === 'string';
 }
 
-export async function getHamperSharedIndex(userId: string): Promise<HamperSharedIndex | undefined> {
-  if (!userId.trim()) return undefined;
+export async function getHamperSharedIndex(scopeId: string): Promise<HamperSharedIndex | undefined> {
+  if (!scopeId.trim()) return undefined;
   return transact<HamperSharedIndex | undefined>(SHARED_CACHE_STORE, 'readonly', (store, resolve, reject) => {
-    const request = store.get(sharedIndexKey(userId));
+    const request = store.get(sharedIndexKey(scopeId));
     request.onerror = () => reject(request.error ?? new Error('Không thể đọc danh sách Hamper đã lưu trên thiết bị.'));
     request.onsuccess = () => {
       const value = request.result;
       if (value === undefined) resolve(undefined);
-      else if (isValidSharedIndexRecord(value, userId)) {
+      else if (isValidSharedIndexRecord(value, scopeId)) {
         const { entries, lastEventAt, syncedAt } = value;
-        resolve({ userId, entries, lastEventAt, syncedAt });
+        resolve({ scopeId, entries, lastEventAt, syncedAt });
       } else {
         reject(new Error('Danh sách Hamper đã lưu trên thiết bị không tương thích; dữ liệu cũ được giữ nguyên.'));
       }
@@ -434,34 +436,34 @@ export async function getHamperSharedIndex(userId: string): Promise<HamperShared
 }
 
 export async function commitHamperSharedIndex(input: {
-  userId: string;
+  scopeId: string;
   entries: readonly HamperSharedSummary[];
   lastEventAt: number;
 }): Promise<void> {
-  if (!input.userId.trim() || !Number.isFinite(input.lastEventAt) || input.lastEventAt < 0 ||
+  if (!input.scopeId.trim() || !Number.isFinite(input.lastEventAt) || input.lastEventAt < 0 ||
       !Array.isArray(input.entries) || !input.entries.every(isValidSharedSummary)) {
     throw new Error('Danh sách Hamper dùng chung không hợp lệ; cache hiện tại được giữ nguyên.');
   }
   await transact<void>(SHARED_CACHE_STORE, 'readwrite', (store, resolve, reject) => {
-    const key = sharedIndexKey(input.userId);
+    const key = sharedIndexKey(input.scopeId);
     const currentRequest = store.get(key);
     currentRequest.onerror = () => reject(currentRequest.error ?? new Error('Không thể kiểm tra cache danh sách Hamper.'));
     currentRequest.onsuccess = () => {
       const current = currentRequest.result;
-      if (current !== undefined && !isValidSharedIndexRecord(current, input.userId)) {
+      if (current !== undefined && !isValidSharedIndexRecord(current, input.scopeId)) {
         reject(new Error('Cache danh sách Hamper không tương thích; không ghi đè dữ liệu cũ.'));
         return;
       }
-      if (isValidSharedIndexRecord(current, input.userId) && current.lastEventAt > input.lastEventAt) {
+      if (isValidSharedIndexRecord(current, input.scopeId) && current.lastEventAt > input.lastEventAt) {
         reject(new Error('Danh sách Hamper đã nhận thay đổi mới trong lúc đối chiếu; giữ cache hiện tại.'));
         return;
       }
-      const lastEventAt = isValidSharedIndexRecord(current, input.userId)
+      const lastEventAt = isValidSharedIndexRecord(current, input.scopeId)
         ? Math.max(current.lastEventAt, input.lastEventAt)
         : input.lastEventAt;
       const next: HamperSharedIndexRecord = {
         key,
-        userId: input.userId,
+        scopeId: input.scopeId,
         schemaVersion: SHARED_CACHE_SCHEMA_VERSION,
         entries: [...input.entries],
         lastEventAt,
@@ -473,7 +475,7 @@ export async function commitHamperSharedIndex(input: {
         const readBack = store.get(key);
         readBack.onerror = () => reject(readBack.error ?? new Error('Không thể xác minh danh sách Hamper trên thiết bị.'));
         readBack.onsuccess = () => {
-          if (!isValidSharedIndexRecord(readBack.result, input.userId) ||
+          if (!isValidSharedIndexRecord(readBack.result, input.scopeId) ||
               readBack.result.entries.length !== next.entries.length ||
               readBack.result.lastEventAt !== next.lastEventAt) {
             reject(new Error('Xác minh danh sách Hamper trên thiết bị thất bại.'));
@@ -486,35 +488,35 @@ export async function commitHamperSharedIndex(input: {
   });
 }
 
-export async function getHamperSharedDetail(userId: string, hamperId: string): Promise<HamperSavedSnapshot | undefined> {
-  if (!userId.trim() || !hamperId.trim()) return undefined;
+export async function getHamperSharedDetail(scopeId: string, hamperId: string): Promise<HamperSavedSnapshot | undefined> {
+  if (!scopeId.trim() || !hamperId.trim()) return undefined;
   return transact<HamperSavedSnapshot | undefined>(SHARED_CACHE_STORE, 'readonly', (store, resolve, reject) => {
-    const request = store.get(sharedDetailKey(userId, hamperId));
+    const request = store.get(sharedDetailKey(scopeId, hamperId));
     request.onerror = () => reject(request.error ?? new Error('Không thể đọc nội dung Hamper đã lưu trên thiết bị.'));
     request.onsuccess = () => {
       const value = request.result;
       if (value === undefined) resolve(undefined);
-      else if (isValidSharedDetailRecord(value, userId, hamperId)) resolve(value.value);
+      else if (isValidSharedDetailRecord(value, scopeId, hamperId)) resolve(value.value);
       else reject(new Error('Nội dung Hamper đã lưu trên thiết bị không tương thích; dữ liệu cũ được giữ nguyên.'));
     };
   });
 }
 
-export async function commitHamperSharedDetail(userId: string, hamper: HamperSavedSnapshot): Promise<void> {
-  if (!userId.trim() || !isValidSavedHamper(hamper)) {
+export async function commitHamperSharedDetail(scopeId: string, hamper: HamperSavedSnapshot): Promise<void> {
+  if (!scopeId.trim() || !isValidSavedHamper(hamper)) {
     throw new Error('Nội dung Hamper đã chốt không hợp lệ; cache hiện tại được giữ nguyên.');
   }
   await transact<void>(SHARED_CACHE_STORE, 'readwrite', (store, resolve, reject) => {
-    const indexKey = sharedIndexKey(userId);
+    const indexKey = sharedIndexKey(scopeId);
     const indexRequest = store.get(indexKey);
     indexRequest.onerror = () => reject(indexRequest.error ?? new Error('Không thể kiểm tra danh sách Hamper trước khi lưu chi tiết.'));
     indexRequest.onsuccess = () => {
       const current = indexRequest.result;
-      if (current !== undefined && !isValidSharedIndexRecord(current, userId)) {
+      if (current !== undefined && !isValidSharedIndexRecord(current, scopeId)) {
         reject(new Error('Cache danh sách Hamper không tương thích; không ghi đè dữ liệu cũ.'));
         return;
       }
-      const entries = isValidSharedIndexRecord(current, userId) ? [...current.entries] : [];
+      const entries = isValidSharedIndexRecord(current, scopeId) ? [...current.entries] : [];
       const summary: HamperSharedSummary = {
         id: hamper.id,
         name: hamper.name,
@@ -537,15 +539,15 @@ export async function commitHamperSharedDetail(userId: string, hamper: HamperSav
       entries.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
       const nextIndex: HamperSharedIndexRecord = {
         key: indexKey,
-        userId,
+        scopeId,
         schemaVersion: SHARED_CACHE_SCHEMA_VERSION,
         entries,
-        lastEventAt: isValidSharedIndexRecord(current, userId) ? current.lastEventAt : 0,
+        lastEventAt: isValidSharedIndexRecord(current, scopeId) ? current.lastEventAt : 0,
         syncedAt: new Date().toISOString(),
       };
       const detail: HamperSharedDetailRecord = {
-        key: sharedDetailKey(userId, hamper.id),
-        userId,
+        key: sharedDetailKey(scopeId, hamper.id),
+        scopeId,
         hamperId: hamper.id,
         schemaVersion: SHARED_CACHE_SCHEMA_VERSION,
         revision: hamper.revision,
@@ -564,8 +566,8 @@ export async function commitHamperSharedDetail(userId: string, hamper: HamperSav
         const verify = () => {
           verified += 1;
           if (verified !== 2) return;
-          if (!isValidSharedIndexRecord(indexRead.result, userId) ||
-              !isValidSharedDetailRecord(detailRead.result, userId, hamper.id) ||
+          if (!isValidSharedIndexRecord(indexRead.result, scopeId) ||
+              !isValidSharedDetailRecord(detailRead.result, scopeId, hamper.id) ||
               detailRead.result.revision !== hamper.revision) {
             reject(new Error('Xác minh nội dung Hamper sau khi lưu thất bại.'));
             return;
@@ -586,35 +588,35 @@ export async function commitHamperSharedDetail(userId: string, hamper: HamperSav
 }
 
 export async function upsertHamperSharedSummary(
-  userId: string,
+  scopeId: string,
   summary: HamperSharedSummary,
   lastEventAt?: number,
 ): Promise<void> {
-  if (!userId.trim() || !isValidSharedSummary(summary) ||
+  if (!scopeId.trim() || !isValidSharedSummary(summary) ||
       (lastEventAt !== undefined && (!Number.isFinite(lastEventAt) || lastEventAt < 0))) {
     throw new Error('Thông tin cập nhật Hamper không hợp lệ.');
   }
   await transact<void>(SHARED_CACHE_STORE, 'readwrite', (store, resolve, reject) => {
-    const key = sharedIndexKey(userId);
+    const key = sharedIndexKey(scopeId);
     const request = store.get(key);
     request.onerror = () => reject(request.error ?? new Error('Không thể kiểm tra danh sách Hamper.'));
     request.onsuccess = () => {
       const current = request.result;
-      if (current !== undefined && !isValidSharedIndexRecord(current, userId)) {
+      if (current !== undefined && !isValidSharedIndexRecord(current, scopeId)) {
         reject(new Error('Cache danh sách Hamper không tương thích; không ghi đè dữ liệu cũ.'));
         return;
       }
-      const entries = isValidSharedIndexRecord(current, userId) ? [...current.entries] : [];
+      const entries = isValidSharedIndexRecord(current, scopeId) ? [...current.entries] : [];
       const index = entries.findIndex((entry) => entry.id === summary.id);
       if (index >= 0 && entries[index].revision >= summary.revision) {
         const nextIndex: HamperSharedIndexRecord = {
           key,
-          userId,
+          scopeId,
           schemaVersion: SHARED_CACHE_SCHEMA_VERSION,
           entries,
           lastEventAt: lastEventAt === undefined
-            ? (isValidSharedIndexRecord(current, userId) ? current.lastEventAt : 0)
-            : Math.max(isValidSharedIndexRecord(current, userId) ? current.lastEventAt : 0, lastEventAt),
+            ? (isValidSharedIndexRecord(current, scopeId) ? current.lastEventAt : 0)
+            : Math.max(isValidSharedIndexRecord(current, scopeId) ? current.lastEventAt : 0, lastEventAt),
           syncedAt: new Date().toISOString(),
         };
         const write = store.put(nextIndex);
@@ -624,7 +626,7 @@ export async function upsertHamperSharedSummary(
       }
       if (summary.status === 'archived') {
         if (index >= 0) entries.splice(index, 1);
-        store.delete(sharedDetailKey(userId, summary.id));
+        store.delete(sharedDetailKey(scopeId, summary.id));
       } else if (index >= 0) {
         entries[index] = summary;
       } else {
@@ -633,12 +635,12 @@ export async function upsertHamperSharedSummary(
       entries.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
       const nextIndex: HamperSharedIndexRecord = {
         key,
-        userId,
+        scopeId,
         schemaVersion: SHARED_CACHE_SCHEMA_VERSION,
         entries,
         lastEventAt: lastEventAt === undefined
-          ? (isValidSharedIndexRecord(current, userId) ? current.lastEventAt : 0)
-          : Math.max(isValidSharedIndexRecord(current, userId) ? current.lastEventAt : 0, lastEventAt),
+          ? (isValidSharedIndexRecord(current, scopeId) ? current.lastEventAt : 0)
+          : Math.max(isValidSharedIndexRecord(current, scopeId) ? current.lastEventAt : 0, lastEventAt),
         syncedAt: new Date().toISOString(),
       };
       const write = store.put(nextIndex);
@@ -647,7 +649,7 @@ export async function upsertHamperSharedSummary(
         const readBack = store.get(key);
         readBack.onerror = () => reject(readBack.error ?? new Error('Không thể xác minh danh sách Hamper trên thiết bị.'));
         readBack.onsuccess = () => {
-          if (!isValidSharedIndexRecord(readBack.result, userId) ||
+          if (!isValidSharedIndexRecord(readBack.result, scopeId) ||
               readBack.result.lastEventAt !== nextIndex.lastEventAt ||
               readBack.result.entries.length !== nextIndex.entries.length) {
             reject(new Error('Xác minh cập nhật danh sách Hamper thất bại.'));
