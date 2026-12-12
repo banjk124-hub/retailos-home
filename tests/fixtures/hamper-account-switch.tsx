@@ -95,8 +95,24 @@ function Harness() {
         type="button"
         onClick={() => {
           workspace.setHamperName('Bản nháp của nhân viên A');
-          workspace.setDraftItems([{ goldcode: '000123', quantity: 2 }]);
-          workspace.markDraftDirty();
+          workspace.addProduct({
+            source: 'KHO',
+            goldcode: '000123',
+            name: 'Sản phẩm kiểm thử',
+            barcode: '0893123',
+            stock: 8,
+            imageUrl: null,
+            displayPriceRaw: 'THƯỜNG: 10.000đ',
+            searchText: 'san pham kiem thu 000123',
+            price: {
+              valid: true,
+              appliedPrice: 10000,
+              regularPrice: null,
+              promotionLabel: null,
+              savingAmount: 0,
+              savingPercent: 0,
+            },
+          });
         }}
       >
         Tạo bản nháp thử
