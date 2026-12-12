@@ -166,6 +166,18 @@ assert.doesNotMatch(hamper + hamperWorkspace, /showLeavePrompt|discardDraftAndBa
   "Leaving the builder for its library must preserve the local draft.");
 assert.match(hamperCss, /var\(--font-family-ui\)/);
 assert.match(hamperCss, /var\(--color-brand-primary\)/);
+const hamperPresentation = [hamper, hamperLibrary, hamperProducts, hamperDetail, hamperPanel].join("\\n");
+const hamperCssSelectors = new Set([...hamperCss.matchAll(/\\.([A-Za-z_][\\w-]*)/g)]
+  .map((match) => match[1])
+  .filter((selector) => selector.startsWith("tet-hamper-")));
+const hamperUsedClasses = new Set([...hamperPresentation.matchAll(/["'` ]([^"' `]*tet-hamper-[^"' ` ]*)["'` ]/g)]
+  .flatMap((match) => match[1].split(/\\s+/))
+  .filter((className) => className.startsWith("tet-hamper-")));
+assert.deepEqual(
+  [...hamperCssSelectors].filter((selector) => !hamperUsedClasses.has(selector)),
+  [],
+  "Hamper stylesheet must not retain unused/legacy selectors.",
+);
 assert.doesNotMatch(hamperCss, /#[0-9a-f]{3,8}\b|rgba?\(/i,
   "Hamper presentation must use RetailOS semantic tokens, not hardcoded colors.");
 assert.match(hamperBroadcast, /deferrable initially deferred/i);
