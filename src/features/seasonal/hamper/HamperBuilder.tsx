@@ -111,6 +111,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           employeeName={employeeName}
           workspaceRestored={workspaceRestored}
           busy={busy}
+          isOffline={isOffline}
           onBack={onBack}
           localDraftError={localDraftError}
           notice={notice}
@@ -277,7 +278,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                 “{pendingArchiveHamper.name}” sẽ được chuyển sang trạng thái lưu trữ và biến mất khỏi thư viện trên các thiết bị. Dữ liệu lịch sử vẫn được giữ lại.
               </p>
               <MotionButton variant="control" type="button" disabled={busy} onClick={cancelArchiveHamper}>Giữ lại</MotionButton>
-              <MotionButton variant="brand" type="button" disabled={busy} onClick={() => void confirmArchiveHamper()}>
+              <MotionButton variant="brand" type="button" disabled={busy || isOffline || !navigator.onLine} onClick={() => void confirmArchiveHamper()}>
                 {busy ? 'Đang lưu trữ…' : 'Xóa khỏi thư viện'}
               </MotionButton>
             </section>
