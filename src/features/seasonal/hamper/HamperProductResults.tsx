@@ -1,5 +1,6 @@
 import { Plus, Search, ShoppingBasket } from 'lucide-react';
 import { Icon } from '../../../shared/icons';
+import { MotionButton } from '../../../shared/motion';
 import { formatHamperMoney, type HamperProduct } from './hamperPricing';
 
 type Props = {
@@ -84,7 +85,8 @@ export default function HamperProductResults({
               </span>
             </span>
           </button>
-          <button
+          <MotionButton
+            variant="control"
             type="button"
             className="tet-hamper-add"
             aria-label={'Thêm ' + product.name + ' vào bộ quà'}
@@ -92,7 +94,7 @@ export default function HamperProductResults({
             onClick={() => onAddProduct(product)}
           >
             <Icon icon={Plus} size={17} /><span>Thêm</span>
-          </button>
+          </MotionButton>
         </article>
       ))}
     </div>
