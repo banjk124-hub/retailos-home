@@ -1,14 +1,6 @@
 -- App-scoped Hamper cache bootstrap and full committed-state Broadcast payload.
 -- This migration is DEV-only until separately approved for Production.
 
-alter table public.tet_hamper_items
-  add constraint tet_hamper_items_broadcast_barcode_length
-  check (char_length(barcode) <= 40) not valid;
-
-alter table public.tet_hamper_items
-  add constraint tet_hamper_items_broadcast_promotion_label_length
-  check (promotion_label is null or char_length(promotion_label) <= 120) not valid;
-
 create or replace function public.get_tet_hamper_sync_snapshot()
 returns jsonb
 language sql
@@ -74,6 +66,7 @@ declare
   v_hamper jsonb;
   v_action text;
   v_item_count integer;
+  v_requires_snapshot boolean := false;
 begin
   v_action := case
     when tg_op = 'INSERT' then 'created'
@@ -121,6 +114,11 @@ begin
   where hamper.id = new.id;
 
   v_item_count := coalesce(pg_catalog.jsonb_array_length(v_hamper -> 'items'), 0);
+  -- Stay below the Realtime tenant payload ceiling; oversized snapshots fall back to one bounded bootstrap read.
+  if v_hamper is not null and pg_catalog.octet_length(v_hamper::text) > 180 * 1024 then
+    v_hamper := null;
+    v_requires_snapshot := true;
+  end if;
 
   perform realtime.send(
     pg_catalog.jsonb_build_object(
@@ -132,7 +130,8 @@ begin
       'itemCount', v_item_count,
       'createdAt', new.created_at,
       'updatedAt', new.updated_at,
-      'hamper', v_hamper
+      'hamper', v_hamper,
+      'requiresSnapshot', v_requires_snapshot
     ),
     'hamper.changed',
     'tet-hampers',
