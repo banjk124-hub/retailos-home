@@ -3,6 +3,8 @@ const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 const ALLOWED_ORIGINS = new Set([
   "https://banjk124-hub.github.io",
   "https://retailos-home-eah.pages.dev",
+  "https://feat-tet-hamper-self-select.retailos-home-eah.pages.dev",
+  "https://fix-dp-02-05-integrity-recovery-events.retailos-home-eah.pages.dev",
   "http://localhost:5173"
 ]);
 
