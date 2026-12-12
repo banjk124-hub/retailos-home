@@ -20,6 +20,12 @@ import {
   getHamperCatalogCache,
   getHamperWorkingState,
   saveHamperWorkingState,
+  getHamperSharedIndex,
+  commitHamperSharedIndex,
+  getHamperSharedDetail,
+  commitHamperSharedDetail,
+  upsertHamperSharedSummary,
+  type HamperSharedSummary,
   type HamperDraftItemSnapshot,
   type HamperSavedItemSnapshot,
   type HamperSavedSnapshot,
@@ -184,11 +190,47 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     }
   }, []);
 
-  const loadSharedHampers = useCallback(async (): Promise<SavedHamper[]> => {
+  const loadSharedHampers = useCallback(async (
+    force = false,
+    targetUserId?: string,
+    initialCursor?: number,
+  ): Promise<SavedHamper[]> => {
     if (!client) {
-      setError('Dịch vụ danh sách Hamper dùng chung chưa được cấu hình.');
+      setError('Danh sách bộ quà chưa sẵn sàng.');
       return [];
     }
+    let userId = targetUserId ?? workspaceUserId;
+    if (!userId) {
+      const { data, error: sessionError } = await client.auth.getSession();
+      if (sessionError) {
+        setError('Không thể xác định nhân viên đang đăng nhập.');
+        return [];
+      }
+      userId = data.session?.user.id ?? '';
+    }
+    if (!userId) return [];
+
+    let cachedIndex: Awaited<ReturnType<typeof getHamperSharedIndex>> = undefined;
+    try {
+      cachedIndex = await getHamperSharedIndex(userId);
+      if (cachedIndex && (!workspaceUserId || workspaceUserId === userId)) {
+        setSharedHampers(cachedIndex.entries.map((entry) => ({ ...entry, items: [] })));
+      }
+    } catch {
+      setError('Không thể đọc danh sách bộ quà đã lưu trên thiết bị.');
+      return [];
+    }
+
+    if (cachedIndex && !force) {
+      setError('');
+      return cachedIndex.entries.map((entry) => ({ ...entry, items: [] }));
+    }
+    if (isOffline || !navigator.onLine) {
+      if (!cachedIndex) setError('Chưa có danh sách bộ quà trên thiết bị này. Kết nối mạng để tải lần đầu.');
+      return cachedIndex?.entries.map((entry) => ({ ...entry, items: [] })) ?? [];
+    }
+
+    const cursor = initialCursor ?? cachedIndex?.lastEventAt ?? Date.now() - 5000;
     try {
       const { data: rows, error: listError } = await client
         .from('tet_hampers')
@@ -196,25 +238,79 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         .eq('status', 'active')
         .order('updated_at', { ascending: false });
       if (listError) {
-        setError('Không thể tải danh sách Hamper dùng chung. Vui lòng thử lại khi có kết nối.');
-        return [];
+        setError(cachedIndex
+          ? 'Chưa thể làm mới danh sách bộ quà. Bản đã lưu trên thiết bị vẫn dùng được.'
+          : 'Không thể tải danh sách bộ quà. Vui lòng thử lại khi có kết nối.');
+        return cachedIndex?.entries.map((entry) => ({ ...entry, items: [] })) ?? [];
       }
-      const result = (rows ?? []).map((row: Omit<SavedHamper, 'items'>) => ({
-        ...row,
+      const summaries = (rows ?? []).map((row: Omit<SavedHamper, 'items'>) => ({
+        id: row.id,
+        name: row.name,
         revision: Number(row.revision),
-        items: [],
-      })) as SavedHamper[];
-      setSharedHampers(result);
+        status: row.status,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+      })) as HamperSharedSummary[];
+      try {
+        await commitHamperSharedIndex({ userId, entries: summaries, lastEventAt: cursor });
+      } catch {
+        // A Broadcast may have advanced the local cache while this read was in flight.
+        // Keep that newer cache instead of replacing it with this older query result.
+        const latest = await getHamperSharedIndex(userId);
+        if (latest) {
+          if (!workspaceUserId || workspaceUserId === userId) {
+            setSharedHampers(latest.entries.map((entry) => ({ ...entry, items: [] })));
+          }
+          return latest.entries.map((entry) => ({ ...entry, items: [] }));
+        }
+        throw new Error('Không thể xác minh danh sách bộ quà sau khi tải.');
+      }
+      if (!workspaceUserId || workspaceUserId === userId) {
+        setSharedHampers(summaries.map((entry) => ({ ...entry, items: [] })));
+      }
       setError('');
-      return result;
+      return summaries.map((entry) => ({ ...entry, items: [] }));
     } catch {
-      setError('Không thể tải danh sách Hamper dùng chung. Vui lòng thử lại khi có kết nối.');
-      return [];
+      setError(cachedIndex
+        ? 'Chưa thể đối chiếu danh sách bộ quà. Bản đã lưu trên thiết bị vẫn dùng được.'
+        : 'Không thể tải danh sách bộ quà. Vui lòng thử lại khi có kết nối.');
+      return cachedIndex?.entries.map((entry) => ({ ...entry, items: [] })) ?? [];
     }
-  }, [client]);
+  }, [client, workspaceUserId, isOffline]);
 
-  const loadHamperDetails = useCallback(async (hamperId: string): Promise<SavedHamper | null> => {
+  const loadHamperDetails = useCallback(async (
+    hamperId: string,
+    force = false,
+    targetUserId?: string,
+  ): Promise<SavedHamper | null> => {
     if (!client) return null;
+    let userId = targetUserId ?? workspaceUserId;
+    if (!userId) {
+      const { data, error: sessionError } = await client.auth.getSession();
+      if (sessionError) return null;
+      userId = data.session?.user.id ?? '';
+    }
+    if (!userId) return null;
+
+    let cached: SavedHamper | undefined;
+    try {
+      const [index, detail] = await Promise.all([
+        getHamperSharedIndex(userId),
+        getHamperSharedDetail(userId, hamperId),
+      ]);
+      cached = detail;
+      const summary = index?.entries.find((entry) => entry.id === hamperId);
+      if (cached && !force && (!summary || cached.revision >= summary.revision)) return cached;
+      if ((isOffline || !navigator.onLine) && cached) return cached;
+      if ((isOffline || !navigator.onLine) && !cached) {
+        setError('Bộ quà này chưa được lưu trên thiết bị. Kết nối mạng để mở.');
+        return null;
+      }
+    } catch {
+      setError('Không thể đọc bộ quà đã lưu trên thiết bị.');
+      return null;
+    }
+
     try {
       const { data: row, error: rowError } = await client
         .from('tet_hampers')
@@ -223,27 +319,40 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         .eq('status', 'active')
         .maybeSingle();
       if (rowError || !row) {
-        setError('Không thể tải phiên bản Hamper được chọn.');
-        return null;
+        setError('Không thể mở bộ quà đã chọn.');
+        return cached ?? null;
       }
       const { data: itemRows, error: itemError } = await client
         .from('tet_hamper_items')
         .select('id,hamper_id,goldcode,barcode,product_name,image_url,quantity,applied_price,regular_price,promotion_label,raw_display_price,snapshot_release_id,snapshot_date')
         .eq('hamper_id', hamperId);
       if (itemError) {
-        setError('Không thể tải sản phẩm trong Hamper được chọn.');
-        return null;
+        setError('Không thể tải các sản phẩm trong bộ quà.');
+        return cached ?? null;
       }
-      return {
+      const result = {
         ...row,
         revision: Number(row.revision),
         items: (itemRows ?? []) as SavedHamperItem[],
       } as SavedHamper;
+      await commitHamperSharedDetail(userId, result);
+      if (!workspaceUserId || workspaceUserId === userId) {
+        setSharedHampers((current) => {
+          const summary = {
+            id: result.id, name: result.name, revision: result.revision, status: result.status,
+            created_at: result.created_at, updated_at: result.updated_at, items: [],
+          } as SavedHamper;
+          const next = current.filter((entry) => entry.id !== result.id);
+          return [summary, ...next].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+        });
+      }
+      setError('');
+      return result;
     } catch {
-      setError('Không thể tải phiên bản Hamper được chọn.');
-      return null;
+      setError('Không thể tải bộ quà đã chọn. Bản đã lưu trên thiết bị vẫn được giữ nguyên.');
+      return cached ?? null;
     }
-  }, [client]);
+  }, [client, workspaceUserId, isOffline]);
 
   const selectHamper = useCallback((hamper: SavedHamper) => {
     if (workspaceUserId) void clearHamperWorkingState(workspaceUserId).catch(() => {
