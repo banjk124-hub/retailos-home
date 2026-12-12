@@ -13,6 +13,7 @@ const hamperLibrary = read("src/features/seasonal/hamper/HamperLibraryView.tsx")
 const hamperProducts = read("src/features/seasonal/hamper/HamperProductResults.tsx");
 const hamperDetail = read("src/features/seasonal/hamper/HamperProductDetailSheet.tsx");
 const hamperPanel = read("src/features/seasonal/hamper/HamperSelectedProductsPanel.tsx");
+const hamperModalFocus = read("src/features/seasonal/hamper/useModalFocus.ts");
 const hamperLocalStore = read("src/features/seasonal/hamper/hamperLocalStore.ts");
 const hamperRepository = read("src/features/seasonal/hamper/hamperRepository.ts");
 const hamperSync = read("src/features/seasonal/hamper/hamperSync.ts");
@@ -99,6 +100,11 @@ assert.doesNotMatch(hamper, /supabaseClient|getCachedSnapshotDatasets|useEffect|
 assert.match(hamperLibrary, /tet-hamper-library__grid/);
 assert.match(hamperProducts, /tet-hamper-product__detail/);
 assert.match(hamperPanel, /tet-hamper-cart/);
+assert.match(hamper, /useModalFocus\(cartOpen/);
+assert.match(hamperDetail, /useModalFocus\(Boolean\(product\)/);
+assert.match(hamperModalFocus, /event\.key === 'Escape'/);
+assert.match(hamperModalFocus, /event\.key !== 'Tab'/);
+assert.match(hamperModalFocus, /previousFocus\?\.focus\(\)/);
 assert.match(hamperWorkspace, /if \(!client \|\| !isPageActive\) return/,
   "Realtime subscriptions must be scoped to the active Hamper workspace.");
 assert.match(hamper, /isScannerSupportedDevice/);
