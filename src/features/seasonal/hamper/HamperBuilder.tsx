@@ -1,5 +1,4 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import type { RealtimeChannel } from '@supabase/supabase-js';
 import { AlertTriangle, Camera, ChevronRight, Minus, Plus, Search, ShoppingBasket, Trash2, X } from 'lucide-react';
 import { getCachedSnapshotDatasets, SHARED_DATASETS_UPDATED_EVENT } from '../../data/moduleDataService';
 import { supabaseClient } from '../../auth/services/supabaseClient';
@@ -14,6 +13,7 @@ import {
   type HamperPriceBaseline,
   type HamperProduct,
 } from './hamperPricing';
+import { subscribeToHamperChanges, type HamperBroadcastMessage } from './hamperSync';
 import {
   listSavedHampers,
   getSavedHamperDetail,
@@ -615,28 +615,13 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
 
   useEffect(() => {
     if (!client || !isPageActive) return;
-    let channel: RealtimeChannel | null = null;
+    let channel: ReturnType<typeof subscribeToHamperChanges> | null = null;
     let cancelled = false;
     let replayedMessages = 0;
     let reconciliationStarted = false;
     const authListener = client.auth.onAuthStateChange((_event, session) => {
       if (session?.access_token) client.realtime.setAuth(session.access_token);
     });
-
-    type HamperBroadcastPayload = {
-      hamperId?: string;
-      revision?: number;
-      action?: 'created' | 'updated';
-      name?: string;
-      status?: 'active' | 'archived';
-      itemCount?: number;
-      createdAt?: string;
-      updatedAt?: string;
-    };
-    type HamperBroadcastMessage = {
-      payload: HamperBroadcastPayload;
-      meta?: { replayed?: boolean };
-    };
 
     const handleBroadcast = (message: HamperBroadcastMessage, userId: string) => {
       const payload = message.payload;
@@ -718,29 +703,12 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       }
       if (cancelled) return;
 
-      const targetChannel = client.channel('tet-hampers', {
-        config: {
-          private: true,
-          broadcast: { replay: { since: replaySince, limit: 100 } },
-        },
-      });
-      const registerBroadcast = targetChannel.on as unknown as (
-        type: 'broadcast',
-        filter: { event: string },
-        callback: (message: HamperBroadcastMessage) => void,
-      ) => RealtimeChannel;
-      channel = registerBroadcast.call(
-        targetChannel,
-        'broadcast',
-        { event: 'hamper.changed' },
+      // The cache remains the read path; this channel only delivers committed-change signals.
+      channel = subscribeToHamperChanges(
+        client,
+        replaySince,
         (message) => handleBroadcast(message, userId),
-      ).subscribe((status) => {
-        // Cache is the read path. SUBSCRIBED only confirms the notification channel;
-        // Replay delivers missed committed changes without reloading the whole list.
-        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          // Keep the cached list available; the channel will reconnect and Replay on recovery.
-        }
-      });
+      );
     })();
 
     return () => {
