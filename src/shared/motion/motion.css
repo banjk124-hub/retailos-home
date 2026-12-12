@@ -345,7 +345,10 @@
   }
 }
 
-:root[data-power-mode="conserve"] {
+ :root[data-power-mode="conserve"] {
+  --motion-stagger-short: 30ms;
+  --motion-stagger-medium: 50ms;
+  --motion-stagger-long: 80ms;
   --motion-duration-fast: 110ms;
   --motion-duration-standard: 150ms;
   --motion-duration-emphasized: 180ms;
