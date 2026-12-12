@@ -1069,7 +1069,7 @@ export function useHamperWorkspace({
       setPendingArchiveHamper(null);
       const failure = archiveError as { code?: string; message?: string };
       setError(failure.code === '40001' || String(failure.message).includes('HAMPer_REVISION_CONFLICT')
-        ? 'Bộ quà vừa được cập nhật ở thiết bị khác. Danh sách sẽ được đồng bộ lại trước khi bạn thử tiếp.'
+        ? 'Bộ quà vừa được cập nhật trên thiết bị khác. Danh sách đã lưu sẽ được làm mới trước khi bạn thử tiếp.'
         : 'Không thể xóa bộ quà. Bộ quà đã lưu vẫn được giữ nguyên.');
       void loadSharedHampers(true, workspaceUserId ?? undefined);
       setBusy(false);
