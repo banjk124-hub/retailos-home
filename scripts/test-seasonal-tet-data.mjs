@@ -10,6 +10,7 @@ const seasonal = read("src/features/seasonal/TetSeasonalPage.tsx");
 const hamper = read("src/features/seasonal/hamper/HamperBuilder.tsx");
 const hamperLocalStore = read("src/features/seasonal/hamper/hamperLocalStore.ts");
 const hamperRepository = read("src/features/seasonal/hamper/hamperRepository.ts");
+const hamperSync = read("src/features/seasonal/hamper/hamperSync.ts");
 const hamperCss = read("src/features/seasonal/hamper/hamperBuilder.css");
 const hamperExperience = read("docs/experience-design/features/hamper/FEATURE-EXPERIENCE.md");
 const hamperRebuild = read("docs/seasonal/HAM_REBUILD_ARCHITECTURE.md");
@@ -87,7 +88,10 @@ assert.match(hamper, /if \(!client \|\| !isPageActive\) return/,
 assert.match(hamper, /isScannerSupportedDevice/);
 assert.match(hamper, /dirtyRef\.current/,
   "Remote updates must preserve a dirty employee Working State.");
-assert.match(hamper, /CHANNEL_ERROR/);
+assert.match(hamperSync, /private: true/);
+assert.match(hamperSync, /replay: \{ since, limit: 100 \}/);
+assert.match(hamperSync, /event: 'hamper.changed'/);
+assert.match(hamper, /subscribeToHamperChanges/);
 assert.match(hamper, /payload\?\.hamperId/,
   "Realtime invalidation must read the Supabase Broadcast payload envelope.");
 assert.match(hamper, /setConflict\(true\)/,
@@ -116,7 +120,6 @@ assert.doesNotMatch(hamper, /loadHamperDetails\(savedId\)/,
   "Saving must not issue a read-after-write detail query.");
 assert.doesNotMatch(hamper, /\.from\(['"]tet_hampers['"]\)|\.from\(['"]tet_hamper_items['"]\)/,
   "Shared reads must go through the authorized list/detail RPC contract.");
-assert.match(hamper, /broadcast: \{ replay: \{ since: replaySince, limit: 100 \} \}/);
 assert.match(hamper, /replayedMessages >= 100/,
   "A full list reconciliation is required when Realtime Replay reaches its maximum result count of 100.");
 assert.match(hamper, /3 \* 24 \* 60 \* 60 \* 1000/,
