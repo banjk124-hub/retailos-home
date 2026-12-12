@@ -35,6 +35,14 @@ test("DEV Pages origin is allowed for snapshot WebSocket while unknown origins r
   assert.doesNotThrow(() => assertAllowedOrigin(new Request("https://retailos-data-dev.go-retailos.workers.dev/ws", {
     headers: { Origin: "https://retailos-home-eah.pages.dev" }
   })));
+  for (const origin of [
+    "https://feat-tet-hamper-self-select.retailos-home-eah.pages.dev",
+    "https://fix-dp-02-05-integrity-recovery-events.retailos-home-eah.pages.dev"
+  ]) {
+    assert.doesNotThrow(() => assertAllowedOrigin(new Request("https://retailos-data-dev.go-retailos.workers.dev/ws", {
+      headers: { Origin: origin }
+    })));
+  }
   assert.throws(() => assertAllowedOrigin(new Request("https://retailos-data-dev.go-retailos.workers.dev/ws", {
     headers: { Origin: "https://untrusted.example" }
   })), /Origin is not allowed/);
