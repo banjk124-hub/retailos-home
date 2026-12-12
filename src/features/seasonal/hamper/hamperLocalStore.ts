@@ -86,7 +86,7 @@ function transact<T>(
 ): Promise<T> {
   return openDatabase().then((database) => new Promise<T>((resolve, reject) => {
     const transaction = database.transaction(storeName, mode);
-    let result: T;
+    let result: T | undefined;
     let resultReady = false;
     let settled = false;
     const fail = (error: unknown) => {
@@ -101,7 +101,7 @@ function transact<T>(
         return;
       }
       settled = true;
-      resolve(result);
+      resolve(result as T);
     };
     transaction.onerror = () => fail(transaction.error ?? new Error('Giao dịch bộ nhớ Hamper thất bại.'));
     transaction.onabort = () => fail(transaction.error ?? new Error('Giao dịch bộ nhớ Hamper đã bị hủy.'));
@@ -151,8 +151,8 @@ function isValidSavedItem(value: unknown): value is HamperSavedItemSnapshot {
     typeof item.hamper_id === 'string' &&
     typeof item.goldcode === 'string' &&
     typeof item.product_name === 'string' &&
-    Number.isSafeInteger(item.quantity) && Number(item.quantity) > 0 &&
-    Number.isSafeInteger(item.applied_price) &&
+    typeof item.quantity === 'number' && Number.isSafeInteger(item.quantity) && item.quantity > 0 &&
+    typeof item.applied_price === 'number' && Number.isSafeInteger(item.applied_price) &&
     typeof item.snapshot_release_id === 'string' &&
     typeof item.snapshot_date === 'string';
 }
@@ -162,7 +162,7 @@ function isValidSavedHamper(value: unknown): value is HamperSavedSnapshot {
   const hamper = value as Partial<HamperSavedSnapshot>;
   return typeof hamper.id === 'string' &&
     typeof hamper.name === 'string' &&
-    Number.isSafeInteger(hamper.revision) &&
+    typeof hamper.revision === 'number' && Number.isSafeInteger(hamper.revision) &&
     (hamper.status === 'active' || hamper.status === 'archived') &&
     typeof hamper.created_at === 'string' &&
     typeof hamper.updated_at === 'string' &&
