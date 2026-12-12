@@ -104,14 +104,14 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           <header className="tet-hamper-builder__top">
             <button type="button" className="tet-hamper-back" disabled={busy} onClick={handleBack}>‹ <span>Danh sách bộ quà</span></button>
             <div>
-              <span className="tet-hamper-kicker">HAMper TỰ CHỌN</span>
+              <span className="tet-hamper-kicker">QUÀ TẾT · TỰ CHỌN</span>
               <h1>{selectedHamper ? 'Chỉnh sửa bộ quà' : 'Tạo bộ quà mới'}</h1>
-              <p>{hamperName.trim() || 'Tìm sản phẩm, kiểm tra thông tin và thêm vào bộ quà.'}</p>
+              <p>Tìm sản phẩm phù hợp và ghép thành bộ quà.</p>
             </div>
             <span className="tet-hamper-employee">{employeeName}</span>
           </header>
 
-          {!workspaceRestored && <div className="tet-hamper-toast" role="status">Đang khôi phục bản nháp trên thiết bị…</div>}
+          {!workspaceRestored && <div className="tet-hamper-toast" role="status">Đang mở lại bản nháp của bạn…</div>}
           {localDraftError && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">{localDraftError}</div>}
           {notice && <div className="tet-hamper-toast" role="status"><span>{notice}</span><button type="button" aria-label="Đóng thông báo" onClick={() => setNotice('')}>×</button></div>}
 
