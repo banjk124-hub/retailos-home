@@ -9,6 +9,8 @@ const app = read("src/App.tsx");
 const seasonal = read("src/features/seasonal/TetSeasonalPage.tsx");
 const hamper = read("src/features/seasonal/hamper/HamperBuilder.tsx");
 const pricing = read("src/features/seasonal/hamper/hamperPricing.ts");
+const hamperSchema = read("supabase/migrations/20261212060343_tet_hamper_shared_workflow.sql");
+const hamperSecurity = read("supabase/migrations/20261212060412_tet_hamper_mutation_function_boundary.sql");
 const worker = read("workers/retailos-data/index.js");
 const publisher = read("scripts/STEP_7_SNAPSHOT_PUBLISHER.gs");
 
@@ -82,6 +84,21 @@ assert.match(pricing, /parseStock/);
 assert.match(pricing, /GIÁ BÁN HIỂN THỊ/);
 assert.doesNotMatch(pricing, /row\[5\].*fallback|GIÁ BÁN.*fallback/,
   "GIÁ BÁN must never silently replace GIÁ BÁN HIỂN THỊ.");
+assert.match(hamperSchema, /alter table public\.tet_hampers enable row level security/);
+assert.match(hamperSchema, /alter table public\.tet_hamper_items enable row level security/);
+assert.match(hamperSchema, /private\.retailos_can_access_operational_data/);
+assert.match(hamperSchema, /realtime\.send/);
+assert.match(hamperSchema, /hamper\.changed/);
+assert.match(hamperSchema, /pg_advisory_xact_lock/);
+assert.match(hamperSchema, /HAMPer_REVISION_CONFLICT/);
+assert.match(hamperSchema, /tet_hampers_broadcast_after_commit/);
+assert.match(hamperSecurity, /security invoker/i,
+  "The public mutation entry point must not be a SECURITY DEFINER function.");
+assert.match(hamperSecurity, /private\.save_tet_hamper_impl/);
+assert.match(hamperSecurity, /security definer/i,
+  "The privileged implementation must remain isolated in the non-exposed private schema.");
+assert.match(hamperSecurity, /revoke all on function private\.save_tet_hamper_impl/);
+assert.doesNotMatch(hamperSchema, /grant insert, update, delete on table public\.tet_hampers|grant all on table public\.tet_hampers to authenticated/);
 assert.match(runtime, /DATASET_REQUEST_TIMEOUT_MS = 45_000/,
   "Each dataset download must have a bounded request/body timeout.");
 assert.match(runtime, /retryCount = Math\.min\(retryCount \+ 1, 6\)/,
