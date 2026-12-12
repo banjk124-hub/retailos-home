@@ -340,7 +340,11 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         return null;
       }
     } catch {
-      setError('Không thể đọc bộ quà đã lưu trên thiết bị.');
+      // Preserve the in-memory view and try the authorized server read when online.
+      setError('Không thể đọc bản lưu trên thiết bị. Đang thử mở bộ quà từ hệ thống.');
+    }
+    if ((isOffline || !navigator.onLine) && !cached) {
+      setError('Bộ quà này chưa có trên thiết bị. Kết nối mạng để mở.');
       return null;
     }
 
@@ -368,12 +372,16 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         revision: Number(row.revision),
         items: (itemRows ?? []) as SavedHamperItem[],
       } as SavedHamper;
-      await commitHamperSharedDetail(userId, result);
+      try {
+        await commitHamperSharedDetail(userId, result);
+      } catch {
+        setError('Đã mở được bộ quà nhưng chưa thể lưu bản sao trên thiết bị. Hãy giữ kết nối để hoàn tất.');
+      }
       if (!workspaceUserId || workspaceUserId === userId) {
         setSharedHampers((current) => {
           const summary = {
             id: result.id, name: result.name, revision: result.revision, status: result.status,
-            created_at: result.created_at, updated_at: result.updated_at, items: [],
+            created_at: result.created_at, updated_at: result.updated_at, itemCount: result.items.length, items: [],
           } as SavedHamper;
           const next = current.filter((entry) => entry.id !== result.id);
           return [summary, ...next].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
