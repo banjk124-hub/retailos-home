@@ -86,7 +86,8 @@ Payload gồm hamperId, revision, action, name, status, itemCount, createdAt và
 - @supabase/supabase-js trong project là 2.120.0; Realtime Replay hiện hỗ trợ tối đa 100 message mỗi lần Replay, mặc định 25, retention 72 giờ.
 - Cursor epoch-millisecond được lưu local.
 - Event có revision cũ/equal bị bỏ qua.
-- Event mới cập nhật summary trong shared cache; chỉ tải detail khi người dùng mở hoặc khi detail đang hiển thị và không có bản nháp dirty.
+- Replay event cập nhật summary nhưng không đẩy cursor theo thời điểm nhận ở client; cursor chỉ tiến khi có live event mới hoặc full-list reconciliation hoàn tất. Điều này tránh bỏ sót các replay event còn lại nếu kết nối đứt giữa chừng. Replay có thể gửi lại event cũ ở lần reconnect tiếp theo; revision guard làm thao tác này idempotent.
+- Live event cập nhật cursor với overlap 3 giây để tránh lệch thời điểm nhận; chỉ tải detail khi người dùng mở hoặc khi detail đang hiển thị và không có bản nháp dirty.
 - Nếu detail đang dirty, giữ nguyên bản nháp và yêu cầu nhân viên giải quyết thay đổi.
 - Full-list reconciliation chỉ xảy ra khi cache chưa có, cursor quá retention, Replay trả đủ 100 message hoặc payload không đúng hợp đồng.
 - Không polling; SUBSCRIBED không phải lý do tải lại danh sách.
