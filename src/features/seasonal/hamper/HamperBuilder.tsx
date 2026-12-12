@@ -2,6 +2,7 @@ import { Camera, ChevronRight, Search, X } from 'lucide-react';
 import BarcodeScanner from '../../scanner/components/BarcodeScanner';
 import { isScannerSupportedDevice } from '../../scanner/integration';
 import { useHamperWorkspace } from './useHamperWorkspace';
+import { formatHamperMoney } from './hamperPricing';
 import HamperSelectedProductsPanel from './HamperSelectedProductsPanel';
 import HamperProductDetailSheet from './HamperProductDetailSheet';
 import HamperLibraryView from './HamperLibraryView';
@@ -15,27 +16,6 @@ type Props = {
   onBack: () => void;
 };
 
-
-type PricedLine = {
-  draft: DraftItem;
-  product: HamperProduct | null;
-  baseline: HamperPriceBaseline | null;
-  priceChanged: boolean;
-  stockExceeded: boolean;
-};
-
-function getDraftPriceBaseline(draft: DraftItem): HamperPriceBaseline | null {
-  if (draft.priceBaseline) return draft.priceBaseline;
-  if (!draft.savedItem) return null;
-  return {
-    appliedPrice: Number(draft.savedItem.applied_price),
-    regularPrice: draft.savedItem.regular_price === null ? null : Number(draft.savedItem.regular_price),
-    promotionLabel: draft.savedItem.promotion_label ?? null,
-    displayPriceRaw: draft.savedItem.raw_display_price,
-    releaseId: draft.savedItem.snapshot_release_id,
-    snapshotDate: draft.savedItem.snapshot_date,
-  };
-}
 
 export default function HamperBuilder({ isOffline, isPageActive = true, employeeName, onBack }: Props) {
   const {
@@ -200,7 +180,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           </div>
 
           <div className="tet-hamper-mobile-bar">
-            <span><small>TỔNG BỘ QUÀ</small><strong>{hasUnresolvedLine ? 'Chưa xác định' : formatMoney(total)}</strong></span>
+            <span><small>TỔNG BỘ QUÀ</small><strong>{hasUnresolvedLine ? 'Chưa xác định' : formatHamperMoney(total)}</strong></span>
             <button type="button" onClick={() => setCartOpen(true)}>Sản phẩm đã chọn ({draftItems.length}) <ChevronRight size={17} /></button>
           </div>
 
@@ -208,7 +188,29 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
             <div className="tet-hamper-sheet-layer" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCartOpen(false); }}>
               <div className="tet-hamper-sheet" role="dialog" aria-modal="true" aria-label="Sản phẩm đã chọn">
                 <button type="button" className="tet-hamper-sheet__close" aria-label="Đóng danh sách sản phẩm" onClick={() => setCartOpen(false)}><X size={20} /></button>
-                {renderCart()}
+                <HamperSelectedProductsPanel
+                  draftItems={draftItems}
+                  pricedLines={pricedLines}
+                  hamperName={hamperName}
+                  setHamperName={setHamperName}
+                  markDraftDirty={markDraftDirty}
+                  busy={busy}
+                  workspaceRestored={workspaceRestored}
+                  onChangeQuantity={changeQuantity}
+                  onRemove={removeProduct}
+                  total={total}
+                  hasUnresolvedLine={hasUnresolvedLine}
+                  changedPriceCount={changedPriceCount}
+                  hasStockIssue={hasStockIssue}
+                  error={error}
+                  conflict={conflict}
+                  selectedHamper={Boolean(selectedHamper)}
+                  onReloadLatest={() => void reloadLatestVersion()}
+                  onKeepDraft={() => void keepDraftOnLatestRevision()}
+                  canSave={canSave}
+                  onSave={() => void handleSave()}
+                  isOffline={isOffline}
+                />
               </div>
             </div>
           )}
