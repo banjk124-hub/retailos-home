@@ -19,16 +19,23 @@ test('HAM-01 keeps last-known-good catalog when an older snapshot is rejected', 
       stock: 8, imageUrl: null, displayPriceRaw: 'THƯỜNG: 10.000đ', searchText: 'san pham kiem thu',
       price: { valid: true, appliedPrice: 10000, regularPrice: null, promotionLabel: 'THƯỜNG', savingAmount: 0, savingPercent: 0 },
     };
-    await local.commitHamperCatalogCache({ releaseId: 'hamper-new', snapshotDate: '2026-12-12', products: [product] });
+    await local.commitHamperCatalogCache({ releaseId: 'hamper-new', snapshotDate: '2026-12-12', publishedAt: '2026-12-12T10:02:00.000Z', products: [product] });
     let olderRejected = false;
     try {
       await local.commitHamperCatalogCache({ releaseId: 'hamper-old', snapshotDate: '2026-12-11', products: [{ ...product, name: 'Catalog cũ' }] });
     } catch {
       olderRejected = true;
     }
+    let sameDayOlderRejected = false;
+    try {
+      await local.commitHamperCatalogCache({ releaseId: 'hamper-same-day-old', snapshotDate: '2026-12-12', publishedAt: '2026-12-12T10:01:00.000Z', products: [{ ...product, name: 'Release cũ cùng ngày' }] });
+    } catch {
+      sameDayOlderRejected = true;
+    }
     const active = await local.getHamperCatalogCache();
     return {
       olderRejected,
+      sameDayOlderRejected,
       releaseId: active?.releaseId,
       snapshotDate: active?.snapshotDate,
       name: active?.products[0]?.name,
@@ -37,6 +44,7 @@ test('HAM-01 keeps last-known-good catalog when an older snapshot is rejected', 
   });
   expect(result).toEqual({
     olderRejected: true,
+    sameDayOlderRejected: true,
     releaseId: 'hamper-new',
     snapshotDate: '2026-12-12',
     name: 'Sản phẩm kiểm thử',
