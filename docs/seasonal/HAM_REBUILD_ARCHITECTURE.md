@@ -232,3 +232,36 @@ Còn blocker:
 - Runtime profiling và physical-device evidence phải được ghi riêng; source/CSS review và CI không thay thế nghiệm thu thiết bị.
 
 **Trạng thái:** Đây là contract và acceptance plan được bổ sung theo quyết định owner; chưa tuyên bố các gate đã pass.
+
+## 14. PCR-01 / ED integration update — 2026-12-12
+
+### Shared foundations now used by Hamper
+- `MotionCascade`: progressive top-to-bottom reveal for Library, Builder, builder layout and product detail content. Cadence comes from shared short/medium/long stagger tokens; conserve mode shortens cadence; reduced-motion disables the cascade.
+- `MotionSheet`: owns sheet enter/exit lifecycle and now composes the shared floating Surface.
+- `MotionButton`: all Hamper feature actions use the shared interaction feedback contract; no native feature buttons remain in the audited Hamper views.
+- `Icon`: feature glyphs use the shared icon renderer and sizing/stroke semantics.
+- `Surface`: saved-library cards and product cards use raised Surface; archive/switch confirmation uses floating Surface; sheets use floating Surface.
+- `useModalFocus`: confirmation and sheet flows retain focus trapping, Escape close and focus restoration.
+
+### Ownership boundary
+- Shared motion, interaction feedback, iconography, surface and elevation belong to the shared design/runtime foundation.
+- Hamper CSS remains responsible for feature-specific geometry, responsive layout, content density and domain-specific visual composition.
+- Do not replace all feature CSS with generic primitives. Only migrate visual effects when the shared primitive provides the same semantics and runtime parity.
+- Remaining audit: typography role-by-role, local surface/background/gradient/shadow inventory, CSS selector/import ownership and mobile/tablet/desktop visual parity.
+
+### Archive lifecycle
+- `archive_tet_hamper(...)` soft-archives using expected revision and idempotency request ID.
+- UI requires explicit confirmation; archive is disabled offline.
+- Successful archive updates local cache immediately; the deferred database trigger broadcasts the archived revision to other devices.
+- Historical rows/items are retained; archived Hamper is removed from active Library and detail cache.
+
+### Acceptance state
+- [x] App-scoped shared cache and employee-scoped Working State.
+- [x] Full snapshot bootstrap/recovery contract; old list/detail read RPCs dropped.
+- [x] Full committed-state Broadcast payload with bounded fallback.
+- [x] Revision-safe soft archive mutation and confirmation UI.
+- [x] Shared motion, interaction, icon and surface source integration.
+- [ ] Forced IndexedDB failure through the actual authenticated account-switch flow.
+- [ ] Exact-head CI PASS after the latest source and workflow changes.
+- [ ] Authenticated two-device and multi-tab runtime evidence.
+- [ ] Real-device responsive, accessibility and visual parity acceptance.
