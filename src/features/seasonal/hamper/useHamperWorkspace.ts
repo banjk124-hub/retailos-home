@@ -1043,7 +1043,6 @@ export function useHamperWorkspace({
     setBusy(true);
     setError('');
     setNotice('');
-    setPendingArchiveHamper(null);
 
     let archived: HamperSaveResult;
     try {
@@ -1053,6 +1052,7 @@ export function useHamperWorkspace({
         p_request_id: crypto.randomUUID(),
       });
     } catch (archiveError) {
+      setPendingArchiveHamper(null);
       const failure = archiveError as { code?: string; message?: string };
       setError(failure.code === '40001' || String(failure.message).includes('HAMPer_REVISION_CONFLICT')
         ? 'Bộ quà vừa được cập nhật ở thiết bị khác. Danh sách sẽ được đồng bộ lại trước khi bạn thử tiếp.'
@@ -1061,6 +1061,7 @@ export function useHamperWorkspace({
       setBusy(false);
       return;
     }
+    setPendingArchiveHamper(null);
 
     try {
       await upsertHamperSharedSummary(HAMPER_SHARED_CACHE_SCOPE, {
