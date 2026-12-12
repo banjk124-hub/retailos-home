@@ -96,7 +96,7 @@
   .tet-hamper-product > img, .tet-hamper-product__image { width: 58px; height: 58px; }
   .tet-hamper-product__body > strong { font-size: 11px; }
   .tet-hamper-add { grid-column: 2; justify-self: start; min-height: 31px; }
-  .tet-hamper-mobile-bar { position: fixed; z-index: 50; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 15px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--color-border-subtle); background: color-mix(in srgb, var(--color-surface-panel) 94%, transparent); backdrop-filter: blur(18px); }
+  .tet-hamper-mobile-bar { position: fixed; z-index: 50; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 15px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--color-border-subtle); background: color-mix(in srgb, var(--color-surface-panel) 94%, transparent); }
   .tet-hamper-mobile-bar > span { display: grid; gap: 2px; }
   .tet-hamper-mobile-bar small { color: var(--color-text-muted); font-size: 8px; font-weight: 800; letter-spacing: .1em; }
   .tet-hamper-mobile-bar strong { color: #8D2F32; font-size: 17px; }
