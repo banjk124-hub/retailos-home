@@ -145,6 +145,15 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         if (sequence !== catalogLoadSequenceRef.current) return;
         // A valid source snapshot may still be used in this session, but a failed
         // feature-cache commit must never erase the previous durable catalog.
+        if (cacheWriteError instanceof Error && cacheWriteError.message.includes('Catalog cũ hơn')) {
+          const activeCache = await getHamperCatalogCache().catch(() => featureCache);
+          if (activeCache) {
+            setCatalog(activeCache.products);
+            setCatalogMeta({ releaseId: activeCache.releaseId, snapshotDate: activeCache.snapshotDate });
+          }
+          setCatalogError('Snapshot cũ đã bị từ chối; catalog mới hơn được giữ nguyên.');
+          return;
+        }
         setCatalog(products);
         setCatalogMeta({ releaseId: record.releaseId, snapshotDate: record.snapshotDate });
         setCatalogError(cacheWriteError instanceof Error
