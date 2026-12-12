@@ -57,7 +57,7 @@ Nguyên tắc:
 - Shared cache là bản sao local app-scoped của dữ liệu đã chốt; đọc cache là đường mặc định. Không truy vấn Supabase theo mỗi lần mở màn hình, xem chi tiết hoặc render. Bootstrap lần đầu và phục hồi khi mất event/quá retention là ngoại lệ có kiểm soát, không phải polling.
 - Ghi cache có transaction, kiểm tra revision và read-back verification.
 - Dữ liệu mới không hợp lệ hoặc cũ hơn không được ghi đè last-known-good.
-- Working State phân vùng theo authenticated user; shared-cache thuộc phạm vi App và dùng chung giữa nhân viên trong cùng cửa hàng. Một App là một cửa hàng, không phân chia SITE/store bên trong App. Mỗi cửa hàng triển khai App độc lập, dữ liệu không truy cập chéo giữa các App. IndexedDB được cô lập theo origin/App; cần migration các shared-cache key cũ từ user scope sang app scope để bảo toàn last-known-good.
+- Working State phân vùng theo authenticated user; shared-cache thuộc phạm vi App và dùng chung giữa nhân viên trong cùng cửa hàng. Một App là một cửa hàng, không phân chia SITE/store bên trong App. Mỗi cửa hàng triển khai App độc lập, dữ liệu không truy cập chéo giữa các App. IndexedDB được cô lập theo origin/App; legacy shared-cache key user scope đã được migrate sang app scope để bảo toàn last-known-good.
 
 ## 5. Supabase boundary và đồng bộ
 
@@ -68,9 +68,13 @@ Hai migration mới đã áp dụng trên Supabase DEV:
 - 20261212095053_tet_hamper_broadcast_summary.sql
 - 20261212095134_tet_hamper_read_api.sql
 - 20261212100916_tet_hamper_mutation_ledger_rls.sql
+- 20261212120000_tet_hamper_full_snapshot_sync.sql
+- 20261212123000_tet_hamper_remove_legacy_read_rpcs.sql
+- 20261212130000_tet_hamper_archive_mutation.sql
 
 RPC:
 - save_tet_hamper(...): mutation đầu cuối với expected revision và idempotency request ID.
+- archive_tet_hamper(...): soft archive, expected revision, idempotency request ID; phát trạng thái archived sau commit.
 - get_tet_hamper_sync_snapshot(): trả full snapshot + server cursor, chỉ dùng khi thiết bị chưa có cache hoặc phục hồi sau mất event/quá Replay retention. list_tet_hampers() và get_tet_hamper_detail(uuid) đã được drop; không còn per-screen/per-detail read RPC.
 
 Full snapshot RPC dùng SECURITY INVOKER, thu hồi EXECUTE của PUBLIC/anon và chỉ cấp cho authenticated. Đã kiểm tra trên DEV: anon không gọi được; authenticated có EXECUTE. Việc đọc vẫn chịu RLS của các bảng.
@@ -88,7 +92,7 @@ Broadcast sau commit mang metadata và full committed Hamper snapshot (items, re
 - Cursor epoch-millisecond được lưu local.
 - Event có revision cũ/equal bị bỏ qua.
 - Replay event áp dụng full committed snapshot vào local cache nhưng không đẩy cursor theo thời điểm nhận ở client; cursor chỉ tiến khi có live event mới hoặc full snapshot reconciliation hoàn tất. Điều này tránh bỏ sót các replay event còn lại nếu kết nối đứt giữa chừng. Replay có thể gửi lại event cũ ở lần reconnect tiếp theo; revision guard làm thao tác này idempotent.
-- Live event cập nhật cursor với overlap 3 giây. Hiện detail cache miss còn dẫn đến RPC đọc detail khi mở; đây là điểm chưa đạt mục tiêu nhận thay đổi rồi lưu cache. Cần sửa event/cache contract để tránh query theo từng Hamper.
+- Live event cập nhật cursor với overlap 3 giây và ghi full detail vào app-scoped cache. Mở chi tiết chỉ đọc local cache; không query theo từng Hamper.
 - Nếu detail đang dirty, giữ nguyên bản nháp và yêu cầu nhân viên giải quyết thay đổi.
 - Full snapshot bootstrap/reconciliation chỉ xảy ra khi cache chưa có, cursor quá retention, Replay trả đủ 100 message, payload vượt 180 KiB hoặc payload không đúng hợp đồng.
 - Không polling; SUBSCRIBED không phải lý do tải lại danh sách.
@@ -185,10 +189,10 @@ Còn blocker:
 - Các commit sau `102202e` chưa có CI PASS được xác nhận. Phải chạy lại CI trên exact final head trước khi chuyển PR khỏi Draft.
 
 ### Acceptance còn bắt buộc
-- [ ] Chốt sharing scope: toàn tổ chức hay theo cửa hàng/chi nhánh; xác định nguồn định danh scope có thẩm quyền. Không suy ra SITE từ ETL.
+- [x] Sharing scope: một App = một cửa hàng; không dùng SITE/store_id để chia dữ liệu trong cùng App.
 - [x] Owner chốt một App = một cửa hàng; shared cache app-scoped, Working State employee-scoped. Đã cập nhật namespace và migration cache cũ.
 - [ ] Test fail-closed account switch bằng cách mô phỏng IndexedDB write failure; xác minh không mất draft và không hiển thị dữ liệu tài khoản trước cho tài khoản sau.
-- [ ] Authenticated acceptance trên hai thiết bị: save, live Broadcast, Replay, offline/reconnect, duplicate event, revision conflict và archive.
+- [ ] Authenticated acceptance trên hai thiết bị: save, update, archive, live Broadcast, Replay, offline/reconnect, duplicate event và revision conflict.
 - [ ] Multi-tab cùng tài khoản: hai tab sửa cùng một Hamper, stale save, tab sleep/reconnect và xử lý idempotency.
 - [ ] Business acceptance: giá/khuyến mãi/tồn thay đổi giữa lúc thêm và lưu; cảnh báo đúng dòng; không tự động ghi đè draft; kiểm tra tồn không giữ chỗ.
 - [ ] Runtime experience trên mobile, tablet và desktop thật: responsive layout, bottom sheet, side panel, keyboard, focus, scroll, reduced motion.
