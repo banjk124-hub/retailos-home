@@ -109,9 +109,9 @@ test('Hamper page and layout use shared top-to-bottom stagger tokens', async ({ 
   });
   expect(delays).toEqual({
     header: '0s',
-    layout: '0.08s',
-    mobileBar: '0.16s',
+    layout: '0.035s',
+    mobileBar: '0.07s',
     main: '0s',
-    aside: '0.045s',
+    aside: '0.02s',
   });
 });
