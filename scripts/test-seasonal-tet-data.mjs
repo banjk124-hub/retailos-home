@@ -115,6 +115,7 @@ assert.match(hamper, /ref=\{switchDialogRef\}/,
 assert.match(hamperDetail, /useModalFocus<HTMLElement>\(Boolean\(product\)/);
 assert.match(hamper, /MotionPresence/);
 assert.match(hamper, /MotionSheet/);
+assert.match(hamper, /MotionButton/);
 assert.match(hamper, /useMotionSheetPresence/);
 assert.match(hamperDetail, /MotionSheet/);
 assert.match(hamperDetail, /useMotionSheetPresence/);
@@ -152,6 +153,7 @@ assert.match(hamper, /if \(accountSwitchBlocked\)/,
 assert.match(hamperSync, /private: true/);
 assert.match(hamperSync, /replay: \{ since, limit: 100 \}/);
 assert.match(hamperSync, /event: 'hamper.changed'/);
+assert.match(hamperSync, /hamper\?: HamperSavedSnapshot \| null/);
 assert.match(hamperWorkspace, /subscribeToHamperChanges/);
 assert.match(hamperWorkspace, /setSharedHampers\(cachedIndex\.entries\.map\(\(entry\) => \(\{ \.\.\.entry, items: \[\] \}\)\)\)/,
   "A valid shared-list cache hit must hydrate the library before waiting for Realtime.");
@@ -169,6 +171,7 @@ assert.match(hamperLocalStore, /HAMPER_SHARED_CACHE_SCOPE = 'app'/,
   'Committed Hamper cache must be shared within the App, not partitioned by employee.');
 assert.match(hamperLocalStore, /getHamperSharedIndex/);
 assert.match(hamperLocalStore, /commitHamperSharedIndex/);
+assert.match(hamperLocalStore, /commitHamperSharedSnapshot/);
 assert.match(hamperLocalStore, /getHamperSharedDetail/);
 assert.match(hamperLocalStore, /commitHamperSharedDetail/);
 assert.match(hamperLocalStore, /upsertHamperSharedSummary/);
