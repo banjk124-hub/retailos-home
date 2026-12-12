@@ -379,7 +379,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     setNotice('');
     setCartOpen(false);
     requestIdRef.current = null;
-  });
+  }, []);
 
   const startNewHamper = useCallback(async (draftAlreadyCleared = false) => {
     if (!draftAlreadyCleared && workspaceUserId) {
