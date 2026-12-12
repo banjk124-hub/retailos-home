@@ -75,6 +75,8 @@ assert.match(hamper, /registerExitGuard/);
 assert.match(hamper, /status: 'block'/,
   "Journey navigation must stay blocked while the shared save transaction is pending.");
 assert.match(hamper, /BarcodeScanner/);
+assert.match(hamper, /if \(!client \|\| !isPageActive\) return/,
+  "Realtime subscriptions must be scoped to the active Hamper workspace.");
 assert.match(hamper, /isScannerSupportedDevice/);
 assert.match(hamper, /dirtyRef\.current/,
   "Remote updates must preserve a dirty employee Working State.");
@@ -82,6 +84,8 @@ assert.match(hamper, /setConflict\(true\)/,
   "A remote update to the active draft must be surfaced as a revision conflict.");
 assert.doesNotMatch(hamper, /setInterval\s*\(/,
   "Shared Hamper updates must not use polling.");
+assert.match(hamper, /useDeferredValue/);
+assert.match(pricing, /searchText: normalizeSearch/);
 assert.match(pricing, /parseDisplayedPrice/);
 assert.match(pricing, /parseStock/);
 assert.match(pricing, /GIÁ BÁN HIỂN THỊ/);
