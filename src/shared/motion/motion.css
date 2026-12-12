@@ -28,9 +28,9 @@
   --motion-distance-medium: 14px;
   --motion-distance-long: 24px;
 
-  --motion-stagger-short: 20ms;
-  --motion-stagger-medium: 35ms;
-  --motion-stagger-long: 50ms;
+  --motion-stagger-short: 45ms;
+  --motion-stagger-medium: 80ms;
+  --motion-stagger-long: 140ms;
   --brand-motion-enter: var(--motion-duration-enter) var(--motion-ease-enter);
   --brand-motion-interaction: var(--motion-duration-interaction) var(--motion-ease-standard);
   --brand-motion-ease: var(--motion-ease-standard);
@@ -56,29 +56,29 @@
 }
 
 .motion-cascade[data-motion-phase="reveal"] > *:not([data-motion-cascade-ignore]) {
-  animation: motion-fade-up var(--motion-duration-standard) var(--motion-ease-enter) both;
+  animation: motion-cascade-settle var(--motion-duration-standard) var(--motion-ease-enter) both;
 }
 
 .motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(2):not([data-motion-cascade-ignore]) { animation-delay: var(--motion-stagger-short); }
-.motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(3):not([data-motion-cascade-ignore]) { animation-delay: 40ms; }
-.motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(4):not([data-motion-cascade-ignore]) { animation-delay: 60ms; }
-.motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(5):not([data-motion-cascade-ignore]) { animation-delay: 80ms; }
-.motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(6):not([data-motion-cascade-ignore]) { animation-delay: 100ms; }
-.motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(7):not([data-motion-cascade-ignore]) { animation-delay: 120ms; }
+.motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(3):not([data-motion-cascade-ignore]) { animation-delay: 90ms; }
+.motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(4):not([data-motion-cascade-ignore]) { animation-delay: 135ms; }
+.motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(5):not([data-motion-cascade-ignore]) { animation-delay: 180ms; }
+.motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(6):not([data-motion-cascade-ignore]) { animation-delay: 225ms; }
+.motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(7):not([data-motion-cascade-ignore]) { animation-delay: 270ms; }
 
 .motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(2):not([data-motion-cascade-ignore]) { animation-delay: var(--motion-stagger-medium); }
-.motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(3):not([data-motion-cascade-ignore]) { animation-delay: 70ms; }
-.motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(4):not([data-motion-cascade-ignore]) { animation-delay: 105ms; }
-.motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(5):not([data-motion-cascade-ignore]) { animation-delay: 140ms; }
-.motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(6):not([data-motion-cascade-ignore]) { animation-delay: 175ms; }
-.motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(7):not([data-motion-cascade-ignore]) { animation-delay: 210ms; }
+.motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(3):not([data-motion-cascade-ignore]) { animation-delay: 160ms; }
+.motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(4):not([data-motion-cascade-ignore]) { animation-delay: 240ms; }
+.motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(5):not([data-motion-cascade-ignore]) { animation-delay: 320ms; }
+.motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(6):not([data-motion-cascade-ignore]) { animation-delay: 400ms; }
+.motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(7):not([data-motion-cascade-ignore]) { animation-delay: 480ms; }
 
 .motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(2):not([data-motion-cascade-ignore]) { animation-delay: var(--motion-stagger-long); }
-.motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(3):not([data-motion-cascade-ignore]) { animation-delay: 100ms; }
-.motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(4):not([data-motion-cascade-ignore]) { animation-delay: 150ms; }
-.motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(5):not([data-motion-cascade-ignore]) { animation-delay: 200ms; }
-.motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(6):not([data-motion-cascade-ignore]) { animation-delay: 250ms; }
-.motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(7):not([data-motion-cascade-ignore]) { animation-delay: 300ms; }
+.motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(3):not([data-motion-cascade-ignore]) { animation-delay: 280ms; }
+.motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(4):not([data-motion-cascade-ignore]) { animation-delay: 420ms; }
+.motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(5):not([data-motion-cascade-ignore]) { animation-delay: 560ms; }
+.motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(6):not([data-motion-cascade-ignore]) { animation-delay: 700ms; }
+.motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(7):not([data-motion-cascade-ignore]) { animation-delay: 840ms; }
 
 .motion-presence[data-motion-preset="presence"],
 .motion-presence[data-motion-phase="reveal"] {
@@ -252,6 +252,11 @@
   100% { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes motion-cascade-settle {
+  from { transform: translate3d(0, 5px, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
 @keyframes motion-fade-up {
   from { opacity: 0; transform: translateY(var(--motion-distance-short)); }
   to { opacity: 1; transform: translateY(0); }
@@ -349,9 +354,9 @@
 }
 
 :root[data-power-mode="conserve"] {
-  --motion-stagger-short: 15ms;
-  --motion-stagger-medium: 25ms;
-  --motion-stagger-long: 35ms;
+  --motion-stagger-short: 30ms;
+  --motion-stagger-medium: 50ms;
+  --motion-stagger-long: 80ms;
   --motion-duration-fast: 110ms;
   --motion-duration-standard: 150ms;
   --motion-duration-emphasized: 180ms;
