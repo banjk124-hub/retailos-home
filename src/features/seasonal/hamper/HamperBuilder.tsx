@@ -9,6 +9,9 @@ import { useJourneyController, useJourneyPageIdentity } from '../../../platform/
 import {
   parseTonGiaDataset,
   searchHamperProducts,
+  captureHamperPriceBaseline,
+  hasHamperPriceChanged,
+  type HamperPriceBaseline,
   type HamperProduct,
 } from './hamperPricing';
 import {
@@ -56,10 +59,17 @@ function formatMoney(value: number): string {
   return money.format(value);
 }
 
-function isPriceChanged(saved: SavedHamperItem, product: HamperProduct): boolean {
-  return saved.applied_price !== product.price.appliedPrice
-    || (saved.regular_price ?? null) !== product.price.regularPrice
-    || (saved.promotion_label ?? null) !== product.price.promotionLabel;
+function getDraftPriceBaseline(draft: DraftItem): HamperPriceBaseline | null {
+  if (draft.priceBaseline) return draft.priceBaseline;
+  if (!draft.savedItem) return null;
+  return {
+    appliedPrice: Number(draft.savedItem.applied_price),
+    regularPrice: draft.savedItem.regular_price === null ? null : Number(draft.savedItem.regular_price),
+    promotionLabel: draft.savedItem.promotion_label ?? null,
+    displayPriceRaw: draft.savedItem.raw_display_price,
+    releaseId: draft.savedItem.snapshot_release_id,
+    snapshotDate: draft.savedItem.snapshot_date,
+  };
 }
 
 export default function HamperBuilder({ isOffline, isPageActive = true, employeeName, onBack }: Props) {
@@ -605,7 +615,8 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   const productMap = useMemo(() => new Map(catalog.map((product) => [product.goldcode, product])), [catalog]);
   const pricedLines = useMemo<PricedLine[]>(() => draftItems.map((draft) => {
     const product = productMap.get(draft.goldcode) ?? null;
-    const priceChanged = Boolean(draft.savedItem && product && product.price.valid && isPriceChanged(draft.savedItem, product));
+    const baseline = getDraftPriceBaseline(draft);
+    const priceChanged = Boolean(baseline && product && hasHamperPriceChanged(baseline, product));
     const stockExceeded = !product || product.stock === null || draft.quantity > product.stock;
     return { draft, product, priceChanged, stockExceeded };
   }), [draftItems, productMap]);
@@ -654,8 +665,13 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     }
     setDraftItems((current) => {
       const found = current.find((item) => item.goldcode === product.goldcode);
-      if (found) return current.map((item) => item.goldcode === product.goldcode ? { ...item, quantity: item.quantity + 1 } : item);
-      return [...current, { goldcode: product.goldcode, quantity: 1 }];
+      const baseline = catalogMeta
+        ? captureHamperPriceBaseline(product, catalogMeta.releaseId, catalogMeta.snapshotDate)
+        : undefined;
+      if (found) return current.map((item) => item.goldcode === product.goldcode
+        ? { ...item, quantity: item.quantity + 1, priceBaseline: item.priceBaseline ?? (item.savedItem ? undefined : baseline) }
+        : item);
+      return [...current, { goldcode: product.goldcode, quantity: 1, ...(baseline ? { priceBaseline: baseline } : {}) }];
     });
     markDraftDirty();
     setNotice('');
@@ -854,6 +870,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           {pricedLines.map((line) => {
             const product = line.product;
             const applied = product?.price.appliedPrice;
+            const baseline = getDraftPriceBaseline(line.draft);
             return (
               <article className="tet-hamper-line" key={line.draft.goldcode}>
                 {product?.imageUrl
@@ -865,8 +882,8 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                   {applied !== null && applied !== undefined
                     ? <span className="tet-hamper-line__price">{formatMoney(applied)} / sản phẩm</span>
                     : <span className="tet-hamper-line__warning">Chưa xác định được giá mới</span>}
-                  {line.priceChanged && line.draft.savedItem && applied !== null && applied !== undefined && (
-                    <span className="tet-hamper-line__warning">Giá/ưu đãi thay đổi: {formatMoney(Number(line.draft.savedItem.applied_price))} ({line.draft.savedItem.promotion_label || 'giá lưu'}) → {formatMoney(applied)} ({product?.price.promotionLabel || 'giá hiện tại'}){line.draft.savedItem.regular_price !== null ? ' · Giá thường cũ ' + formatMoney(Number(line.draft.savedItem.regular_price)) : ''}{product?.price.regularPrice !== null && product?.price.regularPrice !== undefined ? ' · Giá thường mới ' + formatMoney(product.price.regularPrice) : ''}</span>
+                  {line.priceChanged && baseline && applied !== null && applied !== undefined && (
+                    <span className="tet-hamper-line__warning">Giá bán đã thay đổi: {formatMoney(baseline.appliedPrice)} → {formatMoney(applied)}. Tổng tiền đã được tính lại.</span>
                   )}
                   {line.stockExceeded && <span className="tet-hamper-line__warning">Tồn hiện tại {product?.stock ?? 'không xác định'} · Đang chọn {line.draft.quantity}</span>}
                   <div className="tet-hamper-quantity">
