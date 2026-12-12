@@ -267,7 +267,13 @@ export async function getHamperWorkingState(userId: string): Promise<HamperWorki
     request.onerror = () => reject(request.error ?? new Error('Không thể khôi phục bản nháp Hamper.'));
     request.onsuccess = () => {
       const value = request.result;
-      resolve(isValidWorkingState(value, userId) ? value : undefined);
+      if (value === undefined) {
+        resolve(undefined);
+      } else if (isValidWorkingState(value, userId)) {
+        resolve(value);
+      } else {
+        reject(new Error('Bản nháp trên thiết bị không tương thích hoặc bị lỗi; bản ghi cũ được giữ nguyên.'));
+      }
     };
   });
 }
