@@ -5,6 +5,7 @@ export { MotionPage } from './MotionPage';
 export { MotionPresence } from './MotionPresence';
 export { MotionProvider, useMotionState } from './MotionProvider';
 export { MotionSheet } from './MotionSheet';
+export { useMotionSheetPresence } from './useMotionSheetPresence';
 export type { MotionOrigin } from './MotionSheet';
 export { MOTION_CONFIG } from './motion.config';
 export { MOTION_PRESETS } from './motion.presets';
