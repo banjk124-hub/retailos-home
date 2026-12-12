@@ -82,6 +82,7 @@ Tại commit 8331a58f26f539bcd7652d21ba4fa491df0d3bb9:
 - Kicker và microcopy dùng tiếng Việt bán lẻ, ví dụ “Bộ quà đang tạo”, “Sản phẩm đã chọn”, “Tổng tạm tính”, “Bộ quà đã được thay đổi”.
 - Không hiển thị “cache”, “revision”, “Replay”, “snapshot updated”, “Working State” hoặc thông báo tải dữ liệu kỹ thuật cho nhân viên.
 - Background refresh phải im lặng. Chỉ hiển thị ảnh hưởng thực tế đến sản phẩm đang chọn.
+- Nếu thiết bị chưa có danh mục sản phẩm, khóa thao tác tìm/chọn và hiển thị hướng dẫn có thể hành động. Nếu đã có last-known-good catalog, lỗi refresh nền không được hiển thị cho nhân viên.
 - Motion chỉ tác động vùng liên quan, không reset toàn workspace hoặc làm mất trạng thái đang thao tác.
 
 ## 6. Data ownership và PCR-01
