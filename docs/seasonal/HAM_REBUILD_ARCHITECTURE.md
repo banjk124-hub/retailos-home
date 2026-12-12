@@ -132,7 +132,7 @@ Code UI mới đã được triển khai; runtime review trên thiết bị th�
 - Authentication dùng để định danh nhân viên và gắn nguồn thao tác. Phân quyền chức năng/nghiệp vụ do Frontend điều khiển theo quyết định hiện tại; RLS/function grants vẫn phải chặn anonymous và bảo vệ boundary dữ liệu của App, không thay thế frontend role model.
 - Không thêm site_id/store_id chỉ để phục vụ Hamper; không suy ra SITE=1508 từ ETL thành một tầng phân quyền mới.
 - private.tet_hamper_mutations đã bật RLS và thu hồi toàn bộ quyền trực tiếp của PUBLIC/anon/authenticated. Không tạo policy cố ý; bảng chỉ được truy cập bởi private SECURITY DEFINER implementation do postgres sở hữu. Security advisor vẫn báo RLS-enabled-no-policy ở mức info — đây là trạng thái deny-by-default có chủ đích, không phải thiếu policy cần mở quyền.
-- Quyết định App/store scope đã được owner chốt: một App = một cửa hàng; không còn blocker chọn toàn tổ chức hay từng chi nhánh. Còn phải sửa cache namespace và xác minh Supabase project/deployment isolation theo quyết định này.
+- Quyết định App/store scope đã được owner chốt và triển khai trong branch: một App = một cửa hàng; không tạo tenant/SITE dimension trong cùng App. Shared cache đã dùng namespace App-scoped, Working State vẫn employee-scoped. Còn lại là kiểm chứng cấu hình project/environment isolation khi nhân bản deployment cho cửa hàng khác; đây không phải blocker của Hamper hiện tại.
 
 ## 9. Cloudflare và Data Platform
 
@@ -151,12 +151,11 @@ Không có thay đổi Cloudflare trong rebuild này. Snapshot Worker, R2, Snaps
 - Bổ sung full snapshot bootstrap, full committed Broadcast payload và loại bỏ các list/detail read RPC cũ.
 
 Còn blocker:
-1. Chốt sharing scope và triển khai RLS/cache namespace tương ứng.
-2. RLS và direct grants của private mutation ledger đã được khóa trong migration 20261212100916; giữ trạng thái không policy để deny-by-default.
-3. Chạy exact-head CI; CI xanh ở commit 8331a58 không phải bằng chứng cho head hiện tại.
-4. Authenticated browser acceptance trên hai thiết bị, bao gồm offline/reconnect, revision conflict và price/stock change.
-5. Kiểm chứng UI thực tế trên mobile/desktop và đối chiếu ED/PCR-01.
-6. Xác minh route parity, CSS/import inventory và không còn selector/component cũ không được dùng.
+1. RLS và direct grants của private mutation ledger phải tiếp tục được giữ deny-by-default; không mở quyền trực tiếp cho client.
+2. Chạy exact-head CI trên commit cuối cùng.
+3. Authenticated browser acceptance trên hai thiết bị, bao gồm offline/reconnect, revision conflict và price/stock change.
+4. Kiểm chứng UI thực tế trên mobile/tablet/desktop và đối chiếu ED/PCR-01.
+5. Xác minh route parity, CSS/import inventory và không còn selector/component cũ không được dùng.
 
 ## 11. Delivery gates
 
