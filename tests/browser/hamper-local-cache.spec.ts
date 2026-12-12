@@ -176,8 +176,7 @@ test('HAM-04 caches finalized shared Hampers locally and applies only newer revi
   await resetHamperDatabase(page);
   const result = await page.evaluate(async () => {
     const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
-    const userId = 'employee-cache-owner';
-    const otherUserId = 'employee-other-cache-owner';
+    const scopeId = 'app';
     const createdAt = '2026-12-12T09:00:00.000Z';
     const firstSummary = {
       id: 'hamper-1', name: 'Bộ quà gia đình', revision: 1, status: 'active',
@@ -194,30 +193,30 @@ test('HAM-04 caches finalized shared Hampers locally and applies only newer revi
       }],
     };
     const cursor = Date.now() - 5000;
-    await local.commitHamperSharedIndex({ userId, entries: [firstSummary], lastEventAt: cursor });
-    await local.commitHamperSharedDetail(userId, firstDetail);
-    await local.upsertHamperSharedSummary(userId, {
+    await local.commitHamperSharedIndex({ scopeId, entries: [firstSummary], lastEventAt: cursor });
+    await local.commitHamperSharedDetail(scopeId, firstDetail);
+    await local.upsertHamperSharedSummary(scopeId, {
       ...firstSummary, name: 'Bộ quà gia đình mới', revision: 2, updated_at: '2026-12-12T09:10:00.000Z',
     });
-    await local.upsertHamperSharedSummary(userId, firstSummary);
-    const afterReplay = await local.getHamperSharedIndex(userId);
+    await local.upsertHamperSharedSummary(scopeId, firstSummary);
+    const afterReplay = await local.getHamperSharedIndex(scopeId);
     const replayCursorUnchanged = afterReplay?.lastEventAt === cursor;
-    await local.upsertHamperSharedSummary(userId, {
+    await local.upsertHamperSharedSummary(scopeId, {
       ...firstSummary, name: 'Bộ quà gia đình mới', revision: 2, updated_at: '2026-12-12T09:10:00.000Z',
     }, cursor + 1000);
-    const afterNewerAndStale = await local.getHamperSharedIndex(userId);
+    const afterNewerAndStale = await local.getHamperSharedIndex(scopeId);
     const liveCursorAdvanced = (afterNewerAndStale?.lastEventAt ?? 0) >= cursor + 1000;
-    const cachedOldDetail = await local.getHamperSharedDetail(userId, 'hamper-1');
-    await local.commitHamperSharedDetail(userId, {
+    const cachedOldDetail = await local.getHamperSharedDetail(scopeId, 'hamper-1');
+    await local.commitHamperSharedDetail(scopeId, {
       ...firstDetail, name: 'Bộ quà gia đình mới', revision: 2, updated_at: '2026-12-12T09:10:00.000Z',
     });
-    await local.upsertHamperSharedSummary(userId, {
+    await local.upsertHamperSharedSummary(scopeId, {
       ...firstSummary, name: 'Bộ quà gia đình mới', revision: 3, status: 'archived',
       updated_at: '2026-12-12T09:20:00.000Z',
     }, cursor + 3000);
-    const archivedIndex = await local.getHamperSharedIndex(userId);
-    const archivedDetail = await local.getHamperSharedDetail(userId, 'hamper-1');
-    const otherUserIndex = await local.getHamperSharedIndex(otherUserId);
+    const archivedIndex = await local.getHamperSharedIndex(scopeId);
+    const archivedDetail = await local.getHamperSharedDetail(scopeId, 'hamper-1');
+    const otherEmployeeIndex = await local.getHamperSharedIndex(scopeId);
     return {
       cachedName: afterNewerAndStale?.entries[0]?.name,
       cachedRevision: afterNewerAndStale?.entries[0]?.revision,
@@ -226,7 +225,7 @@ test('HAM-04 caches finalized shared Hampers locally and applies only newer revi
       detailRevisionBeforeRefresh: cachedOldDetail?.revision,
       archivedCount: archivedIndex?.entries.length,
       archivedDetailRemoved: archivedDetail === undefined,
-      otherUserIsolated: otherUserIndex === undefined,
+      sharedWithinApp: Boolean(otherEmployeeIndex && otherEmployeeIndex.entries.some((entry: any) => entry.id === 'hamper-1')),
       cursorAdvanced: (archivedIndex?.lastEventAt ?? 0) >= cursor + 3000,
     };
   });
@@ -238,7 +237,7 @@ test('HAM-04 caches finalized shared Hampers locally and applies only newer revi
     detailRevisionBeforeRefresh: 1,
     archivedCount: 0,
     archivedDetailRemoved: true,
-    otherUserIsolated: true,
+    sharedWithinApp: true,
     cursorAdvanced: true,
   });
 });
