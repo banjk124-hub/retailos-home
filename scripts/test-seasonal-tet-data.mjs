@@ -151,7 +151,9 @@ assert.match(hamperWorkspace, /setConflict\(true\)/,
   "A remote update to the active draft must be surfaced as a revision conflict.");
 assert.match(hamperLocalStore, /DATABASE_VERSION = 2/);
 assert.match(hamperLocalStore, /SHARED_CACHE_STORE = 'shared-cache'/);
-assert.match(hamperLocalStore, /HAMPER_SHARED_CACHE_SCOPE = 'app'/,\n  'Committed Hamper cache must be shared within the App, not partitioned by employee.');\nassert.match(hamperLocalStore, /getHamperSharedIndex/);
+assert.match(hamperLocalStore, /HAMPER_SHARED_CACHE_SCOPE = 'app'/,
+  'Committed Hamper cache must be shared within the App, not partitioned by employee.');
+assert.match(hamperLocalStore, /getHamperSharedIndex/);
 assert.match(hamperLocalStore, /commitHamperSharedIndex/);
 assert.match(hamperLocalStore, /getHamperSharedDetail/);
 assert.match(hamperLocalStore, /commitHamperSharedDetail/);
