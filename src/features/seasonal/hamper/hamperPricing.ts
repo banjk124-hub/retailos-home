@@ -1,3 +1,24 @@
+const VND_FORMATTER = new Intl.NumberFormat('vi-VN', {
+  style: 'currency',
+  currency: 'VND',
+  maximumFractionDigits: 0,
+});
+
+export function formatHamperMoney(value: number): string {
+  return VND_FORMATTER.format(value);
+}
+
+export function formatHamperSnapshotDate(value: string): string {
+  if (!value.trim()) return 'chưa rõ ngày';
+  const normalized = /^\d{8}$/.test(value)
+    ? `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}`
+    : value;
+  const date = new Date(normalized);
+  return Number.isNaN(date.getTime())
+    ? value
+    : new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
+}
+
 export type ParsedPrice = {
   valid: boolean;
   appliedPrice: number | null;
@@ -19,6 +40,43 @@ export type HamperProduct = {
   searchText: string;
   price: ParsedPrice;
 };
+
+export type HamperPriceBaseline = {
+  appliedPrice: number;
+  regularPrice: number | null;
+  promotionLabel: string | null;
+  displayPriceRaw: string;
+  releaseId: string;
+  snapshotDate: string;
+};
+
+export function captureHamperPriceBaseline(
+  product: HamperProduct,
+  releaseId: string,
+  snapshotDate: string,
+): HamperPriceBaseline {
+  if (!product.price.valid || product.price.appliedPrice === null) {
+    throw new Error('Không thể ghi nhận giá ban đầu của sản phẩm chưa xác định được giá.');
+  }
+  return {
+    appliedPrice: product.price.appliedPrice,
+    regularPrice: product.price.regularPrice,
+    promotionLabel: product.price.promotionLabel,
+    displayPriceRaw: product.displayPriceRaw,
+    releaseId,
+    snapshotDate,
+  };
+}
+
+export function hasHamperPriceChanged(
+  baseline: HamperPriceBaseline,
+  product: HamperProduct,
+): boolean {
+  if (!product.price.valid || product.price.appliedPrice === null) return false;
+  return baseline.appliedPrice !== product.price.appliedPrice
+    || baseline.regularPrice !== product.price.regularPrice
+    || baseline.promotionLabel !== product.price.promotionLabel;
+}
 
 const EXPECTED_HEADERS = [
   'NGUỒN',

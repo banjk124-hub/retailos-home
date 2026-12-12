@@ -1,0 +1,508 @@
+import { test, expect } from '@playwright/test';
+
+async function resetHamperDatabase(page: import('@playwright/test').Page) {
+  await page.goto('/');
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase('retailos-hamper-feature');
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error ?? new Error('Could not reset Hamper feature database.'));
+    request.onblocked = () => reject(new Error('Hamper feature database reset was blocked.'));
+  }));
+}
+
+test('HAM-01 keeps last-known-good catalog when an older snapshot is rejected', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const product = {
+      source: 'KHO', goldcode: '000123', name: 'Sản phẩm kiểm thử', barcode: '0893123',
+      stock: 8, imageUrl: null, displayPriceRaw: 'THƯỜNG: 10.000đ', searchText: 'san pham kiem thu',
+      price: { valid: true, appliedPrice: 10000, regularPrice: null, promotionLabel: 'THƯỜNG', savingAmount: 0, savingPercent: 0 },
+    };
+    await local.commitHamperCatalogCache({ releaseId: 'hamper-new', snapshotDate: '2026-12-12', publishedAt: '2026-12-12T10:02:00.000Z', products: [product] });
+    let olderRejected = false;
+    try {
+      await local.commitHamperCatalogCache({ releaseId: 'hamper-old', snapshotDate: '2026-12-11', products: [{ ...product, name: 'Catalog cũ' }] });
+    } catch {
+      olderRejected = true;
+    }
+    let sameDayOlderRejected = false;
+    try {
+      await local.commitHamperCatalogCache({ releaseId: 'hamper-same-day-old', snapshotDate: '2026-12-12', publishedAt: '2026-12-12T10:01:00.000Z', products: [{ ...product, name: 'Release cũ cùng ngày' }] });
+    } catch {
+      sameDayOlderRejected = true;
+    }
+    const active = await local.getHamperCatalogCache();
+    return {
+      olderRejected,
+      sameDayOlderRejected,
+      releaseId: active?.releaseId,
+      snapshotDate: active?.snapshotDate,
+      name: active?.products[0]?.name,
+      leadingZeroGoldcode: active?.products[0]?.goldcode,
+    };
+  });
+  expect(result).toEqual({
+    olderRejected: true,
+    sameDayOlderRejected: true,
+    releaseId: 'hamper-new',
+    snapshotDate: '2026-12-12',
+    name: 'Sản phẩm kiểm thử',
+    leadingZeroGoldcode: '000123',
+  });
+});
+
+test('HAM-02 persists employee drafts across reload and isolates them by authenticated user', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const userA = 'employee-user-a';
+  const userB = 'employee-user-b';
+  const result = await page.evaluate(async ({ userA, userB }) => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    await local.saveHamperWorkingState({
+      userId: userA,
+      selectedHamper: null,
+      hamperName: 'Hamper bản nháp',
+      draftItems: [{
+        goldcode: '000123',
+        quantity: 2,
+        priceBaseline: {
+          appliedPrice: 10000,
+          regularPrice: 12000,
+          promotionLabel: 'SPOT',
+          displayPriceRaw: 'SPOT: 10.000đ\\nTHƯỜNG: 12.000đ',
+          releaseId: 'price-release-a',
+          snapshotDate: '2026-12-12',
+        },
+      }],
+    });
+    await local.saveHamperWorkingState({
+      userId: userB,
+      selectedHamper: null,
+      hamperName: 'Bản nháp nhân viên B',
+      draftItems: [{ goldcode: '000456', quantity: 1 }],
+    });
+    const firstRead = await local.getHamperWorkingState(userA);
+    await local.clearHamperWorkingState(userB);
+    const secondRead = await local.getHamperWorkingState(userA);
+    const otherUserRead = await local.getHamperWorkingState(userB);
+    return {
+      firstName: firstRead?.hamperName,
+      firstQuantity: firstRead?.draftItems[0]?.quantity,
+      schemaVersion: firstRead?.schemaVersion,
+      baselinePrice: firstRead?.draftItems[0]?.priceBaseline?.appliedPrice,
+      baselineRelease: firstRead?.draftItems[0]?.priceBaseline?.releaseId,
+      stillPresentAfterOtherUserClear: secondRead?.hamperName,
+      otherUserCleared: otherUserRead === undefined,
+    };
+  }, { userA, userB });
+  await page.reload();
+  const afterReload = await page.evaluate(async (userId) => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const state = await local.getHamperWorkingState(userId);
+    return { name: state?.hamperName, goldcode: state?.draftItems[0]?.goldcode };
+  }, userA);
+  expect(result).toEqual({
+    firstName: 'Hamper bản nháp',
+    firstQuantity: 2,
+    schemaVersion: 1,
+    baselinePrice: 10000,
+    baselineRelease: 'price-release-a',
+    stillPresentAfterOtherUserClear: 'Hamper bản nháp',
+    otherUserCleared: true,
+  });
+  expect(afterReload).toEqual({ name: 'Hamper bản nháp', goldcode: '000123' });
+});
+
+test('HAM-03 captures and compares the first local price baseline for a new draft line', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const pricing: any = await import('/src/features/seasonal/hamper/hamperPricing.ts');
+    const product = {
+      source: 'KHO',
+      goldcode: '000123',
+      name: 'Sản phẩm thử nghiệm',
+      barcode: '0893123',
+      stock: 8,
+      imageUrl: null,
+      displayPriceRaw: 'SPOT: 10.000đ\\nTHƯỜNG: 12.000đ',
+      searchText: 'san pham thu nghiem',
+      price: {
+        valid: true,
+        appliedPrice: 10000,
+        regularPrice: 12000,
+        promotionLabel: 'SPOT',
+        savingAmount: 2000,
+        savingPercent: 16.7,
+      },
+    };
+    const baseline = pricing.captureHamperPriceBaseline(product, 'release-a', '2026-12-12');
+    const unchanged = pricing.hasHamperPriceChanged(baseline, product);
+    const changed = pricing.hasHamperPriceChanged(baseline, {
+      ...product,
+      displayPriceRaw: 'SPOT: 11.000đ\\nTHƯỜNG: 12.000đ',
+      price: { ...product.price, appliedPrice: 11000, savingAmount: 1000, savingPercent: 8.3 },
+    });
+    return { appliedPrice: baseline.appliedPrice, releaseId: baseline.releaseId, unchanged, changed };
+  });
+  expect(result).toEqual({ appliedPrice: 10000, releaseId: 'release-a', unchanged: false, changed: true });
+});
+
+test('HAM-01 catalog cache and HAM-02 working state have independent lifecycles', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const product = {
+      source: 'KHO', goldcode: '000789', name: 'Catalog giữ lại', barcode: '000789',
+      stock: 3, imageUrl: null, displayPriceRaw: 'CLEAR: 5.000đ', searchText: 'catalog giu lai',
+      price: { valid: true, appliedPrice: 5000, regularPrice: null, promotionLabel: 'CLEAR', savingAmount: 0, savingPercent: 0 },
+    };
+    await local.commitHamperCatalogCache({ releaseId: 'catalog-release', snapshotDate: '2026-12-12', products: [product] });
+    await local.saveHamperWorkingState({
+      userId: 'employee-user',
+      selectedHamper: null,
+      hamperName: '',
+      draftItems: [{ goldcode: '000789', quantity: 1 }],
+    });
+    await local.clearHamperWorkingState('employee-user');
+    const catalog = await local.getHamperCatalogCache();
+    const draft = await local.getHamperWorkingState('employee-user');
+    return { catalogRelease: catalog?.releaseId, catalogProduct: catalog?.products[0]?.goldcode, draftCleared: draft === undefined };
+  });
+  expect(result).toEqual({ catalogRelease: 'catalog-release', catalogProduct: '000789', draftCleared: true });
+});
+
+
+test('HAM-04 caches finalized shared Hampers locally and applies only newer revisions', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const scopeId = 'app';
+    const createdAt = '2026-12-12T09:00:00.000Z';
+    const firstSummary = {
+      id: 'hamper-1', name: 'Bộ quà gia đình', revision: 1, status: 'active',
+      created_at: createdAt, updated_at: createdAt, itemCount: 1,
+    };
+    const firstDetail = {
+      id: 'hamper-1', name: 'Bộ quà gia đình', revision: 1, status: 'active',
+      created_at: createdAt, updated_at: createdAt,
+      items: [{
+        id: 'item-1', hamper_id: 'hamper-1', goldcode: '000123', barcode: '0893123',
+        product_name: 'Sản phẩm kiểm thử', image_url: null, quantity: 2, applied_price: 10000,
+        regular_price: 12000, promotion_label: 'SPOT', raw_display_price: 'SPOT: 10.000đ\\nTHƯỜNG: 12.000đ',
+        snapshot_release_id: 'release-a', snapshot_date: '2026-12-12',
+      }],
+    };
+    const cursor = Date.now() - 5000;
+    await local.commitHamperSharedIndex({ scopeId, entries: [firstSummary], lastEventAt: cursor });
+    await local.commitHamperSharedDetail(scopeId, firstDetail);
+    await local.upsertHamperSharedSummary(scopeId, {
+      ...firstSummary, name: 'Bộ quà gia đình mới', revision: 2, updated_at: '2026-12-12T09:10:00.000Z',
+    });
+    await local.upsertHamperSharedSummary(scopeId, firstSummary);
+    const afterReplay = await local.getHamperSharedIndex(scopeId);
+    const replayCursorUnchanged = afterReplay?.lastEventAt === cursor;
+    await local.upsertHamperSharedSummary(scopeId, {
+      ...firstSummary, name: 'Bộ quà gia đình mới', revision: 2, updated_at: '2026-12-12T09:10:00.000Z',
+    }, cursor + 1000);
+    const afterNewerAndStale = await local.getHamperSharedIndex(scopeId);
+    const liveCursorAdvanced = (afterNewerAndStale?.lastEventAt ?? 0) >= cursor + 1000;
+    // App-scoped cache is shared by employees; assert this before the archive removes the entry.
+    const appScopedIndex = await local.getHamperSharedIndex(scopeId);
+    const cachedOldDetail = await local.getHamperSharedDetail(scopeId, 'hamper-1');
+    await local.commitHamperSharedDetail(scopeId, {
+      ...firstDetail, name: 'Bộ quà gia đình mới', revision: 2, updated_at: '2026-12-12T09:10:00.000Z',
+    });
+    await local.upsertHamperSharedSummary(scopeId, {
+      ...firstSummary, name: 'Bộ quà gia đình mới', revision: 3, status: 'archived',
+      updated_at: '2026-12-12T09:20:00.000Z',
+    }, cursor + 3000);
+    const archivedIndex = await local.getHamperSharedIndex(scopeId);
+    const archivedDetail = await local.getHamperSharedDetail(scopeId, 'hamper-1');
+    return {
+      cachedName: afterNewerAndStale?.entries[0]?.name,
+      cachedRevision: afterNewerAndStale?.entries[0]?.revision,
+      replayCursorUnchanged,
+      liveCursorAdvanced,
+      detailRevisionBeforeRefresh: cachedOldDetail?.revision,
+      archivedCount: archivedIndex?.entries.length,
+      archivedDetailRemoved: archivedDetail === undefined,
+      sharedWithinApp: Boolean(appScopedIndex && appScopedIndex.entries.some((entry: any) => entry.id === 'hamper-1')),
+      cursorAdvanced: (archivedIndex?.lastEventAt ?? 0) >= cursor + 3000,
+    };
+  });
+  expect(result).toEqual({
+    cachedName: 'Bộ quà gia đình mới',
+    cachedRevision: 2,
+    replayCursorUnchanged: true,
+    liveCursorAdvanced: true,
+    detailRevisionBeforeRefresh: 1,
+    archivedCount: 0,
+    archivedDetailRemoved: true,
+    sharedWithinApp: true,
+    cursorAdvanced: true,
+  });
+});
+
+
+test('HAM-05 migrates legacy employee-keyed shared cache into the App cache without losing last-known-good data', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const request = indexedDB.open('retailos-hamper-feature', 2);
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains('shared-cache')) {
+          request.result.createObjectStore('shared-cache', { keyPath: 'key' });
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const createdAt = '2026-12-12T09:00:00.000Z';
+    const summary = {
+      id: 'hamper-legacy', name: 'Bộ quà đã có trên thiết bị', revision: 4, status: 'active',
+      created_at: createdAt, updated_at: createdAt, itemCount: 1,
+    };
+    const detail = {
+      id: 'hamper-legacy', name: summary.name, revision: 4, status: 'active',
+      created_at: createdAt, updated_at: createdAt,
+      items: [{
+        id: 'item-legacy', hamper_id: 'hamper-legacy', goldcode: '000123', barcode: '0893123',
+        product_name: 'Sản phẩm đã lưu', image_url: null, quantity: 2, applied_price: 10000,
+        regular_price: 12000, promotion_label: 'SPOT', raw_display_price: 'SPOT: 10.000đ',
+        snapshot_release_id: 'release-a', snapshot_date: '2026-12-12',
+      }],
+    };
+    await new Promise<void>((resolve, reject) => {
+      const tx = database.transaction('shared-cache', 'readwrite');
+      const store = tx.objectStore('shared-cache');
+      store.put({
+        key: 'index:employee-old', userId: 'employee-old', schemaVersion: 1,
+        entries: [summary], lastEventAt: 1797066000000, syncedAt: createdAt,
+      });
+      store.put({
+        key: 'detail:employee-old:hamper-legacy', userId: 'employee-old',
+        hamperId: 'hamper-legacy', schemaVersion: 1, revision: 4, value: detail, cachedAt: createdAt,
+      });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+    database.close();
+
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const migratedIndex = await local.getHamperSharedIndex('app');
+    const migratedDetail = await local.getHamperSharedDetail('app', 'hamper-legacy');
+    return {
+      scopeId: migratedIndex?.scopeId,
+      summaryRevision: migratedIndex?.entries[0]?.revision,
+      detailRevision: migratedDetail?.revision,
+    };
+  });
+  expect(result).toEqual({ scopeId: 'app', summaryRevision: 4, detailRevision: 4 });
+});
+
+
+test('HAM-06 commits a complete server snapshot into shared index and detail cache atomically', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const createdAt = '2026-12-12T11:00:00.000Z';
+    const makeHamper = (id: string, revision: number) => ({
+      id, name: 'Bộ quà ' + id, revision, status: 'active',
+      created_at: createdAt, updated_at: createdAt,
+      items: [{
+        id: 'item-' + id, hamper_id: id, goldcode: '000123', barcode: '0893123',
+        product_name: 'Sản phẩm ' + id, image_url: null, quantity: 2, applied_price: 10000,
+        regular_price: 12000, promotion_label: null, raw_display_price: '10.000đ',
+        snapshot_release_id: 'release-a', snapshot_date: '2026-12-12',
+      }],
+    });
+    const hampers = [makeHamper('hamper-a', 3), makeHamper('hamper-b', 7)];
+    await local.commitHamperSharedSnapshot({
+      scopeId: 'app',
+      hampers,
+      lastEventAt: 1797073200000,
+    });
+    const index = await local.getHamperSharedIndex('app');
+    const detailA = await local.getHamperSharedDetail('app', 'hamper-a');
+    const detailB = await local.getHamperSharedDetail('app', 'hamper-b');
+    return {
+      scopeId: index?.scopeId,
+      ids: index?.entries.map((entry: any) => entry.id).sort(),
+      revisions: [detailA?.revision, detailB?.revision],
+    };
+  });
+  expect(result).toEqual({
+    scopeId: 'app',
+    ids: ['hamper-a', 'hamper-b'],
+    revisions: [3, 7],
+  });
+});
+
+
+test('HAM-07 removes archived committed Hampers from the shared index and detail cache', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const createdAt = '2026-12-12T12:00:00.000Z';
+    const detail = {
+      id: 'hamper-archive', name: 'Bộ quà lưu trữ', revision: 5, status: 'active',
+      created_at: createdAt, updated_at: createdAt,
+      items: [{
+        id: 'item-archive', hamper_id: 'hamper-archive', goldcode: '000123', barcode: '0893123',
+        product_name: 'Sản phẩm lưu trữ', image_url: null, quantity: 1, applied_price: 10000,
+        regular_price: null, promotion_label: null, raw_display_price: '10.000đ',
+        snapshot_release_id: 'release-a', snapshot_date: '2026-12-12',
+      }],
+    };
+    await local.commitHamperSharedDetail('app', detail);
+    await local.upsertHamperSharedSummary('app', {
+      id: detail.id, name: detail.name, revision: 6, status: 'archived',
+      created_at: createdAt, updated_at: '2026-12-12T12:01:00.000Z', itemCount: 0,
+    }, 1797076860000);
+    const index = await local.getHamperSharedIndex('app');
+    const cachedDetail = await local.getHamperSharedDetail('app', detail.id);
+    return {
+      listed: Boolean(index?.entries.some((entry: any) => entry.id === detail.id)),
+      detailCached: Boolean(cachedDetail),
+    };
+  });
+  expect(result).toEqual({ listed: false, detailCached: false });
+});
+
+
+test('HAM-08 preserves the previous employee draft when an IndexedDB write transaction aborts', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const original = {
+      userId: 'employee-a',
+      selectedHamper: null,
+      hamperName: 'Bản nháp an toàn',
+      draftItems: [{ goldcode: '000111', quantity: 2 }],
+    };
+    await local.saveHamperWorkingState(original);
+
+    const originalPut = IDBObjectStore.prototype.put;
+    let injectedFailure = false;
+    IDBObjectStore.prototype.put = function (...args: any[]) {
+      const request = originalPut.apply(this, args as [any, ...any[]]);
+      if (!injectedFailure && this.name === 'working-state') {
+        injectedFailure = true;
+        const transaction = this.transaction;
+        queueMicrotask(() => {
+          try { transaction.abort(); } catch { /* The transaction may already have completed. */ }
+        });
+      }
+      return request;
+    };
+
+    let rejected = false;
+    try {
+      await local.saveHamperWorkingState({
+        ...original,
+        hamperName: 'Bản nháp mới không được ghi đè',
+        draftItems: [{ goldcode: '000222', quantity: 5 }],
+      });
+    } catch {
+      rejected = true;
+    } finally {
+      IDBObjectStore.prototype.put = originalPut;
+    }
+
+    const restored = await local.getHamperWorkingState('employee-a');
+    return {
+      rejected,
+      injectedFailure,
+      hamperName: restored?.hamperName,
+      goldcode: restored?.draftItems?.[0]?.goldcode,
+      quantity: restored?.draftItems?.[0]?.quantity,
+    };
+  });
+  expect(result).toEqual({
+    rejected: true,
+    injectedFailure: true,
+    hamperName: 'Bản nháp an toàn',
+    goldcode: '000111',
+    quantity: 2,
+  });
+});
+
+test('HAM-09 two tabs share the App cache and a stale tab cannot overwrite a newer committed revision', async ({ page, context }) => {
+  await resetHamperDatabase(page);
+  const secondTab = await context.newPage();
+  await secondTab.goto('/');
+
+  const seed = {
+    id: 'hamper-two-tabs',
+    name: 'Bộ quà phiên bản 1',
+    revision: 1,
+    status: 'active',
+    created_at: '2026-12-12T13:00:00.000Z',
+    updated_at: '2026-12-12T13:00:00.000Z',
+    items: [{
+      id: 'item-two-tabs',
+      hamper_id: 'hamper-two-tabs',
+      goldcode: '000123',
+      barcode: '0893123',
+      product_name: 'Sản phẩm kiểm thử',
+      image_url: null,
+      quantity: 1,
+      applied_price: 10000,
+      regular_price: null,
+      promotion_label: null,
+      raw_display_price: '10.000đ',
+      snapshot_release_id: 'release-a',
+      snapshot_date: '2026-12-12',
+    }],
+  };
+
+  await page.evaluate(async (detail) => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    await local.commitHamperSharedDetail('app', detail);
+  }, seed);
+
+  const firstReadInSecondTab = await secondTab.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    return local.getHamperSharedDetail('app', 'hamper-two-tabs');
+  });
+
+  await page.evaluate(async (detail) => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    await local.commitHamperSharedDetail('app', {
+      ...detail,
+      name: 'Bộ quà phiên bản 2',
+      revision: 2,
+      updated_at: '2026-12-12T13:01:00.000Z',
+    });
+  }, seed);
+
+  const staleWriteRejected = await secondTab.evaluate(async (detail) => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    try {
+      await local.commitHamperSharedDetail('app', detail);
+      return false;
+    } catch {
+      return true;
+    }
+  }, seed);
+
+  const latestReadInSecondTab = await secondTab.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    return local.getHamperSharedDetail('app', 'hamper-two-tabs');
+  });
+
+  expect({
+    firstRevision: firstReadInSecondTab?.revision,
+    staleWriteRejected,
+    latestRevision: latestReadInSecondTab?.revision,
+    latestName: latestReadInSecondTab?.name,
+  }).toEqual({
+    firstRevision: 1,
+    staleWriteRejected: true,
+    latestRevision: 2,
+    latestName: 'Bộ quà phiên bản 2',
+  });
+
+  await secondTab.close();
+});

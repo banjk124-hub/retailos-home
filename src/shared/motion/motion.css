@@ -41,19 +41,50 @@
 }
 
 .motion-page[data-motion-active="true"] > :first-child,
-.motion-page[data-motion-active="true"] > :nth-child(2) {
+.motion-page[data-motion-active="true"] > :nth-child(2):not([data-motion-cascade-ignore]) {
   animation: motion-page-enter var(--motion-duration-transition) var(--motion-ease-spatial) both;
 }
 
 .motion-page[data-motion-phase="travel"] > :first-child,
-.motion-page[data-motion-phase="travel"] > :nth-child(2) {
+.motion-page[data-motion-phase="travel"] > :nth-child(2):not([data-motion-cascade-ignore]) {
   animation: motion-page-travel var(--motion-phase-duration, var(--motion-duration-transition)) var(--motion-phase-easing, var(--motion-ease-spatial)) both;
 }
 
 .motion-page[data-motion-phase="reveal"] > :first-child,
-.motion-page[data-motion-phase="reveal"] > :nth-child(2) {
+.motion-page[data-motion-phase="reveal"] > :nth-child(2):not([data-motion-cascade-ignore]) {
   animation: motion-fade-up var(--motion-phase-duration, var(--motion-duration-emphasized)) var(--motion-phase-easing, var(--motion-ease-enter)) both;
 }
+
+.motion-button {
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.motion-cascade[data-motion-phase="reveal"] > *:not([data-motion-cascade-ignore]) {
+  animation: motion-cascade-settle var(--motion-duration-standard) var(--motion-ease-enter) both;
+}
+
+.motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(2):not([data-motion-cascade-ignore]) { animation-delay: var(--motion-stagger-short); }
+.motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(3):not([data-motion-cascade-ignore]) { animation-delay: 90ms; }
+.motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(4):not([data-motion-cascade-ignore]) { animation-delay: 135ms; }
+.motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(5):not([data-motion-cascade-ignore]) { animation-delay: 180ms; }
+.motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(6):not([data-motion-cascade-ignore]) { animation-delay: 225ms; }
+.motion-cascade[data-motion-step="short"][data-motion-phase="reveal"] > :nth-child(7):not([data-motion-cascade-ignore]) { animation-delay: 270ms; }
+
+.motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(2):not([data-motion-cascade-ignore]) { animation-delay: var(--motion-stagger-medium); }
+.motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(3):not([data-motion-cascade-ignore]) { animation-delay: 160ms; }
+.motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(4):not([data-motion-cascade-ignore]) { animation-delay: 240ms; }
+.motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(5):not([data-motion-cascade-ignore]) { animation-delay: 320ms; }
+.motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(6):not([data-motion-cascade-ignore]) { animation-delay: 400ms; }
+.motion-cascade[data-motion-step="medium"][data-motion-phase="reveal"] > :nth-child(7):not([data-motion-cascade-ignore]) { animation-delay: 480ms; }
+
+.motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(2):not([data-motion-cascade-ignore]) { animation-delay: var(--motion-stagger-long); }
+.motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(3):not([data-motion-cascade-ignore]) { animation-delay: 280ms; }
+.motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(4):not([data-motion-cascade-ignore]) { animation-delay: 420ms; }
+.motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(5):not([data-motion-cascade-ignore]) { animation-delay: 560ms; }
+.motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(6):not([data-motion-cascade-ignore]) { animation-delay: 700ms; }
+.motion-cascade[data-motion-step="long"][data-motion-phase="reveal"] > :nth-child(7):not([data-motion-cascade-ignore]) { animation-delay: 840ms; }
 
 .motion-presence[data-motion-preset="presence"],
 .motion-presence[data-motion-phase="reveal"] {
@@ -227,6 +258,11 @@
   100% { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes motion-cascade-settle {
+  from { transform: translate3d(0, 5px, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
 @keyframes motion-fade-up {
   from { opacity: 0; transform: translateY(var(--motion-distance-short)); }
   to { opacity: 1; transform: translateY(0); }
@@ -305,6 +341,7 @@
 
   .motion-page > *,
   .motion-presence,
+  .motion-cascade > *,
   .motion-energy-sweep,
   .ro-icon-motion svg {
     animation: none !important;
@@ -323,11 +360,19 @@
 }
 
 :root[data-power-mode="conserve"] {
+  --motion-stagger-short: 30ms;
+  --motion-stagger-medium: 50ms;
+  --motion-stagger-long: 80ms;
   --motion-duration-fast: 110ms;
   --motion-duration-standard: 150ms;
   --motion-duration-emphasized: 180ms;
   --motion-duration-transition: 220ms;
   --motion-duration-identity-expansion: 360ms;
+}
+
+:root[data-motion-preference="reduced"] .motion-cascade > * {
+  animation-delay: 0ms !important;
+  animation-duration: 1ms !important;
 }
 
 :root[data-motion-preference="reduced"] {
