@@ -502,6 +502,8 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       setWorkspaceRestored(false);
       setWorkspaceUserId(userId);
       workingStateUserIdRef.current = userId;
+      setSharedHampers([]);
+      setWorkspaceView('library');
       setSelectedHamper(null);
       selectedRef.current = null;
       setHamperName('');
@@ -521,6 +523,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
             setHamperName(saved.hamperName);
             setDraftItems(saved.draftItems);
             setDirty(true);
+            setLocalDraftSaved(true);
             dirtyRef.current = true;
             setConflict(false);
             setNotice('Đã khôi phục bản nháp được lưu trên thiết bị.');
