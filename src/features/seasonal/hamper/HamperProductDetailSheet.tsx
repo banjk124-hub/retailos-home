@@ -1,4 +1,6 @@
+import { useEffect, useState, type AnimationEvent } from 'react';
 import { Plus, ShoppingBasket, X } from 'lucide-react';
+import { MotionSheet, useMotionState } from '../../../shared/motion';
 import { formatHamperMoney, type HamperProduct } from './hamperPricing';
 import { useModalFocus } from './useModalFocus';
 
@@ -18,21 +20,34 @@ export default function HamperProductDetailSheet({
   onClose,
   onAdd,
 }: Props) {
-  const dialogRef = useModalFocus<HTMLElement>(Boolean(product), onClose);
+  const [exiting, setExiting] = useState(false);
+  const { prefersReducedMotion } = useMotionState();
+  const requestClose = () => {
+    if (exiting) return;
+    if (prefersReducedMotion) onClose();
+    else setExiting(true);
+  };
+  const handleAnimationEnd = (event: AnimationEvent<HTMLElement>) => {
+    if (exiting && event.target === event.currentTarget && event.animationName === 'motion-sheet-exit') onClose();
+  };
+  const dialogRef = useModalFocus<HTMLElement>(Boolean(product), requestClose);
+  useEffect(() => { if (product) setExiting(false); }, [product]);
   if (!product) return null;
   const hasPrice = product.price.valid && product.price.appliedPrice !== null;
   const canAdd = !busy && workspaceRestored && hasPrice && product.stock !== null && product.stock > 0;
 
   return (
     <div
-      className="tet-hamper-detail-layer"
+      className="tet-hamper-detail-layer motion-backdrop"
+      data-motion-preset="sheet-backdrop"
+      data-motion-state={exiting ? 'exit' : 'enter'}
       role="presentation"
-      onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
+      onMouseDown={(event) => { if (event.target === event.currentTarget) requestClose(); }}
     >
-      <section ref={dialogRef} className="tet-hamper-detail" role="dialog" aria-modal="true" aria-labelledby="tet-hamper-detail-title" tabIndex={-1}>
+      <MotionSheet ref={dialogRef} className="tet-hamper-detail" exiting={exiting} onAnimationEnd={handleAnimationEnd} role="dialog" aria-modal="true" aria-labelledby="tet-hamper-detail-title" tabIndex={-1}>
         <header className="tet-hamper-detail__header">
           <span>Thông tin sản phẩm</span>
-          <button type="button" aria-label="Đóng thông tin sản phẩm" onClick={onClose}><X size={19} /></button>
+          <button type="button" aria-label="Đóng thông tin sản phẩm" onClick={requestClose}><X size={19} /></button>
         </header>
         <div className="tet-hamper-detail__media">
           {product.imageUrl
@@ -62,11 +77,11 @@ export default function HamperProductDetailSheet({
             <div><dt>Mã hàng</dt><dd>{product.goldcode}</dd></div>
             <div><dt>Mã vạch</dt><dd>{product.barcode || 'Chưa có'}</dd></div>
           </dl>
-          <button type="button" className="tet-hamper-detail__add" disabled={!canAdd} onClick={() => { onAdd(product); onClose(); }}>
+          <button type="button" className="tet-hamper-detail__add" disabled={!canAdd} onClick={() => { onAdd(product); requestClose(); }}>
             <Plus size={18} /> Thêm vào bộ quà
           </button>
         </div>
-      </section>
+      </MotionSheet>
     </div>
   );
 }
