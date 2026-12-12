@@ -1,6 +1,6 @@
 import { ChevronRight, Plus, ShoppingBasket, Trash2 } from 'lucide-react';
 import { Icon } from '../../../shared/icons';
-import { MotionButton } from '../../../shared/motion';
+import { MotionButton, MotionCascade } from '../../../shared/motion';
 import type { HamperSharedSummary } from './hamperLocalStore';
 
 type Props = {
@@ -69,7 +69,7 @@ export default function HamperLibraryView({
       {notice && <div className="tet-hamper-toast" role="status"><span>{notice}</span><MotionButton variant="control" type="button" aria-label="Đóng thông báo" onClick={onDismissNotice}>×</MotionButton></div>}
       {error && <div className="tet-hamper-alert tet-hamper-alert--error" role="alert">{error}</div>}
 
-      <div className="tet-hamper-library">
+      <MotionCascade as="div" className="tet-hamper-library" step="short">
         <section className="tet-hamper-library__intro">
           <div>
             <span className="tet-hamper-kicker">BẮT ĐẦU TỪ ĐÂU?</span>
@@ -139,7 +139,7 @@ export default function HamperLibraryView({
             </div>
           )}
         </section>
-      </div>
+      </MotionCascade>
     </>
   );
 }
