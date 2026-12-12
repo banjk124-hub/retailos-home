@@ -71,6 +71,7 @@ Tại commit 8331a58f26f539bcd7652d21ba4fa491df0d3bb9:
 - **Mobile:** Search/product discovery là vùng chính. Tổng tiền và lối vào danh sách đã chọn nằm trên bottom bar. Product detail và selected products mở bằng bottom sheet. Scanner mở bằng runtime hiện có.
 - **Desktop:** Product discovery là vùng chính; selected products nằm trong side panel; product detail mở thành side panel. Library vẫn là màn hình riêng.
 - **Tablet:** Phải nghiệm thu độc lập; không coi là desktop bị thu nhỏ hoặc mobile phóng lớn.
+- Modal sheet giữ focus trong vùng đang mở, hỗ trợ Escape để đóng và trả focus về nút đã mở sheet.
 
 ## 5. Ngôn ngữ thiết kế và nội dung
 
