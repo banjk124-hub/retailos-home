@@ -53,7 +53,7 @@ export default function HamperLibraryView({
         <div>
           <span className="tet-hamper-kicker">QUÀ TẾT · THƯ VIỆN BỘ QUÀ</span>
           <h1>Hamper tự chọn</h1>
-          <p>Tạo bộ quà theo nhu cầu, sau đó lưu để mọi người cùng sử dụng.</p>
+          <p>Tạo bộ quà theo nhu cầu, lưu lại để dùng tiếp hoặc chia sẻ.</p>
         </div>
         <span className="tet-hamper-employee">{employeeName}</span>
       </header>
