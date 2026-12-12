@@ -101,6 +101,7 @@ Supabase is the canonical persistence for shared hamper records and their saved 
 - No data model for the Tết catalog spotlight or Hamper Kit spotlight.
 - No Presence, push notifications, polling, per-hamper Realtime channels or whole-product-dataset broadcast.
 - No Production database migration, Production deployment or cross-store sharing in this workstream.
+- The Cloudflare Pages DEV preview allowlist includes this feature branch. Preview builds use the DEV Auth Worker and DEV Supabase project; the production branch and Production Cloudflare account are unchanged.
 - DEV migration, CI, browser interaction, RLS and Realtime acceptance must be verified independently before this feature is considered complete.
 
 
