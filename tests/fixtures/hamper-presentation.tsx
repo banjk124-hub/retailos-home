@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ChevronRight, Search, X } from 'lucide-react';
+import { Icon } from '../../src/shared/icons';
+import { MotionButton, MotionPresence, MotionSheet, MOTION_PRESETS, useMotionSheetPresence } from '../../src/shared/motion';
+import { MotionProvider } from '../../src/shared/motion/MotionProvider';
 import HamperLibraryView from '../../src/features/seasonal/hamper/HamperLibraryView';
+import HamperArchiveConfirmation from '../../src/features/seasonal/hamper/HamperArchiveConfirmation';
 import HamperProductDetailSheet from '../../src/features/seasonal/hamper/HamperProductDetailSheet';
 import HamperProductResults from '../../src/features/seasonal/hamper/HamperProductResults';
 import HamperSelectedProductsPanel from '../../src/features/seasonal/hamper/HamperSelectedProductsPanel';
@@ -54,8 +58,11 @@ function Harness() {
   const [draftItems, setDraftItems] = useState<HamperDraftItemSnapshot[]>([]);
   const [detailProduct, setDetailProduct] = useState<HamperProduct | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
+  const [libraryHampers, setLibraryHampers] = useState(savedHampers);
+  const [pendingArchive, setPendingArchive] = useState<HamperSharedSummary | null>(null);
   const [notice, setNotice] = useState('');
-  const cartDialogRef = useModalFocus<HTMLDivElement>(cartOpen, () => setCartOpen(false));
+  const cartMotion = useMotionSheetPresence(cartOpen, () => setCartOpen(false));
+  const cartDialogRef = useModalFocus<HTMLElement>(cartMotion.isPresent, cartMotion.requestClose);
 
   const pricedLines = useMemo<PricedLine[]>(() => draftItems.map((draft) => ({
     draft,
