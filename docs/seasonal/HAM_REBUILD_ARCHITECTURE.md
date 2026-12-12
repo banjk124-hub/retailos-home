@@ -268,3 +268,6 @@ Còn blocker:
 
 - Security boundary: DEV xác nhận public archive RPC là SECURITY INVOKER; private implementation mới là SECURITY DEFINER và không cấp EXECUTE cho anon. Security Advisor không còn cảnh báo SECURITY DEFINER trên public archive RPC.
 - Security Advisor DEV: private.tet_hamper_mutations RLS-enabled/no-policy is intentional deny-by-default; public.account_directory_revision no-policy is unrelated. Project-level leaked-password protection remains disabled and was not changed in this feature migration.
+
+- Deployment boundary: mỗi cửa hàng là một App deployment độc lập với cấu hình và data environment riêng (Supabase project/Cloudflare environment riêng khi clone triển khai). Không tạo tenant/SITE dimension dùng chung trong một project.
+- Supabase chỉ xác thực identity/session hợp lệ và bảo vệ ranh giới dữ liệu của App; không triển khai role/feature authorization cho Hamper. Quyền thao tác nghiệp vụ do Frontend/Experience layer quyết định.
