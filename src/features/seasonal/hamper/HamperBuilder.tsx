@@ -299,10 +299,15 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     startNewHamper();
   };
 
-  const discardAndSwitchHamper = () => {
-    if (workspaceUserId) void clearHamperWorkingState(workspaceUserId).catch(() => {
-      setLocalDraftError('Không thể xóa bản nháp khỏi bộ nhớ thiết bị.');
-    });
+  const discardAndSwitchHamper = async () => {
+    if (workspaceUserId) {
+      try {
+        await clearHamperWorkingState(workspaceUserId);
+      } catch {
+        setLocalDraftError('Không thể xóa bản nháp khỏi bộ nhớ thiết bị. Bản nháp vẫn được giữ nguyên; chưa chuyển Hamper.');
+        return;
+      }
+    }
     const target = pendingHamperId;
     setShowSwitchPrompt(false);
     setPendingHamperId(null);
@@ -688,10 +693,15 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     onBack();
   };
 
-  const discardDraftAndBack = () => {
-    if (workspaceUserId) void clearHamperWorkingState(workspaceUserId).catch(() => {
-      setLocalDraftError('Không thể xóa bản nháp khỏi bộ nhớ thiết bị.');
-    });
+  const discardDraftAndBack = async () => {
+    if (workspaceUserId) {
+      try {
+        await clearHamperWorkingState(workspaceUserId);
+      } catch {
+        setLocalDraftError('Không thể xóa bản nháp khỏi bộ nhớ thiết bị. Nội dung vẫn được giữ nguyên; chưa rời không gian Hamper.');
+        return;
+      }
+    }
     setShowLeavePrompt(false);
     setDirty(false);
     setDraftItems([]);
