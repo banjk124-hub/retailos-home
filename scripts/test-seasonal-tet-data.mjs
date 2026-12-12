@@ -110,9 +110,9 @@ assert.doesNotMatch(hamper, /loadHamperDetails\(savedId\)/,
   "Saving must not issue a read-after-write detail query.");
 assert.doesNotMatch(hamper, /\.from\(['"]tet_hampers['"]\)|\.from\(['"]tet_hamper_items['"]\)/,
   "Shared reads must go through the authorized list/detail RPC contract.");
-assert.match(hamper, /broadcast: \{ replay: \{ since: replaySince, limit: 25 \} \}/);
-assert.match(hamper, /replayedMessages >= 25/,
-  "A full list reconciliation is required when Realtime Replay reaches its maximum result count.");
+assert.match(hamper, /broadcast: \{ replay: \{ since: replaySince, limit: 100 \} \}/);
+assert.match(hamper, /replayedMessages >= 100/,
+  "A full list reconciliation is required when Realtime Replay reaches its maximum result count of 100.");
 assert.match(hamper, /3 \* 24 \* 60 \* 60 \* 1000/,
   "A cursor outside the three-day Replay retention window requires one reconciliation.");
 assert.match(hamper, /upsertHamperSharedSummary/,
