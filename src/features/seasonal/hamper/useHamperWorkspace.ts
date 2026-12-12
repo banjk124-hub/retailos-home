@@ -181,7 +181,7 @@ export function useHamperWorkspace({
   ): Promise<SavedHamper[]> => {
     if (!client) {
       setSharedListReady(true);
-      setError('Danh sách bộ quà chưa sẵn sàng.');
+      setError('Không thể mở thư viện bộ quà trong phiên làm việc hiện tại.');
       return [];
     }
     let userId = targetUserId ?? workspaceUserId;
@@ -189,7 +189,7 @@ export function useHamperWorkspace({
       const { data, error: sessionError } = await client.auth.getSession();
       if (sessionError) {
         setSharedListReady(true);
-        setError('Chưa thể xác định tài khoản đang đăng nhập.');
+        setError('Phiên đăng nhập không còn hợp lệ. Vui lòng đăng nhập lại.');
         return [];
       }
       userId = data.session?.user.id ?? '';
@@ -207,7 +207,6 @@ export function useHamperWorkspace({
     } catch {
       // A cache read failure must not erase the in-memory list or prevent an online recovery read.
       cacheReadFailed = true;
-      setError('Chưa thể mở danh sách đã lưu trên thiết bị. Đang thử tải lại danh sách.');
     }
     const applyEntries = (entries: readonly HamperSharedSummary[]) => {
       if (!workspaceUserId || workspaceUserId === userId) {
@@ -233,10 +232,10 @@ export function useHamperWorkspace({
       if (!cachedIndex) {
         setSharedListReady(true);
         if (cacheReadFailed) {
-          setError('Chưa thể mở danh sách đã lưu trên thiết bị. Kết nối mạng để thử lại.');
+          setError('Thư viện bộ quà chưa thể mở khi đang ngoại tuyến. Kết nối mạng để thử lại.');
           return [];
         }
-        setError('Chưa có danh sách bộ quà trên thiết bị này. Kết nối mạng để tải lần đầu.');
+        setError('Thư viện chưa có dữ liệu trên thiết bị này. Kết nối mạng để mở lần đầu.');
       }
       return cachedIndex?.entries.map((entry) => ({ ...entry, items: [] })) ?? [];
     }
@@ -273,7 +272,7 @@ export function useHamperWorkspace({
           return latest.entries.map((entry) => ({ ...entry, items: [] }));
         }
         applyEntries(summaries);
-        setError('Đã mở danh sách nhưng chưa thể lưu ảnh chụp đầy đủ trên thiết bị. Hãy giữ kết nối để tiếp tục.');
+        setError('Danh sách đã hiển thị nhưng chưa được lưu an toàn trên thiết bị. Giữ kết nối trước khi tiếp tục ngoại tuyến.');
         return summaries.map((entry) => ({ ...entry, items: [] }));
       }
       applyEntries(summaries);
@@ -282,8 +281,8 @@ export function useHamperWorkspace({
     } catch {
       setSharedListReady(true);
       setError(cachedIndex
-        ? 'Chưa thể đối chiếu danh sách bộ quà. Bản đã lưu trên thiết bị vẫn dùng được.'
-        : 'Không thể tải danh sách bộ quà. Vui lòng thử lại khi có kết nối.');
+        ? 'Không thể cập nhật danh sách mới. Các bộ quà đã lưu trên thiết bị vẫn dùng được.'
+        : 'Thư viện bộ quà hiện chưa thể mở. Bạn vẫn có thể tạo bản nháp mới; hãy thử lại sau.');
       return cachedIndex?.entries.map((entry) => ({ ...entry, items: [] })) ?? [];
     }
   }, [client, workspaceUserId, isOffline]);
@@ -318,7 +317,7 @@ export function useHamperWorkspace({
       }
     } catch {
       // Preserve the in-memory view; online recovery is a single full-snapshot bootstrap, not a detail read.
-      setError('Chưa thể mở bộ quà từ bộ nhớ thiết bị. Đang thử đồng bộ lại danh sách đã chốt.');
+      // Keep the last-known-good UI silent while one full snapshot recovery is attempted.
     }
     if ((isOffline || !navigator.onLine) && !cached) {
       setError('Bộ quà này chưa có trên thiết bị. Kết nối mạng để mở.');
@@ -330,13 +329,13 @@ export function useHamperWorkspace({
       await loadSharedHampers(true, userId);
       const refreshed = await getHamperSharedDetail(HAMPER_SHARED_CACHE_SCOPE, hamperId);
       if (!refreshed) {
-        setError('Chi tiết bộ quà chưa có trong bộ nhớ thiết bị. Hãy thử đồng bộ lại khi có kết nối.');
+        setError('Bộ quà này không còn trong thư viện hoặc chưa thể mở. Hãy thử lại sau.');
         return cached ?? null;
       }
       setError('');
       return refreshed;
     } catch {
-      setError('Không thể đồng bộ chi tiết bộ quà vào bộ nhớ thiết bị. Bản đã lưu trước đó vẫn được giữ nguyên.');
+      setError('Không thể mở bộ quà này ngay lúc này. Dữ liệu đã lưu trước đó vẫn được giữ nguyên.');
       return cached ?? null;
     }
   }, [client, workspaceUserId, isOffline]);
@@ -1028,7 +1027,7 @@ export function useHamperWorkspace({
       setNotice('Đã lưu bộ quà.');
     } catch {
       setError(serverCommitted
-        ? 'Bộ quà đã được lưu nhưng thiết bị chưa cập nhật được danh sách. Nội dung đang làm vẫn được giữ nguyên để hoàn tất.'
+        ? 'Bộ quà đã được lưu. Danh sách trên thiết bị chưa kịp cập nhật; hãy mở lại thư viện trước khi tiếp tục.'
         : 'Kết nối bị gián đoạn. Nội dung đang chỉnh sửa vẫn được giữ nguyên; bạn có thể thử lưu lại.');
     } finally {
       setBusy(false);
@@ -1114,7 +1113,7 @@ export function useHamperWorkspace({
         ? 'Bộ quà đã được lưu trữ. Bản nháp đang làm vẫn được giữ nguyên nhưng không thể ghi đè bộ quà đã lưu trữ.'
         : 'Đã xóa bộ quà khỏi thư viện.');
     } catch {
-      setError('Bộ quà đã được lưu trữ trên hệ thống nhưng cache thiết bị chưa cập nhật. Đang phục hồi danh sách.');
+      setError('Bộ quà đã được xóa khỏi thư viện, nhưng danh sách trên thiết bị chưa cập nhật. Hãy mở lại thư viện khi kết nối ổn định.');
       void loadSharedHampers(true, workspaceUserId ?? undefined);
     } finally {
       setBusy(false);
@@ -1130,7 +1129,7 @@ export function useHamperWorkspace({
         if (workspaceUserId) await clearHamperWorkingState(workspaceUserId);
         selectHamper(refreshed);
       }
-      else setError('Không thể tải phiên bản mới nhất. Bản sửa hiện tại vẫn được giữ nguyên.');
+      else setError('Không thể kiểm tra phiên bản mới nhất. Bản sửa hiện tại vẫn được giữ nguyên.');
     } catch {
       setError('Không thể tải phiên bản mới nhất. Bản sửa hiện tại vẫn được giữ nguyên.');
     } finally {
@@ -1144,7 +1143,7 @@ export function useHamperWorkspace({
     try {
       const latest = await loadHamperDetails(selectedHamper.id, true);
       if (!latest) {
-        setError('Không thể tải bộ quà mới nhất. Bản đang làm vẫn được giữ nguyên.');
+        setError('Không thể mở phiên bản mới nhất. Bản đang làm vẫn được giữ nguyên.');
         return;
       }
       requestIdRef.current = null;
