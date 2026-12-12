@@ -107,6 +107,9 @@ assert.match(hamper, /catalogReady=\{Boolean\(catalogMeta\)\}/);
 assert.match(hamperProducts, /if \(!catalogReady\)/);
 assert.match(hamperPanel, /tet-hamper-cart/);
 assert.match(hamper, /useModalFocus<HTMLDivElement>\(cartOpen/);
+assert.match(hamper, /useModalFocus<HTMLElement>\(showSwitchPrompt/);
+assert.match(hamper, /ref=\{switchDialogRef\}/,
+  "The draft-switch confirmation must trap focus and restore focus when dismissed.");
 assert.match(hamperDetail, /useModalFocus<HTMLElement>\(Boolean\(product\)/);
 assert.match(hamperModalFocus, /event\.key === 'Escape'/);
 assert.match(hamperModalFocus, /event\.key !== 'Tab'/);
