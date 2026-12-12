@@ -36,6 +36,7 @@ Các phát hiện này là baseline lịch sử, không phải mô tả kiến t
 | HamperProductResults.tsx | Trình bày kết quả tìm kiếm sản phẩm |
 | HamperProductDetailSheet.tsx | Chi tiết sản phẩm: giá, khuyến mãi, tồn, mã hàng và hành động thêm |
 | HamperSelectedProductsPanel.tsx | Danh sách đã chọn, số lượng, tổng tiền, cảnh báo và lưu |
+| useModalFocus.ts | Focus trap, Escape, khôi phục focus cho các modal sheet |
 
 HamperBuilder không sở hữu Supabase query, IndexedDB transaction hoặc Realtime subscription. Data access được gom vào repository/local store; subscription được gom vào sync module; presentation components không tự đọc dữ liệu.
 
