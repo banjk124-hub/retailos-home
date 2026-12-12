@@ -3,6 +3,7 @@ export { MotionButton } from './MotionButton';
 export { MotionCard } from './MotionCard';
 export { MotionPage } from './MotionPage';
 export { MotionPresence } from './MotionPresence';
+export { MotionCascade } from './MotionCascade';
 export { MotionProvider, useMotionState } from './MotionProvider';
 export { MotionSheet } from './MotionSheet';
 export { useMotionSheetPresence } from './useMotionSheetPresence';
