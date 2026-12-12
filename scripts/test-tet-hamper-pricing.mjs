@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import ts from 'typescript';
+
+const source = fs.readFileSync('src/features/seasonal/hamper/hamperPricing.ts', 'utf8');
+const compiled = ts.transpile(source, {
+  module: ts.ModuleKind.ESNext,
+  target: ts.ScriptTarget.ES2022,
+});
+const moduleUrl = 'data:text/javascript;base64,' + Buffer.from(compiled).toString('base64');
+const pricing = await import(moduleUrl);
+
+const clear = pricing.parseDisplayedPrice('CLEAR: 19.000đ');
+assert.equal(clear.valid, true);
+assert.equal(clear.appliedPrice, 19000);
+assert.equal(clear.regularPrice, null);
+assert.equal(clear.promotionLabel, 'CLEAR');
+assert.equal(clear.savingAmount, 0);
+
+const spot = pricing.parseDisplayedPrice('SPOT: 104.000đ\nTHƯỜNG: 108.000đ');
+assert.equal(spot.valid, true);
+assert.equal(spot.appliedPrice, 104000);
+assert.equal(spot.regularPrice, 108000);
+assert.equal(spot.savingAmount, 4000);
+assert.equal(spot.savingPercent, 3.7);
+assert.equal(spot.promotionLabel, 'SPOT');
+
+const the1 = pricing.parseDisplayedPrice('THE1: 103.500đ\nTHƯỜNG: 136.500đ');
+assert.equal(the1.appliedPrice, 103500);
+assert.equal(the1.regularPrice, 136500);
+assert.equal(the1.savingAmount, 33000);
+assert.equal(the1.savingPercent, 24.2);
+assert.equal(the1.promotionLabel, 'THE1');
+
+assert.equal(pricing.parseDisplayedPrice('SPOT: 104.000đ\nCLEAR: 108.000đ').valid, false);
+assert.equal(pricing.parseDisplayedPrice('THƯỜNG: không rõ').valid, false);
+assert.equal(pricing.parseStock('0'), 0);
+assert.equal(pricing.parseStock('7'), 7);
+assert.equal(pricing.parseStock('1.250'), 1250);
+assert.equal(pricing.parseStock('7.5'), null);
+
+const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+const products = pricing.parseTonGiaDataset([
+  headers,
+  ['KHO', '00001726', 'BƠ LẠT ANCHOR 200G', '8930000000001', '35', 136500, '', '', 'https://images.example/anchor.jpg', '', 'THE1: 103.500đ\nTHƯỜNG: 136.500đ'],
+  ['KHO', '00301288', 'B.PHAN XO 2M', '8930000000002', '7', 9000, '', '', '', '', 'CLEAR: 19.000đ'],
+]);
+assert.equal(products.length, 2);
+assert.equal(products[0].goldcode, '00001726');
+assert.equal(products[0].stock, 35);
+assert.equal(products[0].price.appliedPrice, 103500);
+assert.equal(products[1].price.appliedPrice, 19000);
+assert.equal(products[1].price.regularPrice, null);
+assert.equal(pricing.searchHamperProducts(products, '8930000000001')[0].goldcode, '00001726');
+assert.equal(pricing.searchHamperProducts(products, '00301288')[0].goldcode, '00301288');
+assert.equal(pricing.searchHamperProducts(products, 'anchor')[0].goldcode, '00001726');
+
+assert.throws(() => pricing.parseTonGiaDataset([['GOLDCODE'], ['0001']]), /không khớp hợp đồng/);
+assert.throws(() => pricing.parseTonGiaDataset([headers, ['KHO']]), /không đủ 11 cột/);
+
+console.log('Tết Hamper pricing and TỒN GIÁ contract tests passed.');
