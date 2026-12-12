@@ -107,10 +107,10 @@ export default function HamperSelectedProductsPanel({
                   )}
                   {line.stockExceeded && <span className="tet-hamper-line__warning">Tồn hiện tại {product?.stock ?? 'không xác định'} · Đang chọn {line.draft.quantity}</span>}
                   <div className="tet-hamper-quantity">
-                    <button type="button" aria-label="Giảm số lượng" disabled={busy || !workspaceRestored} onClick={() => onChangeQuantity(line.draft.goldcode, -1)}><Icon icon={Minus} size={14} /></button>
+                    <MotionButton variant="control" type="button" aria-label="Giảm số lượng" disabled={busy || !workspaceRestored} onClick={() => onChangeQuantity(line.draft.goldcode, -1)}><Icon icon={Minus} size={14} /></MotionButton>
                     <strong>{line.draft.quantity}</strong>
-                    <button type="button" aria-label="Tăng số lượng" disabled={busy || !product || product.stock === null || line.draft.quantity >= product.stock} onClick={() => onChangeQuantity(line.draft.goldcode, 1)}><Icon icon={Plus} size={14} /></button>
-                    <button type="button" className="tet-hamper-quantity__remove" aria-label="Xóa sản phẩm" disabled={busy || !workspaceRestored} onClick={() => onRemove(line.draft.goldcode)}><Icon icon={Trash2} size={14} /></button>
+                    <MotionButton variant="control" type="button" aria-label="Tăng số lượng" disabled={busy || !product || product.stock === null || line.draft.quantity >= product.stock} onClick={() => onChangeQuantity(line.draft.goldcode, 1)}><Icon icon={Plus} size={14} /></MotionButton>
+                    <MotionButton variant="control" type="button" className="tet-hamper-quantity__remove" aria-label="Xóa sản phẩm" disabled={busy || !workspaceRestored} onClick={() => onRemove(line.draft.goldcode)}><Icon icon={Trash2} size={14} /></MotionButton>
                   </div>
                 </div>
                 <strong className="tet-hamper-line__total">{applied !== null && applied !== undefined ? formatHamperMoney(applied * line.draft.quantity) : '—'}</strong>
@@ -135,8 +135,8 @@ export default function HamperSelectedProductsPanel({
         <div className="tet-hamper-conflict">
           <strong>Bộ quà đã được thay đổi</strong>
           <p>Bản bạn đang làm vẫn được giữ nguyên. Chọn cách tiếp tục.</p>
-          <button type="button" onClick={onReloadLatest}>Dùng bản mới nhất</button>
-          <button type="button" onClick={onKeepDraft}>Giữ bản của tôi và lưu tiếp</button>
+          <MotionButton variant="control" type="button" onClick={onReloadLatest}>Dùng bản mới nhất</MotionButton>
+          <MotionButton variant="control" type="button" onClick={onKeepDraft}>Giữ bản của tôi và lưu tiếp</MotionButton>
         </div>
       )}
       <MotionButton variant="brand" type="button" className="tet-hamper-save" disabled={!canSave} onClick={onSave}>
