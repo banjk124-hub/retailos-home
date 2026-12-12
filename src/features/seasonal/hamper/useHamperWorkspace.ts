@@ -227,10 +227,8 @@ export function useHamperWorkspace({
       if (!cachedIndex) {
         setSharedListReady(true);
         if (cacheReadFailed) {
-          setError(sharedHampers.length > 0
-            ? 'Chưa thể mở danh sách đã lưu trên thiết bị. Các bộ quà đang hiển thị vẫn được giữ nguyên.'
-            : 'Chưa thể mở danh sách đã lưu trên thiết bị. Kết nối mạng để thử lại.');
-          return sharedHampers.map((entry) => ({ ...entry, items: [] }));
+          setError('Chưa thể mở danh sách đã lưu trên thiết bị. Kết nối mạng để thử lại.');
+          return [];
         }
         setError('Chưa có danh sách bộ quà trên thiết bị này. Kết nối mạng để tải lần đầu.');
       }
