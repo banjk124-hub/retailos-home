@@ -235,6 +235,10 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     const target = pendingHamperId;
     setShowSwitchPrompt(false);
     setPendingHamperId(null);
+    setDirty(false);
+    setDraftItems([]);
+    setHamperName('');
+    setSelectedHamper(null);
     if (target === 'new') startNewHamper();
     else if (target) void openHamper(target);
   };
@@ -553,7 +557,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       </header>
       <label className="tet-hamper-name">
         <span>Tên Hamper</span>
-        <input value={hamperName} maxLength={80} onChange={(event) => { setHamperName(event.target.value); setDirty(true); }} placeholder="Ví dụ: Hamper Tết gia đình" />
+        <input value={hamperName} maxLength={80} disabled={busy} onChange={(event) => { setHamperName(event.target.value); setDirty(true); }} placeholder="Ví dụ: Hamper Tết gia đình" />
       </label>
       {draftItems.length === 0 ? (
         <div className="tet-hamper-cart__empty">
@@ -582,10 +586,10 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                   )}
                   {line.stockExceeded && <span className="tet-hamper-line__warning">Tồn hiện tại {product?.stock ?? 'không xác định'} · Đang chọn {line.draft.quantity}</span>}
                   <div className="tet-hamper-quantity">
-                    <button type="button" aria-label="Giảm số lượng" onClick={() => changeQuantity(line.draft.goldcode, -1)}><Minus size={14} /></button>
+                    <button type="button" aria-label="Giảm số lượng" disabled={busy} onClick={() => changeQuantity(line.draft.goldcode, -1)}><Minus size={14} /></button>
                     <strong>{line.draft.quantity}</strong>
-                    <button type="button" aria-label="Tăng số lượng" disabled={!product || product.stock === null || line.draft.quantity >= product.stock} onClick={() => changeQuantity(line.draft.goldcode, 1)}><Plus size={14} /></button>
-                    <button type="button" className="tet-hamper-quantity__remove" aria-label="Xóa sản phẩm" onClick={() => removeProduct(line.draft.goldcode)}><Trash2 size={14} /></button>
+                    <button type="button" aria-label="Tăng số lượng" disabled={busy || !product || product.stock === null || line.draft.quantity >= product.stock} onClick={() => changeQuantity(line.draft.goldcode, 1)}><Plus size={14} /></button>
+                    <button type="button" className="tet-hamper-quantity__remove" aria-label="Xóa sản phẩm" disabled={busy} onClick={() => removeProduct(line.draft.goldcode)}><Trash2 size={14} /></button>
                   </div>
                 </div>
                 <strong className="tet-hamper-line__total">{applied !== null && applied !== undefined ? formatMoney(applied * line.draft.quantity) : '—'}</strong>
@@ -626,7 +630,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     <section className="tet-hamper-builder" aria-label="Hamper tự chọn">
       {scannerOpen && <BarcodeScanner mode="single" onDetected={(value) => setQuery(value)} onClose={() => setScannerOpen(false)} />}
       <header className="tet-hamper-builder__top">
-        <button type="button" className="tet-hamper-back" onClick={handleBack}>‹ <span>Không gian Tết</span></button>
+        <button type="button" className="tet-hamper-back" disabled={busy} onClick={handleBack}>‹ <span>Không gian Tết</span></button>
         <div>
           <span className="tet-hamper-kicker">TẾT CONTEMPORARY RETAIL</span>
           <h1>Hamper tự chọn</h1>
@@ -641,7 +645,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           <section className="tet-hamper-search" aria-label="Tìm sản phẩm">
             <div className="tet-hamper-search__heading">
               <div><span className="tet-hamper-kicker">PRODUCT LOOKUP</span><h2>Tìm sản phẩm</h2></div>
-              {isScannerSupportedDevice() && <button type="button" className="tet-hamper-scan" onClick={() => setScannerOpen(true)}><Camera size={17} /> Quét barcode</button>}
+              {isScannerSupportedDevice() && <button type="button" className="tet-hamper-scan" disabled={busy} onClick={() => setScannerOpen(true)}><Camera size={17} /> Quét barcode</button>}
             </div>
             <div className="tet-hamper-search__field">
               <Search size={18} />
@@ -674,7 +678,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                           </div>
                         ) : <span className="tet-hamper-line__warning">{product.price.error || 'Giá chưa xác định'}</span>}
                       </div>
-                      <button type="button" className="tet-hamper-add" disabled={!product.price.valid || product.stock === null || product.stock <= 0} onClick={() => addProduct(product)}>
+                      <button type="button" className="tet-hamper-add" disabled={busy || !product.price.valid || product.stock === null || product.stock <= 0} onClick={() => addProduct(product)}>
                         <Plus size={17} /><span>Thêm</span>
                       </button>
                     </article>
@@ -684,12 +688,12 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           </section>
 
           <section className="tet-hamper-shared" aria-label="Danh sách Hamper dùng chung">
-            <header><div><span className="tet-hamper-kicker">SHARED COLLECTION</span><h2>Hamper dùng chung</h2></div><button type="button" onClick={requestNewHamper}>+ Tạo mới</button></header>
+            <header><div><span className="tet-hamper-kicker">SHARED COLLECTION</span><h2>Hamper dùng chung</h2></div><button type="button" disabled={busy} onClick={requestNewHamper}>+ Tạo mới</button></header>
             {sharedHampers.length === 0
               ? <p className="tet-hamper-shared__empty">Chưa có Hamper nào được lưu. Tạo Hamper đầu tiên để chia sẻ với nhân viên.</p>
               : <div className="tet-hamper-shared__list">
                 {sharedHampers.map((hamper) => (
-                  <button type="button" key={hamper.id} className={'tet-hamper-shared__item' + (selectedHamper?.id === hamper.id ? ' is-active' : '')} onClick={() => requestOpenHamper(hamper.id)}>
+                  <button type="button" disabled={busy} key={hamper.id} className={'tet-hamper-shared__item' + (selectedHamper?.id === hamper.id ? ' is-active' : '')} onClick={() => requestOpenHamper(hamper.id)}>
                     <span><strong>{hamper.name}</strong><small>Revision {hamper.revision} · Cập nhật {new Date(hamper.updated_at).toLocaleString('vi-VN')}</small></span>
                     <span><ChevronRight size={16} /></span>
                   </button>
