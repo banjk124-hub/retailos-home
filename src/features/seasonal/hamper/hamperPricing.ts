@@ -16,6 +16,7 @@ export type HamperProduct = {
   stock: number | null;
   imageUrl: string | null;
   displayPriceRaw: string;
+  searchText: string;
   price: ParsedPrice;
 };
 
@@ -149,6 +150,6 @@ export function searchHamperProducts(products: readonly HamperProduct[], query: 
   const exact = products.filter((product) => product.barcode === query.trim() || product.goldcode === query.trim());
   if (exact.length) return exact.slice(0, limit);
   return products
-    .filter((product) => normalizeSearch(product.name).includes(term) || normalizeSearch(product.goldcode).includes(term) || product.barcode.includes(query.trim()))
+    .filter((product) => product.searchText.includes(term))
     .slice(0, limit);
 }
