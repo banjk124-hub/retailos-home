@@ -57,7 +57,7 @@ export default function HamperProductResults({
     <div className="tet-hamper-products">
       {products.map((product) => (
         <article className="tet-hamper-product" key={product.goldcode}>
-          <button
+          <MotionButton variant="control"
             type="button"
             className="tet-hamper-product__detail"
             onClick={() => onOpenProduct(product)}
@@ -84,7 +84,7 @@ export default function HamperProductResults({
                 </span>
               </span>
             </span>
-          </button>
+          </MotionButton>
           <MotionButton
             variant="control"
             type="button"
