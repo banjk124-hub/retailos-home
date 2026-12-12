@@ -1,0 +1,115 @@
+import { test, expect } from '@playwright/test';
+
+async function resetHamperDatabase(page: import('@playwright/test').Page) {
+  await page.goto('/');
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase('retailos-hamper-feature');
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error ?? new Error('Could not reset Hamper feature database.'));
+    request.onblocked = () => reject(new Error('Hamper feature database reset was blocked.'));
+  }));
+}
+
+test('HAM-01 keeps last-known-good catalog when an older snapshot is rejected', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const product = {
+      source: 'KHO', goldcode: '000123', name: 'Sản phẩm kiểm thử', barcode: '0893123',
+      stock: 8, imageUrl: null, displayPriceRaw: 'THƯỜNG: 10.000đ', searchText: 'san pham kiem thu',
+      price: { valid: true, appliedPrice: 10000, regularPrice: null, promotionLabel: 'THƯỜNG', savingAmount: 0, savingPercent: 0 },
+    };
+    await local.commitHamperCatalogCache({ releaseId: 'hamper-new', snapshotDate: '2026-12-12', products: [product] });
+    let olderRejected = false;
+    try {
+      await local.commitHamperCatalogCache({ releaseId: 'hamper-old', snapshotDate: '2026-12-11', products: [{ ...product, name: 'Catalog cũ' }] });
+    } catch {
+      olderRejected = true;
+    }
+    const active = await local.getHamperCatalogCache();
+    return {
+      olderRejected,
+      releaseId: active?.releaseId,
+      snapshotDate: active?.snapshotDate,
+      name: active?.products[0]?.name,
+      leadingZeroGoldcode: active?.products[0]?.goldcode,
+    };
+  });
+  expect(result).toEqual({
+    olderRejected: true,
+    releaseId: 'hamper-new',
+    snapshotDate: '2026-12-12',
+    name: 'Sản phẩm kiểm thử',
+    leadingZeroGoldcode: '000123',
+  });
+});
+
+test('HAM-02 persists employee drafts across reload and isolates them by authenticated user', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const userA = 'employee-user-a';
+  const userB = 'employee-user-b';
+  const result = await page.evaluate(async ({ userA, userB }) => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    await local.saveHamperWorkingState({
+      userId: userA,
+      selectedHamper: null,
+      hamperName: 'Hamper bản nháp',
+      draftItems: [{ goldcode: '000123', quantity: 2 }],
+    });
+    await local.saveHamperWorkingState({
+      userId: userB,
+      selectedHamper: null,
+      hamperName: 'Bản nháp nhân viên B',
+      draftItems: [{ goldcode: '000456', quantity: 1 }],
+    });
+    const firstRead = await local.getHamperWorkingState(userA);
+    await local.clearHamperWorkingState(userB);
+    const secondRead = await local.getHamperWorkingState(userA);
+    const otherUserRead = await local.getHamperWorkingState(userB);
+    return {
+      firstName: firstRead?.hamperName,
+      firstQuantity: firstRead?.draftItems[0]?.quantity,
+      schemaVersion: firstRead?.schemaVersion,
+      stillPresentAfterOtherUserClear: secondRead?.hamperName,
+      otherUserCleared: otherUserRead === undefined,
+    };
+  }, { userA, userB });
+  await page.reload();
+  const afterReload = await page.evaluate(async (userId) => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const state = await local.getHamperWorkingState(userId);
+    return { name: state?.hamperName, goldcode: state?.draftItems[0]?.goldcode };
+  }, userA);
+  expect(result).toEqual({
+    firstName: 'Hamper bản nháp',
+    firstQuantity: 2,
+    schemaVersion: 1,
+    stillPresentAfterOtherUserClear: 'Hamper bản nháp',
+    otherUserCleared: true,
+  });
+  expect(afterReload).toEqual({ name: 'Hamper bản nháp', goldcode: '000123' });
+});
+
+test('HAM-01 catalog cache and HAM-02 working state have independent lifecycles', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const product = {
+      source: 'KHO', goldcode: '000789', name: 'Catalog giữ lại', barcode: '000789',
+      stock: 3, imageUrl: null, displayPriceRaw: 'CLEAR: 5.000đ', searchText: 'catalog giu lai',
+      price: { valid: true, appliedPrice: 5000, regularPrice: null, promotionLabel: 'CLEAR', savingAmount: 0, savingPercent: 0 },
+    };
+    await local.commitHamperCatalogCache({ releaseId: 'catalog-release', snapshotDate: '2026-12-12', products: [product] });
+    await local.saveHamperWorkingState({
+      userId: 'employee-user',
+      selectedHamper: null,
+      hamperName: '',
+      draftItems: [{ goldcode: '000789', quantity: 1 }],
+    });
+    await local.clearHamperWorkingState('employee-user');
+    const catalog = await local.getHamperCatalogCache();
+    const draft = await local.getHamperWorkingState('employee-user');
+    return { catalogRelease: catalog?.releaseId, catalogProduct: catalog?.products[0]?.goldcode, draftCleared: draft === undefined };
+  });
+  expect(result).toEqual({ catalogRelease: 'catalog-release', catalogProduct: '000789', draftCleared: true });
+});
