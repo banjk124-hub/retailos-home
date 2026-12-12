@@ -29,6 +29,7 @@ import {
   getHamperSharedDetail,
   commitHamperSharedDetail,
   upsertHamperSharedSummary,
+  HAMPER_SHARED_CACHE_SCOPE,
   type HamperSharedSummary,
   type HamperDraftItemSnapshot,
   type HamperSavedItemSnapshot,
@@ -201,7 +202,7 @@ export function useHamperWorkspace({
     let cachedIndex: Awaited<ReturnType<typeof getHamperSharedIndex>> = undefined;
     let cacheReadFailed = false;
     try {
-      cachedIndex = await getHamperSharedIndex(userId);
+      cachedIndex = await getHamperSharedIndex(HAMPER_SHARED_CACHE_SCOPE);
     } catch {
       // A cache read failure must not erase the in-memory list or prevent an online recovery read.
       cacheReadFailed = true;
@@ -243,13 +244,13 @@ export function useHamperWorkspace({
     try {
       const summaries = await listSavedHampers(client);
       try {
-        await commitHamperSharedIndex({ userId, entries: summaries, lastEventAt: cursor });
+        await commitHamperSharedIndex({ scopeId: HAMPER_SHARED_CACHE_SCOPE, entries: summaries, lastEventAt: cursor });
       } catch {
         // A Broadcast may have advanced the local cache while this read was in flight.
         // Keep that newer cache instead of replacing it with this older query result.
         let latest: Awaited<ReturnType<typeof getHamperSharedIndex>> = undefined;
         try {
-          latest = await getHamperSharedIndex(userId);
+          latest = await getHamperSharedIndex(HAMPER_SHARED_CACHE_SCOPE);
         } catch {
           // The existing record is unreadable; keep the server result in memory without overwriting it.
         }
@@ -290,8 +291,8 @@ export function useHamperWorkspace({
     let cached: SavedHamper | undefined;
     try {
       const [index, detail] = await Promise.all([
-        getHamperSharedIndex(userId),
-        getHamperSharedDetail(userId, hamperId),
+        getHamperSharedIndex(HAMPER_SHARED_CACHE_SCOPE),
+        getHamperSharedDetail(HAMPER_SHARED_CACHE_SCOPE, hamperId),
       ]);
       cached = detail;
       const summary = index?.entries.find((entry) => entry.id === hamperId);
@@ -317,7 +318,7 @@ export function useHamperWorkspace({
         return cached ?? null;
       }
       try {
-        await commitHamperSharedDetail(userId, result);
+        await commitHamperSharedDetail(HAMPER_SHARED_CACHE_SCOPE, result);
       } catch {
         setError('Đã mở bộ quà nhưng chưa thể lưu lại trên thiết bị. Hãy giữ kết nối để hoàn tất.');
       }
@@ -528,7 +529,7 @@ export function useHamperWorkspace({
             setNotice('Đã khôi phục bản nháp được lưu trên thiết bị.');
             if (saved.selectedHamper) {
               try {
-                const cachedIndex = await getHamperSharedIndex(userId);
+                const cachedIndex = await getHamperSharedIndex(HAMPER_SHARED_CACHE_SCOPE);
                 if (!active || sequence !== restoreSequence) return;
                 const latest = cachedIndex?.entries.find((entry) => entry.id === saved.selectedHamper?.id);
                 if (!latest || latest.revision > saved.selectedHamper.revision) {
@@ -674,8 +675,8 @@ export function useHamperWorkspace({
           updated_at: payload.updatedAt,
           ...(typeof payload.itemCount === 'number' ? { itemCount: payload.itemCount } : {}),
         };
-        void upsertHamperSharedSummary(userId, summary, eventAt).then(async () => {
-          const index = await getHamperSharedIndex(userId);
+        void upsertHamperSharedSummary(HAMPER_SHARED_CACHE_SCOPE, summary, eventAt).then(async () => {
+          const index = await getHamperSharedIndex(HAMPER_SHARED_CACHE_SCOPE);
           if (index && (!workspaceUserId || workspaceUserId === userId)) {
             setSharedHampers(index.entries.map((entry) => ({ ...entry, items: [] })));
           }
@@ -724,7 +725,7 @@ export function useHamperWorkspace({
 
       let replaySince = Date.now() - 3000;
       try {
-        const cachedIndex = await getHamperSharedIndex(userId);
+        const cachedIndex = await getHamperSharedIndex(HAMPER_SHARED_CACHE_SCOPE);
         if (cachedIndex) {
           replaySince = cachedIndex.lastEventAt || replaySince;
           // A valid cache hit is the primary read path: hydrate the library immediately
@@ -970,8 +971,8 @@ export function useHamperWorkspace({
 
       // The RPC response and submitted payload are authoritative for this device.
       // Persist them locally instead of issuing read-after-write list/detail queries.
-      await commitHamperSharedDetail(userId, saved);
-      const updatedIndex = await getHamperSharedIndex(userId);
+      await commitHamperSharedDetail(HAMPER_SHARED_CACHE_SCOPE, saved);
+      const updatedIndex = await getHamperSharedIndex(HAMPER_SHARED_CACHE_SCOPE);
       if (updatedIndex && (!workspaceUserId || workspaceUserId === userId)) {
         setSharedHampers(updatedIndex.entries.map((entry) => ({ ...entry, items: [] })));
       }
