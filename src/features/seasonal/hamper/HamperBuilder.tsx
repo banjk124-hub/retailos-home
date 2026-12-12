@@ -904,6 +904,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     setError('');
     setNotice('');
     requestIdRef.current = requestIdRef.current ?? crypto.randomUUID();
+    let serverCommitted = false;
     try {
       const { data, error: saveError } = await client.rpc('save_tet_hamper', {
         p_hamper_id: selectedHamper?.id ?? null,
@@ -915,46 +916,63 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
       if (saveError) {
         if (saveError.code === '40001' || String(saveError.message).includes('HAMPer_REVISION_CONFLICT')) {
           setConflict(true);
-          setError('Hamper đã được nhân viên khác cập nhật trước bạn. Bản sửa hiện tại được giữ nguyên; hãy tải phiên bản mới hoặc chủ động áp dụng bản sửa của bạn lên phiên bản mới.');
-          await loadSharedHampers();
+          setError('Bộ quà đã được người khác cập nhật trước bạn. Bản đang làm vẫn được giữ nguyên. Hãy chọn cách xử lý trước khi lưu tiếp.');
+          if (selectedHamper) await loadHamperDetails(selectedHamper.id, true);
         } else {
-          setError('Không thể lưu Hamper. Nội dung đang chỉnh sửa vẫn được giữ nguyên để thử lại.');
+          setError('Không thể lưu bộ quà. Nội dung đang chỉnh sửa vẫn được giữ nguyên để thử lại.');
         }
         return;
       }
-      const savedId = (data as { id?: string } | null)?.id;
+
+      const savedResult = data as {
+        id: string;
+        name: string;
+        revision: number;
+        status: 'active' | 'archived';
+        updated_at: string;
+      } | null;
+      if (!savedResult?.id || !savedResult.updated_at) {
+        throw new Error('Phản hồi lưu bộ quà không đầy đủ.');
+      }
+      serverCommitted = true;
+      const userId = workspaceUserId ?? (await client.auth.getSession()).data.session?.user.id ?? '';
+      if (!userId) throw new Error('Không xác định được nhân viên để cập nhật bản lưu trên thiết bị.');
+      const localItems = itemsPayload.map((item, index) => ({
+        ...item,
+        id: savedResult.id + ':' + index,
+        hamper_id: savedResult.id,
+      })) as SavedHamperItem[];
+      const saved: SavedHamper = {
+        id: savedResult.id,
+        name: savedResult.name,
+        revision: Number(savedResult.revision),
+        status: savedResult.status,
+        created_at: selectedHamper?.created_at ?? savedResult.updated_at,
+        updated_at: savedResult.updated_at,
+        items: localItems,
+      };
+
+      // The RPC response and submitted payload are authoritative for this device.
+      // Persist them locally instead of issuing read-after-write list/detail queries.
+      await commitHamperSharedDetail(userId, saved);
+      const updatedIndex = await getHamperSharedIndex(userId);
+      if (updatedIndex && (!workspaceUserId || workspaceUserId === userId)) {
+        setSharedHampers(updatedIndex.entries.map((entry) => ({ ...entry, items: [] })));
+      }
       requestIdRef.current = null;
-      if (workspaceUserId) {
-        try {
-          await clearHamperWorkingState(workspaceUserId);
-          setLocalDraftError('');
-        } catch {
-          setLocalDraftError('Hamper đã lưu thành công nhưng bản nháp cục bộ chưa được dọn khỏi thiết bị.');
-        }
+
+      try {
+        await clearHamperWorkingState(userId);
+        setLocalDraftError('');
+      } catch {
+        setLocalDraftError('Bộ quà đã lưu và chia sẻ, nhưng bản nháp trên thiết bị chưa được dọn. Đừng tạo thêm bản mới từ bản nháp cũ.');
       }
-      await loadSharedHampers();
-      const saved = savedId ? await loadHamperDetails(savedId) : null;
-      if (saved) {
-        selectHamper(saved);
-      } else if (savedId) {
-        const savedResult = data as { id: string; name: string; revision: number; status: 'active'; updated_at: string };
-        const localItems = itemsPayload.map((item, index) => ({
-          ...item,
-          id: savedId + ':' + index,
-          hamper_id: savedId,
-        })) as SavedHamperItem[];
-        setSelectedHamper({
-          id: savedId, name: savedResult.name, revision: Number(savedResult.revision), status: 'active',
-          created_at: savedResult.updated_at, updated_at: savedResult.updated_at, items: localItems,
-        });
-        setDraftItems(localItems.map((item) => ({ goldcode: item.goldcode, quantity: item.quantity, savedItem: item })));
-        setDirty(false);
-        setNotice('Hamper đã được lưu. Danh sách chưa tải lại được; dữ liệu vừa lưu vẫn được giữ trên màn hình.');
-        return;
-      }
-      setNotice('Hamper đã được lưu và chia sẻ với nhân viên.');
+      selectHamper(saved);
+      setNotice('Đã lưu bộ quà và chia sẻ với nhân viên.');
     } catch {
-      setError('Kết nối bị gián đoạn. Nội dung đang chỉnh sửa vẫn được giữ nguyên; bạn có thể thử lưu lại.');
+      setError(serverCommitted
+        ? 'Bộ quà đã được lưu trên hệ thống nhưng thiết bị chưa cập nhật xong bản lưu cục bộ. Nội dung vẫn được giữ lại để hoàn tất.'
+        : 'Kết nối bị gián đoạn. Nội dung đang chỉnh sửa vẫn được giữ nguyên; bạn có thể thử lưu lại.');
     } finally {
       setBusy(false);
     }
