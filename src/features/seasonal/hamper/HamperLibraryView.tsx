@@ -51,9 +51,9 @@ export default function HamperLibraryView({
       <header className="tet-hamper-builder__top">
         <button type="button" className="tet-hamper-back" disabled={busy} onClick={onBack}>‹ <span>Không gian Tết</span></button>
         <div>
-          <span className="tet-hamper-kicker">QUÀ TẾT · BỘ QUÀ CỦA CỬA HÀNG</span>
+          <span className="tet-hamper-kicker">QUÀ TẾT · THƯ VIỆN BỘ QUÀ</span>
           <h1>Hamper tự chọn</h1>
-          <p>Tạo bộ quà theo nhu cầu và chia sẻ với đồng nghiệp.</p>
+          <p>Tạo bộ quà theo nhu cầu, sau đó lưu để mọi người cùng sử dụng.</p>
         </div>
         <span className="tet-hamper-employee">{employeeName}</span>
       </header>
@@ -86,7 +86,7 @@ export default function HamperLibraryView({
 
         <section className="tet-hamper-library__collection" aria-label="Bộ quà đã lưu">
           <header>
-            <div><h2>Bộ quà đã lưu</h2><p>Danh sách được lưu và chia sẻ trong phạm vi được cấp quyền.</p></div>
+            <div><h2>Bộ quà đã lưu</h2><p>Những bộ quà đã lưu để xem lại hoặc tiếp tục chỉnh sửa.</p></div>
             <span>{sharedHampers.length} bộ</span>
           </header>
           {!sharedListReady ? (
