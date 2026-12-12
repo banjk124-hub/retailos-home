@@ -18,9 +18,6 @@ export default function HamperProductDetailSheet({
   onClose,
   onAdd,
 }: Props) {
-  if (!product) return null;
-  const hasPrice = product.price.valid && product.price.appliedPrice !== null;
-  const canAdd = !busy && workspaceRestored && hasPrice && product.stock !== null && product.stock > 0;
   const isOpen = Boolean(product);
   const dialogRef = useRef<HTMLElement | null>(null);
   const closeRef = useRef(onClose);
@@ -64,6 +61,10 @@ export default function HamperProductDetailSheet({
       previousFocus?.focus();
     };
   }, [isOpen]);
+
+  if (!product) return null;
+  const hasPrice = product.price.valid && product.price.appliedPrice !== null;
+  const canAdd = !busy && workspaceRestored && hasPrice && product.stock !== null && product.stock > 0;
 
   return (
     <div
