@@ -1,5 +1,6 @@
 import { useEffect, useState, type AnimationEvent } from 'react';
 import { Plus, ShoppingBasket, X } from 'lucide-react';
+import { Icon } from '../../../shared/icons';
 import { MotionSheet, useMotionState } from '../../../shared/motion';
 import { formatHamperMoney, type HamperProduct } from './hamperPricing';
 import { useModalFocus } from './useModalFocus';
@@ -47,12 +48,12 @@ export default function HamperProductDetailSheet({
       <MotionSheet ref={dialogRef} className="tet-hamper-detail" exiting={exiting} onAnimationEnd={handleAnimationEnd} role="dialog" aria-modal="true" aria-labelledby="tet-hamper-detail-title" tabIndex={-1}>
         <header className="tet-hamper-detail__header">
           <span>Thông tin sản phẩm</span>
-          <button type="button" aria-label="Đóng thông tin sản phẩm" onClick={requestClose}><X size={19} /></button>
+          <button type="button" aria-label="Đóng thông tin sản phẩm" onClick={requestClose}><Icon icon={X} size={19} /></button>
         </header>
         <div className="tet-hamper-detail__media">
           {product.imageUrl
             ? <img src={product.imageUrl} alt={product.name} />
-            : <ShoppingBasket size={42} />}
+            : <Icon icon={ShoppingBasket} size={42} />}
         </div>
         <div className="tet-hamper-detail__content">
           <span className="tet-hamper-detail__source">{product.source}</span>
@@ -78,7 +79,7 @@ export default function HamperProductDetailSheet({
             <div><dt>Mã vạch</dt><dd>{product.barcode || 'Chưa có'}</dd></div>
           </dl>
           <button type="button" className="tet-hamper-detail__add" disabled={!canAdd} onClick={() => { onAdd(product); requestClose(); }}>
-            <Plus size={18} /> Thêm vào bộ quà
+            <Icon icon={Plus} size={18} /> Thêm vào bộ quà
           </button>
         </div>
       </MotionSheet>
