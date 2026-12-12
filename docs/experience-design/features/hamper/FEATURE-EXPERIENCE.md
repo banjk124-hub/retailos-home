@@ -180,7 +180,8 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 - [x] Motion: dùng MotionProvider, shared motion tokens/presets, MotionSheet/MotionPresence/MotionButton, MotionCascade và useMotionSheetPresence; page, library, layout và detail content reveal theo nhịp stagger tokens.
 - [x] Interaction Feedback: toàn bộ button trong Hamper chuyển qua MotionButton; trạng thái press/disabled/focus do shared primitive quản lý.
 - [x] Iconography: glyphs của Hamper chuyển qua shared Icon renderer; không tự đặt stroke/size theo từng SVG.
-- [ ] Visual effects: surface/elevation/overlay/backdrop dùng shared semantic primitives; backdrop và sheet đã dùng shared motion surface, còn card/surface ownership cần tiếp tục audit.
+- [x] Surface/elevation: MotionSheet dùng shared floating Surface; library/product cards dùng shared raised Surface; archive/switch dialogs dùng floating Surface; backdrop dùng shared motion primitive.
+- [ ] Visual effects: tiếp tục audit các background, shadow, gradient và overlay CSS còn lại; không blanket migrate khi chưa chứng minh ownership/parity.
 - [ ] Accessibility: keyboard, focus trap/restore, Escape, touch target, contrast, screen reader và prefers-reduced-motion.
 
 ### Hamper-owned choreography
