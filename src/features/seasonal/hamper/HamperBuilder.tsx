@@ -90,9 +90,9 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
         <div className="tet-hamper-library__empty" role="alert">
           <strong>Chưa thể chuyển tài khoản an toàn</strong>
           <p>{localDraftError || 'Bản nháp của tài khoản trước chưa được lưu thành công.'}</p>
-          <p>Nội dung đang được giữ tạm trong phiên hiện tại. Không đóng hoặc tải lại trang cho đến khi lưu lại thành công.</p>
+          <p>Bản nháp hiện chỉ còn trong phiên này. Giữ trang mở và thử lưu lại; không tải lại trang trước khi hoàn tất.</p>
           <MotionButton variant="control" type="button" disabled={busy} onClick={() => void retryPendingAccountSwitch()}>
-            {busy ? 'Đang bảo vệ bản nháp…' : 'Thử lưu bản nháp và tiếp tục'}
+            {busy ? 'Đang lưu bản nháp…' : 'Thử lưu bản nháp và tiếp tục'}
           </MotionButton>
         </div>
       </section>
@@ -146,7 +146,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
             <span className="tet-hamper-employee">{employeeName}</span>
           </header>
 
-          {!workspaceRestored && <div className="tet-hamper-toast" role="status">Đang mở lại bản nháp của bạn…</div>}
+          {!workspaceRestored && <div className="tet-hamper-toast" role="status">Bản nháp cũ chưa sẵn sàng để tiếp tục.</div>}
           {localDraftError && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">{localDraftError}</div>}
           {notice && <div className="tet-hamper-toast" role="status"><span>{notice}</span><MotionButton variant="control" type="button" aria-label="Đóng thông báo" onClick={() => setNotice('')}>×</MotionButton></div>}
 
