@@ -21,7 +21,6 @@ type Props = {
 export default function HamperBuilder({ isOffline, isPageActive = true, employeeName, onBack }: Props) {
   const {
     catalogMeta,
-    catalogError,
     sharedHampers,
     sharedListReady,
     workspaceView,
@@ -142,15 +141,16 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                   {query && <button type="button" aria-label="Xóa nội dung tìm kiếm" onClick={() => setQuery('')}><X size={16} /></button>}
                 </div>
                 <div className="tet-hamper-snapshot">
-                  {catalogMeta ? 'Giá bán và tồn hiện tại được lấy từ dữ liệu mới nhất trên thiết bị.' : catalogError || 'Đang chuẩn bị dữ liệu sản phẩm.'}
+                  {catalogMeta
+                    ? 'Giá và tồn được tính từ danh mục sản phẩm đang có trên thiết bị.'
+                    : 'Chưa có danh mục sản phẩm trên thiết bị. Kết nối mạng để tải danh mục trước khi tạo bộ quà.'}
                 </div>
-                {catalogError && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">{catalogError}</div>}
 
                 <HamperProductResults
                   query={query}
                   products={searchResults}
                   busy={busy}
-                  workspaceRestored={workspaceRestored}
+                  workspaceRestored={workspaceRestored && Boolean(catalogMeta)}
                   onOpenProduct={setDetailProduct}
                   onAddProduct={addProduct}
                 />
