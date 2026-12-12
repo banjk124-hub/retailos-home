@@ -118,7 +118,8 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 - Trigger là DEFERRABLE INITIALLY DEFERRED để itemCount phản ánh parent + items sau commit.
 - Project dùng @supabase/supabase-js 2.120.0. Replay hỗ trợ tối đa 100 message mỗi lần, mặc định 25 và retention 72 giờ.
 - Cursor epoch-millisecond lưu local.
-- Event revision cũ/equal bị bỏ qua. Event mới cập nhật summary; detail chỉ tải khi cần.
+- Event revision cũ/equal bị bỏ qua. Replay event cập nhật summary nhưng không tiến cursor; cursor chỉ tiến khi nhận live event mới hoặc full-list reconciliation hoàn tất. Nếu reconnect trước đó, Replay có thể gửi lại event; revision guard khiến xử lý lặp an toàn.
+- Live event cập nhật cursor với overlap 3 giây; detail chỉ tải khi cần.
 - Nếu detail đang mở và bản nháp chưa dirty, cập nhật detail. Nếu dirty, giữ nguyên bản nháp và yêu cầu giải quyết xung đột.
 - Full-list reconciliation chỉ khi cache chưa có, cursor quá retention, Replay đạt 100 message hoặc payload không đúng hợp đồng.
 - Không polling và không tải lại danh sách chỉ vì SUBSCRIBED.
