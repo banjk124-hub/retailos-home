@@ -315,8 +315,8 @@ export function useHamperWorkspace({
         return null;
       }
     } catch {
-      // Preserve the in-memory view and try the authorized server read when online.
-      setError('Chưa thể mở bộ quà từ bản lưu trên thiết bị. Đang thử mở lại khi có mạng.');
+      // Preserve the in-memory view; online recovery is a single full-snapshot bootstrap, not a detail read.
+      setError('Chưa thể mở bộ quà từ bộ nhớ thiết bị. Đang thử đồng bộ lại danh sách đã chốt.');
     }
     if ((isOffline || !navigator.onLine) && !cached) {
       setError('Bộ quà này chưa có trên thiết bị. Kết nối mạng để mở.');
