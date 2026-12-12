@@ -182,7 +182,8 @@ export function useHamperWorkspace({
     if (!userId) {
       const { data, error: sessionError } = await client.auth.getSession();
       if (sessionError) {
-        setError('Không thể xác định nhân viên đang đăng nhập.');
+        setSharedListReady(true);
+        setError('Chưa thể xác định tài khoản đang đăng nhập.');
         return [];
       }
       userId = data.session?.user.id ?? '';
@@ -194,10 +195,12 @@ export function useHamperWorkspace({
     }
 
     let cachedIndex: Awaited<ReturnType<typeof getHamperSharedIndex>> = undefined;
+    let cacheReadFailed = false;
     try {
       cachedIndex = await getHamperSharedIndex(userId);
     } catch {
       // A cache read failure must not erase the in-memory list or prevent an online recovery read.
+      cacheReadFailed = true;
       setError('Chưa thể mở danh sách đã lưu trên thiết bị. Đang thử tải lại danh sách.');
     }
     const applyEntries = (entries: readonly HamperSharedSummary[]) => {
@@ -223,6 +226,12 @@ export function useHamperWorkspace({
     if (isOffline || !navigator.onLine) {
       if (!cachedIndex) {
         setSharedListReady(true);
+        if (cacheReadFailed) {
+          setError(sharedHampers.length > 0
+            ? 'Chưa thể mở danh sách đã lưu trên thiết bị. Các bộ quà đang hiển thị vẫn được giữ nguyên.'
+            : 'Chưa thể mở danh sách đã lưu trên thiết bị. Kết nối mạng để thử lại.');
+          return sharedHampers.map((entry) => ({ ...entry, items: [] }));
+        }
         setError('Chưa có danh sách bộ quà trên thiết bị này. Kết nối mạng để tải lần đầu.');
       }
       return cachedIndex?.entries.map((entry) => ({ ...entry, items: [] })) ?? [];
