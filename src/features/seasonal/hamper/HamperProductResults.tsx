@@ -87,7 +87,7 @@ export default function HamperProductResults({
             </span>
           </MotionButton>
           <MotionButton
-            variant="control"
+            variant="brand"
             type="button"
             className="tet-hamper-add"
             aria-label={'Thêm ' + product.name + ' vào bộ quà'}
