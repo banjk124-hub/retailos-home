@@ -859,28 +859,10 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   };
 
   const handleBack = () => {
-    if (dirty) {
-      setShowLeavePrompt(true);
-      return;
-    }
-    onBack();
-  };
-
-  const discardDraftAndBack = async () => {
-    if (workspaceUserId) {
-      try {
-        await clearHamperWorkingState(workspaceUserId);
-      } catch {
-        setLocalDraftError('Không thể xóa bản nháp khỏi bộ nhớ thiết bị. Nội dung vẫn được giữ nguyên; chưa rời không gian Hamper.');
-        return;
-      }
-    }
-    setShowLeavePrompt(false);
-    setDirty(false);
-    setDraftItems([]);
-    setHamperName('');
-    setSelectedHamper(null);
-    onBack();
+    if (busy) return;
+    setCartOpen(false);
+    setDetailProduct(null);
+    setWorkspaceView('library');
   };
 
   const handleSave = async () => {
@@ -1186,14 +1168,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
           <button type="button" onClick={discardAndSwitchHamper}>Bỏ bản nháp và chuyển</button>
         </section>
       </div>}
-      {showLeavePrompt && <div className="tet-hamper-exit-layer">
-        <section className="tet-hamper-exit-dialog" role="dialog" aria-modal="true" aria-labelledby="tet-hamper-exit-title">
-          <strong id="tet-hamper-exit-title">Rời Hamper chưa lưu?</strong>
-          <p>{localDraftError ? 'Không thể xác nhận bản nháp đã được lưu bền vững trên thiết bị; nếu rời lúc này, nội dung có thể bị mất.' : 'Bản nháp hiện tại được lưu riêng trên thiết bị này, chưa chia sẻ với nhân viên khác.'}</p>
-          <button type="button" onClick={() => setShowLeavePrompt(false)}>Tiếp tục chỉnh sửa</button>
-          <button type="button" onClick={discardDraftAndBack}>Bỏ bản nháp và quay lại</button>
-        </section>
-      </div>}
+      
       <div className="tet-hamper-mobile-bar">
         <span><small>TỔNG HAMPer</small><strong>{hasUnresolvedLine ? 'Chưa xác định' : formatMoney(total)}</strong></span>
         <button type="button" onClick={() => setCartOpen(true)}>Giỏ hàng ({draftItems.length}) <ChevronRight size={17} /></button>
