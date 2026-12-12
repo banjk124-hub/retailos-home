@@ -418,13 +418,7 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
   }, [client, loadHamperDetails]);
 
   useEffect(() => {
-    if (!workspaceRestored || !workspaceUserId) return;
-    if (!dirty) {
-      void clearHamperWorkingState(workspaceUserId).catch(() => {
-        setLocalDraftError('Không thể dọn bản nháp đã hoàn tất khỏi bộ nhớ thiết bị.');
-      });
-      return;
-    }
+    if (!workspaceRestored || !workspaceUserId || !dirty) return;
     const timeout = window.setTimeout(() => {
       void saveHamperWorkingState({
         userId: workspaceUserId,
