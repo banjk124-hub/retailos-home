@@ -167,3 +167,32 @@ Còn blocker:
 | Release | Chỉ sau khi tất cả gate pass; Production chưa được thay đổi |
 
 **PR #339 tiếp tục ở trạng thái Draft. Không merge, không deploy Production và không áp dụng migration lên Production trong giai đoạn này.**
+
+## 12. HAM-ACCEPTANCE — audit bổ sung ngày 2026-12-12
+
+### Baseline và các sửa lỗi đã đưa vào branch
+- HAM-AUDIT-001: cache hit phải hydrate shared library ngay; cache read failure phải thử authorized reconciliation. Đã sửa trong `useHamperWorkspace.ts`; source-contract guard nằm trong `scripts/test-seasonal-tet-data.mjs`.
+- HAM-AUDIT-002: đã đối chiếu live Supabase DEV migration history, RLS policies, function grants và table grants. Anonymous không có EXECUTE trên Hamper RPC; authenticated không có quyền ghi trực tiếp vào hai bảng public Hamper. Production không được truy cập hoặc thay đổi trong đợt audit.
+- HAM-AUDIT-003: draft-switch confirmation dùng `useModalFocus` để focus trap, Escape và restore focus.
+- HAM-AUDIT-004: khi persist Working State của tài khoản trước thất bại trong lúc đổi tài khoản, luồng phải fail-closed: giữ bản nháp trong protected in-memory recovery slot, ẩn dữ liệu cũ khỏi UI tài khoản mới, khóa navigation và pause Realtime reads cho đến khi retry persist thành công.
+- Đồng bộ dirty ref ngay trong thao tác chỉnh sửa để tránh cửa sổ thời gian trước lần render kế tiếp.
+
+### Kiểm chứng CI
+- Run `48964050528`: PASS trên head `39c7f77`.
+- Run `48966313965`: PASS trên commit `102202e`; bao gồm build, preflight, Worker security/contract, responsive/runtime evidence và IndexedDB recovery.
+- Run `48966561471`: bị cancel khi branch tiếp tục nhận commit mới; không được tính là PASS.
+- Các commit sau `102202e` chưa có CI PASS được xác nhận. Phải chạy lại CI trên exact final head trước khi chuyển PR khỏi Draft.
+
+### Acceptance còn bắt buộc
+- [ ] Chốt sharing scope: toàn tổ chức hay theo cửa hàng/chi nhánh; xác định nguồn định danh scope có thẩm quyền. Không suy ra SITE từ ETL.
+- [ ] Sau khi scope được chốt: đồng bộ scope ID trong schema, RLS, RPC authorization, Broadcast topic/policy và IndexedDB namespace.
+- [ ] Test fail-closed account switch bằng cách mô phỏng IndexedDB write failure; xác minh không mất draft và không hiển thị dữ liệu tài khoản trước cho tài khoản sau.
+- [ ] Authenticated acceptance trên hai thiết bị: save, live Broadcast, Replay, offline/reconnect, duplicate event, revision conflict và archive.
+- [ ] Multi-tab cùng tài khoản: hai tab sửa cùng một Hamper, stale save, tab sleep/reconnect và xử lý idempotency.
+- [ ] Business acceptance: giá/khuyến mãi/tồn thay đổi giữa lúc thêm và lưu; cảnh báo đúng dòng; không tự động ghi đè draft; kiểm tra tồn không giữ chỗ.
+- [ ] Runtime experience trên mobile, tablet và desktop thật: responsive layout, bottom sheet, side panel, keyboard, focus, scroll, reduced motion.
+- [ ] Architecture cleanup: route parity, import graph, CSS selector inventory, API boundary và loại bỏ mọi đường chạy cũ không còn sử dụng.
+- [ ] Exact-head CI PASS sau toàn bộ sửa đổi và cập nhật tài liệu.
+- [ ] Chỉ sau các mục trên mới đề xuất merge; Production vẫn bất biến.
+
+**Trạng thái nghiệm thu: IN PROGRESS. Không coi CI của commit cũ hoặc source-contract assertions là thay thế cho authenticated multi-device runtime acceptance.**
