@@ -207,3 +207,6 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 - Typography và micro-interaction timing đã chuyển sang DS/motion tokens; custom layout/surface CSS vẫn còn và sẽ chỉ được giữ, sửa hoặc loại bỏ sau import/selector ownership audit.
 - Soft archive đã có RPC/UI confirmation; chưa chạy mutation trên dữ liệu nhân viên thật để tránh phát event thử lên thiết bị đang hoạt động.
 - Chưa nghiệm thu runtime hai thiết bị, multi-tab, mobile/tablet/desktop thực tế hoặc performance profiling. CI trên exact head vẫn là gate bắt buộc.
+
+- Deployment boundary: mỗi cửa hàng là một App deployment độc lập với cấu hình và data environment riêng (Supabase project/Cloudflare environment riêng khi clone triển khai). Không tạo tenant/SITE dimension dùng chung trong một project.
+- Supabase chỉ xác thực identity/session hợp lệ và bảo vệ ranh giới dữ liệu của App; không triển khai role/feature authorization cho Hamper. Quyền thao tác nghiệp vụ do Frontend/Experience layer quyết định.
