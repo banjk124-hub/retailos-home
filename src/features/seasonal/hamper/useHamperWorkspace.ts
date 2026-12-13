@@ -56,6 +56,12 @@ type PricedLine = {
   stockExceeded: boolean;
 };
 
+function isDefinitiveMutationFailure(code?: string): boolean {
+  if (!code) return false;
+  return code === '40001' || code === '42501' || code === 'P0001' || code === 'P0002' ||
+    /^(22|23|42)[0-9A-Z]{3}$/.test(code);
+}
+
 function getDraftPriceBaseline(draft: DraftItem): HamperPriceBaseline | null {
   if (draft.priceBaseline) return draft.priceBaseline;
   if (!draft.savedItem) return null;
@@ -1073,7 +1079,7 @@ export function useHamperWorkspace({
         } catch (saveError) {
         const failure = saveError as { code?: string; message?: string };
         const revisionConflict = failure.code === '40001' || String(failure.message).includes('HAMPer_REVISION_CONFLICT');
-        const definitiveFailure = revisionConflict || ['22023', '42501', 'P0002'].includes(failure.code ?? '');
+        const definitiveFailure = revisionConflict || isDefinitiveMutationFailure(failure.code);
         if (definitiveFailure) {
           const pendingToClear = pendingSaveMutationRef.current;
           pendingSaveMutationRef.current = null;
@@ -1214,7 +1220,7 @@ export function useHamperWorkspace({
     } catch (archiveError) {
       const failure = archiveError as { code?: string; message?: string };
       const revisionConflict = failure.code === '40001' || String(failure.message).includes('HAMPer_REVISION_CONFLICT');
-      const definitiveArchiveFailure = revisionConflict || failure.code === 'P0002' || failure.code === '42501';
+      const definitiveArchiveFailure = revisionConflict || isDefinitiveMutationFailure(failure.code);
       if (definitiveArchiveFailure) {
         archiveRequestRef.current = null;
         try { await clearPendingHamperArchive(userId); } catch { /* Keep the local recovery record if it cannot be cleared. */ }
