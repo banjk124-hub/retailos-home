@@ -24,6 +24,17 @@ export const SHARED_DATASETS_UPDATED_EVENT = 'retailos:shared-datasets-updated';
 export const SNAPSHOT_DATASET_IDS = ['ton-gia', 'thay-doi-gia', 'thung-lo', 'date', 'in-gia'] as const satisfies readonly SnapshotDatasetId[];
 const datasetCacheKey = (datasetId: SnapshotDatasetId): CachedSnapshotDataset['moduleId'] => ('dataset:' + datasetId) as CachedSnapshotDataset['moduleId'];
 
+function createSharedCacheCommitId(): string {
+  // getRandomValues has broader WebKit support than crypto.randomUUID.
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (value) => value.toString(16).padStart(2, '0'));
+  return hex.slice(0, 4).join('') + '-' + hex.slice(4, 6).join('') + '-' +
+    hex.slice(6, 8).join('') + '-' + hex.slice(8, 10).join('') + '-' + hex.slice(10).join('');
+}
+
 
 export type SnapshotTransferStatus = 'pending' | 'downloading' | 'downloaded' | 'verified' | 'committed' | 'failed' | 'superseded';
 
@@ -357,7 +368,7 @@ export async function commitSharedSnapshotDatasets(
   }
 
   const cachedAt = new Date().toISOString();
-  const commitId = crypto.randomUUID();
+  const commitId = createSharedCacheCommitId();
   const records: CachedSnapshotDataset[] = datasets.map((dataset) => ({
     moduleId: datasetCacheKey(dataset.datasetId),
     datasetId: dataset.datasetId,
