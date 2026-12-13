@@ -1107,6 +1107,7 @@ test('SEASONAL-01 preserves duplicate rows and incrementally reconciles the shar
     const afterOlder = await seasonal.getSeasonalCatalogSnapshot();
     return {
       firstRows: firstSnapshot?.products.length,
+      sourceColumnsCount: firstSnapshot?.products[0]?.sourceColumns.length,
       duplicateGoldcodeRows: firstSnapshot?.products.filter((row: any) => row.goldcode === '000123').length,
       firstAdded: firstCommit.meta.addedRows,
       second: {
@@ -1124,6 +1125,7 @@ test('SEASONAL-01 preserves duplicate rows and incrementally reconciles the shar
   });
   expect(result).toEqual({
     firstRows: 3,
+    sourceColumnsCount: 11,
     duplicateGoldcodeRows: 2,
     firstAdded: 3,
     second: { added: 1, updated: 1, removed: 1, unchanged: 1, total: 3, changedStock: 4 },
