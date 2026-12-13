@@ -1283,6 +1283,7 @@ test('HAM-16 matches GOLDCODE multiplicity transitions only by safe exact identi
       row('000009', '999'),
       row('000010', '101'),
       row('000010', '202'),
+      row('000011', '111'),
     ]);
     const nextRows = seasonal.parseSeasonalCatalogRows([
       headers,
@@ -1291,6 +1292,7 @@ test('HAM-16 matches GOLDCODE multiplicity transitions only by safe exact identi
       row('000009', '111'),
       row('000009', '222'),
       row('000010', '101'),
+      row('000011', '222'),
     ]);
     const result = diff.reconcileHamperSnapshot(pricing.toHamperProducts(previousRows), nextRows);
     return {
@@ -1300,8 +1302,9 @@ test('HAM-16 matches GOLDCODE multiplicity transitions only by safe exact identi
       addedOrRemoved: result.changes.filter((change: any) => change.kind === 'added' || change.kind === 'removed').length,
     };
   });
-  expect(result.summary.updatedRows).toBe(2);
+  expect(result.summary.updatedRows).toBe(3);
   expect(result.summary.identityChangedRows).toBe(2);
+  expect(result.summary.productInfoChangedRows).toBe(1);
   expect(result.summary.unknownPreviousRows).toBe(2);
   expect(result.summary.unknownCurrentRows).toBe(3);
   expect(result.summary.addedRows).toBe(0);
