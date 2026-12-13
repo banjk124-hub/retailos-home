@@ -188,11 +188,14 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
             dataset.data.slice(1).every((row) => Array.isArray(row) && row.length === expected.columns);
         });
       if (cacheIsComplete) {
-        await markSnapshotTransfersCommitted(release.releaseId, SNAPSHOT_DATASET_IDS);
-        // Shared Cache can be complete while a Feature Cache is missing or stale.
-        // Re-emit an idempotent invalidation after every successful handshake;
-        // Feature consumers compare persisted source identity and skip unchanged work.
-        dispatchSnapshotDatasetsUpdated(release.releaseId, release.snapshotDate, SNAPSHOT_DATASET_IDS);
+        try {
+          await markSnapshotTransfersCommitted(release.releaseId, SNAPSHOT_DATASET_IDS);
+        } finally {
+          // A verified source cache is usable even if transfer-journal maintenance
+          // temporarily fails. Never let journal cleanup suppress Feature reconciliation.
+          // Duplicate signals are safe because each Feature compares persisted input identity.
+          dispatchSnapshotDatasetsUpdated(release.releaseId, release.snapshotDate, SNAPSHOT_DATASET_IDS);
+        }
         return;
       }
 
