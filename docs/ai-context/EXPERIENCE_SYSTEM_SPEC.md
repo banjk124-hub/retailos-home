@@ -1,9 +1,9 @@
 # RetailOS Experience System Specification
 
-> **Reconciliation note (2026-11-30):** This document retains the experience/domain contract and source-grounded history. Its transition/motion statements are not a substitute for checking the current implementation. Reconcile them against current source during SRC-A. The JRN-06D phase is Integration & Regression (completed in PR #256); the transition-contract section below is a behavior specification, not the JRN-06D workstream status.
+> **Reconciliation note (2026-12-13):** Navigation, Page lifecycle and Page transition statements were rechecked against `main` after PR #354. The current source includes `JourneyController`, `ActivePageHost` paired Page surfaces and CSS-driven Page choreography. This document separates that current implementation from the broader ED target contract. It does not claim that all element-level choreography, feature-local engines or physical-device motion acceptance are implemented.
 
-**Status:** Architecture contract with implemented Journey/Shell foundations; broader Experience System and visual-system decisions remain proposed.  
-**Current implementation baseline:** main at `f8a3c511fcc9d7575b4da4b5f839d8eeee846c99` (2026-11-28).  
+**Status:** Experience architecture contract; Journey/Shell/Page transition foundations are implemented, while broader ED choreography and feature-local engine design remain design-time responsibilities for each feature.  
+**Current source baseline:** main merge commit `1e1ae08935d06b0a6ea0142b075d2848ff7e0dfa` (2026-12-13).  
 **Journey closeout:** JRN-01–JRN-03D core ownership/lifecycle scope merged; see `JRN_03D_A_HOME_OWNERSHIP_AUDIT.md`.  
 **Scope:** application journeys, destination/page ownership, component boundaries, icon semantics, motion, feedback, lifecycle and future feature onboarding.
 
@@ -122,7 +122,7 @@ RetailOS has one Experience System, not one mandatory layout.
 - Page-level layout, density, content hierarchy, local component composition and contextual motion may differ by workflow.
 - A local Page refinement must not silently change other Pages. Shared token/component changes require consumer impact review and regression coverage.
 - Do not promote a component to shared only because two screens look similar; prove equivalent semantics and lifecycle first.
-- Motion uses a common vocabulary and performance/accessibility constraints, while each Page may choose appropriate local choreography within that contract.
+- ED defines motion intent, triggers, timelines and element choreography. Shared vocabulary/accessibility constraints may be reused, but each Page/Feature may own a dedicated engine or combine technologies when required. No single engine is mandatory.
 
 ### 3.1.3 Shared System Data Flow
 
@@ -155,8 +155,9 @@ One App must provide a coherent data system without collapsing all state into on
 | Feature presentation | Separate by feature | Platform variants only when justified |
 | Generic primitives | Shared only after proven reuse | Follow component governance |
 | Feature-specific icon maps | Feature/domain-owned | Departments shared; Home module IDs remain Home-owned |
-| Motion tokens and transition semantics | Shared policy | Screens choose approved semantic intents |
-| Screen composition and local animation | Feature-owned where semantics differ | Must conform to shared motion/accessibility contract |
+| Motion/accessibility vocabulary and cross-platform safety | Shared guidance where useful | Does not mandate one implementation engine or one visual language |
+| Page/Feature choreography and motion engine | Feature/experience-owned by default | May use CSS, WAAPI, Motion, GSAP, SVG, Canvas, WebGL or a bounded combination |
+| Shared motion engine/controller | Optional promoted capability | Only after equivalent lifecycle, semantics and consumers are demonstrated |
 | Toast/announcements primitives | Shared infrastructure | Feature owns message content and timing |
 | Backend/database integrations | Out of scope | Preserve current offline/local workflows |
 
@@ -365,59 +366,50 @@ A component becomes SHARED only after at least two real consumers demonstrate eq
 - Decorative icons are hidden from assistive technology; meaningful icons need a label or accompanying text.
 - Consolidate direct Lucide imports only through an incremental audit; no risky global rewrite.
 
-## 7. Motion and animation system
+## 7. Motion, choreography and engine ownership
 
-### 7.1 One shared motion contract, not one animation for everything
+### 7.1 ED owns the experience timeline
 
-The shared motion layer owns:
-- Reduced-motion preference and runtime changes.
-- Semantic motion intents and approved timing/easing/distance tokens.
-- Route direction conventions (forward/back), source/destination layering and shared Page Enter/Exit choreography.
-- Shared press/active/loading/success/error semantics.
-- Overlay enter/exit lifecycle contract.
-- Performance and accessibility constraints.
+ED defines what moves, why it moves, what triggers it, which elements participate, how the sequence unfolds and what happens when it is interrupted. The timeline is triggered by accepted navigation or interaction; it is not a data-processing queue.
 
-Each screen and feature owns:
-- Which semantic transition applies to an interaction.
-- Local choreography only when it communicates the workflow.
-- Feature-specific state changes that cannot be generalized.
+- Page, Tab, View and Overlay transitions begin from their own accepted trigger and do not wait for Snapshot refresh or Feature computation.
+- Component feedback begins from pointer/touch/keyboard input and the action lifecycle.
+- Data-backed value/row/chart changes are coordinated with valid Feature output under PCR-01.
+- The experience, interaction and data clocks may overlap but must not claim each other's completion.
+- Every material transition defines enter/exit, timing, geometry, z-order, focus/hit-testing, interruption, cancellation, reverse/settle and reduced-motion behavior.
+- The detailed canonical model is [ED EXPERIENCE ENGINE](../experience-design/EXPERIENCE-ENGINE.md).
 
-Existing motion wrappers and local CSS must be inventoried before consolidation. Do not add a second animation library or replace CSS without bundle/runtime evidence.
+### 7.2 Engine choice is plural
 
-### 7.2 Journey motion matrix
+No single shared motion engine is mandatory. A feature may own its own choreography controller/engine, and one experience may combine:
+- CSS transitions/keyframes.
+- Web Animations API (WAAPI).
+- Motion / React-oriented motion libraries.
+- GSAP timelines.
+- SVG/vector animation.
+- Canvas 2D or WebGL.
+- Native browser/OS APIs or specialist technologies.
 
-| Transition | Proposed intent | Visual behavior | Constraints |
-|---|---|---|---|
-| Login first reveal | Reveal | Fade + slight vertical settle | No large parallax; reduced-motion respected |
-| Login to Identity | Recognition | Fade/scale or origin reveal from submit point | Identity readable; no false success |
-| Identity to Home | Arrival | Backdrop reveal + Home settle | Bounded hold; do not delay usable Home |
-| Home to Feature | Forward Push | Incoming Page enters from right above the source; source shifts left and settles | 235ms transform + full-Page blur + opacity motion; no edge-only smear; do not animate data tables independently |
-| Feature to Home | Back Pop | Outgoing source remains above the destination and exits right, revealing the destination beneath | Distinct destination scale/opacity/blur settle; restore Home context |
-| Feature to Feature | Directional navigation | Push uses forward stacking; Pop reveals the prior Page; Replace remains neutral cross-fade | Preserve safe exit, resource cleanup and transaction ownership |
-| Home to Settings/Quick Search | Overlay | Sheet/dialog/popover suited to task | Focus, Escape and scroll-lock contract |
-| Home to Quick Scanner | Camera surface | Fast reveal with clear close affordance | Camera acquisition tied to user gesture; release on exit |
-| Toast | Feedback | Short fade/slide | Non-blocking; live region |
-| Loading to Success/Error | State feedback | Small progress-to-result transition | Never mask slow work or misreport completion |
-| Logout | Exit | Reverse transition to Login | Clear session and release resources deterministically |
+Choose by the intended result, timing control, lifecycle, browser/platform support, accessibility, CPU/GPU/memory, bundle and maintainability. Multiple engines may coexist when each has bounded ownership. Do not let multiple engines write the same element/property concurrently without an explicit handoff.
 
-This table defines semantic direction, not final visual art direction. Per-experience prototypes and owner approval are required before locking exact easing, duration, distance or visual treatment.
+Shared motion tokens and reduced-motion preference are useful foundations, not a requirement to share every engine or every choreography. A feature-local engine may later be proposed for shared promotion when real consumers prove equivalent semantics and lifecycle.
 
-### 7.3 Timing and performance policy
+### 7.3 Current Page transition implementation versus ED target
 
-Current code has tokens at 140ms, 200ms, 360ms and 420ms, plus a 1350ms identity hold and 1100ms Home-arrival window. These are existing implementation values, not a validated universal standard.
+Source-inspected on the current baseline:
+- `JourneyController` owns typed destination stack, command direction, exit guards and transition transaction state.
+- `ActivePageHost` retains outgoing/incoming Page surfaces, prepares the target, applies direction-specific classes, detects animation completion and handles abort/recovery.
+- `ActivePageHost.css` currently implements Page travel with CSS keyframes and `transform: translate3d`; Mobile/Tablet and Desktop use distinct duration values, with a reduced-motion alternative.
+- The Page transition currently uses the source-owned Journey transaction and host lifecycle. This does not prove that every Tab/View/Overlay or every component has a complete choreography map.
+- The host currently has a truthful Page preparation/Suspense loading surface. This is separate from PCR's silent background Snapshot/Feature Cache processing. The desired ED contract is that Page motion is not gated on data readiness; route-code preparation and data readiness must be distinguished and verified separately.
 
-- Micro feedback should feel immediate; never delay action execution for animation.
-- Route transitions should be short enough for operational flow; prototype and measure rather than copying 420ms everywhere.
-- Prefer transform and opacity for continuous UI motion. For the short, infrequent Page handoff only, full-surface `filter: blur()` is an approved motion treatment: peak 1.1–1.6px, applied only to the moving Page surfaces and cleared by transition completion. Do not use `backdrop-filter`, persistent blur, or blur on data tables/scrolling content outside the handoff. Validate frame pacing on representative low-end devices rather than banning the effect pre-emptively.
-- Limit stagger to small meaningful groups; no page-wide cascade on every navigation.
-- Avoid competing transitions (page + every card + every icon + background).
-- Reduced motion removes spatial travel and nonessential animation while preserving state clarity and focus.
-- Page handoff must not pause camera, worker, file processing or business services. The transition may temporarily make only the staged source/target Page surfaces inert to protect single-owner commit semantics; it must not introduce an app-wide interaction lock. Persistent Shell ownership and feature services remain outside the visual effect.
-- Use will-change sparingly and only during active transition.
+These are current implementation observations, not a mandate that future feature-local motion must use CSS or inherit the same geometry/timing.
 
-### 7.4 Motion state vocabulary
+### 7.4 Lifecycle and performance
 
-Use semantic states consistently: idle, hover, pressed, active, loading, success, error, disabled. Use phases such as press, activate, travel, reveal, hold, settle and exit only where needed. Do not invent feature-specific states that duplicate these without a documented reason.
+Every engine must handle start, completion, interruption, cancellation, cleanup and reduced motion. Do not use animation completion as the commit point for business operations, persistence, camera release or other critical resource cleanup.
+
+Use compositor-friendly properties when suitable, but do not ban layout, SVG, Canvas or WebGL effects by default. Measure material CPU/GPU, memory, bundle and frame-pacing costs on representative devices. Keep effects bounded and protect Scanner/Camera, typing, scrolling and high-frequency operational workflows.
 
 ## 8. Feedback and interaction response system
 
@@ -434,13 +426,13 @@ Use semantic states consistently: idle, hover, pressed, active, loading, success
 | No records/data | Empty state explaining absence and next step | Stable |
 | Offline/partial snapshot | Contextual status distinguishing unavailable from empty | While condition applies |
 | Disabled capability | Explain why unavailable if not self-evident | Stable |
-| Navigation/loading | Page-level busy state and destination title | Until ready |
+| Navigation / destination preparation | ED transition begins from the navigation trigger; a truthful target-preparation fallback may appear only while code/surface is genuinely unavailable | Does not wait for Snapshot or Feature data; preserve source context and distinguish route preparation from background data processing |
 
 ### 8.2 Interaction response sequence
 
-For every interactive control define: input affordance (pointer/touch/keyboard), immediate pressed/focus response, state transition (pending/active/selected), result feedback (success/empty/error/blocked), recovery path (retry/undo/close/return/edit), accessibility announcement and focus destination.
+For every important interactive element define its input affordance and state response: pointer hover/pressed, touch down/release/cancel, keyboard focus-visible/activation/selection, disabled, pending, success, warning, error and recovery as applicable. Specify whether the existing control morphs (icon/label/color/surface), a localized region changes, or an owned overlay is used.
 
-The action runs immediately; animation is feedback, not a gate. Never show success before the underlying operation succeeds.
+Avoid appending arbitrary text into the active layout as the default status mechanism. Preserve geometry with an intentional state transition, reserved content region or appropriate overlay; use explanatory text where the user needs it. The action/business operation runs independently of animation. Never show success before the underlying operation succeeds.
 
 ### 8.3 Accessibility and input parity
 
@@ -457,16 +449,21 @@ Every new or materially changed screen documents:
 
 | Field | Required definition |
 |---|---|
-| Screen/destination ID | Stable identity; never label-based routing |
+| Page / destination ID | Stable identity; never label-based routing |
+| Tab / section map | Local peer contexts, selection and state retention |
+| View / mode map | Alternate representation, task lens and local back behavior |
+| Overlay / surface map | Owner, trigger, stacking, modality, dismissal and return focus |
 | Purpose / primary task | What the user accomplishes |
-| Entry points | Journey, control or external launch |
-| Exit paths | Back, close, success, cancel, logout |
+| Entry / exit triggers | Journey, tab/view selection, control, system event or external launch |
 | State ownership | Local, shared session, persisted business state |
-| Component composition | Shell, page frame, feature-owned components |
-| Icon map | Semantic IDs and accessible names |
-| Motion map | Entry, exit, local state and reduced-motion fallback |
-| Feedback map | Loading, empty, success, warning, error, offline |
-| Resource lifecycle | Camera, worker, listeners, timers, subscriptions, object URLs |
+| Element inventory | Stable keys, parent owner, hierarchy, geometry and z-order |
+| Component composition | Shell, Page frame, feature-owned components and local extensions |
+| Interaction/state map | Pressed, focus-visible, selected, disabled, pending, success, warning and error |
+| Motion/choreography map | Per-element trigger, timeline, enter/exit, timing, interruption and reduced-motion fallback |
+| Engine ownership | CSS/WAAPI/Motion/GSAP/SVG/Canvas/WebGL combination and property writer |
+| Feedback map | Empty, stale, partial, business warning, success, error and offline |
+| Platform variants | Desktop and Mobile composition, navigation, controls and motion differences |
+| Resource lifecycle | Camera, worker, listeners, timers, subscriptions, animation handles and object URLs |
 | Persistence/restore | What survives navigation, reload and app update |
 | Platform variants | Desktop/Mobile/Tablet policy and rationale |
 | Performance budget | Initial chunk, active DOM, long tasks and target-device evidence |
@@ -482,7 +479,7 @@ Do not create detailed specifications for placeholder modules until a real workf
 4. Define destination and return contract.
 5. Define feature-owned components and promote only proven shared primitives.
 6. Define semantic icon mapping and accessible labels.
-7. Select motion intents from the shared contract; document exceptions.
+7. Define ED triggers/timelines and select a suitable local/shared motion engine; document ownership and platform variants.
 8. Define loading/empty/error/offline/success feedback and safe-exit behavior.
 9. Define persistence, PWA update blockers and resource cleanup.
 10. Add tests and update canonical docs/status before implementation is complete.
@@ -523,7 +520,7 @@ Keep documents in docs/ai-context/ in the same repository as the code they gover
 
 | Document | Authority |
 |---|---|
-| EXPERIENCE_SYSTEM_SPEC.md | Canonical experience architecture, Journey catalog, screen/component/icon/motion/feedback contracts and onboarding rules |
+| EXPERIENCE_SYSTEM_SPEC.md | Canonical application Journey/Shell/Page architecture, shared boundaries and onboarding; detailed ED choreography/engine selection is in `docs/experience-design/EXPERIENCE-ENGINE.md` |
 | ARCHITECTURE.md | Durable architecture decisions (ADRs); record only owner-approved decisions |
 | ROADMAP.md | Workstream order, status, dependencies and completion gates; no duplicate detailed specification |
 | COMPONENT_AND_PATTERN_GOVERNANCE.md | Component ownership, reuse/promotion and shared API governance |
@@ -536,7 +533,7 @@ Authority rule: this specification does not override an ADR, product owner decis
 
 ## 13. Non-goals and protected boundaries
 
-This workstream does not activate placeholder modules, select/migrate backend or database, move the app to production/shared Gmail, rewrite separate Desktop/Mobile apps, add a router or animation dependency without evidence, reopen scanner stabilization without a reproducible defect, change Stocktake/Import business rules or persistence, perform a broad CSS rewrite, or claim physical-device acceptance from source inspection.
+This workstream does not activate placeholder modules, select/migrate backend or database, move the app to production/shared Gmail, add a router or animation dependency without evidence, reopen scanner stabilization without a reproducible defect, change Stocktake/Import business rules or persistence, perform a broad CSS rewrite, or claim physical-device acceptance from source inspection. It does not require all features to reuse one motion engine or one visual composition.
 
 ## 14. Audit limitations
 
