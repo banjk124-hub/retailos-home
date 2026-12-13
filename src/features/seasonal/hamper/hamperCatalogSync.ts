@@ -9,7 +9,7 @@ import {
   getHamperCatalogCache,
   HAMPER_CATALOG_PROCESSOR_VERSION,
 } from './hamperLocalStore';
-import { reconcileHamperSnapshot } from './hamperSnapshotDiff';
+import { hasSameHamperSnapshotIdentity, reconcileHamperSnapshot } from './hamperSnapshotDiff';
 
 /** Local presentation invalidation emitted only after a valid Hamper projection commit. */
 export const HAMPER_CATALOG_CACHE_UPDATED_EVENT = 'retailos:hamper-catalog-cache-updated';
@@ -54,15 +54,7 @@ export function startHamperCatalogSync(): () => void {
           if (stopped || !seasonal) return;
           const { meta } = seasonal;
           const current = await getHamperCatalogCache();
-          const isCurrent = current?.releaseId === meta.releaseId &&
-            current.snapshotDate === meta.snapshotDate &&
-            current.sourceCachedAt === meta.sourceCachedAt &&
-            current.sourceCommitId === meta.sourceCommitId &&
-            current.sourceSchemaVersion === meta.sourceSchemaVersion &&
-            current.sourceDatasetId === meta.datasetId &&
-            current.sourceDerivedSchemaVersion === meta.schemaVersion &&
-            current.sourceDerivedProcessorVersion === meta.processorVersion &&
-            current.processorVersion === HAMPER_CATALOG_PROCESSOR_VERSION &&
+          const isCurrent = hasSameHamperSnapshotIdentity(current, meta, HAMPER_CATALOG_PROCESSOR_VERSION) &&
             meta.processorVersion === SEASONAL_CATALOG_PROCESSOR_VERSION;
           if (isCurrent) {
             failureCount = 0;
