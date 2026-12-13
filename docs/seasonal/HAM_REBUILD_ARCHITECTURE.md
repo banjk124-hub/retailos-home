@@ -1,10 +1,9 @@
 # Hamper — Kiến trúc đích và trạng thái triển khai
 
-**Trạng thái:** Rebuild đang thực hiện; chưa đủ điều kiện merge hoặc triển khai Production.  
-**Branch:** fix/ham-01-feature-cache-ham-02-working-state  
-**PR:** #339 — Draft.  
-**Baseline đã rà soát:** 8331a58f26f539bcd7652d21ba4fa491df0d3bb9.  
-**Môi trường:** Chỉ thay đổi branch và Supabase DEV; Production chưa bị tác động.
+**Trạng thái:** P0–P4 implementation đã được merge vào `main`. P6 source audit hoàn tất; CI #3625 PASS. Authenticated real-device acceptance vẫn là gate còn mở.  
+**Main baseline:** `5ef640534480a273990917f4eb1e434994893e17` (P4 merge PR #352).  
+**PR history:** Hamper rebuild #339, P0–P2 #347–#349, Seasonal Derived Cache #350 và P4 #352 đã được merge; PR #351 được đóng thay thế.  
+**Môi trường:** DEV đã được kiểm tra; Production chưa bị thay đổi.
 
 ## 1. Quyết định kiến trúc
 
@@ -13,7 +12,7 @@ Hamper tự chọn được xây lại theo bốn ranh giới độc lập:
 1. **App/store boundary:** một App tương ứng một cửa hàng; Go! Hồng Ngự 1508 là một App độc lập. Không chia SITE/store bên trong App và không chia sẻ dữ liệu giữa các App cửa hàng.
 2. **Local workspace:** danh mục sản phẩm, bản nháp và giỏ hàng đang thao tác nằm trên thiết bị. Working State phân vùng theo nhân viên; shared saved-list cache dùng chung trong phạm vi App.
 3. **Committed shared state:** Supabase nhận mutation đầu cuối đã chốt, kiểm tra revision/idempotency và phát tín hiệu thay đổi; không phải nguồn mà giao diện hỏi liên tục.
-4. **Experience:** library và builder là hai workspace; presentation khác nhau theo mobile/tablet/desktop nhưng tuân thủ ED và PCR-01.
+4. **Experience:** library và builder là hai workspace; presentation có thể khác theo Desktop/Tablet/Mobile khi yêu cầu nền tảng được nêu rõ; business rules, data contract và workspace state dùng chung mặc định. Nếu không có yêu cầu tách riêng, giữ cùng workflow/component và chỉ điều chỉnh bố cục, mật độ, cách tương tác theo kích thước màn hình. ED/PCR-01 là căn cứ cho lần rà soát UX tiếp theo.
 
 Không đưa bản nháp, giỏ hàng, thao tác tăng/giảm số lượng hoặc nội dung tìm kiếm lên Supabase. Không dùng Cloudflare Snapshot Worker làm kho lưu Hamper.
 
@@ -43,11 +42,12 @@ HamperBuilder không sở hữu Supabase query, IndexedDB transaction hoặc Rea
 
 ## 4. Local persistence
 
-Hamper dùng IndexedDB riêng, database version 2, tách biệt Data Platform Shared Local Cache. Ba object stores hiện có:
+Hamper dùng IndexedDB riêng, database version 3, tách biệt Data Platform Shared Local Cache. Bốn object stores hiện có:
 
 - catalog: danh mục TỒN GIÁ đã parse và metadata release.
 - working-state: bản nháp cục bộ theo authenticated user.
 - shared-cache: summary, detail và Replay cursor của danh sách đã chốt.
+- mutation-journal: pending save/archive mutation của nhân viên, giữ request ID và payload để retry idempotent.
 
 Shared cache sử dụng các record type trong cùng object store shared-cache; không có ba object stores riêng tên shared-index/shared-details/sync-state. Replay cursor được lưu cùng record index.
 
@@ -63,7 +63,7 @@ Nguyên tắc:
 
 ### RPC
 
-Hai migration mới đã áp dụng trên Supabase DEV:
+Các migration Hamper đã áp dụng trên Supabase DEV:
 
 - 20261212095053_tet_hamper_broadcast_summary.sql
 - 20261212095134_tet_hamper_read_api.sql
@@ -71,7 +71,7 @@ Hai migration mới đã áp dụng trên Supabase DEV:
 - 20261212121643_tet_hamper_full_snapshot_sync.sql
 - 20261212121728_tet_hamper_remove_legacy_read_rpcs.sql
 - 20261212122222_tet_hamper_archive_mutation.sql
-- P2 pending review (not applied to DEV yet): 20261213100000_tet_hamper_allow_duplicate_goldcode_rows.sql — drop the obsolete unique (hamper_id, goldcode) constraint and allow one saved Hamper to contain multiple independent rows with the same GOLDCODE.
+- 20261213100000_tet_hamper_allow_duplicate_goldcode_rows.sql — bỏ unique constraint (hamper_id, goldcode), cho phép nhiều dòng độc lập cùng GOLDCODE trong một Hamper đã lưu. Migration này đã được xác nhận trong DEV migration history.
 
 RPC:
 - save_tet_hamper(...): mutation đầu cuối với expected revision và idempotency request ID.
@@ -141,7 +141,7 @@ Không có thay đổi Cloudflare trong rebuild này. Snapshot Worker, R2, Snaps
 
 ## 10. Nợ kỹ thuật đã xử lý và còn lại
 
-Đã xử lý trong branch:
+Đã merge vào main:
 - Thay composition multi-workspace bằng library và builder riêng.
 - Thay CSS cũ bằng stylesheet dùng semantic tokens.
 - Tách workspace lifecycle, Supabase repository, Realtime sync và presentation components.
@@ -151,12 +151,11 @@ Không có thay đổi Cloudflare trong rebuild này. Snapshot Worker, R2, Snaps
 - Thêm price baseline cho item mới trong draft.
 - Bổ sung full snapshot bootstrap, full committed Broadcast payload và loại bỏ các list/detail read RPC cũ.
 
-Còn blocker:
-1. RLS và direct grants của private mutation ledger phải tiếp tục được giữ deny-by-default; không mở quyền trực tiếp cho client.
-2. Chạy exact-head CI trên commit cuối cùng.
-3. Authenticated browser acceptance trên hai thiết bị, bao gồm offline/reconnect, revision conflict và price/stock change.
-4. Kiểm chứng UI thực tế trên mobile/tablet/desktop và đối chiếu ED/PCR-01.
-5. Xác minh route parity, CSS/import inventory và không còn selector/component cũ không được dùng.
+Còn acceptance gate:
+1. Giữ RLS và direct grants của private mutation ledger ở trạng thái deny-by-default; DEV đã được kiểm tra, cần xác minh lại theo từng environment trước Production.
+2. Authenticated browser acceptance trên hai thiết bị, bao gồm offline/reconnect, revision conflict và price/stock change.
+3. Kiểm chứng UI thực tế trên mobile/tablet/desktop và đối chiếu ED/PCR-01; đây là workstream tiếp theo, không nằm trong P6.
+4. Xác minh route parity, CSS/import inventory và không còn selector/component cũ không được dùng.
 
 ## 11. Delivery gates
 
@@ -168,10 +167,10 @@ Còn blocker:
 | Authorization | App/store boundary độc lập; Auth định danh; frontend điều khiển quyền nghiệp vụ; RLS giữ boundary dữ liệu và từ chối truy cập trái phép |
 | Business correctness | Giá cột 11, baseline, tồn kho, conflict và promotion parser được kiểm chứng |
 | Experience | Library/builder tách biệt; mobile sheets; desktop panels; microcopy và typography đúng RetailOS |
-| Runtime | Exact-head CI và browser acceptance hai thiết bị pass |
+| Runtime | CI #3625 PASS; authenticated browser acceptance hai thiết bị vẫn mở |
 | Release | Chỉ sau khi tất cả gate pass; Production chưa được thay đổi |
 
-**PR #339 tiếp tục ở trạng thái Draft. Không merge, không deploy Production và không áp dụng migration lên Production trong giai đoạn này.**
+**PR #339 đã được merge. Việc merge code không đồng nghĩa nghiệm thu thiết bị hoặc cho phép triển khai Production; các gate runtime/authenticated acceptance vẫn phải hoàn tất riêng.**
 
 ## 12. HAM-ACCEPTANCE — audit bổ sung ngày 2026-12-12
 
@@ -183,10 +182,9 @@ Còn blocker:
 - Đồng bộ dirty ref ngay trong thao tác chỉnh sửa để tránh cửa sổ thời gian trước lần render kế tiếp.
 
 ### Kiểm chứng CI
-- Run `48964050528`: PASS trên head `39c7f77`.
-- Run `48966313965`: PASS trên commit `102202e`; bao gồm build, preflight, Worker security/contract, responsive/runtime evidence và IndexedDB recovery.
-- Run `48966561471`: bị cancel khi branch tiếp tục nhận commit mới; không được tính là PASS.
-- Các commit sau `102202e` chưa có CI PASS được xác nhận. Phải chạy lại CI trên exact final head trước khi chuyển PR khỏi Draft.
+- Các run #48964050528, #48966313965 và #48966561471 là bằng chứng lịch sử của nhánh rebuild, không đại diện cho main hiện tại.
+- Main sau P4 merge: CI #3625 (run ID `49100377386`) PASS trên commit `5ef640534480a273990917f4eb1e434994893e17`.
+- Run #3625 hoàn tất TypeScript/production build, local-equivalent preflight, Auth/Data Worker tests, responsive/runtime tests và Data Platform IndexedDB/recovery runtime suite.
 
 ### Acceptance còn bắt buộc
 - [x] Sharing scope: một App = một cửa hàng; không dùng SITE/store_id để chia dữ liệu trong cùng App.
@@ -197,10 +195,11 @@ Còn blocker:
 - [ ] Business acceptance: giá/khuyến mãi/tồn thay đổi giữa lúc thêm và lưu; cảnh báo đúng dòng; không tự động ghi đè draft; kiểm tra tồn không giữ chỗ.
 - [ ] Runtime experience trên mobile, tablet và desktop thật: responsive layout, bottom sheet, side panel, keyboard, focus, scroll, reduced motion.
 - [ ] Architecture cleanup: route parity, import graph, CSS selector inventory, API boundary và loại bỏ mọi đường chạy cũ không còn sử dụng.
-- [ ] Exact-head CI PASS sau toàn bộ sửa đổi và cập nhật tài liệu.
-- [ ] Chỉ sau các mục trên mới đề xuất merge; Production vẫn bất biến.
+- [x] Exact-head mainline CI #3625 PASS sau khi P4 được merge.
+- [x] P0–P4 implementation đã được merge vào main.
+- [ ] Authenticated/runtime acceptance vẫn phải hoàn tất trước khi xem xét Production rollout; Production hiện chưa thay đổi.
 
-**Trạng thái nghiệm thu: IN PROGRESS. Không coi CI của commit cũ hoặc source-contract assertions là thay thế cho authenticated multi-device runtime acceptance.**
+**Trạng thái nghiệm thu:** Source/CI gates đã được xác nhận trên main; authenticated multi-device và physical-device acceptance vẫn IN PROGRESS.
 
 ## 13. ED + PCR-01 — nghiệm thu liên kết toàn lớp
 
@@ -329,11 +328,11 @@ A parse, validation, older-source or transaction failure does not replace the la
 - [x] Hamper projection consumes Seasonal rows rather than parsing the source dataset itself.
 - [x] Seasonal processing is owned by authenticated App runtime.
 - [x] P2 pending-mutation validator no longer rejects duplicate GOLDCODE lines.
-- [ ] Exact-head CI and browser regression acceptance.
-- [ ] Fresh-install, two-tab invalidation, same-release/new-commit and Working State preservation evidence.
-- [ ] P4 observability and Home indicator reconciliation.
+- [x] Exact-head mainline CI #3625 and browser regression suite.
+- [x] Fresh-install (HAM-12), two-tab invalidation (HAM-13), same-release/new-commit (HAM-10), eventless feature-entry recovery (HAM-14), and independent Working State lifecycle coverage.
+- [x] P4 observability and Home indicator reconciliation are merged and covered by the Home status browser suite.
 
-No Supabase migration has been applied and no Production deployment has been performed.
+Seasonal Shared Derived Cache không thêm Supabase migration/API/Realtime. P2 saved-Hamper migration đã được áp dụng trên DEV; không có Production migration hoặc deployment trong workstream này.
 
 
 ## 17. P4 — Observability and Home status ownership
@@ -359,5 +358,29 @@ No Supabase migration has been applied and no Production deployment has been per
 - [x] Home statusline no longer derives Shared Cache status from legacy module cache.
 - [x] Pure status rules cover empty/partial/ready/mixed and Seasonal ready/degraded/error.
 - [x] Browser integration covers commit events and processor status events.
-- [ ] Exact-head CI and browser acceptance.
+- [x] Exact-head mainline CI #3625 and Home status browser acceptance.
 - [x] Reload/restore and diagnostics-retention acceptance.
+
+
+## 18. P6 — Hamper Snapshot Sync audit
+
+P6 đã rà soát toàn bộ đường đi `Snapshot → Data Platform Shared Local Cache → Seasonal Shared Derived Cache → Hamper Feature Cache → active workspace`. Kết quả source audit, lịch sử nguyên nhân code-level, regression coverage và acceptance còn mở được ghi tại [P6 — Hamper Snapshot Sync Audit](./P6_HAMPER_SYNC_AUDIT.md).
+
+- Source audit trên main: PASS; không phát hiện blocker code mới cần sửa.
+- CI #3625: PASS; cấu hình `test:data-platform` chạy Hamper local-cache, Seasonal cache, account-switch và Home status browser suites.
+- Cùng release/date nhưng Shared Cache commit identity thay đổi phải kích hoạt reconciliation; cùng processed identity phải bỏ qua parse/ghi thừa.
+- Duplicate GOLDCODE được giữ thành các source row độc lập; row collision không đủ định danh phải fail-closed.
+- P6 không dùng Supabase Realtime cho catalog snapshot và không triển khai đồng bộ giỏ tạm. Working State hiện vẫn employee-scoped/local; nếu đồng bộ tạm giữa thiết bị sau này, audience phải giới hạn cùng nhân viên.
+- Chưa đóng incident day-11/day-13 ở cấp thiết bị cho đến khi đối chiếu exact source snapshots và metadata trên thiết bị gặp lỗi, sau đó chạy authenticated offline/reconnect acceptance.
+
+## 19. UI/UX follow-on planning boundary
+
+Không thực hiện redesign UI/UX trong P6. Khi mở workstream ED/PCR-01 tiếp theo, áp dụng mặc định:
+
+1. Business rules, domain state, validation, persistence, calculations và data contracts dùng chung giữa Desktop và Mobile.
+2. Chỉ tách platform presentation khi yêu cầu Desktop/Mobile được nêu rõ và có lý do từ capability hoặc ngữ cảnh thao tác.
+3. Nếu không nêu khác biệt platform, giữ cùng workflow và semantics; responsive composition chỉ điều chỉnh bố cục, mật độ, vị trí vùng thao tác và cách trình bày theo kích thước màn hình.
+4. Tablet được đánh giá theo kích thước/capability thực tế; không tự động xem là desktop thu nhỏ hoặc mobile phóng lớn.
+5. ED chịu trách nhiệm xác định journey, context và platform composition; PCR-01 ràng buộc continuity khi dữ liệu thay đổi. Hai chuẩn không chuyển business logic sang Presentation/Data Platform.
+
+Đây là planning boundary, không phải thiết kế hoặc nghiệm thu UI mới. Chi tiết sẽ được xử lý trong ED/PCR-01 workstream riêng.
