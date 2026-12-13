@@ -48,6 +48,7 @@ export type SeasonalCatalogMeta = {
   sourceSchemaVersion?: string;
   processedAt: string;
   rowCount: number;
+  rowSetFingerprint: string;
   addedRows: number;
   updatedRows: number;
   removedRows: number;
@@ -81,6 +82,12 @@ function rowFingerprint(row: Omit<SeasonalProductRow, 'fingerprint'>): string {
   return JSON.stringify([
     row.sourceRowNumber, row.sourceColumns, row.rowId, row.identityMode, row.identityAmbiguous,
   ]);
+}
+
+function computeRowSetFingerprint(rows: readonly SeasonalProductRow[]): string {
+  return JSON.stringify([...rows]
+    .sort((a, b) => a.sourceRowNumber - b.sourceRowNumber)
+    .map((row) => [row.rowId, row.fingerprint]));
 }
 
 /** Normalize source columns once for all Seasonal consumers; preserve every non-empty row. */
@@ -184,7 +191,23 @@ function isValidProductRow(value: unknown): value is SeasonalProductRow {
     typeof row.displayPriceRaw === 'string' &&
     (row.identityMode === 'goldcode' || row.identityMode === 'goldcode-barcode') &&
     typeof row.identityAmbiguous === 'boolean' &&
-    typeof row.fingerprint === 'string';
+    typeof row.fingerprint === 'string' &&
+    row.fingerprint === rowFingerprint({
+      datasetId: row.datasetId as typeof SEASONAL_CATALOG_DATASET_ID,
+      rowId: row.rowId,
+      sourceRowNumber: Number(row.sourceRowNumber),
+      sourceColumns: row.sourceColumns,
+      source: row.source,
+      goldcode: row.goldcode,
+      name: row.name,
+      barcode: row.barcode,
+      stockRaw: row.stockRaw,
+      stock: row.stock,
+      imageUrl: row.imageUrl,
+      displayPriceRaw: row.displayPriceRaw,
+      identityMode: row.identityMode,
+      identityAmbiguous: row.identityAmbiguous,
+    });
 }
 
 function isValidMeta(value: unknown): value is SeasonalCatalogMeta {
@@ -201,6 +224,7 @@ function isValidMeta(value: unknown): value is SeasonalCatalogMeta {
     (meta.sourceSchemaVersion === undefined || typeof meta.sourceSchemaVersion === 'string') &&
     typeof meta.processedAt === 'string' &&
     Number.isSafeInteger(meta.rowCount) && Number(meta.rowCount) >= 0 &&
+    typeof meta.rowSetFingerprint === 'string' && meta.rowSetFingerprint.length > 0 &&
     Number.isSafeInteger(meta.addedRows) && Number(meta.addedRows) >= 0 &&
     Number.isSafeInteger(meta.updatedRows) && Number(meta.updatedRows) >= 0 &&
     Number.isSafeInteger(meta.removedRows) && Number(meta.removedRows) >= 0 &&
@@ -289,7 +313,8 @@ export async function commitSeasonalCatalogCache(input: {
         meta.sourceCommitId === nextIdentity.sourceCommitId &&
         meta.sourceSchemaVersion === nextIdentity.sourceSchemaVersion &&
         meta.processorVersion === SEASONAL_CATALOG_PROCESSOR_VERSION;
-      if (sameIdentity && !hasInvalidRows && existingRows.length === meta.rowCount) {
+      if (sameIdentity && !hasInvalidRows && existingRows.length === meta.rowCount &&
+          computeRowSetFingerprint(existingRows) === meta.rowSetFingerprint) {
         result = { committed: false, meta };
         return;
       }
@@ -324,6 +349,7 @@ export async function commitSeasonalCatalogCache(input: {
         ...nextIdentity,
         processedAt: new Date().toISOString(),
         rowCount: input.products.length,
+        rowSetFingerprint: computeRowSetFingerprint(input.products),
         addedRows,
         updatedRows,
         removedRows,
@@ -341,8 +367,10 @@ export async function commitSeasonalCatalogCache(input: {
         if (!metaVerified || !rowsVerified || settled) return;
         if (!isValidMeta(readMeta.result) || readMeta.result.sourceCommitId !== nextMeta.sourceCommitId ||
             readMeta.result.processorVersion !== nextMeta.processorVersion ||
+            readMeta.result.rowSetFingerprint !== nextMeta.rowSetFingerprint ||
             !Array.isArray(readRows.result) || readRows.result.length !== nextMeta.rowCount ||
-            !readRows.result.every(isValidProductRow)) {
+            !readRows.result.every(isValidProductRow) ||
+            computeRowSetFingerprint(readRows.result) !== nextMeta.rowSetFingerprint) {
           fail(new Error('Seasonal cache read-back không khớp; transaction đã bị hủy.'));
           return;
         }
@@ -381,6 +409,10 @@ export async function getSeasonalCatalogSnapshot(): Promise<SeasonalCatalogSnaps
           return;
         }
         const products = [...rows].sort((a, b) => a.sourceRowNumber - b.sourceRowNumber);
+        if (computeRowSetFingerprint(products) !== meta.rowSetFingerprint) {
+          reject(new Error('Seasonal Derived Cache fingerprint không khớp; không trả catalog đã bị thay đổi.'));
+          return;
+        }
         resolve({ meta, products });
       };
       metaRequest.onerror = () => reject(metaRequest.error ?? new Error('Không thể đọc Seasonal metadata.'));
