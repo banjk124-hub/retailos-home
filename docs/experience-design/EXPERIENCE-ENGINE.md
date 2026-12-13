@@ -144,6 +144,18 @@ Specify the response for each relevant input:
 
 A physically convincing control responds at the point of contact, uses proportionate resistance/settling, preserves hit targets and never makes animation a prerequisite for the operation. Avoid repeated shake, exaggerated bounce or color-only feedback that can obscure the real state.
 
+### 4.5 Three cooperating experience systems
+
+Treat these as distinct design responsibilities that may be coordinated in one experience:
+
+- **UI Motion:** Page/Tab/View/Overlay transitions, component entry/exit, layout continuity, hierarchy reveal, state morphing, timing and choreography. It answers *what moves, where, when and why*.
+- **Interaction Feedback:** immediate response to pointer, touch, keyboard, gesture and accepted business actions. It answers *what the employee feels/sees at contact and how the control communicates its real state*—pressed, focused, selected, pending, saved, successful, blocked or failed.
+- **Visual Effects:** expressive/decorative rendering such as atmosphere, depth, light, particles, distortion, shader/3D scenes and short-lived accent effects. It answers *what visual layer enriches the experience without changing task meaning or business truth*.
+
+They may share an engine or use separate local engines. A single feature may combine all three, but each effect must have an owner, trigger, lifecycle and bounded visual layer. A decorative effect must never obscure operational data, intercept input unintentionally, impersonate a business state or become a prerequisite for an operation.
+
+A well-designed Page/Tab/View transition may create a natural perceived time window while independent business/data work continues. This is an experience benefit, not a guarantee that computation will finish: never add artificial waiting, block the operation on animation or imply that data is ready when it is not.
+
 ## 5. Motion and visual-effects engine strategy
 
 There is no mandatory single animation technology and no rule that CSS must be the default.
