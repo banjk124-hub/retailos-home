@@ -106,6 +106,8 @@ assert.match(hamperCatalogSync, /getCachedSnapshotDatasets\(\['ton-gia'\]\)/);
 assert.match(hamperCatalogSync, /commitHamperCatalogCache/);
 assert.match(hamperCatalogSync, /HAMPER_CATALOG_PROCESSOR_VERSION/);
 assert.match(hamperLocalStore, /processorVersion: HAMPER_CATALOG_PROCESSOR_VERSION/);
+assert.match(hamperLocalStore, /readBack\.result\.processorVersion !== next\.processorVersion/,
+  "The Feature Cache processed marker must be verified in the same commit transaction as its output.");
 assert.match(hamperCatalogSync, /current\.processorVersion === HAMPER_CATALOG_PROCESSOR_VERSION/,
   "Hamper must skip processing only when both source and transformation versions already match.");
 assert.match(hamperCatalogSync, /HAMPER_CATALOG_CACHE_UPDATED_EVENT/);
