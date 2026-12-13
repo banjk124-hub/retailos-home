@@ -577,13 +577,13 @@ test('HAM-A persists and restores an archive mutation journal across a page relo
 });
 
 
-test('HAM-A rejects corrupt committed snapshots with duplicate product identity or mismatched ownership', async ({ page }) => {
+test('HAM-A preserves multiple saved rows with one GOLDCODE and rejects duplicate item IDs or mismatched ownership', async ({ page }) => {
   await resetHamperDatabase(page);
   const result = await page.evaluate(async () => {
     const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
     const createdAt = '2026-12-12T12:00:00.000Z';
-    const item = (id: string, goldcode: string, hamperId = 'hamper-integrity') => ({
-      id, hamper_id: hamperId, goldcode, barcode: '0893123', product_name: 'Sản phẩm ' + goldcode,
+    const item = (id: string, goldcode: string, barcode: string, hamperId = 'hamper-integrity') => ({
+      id, hamper_id: hamperId, goldcode, barcode, product_name: 'Sản phẩm ' + id,
       image_url: null, quantity: 1, applied_price: 10000, regular_price: null,
       promotion_label: null, raw_display_price: 'THƯỜNG: 10.000đ',
       snapshot_release_id: 'release-a', snapshot_date: '2026-12-12',
@@ -592,18 +592,44 @@ test('HAM-A rejects corrupt committed snapshots with duplicate product identity 
       id: 'hamper-integrity', name: 'Bộ quà kiểm tra', revision: 1, status: 'active',
       created_at: createdAt, updated_at: createdAt,
     };
-    const attempts = [];
-    for (const items of [
-      [item('item-1', '000123'), item('item-2', '000123')],
-      [item('item-1', '000123', 'hamper-other')],
-    ]) {
+    let duplicateGoldcodeAccepted = false;
+    try {
+      await local.commitHamperSharedDetail('app', {
+        ...base,
+        items: [
+          item('item-1', '000123', '0893123'),
+          item('item-2', '000123', '0893124'),
+        ],
+      });
+      const saved = await local.getHamperSharedDetail('app', 'hamper-integrity');
+      duplicateGoldcodeAccepted = saved?.items.length === 2
+        && saved.items.every((entry: any) => entry.goldcode === '000123')
+        && saved.items[0].id !== saved.items[1].id;
+    } catch { duplicateGoldcodeAccepted = false; }
+
+    const invalidOwnershipRejected = await (async () => {
       try {
-        await local.commitHamperSharedDetail('app', { ...base, items });
-        attempts.push(false);
-      } catch {
-        attempts.push(true);
-      }
-    }
+        await local.commitHamperSharedDetail('app', {
+          ...base,
+          items: [item('item-3', '000123', '0893123', 'hamper-other')],
+        });
+        return false;
+      } catch { return true; }
+    })();
+
+    const duplicateItemIdsRejected = await (async () => {
+      try {
+        await local.commitHamperSharedDetail('app', {
+          ...base,
+          items: [
+            item('item-duplicate', '000123', '0893123'),
+            item('item-duplicate', '000456', '0893456'),
+          ],
+        });
+        return false;
+      } catch { return true; }
+    })();
+
     const duplicateIndexRejected = await (async () => {
       try {
         await local.commitHamperSharedIndex({
@@ -617,9 +643,14 @@ test('HAM-A rejects corrupt committed snapshots with duplicate product identity 
         return false;
       } catch { return true; }
     })();
-    return { invalidSnapshotsRejected: attempts.every(Boolean), duplicateIndexRejected };
+    return { duplicateGoldcodeAccepted, invalidOwnershipRejected, duplicateItemIdsRejected, duplicateIndexRejected };
   });
-  expect(result).toEqual({ invalidSnapshotsRejected: true, duplicateIndexRejected: true });
+  expect(result).toEqual({
+    duplicateGoldcodeAccepted: true,
+    invalidOwnershipRejected: true,
+    duplicateItemIdsRejected: true,
+    duplicateIndexRejected: true,
+  });
 });
 
 
