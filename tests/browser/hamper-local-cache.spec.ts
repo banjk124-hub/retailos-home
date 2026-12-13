@@ -747,13 +747,25 @@ test('HAM-A restores the exact pending save request and payload after a page rel
     const items = [{
       goldcode: '000123',
       barcode: '0893123',
-      product_name: 'Sản phẩm kiểm thử',
+      product_name: 'Sản phẩm kiểm thử A',
       image_url: null,
       quantity: 2,
       applied_price: 10000,
       regular_price: null,
       promotion_label: null,
       raw_display_price: 'THƯỜNG: 10.000đ',
+      snapshot_release_id: 'release-a',
+      snapshot_date: '2026-12-13',
+    }, {
+      goldcode: '000123',
+      barcode: '0893124',
+      product_name: 'Sản phẩm kiểm thử B',
+      image_url: null,
+      quantity: 1,
+      applied_price: 12000,
+      regular_price: null,
+      promotion_label: null,
+      raw_display_price: 'THƯỜNG: 12.000đ',
       snapshot_release_id: 'release-a',
       snapshot_date: '2026-12-13',
     }];
@@ -774,7 +786,7 @@ test('HAM-A restores the exact pending save request and payload after a page rel
       userId: 'employee-recovery',
       selectedHamper: null,
       hamperName: 'Bộ quà cần khôi phục',
-      draftItems: [{ goldcode: '000123', quantity: 2 }],
+      draftItems: [{ goldcode: '000123', quantity: 2 }, { goldcode: '000123', quantity: 1 }],
       pendingMutation,
     });
   });
@@ -785,7 +797,7 @@ test('HAM-A restores the exact pending save request and payload after a page rel
   });
   expect(restored?.pendingMutation).toMatchObject({
     requestId: '8e7d2c10-72d2-4d9b-9d34-16a1a3c91c42',
-    items: [{ goldcode: '000123', quantity: 2 }],
+    items: [{ goldcode: '000123', quantity: 2 }, { goldcode: '000123', quantity: 1 }],
   });
   expect(restored?.pendingMutation?.fingerprint).toBe(JSON.stringify({
     hamperId: null,
