@@ -73,6 +73,7 @@ const seasonalSnapshot = {
   releaseId: 'release-13',
   snapshotDate: '2026-12-13',
   sourceCommitId: 'commit-13',
+  sourceSchemaVersion: '1',
   processorVersion: 1,
   rowCount: 7473,
 };
