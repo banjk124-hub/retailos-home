@@ -46,6 +46,7 @@
 | Cross-feature acceptance | ACCEPTANCE_CHECKLIST.md |
 | PWA release lifecycle | PWA_RUNTIME_RELEASE.md |
 | RetailOS Data architecture and lifecycle | [docs/retailos-data/README.md](../retailos-data/README.md) — SYSTEM, LIFECYCLE (SL-01..07), DATA_MAP, OPERATIONS |
+| Seasonal/Tết/Hamper architecture and sync | [docs/seasonal/HAM_REBUILD_ARCHITECTURE.md](../seasonal/HAM_REBUILD_ARCHITECTURE.md), [SEASONAL_SHARED_DERIVED_CACHE.md](../seasonal/SEASONAL_SHARED_DERIVED_CACHE.md), [TET_HAMPER_SELF_SELECT.md](../seasonal/TET_HAMPER_SELF_SELECT.md), [P6_HAMPER_SYNC_AUDIT.md](../seasonal/P6_HAMPER_SYNC_AUDIT.md), and [Hamper Feature Experience](../experience-design/features/hamper/FEATURE-EXPERIENCE.md) |
 | Employee Auth and DEV hardening/readiness | [AUTH_PROVISIONED_ACCOUNTS.md](../architecture/AUTH_PROVISIONED_ACCOUNTS.md) / [AUTH_HARDENING_READINESS.md](../architecture/AUTH_HARDENING_READINESS.md) |
 | Scanner contracts/history | SCANNER_ENGINE.md / SCANNER_HISTORY.md |
 | Existing Overlay architecture / scroll-lock lifecycle | UI_OVERLAY_ARCHITECTURE.md |
