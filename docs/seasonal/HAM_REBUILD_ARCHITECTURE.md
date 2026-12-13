@@ -205,6 +205,9 @@ Còn blocker:
 
 ### Data / background processing
 - Data Platform commit snapshot đã xác minh; Hamper chỉ đọc ton-gia từ Shared Local Cache.
+- Lifecycle mặc định dùng `startSharedDatasetConsumer`: startup bootstrap, invalidation theo dataset, reread IndexedDB, serialize/coalesce, foreground/online reconcile và capped retry. Hamper sở hữu source identity (release/date/Shared Cache commit/schema), processor version, parse và Feature Cache.
+- Snapshot handshake phải phát invalidation kể cả khi Shared Cache đã đầy đủ; cache dẫn xuất có thể thiếu hoặc stale độc lập với source cache. Mỗi tab phải phát local workspace invalidation cả khi tab khác đã thắng duplicate-write race.
+- Không xử lý nghiệp vụ khi route đóng bằng scheduler trung tâm; consumer thuộc app/session runtime, không thuộc màn hình.
 - Feature Cache parse/tính giá/tồn ở background; last-known-good tiếp tục hoạt động; lỗi refresh không làm mất Working State.
 - Không hiển thị loading/progress/toast cho snapshot refresh, cache hydration, Replay hoặc background computation.
 - Chỉ cảnh báo nghiệp vụ khi giá/tồn/khả năng lưu thực sự bị ảnh hưởng; cảnh báo gắn đúng dòng sản phẩm.
