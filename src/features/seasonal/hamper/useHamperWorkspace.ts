@@ -366,6 +366,10 @@ export function useHamperWorkspace({
   }, []);
 
   const startNewHamper = useCallback(async (draftAlreadyCleared = false) => {
+    if (pendingSaveMutationRef.current || pendingServerCommitRef.current) {
+      setError('Có giao dịch lưu chưa được đối chiếu với máy chủ. Hãy hoàn tất khôi phục trước khi tạo hoặc chuyển sang bộ quà khác.');
+      return;
+    }
     if (!draftAlreadyCleared && workspaceUserId) {
       try {
         await clearHamperWorkingState(workspaceUserId);
@@ -390,6 +394,10 @@ export function useHamperWorkspace({
   }, [workspaceUserId]);
 
   const openHamper = useCallback(async (hamperId: string, draftAlreadyCleared = false) => {
+    if (pendingSaveMutationRef.current || pendingServerCommitRef.current) {
+      setError('Có giao dịch lưu chưa được đối chiếu với máy chủ. Hãy hoàn tất khôi phục trước khi mở bộ quà khác.');
+      return;
+    }
     const requestId = openRequestRef.current + 1;
     openRequestRef.current = requestId;
     const details = await loadHamperDetails(hamperId);
@@ -409,6 +417,10 @@ export function useHamperWorkspace({
   }, [loadHamperDetails, selectHamper, workspaceUserId]);
 
   const requestOpenHamper = (hamperId: string) => {
+    if (pendingSaveMutationRef.current || pendingServerCommitRef.current) {
+      setError('Có giao dịch lưu chưa được đối chiếu với máy chủ. Hãy hoàn tất khôi phục trước khi chuyển bộ quà.');
+      return;
+    }
     if (selectedHamper?.id === hamperId) {
       setWorkspaceView('builder');
       return;
@@ -422,6 +434,10 @@ export function useHamperWorkspace({
   };
 
   const requestNewHamper = () => {
+    if (pendingSaveMutationRef.current || pendingServerCommitRef.current) {
+      setError('Có giao dịch lưu chưa được đối chiếu với máy chủ. Hãy hoàn tất khôi phục trước khi tạo bộ quà mới.');
+      return;
+    }
     if (dirty) {
       setPendingHamperId('new');
       setShowSwitchPrompt(true);
@@ -431,6 +447,12 @@ export function useHamperWorkspace({
   };
 
   const discardAndSwitchHamper = async () => {
+    if (pendingSaveMutationRef.current || pendingServerCommitRef.current) {
+      setError('Không thể bỏ bản nháp khi giao dịch lưu trước đó chưa được xác định. Hãy thử lưu lại để đối chiếu với máy chủ trước.');
+      setShowSwitchPrompt(false);
+      setPendingHamperId(null);
+      return;
+    }
     if (workspaceUserId) {
       try {
         await clearHamperWorkingState(workspaceUserId);
