@@ -29,6 +29,8 @@ export type ParsedPrice = {
   error?: string;
 };
 
+export type HamperCatalogIdentityMode = 'goldcode' | 'goldcode-barcode';
+
 export type HamperProduct = {
   source: string;
   goldcode: string;
@@ -39,7 +41,62 @@ export type HamperProduct = {
   displayPriceRaw: string;
   searchText: string;
   price: ParsedPrice;
+  /** Unique only within the active catalog snapshot; not a permanent product ID. */
+  catalogRowId?: string;
+  /** Identity rule observed when this row was parsed. */
+  catalogIdentityMode?: HamperCatalogIdentityMode;
+  /** True when even GOLDCODE + BARCODE cannot uniquely distinguish this source row. */
+  catalogIdentityAmbiguous?: boolean;
+  /** 1-based row number in the TỒN GIÁ sheet, including the header row. */
+  sourceRowNumber?: number;
 };
+
+export type HamperDraftIdentity = {
+  goldcode: string;
+  barcode?: string;
+  catalogIdentityMode?: HamperCatalogIdentityMode | 'legacy-barcode';
+  savedItem?: { barcode: string };
+};
+
+/** Build a unique UI row key for both current and legacy cached catalog records. */
+export function getHamperCatalogRowId(product: HamperProduct, catalog: readonly HamperProduct[]): string {
+  if (product.catalogRowId) return product.catalogRowId;
+  const group = catalog.filter((item) => item.goldcode === product.goldcode);
+  if (group.length === 1) return `gold:${encodeURIComponent(product.goldcode)}`;
+  const sameBarcode = group.filter((item) => item.barcode === product.barcode);
+  if (product.barcode && sameBarcode.length === 1) {
+    return `gold-bar:${encodeURIComponent(product.goldcode)}:${encodeURIComponent(product.barcode)}`;
+  }
+  return `ambiguous:${encodeURIComponent(product.goldcode)}:${catalog.indexOf(product)}`;
+}
+
+export function getHamperDraftLineId(draft: HamperDraftIdentity & { lineId?: string; catalogRowId?: string }): string {
+  if (draft.lineId) return draft.lineId;
+  if (draft.catalogRowId) return draft.catalogRowId;
+  const barcode = draft.barcode ?? draft.savedItem?.barcode;
+  return barcode ? `legacy-bar:${draft.goldcode}:${barcode}` : `legacy-gold:${draft.goldcode}`;
+}
+
+/**
+ * Resolve a selected draft row against the latest catalog.
+ * Current multiplicity is authoritative: a sole current GOLDCODE row is unambiguous
+ * even when its BARCODE changed; multiple current rows require an exact unique BARCODE.
+ */
+export function resolveHamperDraftProduct<T extends HamperDraftIdentity>(
+  draft: T,
+  catalog: readonly HamperProduct[],
+): HamperProduct | null {
+  const group = catalog.filter((product) => product.goldcode === draft.goldcode);
+  if (group.length === 0) return null;
+  if (group.length === 1) return group[0];
+
+  const barcode = draft.barcode ?? draft.savedItem?.barcode;
+  if (!barcode) return null;
+
+  const matches = group.filter((product) => product.barcode === barcode);
+  if (matches.length !== 1 || matches[0].catalogIdentityAmbiguous) return null;
+  return matches[0];
+}
 
 export type HamperPriceBaseline = {
   appliedPrice: number;
@@ -170,6 +227,7 @@ export function parseDisplayedPrice(rawValue: unknown): ParsedPrice {
   };
 }
 
+/** Parse every non-empty source row independently; GOLDCODE multiplicity is classified after parsing. */
 export function parseTonGiaDataset(data: unknown): HamperProduct[] {
   if (!Array.isArray(data) || data.length < 1 || !Array.isArray(data[0])) {
     throw new Error('Dataset TỒN GIÁ không có cấu trúc bảng hợp lệ.');
@@ -179,7 +237,7 @@ export function parseTonGiaDataset(data: unknown): HamperProduct[] {
     throw new Error('Cấu trúc cột TỒN GIÁ không khớp hợp đồng dữ liệu.');
   }
 
-  const products: HamperProduct[] = [];
+  const rows: Array<HamperProduct & { sourceRowNumber: number }> = [];
   data.slice(1).forEach((rawRow, index) => {
     if (!Array.isArray(rawRow) || rawRow.length !== EXPECTED_HEADERS.length) {
       throw new Error('Dòng dữ liệu TỒN GIÁ thứ ' + (index + 2) + ' không đủ 11 cột.');
@@ -193,7 +251,7 @@ export function parseTonGiaDataset(data: unknown): HamperProduct[] {
     if (!goldcode || !name) {
       throw new Error('Dòng dữ liệu TỒN GIÁ thứ ' + (index + 2) + ' thiếu GOLDCODE hoặc TÊN SẢN PHẨM.');
     }
-    products.push({
+    rows.push({
       source: toText(row[0]),
       goldcode,
       name,
@@ -203,9 +261,36 @@ export function parseTonGiaDataset(data: unknown): HamperProduct[] {
       displayPriceRaw: toText(row[10]),
       searchText: normalizeSearch([name, goldcode, barcode].join(' ')),
       price: parseDisplayedPrice(row[10]),
+      sourceRowNumber: index + 2,
     });
   });
-  return products;
+
+  const goldcodeCounts = new Map<string, number>();
+  const pairCounts = new Map<string, number>();
+  for (const row of rows) {
+    goldcodeCounts.set(row.goldcode, (goldcodeCounts.get(row.goldcode) ?? 0) + 1);
+    const pairKey = JSON.stringify([row.goldcode, row.barcode]);
+    pairCounts.set(pairKey, (pairCounts.get(pairKey) ?? 0) + 1);
+  }
+
+  return rows.map((row) => {
+    const groupCount = goldcodeCounts.get(row.goldcode) ?? 0;
+    const pairKey = JSON.stringify([row.goldcode, row.barcode]);
+    const pairCount = pairCounts.get(pairKey) ?? 0;
+    const catalogIdentityMode = groupCount === 1 ? 'goldcode' : 'goldcode-barcode';
+    const catalogIdentityAmbiguous = groupCount > 1 && (!row.barcode || pairCount > 1);
+    const catalogRowId = groupCount === 1
+      ? `gold:${encodeURIComponent(row.goldcode)}`
+      : catalogIdentityAmbiguous
+        ? `ambiguous:${encodeURIComponent(row.goldcode)}:${row.sourceRowNumber}`
+        : `gold-bar:${encodeURIComponent(row.goldcode)}:${encodeURIComponent(row.barcode)}`;
+    return {
+      ...row,
+      catalogRowId,
+      catalogIdentityMode,
+      catalogIdentityAmbiguous,
+    };
+  });
 }
 
 function normalizeSearch(value: string): string {

@@ -56,8 +56,8 @@ export default function HamperProductResults({
 
   return (
     <div className="tet-hamper-products">
-      {products.map((product) => (
-        <Surface as="article" variant="raised" interactive className="tet-hamper-product" key={product.goldcode}>
+      {products.map((product, index) => (
+        <Surface as="article" variant="raised" interactive className="tet-hamper-product" key={product.catalogRowId ?? `${product.goldcode}:${index}`}>
           <MotionButton variant="control"
             type="button"
             className="tet-hamper-product__detail"
@@ -79,6 +79,7 @@ export default function HamperProductResults({
                 <span className="tet-hamper-line__warning">{product.price.error || 'Chưa xác định được giá bán'}</span>
               )}
               <span className="tet-hamper-product__meta">
+                {product.catalogIdentityAmbiguous && <em className="tet-hamper-line__warning">Không thể phân biệt dòng</em>}
                 {product.price.promotionLabel && <em>{product.price.promotionLabel}</em>}
                 <span className={product.stock === null || product.stock <= 0 ? 'is-low' : 'is-available'}>
                   {product.stock === null ? 'Chưa rõ tồn' : product.stock <= 0 ? 'Hết hàng' : 'Còn ' + new Intl.NumberFormat('vi-VN').format(product.stock)}
@@ -91,7 +92,7 @@ export default function HamperProductResults({
             type="button"
             className="tet-hamper-add"
             aria-label={'Thêm ' + product.name + ' vào bộ quà'}
-            disabled={busy || !workspaceRestored || !product.price.valid || product.stock === null || product.stock <= 0}
+            disabled={busy || !workspaceRestored || !product.price.valid || product.stock === null || product.stock <= 0 || Boolean(product.catalogIdentityAmbiguous)}
             onClick={() => onAddProduct(product)}
           >
             <Icon icon={Plus} size={17} /><span>Thêm</span>

@@ -1,4 +1,4 @@
-import type { HamperPriceBaseline, HamperProduct } from './hamperPricing';
+import type { HamperCatalogIdentityMode, HamperPriceBaseline, HamperProduct } from './hamperPricing';
 
 const DATABASE_NAME = 'retailos-hamper-feature';
 const DATABASE_VERSION = 3;
@@ -9,7 +9,7 @@ const MUTATION_JOURNAL_STORE = 'mutation-journal';
 const CATALOG_KEY = 'ton-gia';
 const SCHEMA_VERSION = 1;
 /** Increment when the source-to-catalog transformation semantics change. */
-export const HAMPER_CATALOG_PROCESSOR_VERSION = 3;
+export const HAMPER_CATALOG_PROCESSOR_VERSION = 4;
 const SHARED_CACHE_SCHEMA_VERSION = 2;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -40,7 +40,14 @@ export type HamperSavedSnapshot = {
 };
 
 export type HamperDraftItemSnapshot = {
+  /** Stable local row key for this draft line, independent of GOLDCODE. */
+  lineId?: string;
   goldcode: string;
+  /** BARCODE captured when this particular source row was selected. */
+  barcode?: string;
+  /** Identity rule observed at selection time. */
+  catalogIdentityMode?: HamperCatalogIdentityMode | 'legacy-barcode';
+  catalogRowId?: string;
   quantity: number;
   savedItem?: HamperSavedItemSnapshot;
   priceBaseline?: HamperPriceBaseline;
@@ -161,6 +168,10 @@ function isValidProduct(value: unknown): value is HamperProduct {
     (product.imageUrl === null || (typeof product.imageUrl === 'string' && /^https?:\/\//i.test(product.imageUrl))) &&
     typeof product.searchText === 'string' &&
     typeof product.displayPriceRaw === 'string' &&
+    (product.catalogRowId === undefined || (typeof product.catalogRowId === 'string' && product.catalogRowId.length > 0)) &&
+    (product.catalogIdentityMode === undefined || product.catalogIdentityMode === 'goldcode' || product.catalogIdentityMode === 'goldcode-barcode') &&
+    (product.catalogIdentityAmbiguous === undefined || typeof product.catalogIdentityAmbiguous === 'boolean') &&
+    (product.sourceRowNumber === undefined || (Number.isSafeInteger(product.sourceRowNumber) && Number(product.sourceRowNumber) >= 2)) &&
     typeof price === 'object' && price !== null &&
     typeof price.valid === 'boolean' &&
     (price.appliedPrice === null || (Number.isSafeInteger(price.appliedPrice) && Number(price.appliedPrice) > 0)) &&
@@ -241,6 +252,10 @@ function isValidWorkingState(value: unknown, userId: string): value is HamperWor
     Array.isArray(state.draftItems) &&
     state.draftItems.every((item) => item && typeof item.goldcode === 'string' &&
       Number.isSafeInteger(item.quantity) && item.quantity > 0 &&
+      (item.lineId === undefined || (typeof item.lineId === 'string' && item.lineId.length > 0)) &&
+      (item.barcode === undefined || typeof item.barcode === 'string') &&
+      (item.catalogRowId === undefined || (typeof item.catalogRowId === 'string' && item.catalogRowId.length > 0)) &&
+      (item.catalogIdentityMode === undefined || item.catalogIdentityMode === 'goldcode' || item.catalogIdentityMode === 'goldcode-barcode' || item.catalogIdentityMode === 'legacy-barcode') &&
       (item.savedItem === undefined || isValidSavedItem(item.savedItem)) &&
       (item.priceBaseline === undefined || isValidPriceBaseline(item.priceBaseline))) &&
     (state.pendingMutation === undefined || (

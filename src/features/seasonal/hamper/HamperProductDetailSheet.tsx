@@ -31,7 +31,7 @@ export default function HamperProductDetailSheet({
   if (!isPresent || !displayProduct) return null;
   const activeProduct = displayProduct;
   const hasPrice = activeProduct.price.valid && activeProduct.price.appliedPrice !== null;
-  const canAdd = !busy && workspaceRestored && hasPrice && activeProduct.stock !== null && activeProduct.stock > 0;
+  const canAdd = !busy && workspaceRestored && hasPrice && activeProduct.stock !== null && activeProduct.stock > 0 && !activeProduct.catalogIdentityAmbiguous;
 
   return (
     <div
@@ -74,6 +74,11 @@ export default function HamperProductDetailSheet({
             <div><dt>Mã hàng</dt><dd>{activeProduct.goldcode}</dd></div>
             <div><dt>Mã vạch</dt><dd>{activeProduct.barcode || 'Chưa có'}</dd></div>
           </dl>
+          {activeProduct.catalogIdentityAmbiguous && (
+            <p className="tet-hamper-alert tet-hamper-alert--warning" role="status">
+              Dòng này có cùng GOLDCODE và BARCODE với một dòng khác trong Tồn Giá. Hamper chưa thể phân biệt an toàn để chọn.
+            </p>
+          )}
           <MotionButton variant="brand" type="button" className="tet-hamper-detail__add" disabled={!canAdd} onClick={() => { onAdd(activeProduct); requestClose(); }}>
             <Icon icon={Plus} size={18} /> Thêm vào bộ quà
           </MotionButton>
