@@ -353,7 +353,7 @@ export async function commitHamperCatalogCache(input: {
               readBack.result.sourceCachedAt !== next.sourceCachedAt ||
               readBack.result.sourceSchemaVersion !== next.sourceSchemaVersion ||
               readBack.result.processorVersion !== next.processorVersion ||
-              readBack.result.products.length !== next.products.length) {
+              JSON.stringify(readBack.result.products) !== JSON.stringify(next.products)) {
             reject(new Error('Xác minh cache catalog Hamper thất bại.'));
             return;
           }
