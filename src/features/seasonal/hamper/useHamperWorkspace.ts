@@ -478,6 +478,7 @@ export function useHamperWorkspace({
             selectedHamper: previousDraft.selectedHamper,
             hamperName: previousDraft.hamperName,
             draftItems: previousDraft.draftItems,
+            ...(pendingSaveMutationRef.current ? { pendingMutation: pendingSaveMutationRef.current } : {}),
           });
         } catch {
           pendingAccountSwitchRef.current = { userId: previousUserId, draft: previousDraft };

@@ -518,3 +518,43 @@ test('HAM-A rejects duplicate GOLDCODE and incomplete product identity instead o
     .toThrow('thiếu GOLDCODE hoặc TÊN SẢN PHẨM');
   expect(parseTonGiaDataset([header, row, Array(11).fill('')])).toHaveLength(1);
 });
+
+
+test('HAM-A persists and restores an archive mutation journal across a fresh module session', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const hamper = {
+      id: 'hamper-archive-recovery',
+      name: 'Bộ quà cần lưu trữ',
+      revision: 4,
+      status: 'active',
+      created_at: '2026-12-12T12:00:00.000Z',
+      updated_at: '2026-12-12T12:30:00.000Z',
+      itemCount: 3,
+    };
+    await local.savePendingHamperArchive({
+      userId: 'employee-archive',
+      requestId: 'archive-request-stable',
+      hamper,
+    });
+    const restored = await local.getPendingHamperArchive('employee-archive');
+    const otherEmployee = await local.getPendingHamperArchive('employee-other');
+    await local.clearPendingHamperArchive('employee-archive');
+    const cleared = await local.getPendingHamperArchive('employee-archive');
+    return {
+      requestId: restored?.requestId,
+      hamperId: restored?.hamper?.id,
+      revision: restored?.hamper?.revision,
+      otherEmployeeIsolated: otherEmployee === undefined,
+      cleared: cleared === undefined,
+    };
+  });
+  expect(result).toEqual({
+    requestId: 'archive-request-stable',
+    hamperId: 'hamper-archive-recovery',
+    revision: 4,
+    otherEmployeeIsolated: true,
+    cleared: true,
+  });
+});
