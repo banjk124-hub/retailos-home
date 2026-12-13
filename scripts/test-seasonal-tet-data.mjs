@@ -94,8 +94,8 @@ assert.match(seasonal, /Danh mục sản phẩm Tết/);
 assert.match(seasonal, /Hamper Kit/);
 assert.match(seasonal, /Hamper tự chọn/);
 assert.match(seasonal, /HamperBuilder/);
-assert.match(hamperWorkspace, /getCachedSnapshotDatasets\(\['ton-gia'\]\)/,
-  "Hamper must read the selected source dataset through Shared Local Cache.");
+assert.match(hamperCatalogSync, /getCachedSnapshotDatasets\(\['ton-gia'\]\)/,
+  "The app-scoped Hamper consumer must read the selected source dataset through Shared Local Cache.");
 assert.match(app, /startHamperCatalogSync/,
   "Hamper derived-cache synchronization must be owned by the authenticated app runtime, not its route.");
 assert.match(app, /startSharedDatasetEventBridge/);
