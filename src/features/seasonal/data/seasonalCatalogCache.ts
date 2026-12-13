@@ -21,6 +21,8 @@ export type SeasonalProductRow = {
   datasetId: typeof SEASONAL_CATALOG_DATASET_ID;
   rowId: string;
   sourceRowNumber: number;
+  /** All 11 source cells, unchanged in order and value type, for future Seasonal consumers. */
+  sourceColumns: unknown[];
   source: string;
   goldcode: string;
   name: string;
@@ -77,9 +79,7 @@ function parseStock(value: unknown): number | null {
 
 function rowFingerprint(row: Omit<SeasonalProductRow, 'fingerprint'>): string {
   return JSON.stringify([
-    row.sourceRowNumber, row.source, row.goldcode, row.name, row.barcode,
-    row.stockRaw, row.stock, row.imageUrl, row.displayPriceRaw,
-    row.identityMode, row.identityAmbiguous,
+    row.sourceRowNumber, row.sourceColumns, row.rowId, row.identityMode, row.identityAmbiguous,
   ]);
 }
 
@@ -110,6 +110,7 @@ export function parseSeasonalCatalogRows(data: unknown): SeasonalProductRow[] {
     rows.push({
       datasetId: SEASONAL_CATALOG_DATASET_ID,
       sourceRowNumber: index + 2,
+      sourceColumns: rawRow.slice(),
       source: toText(rawRow[0]),
       goldcode,
       name,
@@ -172,6 +173,7 @@ function isValidProductRow(value: unknown): value is SeasonalProductRow {
   return row.datasetId === SEASONAL_CATALOG_DATASET_ID &&
     typeof row.rowId === 'string' && row.rowId.length > 0 &&
     Number.isSafeInteger(row.sourceRowNumber) && Number(row.sourceRowNumber) >= 2 &&
+    Array.isArray(row.sourceColumns) && row.sourceColumns.length === EXPECTED_TON_GIA_HEADERS.length &&
     typeof row.source === 'string' &&
     typeof row.goldcode === 'string' && row.goldcode.length > 0 &&
     typeof row.name === 'string' && row.name.length > 0 &&
@@ -314,7 +316,7 @@ export async function commitSeasonalCatalogCache(input: {
           unchangedRows += 1;
         }
       }
-      const removedRows = Math.max(0, existingRows.length - [...oldById.keys()].filter((key) => nextById.has(key)).length);
+      const removedRows = hasInvalidRows ? 0 : Math.max(0, existingRows.length - [...oldById.keys()].filter((key) => nextById.has(key)).length);
       const nextMeta: SeasonalCatalogMeta = {
         datasetId: SEASONAL_CATALOG_DATASET_ID,
         schemaVersion: SEASONAL_CATALOG_SCHEMA_VERSION,
