@@ -1,5 +1,4 @@
-import { parseSeasonalCatalogRows, type SeasonalProductRow } from '../data/seasonalCatalogCache';
-export { parseSeasonalStock as parseStock } from '../data/seasonalCatalogCache';
+import type { SeasonalProductRow } from '../data/seasonalCatalogCache';
 
 const VND_FORMATTER = new Intl.NumberFormat('vi-VN', {
   style: 'currency',
@@ -157,10 +156,6 @@ export function toHamperProducts(rows: readonly SeasonalProductRow[]): HamperPro
   }));
 }
 
-/** Compatibility parser retained for fixtures; production sync consumes Seasonal cache rows. */
-export function parseTonGiaDataset(data: unknown): HamperProduct[] {
-  return toHamperProducts(parseSeasonalCatalogRows(data));
-}
 
 function normalizeSearch(value: string): string {
   return value.toLocaleLowerCase('vi-VN').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim();
