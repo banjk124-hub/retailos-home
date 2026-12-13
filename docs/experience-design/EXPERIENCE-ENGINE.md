@@ -95,7 +95,7 @@ For every animated or state-changing element, record the relevant fields:
 | Platform variant | Desktop/Mobile-specific composition or input behavior where needed |
 | Engine | CSS, WAAPI, GSAP, Motion, SVG, Canvas, WebGL or a deliberate combination |
 
-Not every decorative detail needs a row. Record every element whose timing, position, identity, state or disappearance affects comprehension, perceived continuity, interaction, accessibility or implementation correctness.
+Build the element inventory from the actual screen composition. Include every interactive control and every content/visual element that appears, disappears, changes position, changes identity or changes state—including text, labels, icons, values, badges, images, rows and overlays. Purely static decoration may be grouped when its individual timing/position has no interaction or comprehension consequence; do not leave an element's behavior ambiguous.
 
 ### 4.2 Timeline model
 
@@ -112,7 +112,7 @@ Typical timeline phases:
 
 These are planning vocabulary, not a mandatory sequence. Elements can start together, overlap, stagger or remain static. A screen may have nested timelines: Page transition, tab transition, bottom-sheet transition and a local component state transition. Their ownership and cancellation must be explicit.
 
-**Default rule:** when a Page, Tab, View or Overlay changes, its designed transition begins from the relevant navigation/action trigger. It does not wait for business data, Snapshot refresh or feature computation. Data readiness is a separate timeline governed by PCR-01. The two timelines may overlap. They must not block each other.
+**Default rule:** every Page, Tab, View and Overlay navigation change must have an explicit transition decision. A designed transition is the default; choosing an immediate/no-motion handoff is a deliberate design decision, not an accidental omission. When motion is defined, it begins from the accepted navigation/action trigger. It does not wait for business data, Snapshot refresh or Feature computation. Data readiness is a separate timeline governed by PCR-01. The two timelines may overlap; neither may block the other.
 
 If the target code chunk itself is not yet available, preserve the source context and run the destination transition using a truthful lightweight destination frame/structure where feasible. If the platform/runtime cannot do so, document the constraint and keep the failure state honest; do not claim the transition is data-independent until verified.
 
