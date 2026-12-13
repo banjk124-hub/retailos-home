@@ -1064,7 +1064,7 @@ test('SEASONAL-01 preserves duplicate rows and incrementally reconciles the shar
     const changedA = [...rowA];
     changedA[4] = 4;
     const rowD = ['KHO', '000789', 'Sản phẩm D', '444', 2, 20000, '2026-12-13', '', '', '', 'THƯỜNG: 20.000đ'];
-    const secondSource = source([headers, changedA, rowC, rowD], 'commit-b', '2026-12-13T01:02:00.000Z');
+    const secondSource = source([headers, changedA, Array(11).fill(''), rowC, rowD], 'commit-b', '2026-12-13T01:02:00.000Z');
     const secondRows = seasonal.parseSeasonalCatalogRows(secondSource.data);
     const secondCommit = await seasonal.commitSeasonalCatalogCache({ source: secondSource, products: secondRows });
     const secondSnapshot = await seasonal.getSeasonalCatalogSnapshot();
