@@ -17,6 +17,8 @@ export type CachedSnapshotDataset = {
   snapshotDate: string;
   publishedAt?: string;
   cachedAt: string;
+  /** Unique identity for this atomic local commit; absent only on legacy cache records. */
+  commitId?: string;
   schemaVersion?: string;
   data: unknown;
 };
