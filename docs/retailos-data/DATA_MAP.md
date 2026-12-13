@@ -111,7 +111,10 @@ The committed `ton-gia` dataset is normalized once by the app/session-scoped Sea
 | TỒN | `stockRaw`, `stock` | Current stock validation |
 | ẢNH BARCODE | `imageUrl` | Product image |
 | GIÁ BÁN HIỂN THỊ | `displayPriceRaw` | Hamper-owned price parser |
-| GIÁ BÁN | Preserved only in source Shared Cache | Never a fallback for displayed-price parsing |
+| GIÁ BÁN | `sourceColumns[5]` | Retained for future Seasonal consumers; never a Hamper fallback |
+| NGÀY CẬP NHẬT | `sourceColumns[6]` | Retained as source value; no Hamper date inference |
+| THÔNG TIN | `sourceColumns[7]` | Retained for future Seasonal consumers |
+| BANNER | `sourceColumns[9]` | Retained for future Seasonal consumers |
 
 Every non-empty source row remains distinct. Single-row GOLDCODE groups use GOLDCODE identity; multi-row groups require a unique GOLDCODE + BARCODE pair; repeated/blank pairs remain explicitly ambiguous. No deduplication or aggregation is performed.
 
