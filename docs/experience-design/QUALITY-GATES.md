@@ -57,7 +57,12 @@ A feature is not complete because the UI looks polished, a mockup is approved or
 - [ ] Last-known-good content remains usable during Snapshot refresh and feature computation.
 - [ ] Background discovery, transfer, validation, Shared Cache commit and Feature Cache preparation remain silent; no employee-facing technical sync/loading/progress UI or acknowledgement is introduced.
 - [ ] Data Platform emits reliable committed-data/version signals; the Feature owns its dataset selection, business calculations, derived cache and Working State.
+- [ ] Feature-derived cache processing is app/session-scoped and independent of whether its route is mounted while the authenticated app runtime is active.
+- [ ] The Feature persists the identity of its relevant source versions and calculation/schema version with the committed output; unchanged inputs are reused, changed inputs are processed once/idempotently, and output plus processed marker are verified before the marker advances.
+- [ ] Startup, duplicate events and recovery reconcile source identity against the persisted processed identity; opening the app or screen does not cause unconditional recomputation or redundant writes.
 - [ ] Active/dirty Working State is preserved; data refresh cannot overwrite in-progress employee work.
+- [ ] If the Feature is open, changed business state updates all affected values, text, counts, controls, validation, selections and relevant alerts without resetting the active journey or silently rewriting employee intent.
+- [ ] Business alerts are tied to concrete operational impact and relevant entity/task/device context, and are deduplicated across retries and startup reconciliation.
 - [ ] Completed valid feature outputs can be replaced independently; unrelated outputs and UI regions are not reset.
 - [ ] Presentation updates only affected content and does not replay the whole screen or animate merely because background work completed.
 - [ ] First-use/no-cache, stale-but-usable, partial, failure, retry/resume and genuinely business-blocking cases are truthful.
