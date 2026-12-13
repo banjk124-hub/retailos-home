@@ -215,6 +215,7 @@ export function parseDisplayedPrice(rawValue: unknown): ParsedPrice {
   };
 }
 
+/** Parse every non-empty source row independently; GOLDCODE multiplicity is classified after parsing. */
 export function parseTonGiaDataset(data: unknown): HamperProduct[] {
   if (!Array.isArray(data) || data.length < 1 || !Array.isArray(data[0])) {
     throw new Error('Dataset TỒN GIÁ không có cấu trúc bảng hợp lệ.');
