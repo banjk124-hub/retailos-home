@@ -72,9 +72,9 @@ There is no timer or polling loop. Events are invalidation hints; Home rereads t
 ## 6. P4 acceptance
 
 - [ ] Exact-head CI and browser tests pass.
-- [ ] Home reports 0/5, partial, ready and mixed release states accurately.
-- [ ] New Shared Cache commit events refresh Home without polling.
-- [ ] Seasonal ready/degraded/error states render accurately.
-- [ ] Legacy module-notice status no longer drives the Shared Cache indicator.
-- [ ] Diagnostics survive reload and never replace the last-known-good catalog.
-- [ ] No cloud/Supabase resource or production data change.
+- [x] Home reports 0/5, partial, ready and mixed release/date/commit states accurately.
+- [x] Shared Cache commit events refresh Home without polling.
+- [x] Seasonal ready/stale/degraded/error states render accurately.
+- [x] Legacy module-notice status no longer drives the Shared Cache indicator.
+- [x] Diagnostics survive reload and never replace the last-known-good catalog.
+- [x] No cloud/Supabase resource or production data change.
