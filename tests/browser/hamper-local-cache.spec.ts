@@ -790,6 +790,7 @@ test('HAM-10 bootstraps from existing Shared Cache and reconciles same-release s
   const result = await page.evaluate(async () => {
     const cache: any = await import('/src/features/data/moduleDataService.ts');
     const sync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
+    const seasonalSync: any = await import('/src/features/seasonal/data/seasonalCatalogSync.ts');
     const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
     const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
     const row = (name: string, stock: number) => ['KHO', '000123', name, '0893123', stock, 10000, '2099-01-01', '', '', '', 'THƯỜNG: 10.000đ'];
@@ -801,6 +802,7 @@ test('HAM-10 bootstraps from existing Shared Cache and reconciles same-release s
     await cache.commitSharedSnapshotDatasets(releaseId, snapshotDate, [
       { datasetId: 'ton-gia', data: [headers, row('Sản phẩm ban đầu', 8)], schemaVersion: 'ton-gia-v1' },
     ], { emitEvent: false, publishedAt });
+    const stopSeasonal = seasonalSync.startSeasonalCatalogSync();
     let stop: (() => void) | null = sync.startHamperCatalogSync();
     let stopSecond: (() => void) | null = null;
     const waitForCatalog = async (expectedName: string) => {
@@ -842,6 +844,7 @@ test('HAM-10 bootstraps from existing Shared Cache and reconciles same-release s
     } finally {
       stop?.();
       stopSecond?.();
+      stopSeasonal();
     }
   });
   expect(result).toEqual({
@@ -860,6 +863,7 @@ test('HAM-11 a failed source parse recovers through bounded retry without anothe
   const result = await page.evaluate(async () => {
     const cache: any = await import('/src/features/data/moduleDataService.ts');
     const sync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
+    const seasonalSync: any = await import('/src/features/seasonal/data/seasonalCatalogSync.ts');
     const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
     const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
     const valid = [headers, ['KHO', '000456', 'Sản phẩm phục hồi', '0893456', 5, 10000, '2099-01-02', '', '', '', 'THƯỜNG: 10.000đ']];
@@ -872,6 +876,7 @@ test('HAM-11 a failed source parse recovers through bounded retry without anothe
       observedFailure = true;
       originalWarn(...args);
     };
+    const stopSeasonal = seasonalSync.startSeasonalCatalogSync();
     const stop = sync.startHamperCatalogSync();
     try {
       for (let index = 0; index < 100 && !observedFailure; index += 1) {
@@ -889,6 +894,7 @@ test('HAM-11 a failed source parse recovers through bounded retry without anothe
       return { observedFailure, recoveredReleaseId: catalog?.releaseId, recoveredName: catalog?.products[0]?.name };
     } finally {
       stop();
+      stopSeasonal();
       console.warn = originalWarn;
     }
   });
@@ -905,8 +911,10 @@ test('HAM-12 a first Snapshot commit initializes the catalog after an empty loca
   const result = await page.evaluate(async () => {
     const cache: any = await import('/src/features/data/moduleDataService.ts');
     const sync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
+    const seasonalSync: any = await import('/src/features/seasonal/data/seasonalCatalogSync.ts');
     const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
     const before = await cache.getCachedSnapshotDatasets(['ton-gia']);
+    const stopSeasonal = seasonalSync.startSeasonalCatalogSync();
     const stop = sync.startHamperCatalogSync();
     try {
       const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
@@ -926,6 +934,7 @@ test('HAM-12 a first Snapshot commit initializes the catalog after an empty loca
       };
     } finally {
       stop();
+      stopSeasonal();
     }
   });
   expect(result).toEqual({
@@ -941,6 +950,7 @@ test('HAM-14 reconciles an eventless Shared Cache replacement during the same ac
   const result = await page.evaluate(async () => {
     const cache: any = await import('/src/features/data/moduleDataService.ts');
     const sync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
+    const seasonalSync: any = await import('/src/features/seasonal/data/seasonalCatalogSync.ts');
     const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
     const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
     const row = (name: string, stock: number) => ['KHO', '009876', name, '08939876', stock, 12000, '2099-01-06', '', '', '', 'THƯỜNG: 12.000đ'];
@@ -992,11 +1002,13 @@ test('HAM-13 sibling tabs refresh their active Hamper workspace after one Featur
   const start = async (target: import('@playwright/test').Page) => target.evaluate(async () => {
     const data: any = await import('/src/features/data/moduleDataService.ts');
     const sync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
+    const seasonalSync: any = await import('/src/features/seasonal/data/seasonalCatalogSync.ts');
     const bridge = data.startSharedDatasetEventBridge();
+    const stopSeasonal = seasonalSync.startSeasonalCatalogSync();
     const stop = sync.startHamperCatalogSync();
     let workspaceUpdates = 0;
     window.addEventListener(sync.HAMPER_CATALOG_CACHE_UPDATED_EVENT, () => { workspaceUpdates += 1; });
-    (window as any).__hamperConsumerCleanup = () => { stop(); bridge(); };
+    (window as any).__hamperConsumerCleanup = () => { stop(); stopSeasonal(); bridge(); };
     (window as any).__hamperWorkspaceUpdates = () => workspaceUpdates;
   });
   await start(page);
