@@ -7,6 +7,7 @@ const hook = readFileSync(new URL('../src/features/home/hooks/useHomeSnapshotNot
 const homeDataHook = readFileSync(new URL('../src/features/home/hooks/useHomeSharedDataStatus.ts', import.meta.url), 'utf8');
 const homeStatusRules = readFileSync(new URL('../src/features/home/sharedSnapshotStatusRules.ts', import.meta.url), 'utf8');
 const seasonalDiagnostics = readFileSync(new URL('../src/features/seasonal/data/seasonalProcessorDiagnostics.ts', import.meta.url), 'utf8');
+const seasonalCache = readFileSync(new URL('../src/features/seasonal/data/seasonalCatalogCache.ts', import.meta.url), 'utf8');
 
 
 assert.match(home, /useHomeSnapshotNotices\(\)/);
@@ -22,6 +23,11 @@ assert.match(homeDataHook, /SEASONAL_PROCESSOR_STATUS_UPDATED_EVENT/);
 assert.match(homeDataHook, /getSeasonalCatalogMeta/);
 assert.doesNotMatch(homeDataHook, /getSeasonalCatalogSnapshot/,
   'Home must read Seasonal metadata rather than scan all product rows.');
+const seasonalMetaReaderStart = seasonalCache.indexOf('export async function getSeasonalCatalogMeta');
+const seasonalMetaReaderEnd = seasonalCache.indexOf('export async function getSeasonalCatalogSnapshot', seasonalMetaReaderStart);
+assert.ok(seasonalMetaReaderStart >= 0 && seasonalMetaReaderEnd > seasonalMetaReaderStart);
+assert.doesNotMatch(seasonalCache.slice(seasonalMetaReaderStart, seasonalMetaReaderEnd), /ROW_STORE|getAll/,
+  'Home metadata reads must not scan the full Seasonal row store.');
 assert.doesNotMatch(homeDataHook, /getCachedModuleSnapshots|MODULE_SNAPSHOTS_UPDATED_EVENT/);
 assert.match(homeStatusRules, /summarizeSharedSnapshotStatus/);
 assert.match(homeStatusRules, /summarizeSeasonalCacheStatus/);
