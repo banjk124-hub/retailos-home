@@ -1,6 +1,6 @@
 # Seasonal Shared Derived Cache
 
-**Status:** P3 implementation branch. Source data remains in Data Platform Shared Local Cache. No Cloudflare or Supabase schema, API, or Realtime change is part of this layer.
+**Status:** Implemented on `main`; P6 source audit completed. Mainline CI #3625 passed the preflight and Data Platform IndexedDB/recovery runtime suite. Source data remains in Data Platform Shared Local Cache. No Cloudflare or Supabase schema, API, or Realtime change is part of this layer.
 
 ## 1. Ownership and data path
 
@@ -104,13 +104,26 @@ The Tết product catalog and Hamper Kit are not activated by P3. They may consu
 
 ## 8. P3 acceptance
 
-- [ ] Exact-head CI and production build pass.
-- [ ] Duplicate GOLDCODE rows remain distinct through Seasonal cache and Hamper projection.
-- [ ] Same release/date with a different Shared Cache commit reprocesses.
-- [ ] Same processed identity skips recomputation and writes.
-- [ ] Changed input updates only changed row records; new/removed rows are reconciled.
-- [ ] Older or malformed input retains last-known-good cache.
-- [ ] Fresh install builds the derived cache from the committed Shared Local Cache.
-- [ ] Two tabs converge through local Shared Cache invalidation without polling.
-- [ ] Hamper Working State remains untouched by catalog refresh.
-- [ ] P4 diagnostics and broader reinstall/multi-device/account acceptance remain separate gates.
+- [x] Mainline CI #3625 and production build pass.
+- [x] Duplicate GOLDCODE rows remain distinct through Seasonal cache and Hamper projection (SEASONAL-01).
+- [x] Same release/date with a different Shared Cache commit reprocesses (HAM-10).
+- [x] Same processed identity skips recomputation and writes (HAM-10).
+- [x] Changed input updates changed row records; new/removed rows are reconciled (SEASONAL-01).
+- [x] Older or malformed input retains last-known-good cache (HAM-01/HAM-11).
+- [x] Fresh install builds the derived cache from the committed Shared Local Cache (HAM-12).
+- [x] Two tabs converge through local Shared Cache invalidation without polling (HAM-13).
+- [x] Catalog, Feature Cache and Working State have independent persistence lifecycles; authenticated physical-device draft-preservation acceptance remains open.
+- [x] P4 diagnostics and Home indicator ownership are merged and covered by the Home status browser suite.
+
+## 9. P6 — Hamper Snapshot Sync validation
+
+P6 traces the consumer chain from Data Platform Shared Local Cache through Seasonal normalization and Hamper projection. The detailed source audit is recorded in [P6 — Hamper Snapshot Sync Audit](./P6_HAMPER_SYNC_AUDIT.md).
+
+- Same-release source replacement is detected using source commit identity, not release/date alone.
+- Seasonal normalization is route-independent and app/session-scoped; Hamper projection is a separate consumer of the Seasonal Derived Cache.
+- Missed invalidation recovery is lifecycle-driven (startup, explicit feature entry, commit event, visibility/pageshow, online and bounded retry); there is no periodic polling.
+- A valid projection commit emits a local invalidation; the active workspace rereads the committed Hamper Feature Cache.
+- No snapshot catalog rows, temporary basket edits or draft state are sent through Supabase Realtime.
+- CI #3625 passed the configured Data Platform IndexedDB/recovery suite, including HAM-10 through HAM-14 and SEASONAL-01.
+
+**P6 result:** source architecture and regression coverage PASS. Exact day-11/day-13 source comparison and authenticated offline/reconnect device acceptance remain open; CI does not substitute for those checks.
