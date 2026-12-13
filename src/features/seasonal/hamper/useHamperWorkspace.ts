@@ -10,6 +10,7 @@ import {
 } from './hamperPricing';
 import { subscribeToHamperChanges, type HamperBroadcastMessage } from './hamperSync';
 import { HAMPER_CATALOG_CACHE_UPDATED_EVENT } from './hamperCatalogSync';
+import { requestSharedDatasetReconciliation } from '../../data/sharedDatasetConsumer';
 import {
   getSavedHamperSyncSnapshot,
   saveSavedHamper,
@@ -645,6 +646,9 @@ export function useHamperWorkspace({
     if (!isPageActive) return;
     const handleCatalogCacheUpdated = () => { void loadCatalog(); };
     window.addEventListener(HAMPER_CATALOG_CACHE_UPDATED_EVENT, handleCatalogCacheUpdated);
+    // Entering the Feature is a lifecycle boundary: reconcile its source identity
+    // before relying on the cached catalog, without polling or unconditional rebuilds.
+    requestSharedDatasetReconciliation(['ton-gia']);
     void loadCatalog();
     // The app-scoped consumer owns source parsing and cache commits. This route only
     // hydrates its view state from the committed Feature Cache.
