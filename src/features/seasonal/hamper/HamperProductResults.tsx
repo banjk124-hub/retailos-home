@@ -56,8 +56,8 @@ export default function HamperProductResults({
 
   return (
     <div className="tet-hamper-products">
-      {products.map((product) => (
-        <Surface as="article" variant="raised" interactive className="tet-hamper-product" key={product.goldcode}>
+      {products.map((product, index) => (
+        <Surface as="article" variant="raised" interactive className="tet-hamper-product" key={product.catalogRowId ?? `${product.goldcode}:${index}`}>
           <MotionButton variant="control"
             type="button"
             className="tet-hamper-product__detail"
@@ -91,7 +91,7 @@ export default function HamperProductResults({
             type="button"
             className="tet-hamper-add"
             aria-label={'Thêm ' + product.name + ' vào bộ quà'}
-            disabled={busy || !workspaceRestored || !product.price.valid || product.stock === null || product.stock <= 0}
+            disabled={busy || !workspaceRestored || !product.price.valid || product.stock === null || product.stock <= 0 || Boolean(product.catalogIdentityAmbiguous)}
             onClick={() => onAddProduct(product)}
           >
             <Icon icon={Plus} size={17} /><span>Thêm</span>
