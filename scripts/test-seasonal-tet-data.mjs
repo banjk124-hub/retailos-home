@@ -127,7 +127,7 @@ assert.match(hamper, /useHamperWorkspace/);
 assert.doesNotMatch(hamper, /catalogError|setCatalogError/,
   "Background catalog refresh errors must not leak into employee-facing UI.");
 assert.match(hamper, /formatHamperSnapshotDate/);
-assert.match(hamperWorkspace, /last-known-good data remains active/);
+assert.match(hamperCatalogSync, /last-known-good feature cache retained/);
 assert.match(hamper, /HamperLibraryView/);
 assert.match(hamper, /HamperProductResults/);
 assert.match(hamper, /HamperProductDetailSheet/);
