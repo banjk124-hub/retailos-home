@@ -19,6 +19,9 @@ assert.match(homeDataHook, /getCachedSnapshotDatasets\(SNAPSHOT_DATASET_IDS\)/);
 assert.match(homeDataHook, /SHARED_DATASETS_UPDATED_EVENT/);
 assert.match(homeDataHook, /SEASONAL_DERIVED_CACHE_UPDATED_EVENT/);
 assert.match(homeDataHook, /SEASONAL_PROCESSOR_STATUS_UPDATED_EVENT/);
+assert.match(homeDataHook, /getSeasonalCatalogMeta/);
+assert.doesNotMatch(homeDataHook, /getSeasonalCatalogSnapshot/,
+  'Home must read Seasonal metadata rather than scan all product rows.');
 assert.doesNotMatch(homeDataHook, /getCachedModuleSnapshots|MODULE_SNAPSHOTS_UPDATED_EVENT/);
 assert.match(homeStatusRules, /summarizeSharedSnapshotStatus/);
 assert.match(homeStatusRules, /summarizeSeasonalCacheStatus/);
