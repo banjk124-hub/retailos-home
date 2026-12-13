@@ -1,9 +1,9 @@
 # Hamper tự chọn — Feature Experience Record
 
-**Trạng thái:** Đã triển khai cấu trúc trải nghiệm và kiến trúc local-first trên branch; chưa nghiệm thu runtime.  
-**Định hướng đã chốt:** Một App = một cửa hàng; shared data/cache của Hamper thuộc phạm vi App, không phân chia SITE bên trong App; Working State thuộc nhân viên trên thiết bị. Supabase nhận mutation đã chốt và phát tín hiệu đồng bộ; Local Cache là đường đọc thường ngày. ED/PCR-01 chi phối toàn bộ data-to-experience lifecycle.  
-**Branch:** fix/ham-01-feature-cache-ham-02-working-state  
-**PR:** #339 — Draft; chưa merge.  
+**Trạng thái:** Hamper implementation P0–P4 đã merge vào `main`; P6 source audit hoàn tất và CI #3625 PASS. Authenticated two-device và physical-device UX acceptance vẫn mở.  
+**Định hướng đã chốt:** Một App = một cửa hàng; shared data/cache của Hamper thuộc phạm vi App; Working State thuộc nhân viên trên thiết bị. Supabase nhận mutation đã chốt; Local Cache là đường đọc thường ngày. ED/PCR-01 chi phối data-to-experience lifecycle.  
+**Main baseline:** `5ef640534480a273990917f4eb1e434994893e17`.  
+**PR history:** #339, #347–#350 và #352 đã merge.  
 **Production:** chưa thay đổi.
 
 ## 1. Business frame
@@ -20,7 +20,7 @@
 - Nhân viên có thể bị gián đoạn, chuyển màn hình, reload, mất mạng hoặc tiếp tục trên thiết bị khác.
 - Danh mục sản phẩm lấy từ dataset ton-gia đã commit trong Data Platform Shared Local Cache.
 - Feature Cache giữ danh mục đã parse; Working State giữ bản nháp của nhân viên trên thiết bị.
-- App/session-scoped Seasonal processor dùng `startSharedDatasetConsumer` để chuẩn hóa `ton-gia` vào Seasonal Shared Derived Cache; Hamper project các row này vào Feature Cache riêng. Active workspace reread cache mới mà không reset Working State. Giỏ tạm đồng bộ giữa các thiết bị của cùng nhân viên là phạm vi riêng, chưa được triển khai trong P3.
+- App/session-scoped Seasonal processor dùng `startSharedDatasetConsumer` để chuẩn hóa `ton-gia` vào Seasonal Shared Derived Cache; Hamper project các row này vào Feature Cache riêng. Active workspace reread cache mới mà không reset Working State. Giỏ tạm đồng bộ giữa các thiết bị của cùng nhân viên là phạm vi riêng, chưa được triển khai và không thuộc P6.
 - Hamper đã lưu là dữ liệu dùng chung; không phải giao dịch kho và không thay đổi tồn.
 
 ## 3. Baseline đã rà soát
@@ -78,6 +78,15 @@ Tại commit 8331a58f26f539bcd7652d21ba4fa491df0d3bb9:
 
 ## 5. Ngôn ngữ thiết kế và nội dung
 
+### Platform logic and presentation ownership
+
+- Business rules, domain state, data contracts, validation, persistence, calculations and save/conflict semantics are shared between Desktop and Mobile by default.
+- A platform-specific UI/UX or workflow is separated only when Desktop/Mobile is explicitly named in the requirement and the difference is justified by screen capability or operating context.
+- When no platform-specific difference is requested, retain one workflow and shared semantics; adapt arrangement, density, panel/sheet placement and interaction affordances to screen size rather than duplicating business logic.
+- Tablet is reviewed against its actual viewport and capabilities; it is not automatically treated as a scaled Desktop or Mobile.
+- The current feature record documents the implemented baseline. A further UI/UX redesign is deferred to a dedicated ED + PCR-01 pass; this P6/documentation reconciliation does not approve a new visual direction.
+
+
 - Dùng Be Vietnam Pro và RetailOS semantic tokens cho typography, màu, trạng thái và spacing.
 - Không tạo bảng token riêng cho Hamper và không dùng hardcoded palette.
 - Product card không trình bày barcode/GOLDCODE như headline. Tên sản phẩm và giá bán hiện tại phải nổi bật; hình ảnh hỗ trợ nhận diện; tồn là trạng thái vận hành rõ ràng. GOLDCODE không phải khóa dòng duy nhất: catalog có một dòng thì đối chiếu theo GOLDCODE; catalog có nhiều dòng cùng mã thì đối chiếu theo GOLDCODE + BARCODE.
@@ -99,12 +108,13 @@ Tại commit 8331a58f26f539bcd7652d21ba4fa491df0d3bb9:
 
 ### Local persistence
 
-IndexedDB riêng của Hamper, database version 2:
-- catalog: danh mục ton-gia đã parse và release metadata.
+IndexedDB riêng của Hamper, database version 3:
+- catalog: Hamper price/search projection từ Seasonal rows.
 - working-state: bản nháp theo authenticated user.
 - shared-cache: summary, detail và Replay cursor dùng chung trong phạm vi App.
+- mutation-journal: pending save/archive request, request ID và payload fingerprint để retry idempotent.
 
-Shared cache hiện dùng một object store shared-cache với nhiều record type. Working State phân vùng theo user ID; shared-cache không phân vùng theo user ID. App là ranh giới cửa hàng; IndexedDB được cô lập theo origin/App. Không tạo site_id/store_id để chia sẻ Hamper bên trong một App. Cần migration cache cũ từ user-key sang app-key để không làm mất last-known-good khi nâng phiên bản.
+Shared cache dùng một object store với nhiều record type. Working State phân vùng theo user ID; shared-cache không phân vùng theo user ID. App là ranh giới cửa hàng; IndexedDB được cô lập theo origin/App. Migration legacy shared-cache user-key sang app-key đã được triển khai để bảo toàn last-known-good.
 
 ### Supabase read/write
 
@@ -116,7 +126,7 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 - Không truy vấn Supabase theo từng lần mở Library, mở chi tiết hoặc mỗi lần render; UI đọc shared-cache local.
 - Một lần full snapshot bootstrap khi thiết bị chưa có cache và reconciliation khi phát hiện mất event/quá retention là ngoại lệ phục hồi, không phải read path thường ngày. Không dùng chúng làm polling.
 - Save thành công cập nhật local cache từ kết quả mutation và dữ liệu đã gửi; không read-after-write.
-- Các migration DEV hiện có còn read RPC; cần đánh giá lại và chỉ giữ nếu cần cho bootstrap/recovery đã được chấp thuận. Production chưa thay đổi.
+- Legacy list/detail read RPC đã được drop; full snapshot RPC là đường bootstrap/recovery có điều kiện khi cache chưa có hoặc cần reconciliation. Không dùng full snapshot làm read path thường ngày. Production chưa thay đổi.
 
 ### Broadcast Replay
 
@@ -157,21 +167,23 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 - private.tet_hamper_mutations đã bật RLS và thu hồi quyền trực tiếp của PUBLIC/anon/authenticated. Không tạo policy cố ý để giữ deny-by-default; chỉ private SECURITY DEFINER implementation do postgres sở hữu được dùng trong luồng lưu.
 - **Đã chốt:** một App = một cửa hàng; Go! Hồng Ngự 1508 là App độc lập. Không phân chia SITE/store bên trong App, không chia sẻ dữ liệu giữa các App cửa hàng. Authentication dùng để định danh; quyền nghiệp vụ chủ yếu do Frontend điều khiển. RLS/function grants vẫn bảo vệ boundary dữ liệu và từ chối truy cập anonymous.
 
-## 9. Acceptance còn thiếu
+## 9. Acceptance state
 
-- [ ] Exact-head CI chạy xanh sau toàn bộ thay đổi hiện tại.
-- [ ] Browser acceptance bằng authenticated employee trên hai thiết bị.
-- [ ] Cache-first reload: cache hit không đọc full list lại.
-- [ ] Replay miss/reconnect/offline và reconciliation khi cursor quá 72 giờ hoặc đạt 100 message.
-- [ ] Save atomic, idempotency, revision conflict và local cache update không read-after-write.
-- [ ] Giá/khuyến mãi/tồn thay đổi giữa lúc thêm sản phẩm và lưu.
-- [ ] Draft không mất khi quay lại library, reload, đổi tài khoản hoặc snapshot refresh.
-- [ ] UI runtime trên mobile, tablet và desktop; kiểm tra focus, keyboard, sheet, scroll và reduced motion.
+### Source and CI evidence
+- [x] Mainline CI #3625 PASS trên commit `5ef640534480a273990917f4eb1e434994893e17`.
+- [x] Cache-first/shared-cache, idempotency, revision guard, mutation journal, local catalog reconciliation và Seasonal cache regression suites nằm trong Data Platform browser test configuration.
 - [x] RLS/function grants và App boundary đã được kiểm tra trên Supabase DEV; shared-cache app-scoped và Working State employee-scoped.
-- [x] Soft archive source lifecycle: confirmation UI, offline guard, expected-revision + idempotency RPC, local cache update và deferred Realtime event contract. Live two-device event verification vẫn nằm trong acceptance hai thiết bị.
+- [x] Soft archive source lifecycle: confirmation UI, offline guard, expected-revision + idempotency RPC, local cache update và deferred Realtime event contract.
+
+### Authenticated/runtime acceptance still open
+- [ ] Authenticated browser acceptance bằng nhân viên DEV trên hai thiết bị.
+- [ ] Live private Broadcast, Replay, offline/reconnect, duplicate/stale event và revision conflict.
+- [ ] Giá/khuyến mãi/tồn thay đổi giữa lúc thêm sản phẩm và lưu trên dữ liệu DEV thật.
+- [ ] Draft không mất khi quay lại library, reload, đổi tài khoản hoặc snapshot refresh trên thiết bị thật.
+- [ ] UI runtime trên mobile, tablet và desktop; kiểm tra focus, keyboard, sheet, scroll và reduced motion.
 - [ ] Route parity, CSS/import inventory và loại bỏ selector/component cũ không dùng.
 
-**Chưa được coi là hoàn thiện:** CI của commit cũ không thay thế exact-head CI; UI code đã được triển khai nhưng chưa có bằng chứng runtime; scope và hai thiết bị chưa được nghiệm thu.
+CI/source coverage không thay thế authenticated two-device hoặc physical-device evidence.
 
 ## 10. ED acceptance — phạm vi kiểm tra toàn diện
 
@@ -199,16 +211,16 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 
 **Trạng thái:** Các mục trên là acceptance gates, chưa được coi là đã pass chỉ từ source inspection.
 
-## 11. Source integration status (2026-12-12)
+## 11. Source integration status (2026-12-13)
 
 - Shared cache namespace đã chuyển sang App scope; Working State vẫn employee-scoped. Legacy shared cache user-key được migrate sang App key, giữ index theo cursor mới nhất và detail theo revision cao nhất.
 - Library/bootstrap dùng full snapshot RPC một lần; chi tiết đã cache không gọi per-Hamper read RPC. Realtime Broadcast sau commit mang full snapshot; event vượt budget 180 KiB kích hoạt recovery snapshot.
-- Supabase DEV đã áp dụng migration full snapshot, drop list/detail read RPC và archive mutation. DEV grants đã xác nhận: anon không EXECUTE, authenticated có EXECUTE. Production chưa thay đổi. P2 bổ sung migration bỏ unique `(hamper_id, goldcode)`; mỗi item được định danh bằng UUID riêng, không gộp các dòng cùng GOLDCODE.
+- Supabase DEV đã áp dụng migration full snapshot, drop list/detail read RPC, archive mutation và P2 bỏ unique `(hamper_id, goldcode)`; mỗi item được định danh bằng UUID riêng, không gộp các dòng cùng GOLDCODE. DEV grants đã xác nhận: anon không EXECUTE, authenticated có EXECUTE. Production chưa thay đổi.
 - Hamper page/library/layout/detail content reveal dùng MotionCascade theo stagger tokens; detail/cart sheet exit dùng MotionSheet + shared presence lifecycle; reduced-motion được tôn trọng.
 - Button feedback dùng MotionButton; glyph rendering dùng shared Icon renderer.
 - Typography và micro-interaction timing đã chuyển sang DS/motion tokens; custom layout/surface CSS vẫn còn và sẽ chỉ được giữ, sửa hoặc loại bỏ sau import/selector ownership audit.
 - Soft archive đã có RPC/UI confirmation; chưa chạy mutation trên dữ liệu nhân viên thật để tránh phát event thử lên thiết bị đang hoạt động.
-- Chưa nghiệm thu runtime hai thiết bị, multi-tab, mobile/tablet/desktop thực tế hoặc performance profiling. CI trên exact head vẫn là gate bắt buộc.
+- Mainline CI #3625 đã PASS. Chưa nghiệm thu live authenticated two-device, offline/reconnect, physical mobile/tablet/desktop hoặc performance profiling.
 
 - Deployment boundary: mỗi cửa hàng là một App deployment độc lập với cấu hình và data environment riêng (Supabase project/Cloudflare environment riêng khi clone triển khai). Không tạo tenant/SITE dimension dùng chung trong một project.
 - Supabase chỉ xác thực identity/session hợp lệ và bảo vệ ranh giới dữ liệu của App; không triển khai role/feature authorization cho Hamper. Quyền thao tác nghiệp vụ do Frontend/Experience layer quyết định.
@@ -220,9 +232,20 @@ Hamper không còn parse trực tiếp source `ton-gia` từ Shared Local Cache.
 
 Tài liệu contract: [Seasonal Shared Derived Cache](../../../seasonal/SEASONAL_SHARED_DERIVED_CACHE.md).
 
-Giỏ tạm có thể được đồng bộ riêng giữa các thiết bị của cùng một nhân viên theo quyết định mới. Nó không được phát vào topic dùng chung cho nhân viên khác và chưa thuộc P3; cần thiết kế persistence/revision/restore riêng trước khi triển khai.
+Giỏ tạm đồng bộ riêng giữa các thiết bị của cùng một nhân viên là follow-on scope, chưa được triển khai. Không phát giỏ tạm vào topic dùng chung cho nhân viên khác; persistence/revision/restore và audience phải được thiết kế riêng. Đây không phải P6 snapshot-catalog sync.
 
 
 ## P4 — Local data health visibility
 
 Home's statusline now separates Shared Cache release availability from Seasonal processor health. The first indicator reads committed source datasets; the second reads Seasonal Derived Cache metadata and local processor diagnostics. Neither uses the legacy module snapshot cache as a proxy, and neither requires a cloud request. See [Home Shared Data Status](../../../home/HOME_SHARED_DATA_STATUS.md).
+
+
+## P6 — Hamper Snapshot Sync audit
+
+P6 source audit on main is complete. The source chain is Data Platform Shared Local Cache → Seasonal Shared Derived Cache → Hamper Feature Cache → active workspace. CI #3625 passed the configured Data Platform IndexedDB/recovery suite, including HAM-10 through HAM-14 and SEASONAL-01. See [P6 — Hamper Snapshot Sync Audit](../../../seasonal/P6_HAMPER_SYNC_AUDIT.md).
+
+Source/CI evidence passes; exact day-11/day-13 device-level comparison, authenticated offline/reconnect and two-device acceptance remain open. Catalog snapshot refresh does not use Supabase Realtime. Temporary basket synchronization is a separate employee-scoped follow-on and is not part of P6.
+
+## UI/UX follow-on — ED + PCR-01
+
+Further UX analysis and redesign are intentionally deferred. The next ED pass must read the current Hamper source and this Feature Experience Record together with [PCR-01](../../../ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md), [ED Workflow](../../WORKFLOW.md) and the [Data Platform contract](../../../retailos-data/SYSTEM.md). It must preserve the shared-business-logic default and only introduce separate Desktop/Mobile presentation where the requirement explicitly calls for it. No new UI direction or platform-specific business behavior is approved by this documentation update.
