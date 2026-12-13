@@ -900,7 +900,11 @@ export function useHamperWorkspace({
 
   const addProduct = (product: HamperProduct) => {
     setError('');
-    if (product.catalogIdentityAmbiguous) {
+    const goldcodeGroup = catalog.filter((item) => item.goldcode === product.goldcode);
+    const sameBarcodeRows = goldcodeGroup.filter((item) => item.barcode === product.barcode);
+    const identityAmbiguous = product.catalogIdentityAmbiguous
+      ?? (goldcodeGroup.length > 1 && (!product.barcode || sameBarcodeRows.length > 1));
+    if (identityAmbiguous) {
       setError('Dòng hàng này có GOLDCODE và BARCODE trùng với một dòng khác. Không thể xác định riêng để thêm vào bộ quà.');
       return;
     }
@@ -928,13 +932,18 @@ export function useHamperWorkspace({
           ? { ...item, quantity: item.quantity + 1, priceBaseline: item.priceBaseline ?? (item.savedItem ? undefined : baseline) }
           : item);
       }
-      const catalogRowId = product.catalogRowId ?? `gold:${product.goldcode}`;
+      const catalogIdentityMode = product.catalogIdentityMode
+        ?? (goldcodeGroup.length === 1 ? 'goldcode' : 'goldcode-barcode');
+      const catalogRowId = product.catalogRowId
+        ?? (catalogIdentityMode === 'goldcode'
+          ? `gold:${encodeURIComponent(product.goldcode)}`
+          : `gold-bar:${encodeURIComponent(product.goldcode)}:${encodeURIComponent(product.barcode)}`);
       return [...current, {
         lineId: catalogRowId,
         catalogRowId,
         goldcode: product.goldcode,
         barcode: product.barcode,
-        catalogIdentityMode: product.catalogIdentityMode ?? 'goldcode',
+        catalogIdentityMode,
         quantity: 1,
         ...(baseline ? { priceBaseline: baseline } : {}),
       }];
