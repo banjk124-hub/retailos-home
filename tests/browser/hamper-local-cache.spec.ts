@@ -1223,7 +1223,7 @@ test('HAM-15 applies only changed snapshot rows and classifies duplicate-barcode
     const previousB = previousProducts.find((product: any) => product.goldcode === '000002');
     const nextRows = seasonal.parseSeasonalCatalogRows([
       headers,
-      row('000001', 'Sản phẩm A', '111', 10, 11000),
+      row('000001', 'Sản phẩm A', '111', 10, 11000, 'Thông tin A mới'),
       row('000003', 'Sản phẩm C1', '333', 31, 30000),
       row('000003', 'Sản phẩm C2 mới', '666', 40, 40000),
       row('000006', 'Sản phẩm F mới', '6666', 60, 60000),
@@ -1250,9 +1250,9 @@ test('HAM-15 applies only changed snapshot rows and classifies duplicate-barcode
     updatedRows: 3,
     priceChangedRows: 1,
     stockChangedRows: 1,
-    productInfoChangedRows: 1,
+    productInfoChangedRows: 2,
     identityChangedRows: 0,
-    sourceMetadataChangedRows: 1,
+    sourceMetadataChangedRows: 2,
     processorRebuildRows: 0,
     orderOnlyRows: 1,
     addedRows: 1,
@@ -1404,6 +1404,7 @@ test('HAM-18 persists P6 source identity and row-diff summary with the committed
       sourceDerivedProcessorVersion: record?.sourceDerivedProcessorVersion,
       sourceFingerprint: Boolean(record?.products[0]?.sourceFingerprint),
       sourceColumnsFingerprint: Boolean(record?.products[0]?.sourceColumnsFingerprint),
+      sourceMetadataFingerprint: Boolean(record?.products[0]?.sourceMetadataFingerprint),
       stockRaw: record?.products[0]?.stockRaw,
       diffSummary: record?.diffSummary,
     };
@@ -1414,6 +1415,7 @@ test('HAM-18 persists P6 source identity and row-diff summary with the committed
     sourceDerivedProcessorVersion: 1,
     sourceFingerprint: true,
     sourceColumnsFingerprint: true,
+    sourceMetadataFingerprint: true,
     stockRaw: '5',
     diffSummary: {
       totalRows: 1, unchangedRows: 0, updatedRows: 0, priceChangedRows: 0,
