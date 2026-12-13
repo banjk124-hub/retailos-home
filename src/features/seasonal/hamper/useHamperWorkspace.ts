@@ -685,17 +685,6 @@ export function useHamperWorkspace({
   }, [isPageActive, loadCatalog]);
 
   useEffect(() => {
-    const handleSnapshotUpdate = (event: Event) => {
-      if (!isPageActive) return;
-      const detail = (event as CustomEvent<{ updatedDatasetIds?: string[] }>).detail;
-      if (!detail?.updatedDatasetIds?.includes('ton-gia')) return;
-      void loadCatalog();
-    };
-    window.addEventListener(SHARED_DATASETS_UPDATED_EVENT, handleSnapshotUpdate);
-    return () => window.removeEventListener(SHARED_DATASETS_UPDATED_EVENT, handleSnapshotUpdate);
-  }, [isPageActive, loadCatalog]);
-
-  useEffect(() => {
     if (!client || !isPageActive || accountSwitchBlocked) return;
     let channel: ReturnType<typeof subscribeToHamperChanges> | null = null;
     let cancelled = false;
