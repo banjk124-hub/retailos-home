@@ -46,6 +46,12 @@ test('HOME-DATA-01 reports Shared Cache commit identity and Seasonal processor h
       source,
       products: seasonalCache.parseSeasonalCatalogRows(seasonalData),
     });
+    const dispatchSeasonalDerivedUpdate = () => {
+      // The catalog transaction is storage-only; the processor emits this event after its commit.
+      window.dispatchEvent(new CustomEvent(seasonalCache.SEASONAL_DERIVED_CACHE_UPDATED_EVENT, {
+        detail: { datasetId: 'ton-gia' },
+      }));
+    };
     const statusForSource = (source: any) => ({
       processorVersion: 1,
       lastAttemptAt: source.cachedAt,
@@ -71,6 +77,7 @@ test('HOME-DATA-01 reports Shared Cache commit identity and Seasonal processor h
 
     let tonGiaSource = await getTonGiaSource();
     await commitSeasonal(tonGiaSource);
+    dispatchSeasonalDerivedUpdate();
     let baseStatus = statusForSource(tonGiaSource);
     await diagnostics.saveSeasonalProcessorStatus({ ...baseStatus, state: 'ready', lastError: null });
     const seasonalReady = await summarizeSeasonal();
@@ -82,6 +89,7 @@ test('HOME-DATA-01 reports Shared Cache commit identity and Seasonal processor h
 
     tonGiaSource = await getTonGiaSource();
     await commitSeasonal(tonGiaSource);
+    dispatchSeasonalDerivedUpdate();
     baseStatus = statusForSource(tonGiaSource);
     await diagnostics.saveSeasonalProcessorStatus({ ...baseStatus, state: 'ready', lastError: null });
     const seasonalRecovered = await summarizeSeasonal();
