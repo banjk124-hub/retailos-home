@@ -5,6 +5,8 @@ import {
   searchHamperProducts,
   captureHamperPriceBaseline,
   hasHamperPriceChanged,
+  getHamperDraftLineId,
+  resolveHamperDraftProduct,
   type HamperPriceBaseline,
   type HamperProduct,
 } from './hamperPricing';
@@ -88,13 +90,16 @@ export function useHamperWorkspace({
   const [sharedHampers, setSharedHampers] = useState<SavedHamper[]>([]);
   const [sharedListReady, setSharedListReady] = useState(false);
   const [workspaceView, setWorkspaceView] = useState<'library' | 'builder'>('library');
-  const [detailProductGoldcode, setDetailProductGoldcode] = useState<string | null>(null);
-  const detailProduct = useMemo(
-    () => detailProductGoldcode ? catalog.find((product) => product.goldcode === detailProductGoldcode) ?? null : null,
-    [catalog, detailProductGoldcode],
-  );
+  const [detailProductRowId, setDetailProductRowId] = useState<string | null>(null);
+  const detailProduct = useMemo(() => {
+    if (!detailProductRowId) return null;
+    const exact = catalog.find((product) => (product.catalogRowId ?? product.goldcode) === detailProductRowId);
+    if (exact) return exact;
+    const legacyMatches = catalog.filter((product) => product.goldcode === detailProductRowId);
+    return legacyMatches.length === 1 ? legacyMatches[0] : null;
+  }, [catalog, detailProductRowId]);
   const setDetailProduct = useCallback((product: HamperProduct | null) => {
-    setDetailProductGoldcode(product?.goldcode ?? null);
+    setDetailProductRowId(product ? (product.catalogRowId ?? product.goldcode) : null);
   }, []);
   const [selectedHamper, setSelectedHamper] = useState<SavedHamper | null>(null);
   const [hamperName, setHamperName] = useState('');
@@ -320,7 +325,10 @@ export function useHamperWorkspace({
     setSelectedHamper(hamper);
     setHamperName(hamper.name);
     setDraftItems(hamper.items.map((item) => ({
+      lineId: item.id,
       goldcode: item.goldcode,
+      barcode: item.barcode,
+      catalogIdentityMode: 'legacy-barcode',
       quantity: Number(item.quantity),
       savedItem: item,
     })));
@@ -853,14 +861,13 @@ export function useHamperWorkspace({
         : { status: 'allow' },
   }, pageIdentity), [busy, accountSwitchBlocked, dirty, localDraftError, journey, pageIdentity]);
 
-  const productMap = useMemo(() => new Map(catalog.map((product) => [product.goldcode, product])), [catalog]);
   const pricedLines = useMemo<PricedLine[]>(() => draftItems.map((draft) => {
-    const product = productMap.get(draft.goldcode) ?? null;
+    const product = resolveHamperDraftProduct(draft, catalog);
     const baseline = getDraftPriceBaseline(draft);
     const priceChanged = Boolean(baseline && product && hasHamperPriceChanged(baseline, product));
     const stockExceeded = !product || product.stock === null || draft.quantity > product.stock;
     return { draft, product, baseline, priceChanged, stockExceeded };
-  }), [draftItems, productMap]);
+  }), [draftItems, catalog]);
 
   const total = pricedLines.reduce((sum, line) => {
     const amount = line.product?.price.appliedPrice;
@@ -869,6 +876,7 @@ export function useHamperWorkspace({
   const changedPriceCount = pricedLines.filter((line) => line.priceChanged).length;
   const hasUnresolvedLine = pricedLines.some((line) => !line.product || !line.product.price.valid || line.product.price.appliedPrice === null);
   const hasStockIssue = pricedLines.some((line) => line.stockExceeded);
+  const hasDuplicateGoldcodeLines = new Set(draftItems.map((item) => item.goldcode)).size !== draftItems.length;
   const canSave = Boolean(
     client
     && !isOffline
@@ -879,6 +887,7 @@ export function useHamperWorkspace({
     && draftItems.length
     && !hasUnresolvedLine
     && !hasStockIssue
+    && !hasDuplicateGoldcodeLines
     && !conflict
     && !busy,
   );
@@ -891,6 +900,10 @@ export function useHamperWorkspace({
 
   const addProduct = (product: HamperProduct) => {
     setError('');
+    if (product.catalogIdentityAmbiguous) {
+      setError('Dòng hàng này có GOLDCODE và BARCODE trùng với một dòng khác. Không thể xác định riêng để thêm vào bộ quà.');
+      return;
+    }
     if (!product.price.valid || product.price.appliedPrice === null) {
       setError('Giá hiển thị của sản phẩm chưa xác định được. Không thể thêm vào Hamper.');
       return;
@@ -899,31 +912,43 @@ export function useHamperWorkspace({
       setError('Sản phẩm hiện không có tồn khả dụng để chọn.');
       return;
     }
-    const existing = draftItems.find((item) => item.goldcode === product.goldcode);
+    const existing = draftItems.find((item) => resolveHamperDraftProduct(item, catalog) === product);
     if (existing && existing.quantity + 1 > product.stock) {
       setError('Số lượng chọn đã chạm mức tồn hiện tại.');
       return;
     }
     setDraftItems((current) => {
-      const found = current.find((item) => item.goldcode === product.goldcode);
+      const found = current.find((item) => resolveHamperDraftProduct(item, catalog) === product);
       const baseline = catalogMeta
         ? captureHamperPriceBaseline(product, catalogMeta.releaseId, catalogMeta.snapshotDate)
         : undefined;
-      if (found) return current.map((item) => item.goldcode === product.goldcode
-        ? { ...item, quantity: item.quantity + 1, priceBaseline: item.priceBaseline ?? (item.savedItem ? undefined : baseline) }
-        : item);
-      return [...current, { goldcode: product.goldcode, quantity: 1, ...(baseline ? { priceBaseline: baseline } : {}) }];
+      if (found) {
+        const foundLineId = getHamperDraftLineId(found);
+        return current.map((item) => getHamperDraftLineId(item) === foundLineId
+          ? { ...item, quantity: item.quantity + 1, priceBaseline: item.priceBaseline ?? (item.savedItem ? undefined : baseline) }
+          : item);
+      }
+      const catalogRowId = product.catalogRowId ?? `gold:${product.goldcode}`;
+      return [...current, {
+        lineId: catalogRowId,
+        catalogRowId,
+        goldcode: product.goldcode,
+        barcode: product.barcode,
+        catalogIdentityMode: product.catalogIdentityMode ?? 'goldcode',
+        quantity: 1,
+        ...(baseline ? { priceBaseline: baseline } : {}),
+      }];
     });
     markDraftDirty();
     setNotice('');
   };
 
-  const changeQuantity = (goldcode: string, delta: number) => {
-    const line = pricedLines.find((item) => item.draft.goldcode === goldcode);
+  const changeQuantity = (lineId: string, delta: number) => {
+    const line = pricedLines.find((item) => getHamperDraftLineId(item.draft) === lineId);
     if (!line?.product) return;
     const next = line.draft.quantity + delta;
     if (next <= 0) {
-      setDraftItems((current) => current.filter((item) => item.goldcode !== goldcode));
+      setDraftItems((current) => current.filter((item) => getHamperDraftLineId(item) !== lineId));
       markDraftDirty();
       return;
     }
@@ -931,13 +956,13 @@ export function useHamperWorkspace({
       setError('Số lượng không được vượt quá tồn hiện tại của sản phẩm.');
       return;
     }
-    setDraftItems((current) => current.map((item) => item.goldcode === goldcode ? { ...item, quantity: next } : item));
+    setDraftItems((current) => current.map((item) => getHamperDraftLineId(item) === lineId ? { ...item, quantity: next } : item));
     markDraftDirty();
     setError('');
   };
 
-  const removeProduct = (goldcode: string) => {
-    setDraftItems((current) => current.filter((item) => item.goldcode !== goldcode));
+  const removeProduct = (lineId: string) => {
+    setDraftItems((current) => current.filter((item) => getHamperDraftLineId(item) !== lineId));
     markDraftDirty();
     setError('');
   };
@@ -1320,6 +1345,7 @@ export function useHamperWorkspace({
     changedPriceCount,
     hasUnresolvedLine,
     hasStockIssue,
+    hasDuplicateGoldcodeLines,
     canSave,
     searchResults,
     handleBack,
