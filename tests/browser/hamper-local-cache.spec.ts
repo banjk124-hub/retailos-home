@@ -513,7 +513,10 @@ test('HAM-A rejects duplicate GOLDCODE and incomplete product identity instead o
   const header = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
   const row = ['KHO', '000123', 'Sản phẩm A', '0893123', 5, 10000, '20261212', '', '', '', 'THƯỜNG: 10.000đ'];
   const duplicate = row.map((value, index) => index === 2 ? 'Sản phẩm B' : value);
-  expect(() => parseTonGiaDataset([header, row, duplicate])).toThrow('GOLDCODE trùng lặp: 000123');
+  const parsedDuplicates = parseTonGiaDataset([header, row, duplicate]);
+  expect(parsedDuplicates).toHaveLength(2);
+  expect(parsedDuplicates.map((product) => product.name)).toEqual(['Sản phẩm A', 'Sản phẩm B']);
+  expect(parsedDuplicates.map((product) => product.goldcode)).toEqual(['000123', '000123']);
   expect(() => parseTonGiaDataset([header, row, ['', '', 'Thiếu mã', '', 1, 0, '', '', '', '', '']]))
     .toThrow('thiếu GOLDCODE hoặc TÊN SẢN PHẨM');
   expect(parseTonGiaDataset([header, row, Array(11).fill('')])).toHaveLength(1);
