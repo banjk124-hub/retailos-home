@@ -500,6 +500,12 @@ export function useHamperWorkspace({
       }
       if (!active || sequence !== restoreSequence) return;
 
+      // Mutation retries are employee-scoped. The previous employee's durable
+      // journal remains in IndexedDB and is restored only when that employee signs in again.
+      pendingSaveMutationRef.current = null;
+      pendingServerCommitRef.current = null;
+      requestIdRef.current = null;
+      archiveRequestRef.current = null;
       setAccountSwitchBlocked(false);
       setWorkspaceRestored(false);
       setWorkspaceUserId(userId);
@@ -998,13 +1004,19 @@ export function useHamperWorkspace({
     try {
       let savedResult: HamperSaveResult;
       if (!pendingCommit && !pendingMutation) {
-        await saveHamperWorkingState({
-          userId: workspaceUserId ?? (await client.auth.getSession()).data.session?.user.id ?? '',
-          selectedHamper,
-          hamperName,
-          draftItems,
-          pendingMutation: activeMutation,
-        });
+        try {
+          await saveHamperWorkingState({
+            userId: workspaceUserId ?? (await client.auth.getSession()).data.session?.user.id ?? '',
+            selectedHamper,
+            hamperName,
+            draftItems,
+            pendingMutation: activeMutation,
+          });
+        } catch (journalError) {
+          pendingSaveMutationRef.current = null;
+          requestIdRef.current = null;
+          throw journalError;
+        }
       }
       if (pendingCommit) {
         savedResult = {
