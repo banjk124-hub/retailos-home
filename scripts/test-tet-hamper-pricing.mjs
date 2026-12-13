@@ -57,6 +57,14 @@ const products = pricing.parseTonGiaDataset([
   ['KHO', '00301288', 'B.PHAN XO 2M', '8930000000002', '7', 9000, '', '', '', '', 'CLEAR: 19.000đ'],
 ]);
 assert.equal(products.length, 2);
+const duplicateGoldcodeRows = pricing.parseTonGiaDataset([
+  headers,
+  ['KHO', '000123', 'Dòng nguồn A', '0893000000001', 5, 10000, '', '', '', '', 'THƯỜNG: 10.000đ'],
+  ['KHO', '000123', 'Dòng nguồn B', '0893000000002', 2, 12000, '', '', '', '', 'THƯỜNG: 12.000đ'],
+]);
+assert.equal(duplicateGoldcodeRows.length, 2);
+assert.deepEqual(duplicateGoldcodeRows.map((product) => product.name), ['Dòng nguồn A', 'Dòng nguồn B']);
+assert.deepEqual(duplicateGoldcodeRows.map((product) => product.barcode), ['0893000000001', '0893000000002']);
 assert.equal(products[0].goldcode, '00001726');
 assert.equal(products[0].stock, 35);
 assert.equal(products[0].price.appliedPrice, 103500);
