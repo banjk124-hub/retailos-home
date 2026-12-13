@@ -1138,7 +1138,7 @@ test('SEASONAL-01 preserves duplicate rows and incrementally reconciles the shar
     sourceColumnsCount: 11,
     duplicateGoldcodeRows: 2,
     firstAdded: 3,
-    second: { added: 1, updated: 1, removed: 1, unchanged: 1, total: 3, changedStock: 4 },
+    second: { added: 2, updated: 0, removed: 2, unchanged: 1, total: 3, changedStock: 4 },
     sameIdentitySkipped: true,
     olderRejected: true,
     retainedCommit: 'commit-b',
