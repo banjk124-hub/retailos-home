@@ -379,7 +379,7 @@ assert.match(hamperMultiRowMigration, /delete from public\.tet_hamper_items[\s\S
 assert.match(hamperLocalStore, /new Set\(hamper\.items\.map\(\(item\) => item\.id\)\)/,
   "The local committed snapshot validates row UUID identity, not GOLDCODE uniqueness.");
 assert.doesNotMatch(hamperLocalStore, /new Set\(hamper\.items\.map\(\(item\) => item\.goldcode\)\)/);
-assert.doesNotMatch(hamperLocalStore, /new Set\\(state\\.pendingMutation\\.items\\.map\\(\\(item\\) => item\\.goldcode\\)\\)/,
+assert.doesNotMatch(hamperLocalStore, /new Set\(state\.pendingMutation\.items\.map\(\(item\) => item\.goldcode\)\)/,
   "Pending save recovery must preserve multiple selected rows that share a GOLDCODE.");
 assert.doesNotMatch(hamperWorkspace, /hasDuplicateGoldcodeLines/,
   "P2 removes the temporary client-side save restriction for repeated GOLDCODE rows.");
