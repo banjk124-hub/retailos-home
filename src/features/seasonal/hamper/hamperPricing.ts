@@ -55,6 +55,8 @@ export type HamperProduct = {
   sourceRowNumber?: number;
   /** Exact Seasonal source-row fingerprint; absent only in legacy catalog records. */
   sourceFingerprint?: string;
+  /** Source cell payload without row position, so row moves do not look like content edits. */
+  sourceColumnsFingerprint?: string;
 };
 
 export type HamperDraftIdentity = {
@@ -223,6 +225,7 @@ export function toHamperProduct(row: SeasonalProductRow): HamperProduct {
     catalogIdentityAmbiguous: row.identityAmbiguous,
     sourceRowNumber: row.sourceRowNumber,
     sourceFingerprint: row.fingerprint,
+    sourceColumnsFingerprint: JSON.stringify(row.sourceColumns),
   };
 }
 
