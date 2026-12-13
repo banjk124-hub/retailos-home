@@ -555,7 +555,7 @@ test('HAM-A persists and restores an archive mutation journal across a page relo
     };
   });
   expect(result).toEqual({
-    requestId: 'archive-request-stable',
+    requestId: '7b6d2e81-4c7a-4b82-8e8d-7d13d3e2f110',
     hamperId: 'hamper-archive-recovery',
     revision: 4,
     otherEmployeeIsolated: true,
@@ -689,25 +689,31 @@ test('HAM-A restores the exact pending save request and payload after a page rel
   await resetHamperDatabase(page);
   await page.evaluate(async () => {
     const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const items = [{
+      goldcode: '000123',
+      barcode: '0893123',
+      product_name: 'Sản phẩm kiểm thử',
+      image_url: null,
+      quantity: 2,
+      applied_price: 10000,
+      regular_price: null,
+      promotion_label: null,
+      raw_display_price: 'THƯỜNG: 10.000đ',
+      snapshot_release_id: 'release-a',
+      snapshot_date: '2026-12-13',
+    }];
     const pendingMutation = {
       requestId: '8e7d2c10-72d2-4d9b-9d34-16a1a3c91c42',
       hamperId: null,
       expectedRevision: 0,
       name: 'Bộ quà cần khôi phục',
-      items: [{
-        goldcode: '000123',
-        barcode: '0893123',
-        product_name: 'Sản phẩm kiểm thử',
-        image_url: null,
-        quantity: 2,
-        applied_price: 10000,
-        regular_price: null,
-        promotion_label: null,
-        raw_display_price: 'THƯỜNG: 10.000đ',
-        snapshot_release_id: 'release-a',
-        snapshot_date: '2026-12-13',
-      }],
-      fingerprint: 'original-payload-fingerprint',
+      items,
+      fingerprint: JSON.stringify({
+        hamperId: null,
+        expectedRevision: 0,
+        name: 'Bộ quà cần khôi phục',
+        items,
+      }),
     };
     await local.saveHamperWorkingState({
       userId: 'employee-recovery',
@@ -723,8 +729,13 @@ test('HAM-A restores the exact pending save request and payload after a page rel
     return local.getHamperWorkingState('employee-recovery');
   });
   expect(restored?.pendingMutation).toMatchObject({
-    requestId: 'mutation-request-original',
-    fingerprint: 'original-payload-fingerprint',
+    requestId: '8e7d2c10-72d2-4d9b-9d34-16a1a3c91c42',
     items: [{ goldcode: '000123', quantity: 2 }],
   });
+  expect(restored?.pendingMutation?.fingerprint).toBe(JSON.stringify({
+    hamperId: null,
+    expectedRevision: 0,
+    name: 'Bộ quà cần khôi phục',
+    items: restored?.pendingMutation?.items,
+  }));
 });
