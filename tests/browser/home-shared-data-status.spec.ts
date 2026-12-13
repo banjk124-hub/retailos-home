@@ -55,7 +55,7 @@ test('HOME-DATA-01 reflects Shared Cache commit events and Seasonal processor he
       await service.commitSharedSnapshotDatasets('release-13', '2026-12-13', ids.map(dataset));
       const ready = await waitFor((value) => value.sharedSnapshotStatus.state === 'ready');
 
-      await service.commitSharedSnapshotDatasets('release-14', '2026-12-14', ids.slice(0, 2).map(dataset));
+      await service.commitSharedSnapshotDatasets('release-13', '2026-12-13', ids.slice(0, 2).map(dataset));
       const mixed = await waitFor((value) => value.sharedSnapshotStatus.state === 'mixed');
 
       const seasonalCache: any = await import('/src/features/seasonal/data/seasonalCatalogCache.ts');
@@ -124,7 +124,7 @@ test('HOME-DATA-01 reflects Shared Cache commit events and Seasonal processor he
     empty: 'Shared Cache 0/5',
     partial: 'Shared Cache 2/5',
     ready: 'Shared Cache 5/5 · 13/12/2026',
-    mixed: 'Shared Cache lệch release',
+    mixed: 'Shared Cache không đồng nhất',
     seasonalReady: 'Seasonal 1 dòng',
     seasonalDegraded: 'Seasonal lỗi · giữ cache cũ',
     degradedDetail: expect.stringContaining('SOURCE_ROW_INVALID'),
