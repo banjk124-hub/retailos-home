@@ -80,7 +80,10 @@ export function parseSeasonalStock(value: unknown): number | null {
 
 function rowFingerprint(row: Omit<SeasonalProductRow, 'fingerprint'>): string {
   return JSON.stringify([
-    row.sourceRowNumber, row.sourceColumns, row.rowId, row.identityMode, row.identityAmbiguous,
+    row.sourceRowNumber, row.sourceColumns, row.rowId,
+    row.source, row.goldcode, row.name, row.barcode,
+    row.stockRaw, row.stock, row.imageUrl, row.displayPriceRaw,
+    row.identityMode, row.identityAmbiguous,
   ]);
 }
 
