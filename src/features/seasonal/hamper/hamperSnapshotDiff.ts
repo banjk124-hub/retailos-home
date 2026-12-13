@@ -7,6 +7,7 @@ export type HamperSnapshotChangedField =
   | 'product-info'
   | 'identity'
   | 'source-metadata'
+  | 'processor'
   | 'row-order';
 
 export type HamperSnapshotDiffSummary = {
@@ -18,6 +19,7 @@ export type HamperSnapshotDiffSummary = {
   productInfoChangedRows: number;
   identityChangedRows: number;
   sourceMetadataChangedRows: number;
+  processorRebuildRows: number;
   orderOnlyRows: number;
   addedRows: number;
   removedRows: number;
@@ -132,6 +134,7 @@ function changedFields(previous: HamperProduct, next: SeasonalProductRow): Hampe
 export function reconcileHamperSnapshot(
   previousProducts: readonly HamperProduct[],
   nextRows: readonly SeasonalProductRow[],
+  options: { forceReprocess?: boolean } = {},
 ): HamperSnapshotDiffResult {
   const previousGroups = groupByGoldcode(previousProducts);
   const nextGroups = groupByGoldcode(nextRows);
@@ -146,6 +149,7 @@ export function reconcileHamperSnapshot(
     productInfoChangedRows: 0,
     identityChangedRows: 0,
     sourceMetadataChangedRows: 0,
+    processorRebuildRows: 0,
     orderOnlyRows: 0,
     addedRows: 0,
     removedRows: 0,
@@ -198,9 +202,9 @@ export function reconcileHamperSnapshot(
   };
 
   const addMatched = (previous: HamperProduct, next: SeasonalProductRow) => {
-    const fields = changedFields(previous, next);
+    const fields = options.forceReprocess ? ['processor' as const] : changedFields(previous, next);
     const exactFingerprint = Boolean(previous.sourceFingerprint) && previous.sourceFingerprint === next.fingerprint;
-    if (exactFingerprint) {
+    if (exactFingerprint && !options.forceReprocess) {
       summary.unchangedRows += 1;
       nextProductByRowId.set(next.rowId, previous);
       changes.push({ kind: 'unchanged', rowId: next.rowId, goldcode: next.goldcode, barcode: next.barcode });
@@ -236,6 +240,7 @@ export function reconcileHamperSnapshot(
     if (fields.includes('product-info')) summary.productInfoChangedRows += 1;
     if (fields.includes('identity')) summary.identityChangedRows += 1;
     if (fields.includes('source-metadata')) summary.sourceMetadataChangedRows += 1;
+    if (fields.includes('processor')) summary.processorRebuildRows += 1;
     summary.processedRows += 1;
     nextProductByRowId.set(next.rowId, toHamperProduct(next));
     changes.push({
