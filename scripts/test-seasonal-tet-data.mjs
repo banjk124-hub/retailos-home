@@ -372,6 +372,8 @@ assert.doesNotMatch(hamperMultiRowMigration, /v_distinct_count|count\(distinct[^
 assert.match(hamperMultiRowMigration, /pg_advisory_xact_lock/);
 assert.match(hamperMultiRowMigration, /HAMPer_REVISION_CONFLICT/);
 assert.match(hamperMultiRowMigration, /security definer/i);
+assert.match(hamperMultiRowMigration, /revoke all on function private\.save_tet_hamper_impl/i);
+assert.match(hamperMultiRowMigration, /grant execute on function private\.save_tet_hamper_impl[^\n]*to authenticated/i);
 assert.match(hamperMultiRowMigration, /delete from public\.tet_hamper_items[\s\S]*insert into public\.tet_hamper_items/,
   "Saving remains an atomic full replacement of the selected hamper's line set.");
 assert.match(hamperLocalStore, /new Set\(hamper\.items\.map\(\(item\) => item\.id\)\)/,
