@@ -334,3 +334,22 @@ A parse, validation, older-source or transaction failure does not replace the la
 - [ ] P4 observability and Home indicator reconciliation.
 
 No Supabase migration has been applied and no Production deployment has been performed.
+
+
+## 17. P4 — Observability and Home status ownership
+
+- Home's Shared Cache indicator reads the five expected dataset records from the existing Shared Local Cache. It reports empty, partial, ready, mixed-release or unavailable; it does not use legacy module-snapshot state.
+- The existing legacy module snapshot cache remains the input for business-notice calculation only. Its messaging is now explicitly scoped to module notice data.
+- Seasonal processor health is persisted separately in `retailos-seasonal-diagnostics`, not in the catalog metadata/row transaction.
+- Diagnostics include processor version, source release/date/commit, attempt/success timestamps, row count, row-level added/updated/removed/unchanged counts, consecutive failures and a sanitized error code/message.
+- Processor failure keeps the last-known-good Seasonal catalog. Home distinguishes `degraded` (old catalog retained) from `error` (no usable catalog).
+- Home refreshes from Shared Cache commit, Seasonal derived-cache and processor-status events, plus pageshow/visibility/online lifecycle. No timer/polling or cloud request is added.
+- Diagnostics persistence is best-effort and cannot block catalog commit.
+
+### P4 acceptance
+- [x] Home source and Seasonal status hooks plus local diagnostics store.
+- [x] Home statusline no longer derives Shared Cache status from legacy module cache.
+- [x] Pure status rules cover empty/partial/ready/mixed and Seasonal ready/degraded/error.
+- [x] Browser integration covers commit events and processor status events.
+- [ ] Exact-head CI and browser acceptance.
+- [ ] Reload/restore and diagnostics-retention acceptance.
