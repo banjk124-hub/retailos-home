@@ -10,6 +10,7 @@ const seasonal = read("src/features/seasonal/TetSeasonalPage.tsx");
 const hamper = read("src/features/seasonal/hamper/HamperBuilder.tsx");
 const hamperWorkspace = read("src/features/seasonal/hamper/useHamperWorkspace.ts");
 const hamperCatalogSync = read("src/features/seasonal/hamper/hamperCatalogSync.ts");
+const sharedDatasetConsumer = read("src/features/data/sharedDatasetConsumer.ts");
 const hamperLibrary = read("src/features/seasonal/hamper/HamperLibraryView.tsx");
 const hamperProducts = read("src/features/seasonal/hamper/HamperProductResults.tsx");
 const hamperDetail = read("src/features/seasonal/hamper/HamperProductDetailSheet.tsx");
@@ -94,15 +95,24 @@ assert.match(seasonal, /Danh mục sản phẩm Tết/);
 assert.match(seasonal, /Hamper Kit/);
 assert.match(seasonal, /Hamper tự chọn/);
 assert.match(seasonal, /HamperBuilder/);
-assert.match(hamperCatalogSync, /getCachedSnapshotDatasets\(\['ton-gia'\]\)/,
-  "The app-scoped Hamper consumer must read the selected source dataset through Shared Local Cache.");
+assert.match(hamperCatalogSync, /startSharedDatasetConsumer/,
+  "Hamper must use the shared app-scoped Shared Cache consumer lifecycle.");
 assert.match(app, /startHamperCatalogSync/,
   "Hamper derived-cache synchronization must be owned by the authenticated app runtime, not its route.");
+assert.match(app, /if \(!employee\) return/,
+  "Local feature consumers must not be gated on Supabase availability.");
+assert.match(app, /if \(authClient\)/,
+  "Only network Snapshot transfer requires an authenticated Supabase client.");
 assert.match(app, /startSharedDatasetEventBridge/);
 assert.match(cache, /new BroadcastChannel\(SHARED_DATASETS_CHANNEL_NAME\)/,
   "Committed Shared Cache versions must reach other active app tabs.");
 assert.match(cache, /sharedDatasetChannel\?\.postMessage\(detail\)/);
-assert.match(hamperCatalogSync, /getCachedSnapshotDatasets\(\['ton-gia'\]\)/);
+assert.match(hamperCatalogSync, /datasetIds: \['ton-gia'\]/);
+assert.match(sharedDatasetConsumer, /getCachedSnapshotDatasets\(datasetIds\)/);
+assert.match(sharedDatasetConsumer, /SHARED_DATASETS_UPDATED_EVENT/);
+assert.match(sharedDatasetConsumer, /visibilitychange/);
+assert.match(sharedDatasetConsumer, /scheduleRetry/);
+assert.match(sharedDatasetConsumer, /rerunRequested/);
 assert.match(hamperCatalogSync, /commitHamperCatalogCache/);
 assert.match(hamperCatalogSync, /HAMPER_CATALOG_PROCESSOR_VERSION/);
 assert.match(hamperLocalStore, /processorVersion: HAMPER_CATALOG_PROCESSOR_VERSION/);
@@ -122,7 +132,12 @@ assert.match(hamperPanel, /hasStockIssue && <div[^>]*role="alert"/,
   "An active Hamper workspace must surface an actionable business warning when the latest stock invalidates a selected quantity.");
 assert.doesNotMatch(hamperWorkspace, /parseTonGiaDataset|commitHamperCatalogCache|getCachedSnapshotDatasets/,
   "The route may hydrate committed feature cache but must not own source parsing or background recomputation.");
-assert.match(hamperCatalogSync, /visibilitychange/);
+assert.match(hamperCatalogSync, /sourceCachedAt/);
+assert.match(hamperCatalogSync, /sourceSchemaVersion/);
+assert.match(hamperLocalStore, /sourceCachedAt/);
+assert.match(hamperLocalStore, /sourceSchemaVersion/);
+assert.match(hamperLocalStore, /resolve\(false\)/,
+  "Concurrent tabs must not write the same source+processor identity twice.");
 assert.doesNotMatch(hamperWorkspace, /SHARED_DATASETS_UPDATED_EVENT/,
   "Hamper route must not own background source-data synchronization.");
 assert.match(hamperRepository, /save_tet_hamper/);
