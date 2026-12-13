@@ -20,6 +20,12 @@ export function formatSnapshotDate(value: string | undefined): string {
   return value;
 }
 
+function formatLocalTimestamp(value: string | undefined): string {
+  if (!value) return '';
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString('vi-VN');
+}
+
 export function summarizeSharedSnapshotStatus(
   datasets: readonly CachedSnapshotDataset[],
   expectedDatasetIds: readonly SnapshotDatasetId[],
@@ -90,6 +96,8 @@ export function summarizeSeasonalCacheStatus(
     processor?.sourceReleaseId ? `Release: ${processor.sourceReleaseId}` : '',
     processor?.sourceCommitId ? `Source commit: ${processor.sourceCommitId}` : '',
     processor?.snapshotDate ? `Snapshot date: ${formatSnapshotDate(processor.snapshotDate)}` : '',
+    processor?.lastAttemptAt ? `Last attempt: ${formatLocalTimestamp(processor.lastAttemptAt)}` : '',
+    processor?.lastSuccessAt ? `Last success: ${formatLocalTimestamp(processor.lastSuccessAt)}` : '',
     typeof rowCount === 'number' ? `Rows: ${rowCount.toLocaleString('vi-VN')}` : '',
     processor ? `Processor v${processor.processorVersion}; failures: ${processor.consecutiveFailures}` : '',
     error,
