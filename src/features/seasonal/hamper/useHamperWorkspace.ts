@@ -553,6 +553,7 @@ export function useHamperWorkspace({
       dirtyRef.current = false;
       setConflict(false);
       setNotice('');
+      setPendingArchiveHamper(null);
 
       try {
         if (userId) {
