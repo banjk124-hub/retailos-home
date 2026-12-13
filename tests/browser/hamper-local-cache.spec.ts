@@ -1029,3 +1029,79 @@ test('HAM-13 sibling tabs refresh their active Hamper workspace after one Featur
   expect(secondTabState.name).toBe('Sản phẩm hai tab');
   expect(secondTabState.updates).toBeGreaterThan(0);
 });
+
+
+test('SEASONAL-01 preserves duplicate rows and incrementally reconciles the shared derived cache', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase('retailos-seasonal-derived-cache');
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error ?? new Error('Could not reset Seasonal derived cache.'));
+    request.onblocked = () => reject(new Error('Seasonal derived cache reset was blocked.'));
+  }));
+  const result = await page.evaluate(async () => {
+    const seasonal: any = await import('/src/features/seasonal/data/seasonalCatalogCache.ts');
+    const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+    const rowA = ['KHO', '000123', 'Sản phẩm A', '111', 5, 10000, '2026-12-13', '', '', '', 'THƯỜNG: 10.000đ'];
+    const rowB = ['QUẦY', '000123', 'Sản phẩm B', '222', 3, 12000, '2026-12-13', '', '', '', 'THƯỜNG: 12.000đ'];
+    const rowC = ['KHO', '000456', 'Sản phẩm C', '333', 7, 15000, '2026-12-13', '', '', '', 'THƯỜNG: 15.000đ'];
+    const source = (data: unknown[][], commitId: string, cachedAt: string, snapshotDate = '2026-12-13') => ({
+      moduleId: 'dataset:ton-gia',
+      datasetId: 'ton-gia',
+      releaseId: 'release-13',
+      snapshotDate,
+      publishedAt: '2026-12-13T01:00:00.000Z',
+      cachedAt,
+      commitId,
+      schemaVersion: '1',
+      data,
+    });
+    const firstSource = source([headers, rowA, rowB, rowC], 'commit-a', '2026-12-13T01:01:00.000Z');
+    const firstRows = seasonal.parseSeasonalCatalogRows(firstSource.data);
+    const firstCommit = await seasonal.commitSeasonalCatalogCache({ source: firstSource, products: firstRows });
+    const firstSnapshot = await seasonal.getSeasonalCatalogSnapshot();
+
+    const changedA = [...rowA];
+    changedA[4] = 4;
+    const rowD = ['KHO', '000789', 'Sản phẩm D', '444', 2, 20000, '2026-12-13', '', '', '', 'THƯỜNG: 20.000đ'];
+    const secondSource = source([headers, changedA, rowC, rowD], 'commit-b', '2026-12-13T01:02:00.000Z');
+    const secondRows = seasonal.parseSeasonalCatalogRows(secondSource.data);
+    const secondCommit = await seasonal.commitSeasonalCatalogCache({ source: secondSource, products: secondRows });
+    const secondSnapshot = await seasonal.getSeasonalCatalogSnapshot();
+    const repeated = await seasonal.commitSeasonalCatalogCache({ source: secondSource, products: secondRows });
+
+    let olderRejected = false;
+    try {
+      const olderSource = source([headers, rowA], 'commit-old', '2026-12-12T01:00:00.000Z', '2026-12-12');
+      await seasonal.commitSeasonalCatalogCache({ source: olderSource, products: seasonal.parseSeasonalCatalogRows(olderSource.data) });
+    } catch {
+      olderRejected = true;
+    }
+    const afterOlder = await seasonal.getSeasonalCatalogSnapshot();
+    return {
+      firstRows: firstSnapshot?.products.length,
+      duplicateGoldcodeRows: firstSnapshot?.products.filter((row: any) => row.goldcode === '000123').length,
+      firstAdded: firstCommit.meta.addedRows,
+      second: {
+        added: secondCommit.meta.addedRows,
+        updated: secondCommit.meta.updatedRows,
+        removed: secondCommit.meta.removedRows,
+        unchanged: secondCommit.meta.unchangedRows,
+        total: secondSnapshot?.products.length,
+        changedStock: secondSnapshot?.products.find((row: any) => row.goldcode === '000123')?.stock,
+      },
+      sameIdentitySkipped: repeated.committed === false,
+      olderRejected,
+      retainedCommit: afterOlder?.meta.sourceCommitId,
+    };
+  });
+  expect(result).toEqual({
+    firstRows: 3,
+    duplicateGoldcodeRows: 2,
+    firstAdded: 3,
+    second: { added: 1, updated: 1, removed: 1, unchanged: 1, total: 3, changedStock: 4 },
+    sameIdentitySkipped: true,
+    olderRejected: true,
+    retainedCommit: 'commit-b',
+  });
+});
