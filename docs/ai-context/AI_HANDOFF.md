@@ -6,7 +6,7 @@
 **Documentation branch:** `docs/hamper-program-continuity`  
 **Base:** verified DEV MAIN `badeb7e35cca6da619ee760c1d2940eb39392e5d` (PR #355 merge).  
 **Documentation setup commit:** `d13e593d9d6a9d2f79a9849e870a4c419ecc2081` created the canonical roadmap; navigation/status/handoff reconciliation is in progress.  
-**PR / CI:** documentation PR not yet opened; no CI result claimed.
+**PR:** #356 — https://github.com/banjk124-hub/retailos-home/pull/356 (Open, not merged). **Head:** `fd2d8f8fdaf25e1980f97f145694d380f824b647`. **CI:** no workflow run/status checks were visible at the last check; do not claim CI passed.
 
 ## Current continuation
 
