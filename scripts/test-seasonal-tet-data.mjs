@@ -360,7 +360,7 @@ assert.doesNotMatch(hamper + hamperWorkspace, /setInterval\s*\(/,
 assert.match(hamperWorkspace, /useDeferredValue/);
 assert.match(pricing, /searchText: normalizeSearch/);
 assert.match(pricing, /parseDisplayedPrice/);
-assert.match(pricing, /parseStock/);
+assert.match(seasonalCache, /parseSeasonalStock/);
 assert.match(seasonalCache, /GIÁ BÁN HIỂN THỊ/,
   "The source header contract belongs to the shared Seasonal processor.");
 assert.doesNotMatch(pricing, /row\[5\].*fallback|GIÁ BÁN.*fallback/,
