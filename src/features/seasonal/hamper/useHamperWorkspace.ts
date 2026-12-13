@@ -88,7 +88,14 @@ export function useHamperWorkspace({
   const [sharedHampers, setSharedHampers] = useState<SavedHamper[]>([]);
   const [sharedListReady, setSharedListReady] = useState(false);
   const [workspaceView, setWorkspaceView] = useState<'library' | 'builder'>('library');
-  const [detailProduct, setDetailProduct] = useState<HamperProduct | null>(null);
+  const [detailProductGoldcode, setDetailProductGoldcode] = useState<string | null>(null);
+  const detailProduct = useMemo(
+    () => detailProductGoldcode ? catalog.find((product) => product.goldcode === detailProductGoldcode) ?? null : null,
+    [catalog, detailProductGoldcode],
+  );
+  const setDetailProduct = useCallback((product: HamperProduct | null) => {
+    setDetailProductGoldcode(product?.goldcode ?? null);
+  }, []);
   const [selectedHamper, setSelectedHamper] = useState<SavedHamper | null>(null);
   const [hamperName, setHamperName] = useState('');
   const [draftItems, setDraftItems] = useState<DraftItem[]>([]);
