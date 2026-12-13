@@ -26,7 +26,6 @@ type Props = {
   hasUnresolvedLine: boolean;
   changedPriceCount: number;
   hasStockIssue: boolean;
-  hasDuplicateGoldcodeLines: boolean;
   error: string;
   conflict: boolean;
   selectedHamper: boolean;
@@ -52,7 +51,6 @@ export default function HamperSelectedProductsPanel({
   hasUnresolvedLine,
   changedPriceCount,
   hasStockIssue,
-  hasDuplicateGoldcodeLines,
   error,
   conflict,
   selectedHamper,
@@ -132,7 +130,6 @@ export default function HamperSelectedProductsPanel({
       </div>}
       {hasUnresolvedLine && <div className="tet-hamper-alert tet-hamper-alert--warning" role="alert">Có sản phẩm chưa xác định được giá mới. Hãy cập nhật hoặc xóa sản phẩm đó trước khi lưu.</div>}
       {hasStockIssue && <div className="tet-hamper-alert tet-hamper-alert--warning" role="alert">Có sản phẩm vượt tồn hiện tại. Hãy điều chỉnh số lượng trước khi lưu.</div>}
-      {hasDuplicateGoldcodeLines && <div className="tet-hamper-alert tet-hamper-alert--warning" role="status">Đã chọn nhiều dòng có cùng GOLDCODE. Catalog và giỏ tạm đã phân biệt từng dòng; cần hoàn tất nâng cấp lưu trữ trước khi có thể lưu/chia sẻ bộ quà này.</div>}
       {error && <div className="tet-hamper-alert tet-hamper-alert--error" role="alert">{error}</div>}
       {conflict && selectedHamper && (
         <div className="tet-hamper-conflict">
