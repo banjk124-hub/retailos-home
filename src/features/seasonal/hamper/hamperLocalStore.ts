@@ -178,6 +178,7 @@ function isValidProduct(value: unknown): value is HamperProduct {
     (product.catalogIdentityAmbiguous === undefined || typeof product.catalogIdentityAmbiguous === 'boolean') &&
     (product.sourceRowNumber === undefined || (Number.isSafeInteger(product.sourceRowNumber) && Number(product.sourceRowNumber) >= 2)) &&
     (product.stockRaw === undefined || typeof product.stockRaw === 'string') &&
+    (product.sourceRegularPriceRaw === undefined || typeof product.sourceRegularPriceRaw === 'string') &&
     (product.sourceFingerprint === undefined || typeof product.sourceFingerprint === 'string') &&
     (product.sourceColumnsFingerprint === undefined || typeof product.sourceColumnsFingerprint === 'string') &&
     (product.sourceMetadataFingerprint === undefined || typeof product.sourceMetadataFingerprint === 'string') &&
