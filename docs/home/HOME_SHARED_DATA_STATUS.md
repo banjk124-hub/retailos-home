@@ -35,6 +35,8 @@ The indicator displays dataset count and the committed snapshot date. It does no
 
 ## 3. Seasonal processor diagnostics
 
+Home reads Seasonal metadata only (row count, source identity and processor version), not the full product-row store. The Home statusline therefore does not scan the complete 7k-row catalog on each invalidation.
+
 The processor writes status to a separate local database, `retailos-seasonal-diagnostics`. This separation prevents a diagnostic failure from mutating or blocking the Seasonal catalog transaction.
 
 Status fields include:
