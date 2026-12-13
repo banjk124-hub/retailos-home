@@ -117,8 +117,11 @@ function changedFields(previous: HamperProduct, next: SeasonalProductRow): Hampe
     fields.push('identity');
   }
   if (previous.sourceRowNumber !== next.sourceRowNumber) fields.push('row-order');
-  if (previous.sourceColumnsFingerprint !== JSON.stringify(next.sourceColumns) &&
-      !fields.includes('price') && !fields.includes('stock') && !fields.includes('product-info')) {
+  const nextMetadataFingerprint = JSON.stringify([
+    next.sourceColumns[5], next.sourceColumns[6], next.sourceColumns[7], next.sourceColumns[9],
+  ]);
+  if (previous.sourceMetadataFingerprint !== nextMetadataFingerprint ||
+      (previous.sourceColumnsFingerprint !== JSON.stringify(next.sourceColumns) && fields.length === 0)) {
     fields.push('source-metadata');
   }
   return fields;
@@ -225,6 +228,7 @@ export function reconcileHamperSnapshot(
         stockRaw: next.stockRaw,
         sourceFingerprint: next.fingerprint,
         sourceColumnsFingerprint: JSON.stringify(next.sourceColumns),
+        sourceMetadataFingerprint: JSON.stringify([next.sourceColumns[5], next.sourceColumns[6], next.sourceColumns[7], next.sourceColumns[9]]),
       });
       changes.push({
         kind: 'unchanged',
