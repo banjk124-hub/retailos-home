@@ -391,6 +391,26 @@ export async function commitSeasonalCatalogCache(input: {
   });
 }
 
+/** Lightweight metadata-only read for Home/status surfaces; it does not scan all product rows. */
+export async function getSeasonalCatalogMeta(): Promise<SeasonalCatalogMeta | undefined> {
+  const database = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(META_STORE, 'readonly');
+    const request = transaction.objectStore(META_STORE).get(SEASONAL_CATALOG_DATASET_ID);
+    request.onsuccess = () => resolve(isValidMeta(request.result) ? request.result : undefined);
+    request.onerror = () => reject(request.error ?? new Error('Seasonal Derived Cache metadata read failed.'));
+    transaction.oncomplete = () => database.close();
+    transaction.onerror = () => {
+      database.close();
+      reject(transaction.error ?? new Error('Seasonal Derived Cache metadata transaction failed.'));
+    };
+    transaction.onabort = () => {
+      database.close();
+      reject(transaction.error ?? new Error('Seasonal Derived Cache metadata transaction aborted.'));
+    };
+  });
+}
+
 export async function getSeasonalCatalogSnapshot(): Promise<SeasonalCatalogSnapshot | undefined> {
   const database = await openDatabase();
   try {
