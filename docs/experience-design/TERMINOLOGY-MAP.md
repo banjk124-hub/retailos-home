@@ -122,7 +122,7 @@ Terms:
 
 CSS is not mandatory and no single engine is the default. A feature may own a dedicated engine or combine CSS, WAAPI, Motion, GSAP, SVG, Canvas, WebGL and specialist APIs when responsibilities are bounded and the result warrants it. Choose according to lifecycle, complexity, control, accessibility, compatibility, bundle/runtime cost and measured device capability. A feature-local engine may later be proposed for shared promotion, but need not be shared. Motion never owns business state or delays critical feedback.
 
-## 7. Selection and documentation rules
+## 8. Selection and documentation rules
 
 - Begin with the user's job and required outcome, not a library or fashionable pattern.
 - Identify whether a term is a goal, concern, model, pattern, technique or implementation technology before choosing it.
@@ -131,7 +131,8 @@ CSS is not mandatory and no single engine is the default. A feature may own a de
 - Record feature-specific usage in its Experience Record; do not force a feature's pattern into a global standard.
 - When two terms overlap, document the overlap and distinction instead of arbitrarily deleting one.
 - Prefer plain-language explanations when presenting a decision to the owner; the owner is not required to supply specialist vocabulary.
-## 8. PCR-01 as a data-to-experience contract
+
+## 9. PCR-01 as a data-to-experience contract
 
 PCR-01 is not a synonym for Motion Design, ED, Progressive Disclosure or animation. It governs how valid data and business outputs become rendered content while preserving continuity and truth. ED owns the overall experience and its navigation/interaction timelines; PCR-01 does not prescribe those timelines or require them to wait for data.
 
