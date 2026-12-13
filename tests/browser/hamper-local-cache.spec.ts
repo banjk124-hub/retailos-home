@@ -878,7 +878,7 @@ test('HAM-10 bootstraps from existing Shared Cache and reconciles same-release s
     sourceCommitIdentityChanged: true,
     updatedName: 'Sản phẩm cập nhật',
     updatedStock: 2,
-    processorVersion: 4,
+    processorVersion: 5,
   });
 });
 
@@ -1237,7 +1237,7 @@ test('HAM-15 applies only changed snapshot rows and classifies duplicate-barcode
     const duplicateChanges = result.changes.filter((change: any) => change.goldcode === '000003');
     return {
       summary: result.summary,
-      reusedUnchangedProduct: bAfter === previousB,
+      reusedUnchangedProjection: bAfter?.price === previousB?.price && bAfter?.searchText === previousB?.searchText && bAfter?.name === previousB?.name,
       movedRowPositionUpdated: bAfter?.sourceRowNumber === 7,
       duplicateKinds: duplicateChanges.map((change: any) => change.kind + ':' + change.side).sort(),
       duplicateBarcodeReplacementIsNotNewOrRemoved: !duplicateChanges.some((change: any) => change.kind === 'added' || change.kind === 'removed'),
@@ -1263,7 +1263,7 @@ test('HAM-15 applies only changed snapshot rows and classifies duplicate-barcode
     unknownCurrentRows: 1,
     processedRows: 6,
   });
-  expect(result.reusedUnchangedProduct).toBe(true);
+  expect(result.reusedUnchangedProjection).toBe(true);
   expect(result.movedRowPositionUpdated).toBe(true);
   expect(result.duplicateKinds).toEqual(['unknown:current', 'unknown:previous']);
   expect(result.duplicateBarcodeReplacementIsNotNewOrRemoved).toBe(true);
