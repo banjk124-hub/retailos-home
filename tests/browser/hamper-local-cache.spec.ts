@@ -1449,3 +1449,41 @@ test('HAM-19 reprojects unchanged rows when the Hamper processor version changes
   expect(result.summary.updatedRows).toBe(1);
   expect(result.changeFields).toEqual(['processor']);
 });
+
+test('HAM-20 a new source commit with identical row fingerprints advances metadata without reprojecting rows', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const seasonal: any = await import('/src/features/seasonal/data/seasonalCatalogCache.ts');
+    const pricing: any = await import('/src/features/seasonal/hamper/hamperPricing.ts');
+    const diff: any = await import('/src/features/seasonal/hamper/hamperSnapshotDiff.ts');
+    const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+    const data = [headers, ['KHO', '000123', 'Sản phẩm A', '111', 5, 10000, '2026-12-13', '', '', '', 'THƯỜNG: 10.000đ']];
+    const rows = seasonal.parseSeasonalCatalogRows(data);
+    const previous = pricing.toHamperProducts(rows);
+    const incoming = {
+      datasetId: 'ton-gia', releaseId: 'release-13', snapshotDate: '2026-12-13',
+      sourceCachedAt: '2026-12-13T01:03:00.000Z', sourceCommitId: 'commit-c',
+      sourceSchemaVersion: '1', schemaVersion: 1, processorVersion: 1,
+    };
+    const current = {
+      releaseId: 'release-13', snapshotDate: '2026-12-13',
+      sourceCachedAt: '2026-12-13T01:02:00.000Z', sourceCommitId: 'commit-b',
+      sourceSchemaVersion: '1', sourceDatasetId: 'ton-gia',
+      sourceDerivedSchemaVersion: 1, sourceDerivedProcessorVersion: 1, processorVersion: 5,
+    };
+    const identityChanged = !diff.hasSameHamperSnapshotIdentity(current, incoming, 5);
+    const result = diff.reconcileHamperSnapshot(previous, rows);
+    return {
+      identityChanged,
+      reused: result.products[0] === previous[0],
+      summary: result.summary,
+    };
+  });
+  expect(result.identityChanged).toBe(true);
+  expect(result.reused).toBe(true);
+  expect(result.summary.unchangedRows).toBe(1);
+  expect(result.summary.updatedRows).toBe(0);
+  expect(result.summary.addedRows).toBe(0);
+  expect(result.summary.removedRows).toBe(0);
+  expect(result.summary.processedRows).toBe(0);
+});
