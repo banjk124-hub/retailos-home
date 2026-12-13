@@ -150,3 +150,25 @@ test('HOME-DATA-01 reports Shared Cache commit identity and Seasonal processor h
   expect(restored.seasonalState).toBe('degraded');
   expect(restored.detail).toContain('SOURCE_ROW_INVALID');
 });
+
+
+test('HOME-DATA-02 detects mixed legacy dataset commits using cachedAt fallback', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const rules: any = await import('/src/features/home/sharedSnapshotStatusRules.ts');
+    const ids = ['ton-gia', 'thay-doi-gia'];
+    const datasets = ids.map((datasetId, index) => ({
+      moduleId: 'dataset:' + datasetId,
+      datasetId,
+      releaseId: 'legacy-release',
+      snapshotDate: '2026-12-13',
+      cachedAt: index === 0 ? '2026-12-13T01:00:00.000Z' : '2026-12-13T01:05:00.000Z',
+      data: [],
+    }));
+    return rules.summarizeSharedSnapshotStatus(datasets, ids);
+  });
+  expect(result.state).toBe('mixed');
+  expect(result.label).toContain('không đồng nhất');
+  expect(result.detail).toContain('2026-12-13T01:00:00.000Z');
+  expect(result.detail).toContain('2026-12-13T01:05:00.000Z');
+});
