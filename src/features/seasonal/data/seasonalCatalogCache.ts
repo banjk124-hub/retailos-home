@@ -43,7 +43,7 @@ export type SeasonalCatalogMeta = {
   publishedAt?: string;
   sourceCachedAt: string;
   sourceCommitId: string;
-  sourceSchemaVersion: string;
+  sourceSchemaVersion?: string;
   processedAt: string;
   rowCount: number;
   addedRows: number;
@@ -196,7 +196,7 @@ function isValidMeta(value: unknown): value is SeasonalCatalogMeta {
     (meta.publishedAt === undefined || typeof meta.publishedAt === 'string') &&
     typeof meta.sourceCachedAt === 'string' &&
     typeof meta.sourceCommitId === 'string' &&
-    typeof meta.sourceSchemaVersion === 'string' &&
+    (meta.sourceSchemaVersion === undefined || typeof meta.sourceSchemaVersion === 'string') &&
     typeof meta.processedAt === 'string' &&
     Number.isSafeInteger(meta.rowCount) && Number(meta.rowCount) >= 0 &&
     Number.isSafeInteger(meta.addedRows) && Number(meta.addedRows) >= 0 &&
