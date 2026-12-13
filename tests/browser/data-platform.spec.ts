@@ -574,6 +574,7 @@ test('a fresh device builds the Hamper Feature Cache from its first downloaded S
     const cache: any = await import('/src/features/data/moduleDataService.ts');
     const runtime: any = await import('/src/features/data/snapshotReleaseRuntime.ts');
     const hamperSync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
+    const seasonalSync: any = await import('/src/features/seasonal/data/seasonalCatalogSync.ts');
     const hamperLocal: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
     const headers: Record<string, string[]> = {
       'ton-gia': ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'],
@@ -631,6 +632,7 @@ test('a fresh device builds the Hamper Feature Cache from its first downloaded S
     (window as any).WebSocket = FakeWebSocket as unknown as typeof WebSocket;
 
     const stopBridge = cache.startSharedDatasetEventBridge();
+    const stopSeasonal = seasonalSync.startSeasonalCatalogSync();
     const stopHamper = hamperSync.startHamperCatalogSync();
     const controller = runtime.startSnapshotReleaseRuntime(async () => 'fixture-token');
     try {
@@ -660,6 +662,7 @@ test('a fresh device builds the Hamper Feature Cache from its first downloaded S
     } finally {
       controller.stop();
       stopHamper();
+      stopSeasonal();
       stopBridge();
       window.fetch = originalFetch;
       window.WebSocket = OriginalWebSocket;
