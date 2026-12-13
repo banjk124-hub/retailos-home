@@ -604,3 +604,78 @@ test('HAM-A rejects corrupt committed snapshots with duplicate product identity 
   });
   expect(result).toEqual({ invalidSnapshotsRejected: true, duplicateIndexRejected: true });
 });
+
+
+test('HAM-A repairs malformed shared index and detail records from the authoritative full snapshot', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const createdAt = '2026-12-12T12:00:00.000Z';
+    const snapshot = [{
+      id: 'hamper-cache-repair',
+      name: 'Bộ quà từ máy chủ',
+      revision: 7,
+      status: 'active',
+      created_at: createdAt,
+      updated_at: createdAt,
+      items: [{
+        id: 'item-cache-repair',
+        hamper_id: 'hamper-cache-repair',
+        goldcode: '000123',
+        barcode: '0893123',
+        product_name: 'Sản phẩm chuẩn',
+        image_url: null,
+        quantity: 2,
+        applied_price: 10000,
+        regular_price: null,
+        promotion_label: null,
+        raw_display_price: 'THƯỜNG: 10.000đ',
+        snapshot_release_id: 'release-server',
+        snapshot_date: '2026-12-12',
+      }],
+    }];
+    await local.commitHamperSharedSnapshot({
+      scopeId: 'app',
+      hampers: snapshot,
+      lastEventAt: Date.parse(createdAt),
+    });
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('retailos-hamper-feature', 3);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction('shared-cache', 'readwrite');
+      const store = transaction.objectStore('shared-cache');
+      const indexRequest = store.get('index:app');
+      const detailRequest = store.get('detail:app:hamper-cache-repair');
+      indexRequest.onsuccess = () => store.put({ ...indexRequest.result, schemaVersion: 999 });
+      detailRequest.onsuccess = () => store.put({ ...detailRequest.result, schemaVersion: 999 });
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    db.close();
+    let corruptReadRejected = false;
+    try { await local.getHamperSharedIndex('app'); } catch { corruptReadRejected = true; }
+    await local.commitHamperSharedSnapshot({
+      scopeId: 'app',
+      hampers: snapshot,
+      lastEventAt: Date.parse(createdAt) + 1000,
+    });
+    const index = await local.getHamperSharedIndex('app');
+    const detail = await local.getHamperSharedDetail('app', 'hamper-cache-repair');
+    return {
+      corruptReadRejected,
+      revision: index?.entries?.[0]?.revision,
+      detailName: detail?.name,
+      detailRevision: detail?.revision,
+    };
+  });
+  expect(result).toEqual({
+    corruptReadRejected: true,
+    revision: 7,
+    detailName: 'Bộ quà từ máy chủ',
+    detailRevision: 7,
+  });
+});
