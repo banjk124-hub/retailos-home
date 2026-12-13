@@ -4,6 +4,16 @@ import {
 } from './moduleDataService';
 import type { CachedSnapshotDataset, SnapshotDatasetId } from '../../shared/contracts/moduleSnapshot';
 
+export const SHARED_DATASET_RECONCILE_REQUEST_EVENT = 'retailos:shared-dataset-reconcile-request';
+
+/** Request a lifecycle reconciliation for the named local datasets (no network access). */
+export function requestSharedDatasetReconciliation(datasetIds: readonly SnapshotDatasetId[]): void {
+  if (datasetIds.length === 0) return;
+  window.dispatchEvent(new CustomEvent(SHARED_DATASET_RECONCILE_REQUEST_EVENT, {
+    detail: { datasetIds: [...new Set(datasetIds)] },
+  }));
+}
+
 type SharedDatasetConsumerOptions = {
   datasetIds: readonly SnapshotDatasetId[];
   reconcile: (datasets: readonly CachedSnapshotDataset[]) => Promise<void>;
@@ -84,6 +94,12 @@ export function startSharedDatasetConsumer(options: SharedDatasetConsumerOptions
     clearRetry();
     void reconcile();
   };
+  const handleReconcileRequest = (event: Event) => {
+    const detail = (event as CustomEvent<{ datasetIds?: string[] }>).detail;
+    if (!detail?.datasetIds?.some((id) => datasetIds.includes(id))) return;
+    clearRetry();
+    void reconcile();
+  };
   const handleVisibilityChange = () => {
     if (document.visibilityState === 'visible') {
       clearRetry();
@@ -96,6 +112,7 @@ export function startSharedDatasetConsumer(options: SharedDatasetConsumerOptions
   };
 
   window.addEventListener(SHARED_DATASETS_UPDATED_EVENT, handleSharedDataUpdate);
+  window.addEventListener(SHARED_DATASET_RECONCILE_REQUEST_EVENT, handleReconcileRequest);
   document.addEventListener('visibilitychange', handleVisibilityChange);
   window.addEventListener('online', handleOnline);
   window.addEventListener('pageshow', handleVisibilityChange);
@@ -105,6 +122,7 @@ export function startSharedDatasetConsumer(options: SharedDatasetConsumerOptions
     stopped = true;
     clearRetry();
     window.removeEventListener(SHARED_DATASETS_UPDATED_EVENT, handleSharedDataUpdate);
+    window.removeEventListener(SHARED_DATASET_RECONCILE_REQUEST_EVENT, handleReconcileRequest);
     document.removeEventListener('visibilitychange', handleVisibilityChange);
     window.removeEventListener('online', handleOnline);
     window.removeEventListener('pageshow', handleVisibilityChange);
