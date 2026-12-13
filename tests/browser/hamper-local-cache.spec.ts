@@ -757,7 +757,7 @@ test('HAM-10 bootstraps from existing Shared Cache and reconciles same-release s
     await cache.commitSharedSnapshotDatasets(releaseId, snapshotDate, [
       { datasetId: 'ton-gia', data: [headers, row('Sản phẩm ban đầu', 8)], schemaVersion: 'ton-gia-v1' },
     ], { emitEvent: false, publishedAt });
-    const stop = sync.startHamperCatalogSync();
+    let stop: (() => void) | null = sync.startHamperCatalogSync();
     let stopSecond: (() => void) | null = null;
     const waitForCatalog = async (expectedName: string) => {
       for (let index = 0; index < 100; index += 1) {
@@ -774,7 +774,8 @@ test('HAM-10 bootstraps from existing Shared Cache and reconciles same-release s
       const firstSourceCachedAt = first.sourceCachedAt;
 
       // A repeated startup with the same source identity must not rewrite the Feature Cache.
-      stop();
+      stop?.();
+      stop = null;
       stopSecond = sync.startHamperCatalogSync();
       await new Promise((resolve) => window.setTimeout(resolve, 50));
       const unchanged = await local.getHamperCatalogCache();
@@ -795,6 +796,7 @@ test('HAM-10 bootstraps from existing Shared Cache and reconciles same-release s
         processorVersion: updated.processorVersion,
       };
     } finally {
+      stop?.();
       stopSecond?.();
     }
   });
