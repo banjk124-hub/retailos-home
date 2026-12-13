@@ -104,6 +104,13 @@ assert.match(cache, /new BroadcastChannel\(SHARED_DATASETS_CHANNEL_NAME\)/,
 assert.match(cache, /sharedDatasetChannel\?\.postMessage\(detail\)/);
 assert.match(hamperCatalogSync, /getCachedSnapshotDatasets\(\['ton-gia'\]\)/);
 assert.match(hamperCatalogSync, /commitHamperCatalogCache/);
+assert.match(hamperCatalogSync, /HAMPER_CATALOG_CACHE_UPDATED_EVENT/);
+assert.match(hamperCatalogSync, /window\.dispatchEvent\(new Event\(HAMPER_CATALOG_CACHE_UPDATED_EVENT\)\)/,
+  "The app-scoped consumer must notify an active feature view only after its derived cache commits.");
+assert.match(hamperWorkspace, /HAMPER_CATALOG_CACHE_UPDATED_EVENT/);
+assert.match(hamperWorkspace, /getHamperCatalogCache/);
+assert.doesNotMatch(hamperWorkspace, /parseTonGiaDataset|commitHamperCatalogCache|getCachedSnapshotDatasets/,
+  "The route may hydrate committed feature cache but must not own source parsing or background recomputation.");
 assert.match(hamperCatalogSync, /visibilitychange/);
 assert.doesNotMatch(hamperWorkspace, /SHARED_DATASETS_UPDATED_EVENT/,
   "Hamper route must not own background source-data synchronization.");
