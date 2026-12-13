@@ -115,6 +115,11 @@ assert.match(hamperCatalogSync, /window\.dispatchEvent\(new Event\(HAMPER_CATALO
   "The app-scoped consumer must notify an active feature view only after its derived cache commits.");
 assert.match(hamperWorkspace, /HAMPER_CATALOG_CACHE_UPDATED_EVENT/);
 assert.match(hamperWorkspace, /getHamperCatalogCache/);
+assert.match(hamperWorkspace, /const stockExceeded = !product \|\| product\.stock === null \|\| draft\.quantity > product\.stock/,
+  "A committed catalog change must recalculate stock constraints for the active draft.");
+assert.match(hamperPanel, /line\.stockExceeded &&/);
+assert.match(hamperPanel, /hasStockIssue && <div[^>]*role="alert"/,
+  "An active Hamper workspace must surface an actionable business warning when the latest stock invalidates a selected quantity.");
 assert.doesNotMatch(hamperWorkspace, /parseTonGiaDataset|commitHamperCatalogCache|getCachedSnapshotDatasets/,
   "The route may hydrate committed feature cache but must not own source parsing or background recomputation.");
 assert.match(hamperCatalogSync, /visibilitychange/);
