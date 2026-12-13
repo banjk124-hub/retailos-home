@@ -58,8 +58,11 @@ const mixedStatus = statusRules.summarizeSharedSnapshotStatus(
 assert.equal(mixedStatus.state, 'mixed');
 
 const seasonalSnapshot = {
-  meta: { releaseId: 'release-13', snapshotDate: '2026-12-13', sourceCommitId: 'commit-13', processorVersion: 1, rowCount: 7473 },
-  products: [],
+  releaseId: 'release-13',
+  snapshotDate: '2026-12-13',
+  sourceCommitId: 'commit-13',
+  processorVersion: 1,
+  rowCount: 7473,
 };
 const readyProcessor = {
   datasetId: 'ton-gia', state: 'ready', processorVersion: 1,
