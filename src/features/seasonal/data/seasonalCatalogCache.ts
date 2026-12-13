@@ -69,7 +69,7 @@ function toText(value: unknown): string {
   return String(value).trim();
 }
 
-function parseStock(value: unknown): number | null {
+export function parseSeasonalStock(value: unknown): number | null {
   if (typeof value === 'number') return Number.isSafeInteger(value) ? value : null;
   const text = toText(value);
   if (!text || !/^-?(?:\d+|\d{1,3}(?:[.,]\d{3})+)$/.test(text)) return null;
@@ -116,7 +116,7 @@ export function parseSeasonalCatalogRows(data: unknown): SeasonalProductRow[] {
       name,
       barcode,
       stockRaw: toText(rawRow[4]),
-      stock: parseStock(rawRow[4]),
+      stock: parseSeasonalStock(rawRow[4]),
       imageUrl: /^https?:\/\//i.test(image) ? image : null,
       displayPriceRaw: toText(rawRow[10]),
     });
