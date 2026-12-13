@@ -945,26 +945,35 @@ test('HAM-12 a first Snapshot commit initializes the catalog after an empty loca
 });
 
 
-test('HAM-14 reconciles an eventless Shared Cache replacement during the same active app session', async ({ page }) => {
+test('HAM-14 recovers an eventless Shared Cache replacement on explicit feature-entry reconciliation without polling', async ({ page }) => {
   await resetHamperDatabase(page);
+  await page.goto('/');
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase('retailos-seasonal-derived-cache');
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error ?? new Error('Could not reset Seasonal cache.'));
+    request.onblocked = () => reject(new Error('Seasonal cache reset was blocked.'));
+  }));
   const result = await page.evaluate(async () => {
     const cache: any = await import('/src/features/data/moduleDataService.ts');
-    const sync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
+    const consumer: any = await import('/src/features/data/sharedDatasetConsumer.ts');
     const seasonalSync: any = await import('/src/features/seasonal/data/seasonalCatalogSync.ts');
+    const hamperSync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
     const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
     const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
     const row = (name: string, stock: number) => ['KHO', '009876', name, '08939876', stock, 12000, '2099-01-06', '', '', '', 'THƯỜNG: 12.000đ'];
     await cache.commitSharedSnapshotDatasets('same-release-no-event', '2099-01-06', [
       { datasetId: 'ton-gia', data: [headers, row('Nguồn A', 9)], schemaVersion: 'ton-gia-v1' },
     ], { emitEvent: false });
-    const stop = sync.startHamperCatalogSync({ reconcileIntervalMs: 20 });
+    const stopSeasonal = seasonalSync.startSeasonalCatalogSync();
+    const stopHamper = hamperSync.startHamperCatalogSync();
     const waitFor = async (name: string) => {
       for (let index = 0; index < 150; index += 1) {
         const catalog = await local.getHamperCatalogCache();
         if (catalog?.products[0]?.name === name) return catalog;
         await new Promise((resolve) => window.setTimeout(resolve, 10));
       }
-      throw new Error('Hamper did not reconcile eventless source: ' + name);
+      throw new Error('Hamper did not reconcile source: ' + name);
     };
     try {
       const first = await waitFor('Nguồn A');
@@ -972,20 +981,26 @@ test('HAM-14 reconciles an eventless Shared Cache replacement during the same ac
       await cache.commitSharedSnapshotDatasets('same-release-no-event', '2099-01-06', [
         { datasetId: 'ton-gia', data: [headers, row('Nguồn B', 3)], schemaVersion: 'ton-gia-v1' },
       ], { emitEvent: false });
+      await new Promise((resolve) => window.setTimeout(resolve, 100));
+      const beforeRequest = await local.getHamperCatalogCache();
+      consumer.requestSharedDatasetReconciliation(['ton-gia']);
       const second = await waitFor('Nguồn B');
       return {
         firstCommitIdPresent: typeof firstCommitId === 'string' && firstCommitId.length > 0,
+        noPeriodicReconciliation: beforeRequest?.products[0]?.name === 'Nguồn A',
         commitIdentityChanged: second.sourceCommitId !== firstCommitId,
         releaseIdUnchanged: second.releaseId === 'same-release-no-event',
         stockUpdated: second.products[0].stock,
         productName: second.products[0].name,
       };
     } finally {
-      stop();
+      stopHamper();
+      stopSeasonal();
     }
   });
   expect(result).toEqual({
     firstCommitIdPresent: true,
+    noPeriodicReconciliation: true,
     commitIdentityChanged: true,
     releaseIdUnchanged: true,
     stockUpdated: 3,
