@@ -357,6 +357,7 @@ export async function commitSharedSnapshotDatasets(
   }
 
   const cachedAt = new Date().toISOString();
+  const commitId = crypto.randomUUID();
   const records: CachedSnapshotDataset[] = datasets.map((dataset) => ({
     moduleId: datasetCacheKey(dataset.datasetId),
     datasetId: dataset.datasetId,
@@ -364,6 +365,7 @@ export async function commitSharedSnapshotDatasets(
     snapshotDate,
     ...(options.publishedAt ? { publishedAt: options.publishedAt } : {}),
     cachedAt,
+    commitId,
     ...(dataset.schemaVersion ? { schemaVersion: dataset.schemaVersion } : {}),
     data: dataset.data,
   }));
@@ -404,6 +406,7 @@ export async function commitSharedSnapshotDatasets(
                 actual.releaseId !== releaseId ||
                 actual.snapshotDate !== snapshotDate ||
                 actual.publishedAt !== expected.publishedAt ||
+                actual.commitId !== commitId ||
                 actual.schemaVersion !== expected.schemaVersion) {
               abortWithError(new Error('Shared snapshot transaction read-back identity verification failed.'));
               return;
