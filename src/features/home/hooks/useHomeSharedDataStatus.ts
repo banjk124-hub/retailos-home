@@ -7,11 +7,11 @@ import {
 import {
   getSeasonalCatalogMeta,
   SEASONAL_DERIVED_CACHE_UPDATED_EVENT,
-} from '../seasonal/data/seasonalCatalogCache';
+} from '../../seasonal/data/seasonalCatalogCache';
 import {
   getSeasonalProcessorStatus,
   SEASONAL_PROCESSOR_STATUS_UPDATED_EVENT,
-} from '../seasonal/data/seasonalProcessorDiagnostics';
+} from '../../seasonal/data/seasonalProcessorDiagnostics';
 import {
   summarizeSeasonalCacheStatus,
   summarizeSharedSnapshotStatus,
