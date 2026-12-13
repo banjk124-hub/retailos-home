@@ -80,7 +80,7 @@ export function summarizeSeasonalCacheStatus(
           : state === 'degraded'
             ? 'Seasonal lỗi · giữ cache cũ'
             : state === 'error'
-              ? 'Seasonal chưa tạo được cache'
+              ? snapshot ? 'Seasonal lỗi · cache cần kiểm tra' : 'Seasonal chưa tạo được cache'
               : 'Seasonal đang kiểm tra';
 
   const error = processor?.lastError
