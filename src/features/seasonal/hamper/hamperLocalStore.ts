@@ -9,6 +9,7 @@ const MUTATION_JOURNAL_STORE = 'mutation-journal';
 const CATALOG_KEY = 'ton-gia';
 const SCHEMA_VERSION = 1;
 const SHARED_CACHE_SCHEMA_VERSION = 2;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export type HamperSavedItemSnapshot = {
   id: string;
@@ -234,7 +235,7 @@ function isValidWorkingState(value: unknown, userId: string): value is HamperWor
       (item.priceBaseline === undefined || isValidPriceBaseline(item.priceBaseline))) &&
     (state.pendingMutation === undefined || (
       Boolean(state.pendingMutation) &&
-      typeof state.pendingMutation.requestId === 'string' && state.pendingMutation.requestId.length > 0 &&
+      typeof state.pendingMutation.requestId === 'string' && UUID_PATTERN.test(state.pendingMutation.requestId) &&
       (state.pendingMutation.hamperId === null || typeof state.pendingMutation.hamperId === 'string') &&
       Number.isSafeInteger(state.pendingMutation.expectedRevision) && state.pendingMutation.expectedRevision >= 0 &&
       typeof state.pendingMutation.name === 'string' &&
@@ -250,7 +251,14 @@ function isValidWorkingState(value: unknown, userId: string): value is HamperWor
         (item.promotion_label === null || typeof item.promotion_label === 'string') &&
         typeof item.raw_display_price === 'string' && item.raw_display_price.length > 0 && item.raw_display_price.length <= 500 &&
         typeof item.snapshot_release_id === 'string' && item.snapshot_release_id.length > 0 && item.snapshot_release_id.length <= 160 &&
-        typeof item.snapshot_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.snapshot_date))
+        typeof item.snapshot_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.snapshot_date)) &&
+      new Set(state.pendingMutation.items.map((item) => item.goldcode)).size === state.pendingMutation.items.length &&
+      state.pendingMutation.fingerprint === JSON.stringify({
+        hamperId: state.pendingMutation.hamperId,
+        expectedRevision: state.pendingMutation.expectedRevision,
+        name: state.pendingMutation.name,
+        items: state.pendingMutation.items,
+      })
     ));
 }
 
@@ -405,7 +413,7 @@ export async function savePendingHamperArchive(input: {
   requestId: string;
   hamper: HamperSharedSummary;
 }): Promise<void> {
-  if (!input.userId.trim() || !input.requestId.trim() || !isValidSharedSummary(input.hamper) || input.hamper.status !== 'active') {
+  if (!input.userId.trim() || !UUID_PATTERN.test(input.requestId) || !isValidSharedSummary(input.hamper) || input.hamper.status !== 'active') {
     throw new Error('Thông tin khôi phục thao tác lưu trữ Hamper không hợp lệ.');
   }
   const record: HamperPendingArchiveMutation = {
@@ -443,7 +451,7 @@ export async function getPendingHamperArchive(userId: string): Promise<HamperPen
       const value = request.result as HamperPendingArchiveMutation | undefined;
       if (value === undefined) { resolve(undefined); return; }
       if (value.key !== archiveMutationKey(userId) || value.userId !== userId ||
-          typeof value.requestId !== 'string' || !value.requestId ||
+          typeof value.requestId !== 'string' || !UUID_PATTERN.test(value.requestId) ||
           !isValidSharedSummary(value.hamper) || value.hamper.status !== 'active' ||
           typeof value.createdAt !== 'string') {
         reject(new Error('Thông tin khôi phục thao tác lưu trữ Hamper không hợp lệ; dữ liệu cũ được giữ nguyên.'));

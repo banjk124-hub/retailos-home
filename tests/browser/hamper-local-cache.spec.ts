@@ -535,7 +535,7 @@ test('HAM-A persists and restores an archive mutation journal across a page relo
     };
     await local.savePendingHamperArchive({
       userId: 'employee-archive',
-      requestId: 'archive-request-stable',
+      requestId: '7b6d2e81-4c7a-4b82-8e8d-7d13d3e2f110',
       hamper,
     });
   });
@@ -690,7 +690,7 @@ test('HAM-A restores the exact pending save request and payload after a page rel
   await page.evaluate(async () => {
     const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
     const pendingMutation = {
-      requestId: 'mutation-request-original',
+      requestId: '8e7d2c10-72d2-4d9b-9d34-16a1a3c91c42',
       hamperId: null,
       expectedRevision: 0,
       name: 'Bộ quà cần khôi phục',
