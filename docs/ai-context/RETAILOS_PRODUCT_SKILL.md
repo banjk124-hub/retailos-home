@@ -4,7 +4,7 @@
 
 ## PCR-01 integration rule
 
-For every data-bearing feature, Product/ED analysis must read PCR-01 v1.1 together with the Data Platform contracts. Treat PCR-01 as a cross-cutting experience/runtime constraint connecting silent background data work, reliable committed-change signals, feature-owned computation/cache and the presentation of affected business content. Keep last-known-good content and employee Working State usable; never surface technical Snapshot/Feature Cache progress or block the user. Data Platform does not choose Feature inputs or calculate business outputs; each Feature owns those decisions. The canonical PCR-01 document remains authoritative—do not duplicate or redefine it in ED records.
+For every data-bearing feature, Product/ED analysis must read PCR-01 v1.2 together with the Data Platform and owning Feature contracts. PCR-01 governs the data/business clock: silent background processing, reliable committed-change signals, valid Feature output, last-known-good continuity, Working State preservation and localized content replacement. ED owns the experience/interaction clock: navigation and component choreography start from their triggers and do not wait for data readiness. The two clocks may overlap but cannot claim each other's completion. Data Platform does not choose Feature inputs or calculate business outputs; each Feature owns those decisions. ED may create feature-local composition, components or motion engines and may combine technologies; shared reuse is optional and evidence-based. The canonical PCR-01 document remains authoritative for data-to-experience behavior.
 
 ## 1. Product objective
 RetailOS is an OS-like operational workspace for supermarket and retail operations—not an AppSheet reskin or generic admin dashboard. It must support accurate business workflows and deliver a deliberate, high-quality experience across desktop, tablet and mobile, including average and lower-end devices.
@@ -41,8 +41,8 @@ For meaningful UI/UX work, use this sequence. Scale the depth to the task; do no
 
 2. **Creative Exploration**
    - Explore materially different concepts only when the problem genuinely warrants it; otherwise select the strongest direction and explain the rationale. Never generate alternatives mechanically.
-   - Consider composition, hierarchy, typography, color, imagery, density, navigation, component form, materials and motion as a coherent whole.
-   - Do not limit exploration to current components, CSS tokens, the last accepted screen or an AI's familiar style.
+   - Consider composition, hierarchy, typography, color, imagery, density, navigation, component form, materials, effects and motion as a coherent whole.
+   - Do not limit exploration to current components, CSS tokens, a shared motion engine, the last accepted screen or an AI's familiar style. Feature-local engines and combinations such as CSS/WAAPI/GSAP/Motion/Canvas/WebGL are valid candidates when justified.
    - Use references only for the aspects the owner wants to study; do not copy unrelated product semantics.
 
 3. **Concept and Prototype**
