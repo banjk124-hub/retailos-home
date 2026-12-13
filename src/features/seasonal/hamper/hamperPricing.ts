@@ -137,6 +137,70 @@ export function hasHamperPriceChanged(
     || baseline.promotionLabel !== product.price.promotionLabel;
 }
 
+function toText(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  return String(value).trim();
+}
+
+function parseMoney(value: string): number | null {
+  if (!/^(?:\d+|\d{1,3}(?:[.,]\d{3})+)$/.test(value)) return null;
+  const parsed = Number(value.replace(/[.,]/g, ''));
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+export function parseDisplayedPrice(rawValue: unknown): ParsedPrice {
+  const raw = toText(rawValue);
+  if (!raw) {
+    return { valid: false, appliedPrice: null, regularPrice: null, promotionLabel: null, savingAmount: 0, savingPercent: 0, error: 'Thiếu giá bán hiển thị.' };
+  }
+
+  const lines = raw.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const entries: Array<{ label: string; amount: number }> = [];
+  for (const line of lines) {
+    const match = line.match(/^([^:]+):\s*([\d.,]+)\s*(?:đ|vnd)?$/i);
+    if (!match) {
+      return { valid: false, appliedPrice: null, regularPrice: null, promotionLabel: null, savingAmount: 0, savingPercent: 0, error: 'Định dạng giá hiển thị chưa xác định.' };
+    }
+    const label = match[1].trim();
+    const amount = parseMoney(match[2]);
+    if (!label || amount === null) {
+      return { valid: false, appliedPrice: null, regularPrice: null, promotionLabel: null, savingAmount: 0, savingPercent: 0, error: 'Không thể phân tích số tiền trong giá hiển thị.' };
+    }
+    entries.push({ label, amount });
+  }
+
+  if (entries.length === 1) {
+    return {
+      valid: true,
+      appliedPrice: entries[0].amount,
+      regularPrice: null,
+      promotionLabel: entries[0].label,
+      savingAmount: 0,
+      savingPercent: 0,
+    };
+  }
+
+  if (entries.length !== 2) {
+    return { valid: false, appliedPrice: null, regularPrice: null, promotionLabel: null, savingAmount: 0, savingPercent: 0, error: 'Có nhiều mức giá nhưng không đủ căn cứ xác định giá áp dụng.' };
+  }
+
+  const ordinary = entries.filter((entry) => entry.label.toLocaleUpperCase('vi-VN') === 'THƯỜNG');
+  const promotional = entries.filter((entry) => entry.label.toLocaleUpperCase('vi-VN') !== 'THƯỜNG');
+  if (ordinary.length !== 1 || promotional.length !== 1 || promotional[0].amount >= ordinary[0].amount) {
+    return { valid: false, appliedPrice: null, regularPrice: null, promotionLabel: null, savingAmount: 0, savingPercent: 0, error: 'Không xác định được cặp giá khuyến mãi và giá thường hợp lệ.' };
+  }
+
+  const savingAmount = ordinary[0].amount - promotional[0].amount;
+  return {
+    valid: true,
+    appliedPrice: promotional[0].amount,
+    regularPrice: ordinary[0].amount,
+    promotionLabel: promotional[0].label,
+    savingAmount,
+    savingPercent: Math.round((savingAmount / ordinary[0].amount) * 1000) / 10,
+  };
+}
+
 /** Project shared Seasonal rows into the Hamper-owned pricing/search contract. */
 export function toHamperProducts(rows: readonly SeasonalProductRow[]): HamperProduct[] {
   return rows.map((row) => ({
