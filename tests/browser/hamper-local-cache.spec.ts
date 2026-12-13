@@ -810,7 +810,7 @@ test('HAM-10 bootstraps from existing Shared Cache and reconciles same-release s
     sourceCommitIdentityChanged: true,
     updatedName: 'Sản phẩm cập nhật',
     updatedStock: 2,
-    processorVersion: 3,
+    processorVersion: 4,
   });
 });
 
