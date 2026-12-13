@@ -59,7 +59,7 @@ export function summarizeSharedSnapshotStatus(
         ? 'Shared Cache không đồng nhất'
         : `Shared Cache 0/${expected.length}`;
   const detail = state === 'mixed'
-    ? `Các dataset đang có nhiều release hoặc snapshot date khác nhau: ${present.map((item) => `${item.datasetId}=${item.releaseId}/${item.snapshotDate}/${item.commitId}`).join('; ')}`
+    ? `Các dataset đang có release, snapshot date hoặc commit khác nhau: ${present.map((item) => `${item.datasetId}=${item.releaseId}/${item.snapshotDate}/${item.commitId}`).join('; ')}`
     : `Đã commit ${count}/${expected.length} dataset: ${present.map((item) => item.datasetId).join(', ') || 'chưa có'}.${date ? ` Snapshot date: ${date}.` : ''}`;
   return { state, label, detail };
 }
