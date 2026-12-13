@@ -105,7 +105,7 @@ function isSafeUniqueBarcode<T extends { barcode: string }>(
 
 function changedFields(previous: HamperProduct, next: SeasonalProductRow): HamperSnapshotChangedField[] {
   const fields: HamperSnapshotChangedField[] = [];
-  if (previous.displayPriceRaw !== next.displayPriceRaw) fields.push('price');
+  if (previous.displayPriceRaw !== next.displayPriceRaw || previous.sourceRegularPriceRaw !== String(next.sourceColumns[5] ?? '')) fields.push('price');
   if (previous.stock !== next.stock || previous.stockRaw !== next.stockRaw) fields.push('stock');
   if (previous.source !== next.source || previous.name !== next.name ||
       previous.barcode !== next.barcode || previous.imageUrl !== next.imageUrl) {
@@ -118,7 +118,7 @@ function changedFields(previous: HamperProduct, next: SeasonalProductRow): Hampe
   }
   if (previous.sourceRowNumber !== next.sourceRowNumber) fields.push('row-order');
   const nextMetadataFingerprint = JSON.stringify([
-    next.sourceColumns[5], next.sourceColumns[6], next.sourceColumns[7], next.sourceColumns[9],
+    next.sourceColumns[6], next.sourceColumns[7], next.sourceColumns[9],
   ]);
   if (previous.sourceMetadataFingerprint !== nextMetadataFingerprint ||
       (previous.sourceColumnsFingerprint !== JSON.stringify(next.sourceColumns) && fields.length === 0)) {
@@ -226,9 +226,10 @@ export function reconcileHamperSnapshot(
         catalogIdentityAmbiguous: next.identityAmbiguous,
         sourceRowNumber: next.sourceRowNumber,
         stockRaw: next.stockRaw,
+        sourceRegularPriceRaw: String(next.sourceColumns[5] ?? ''),
         sourceFingerprint: next.fingerprint,
         sourceColumnsFingerprint: JSON.stringify(next.sourceColumns),
-        sourceMetadataFingerprint: JSON.stringify([next.sourceColumns[5], next.sourceColumns[6], next.sourceColumns[7], next.sourceColumns[9]]),
+        sourceMetadataFingerprint: JSON.stringify([next.sourceColumns[6], next.sourceColumns[7], next.sourceColumns[9]]),
       });
       changes.push({
         kind: 'unchanged',
