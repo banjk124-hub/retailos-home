@@ -111,6 +111,8 @@ assert.match(hamperCatalogSync, /datasetIds: \['ton-gia'\]/);
 assert.match(sharedDatasetConsumer, /getCachedSnapshotDatasets\(datasetIds\)/);
 assert.match(sharedDatasetConsumer, /SHARED_DATASETS_UPDATED_EVENT/);
 assert.match(sharedDatasetConsumer, /visibilitychange/);
+assert.match(sharedDatasetConsumer, /setInterval/,
+  'Shared Cache consumers must periodically reconcile local IndexedDB to recover missed invalidations.');
 assert.match(sharedDatasetConsumer, /scheduleRetry/);
 assert.match(sharedDatasetConsumer, /rerunRequested/);
 assert.match(hamperCatalogSync, /commitHamperCatalogCache/);

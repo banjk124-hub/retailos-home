@@ -10,6 +10,8 @@ type SharedDatasetConsumerOptions = {
   label: string;
   retryBaseMs?: number;
   retryMaxMs?: number;
+  /** Local IndexedDB consistency sweep; never performs a network request. */
+  reconcileIntervalMs?: number;
 };
 
 /**
@@ -25,11 +27,13 @@ export function startSharedDatasetConsumer(options: SharedDatasetConsumerOptions
 
   const retryBaseMs = Math.max(250, options.retryBaseMs ?? 1_000);
   const retryMaxMs = Math.max(retryBaseMs, options.retryMaxMs ?? 30_000);
+  const reconcileIntervalMs = Math.max(1, options.reconcileIntervalMs ?? 60_000);
   let stopped = false;
   let running = false;
   let rerunRequested = false;
   let failureCount = 0;
   let retryTimer: number | null = null;
+  let consistencyTimer: number | null = null;
 
   const clearRetry = () => {
     if (retryTimer !== null) window.clearTimeout(retryTimer);
@@ -95,6 +99,13 @@ export function startSharedDatasetConsumer(options: SharedDatasetConsumerOptions
     void reconcile();
   };
 
+  // Events can be lost across suspended tabs or notifier regressions. Re-read only
+  // declared local datasets while visible; Feature identity checks keep unchanged
+  // passes cheap and prevent redundant recomputation or writes.
+  consistencyTimer = window.setInterval(() => {
+    if (document.visibilityState === 'visible') void reconcile();
+  }, reconcileIntervalMs);
+
   window.addEventListener(SHARED_DATASETS_UPDATED_EVENT, handleSharedDataUpdate);
   document.addEventListener('visibilitychange', handleVisibilityChange);
   window.addEventListener('online', handleOnline);
@@ -103,6 +114,8 @@ export function startSharedDatasetConsumer(options: SharedDatasetConsumerOptions
   return () => {
     stopped = true;
     clearRetry();
+    if (consistencyTimer !== null) window.clearInterval(consistencyTimer);
+    consistencyTimer = null;
     window.removeEventListener(SHARED_DATASETS_UPDATED_EVENT, handleSharedDataUpdate);
     document.removeEventListener('visibilitychange', handleVisibilityChange);
     window.removeEventListener('online', handleOnline);
