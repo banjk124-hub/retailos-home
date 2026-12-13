@@ -117,7 +117,8 @@ function changedFields(previous: HamperProduct, next: SeasonalProductRow): Hampe
     fields.push('identity');
   }
   if (previous.sourceRowNumber !== next.sourceRowNumber) fields.push('row-order');
-  if (previous.sourceFingerprint !== next.fingerprint && fields.length === 0) {
+  if (previous.sourceColumnsFingerprint !== JSON.stringify(next.sourceColumns) &&
+      !fields.includes('price') && !fields.includes('stock') && !fields.includes('product-info')) {
     fields.push('source-metadata');
   }
   return fields;
@@ -223,6 +224,7 @@ export function reconcileHamperSnapshot(
         sourceRowNumber: next.sourceRowNumber,
         stockRaw: next.stockRaw,
         sourceFingerprint: next.fingerprint,
+        sourceColumnsFingerprint: JSON.stringify(next.sourceColumns),
       });
       changes.push({
         kind: 'unchanged',
@@ -237,7 +239,7 @@ export function reconcileHamperSnapshot(
     summary.updatedRows += 1;
     if (fields.includes('price')) summary.priceChangedRows += 1;
     if (fields.includes('stock')) summary.stockChangedRows += 1;
-    if (fields.includes('product-info')) summary.productInfoChangedRows += 1;
+    if (fields.includes('product-info') || fields.includes('source-metadata')) summary.productInfoChangedRows += 1;
     if (fields.includes('identity')) summary.identityChangedRows += 1;
     if (fields.includes('source-metadata')) summary.sourceMetadataChangedRows += 1;
     if (fields.includes('processor')) summary.processorRebuildRows += 1;
