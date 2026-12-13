@@ -9,7 +9,7 @@ const MUTATION_JOURNAL_STORE = 'mutation-journal';
 const CATALOG_KEY = 'ton-gia';
 const SCHEMA_VERSION = 1;
 /** Increment when the source-to-catalog transformation semantics change. */
-export const HAMPER_CATALOG_PROCESSOR_VERSION = 2;
+export const HAMPER_CATALOG_PROCESSOR_VERSION = 3;
 const SHARED_CACHE_SCHEMA_VERSION = 2;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
