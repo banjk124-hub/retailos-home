@@ -1,4 +1,5 @@
 import { parseSeasonalCatalogRows, type SeasonalProductRow } from '../data/seasonalCatalogCache';
+export { parseSeasonalStock as parseStock } from '../data/seasonalCatalogCache';
 
 const VND_FORMATTER = new Intl.NumberFormat('vi-VN', {
   style: 'currency',
