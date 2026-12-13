@@ -83,6 +83,13 @@ const readyProcessor = {
   rowCount: 7473, consecutiveFailures: 0, updatedAt: '2026-12-13T01:02:01.000Z',
 };
 assert.equal(statusRules.summarizeSeasonalCacheStatus(seasonalSnapshot, readyProcessor).label, 'Seasonal 7.473 dòng');
+const staleSeasonalStatus = statusRules.summarizeSeasonalCacheStatus(
+  seasonalSnapshot,
+  readyProcessor,
+  false,
+  { ...makeDataset('ton-gia'), commitId: 'new-ton-gia-commit' },
+);
+assert.equal(staleSeasonalStatus.state, 'stale');
 const degradedProcessor = {
   ...readyProcessor, state: 'degraded', consecutiveFailures: 2,
   lastError: { code: 'SOURCE_ROW_INVALID', message: 'Dòng dữ liệu lỗi tại hàng 10.' },
