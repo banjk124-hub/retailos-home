@@ -76,7 +76,7 @@ For every Feature deriving data from Shared Cache, use `src/features/data/shared
 - Preserve snapshot/offline truth and avoid unnecessary polling, full refetches and redundant writes.
 - Do not fabricate business data, readiness, metrics, actions or success states.
 - No broad CSS/component/dependency deletion based only on age, size or appearance.
-- Do not add dependencies, services, migrations or architecture layers without a demonstrated need and explicit approval.
+- Do not add dependencies, services, migrations or architecture layers without demonstrated need and evaluation. Obtain owner approval when adoption materially changes security, licensing, bundle/runtime cost, platform support, persistence, cloud cost or long-term architecture; do not treat a local, bounded implementation choice as a request for product-wide standardization.
 - Do not deploy, publish, merge, overwrite production, rotate credentials or change cloud settings without explicit owner approval.
 - Do not commit secrets, credentials, personal data or production exports.
 - Distinguish source inspection, automated CI, local execution, browser verification and physical-device acceptance.
