@@ -11,6 +11,16 @@ async function resetHamperDatabase(page: import('@playwright/test').Page) {
   }));
 }
 
+async function resetSeasonalDatabase(page: import('@playwright/test').Page) {
+  await page.goto('/');
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase('retailos-seasonal-derived-cache');
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error ?? new Error('Could not reset Seasonal derived cache.'));
+    request.onblocked = () => reject(new Error('Seasonal derived cache reset was blocked.'));
+  }));
+}
+
 test('HAM-01 keeps last-known-good catalog when an older snapshot is rejected', async ({ page }) => {
   await resetHamperDatabase(page);
   const result = await page.evaluate(async () => {
@@ -787,6 +797,7 @@ test('HAM-A restores the exact pending save request and payload after a page rel
 
 test('HAM-10 bootstraps from existing Shared Cache and reconciles same-release source commits idempotently', async ({ page }) => {
   await resetHamperDatabase(page);
+  await resetSeasonalDatabase(page);
   const result = await page.evaluate(async () => {
     const cache: any = await import('/src/features/data/moduleDataService.ts');
     const sync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
@@ -860,6 +871,7 @@ test('HAM-10 bootstraps from existing Shared Cache and reconciles same-release s
 
 test('HAM-11 a failed source parse recovers through bounded retry without another source event', async ({ page }) => {
   await resetHamperDatabase(page);
+  await resetSeasonalDatabase(page);
   const result = await page.evaluate(async () => {
     const cache: any = await import('/src/features/data/moduleDataService.ts');
     const sync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
@@ -908,6 +920,7 @@ test('HAM-11 a failed source parse recovers through bounded retry without anothe
 
 test('HAM-12 a first Snapshot commit initializes the catalog after an empty local install', async ({ page }) => {
   await resetHamperDatabase(page);
+  await resetSeasonalDatabase(page);
   const result = await page.evaluate(async () => {
     const cache: any = await import('/src/features/data/moduleDataService.ts');
     const sync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
@@ -947,13 +960,7 @@ test('HAM-12 a first Snapshot commit initializes the catalog after an empty loca
 
 test('HAM-14 recovers an eventless Shared Cache replacement on explicit feature-entry reconciliation without polling', async ({ page }) => {
   await resetHamperDatabase(page);
-  await page.goto('/');
-  await page.evaluate(() => new Promise<void>((resolve, reject) => {
-    const request = indexedDB.deleteDatabase('retailos-seasonal-derived-cache');
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error ?? new Error('Could not reset Seasonal cache.'));
-    request.onblocked = () => reject(new Error('Seasonal cache reset was blocked.'));
-  }));
+  await resetSeasonalDatabase(page);
   const result = await page.evaluate(async () => {
     const cache: any = await import('/src/features/data/moduleDataService.ts');
     const consumer: any = await import('/src/features/data/sharedDatasetConsumer.ts');
@@ -1010,6 +1017,7 @@ test('HAM-14 recovers an eventless Shared Cache replacement on explicit feature-
 
 test('HAM-13 sibling tabs refresh their active Hamper workspace after one Feature Cache commit', async ({ page, context }) => {
   await resetHamperDatabase(page);
+  await resetSeasonalDatabase(page);
   const secondTab = await context.newPage();
   await secondTab.goto('/');
   await page.goto('/');
@@ -1060,6 +1068,7 @@ test('HAM-13 sibling tabs refresh their active Hamper workspace after one Featur
 
 test('SEASONAL-01 preserves duplicate rows and incrementally reconciles the shared derived cache', async ({ page }) => {
   await page.goto('/');
+  await resetSeasonalDatabase(page);
   await page.evaluate(() => new Promise<void>((resolve, reject) => {
     const request = indexedDB.deleteDatabase('retailos-seasonal-derived-cache');
     request.onsuccess = () => resolve();
