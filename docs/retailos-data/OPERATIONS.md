@@ -135,7 +135,7 @@ No Production deployment, migration or promotion is authorized by this PR/docume
 - [SYSTEM.md](./SYSTEM.md): architecture and boundaries.
 - [LIFECYCLE.md](./LIFECYCLE.md): DP phase requirements and acceptance.
 - [DATA_MAP.md](./DATA_MAP.md): current publisher inventory/schema.
-- PCR-01 v1.1: rendered-content continuity and silent data processing.
+- PCR-01 v1.2: rendered-content continuity and silent data processing.
 - [PWA_RUNTIME_RELEASE.md](../ai-context/PWA_RUNTIME_RELEASE.md): application code/assets release, separate from data release.
 
 

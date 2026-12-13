@@ -4,7 +4,7 @@ Run this workflow when a request contains `Experience Design`, `ED` or `ED Logic
 
 ## Operating contract
 
-The agent is responsible for discovering and translating the experience—not waiting for the owner to specify screens, controls, transitions, animation techniques or libraries.
+The agent is responsible for discovering and translating the experience—not waiting for the owner to specify screens, controls, transitions, animation techniques or libraries. ED must be constructively critical: challenge weak assumptions, surface better workflows and propose creative solutions. Existing shared components and technologies are options, not constraints or a reuse quota.
 
 - Treat the business request as the problem statement, not as a complete UI specification.
 - Read the ED entry point, this workflow, relevant Product Skill guidance and the repository documents that own the affected domain, platform, data, design and runtime contracts.
@@ -48,7 +48,7 @@ Do not invent business rules, fabricate data or silently expand scope. Explain m
 
 ## PCR-01 cross-boundary analysis — required for every data-bearing feature
 
-Before finalizing the experience model, explicitly trace the relationship among Data Platform, Feature logic/cache and presentation under PCR-01 v1.1. Read the canonical [PCR-01 standard](../ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md) and the [RetailOS Data Platform contract](../retailos-data/README.md), then inspect the relevant source/runtime contracts.
+Before finalizing the experience model, explicitly trace the relationship among Data Platform, Feature logic/cache and presentation under PCR-01 v1.2. Read the canonical [PCR-01 standard](../ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md) and the [RetailOS Data Platform contract](../retailos-data/README.md), then inspect the relevant source/runtime contracts.
 
 Answer these questions:
 - What is immediately available from last-known-good cache at feature entry?
@@ -64,24 +64,26 @@ Answer these questions:
 - How are first-use/no-cache, stale-but-usable, partial output, failed refresh, retry/resume and unavailable-for-operation cases represented truthfully?
 - How will continuity be maintained without delaying available content, blocking interaction, replaying whole-screen animations or creating technical progress UI?
 
-The correct default is **silent background work + continuously usable last-known-good content + independently committed feature outputs + localized presentation updates**. PCR-01 does not make background processing a user journey, does not move feature calculations into Data Platform and does not require an animation whenever cache changes. A visible transition is chosen only when it improves comprehension of a real content change.
+The correct default is **silent background work + continuously usable last-known-good content + independently committed feature outputs + localized presentation updates**. PCR-01 does not make background processing a user journey or move feature calculations into Data Platform. Separately, ED starts Page/Tab/View/Overlay and interaction choreography from accepted triggers without waiting for data. Data-backed transitions occur only after valid Feature output is committed; a background cache commit alone does not require a visible update animation.
 
 ## Stage 3 — Build the feature experience model
 
 Design the experience as one coherent system. Decide the following based on the actual task; do not apply a universal page template.
 
-1. **Information architecture:** what information exists, what matters first, grouping, hierarchy, labels, progressive disclosure and relationships.
-2. **Task/workflow model:** task sequence, branching, decision points, repeated operations, bulk actions, handoffs, interruption and recovery.
-3. **Navigation model:** destinations, contextual navigation, persistent workspace regions, local drill-down, overlays, back/forward behavior, deep links and return-to-task continuity.
-4. **Interaction model:** action/response pairs, controls, gestures, keyboard behavior, focus, validation, confirmation, undo, feedback, state transitions and error recovery.
-5. **Visual model:** composition, hierarchy, density, typography, color semantics, imagery, iconography, surfaces, depth, contrast and visual emphasis.
-6. **Motion model:** when movement helps orientation, continuity, reveal, feedback or comprehension; timing, sequencing, interruption behavior and reduced-motion alternative.
-7. **Platform model:** capability availability and presentation for Desktop, Tablet and Mobile. Do not equate responsive layout with feature parity.
-8. **Content model:** real Vietnamese labels, realistic values, units, dates, status vocabulary, empty/error copy and data density.
+1. **Information architecture:** content inventory, priority, grouping, hierarchy, labels, progressive disclosure and relationships.
+2. **Task/workflow model:** task sequence, branching, decisions, repeated operations, bulk actions, handoffs, interruption and recovery.
+3. **Navigation model:** map Page/workspace, Tab/section, View/mode and Overlay/surface; define stable identity, entry trigger, exit, back/forward, nesting, state retention and return context.
+4. **Interaction model:** action/response pairs, pointer/touch/keyboard/gesture affordances, focus, pressed/selected/disabled/pending/success/error states, validation, confirmation, undo and recovery.
+5. **Visual model:** per-view composition, element hierarchy, geometry, density, typography, color, imagery, iconography, surfaces, depth and visual effects.
+6. **Motion/choreography model:** define what moves, what stays, trigger, source/target, timeline, order, delay, duration, easing, interruption, reverse, settle and reduced-motion behavior at Page, Tab, View, Overlay and component level.
+7. **Feedback model:** define state response for every important control/content element; decide when to morph an existing icon/label/control, update a local surface, use inline feedback or open an overlay. Avoid default text insertion/layout shifts.
+8. **Platform model:** capability and distinct Desktop/Mobile composition, navigation, information density, input, transition geometry and interaction. Do not equate responsive layout with feature parity.
+9. **Content model:** real Vietnamese labels, realistic values, units, dates, status vocabulary, empty/error copy and data density.
+10. **Data-to-experience boundary:** trace source readiness → valid commit/change signal → Feature-owned calculation/cache/Working State → affected rendered content under PCR-01. Keep this data clock separate from ED's navigation and interaction timelines.
 
-Choose the smallest set of patterns that fully supports the workflow. A feature can have a distinct composition, navigation grammar, interaction density and motion character while sharing brand identity and semantic foundations with RetailOS.
+Choose the strongest set of patterns for the workflow. A feature may use shared foundations, extend them, or create a feature-local composition, component family, visual language or motion engine. Seasonal is not required to use every shared mechanism. If a feature-local solution later proves reusable, propose a separate promotion decision.
 
-**Output:** an experience proposal that describes the end-to-end journey, hierarchy, navigation, key interactions, state model, visual direction, motion intent and platform differences.
+**Output:** an experience proposal containing a Page/Tab/View/Overlay map, per-platform composition, key element inventory, interaction/state feedback matrix, trigger/timeline choreography and engine strategy, alongside the end-to-end workflow and PCR-01 data boundary. Use [EXPERIENCE-ENGINE.md](./EXPERIENCE-ENGINE.md) as the detailed specification.
 
 ## Stage 4 — Select the best direction
 
@@ -95,7 +97,7 @@ For each consequential alternative, state:
 - Business, data, technical and device implications.
 - Why the recommended direction is stronger.
 
-Do not ask the owner to choose between CSS and GSAP, a drawer and a bottom sheet, or other implementation details unless the choice changes product behavior or has a material trade-off the owner must own. The agent chooses the appropriate implementation after defining the experience need.
+Do not ask the owner to choose an implementation library for its own sake. The agent selects and may combine CSS, WAAPI, Motion, GSAP, SVG, Canvas, WebGL or other technologies after defining the intended experience. Escalate only when the choice materially changes product behavior, risk, platform support, cost or maintainability.
 
 ## Stage 5 — Make the experience inspectable
 
@@ -140,23 +142,27 @@ Before implementation, map the proposal to the actual system:
 - React component ownership, routes/Journey, shell and state lifecycle.
 - Domain services, data contracts, source of truth, permissions and validation.
 - Persistence, snapshots, local cache, offline operation, synchronization and conflict handling.
-- Existing DS/PS, tokens, component governance, PCR-01 and transition ownership; trace data readiness → committed change signal → feature-owned computation/cache → affected presentation.
+- Existing DS/PS, Journey, platform and overlay contracts; identify what is reusable and what should remain feature-local.
+- ED trigger/timeline ownership versus PCR-01 data readiness: navigation/interaction motion must not wait for data; data-backed content must not reveal uncommitted or invalid output.
+- For every selected engine, verify browser/platform support, lifecycle, cancellation, element ownership, reduced motion, bundle impact, CPU/GPU/memory and fallback.
 - Browser APIs, platform capability, camera/scanner/keyboard/touch and OS lifecycle where relevant.
 - Accessibility: semantic structure, keyboard, focus order, screen reader, contrast, target size and reduced motion.
 - Performance: bundle impact, CPU/GPU, memory, layout/paint cost, animation frame stability and lower-end device fallback.
 - PWA install/update/release contracts, security, privacy, licensing and maintenance.
 - Migration, existing consumers, rollback and regression scope.
 
-A prototype that depends on fake state, unavailable APIs or incompatible lifecycle must be revised before implementation. Do not add a dependency, service, design system, component abstraction or architecture layer without demonstrated need and required approval.
+A prototype that depends on fake state, unavailable APIs or incompatible lifecycle must be revised before implementation. Do not add a dependency or shared platform service without demonstrated need. A feature-local engine, component or visual system is allowed when it solves a real experience requirement; document its scope, owner, lifecycle and non-goals. Shared promotion remains a separate governed decision.
 
 ## Stage 8 — Implement the approved experience
 
 - Implement the approved workflow in bounded, testable slices.
 - Keep business rules and data truth in their authoritative domain; presentation communicates state but does not invent or own it.
-- Keep feature-specific composition local unless multiple real consumers justify a governed shared pattern.
-- Reuse existing foundations where semantics, behavior, accessibility and lifecycle match—not merely because they look similar.
-- Select CSS, native browser APIs, Motion/GSAP, Canvas/WebGL or another technique based on the required behavior and measured constraints. Do not default blindly to one technology.
-- Ensure motion is interruptible, does not delay critical feedback, does not trigger duplicate business actions and converges to source truth.
+- Keep feature-specific composition and local engines local unless real consumers justify shared promotion.
+- Reuse existing foundations only where semantics, behavior, accessibility, lifecycle and platform behavior match. A similar visual shape is not enough.
+- Combine CSS, WAAPI, Motion, GSAP, SVG, Canvas, WebGL or other techniques when their responsibilities are clearly bounded and the combination improves the result.
+- Define a single writer/handoff for each animated element/property; avoid competing engines controlling the same property.
+- Start navigation and interaction timelines from their triggers. Do not wait for Snapshot refresh or feature computation. Data-backed content remains truthful and follows PCR-01.
+- Ensure motion is interruptible, does not delay action execution/critical feedback, does not trigger duplicate business actions and converges to source truth.
 - Remove obsolete paths when a replacement is approved and validated; do not stack permanent patch layers or leave competing implementations.
 
 ## Stage 9 — Verify the real experience
@@ -165,7 +171,9 @@ Verify both business correctness and experience quality on the running implement
 
 Test:
 - Primary and secondary journeys, frequent actions, bulk flows and task completion.
-- Navigation, context preservation, back/forward, overlays, focus and keyboard/touch behavior.
+- Navigation at Page, Tab, View and Overlay levels; context preservation, back/forward, focus and keyboard/touch behavior.
+- Element-level choreography, trigger timing, state feedback, transition interruption, cancellation, reversal and reduced-motion paths.
+- Desktop and Mobile independently: composition, navigation, input, touch/keyboard, density, geometry and performance.
 - All relevant business/data states: first-use/no-cache, last-known-good/stale, partial, offline, permission, conflict, valid commit, failed refresh, retry/resume and business-unavailable cases.
 - PCR-01 conformance: no technical background sync/progress UI, no blocked interaction, no lost Working State, no full-screen reset, independent output replacement and localized continuity for affected content.
 - Responsive layout and platform capability—not just one desktop viewport.
@@ -180,8 +188,10 @@ Use tests, browser automation, screenshots and physical devices as appropriate. 
 
 Create or update one record under `docs/experience-design/features/<feature-id>/` using the feature template. Record:
 - Business frame and verified user/context facts.
-- Chosen experience, rationale and feature-specific decisions.
-- Key journeys, navigation, interactions, states and platform differences.
+- Chosen experience, rationale, constructive alternatives and feature-specific decisions.
+- Page/Tab/View/Overlay map, navigation/back semantics and state-retention rules.
+- Element inventory, interaction feedback matrix, motion timeline and engine ownership.
+- Desktop/Mobile-specific composition and behavior.
 - Visual/prototype references and owner feedback/approval scope.
 - Source/domain contracts and feasibility decisions.
 - Implemented scope, tests and runtime evidence.

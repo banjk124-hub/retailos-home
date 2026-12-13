@@ -26,6 +26,9 @@
 |---|---|
 | Product principles and experience/creative workflow | RETAILOS_PRODUCT_SKILL.md |
 | Full Experience Design workflow, terminology map, quality gates and feature specification | docs/experience-design/README.md and its linked documents |
+| ED navigation, element choreography, interaction feedback and motion engine strategy | [docs/experience-design/EXPERIENCE-ENGINE.md](../experience-design/EXPERIENCE-ENGINE.md) |
+| Application Journey/Shell/Page architecture | EXPERIENCE_SYSTEM_SPEC.md |
+| Data-to-experience continuity and data readiness | PCR_01_PROGRESSIVE_CONTENT_REVEAL.md (PCR-01) |
 | Cross-platform capability/presentation policy | DECISIONS.md (PD-007/PD-008), ARCHITECTURE.md (ADR-030), PLATFORM_CAPABILITY_MATRIX.md |
 | Shell & presentation ownership | SH-01_SHELL_PRESENTATION_OWNERSHIP.md |
 | Documentation inventory and role classification | DOCUMENTATION_CATALOG.md |
@@ -60,7 +63,7 @@
 
 - `docs/retailos-data/README.md` is the dedicated data-system tree and reading entry point. It owns data architecture, Snapshot/Shared Cache lifecycle, dataset/consumer mapping and data operations.
 - ADR-045 in `ARCHITECTURE.md` remains the owner-confirmed cross-app architecture decision; the data tree translates it into domain-specific contracts and evidence, not a competing ADR.
-- PCR-01 v1.1 is the cross-boundary presentation/runtime contract linking ED with Data Platform: silent Snapshot/background processing, last-known-good continuity, committed change signals, feature-owned calculation/cache and localized content updates. Data Platform owns delivery/commit, Features own inputs/business calculations/Working State, ED owns feature experience, and PCR-01 constrains how changes surface. It does not define Cloud sync correctness or feature calculation correctness.
+- PCR-01 v1.2 is the data-to-experience contract linking Data Platform and Feature output to ED presentation: silent background processing, valid committed outputs, last-known-good continuity, Working State preservation and localized content updates. ED owns Page/Tab/View/Overlay navigation, interaction feedback, element choreography and experience timelines; these start from their triggers and do not wait for data readiness. The experience and data clocks may overlap but must not be conflated. PCR-01 does not define Cloud sync correctness or Feature calculation correctness.
 - The route-independent Feature Cache lifecycle is a required cross-cutting contract: app/session-scoped Feature-owned consumers, persisted processed-input identity, idempotent startup/change reconciliation, no recompute when inputs are unchanged, localized live business-state/UI updates and impact-scoped deduplicated alerts. Canonical details: [PCR-01 feature data continuity contract](PCR_01_PROGRESSIVE_CONTENT_REVEAL.md#feature-data-continuity-contract) and `docs/retailos-data/SYSTEM.md` §8.1–8.2. This does not create a central Feature scheduler; ED remains the full experience-design discipline.
 - Current data lifecycle gaps and SL-01..SL-07 acceptance are recorded in `docs/retailos-data/LIFECYCLE.md`.
 
@@ -125,7 +128,7 @@ Historical audits, retired proposals, phase records and session logs preserve ev
 
 ## Progressive Content Reveal standard
 
-- **PCR-01 — Baseline Standard:** `PCR_01_PROGRESSIVE_CONTENT_REVEAL.md` governs how dynamic content becomes visible as UI/data become ready, including non-blocking interaction, data-driven chart/card reveal, continuity, runtime performance and reduced motion. It is a presentation contract; it does not claim that any particular runtime behavior is already implemented.
+- **PCR-01 — Baseline Standard:** `PCR_01_PROGRESSIVE_CONTENT_REVEAL.md` governs data validity/readiness at the UI boundary, non-blocking continuity, last-known-good content, Feature output commits and localized updates. ED's independent navigation/interaction timelines are defined in `docs/experience-design/EXPERIENCE-ENGINE.md`. PCR-01 does not prescribe a motion engine or require Page transitions to wait for data.
 - Apply PCR-01 alongside the relevant DS, PS and feature/domain contracts whenever changing dynamic content presentation.
 
 ## Current presentation continuation

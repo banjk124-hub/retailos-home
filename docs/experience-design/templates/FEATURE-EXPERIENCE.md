@@ -42,9 +42,13 @@
 - End-to-end user journey:
 - Information architecture / content hierarchy:
 - Workflow sequence, branches and handoffs:
-- Navigation model / entry, exit and return-to-context:
+- Page / Tab / View / Overlay map, navigation/back semantics and state retention:
+- Entry/exit triggers and return-to-context/focus behavior:
+- Element inventory with stable keys, owners, geometry and layering:
 - Primary interactions and action-response behavior:
-- State/feedback model:
+- Component state/feedback matrix (pressed, focus, selected, pending, success, error, etc.):
+- Per-element choreography/timeline (trigger, enter/exit, timing, interruption, reduced motion):
+- Engine ownership/technology combination and element-property handoff:
 - Empty/loading/partial/stale/offline/permission/conflict/error/success behavior:
 - Desktop / Tablet / Mobile capability and presentation differences:
 
@@ -70,7 +74,7 @@
 ## 8. Feasibility and impact
 - React/component/route/state ownership:
 - Domain/data/API/persistence contracts:
-- PCR-01 v1.1 application and any justified feature-specific interpretation:
+- PCR-01 v1.2 application and any justified feature-specific interpretation:
 - Last-known-good cache used at entry / first-use behavior:
 - Background refresh/computation and committed change/version signal:
 - Route-independent app/session-scoped Feature consumer while the screen is not mounted:

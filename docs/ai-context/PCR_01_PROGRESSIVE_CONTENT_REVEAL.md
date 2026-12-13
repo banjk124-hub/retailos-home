@@ -3,7 +3,7 @@
 **Application Experience Standard**
 
 - **Standard ID:** PCR-01
-- **Version:** 1.1
+- **Version:** 1.2
 - **Status:** Baseline Standard
 - **Scope:** Toàn bộ RetailOS PWA
 - **Applies to:** Home, Dashboard, Modules, Data Views, Charts, Notifications, Overlays và các vùng nội dung động.
@@ -12,23 +12,27 @@
 
 ## 1. Mục đích
 
-Progressive Content Reveal (PCR) là quy chuẩn trình bày nội dung theo tiến trình sẵn sàng của giao diện và dữ liệu.
+Progressive Content Reveal (PCR-01) là hợp đồng cấp ứng dụng bảo đảm dữ liệu và kết quả nghiệp vụ được đưa vào UI/UX đúng thời điểm, đúng trạng thái và không phá vỡ trải nghiệm do ED thiết kế.
 
-Thay vì hiển thị một màn hình trống, spinner hoặc loading overlay trong lúc hệ thống xử lý, RetailOS phải tổ chức việc xuất hiện và cập nhật nội dung thành những chuyển động có chủ đích.
+PCR-01 quản lý **data/business clock**: dữ liệu đã sẵn sàng hay chưa, có hợp lệ và đã commit hay chưa, nội dung nào được phép cập nhật, nội dung cũ nào phải được giữ và hậu quả nghiệp vụ nào cần được phản ánh. PCR-01 không sở hữu toàn bộ UI Motion, không chọn Page/Tab/View/Overlay navigation, không chỉ định một motion engine và không buộc ED chờ dữ liệu.
+
+ED quản lý **experience/interaction clock**: khi Page, Tab, View, Overlay hoặc component state thay đổi, choreography bắt đầu từ trigger tương ứng và chạy theo timeline đã thiết kế. Timeline này mặc định không chờ Snapshot refresh, Feature computation hoặc dữ liệu đến. Hai clock có thể chạy đồng thời.
+
+Thay vì hiển thị màn hình trống, spinner hoặc loading overlay cho xử lý nền, RetailOS phải tổ chức nội dung có sẵn và nội dung đến sau theo trạng thái thật, trong khi các chuyển cảnh và phản hồi tương tác đã được ED định nghĩa vẫn diễn ra đúng trigger.
 
 Mục tiêu:
 
-1. Tạo cảm giác giao diện được hình thành tự nhiên và có trình tự.
-2. Tận dụng animation để làm mềm những khoảng thời gian xử lý thực tế.
-3. Không để người dùng phải chờ hoặc quản lý quá trình xử lý dữ liệu.
-4. Duy trì khả năng thao tác trong suốt quá trình nội dung được hoàn thiện.
-5. Tạo trải nghiệm nhất quán trên toàn bộ ứng dụng.
+1. Bảo đảm UI chỉ trình bày dữ liệu đã có nguồn gốc, hợp lệ và đúng trạng thái nghiệp vụ.
+2. Không trì hoãn trải nghiệm/navigation motion của ED để chờ data readiness.
+3. Duy trì last-known-good content và Working State trong lúc xử lý nền.
+4. Cho phép nội dung nghiệp vụ được cập nhật độc lập, cục bộ và đúng thời điểm.
+5. Không biến Snapshot/Feature Cache processing thành một user journey hoặc một loại UI status.
 
 **Nguyên tắc cốt lõi:**
 
-> Không trình bày quá trình máy tính đang bận. Hãy trình bày quá trình nội dung được hình thành.
+> ED quyết định trải nghiệm bắt đầu chuyển động khi nào; PCR-01 bảo đảm dữ liệu xuất hiện khi nào và trong trạng thái nào.
 
-PCR là quy chuẩn Presentation và Runtime Experience, không phải giải pháp thay thế cho tối ưu hiệu năng.
+PCR-01 là hợp đồng data-to-experience continuity, không phải ED, không phải motion engine và không phải giải pháp thay thế cho tối ưu hiệu năng.
 
 ## 2. Các nguyên tắc bắt buộc
 
@@ -77,10 +81,20 @@ Không tạo hiệu ứng khiến người dùng hiểu nhầm dữ liệu đã 
 ### PCR-05 — Continuity
 
 - Không làm trống toàn bộ màn hình khi dữ liệu được cập nhật.
-- Không reset toàn bộ animation khi chỉ một phần dữ liệu thay đổi.
+- Không reset toàn bộ animation/trạng thái trải nghiệm khi chỉ một phần dữ liệu thay đổi.
 - Không để Snapshot mới ghi đè Working State của người dùng.
 - Khi cập nhật thất bại, giữ nguyên nội dung cũ hợp lệ.
 - Chỉ cập nhật những vùng thực sự bị ảnh hưởng.
+
+### PCR-06 — Independent Experience and Data Clocks
+
+- Page/Tab/View/Overlay transitions start from their accepted navigation or presentation trigger according to the ED timeline; they do not wait for Snapshot refresh or Feature Cache preparation.
+- Component interaction feedback starts from the relevant input/action trigger; it does not wait for data delivery unless the feedback specifically represents the result of that business operation.
+- Data-backed values, rows, charts and business states may be revealed or replaced only when the owning Feature has valid, committed output.
+- The experience timeline may establish structure, hierarchy, navigation, controls and honest empty/partial states while data work continues.
+- If data arrives during a transition, it may join the current choreography only if identity, validity and layout stability are preserved. Otherwise it updates locally after the transition; never restart the whole Page transition merely because data arrived.
+- A data commit is not by itself a user-facing event. Do not show generic update success, badge, toast or animation solely because background processing completed.
+- Neither clock may claim the other's completion: Page motion does not imply data readiness; data commit does not imply the employee has seen or acknowledged the content.
 
 ## 3. Quy chuẩn trình tự hiển thị
 
@@ -94,9 +108,9 @@ Một màn hình có thể sử dụng các giai đoạn sau:
 | P3 — Secondary | Notifications, Activity | Xuất hiện theo thứ tự ưu tiên |
 | P4 — Supporting | Nội dung bổ trợ | Hoàn thiện sau cùng |
 
-Các Phase là mô hình tổ chức, không phải chuỗi bắt buộc phải chờ nhau.
+Các Phase là mô hình tổ chức nội dung trong một View, không phải chuỗi bắt buộc phải chờ nhau. Chúng không phải timeline điều hướng của ED.
 
-**Quy tắc:** Nếu dữ liệu của P2 đã sẵn sàng trước P1, hệ thống không được giữ P2 lại một cách vô lý. Có thể tổ chức thứ tự animation theo trải nghiệm, nhưng không được tạo độ trễ giả làm ảnh hưởng hiệu suất cảm nhận.
+**Quy tắc:** Page/Tab/View/Overlay transition của ED bắt đầu theo trigger riêng, dù data có hay chưa. Nếu dữ liệu của P2 đã sẵn sàng trước P1, hệ thống không được giữ P2 lại một cách vô lý. Nếu chưa có dữ liệu, phải giữ đúng trạng thái empty/partial/unavailable. Không tạo độ trễ giả hoặc dữ liệu giả để khớp animation.
 
 ## 4. Quy chuẩn animation theo loại nội dung
 
@@ -154,42 +168,42 @@ Bắt buộc:
 - Nếu chưa có cache lần đầu, render cấu trúc và trạng thái nghiệp vụ khả dụng (ví dụ empty state đúng nghĩa); không giả lập dữ liệu, không che bằng spinner. Chỉ hiển thị trạng thái thiếu dữ liệu nếu nó có ý nghĩa nghiệp vụ trực tiếp và cần thiết để nhân viên thực hiện đúng thao tác, không hiển thị tiến độ kỹ thuật.
 - Lỗi pipeline được ghi nhận qua diagnostics/telemetry và retry policy. Chỉ đưa ra cảnh báo UI khi lỗi làm cho một thao tác nghiệp vụ cụ thể không thể thực hiện an toàn/đúng; cảnh báo phải mô tả tác động nghiệp vụ, không phơi bày chi tiết đồng bộ nội bộ.
 
-**Ranh giới:** PCR-01 quản lý cách nội dung nghiệp vụ được trình bày. Nó không biến background data lifecycle thành tính năng hiển thị trạng thái. Các chỉ báo tiến độ chỉ được phép cho một tác vụ do nhân viên chủ động khởi tạo và đang trực tiếp chờ kết quả; không áp dụng cho Snapshot refresh hoặc feature cache preparation.
+**Ranh giới:** PCR-01 quản lý tính đúng đắn, continuity và thời điểm nội dung data-backed được phép cập nhật. ED quản lý navigation/interaction choreography và có thể bắt đầu trước khi dữ liệu sẵn sàng. PCR-01 không biến background data lifecycle thành tính năng hiển thị trạng thái. Các chỉ báo tiến độ chỉ được phép cho tác vụ do nhân viên chủ động khởi tạo và đang trực tiếp chờ kết quả; không áp dụng cho Snapshot refresh hoặc Feature Cache preparation.
 
 ## 5. Runtime và Performance Requirements
 
-PCR phải được thiết kế cùng với hiệu năng Runtime.
+PCR-01 đặt ràng buộc về tính đúng, continuity và non-blocking; lựa chọn motion engine thuộc ED và được đánh giá theo hiệu năng thực tế.
 
-### 5.1. Rendering
+### 5.1. Rendering và engine boundary
 
-- Ưu tiên `transform` và `opacity` cho chuyển động.
-- Hạn chế animation gây layout recalculation liên tục.
-- Không sử dụng animation nặng trên Main Thread.
-- Không làm ảnh hưởng Scanner, Camera Preview hoặc các tác vụ tương tác thời gian thực.
-- Chỉ render và cập nhật những vùng thực sự cần thiết.
+- Chỉ render/reveal dữ liệu nghiệp vụ đã có nguồn hợp lệ và được Feature xác nhận.
+- Chỉ cập nhật những vùng thực sự bị ảnh hưởng; không remount/reset toàn bộ Page chỉ vì một output thay đổi.
+- `transform` và `opacity` thường hữu ích cho motion compositor-friendly, nhưng không phải lựa chọn bắt buộc cho mọi hiệu ứng.
+- ED có thể sử dụng CSS, WAAPI, Motion, GSAP, SVG, Canvas, WebGL hoặc kết hợp chúng. PCR-01 không chọn hoặc cấm một engine cụ thể.
+- Hiệu ứng không được làm sai lệch giá trị, xu hướng, đơn vị, độ chính xác hay trạng thái dữ liệu.
+- Bảo vệ Scanner, Camera Preview, typing, scrolling và các luồng tương tác thời gian thực.
 
-### 5.2. Animation Lifecycle
+### 5.2. ED engine lifecycle boundary
 
-Mỗi animation cần quản lý được:
+PCR-01 không sở hữu animation lifecycle. Khi ED chọn animate data-backed content, engine do ED/Feature chỉ định phải quản lý:
 
-- Start: thời điểm bắt đầu.
-- Completion: thời điểm hoàn tất.
-- Cancellation: khả năng hủy.
-- Interruption: khả năng xử lý khi điều hướng hoặc dữ liệu thay đổi.
-- Reduced Motion: hỗ trợ người dùng giảm chuyển động.
+- Start và completion.
+- Cancellation, interruption, reverse/settle.
+- Cleanup khi component/surface bị tháo hoặc không còn hợp lệ.
+- Reduced Motion và fallback.
 
-Không để animation cũ tiếp tục chạy khi component đã bị tháo khỏi giao diện hoặc không còn hợp lệ.
+PCR-01 chỉ yêu cầu lifecycle motion không được làm sai dữ liệu, cản trở thao tác, trì hoãn output hợp lệ hoặc giữ trạng thái hiển thị không còn đúng. Chi tiết engine lifecycle thuộc [ED EXPERIENCE ENGINE](../experience-design/EXPERIENCE-ENGINE.md).
 
-### 5.3. Resource Management
+### 5.3. Resource Management boundary
 
-- Không tạo hàng loạt animation độc lập không cần thiết.
-- Không tạo timer hoặc animation loop kéo dài nếu không còn nội dung cần xử lý.
-- Hạn chế sử dụng JavaScript cho chuyển động có thể thực hiện bằng CSS hoặc SVG.
-- Với biểu đồ lớn, lựa chọn Canvas hoặc phương án phù hợp với khối lượng dữ liệu.
+- Engine phải dừng timer/loop khi effect hoàn tất, surface bị ẩn/tháo hoặc không còn ý nghĩa.
+- Không để data processing chờ animation loop hoặc giữ dữ liệu cũ vì engine chưa kết thúc.
+- Không áp đặt CSS là lựa chọn mặc định hoặc cấm JavaScript-driven timeline. ED chọn engine theo yêu cầu điều khiển, lifecycle, khối lượng phần tử, CPU/GPU, memory, bundle và khả năng fallback.
+- Với biểu đồ/visualization lớn, ED lựa chọn SVG, Canvas, WebGL hoặc phương án phù hợp với khối lượng dữ liệu và độ chính xác cần giữ.
 
 ## 6. Reduced Motion và Accessibility
 
-PCR phải hỗ trợ `prefers-reduced-motion`.
+Mọi motion dùng để reveal hoặc cập nhật data-backed content phải tôn trọng `prefers-reduced-motion`. ED/engine sở hữu cách triển khai và fallback; PCR-01 yêu cầu thông tin và trạng thái nghiệp vụ vẫn đầy đủ, chính xác khi giảm hoặc tắt chuyển động.
 
 Khi người dùng bật chế độ giảm chuyển động:
 
@@ -212,27 +226,21 @@ Animation là phương tiện trình bày, không phải điều kiện để ng
 7. Sử dụng quá nhiều stagger khiến giao diện chậm chạp.
 8. Chạy lại animation vô cớ khi component render lại.
 9. Để animation ảnh hưởng đến Scanner, Camera hoặc các luồng cần phản hồi tức thời.
-10. Tạo một hệ thống animation riêng biệt trùng lặp với Design System và Presentation System hiện có.
+10. Tạo một engine mới trùng lặp cùng một trách nhiệm/lifecycle đã có mà không có lý do và ranh giới rõ ràng. Engine riêng theo feature hoặc phối hợp nhiều engine được phép khi ED chứng minh nhu cầu; không được để nhiều engine cùng điều khiển một element/property ngoài handoff có chủ đích.
 
 ## 8. Integration với RetailOS Design System và Presentation System
 
 PCR không phải một Design System độc lập.
 
-PCR phải sử dụng và tuân thủ:
+PCR-01 phối hợp với các nền tảng hiện có nhưng không áp đặt một engine duy nhất:
 
-- Design Tokens hiện có.
-- Typography và Color System.
-- Spacing và Layout Rules.
-- Motion Tokens và Transition Coordinator.
-- Component Architecture.
-- Responsive Rules.
-- Accessibility Rules.
+- DS cung cấp semantic tokens/typography/color khi phù hợp; feature có thể bổ sung ngôn ngữ thị giác riêng theo governance.
+- PS cung cấp presentation grammar và shell contracts; không bắt buộc mọi feature dùng cùng composition.
+- Journey/Shell quản lý destination transaction, Page lifecycle và safe exit.
+- ED quyết định motion intent, trigger, timeline, element choreography và engine(s) cho từng experience.
+- Feature sở hữu business output, state và Working State.
 
-Presentation System quản lý cách màn hình được trình bày.
-
-Progressive Content Reveal bổ sung quy chuẩn về cách nội dung xuất hiện và được hoàn thiện theo tiến trình sẵn sàng.
-
-Không tạo thêm stylesheet override hoặc một bộ motion framework song song nếu hệ thống hiện tại đã có năng lực tương ứng.
+PCR-01 chỉ bảo đảm dữ liệu được trình bày đúng, không can thiệp vào engine hoặc điều phối motion của ED. Feature-local engine không phải bản sao của DS/PS; chỉ tránh duplicate cùng một trách nhiệm kỹ thuật khi không cần thiết.
 
 ## 9. Acceptance Criteria — Tiêu chí nghiệm thu
 
@@ -257,6 +265,11 @@ Một triển khai chỉ được xem là đạt PCR khi đáp ứng:
 | AC-15 | Feature output được cập nhật độc lập; không chờ toàn bộ pipeline hoặc reset vùng không liên quan |
 | AC-16 | Không yêu cầu nhân viên thao tác/acknowledge tiến trình dữ liệu; diagnostics tách khỏi UI vận hành |
 | AC-17 | Chỉ cảnh báo UI khi có ảnh hưởng nghiệp vụ cần hành động; không phơi bày lỗi kỹ thuật pipeline |
+| AC-18 | Page/Tab/View/Overlay transition của ED bắt đầu theo trigger và không chờ data readiness |
+| AC-19 | Data-backed content chỉ hiển thị/cập nhật sau khi output hợp lệ được commit và Feature reconciliation hoàn tất |
+| AC-20 | Data đến trong lúc transition không làm replay toàn bộ Page; chỉ join timeline khi giữ được identity/layout/continuity |
+| AC-21 | Không có generic update animation/toast/badge chỉ vì background computation hoàn tất |
+| AC-22 | PCR-01 không bắt buộc CSS, không quy định một motion engine và không giới hạn engine riêng của feature |
 
 Việc nghiệm thu phải kiểm tra trên Runtime thực tế, không chỉ dựa trên việc animation hiển thị đúng trong ảnh hoặc bản thiết kế.
 
@@ -267,32 +280,34 @@ Trước khi triển khai một màn hình, module hoặc component có nội du
 1. Nội dung nào có thể hiển thị ngay từ Local Cache?
 2. Nội dung nào cần tính toán hoặc xử lý?
 3. Các vùng nội dung nên xuất hiện theo thứ tự nào?
-4. Loại animation nào phản ánh đúng bản chất nội dung?
+4. Data-backed content nào chỉ được phép xuất hiện sau valid commit và Feature reconciliation?
 5. Có thể tiếp tục thao tác trong lúc nội dung hoàn thiện không?
-6. Khi dữ liệu thay đổi, chỉ vùng nào cần cập nhật?
-7. Có ảnh hưởng đến hiệu năng, lifecycle hoặc các luồng tương tác khác không?
+6. Khi dữ liệu thay đổi, chỉ vùng nghiệp vụ nào cần cập nhật và Working State nào phải giữ?
+7. Có ảnh hưởng đến hiệu năng, lifecycle hoặc các luồng tương tác khác không? ED sẽ định nghĩa choreography/engine riêng theo trigger và timeline.
 
 Không cần áp dụng animation cho mọi component. Thành phần nào không cần chuyển động thì hiển thị trực tiếp.
 
-Mọi triển khai mới, chỉnh sửa UI, Dashboard, Data Visualization và Runtime Presentation của RetailOS đều phải được đối chiếu với PCR-01.
+Mọi triển khai mới hoặc chỉnh sửa có data-backed content phải được đối chiếu với PCR-01. Mọi Page/Tab/View/Overlay navigation và interaction choreography phải được thiết kế theo ED; hai tiêu chuẩn được kiểm tra song song nhưng không nhập làm một. Không dùng checklist lifecycle của PCR để thay thế checklist element/timeline/engine của ED.
 
-Nếu một giải pháp không đáp ứng PCR-01, phải giải thích rõ lý do và đưa ra phương án phù hợp trước khi triển khai.
+Nếu một giải pháp không đáp ứng PCR-01, phải giải thích rõ ranh giới và phương án bảo toàn dữ liệu/continuity. Không được dùng PCR-01 làm lý do trì hoãn Page motion hoặc ép feature dùng một engine.
 
 ## 11. Định hướng dài hạn
 
-Progressive Content Reveal hướng RetailOS đến trải nghiệm:
+PCR-01 hướng RetailOS đến data-to-experience:
 
-- Data-ready thay vì Loading-first.
-- Content-driven thay vì Spinner-driven.
-- Incremental Update thay vì Full Refresh.
-- Non-blocking thay vì Waiting State.
-- Meaningful Motion thay vì Decorative Animation.
+- Last-known-good content thay vì blank/loading-first.
+- Truthful business state thay vì giả lập readiness.
+- Incremental localized update thay vì full refresh.
+- Silent background processing thay vì employee-managed sync.
+- Data-valid reveal thay vì reveal theo tiến độ kỹ thuật.
+
+ED bổ sung experience/navigation/interaction motion theo trigger và timeline độc lập; không phải mọi data update đều cần animation.
 
 **Kết luận:**
 
-RetailOS phải tạo cảm giác mọi thứ luôn sẵn sàng để sử dụng. Khi hệ thống cần thời gian để tính toán, nội dung được hình thành một cách tự nhiên, có thứ tự và không làm gián đoạn công việc của người dùng.
+RetailOS phải luôn giữ nội dung hợp lệ đang có, không phơi bày pipeline nền và không để data arrival làm gián đoạn trải nghiệm. ED có thể chuyển trang, reveal cấu trúc và phản hồi thao tác theo timeline ngay khi trigger xảy ra; PCR-01 bảo đảm các giá trị nghiệp vụ chỉ xuất hiện/cập nhật khi thực sự hợp lệ.
 
-Đây là tiêu chuẩn trải nghiệm cấp ứng dụng, không phải một hiệu ứng riêng của Home hoặc Dashboard.
+PCR-01 là tiêu chuẩn data-to-experience cấp ứng dụng, phối hợp với ED nhưng không thay thế ED.
 
 ## Data Platform boundary clarification — 2026-12-09
 

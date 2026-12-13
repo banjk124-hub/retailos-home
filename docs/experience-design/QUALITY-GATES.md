@@ -18,7 +18,8 @@ A feature is not complete because the UI looks polished, a mockup is approved or
 - [ ] The end-to-end journey is efficient; unnecessary steps, context switches and repeated entry are removed where safe.
 - [ ] Frequent, repetitive, high-volume, bulk and time-sensitive operations are optimized.
 - [ ] Decision points, handoffs, interruptions, resume behavior and error recovery are designed.
-- [ ] Navigation, orientation, back/forward and return-to-task behavior are coherent.
+- [ ] Navigation is mapped at Page, Tab, View and Overlay levels; back/forward, nesting, state retention and return-to-task behavior are coherent.
+- [ ] Desktop and Mobile navigation/composition differences are explicit; shared task outcomes remain consistent unless the capability is intentionally platform-specific.
 - [ ] Important states and exceptions are represented—not only the happy path.
 - [ ] Success/acceptance signals are observable and meaningful to the business.
 
@@ -30,6 +31,10 @@ A feature is not complete because the UI looks polished, a mockup is approved or
 - [ ] Destructive/high-impact actions use proportionate safeguards; low-risk repetitive actions are not burdened by unnecessary confirmation.
 - [ ] Undo, retry, cancel, escape and recovery are available where appropriate.
 - [ ] Focus, keyboard, touch, gestures and pointer behavior are coherent for supported inputs.
+- [ ] Every important action has an immediate, input-appropriate response; pointer, touch and keyboard states are distinct where relevant.
+- [ ] Component feedback is designed at the owning element: pressed, focus-visible, selected, disabled, pending, success, warning, error and recovery as applicable.
+- [ ] State changes normally transform the existing control/content or use a stable owned surface; arbitrary appended status text and layout shifts are not the default.
+- [ ] Confirmation uses a proportionate dialog/overlay when a decision is required; focus, dismissal and return context are specified.
 - [ ] Motion is interruptible, meaningful, and does not delay feedback or trigger duplicate actions.
 - [ ] Reduced-motion and no-motion alternatives preserve meaning and task completion.
 
@@ -45,7 +50,10 @@ A feature is not complete because the UI looks polished, a mockup is approved or
 ## Gate 5 — Architecture and platform feasibility
 
 - [ ] Proposed behavior maps to actual component, route, state and domain ownership.
-- [ ] Platform capability is distinguished from responsive presentation; Desktop, Tablet and Mobile are evaluated separately where relevant.
+- [ ] Page/Tab/View/Overlay identities, triggers, transition directions and lifecycle owners are explicit.
+- [ ] Each material element has a stable identity and defined enter/exit/state behavior, timeline position, z-order and interruption policy.
+- [ ] ED navigation/interaction timelines start from their triggers and are not gated on data readiness.
+- [ ] Platform capability is distinguished from responsive presentation; Desktop and Mobile compositions are independently evaluated. Tablet remains governed by its explicit capability policy.
 - [ ] Browser/API support, input/output devices, permissions and lifecycle are verified.
 - [ ] Offline, snapshot/cache, synchronization, PWA and release contracts remain intact where relevant.
 - [ ] No unnecessary dependency, service, parallel design system, duplicate component or architecture layer is introduced.
@@ -53,7 +61,8 @@ A feature is not complete because the UI looks polished, a mockup is approved or
 
 ## Gate 6 — PCR-01 / data-to-experience continuity
 
-- [ ] Canonical PCR-01 v1.1 was read and applied; it was not redefined in feature documentation.
+- [ ] Canonical PCR-01 v1.2 was read and applied; it was not redefined in feature documentation.
+- [ ] ED's Page/Tab/View/Overlay and interaction timelines remain independent of the data-readiness clock.
 - [ ] Last-known-good content remains usable during Snapshot refresh and feature computation.
 - [ ] Background discovery, transfer, validation, Shared Cache commit and Feature Cache preparation remain silent; no employee-facing technical sync/loading/progress UI or acknowledgement is introduced.
 - [ ] Data Platform emits reliable committed-data/version signals; the Feature owns its dataset selection, business calculations, derived cache and Working State.
@@ -76,7 +85,11 @@ A feature is not complete because the UI looks polished, a mockup is approved or
 - [ ] Relevant viewports, browsers and platform variants are checked.
 - [ ] Startup, input response, scrolling, animation and rendering remain acceptable on target devices.
 - [ ] CPU/GPU, memory, bundle and animation costs are measured or explicitly marked as unmeasured where material.
-- [ ] Expensive visual effects have a suitable lower-end/reduced-motion fallback.
+- [ ] Each motion/visual-effect engine is selected for the required result; CSS is not mandatory and no single engine is prescribed.
+- [ ] Combined engines have bounded ownership; no two engines compete to write the same element/property.
+- [ ] Feature-local engines/components are allowed when justified; shared promotion is evidence- and governance-based.
+- [ ] Animation start, completion, interruption, cancellation, cleanup and reduced-motion paths are verified.
+- [ ] Expensive visual effects have a suitable lower-end/reduced-motion fallback; material CPU/GPU/memory/frame costs are measured or marked unverified.
 - [ ] Tests/build/CI checks pass on the exact commit, or failures are reported.
 - [ ] Browser verification and physical-device acceptance are reported separately.
 
