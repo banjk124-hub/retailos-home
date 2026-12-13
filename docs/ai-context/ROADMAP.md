@@ -27,6 +27,7 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 | Workstream | Current state | Next useful action |
 |---|---|---|
 | Product capability development | Active; should resume without waiting for Harness completion | Prioritize the next business workflow/defect with the owner; use bounded source-first branches |
+| Hamper / Product Workspace | Owner-selected integrated workstream; roadmap and execution gates being recorded. HMP-01 audit not started. | Follow [HAMPER_WORKSTREAM_ROADMAP.md](../seasonal/HAMPER_WORKSTREAM_ROADMAP.md): M1 HMP-01 Product Row Identity first; do not jump to UI implementation before data/domain gates. |
 | Application foundation / PWA | Existing React + TypeScript + Vite PWA, IndexedDB, Service Worker and Pages deployment | Preserve startup/offline/update/release contracts; validate relevant lifecycle changes |
 | Auth and Production authorization | Existing local identity model; SRC-A identified server-authorization limitations | Design production-grade authorization before controlled Production data |
 | Shell / platform presentation | SH-01 and UI-04 work merged; PS-04 maps navigation, dock, Library and persistent-action ownership | Review PS-04 contract and validate candidate risks before source changes |
@@ -57,6 +58,12 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 - DP-06 diagnostics/performance remains a separate workstream; do not add employee-facing pipeline UI or Feature dependency orchestration to DP.
 - Feature dependency registry, central scheduler, universal recalculation and generic Feature Cache coordinator are explicitly out of Data Platform scope. Each Feature owns its own processing and cross-Feature integration.
 - PR #322 is not the accepted implementation baseline because it suppresses Cloud discovery when local cache is complete.
+
+## Hamper / Product Workspace — owner-selected integrated sequence
+
+The owner has selected the 12-issue Hamper/Product Workspace program. Its canonical sequence, acceptance criteria, integration boundaries and full-CI/session continuity protocol are in [HAMPER_WORKSTREAM_ROADMAP.md](../seasonal/HAMPER_WORKSTREAM_ROADMAP.md). The sequence is M1 data correctness (HMP-01..03), M2 cache ownership/lifecycle (HMP-04..05), M3 processing runtime and concurrency (HMP-06..07), M4 domain and Working State (HMP-08..09), M5 Product Explorer flow (HMP-10), M6 ED/PS responsive experience and mobile Dock (HMP-11..12), then integrated acceptance.
+
+**Current continuation:** HMP-01 Product Row Identity. Audit the actual upstream RAW → Apps Script ETL → Tồn Giá 11-column output and current Hamper resolver before proposing an identity algorithm or changing output/schema. The workstream is not implemented yet.
 
 ## Immediate sequence
 
