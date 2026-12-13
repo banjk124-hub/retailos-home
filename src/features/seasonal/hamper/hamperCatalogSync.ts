@@ -13,9 +13,8 @@ export const HAMPER_CATALOG_CACHE_UPDATED_EVENT = 'retailos:hamper-catalog-cache
  * Keeps Hamper's derived catalog synchronized independently of the Hamper screen.
  * Shared Cache remains the source of truth; this worker only rebuilds the feature cache.
  */
-export function startHamperCatalogSync(options: { reconcileIntervalMs?: number } = {}): () => void {
+export function startHamperCatalogSync(): () => void {
   return startSharedDatasetConsumer({
-    reconcileIntervalMs: options.reconcileIntervalMs ?? 60_000,
     label: 'Hamper catalog',
     datasetIds: ['ton-gia'],
     reconcile: async (datasets) => {
