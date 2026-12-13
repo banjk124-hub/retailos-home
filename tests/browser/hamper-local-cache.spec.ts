@@ -1253,6 +1253,7 @@ test('HAM-15 applies only changed snapshot rows and classifies duplicate-barcode
     productInfoChangedRows: 1,
     identityChangedRows: 0,
     sourceMetadataChangedRows: 0,
+    processorRebuildRows: 0,
     orderOnlyRows: 1,
     addedRows: 1,
     removedRows: 1,
@@ -1381,7 +1382,7 @@ test('HAM-18 persists P6 source identity and row-diff summary with the committed
     const diffSummary = {
       totalRows: 1, unchangedRows: 0, updatedRows: 0, priceChangedRows: 0,
       stockChangedRows: 0, productInfoChangedRows: 0, identityChangedRows: 0,
-      sourceMetadataChangedRows: 0, orderOnlyRows: 0, addedRows: 1,
+      sourceMetadataChangedRows: 0, processorRebuildRows: 0, orderOnlyRows: 0, addedRows: 1,
       removedRows: 0, unknownPreviousRows: 0, unknownCurrentRows: 0, processedRows: 1,
     };
     await store.commitHamperCatalogCache({
@@ -1415,8 +1416,34 @@ test('HAM-18 persists P6 source identity and row-diff summary with the committed
     diffSummary: {
       totalRows: 1, unchangedRows: 0, updatedRows: 0, priceChangedRows: 0,
       stockChangedRows: 0, productInfoChangedRows: 0, identityChangedRows: 0,
-      sourceMetadataChangedRows: 0, orderOnlyRows: 0, addedRows: 1,
+      sourceMetadataChangedRows: 0, processorRebuildRows: 0, orderOnlyRows: 0, addedRows: 1,
       removedRows: 0, unknownPreviousRows: 0, unknownCurrentRows: 0, processedRows: 1,
     },
   });
+});
+
+test('HAM-19 reprojects unchanged rows when the Hamper processor version changes', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const seasonal: any = await import('/src/features/seasonal/data/seasonalCatalogCache.ts');
+    const pricing: any = await import('/src/features/seasonal/hamper/hamperPricing.ts');
+    const diff: any = await import('/src/features/seasonal/hamper/hamperSnapshotDiff.ts');
+    const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+    const source = seasonal.parseSeasonalCatalogRows([
+      headers,
+      ['KHO', '000123', 'Sản phẩm A', '111', 5, 10000, '2026-12-13', '', '', '', 'THƯỜNG: 10.000đ'],
+    ]);
+    const previous = pricing.toHamperProducts(source);
+    const result = diff.reconcileHamperSnapshot(previous, source, { forceReprocess: true });
+    return {
+      rebuilt: result.products[0] !== previous[0],
+      summary: result.summary,
+      changeFields: result.changes[0]?.fields,
+    };
+  });
+  expect(result.rebuilt).toBe(true);
+  expect(result.summary.processorRebuildRows).toBe(1);
+  expect(result.summary.processedRows).toBe(1);
+  expect(result.summary.updatedRows).toBe(1);
+  expect(result.changeFields).toEqual(['processor']);
 });
