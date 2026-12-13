@@ -63,7 +63,6 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
     changedPriceCount,
     hasUnresolvedLine,
     hasStockIssue,
-    hasDuplicateGoldcodeLines,
     canSave,
     searchResults,
     handleBack,
@@ -208,7 +207,6 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
               hasUnresolvedLine={hasUnresolvedLine}
               changedPriceCount={changedPriceCount}
               hasStockIssue={hasStockIssue}
-              hasDuplicateGoldcodeLines={hasDuplicateGoldcodeLines}
               error={error}
               conflict={conflict}
               selectedHamper={Boolean(selectedHamper)}
@@ -243,7 +241,6 @@ export default function HamperBuilder({ isOffline, isPageActive = true, employee
                   hasUnresolvedLine={hasUnresolvedLine}
                   changedPriceCount={changedPriceCount}
                   hasStockIssue={hasStockIssue}
-                  hasDuplicateGoldcodeLines={hasDuplicateGoldcodeLines}
                   error={error}
                   conflict={conflict}
                   selectedHamper={Boolean(selectedHamper)}
