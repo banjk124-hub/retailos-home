@@ -190,7 +190,7 @@ function isValidMeta(value: unknown): value is SeasonalCatalogMeta {
   const meta = value as Partial<SeasonalCatalogMeta>;
   return meta.datasetId === SEASONAL_CATALOG_DATASET_ID &&
     meta.schemaVersion === SEASONAL_CATALOG_SCHEMA_VERSION &&
-    meta.processorVersion === SEASONAL_CATALOG_PROCESSOR_VERSION &&
+    Number.isSafeInteger(meta.processorVersion) && Number(meta.processorVersion) >= 1 &&
     typeof meta.releaseId === 'string' && meta.releaseId.length > 0 &&
     typeof meta.snapshotDate === 'string' && meta.snapshotDate.length > 0 &&
     (meta.publishedAt === undefined || typeof meta.publishedAt === 'string') &&
@@ -272,7 +272,9 @@ export async function commitSeasonalCatalogCache(input: {
     const apply = () => {
       if (++loaded !== 2) return;
       const meta = isValidMeta(currentMeta) ? currentMeta : null;
-      const existingRows = Array.isArray(currentRows) ? currentRows.filter(isValidProductRow) : [];
+      const rawExistingRows = Array.isArray(currentRows) ? currentRows : [];
+      const existingRows = rawExistingRows.filter(isValidProductRow);
+      const hasInvalidRows = existingRows.length !== rawExistingRows.length;
       if (meta && isOlderSource(meta, nextIdentity)) {
         fail(new Error('Seasonal source cũ hơn cache hiện tại; giữ nguyên dữ liệu mới nhất.'));
         return;
@@ -285,12 +287,13 @@ export async function commitSeasonalCatalogCache(input: {
         meta.sourceCommitId === nextIdentity.sourceCommitId &&
         meta.sourceSchemaVersion === nextIdentity.sourceSchemaVersion &&
         meta.processorVersion === SEASONAL_CATALOG_PROCESSOR_VERSION;
-      if (sameIdentity && existingRows.length === meta.rowCount) {
+      if (sameIdentity && !hasInvalidRows && existingRows.length === meta.rowCount) {
         result = { committed: false, meta };
         return;
       }
 
-      const oldById = new Map(existingRows.map((row) => [row.rowId, row]));
+      if (hasInvalidRows) rowStore.clear();
+      const oldById = new Map((hasInvalidRows ? [] : existingRows).map((row) => [row.rowId, row]));
       const nextById = new Map(input.products.map((row) => [row.rowId, row]));
       let addedRows = 0;
       let updatedRows = 0;
