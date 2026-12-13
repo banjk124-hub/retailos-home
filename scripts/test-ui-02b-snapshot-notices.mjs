@@ -26,7 +26,9 @@ assert.doesNotMatch(homeDataHook, /getSeasonalCatalogSnapshot/,
 const seasonalMetaReaderStart = seasonalCache.indexOf('export async function getSeasonalCatalogMeta');
 const seasonalMetaReaderEnd = seasonalCache.indexOf('export async function getSeasonalCatalogSnapshot', seasonalMetaReaderStart);
 assert.ok(seasonalMetaReaderStart >= 0 && seasonalMetaReaderEnd > seasonalMetaReaderStart);
-assert.doesNotMatch(seasonalCache.slice(seasonalMetaReaderStart, seasonalMetaReaderEnd), /ROW_STORE|getAll/,
+assert.match(seasonalCache.slice(seasonalMetaReaderStart, seasonalMetaReaderEnd), /ROW_STORE/);
+assert.match(seasonalCache.slice(seasonalMetaReaderStart, seasonalMetaReaderEnd), /\.count\(\)/);
+assert.doesNotMatch(seasonalCache.slice(seasonalMetaReaderStart, seasonalMetaReaderEnd), /getAll/,
   'Home metadata reads must not scan the full Seasonal row store.');
 assert.doesNotMatch(homeDataHook, /getCachedModuleSnapshots|MODULE_SNAPSHOTS_UPDATED_EVENT/);
 assert.match(homeStatusRules, /summarizeSharedSnapshotStatus/);
