@@ -1095,6 +1095,9 @@ test('SEASONAL-01 preserves duplicate rows and incrementally reconciles the shar
     });
     const firstSource = source([headers, rowA, rowB, rowC], 'commit-a', '2026-12-13T01:01:00.000Z');
     const firstRows = seasonal.parseSeasonalCatalogRows(firstSource.data);
+    const ambiguousRows = seasonal.parseSeasonalCatalogRows([headers, rowA, [...rowA]]);
+    const nullRow = ['KHO', '000999', 'Sản phẩm Null', null, null, null, null, null, null, null, null];
+    const parsedNullRow = seasonal.parseSeasonalCatalogRows([headers, nullRow]);
     const firstCommit = await seasonal.commitSeasonalCatalogCache({ source: firstSource, products: firstRows });
     const firstSnapshot = await seasonal.getSeasonalCatalogSnapshot();
 
@@ -1117,6 +1120,11 @@ test('SEASONAL-01 preserves duplicate rows and incrementally reconciles the shar
     const afterOlder = await seasonal.getSeasonalCatalogSnapshot();
     return {
       firstRows: firstSnapshot?.products.length,
+      ambiguousPairRows: ambiguousRows.length,
+      ambiguousPairFlags: ambiguousRows.every((row: any) => row.identityAmbiguous),
+      ambiguousPairRowIdsDistinct: new Set(ambiguousRows.map((row: any) => row.rowId)).size === 2,
+      nullStock: parsedNullRow[0]?.stock,
+      nullBarcodePreserved: parsedNullRow[0]?.sourceColumns[3] === null,
       sourceColumnsCount: firstSnapshot?.products[0]?.sourceColumns.length,
       duplicateGoldcodeRows: firstSnapshot?.products.filter((row: any) => row.goldcode === '000123').length,
       firstAdded: firstCommit.meta.addedRows,
@@ -1135,6 +1143,11 @@ test('SEASONAL-01 preserves duplicate rows and incrementally reconciles the shar
   });
   expect(result).toEqual({
     firstRows: 3,
+    ambiguousPairRows: 2,
+    ambiguousPairFlags: true,
+    ambiguousPairRowIdsDistinct: true,
+    nullStock: null,
+    nullBarcodePreserved: true,
     sourceColumnsCount: 11,
     duplicateGoldcodeRows: 2,
     firstAdded: 3,
