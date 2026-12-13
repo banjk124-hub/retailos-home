@@ -48,7 +48,7 @@ Do not invent business rules, fabricate data or silently expand scope. Explain m
 
 ## PCR-01 cross-boundary analysis — required for every data-bearing feature
 
-Before finalizing the experience model, explicitly trace the relationship among Data Platform, Feature logic/cache and presentation under PCR-01 v1.1. Read the canonical [PCR-01 standard](../ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md) and the [RetailOS Data Platform contract](../retailos-data/README.md), then inspect the relevant source/runtime contracts.
+Before finalizing the experience model, explicitly trace the relationship among Data Platform, Feature logic/cache and presentation under PCR-01 v1.2. Read the canonical [PCR-01 standard](../ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md) and the [RetailOS Data Platform contract](../retailos-data/README.md), then inspect the relevant source/runtime contracts.
 
 Answer these questions:
 - What is immediately available from last-known-good cache at feature entry?
@@ -64,7 +64,7 @@ Answer these questions:
 - How are first-use/no-cache, stale-but-usable, partial output, failed refresh, retry/resume and unavailable-for-operation cases represented truthfully?
 - How will continuity be maintained without delaying available content, blocking interaction, replaying whole-screen animations or creating technical progress UI?
 
-The correct default is **silent background work + continuously usable last-known-good content + independently committed feature outputs + localized presentation updates**. PCR-01 does not make background processing a user journey, does not move feature calculations into Data Platform and does not require an animation whenever cache changes. A visible transition is chosen only when it improves comprehension of a real content change.
+The correct default is **silent background work + continuously usable last-known-good content + independently committed feature outputs + localized presentation updates**. PCR-01 does not make background processing a user journey or move feature calculations into Data Platform. Separately, ED starts Page/Tab/View/Overlay and interaction choreography from accepted triggers without waiting for data. Data-backed transitions occur only after valid Feature output is committed; a background cache commit alone does not require a visible update animation.
 
 ## Stage 3 — Build the feature experience model
 
