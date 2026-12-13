@@ -239,24 +239,32 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const authClient = supabaseClient;
-    if (!employee || !authClient) return;
+    if (!employee) return;
 
-    // Data consumers are app-scoped, not route-scoped: derived feature caches
-    // stay current even while their screens are not mounted.
+    // Local Feature consumers depend on the authenticated app runtime and local
+    // Shared Cache, not on Supabase availability or a mounted Feature route.
     const stopDatasetEventBridge = startSharedDatasetEventBridge();
     const stopHamperCatalogSync = startHamperCatalogSync();
-    const runtime = startSnapshotReleaseRuntime(async () => {
-      const { data, error } = await authClient.auth.getSession();
-      return error ? null : data.session?.access_token ?? null;
-    });
-    const { data: { subscription } } = authClient.auth.onAuthStateChange(() => {
-      runtime.reconnect();
-    });
+
+    // Snapshot transfer still requires the authenticated Data API token. Keep
+    // that network runtime separate from local cache reconciliation.
+    const authClient = supabaseClient;
+    let runtime: ReturnType<typeof startSnapshotReleaseRuntime> | null = null;
+    let authSubscription: { unsubscribe: () => void } | null = null;
+    if (authClient) {
+      runtime = startSnapshotReleaseRuntime(async () => {
+        const { data, error } = await authClient.auth.getSession();
+        return error ? null : data.session?.access_token ?? null;
+      });
+      const { data: { subscription } } = authClient.auth.onAuthStateChange(() => {
+        runtime?.reconnect();
+      });
+      authSubscription = subscription;
+    }
 
     return () => {
-      subscription.unsubscribe();
-      runtime.stop();
+      authSubscription?.unsubscribe();
+      runtime?.stop();
       stopHamperCatalogSync();
       stopDatasetEventBridge();
     };
