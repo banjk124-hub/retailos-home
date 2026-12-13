@@ -221,3 +221,8 @@ Hamper không còn parse trực tiếp source `ton-gia` từ Shared Local Cache.
 Tài liệu contract: [Seasonal Shared Derived Cache](../../../seasonal/SEASONAL_SHARED_DERIVED_CACHE.md).
 
 Giỏ tạm có thể được đồng bộ riêng giữa các thiết bị của cùng một nhân viên theo quyết định mới. Nó không được phát vào topic dùng chung cho nhân viên khác và chưa thuộc P3; cần thiết kế persistence/revision/restore riêng trước khi triển khai.
+
+
+## P4 — Local data health visibility
+
+Home's statusline now separates Shared Cache release availability from Seasonal processor health. The first indicator reads committed source datasets; the second reads Seasonal Derived Cache metadata and local processor diagnostics. Neither uses the legacy module snapshot cache as a proxy, and neither requires a cloud request. See [Home Shared Data Status](../../../home/HOME_SHARED_DATA_STATUS.md).

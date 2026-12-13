@@ -12,6 +12,7 @@ import { AppErrorBoundary } from '../../shared/components/AppErrorBoundary';
 import { Surface } from '../../shared/components/surface/Surface';
 import { readHomeUiState } from './homeStateStore';
 import { useHomeSnapshotNotices } from './hooks/useHomeSnapshotNotices';
+import { useHomeSharedDataStatus } from './hooks/useHomeSharedDataStatus';
 import { useHomeCalendarClock, useHomeCalendarDates } from './hooks/useHomeCalendarDates';
 import { useHomeNavigation } from './hooks/useHomeNavigation';
 import { type SnapshotNotice } from './snapshotNoticeRules';
@@ -163,6 +164,7 @@ export default function HomeScreen({
   const [isNotificationsClosing, setIsNotificationsClosing] = useState(false);
   const notificationsCloseTimer = useRef<number | null>(null);
   const { priorityNotices, snapshotNoticeStatus } = useHomeSnapshotNotices();
+  const { sharedSnapshotStatus, seasonalCacheStatus } = useHomeSharedDataStatus();
   const { pushSetupStatus, pushSetupError, enablePushNotifications } = useHomePushNotifications();
   const [selectedNotice, setSelectedNotice] = useState<SnapshotNotice | null>(null);
   const [isNoticeClosing, setIsNoticeClosing] = useState(false);
@@ -176,12 +178,12 @@ export default function HomeScreen({
     || Boolean(barcodeLookup),
   );
   const snapshotNoticeStatusMessage = snapshotNoticeStatus === 'loading'
-    ? 'Đang kiểm tra snapshot đã lưu trên thiết bị…'
+    ? 'Đang kiểm tra dữ liệu module để tính cảnh báo…'
     : snapshotNoticeStatus === 'empty'
-      ? 'Chưa có snapshot trên thiết bị. Cảnh báo sẽ xuất hiện sau khi dữ liệu được đồng bộ.'
+      ? 'Chưa có dữ liệu module phục vụ cảnh báo trên thiết bị. Cảnh báo sẽ xuất hiện khi nguồn module được đồng bộ.'
       : snapshotNoticeStatus === 'unavailable'
-          ? 'Không thể đọc snapshot trên thiết bị; chưa thể xác nhận trạng thái cảnh báo.'
-          : 'Không phát hiện cảnh báo trong snapshot đang lưu.';
+          ? 'Không thể đọc dữ liệu module trên thiết bị; chưa thể xác nhận trạng thái cảnh báo.'
+          : 'Đã kiểm tra dữ liệu module đang lưu; không phát hiện cảnh báo.';
 
 
   const { calendarWeek, calendarMonthDays } = useHomeCalendarDates(calendarNow, calendarMonth);
@@ -400,7 +402,7 @@ export default function HomeScreen({
                 : snapshotNoticeStatus === 'ready'
                   ? 'Thông báo, không phát hiện cảnh báo'
                   : snapshotNoticeStatus === 'empty'
-                    ? 'Thông báo, chưa có dữ liệu snapshot'
+                    ? 'Thông báo, chưa có dữ liệu cảnh báo'
                     : snapshotNoticeStatus === 'loading'
                       ? 'Thông báo, đang kiểm tra dữ liệu'
                       : 'Thông báo, chưa thể xác định trạng thái cảnh báo'}
@@ -468,8 +470,21 @@ export default function HomeScreen({
               <i />{isOffline ? 'Ngoại tuyến' : 'Hệ thống trực tuyến'}
             </span>
             <span className="home-command__status-divider" />
-            <span className={`home-command__snapshot home-command__snapshot--${snapshotNoticeStatus}`}>
-              <i />{snapshotNoticeStatus === 'ready' ? 'Snapshot trên thiết bị đã được kiểm tra' : snapshotNoticeStatus === 'loading' ? 'Đang kiểm tra snapshot' : snapshotNoticeStatus === 'empty' ? 'Chưa có snapshot trên thiết bị' : 'Chưa thể xác minh snapshot'}
+            <span
+              className={`home-command__snapshot home-command__snapshot--${sharedSnapshotStatus.state}`}
+              title={sharedSnapshotStatus.detail}
+              role="status"
+              aria-live="polite"
+            >
+              <i />{sharedSnapshotStatus.label}
+            </span>
+            <span
+              className={`home-command__snapshot home-command__snapshot--${seasonalCacheStatus.state}`}
+              title={seasonalCacheStatus.detail}
+              role="status"
+              aria-live="polite"
+            >
+              <i />{seasonalCacheStatus.label}
             </span>
             <span className="home-command__status-count">{priorityNotices.length} cảnh báo cần chú ý</span>
           </div>
@@ -495,7 +510,7 @@ export default function HomeScreen({
             ) : (
               <div className="home-command__clear-state">
                 <span className="home-command__clear-mark"><Check size={18} /></span>
-                <div><strong>{snapshotNoticeStatus === 'ready' ? 'Chưa phát hiện vấn đề ưu tiên' : snapshotNoticeStatus === 'loading' ? 'Đang rà soát dữ liệu' : snapshotNoticeStatus === 'empty' ? 'Đang chờ snapshot đầu tiên' : 'Chưa có đủ dữ liệu để kết luận'}</strong><p>{snapshotNoticeStatusMessage}</p></div>
+                <div><strong>{snapshotNoticeStatus === 'ready' ? 'Chưa phát hiện vấn đề ưu tiên' : snapshotNoticeStatus === 'loading' ? 'Đang rà soát dữ liệu' : snapshotNoticeStatus === 'empty' ? 'Đang chờ dữ liệu cảnh báo đầu tiên' : 'Chưa có đủ dữ liệu để kết luận'}</strong><p>{snapshotNoticeStatusMessage}</p></div>
               </div>
             )}
           </section>
