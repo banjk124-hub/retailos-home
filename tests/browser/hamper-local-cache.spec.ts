@@ -758,6 +758,7 @@ test('HAM-06 bootstraps from existing Shared Cache and reconciles same-release s
       { datasetId: 'ton-gia', data: [headers, row('Sản phẩm ban đầu', 8)], schemaVersion: 'ton-gia-v1' },
     ], { emitEvent: false, publishedAt });
     const stop = sync.startHamperCatalogSync();
+    let stopSecond: (() => void) | null = null;
     const waitForCatalog = async (expectedName: string) => {
       for (let index = 0; index < 100; index += 1) {
         const catalog = await local.getHamperCatalogCache();
@@ -774,10 +775,9 @@ test('HAM-06 bootstraps from existing Shared Cache and reconciles same-release s
 
       // A repeated startup with the same source identity must not rewrite the Feature Cache.
       stop();
-      const stopSecond = sync.startHamperCatalogSync();
+      stopSecond = sync.startHamperCatalogSync();
       await new Promise((resolve) => window.setTimeout(resolve, 50));
       const unchanged = await local.getHamperCatalogCache();
-      stopSecond;
 
       // A source commit can change while retaining a release ID/date; cachedAt is
       // the durable local commit identity that must invalidate the derived cache.
@@ -795,8 +795,7 @@ test('HAM-06 bootstraps from existing Shared Cache and reconciles same-release s
         processorVersion: updated.processorVersion,
       };
     } finally {
-      // The first consumer was stopped before the update; create a live consumer
-      // for the update event path.
+      stopSecond?.();
     }
   });
   expect(result).toEqual({
