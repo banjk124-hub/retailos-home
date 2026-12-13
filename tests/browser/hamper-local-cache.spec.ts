@@ -528,3 +528,51 @@ test('HAM-A rejects duplicate GOLDCODE and incomplete product identity instead o
   expect(result.missingIdentity).toContain('thiếu GOLDCODE hoặc TÊN SẢN PHẨM');
   expect(result.blankTailIgnored).toBe(true);
 });
+
+
+test('HAM-A persists an unresolved save mutation with its original payload across workspace restoration', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const pendingMutation = {
+      requestId: 'mutation-request-original',
+      hamperId: null,
+      expectedRevision: 0,
+      name: 'Bộ quà cần khôi phục',
+      items: [{
+        goldcode: '000123',
+        barcode: '0893123',
+        product_name: 'Sản phẩm kiểm thử',
+        image_url: null,
+        quantity: 2,
+        applied_price: 10000,
+        regular_price: null,
+        promotion_label: null,
+        raw_display_price: 'THƯỜNG: 10.000đ',
+        snapshot_release_id: 'release-a',
+        snapshot_date: '2026-12-13',
+      }],
+      fingerprint: 'original-payload-fingerprint',
+    };
+    await local.saveHamperWorkingState({
+      userId: 'employee-recovery',
+      selectedHamper: null,
+      hamperName: 'Bộ quà cần khôi phục',
+      draftItems: [{ goldcode: '000123', quantity: 2 }],
+      pendingMutation,
+    });
+    const restored = await local.getHamperWorkingState('employee-recovery');
+    return {
+      requestId: restored?.pendingMutation?.requestId,
+      fingerprint: restored?.pendingMutation?.fingerprint,
+      itemGoldcode: restored?.pendingMutation?.items?.[0]?.goldcode,
+      itemQuantity: restored?.pendingMutation?.items?.[0]?.quantity,
+    };
+  });
+  expect(result).toEqual({
+    requestId: 'mutation-request-original',
+    fingerprint: 'original-payload-fingerprint',
+    itemGoldcode: '000123',
+    itemQuantity: 2,
+  });
+});
