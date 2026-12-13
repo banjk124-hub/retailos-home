@@ -1200,3 +1200,117 @@ test('SEASONAL-01 preserves duplicate rows and incrementally reconciles the shar
     retainedCommit: 'commit-b',
   });
 });
+
+test('HAM-15 applies only changed snapshot rows and classifies duplicate-barcode changes as unknown', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const seasonal: any = await import('/src/features/seasonal/data/seasonalCatalogCache.ts');
+    const pricing: any = await import('/src/features/seasonal/hamper/hamperPricing.ts');
+    const diff: any = await import('/src/features/seasonal/hamper/hamperSnapshotDiff.ts');
+    const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+    const row = (goldcode: string, name: string, barcode: string, stock: number, price: number, info = '') =>
+      ['KHO', goldcode, name, barcode, stock, price, '2026-12-13', info, '', '', 'THƯỜNG: ' + price.toLocaleString('en-US') + 'đ'];
+    const previousRows = seasonal.parseSeasonalCatalogRows([
+      headers,
+      row('000001', 'Sản phẩm A', '111', 10, 10000),
+      row('000002', 'Sản phẩm B', '222', 20, 20000),
+      row('000003', 'Sản phẩm C1', '333', 30, 30000),
+      row('000003', 'Sản phẩm C2', '444', 40, 40000),
+      row('000005', 'Sản phẩm E', '555', 50, 50000),
+      row('000007', 'Sản phẩm G cũ', '777', 70, 70000),
+    ]);
+    const previousProducts = pricing.toHamperProducts(previousRows);
+    const previousB = previousProducts.find((product: any) => product.goldcode === '000002');
+    const nextRows = seasonal.parseSeasonalCatalogRows([
+      headers,
+      row('000001', 'Sản phẩm A', '111', 10, 11000),
+      row('000003', 'Sản phẩm C1', '333', 31, 30000),
+      row('000003', 'Sản phẩm C2 mới', '666', 40, 40000),
+      row('000006', 'Sản phẩm F mới', '6666', 60, 60000),
+      row('000007', 'Sản phẩm G mới', '777', 70, 70000),
+      row('000002', 'Sản phẩm B', '222', 20, 20000),
+    ]);
+    const result = diff.reconcileHamperSnapshot(previousProducts, nextRows);
+    const bAfter = result.products.find((product: any) => product.goldcode === '000002');
+    const duplicateChanges = result.changes.filter((change: any) => change.goldcode === '000003');
+    return {
+      summary: result.summary,
+      reusedUnchangedProduct: bAfter === previousB,
+      movedRowPositionUpdated: bAfter?.sourceRowNumber === 7,
+      duplicateKinds: duplicateChanges.map((change: any) => change.kind + ':' + change.side).sort(),
+      duplicateBarcodeReplacementIsNotNewOrRemoved: !duplicateChanges.some((change: any) => change.kind === 'added' || change.kind === 'removed'),
+      currentDuplicateRowRemainsSelectableByItsUniqueCurrentPair: result.products.some((product: any) =>
+        product.goldcode === '000003' && product.barcode === '666' && product.catalogIdentityAmbiguous === false),
+    };
+  });
+
+  expect(result.summary).toEqual({
+    totalRows: 6,
+    unchangedRows: 1,
+    updatedRows: 3,
+    priceChangedRows: 1,
+    stockChangedRows: 1,
+    productInfoChangedRows: 1,
+    identityChangedRows: 0,
+    sourceMetadataChangedRows: 0,
+    orderOnlyRows: 1,
+    addedRows: 1,
+    removedRows: 1,
+    unknownPreviousRows: 1,
+    unknownCurrentRows: 1,
+    processedRows: 5,
+  });
+  expect(result.reusedUnchangedProduct).toBe(true);
+  expect(result.movedRowPositionUpdated).toBe(true);
+  expect(result.duplicateKinds).toEqual(['unknown:current', 'unknown:previous']);
+  expect(result.duplicateBarcodeReplacementIsNotNewOrRemoved).toBe(true);
+  expect(result.currentDuplicateRowRemainsSelectableByItsUniqueCurrentPair).toBe(true);
+});
+
+test('HAM-16 matches GOLDCODE multiplicity transitions only by safe exact identity', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const seasonal: any = await import('/src/features/seasonal/data/seasonalCatalogCache.ts');
+    const pricing: any = await import('/src/features/seasonal/hamper/hamperPricing.ts');
+    const diff: any = await import('/src/features/seasonal/hamper/hamperSnapshotDiff.ts');
+    const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+    const row = (goldcode: string, barcode: string) =>
+      ['KHO', goldcode, 'Sản phẩm ' + goldcode, barcode, 1, 10000, '2026-12-13', '', '', '', 'THƯỜNG: 10.000đ'];
+    const previousRows = seasonal.parseSeasonalCatalogRows([
+      headers,
+      row('000008', '888'),
+      row('000009', '999'),
+      row('000010', '101'),
+      row('000010', '202'),
+    ]);
+    const nextRows = seasonal.parseSeasonalCatalogRows([
+      headers,
+      row('000008', '888'),
+      row('000008', '889'),
+      row('000009', '111'),
+      row('000009', '222'),
+      row('000010', '101'),
+    ]);
+    const result = diff.reconcileHamperSnapshot(pricing.toHamperProducts(previousRows), nextRows);
+    return {
+      summary: result.summary,
+      unknown: result.changes.filter((change: any) => change.kind === 'unknown')
+        .map((change: any) => change.side + ':' + change.goldcode + ':' + change.barcode).sort(),
+      addedOrRemoved: result.changes.filter((change: any) => change.kind === 'added' || change.kind === 'removed').length,
+    };
+  });
+  expect(result.summary.updatedRows).toBe(2);
+  expect(result.summary.identityChangedRows).toBe(2);
+  expect(result.summary.unknownPreviousRows).toBe(2);
+  expect(result.summary.unknownCurrentRows).toBe(3);
+  expect(result.summary.addedRows).toBe(0);
+  expect(result.summary.removedRows).toBe(0);
+  expect(result.addedOrRemoved).toBe(0);
+  expect(result.unknown).toEqual([
+    'current:000008:889',
+    'current:000009:111',
+    'current:000009:222',
+    'previous:000009:999',
+    'previous:000010:202',
+  ]);
+});
