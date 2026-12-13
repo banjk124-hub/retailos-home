@@ -30,6 +30,7 @@ Seasonal owns the common normalization of:
 - Stock raw text and parsed integer.
 - Validated image URL.
 - Raw `GIÁ BÁN HIỂN THỊ` text.
+- All 11 original source cells in `sourceColumns`, retaining original column order and value types for future Seasonal consumers.
 
 Hamper retains its own price interpretation, price baseline, search projection, quantity validation, Feature Cache and Working State. In particular, Hamper's price parser does not fall back to `GIÁ BÁN`.
 
@@ -49,7 +50,7 @@ The row number is snapshot-local diagnostic/order metadata, not a permanent prod
 IndexedDB database: `retailos-seasonal-derived-cache`.
 
 - `dataset-meta`: source identity, processor/schema versions, row count and last reconciliation statistics.
-- `product-rows`: one record per `(datasetId, rowId)`, with a normalized row fingerprint.
+- `product-rows`: one record per `(datasetId, rowId)`, with a normalized row fingerprint that also covers the complete original source row.
 
 The commit runs in one read-write transaction. It compares the incoming normalized rows with the current rows:
 - New row ID → insert.
