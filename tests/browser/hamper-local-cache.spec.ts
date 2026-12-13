@@ -892,7 +892,7 @@ test('HAM-12 a first Snapshot commit initializes the catalog after an empty loca
 });
 
 
-test('HAM-14 reconciles an eventless Shared Cache replacement during the same active app session', async ({ page }) => {
+test('HAM-14 reconciles an eventless Shared Cache replacement on the next lifecycle boundary', async ({ page }) => {
   await resetHamperDatabase(page);
   const result = await page.evaluate(async () => {
     const cache: any = await import('/src/features/data/moduleDataService.ts');
@@ -903,7 +903,7 @@ test('HAM-14 reconciles an eventless Shared Cache replacement during the same ac
     await cache.commitSharedSnapshotDatasets('same-release-no-event', '2099-01-06', [
       { datasetId: 'ton-gia', data: [headers, row('Nguồn A', 9)], schemaVersion: 'ton-gia-v1' },
     ], { emitEvent: false });
-    const stop = sync.startHamperCatalogSync({ reconcileIntervalMs: 20 });
+    const stop = sync.startHamperCatalogSync();
     const waitFor = async (name: string) => {
       for (let index = 0; index < 150; index += 1) {
         const catalog = await local.getHamperCatalogCache();
@@ -918,6 +918,9 @@ test('HAM-14 reconciles an eventless Shared Cache replacement during the same ac
       await cache.commitSharedSnapshotDatasets('same-release-no-event', '2099-01-06', [
         { datasetId: 'ton-gia', data: [headers, row('Nguồn B', 3)], schemaVersion: 'ton-gia-v1' },
       ], { emitEvent: false });
+      // No new release or Shared Cache event: returning to the visible lifecycle
+      // boundary must reconcile durable source state exactly once by identity.
+      document.dispatchEvent(new Event('visibilitychange'));
       const second = await waitFor('Nguồn B');
       return {
         firstCommitIdPresent: typeof firstCommitId === 'string' && firstCommitId.length > 0,
