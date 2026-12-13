@@ -185,7 +185,8 @@ assert.match(hamperWorkspace, /payload\?\.hamperId/,
   "Realtime invalidation must read the Supabase Broadcast payload envelope.");
 assert.match(hamperWorkspace, /setConflict\(true\)/,
   "A remote update to the active draft must be surfaced as a revision conflict.");
-assert.match(hamperLocalStore, /DATABASE_VERSION = 2/);
+assert.match(hamperLocalStore, /DATABASE_VERSION = 3/);
+assert.match(hamperLocalStore, /MUTATION_JOURNAL_STORE = 'mutation-journal'/);
 assert.match(hamperLocalStore, /SHARED_CACHE_STORE = 'shared-cache'/);
 assert.match(hamperLocalStore, /HAMPER_SHARED_CACHE_SCOPE = 'app'/,
   'Committed Hamper cache must be shared within the App, not partitioned by employee.');

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { parseTonGiaDataset } from '../../src/features/seasonal/hamper/hamperPricing';
 
 async function resetHamperDatabase(page: import('@playwright/test').Page) {
   await page.goto('/');
@@ -505,4 +506,236 @@ test('HAM-09 two tabs share the App cache and a stale tab cannot overwrite a new
   });
 
   await secondTab.close();
+});
+
+
+test('HAM-A rejects duplicate GOLDCODE and incomplete product identity instead of silently dropping or shadowing rows', async () => {
+  const header = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+  const row = ['KHO', '000123', 'Sản phẩm A', '0893123', 5, 10000, '20261212', '', '', '', 'THƯỜNG: 10.000đ'];
+  const duplicate = row.map((value, index) => index === 2 ? 'Sản phẩm B' : value);
+  expect(() => parseTonGiaDataset([header, row, duplicate])).toThrow('GOLDCODE trùng lặp: 000123');
+  expect(() => parseTonGiaDataset([header, row, ['', '', 'Thiếu mã', '', 1, 0, '', '', '', '', '']]))
+    .toThrow('thiếu GOLDCODE hoặc TÊN SẢN PHẨM');
+  expect(parseTonGiaDataset([header, row, Array(11).fill('')])).toHaveLength(1);
+});
+
+
+test('HAM-A persists and restores an archive mutation journal across a page reload', async ({ page }) => {
+  await resetHamperDatabase(page);
+  await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const hamper = {
+      id: 'hamper-archive-recovery',
+      name: 'Bộ quà cần lưu trữ',
+      revision: 4,
+      status: 'active',
+      created_at: '2026-12-12T12:00:00.000Z',
+      updated_at: '2026-12-12T12:30:00.000Z',
+      itemCount: 3,
+    };
+    await local.savePendingHamperArchive({
+      userId: 'employee-archive',
+      requestId: '7b6d2e81-4c7a-4b82-8e8d-7d13d3e2f110',
+      hamper,
+    });
+  });
+  await page.reload();
+  const result = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const restored = await local.getPendingHamperArchive('employee-archive');
+    const otherEmployee = await local.getPendingHamperArchive('employee-other');
+    await local.clearPendingHamperArchive('employee-archive');
+    const cleared = await local.getPendingHamperArchive('employee-archive');
+    return {
+      requestId: restored?.requestId,
+      hamperId: restored?.hamper?.id,
+      revision: restored?.hamper?.revision,
+      otherEmployeeIsolated: otherEmployee === undefined,
+      cleared: cleared === undefined,
+    };
+  });
+  expect(result).toEqual({
+    requestId: '7b6d2e81-4c7a-4b82-8e8d-7d13d3e2f110',
+    hamperId: 'hamper-archive-recovery',
+    revision: 4,
+    otherEmployeeIsolated: true,
+    cleared: true,
+  });
+});
+
+
+test('HAM-A rejects corrupt committed snapshots with duplicate product identity or mismatched ownership', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const createdAt = '2026-12-12T12:00:00.000Z';
+    const item = (id: string, goldcode: string, hamperId = 'hamper-integrity') => ({
+      id, hamper_id: hamperId, goldcode, barcode: '0893123', product_name: 'Sản phẩm ' + goldcode,
+      image_url: null, quantity: 1, applied_price: 10000, regular_price: null,
+      promotion_label: null, raw_display_price: 'THƯỜNG: 10.000đ',
+      snapshot_release_id: 'release-a', snapshot_date: '2026-12-12',
+    });
+    const base = {
+      id: 'hamper-integrity', name: 'Bộ quà kiểm tra', revision: 1, status: 'active',
+      created_at: createdAt, updated_at: createdAt,
+    };
+    const attempts = [];
+    for (const items of [
+      [item('item-1', '000123'), item('item-2', '000123')],
+      [item('item-1', '000123', 'hamper-other')],
+    ]) {
+      try {
+        await local.commitHamperSharedDetail('app', { ...base, items });
+        attempts.push(false);
+      } catch {
+        attempts.push(true);
+      }
+    }
+    const duplicateIndexRejected = await (async () => {
+      try {
+        await local.commitHamperSharedIndex({
+          scopeId: 'app',
+          entries: [
+            { id: 'hamper-duplicate', name: 'A', revision: 1, status: 'active', created_at: createdAt, updated_at: createdAt },
+            { id: 'hamper-duplicate', name: 'B', revision: 2, status: 'active', created_at: createdAt, updated_at: createdAt },
+          ],
+          lastEventAt: Date.parse(createdAt),
+        });
+        return false;
+      } catch { return true; }
+    })();
+    return { invalidSnapshotsRejected: attempts.every(Boolean), duplicateIndexRejected };
+  });
+  expect(result).toEqual({ invalidSnapshotsRejected: true, duplicateIndexRejected: true });
+});
+
+
+test('HAM-A repairs malformed shared index and detail records from the authoritative full snapshot', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const createdAt = '2026-12-12T12:00:00.000Z';
+    const snapshot = [{
+      id: 'hamper-cache-repair',
+      name: 'Bộ quà từ máy chủ',
+      revision: 7,
+      status: 'active',
+      created_at: createdAt,
+      updated_at: createdAt,
+      items: [{
+        id: 'item-cache-repair',
+        hamper_id: 'hamper-cache-repair',
+        goldcode: '000123',
+        barcode: '0893123',
+        product_name: 'Sản phẩm chuẩn',
+        image_url: null,
+        quantity: 2,
+        applied_price: 10000,
+        regular_price: null,
+        promotion_label: null,
+        raw_display_price: 'THƯỜNG: 10.000đ',
+        snapshot_release_id: 'release-server',
+        snapshot_date: '2026-12-12',
+      }],
+    }];
+    await local.commitHamperSharedSnapshot({
+      scopeId: 'app',
+      hampers: snapshot,
+      lastEventAt: Date.parse(createdAt),
+    });
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('retailos-hamper-feature', 3);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction('shared-cache', 'readwrite');
+      const store = transaction.objectStore('shared-cache');
+      const indexRequest = store.get('index:app');
+      const detailRequest = store.get('detail:app:hamper-cache-repair');
+      indexRequest.onsuccess = () => store.put({ ...indexRequest.result, schemaVersion: 999 });
+      detailRequest.onsuccess = () => store.put({ ...detailRequest.result, schemaVersion: 999 });
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+    db.close();
+    let corruptReadRejected = false;
+    try { await local.getHamperSharedIndex('app'); } catch { corruptReadRejected = true; }
+    await local.commitHamperSharedSnapshot({
+      scopeId: 'app',
+      hampers: snapshot,
+      lastEventAt: Date.parse(createdAt) + 1000,
+    });
+    const index = await local.getHamperSharedIndex('app');
+    const detail = await local.getHamperSharedDetail('app', 'hamper-cache-repair');
+    return {
+      corruptReadRejected,
+      revision: index?.entries?.[0]?.revision,
+      detailName: detail?.name,
+      detailRevision: detail?.revision,
+    };
+  });
+  expect(result).toEqual({
+    corruptReadRejected: true,
+    revision: 7,
+    detailName: 'Bộ quà từ máy chủ',
+    detailRevision: 7,
+  });
+});
+
+
+test('HAM-A restores the exact pending save request and payload after a page reload', async ({ page }) => {
+  await resetHamperDatabase(page);
+  await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const items = [{
+      goldcode: '000123',
+      barcode: '0893123',
+      product_name: 'Sản phẩm kiểm thử',
+      image_url: null,
+      quantity: 2,
+      applied_price: 10000,
+      regular_price: null,
+      promotion_label: null,
+      raw_display_price: 'THƯỜNG: 10.000đ',
+      snapshot_release_id: 'release-a',
+      snapshot_date: '2026-12-13',
+    }];
+    const pendingMutation = {
+      requestId: '8e7d2c10-72d2-4d9b-9d34-16a1a3c91c42',
+      hamperId: null,
+      expectedRevision: 0,
+      name: 'Bộ quà cần khôi phục',
+      items,
+      fingerprint: JSON.stringify({
+        hamperId: null,
+        expectedRevision: 0,
+        name: 'Bộ quà cần khôi phục',
+        items,
+      }),
+    };
+    await local.saveHamperWorkingState({
+      userId: 'employee-recovery',
+      selectedHamper: null,
+      hamperName: 'Bộ quà cần khôi phục',
+      draftItems: [{ goldcode: '000123', quantity: 2 }],
+      pendingMutation,
+    });
+  });
+  await page.reload();
+  const restored = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    return local.getHamperWorkingState('employee-recovery');
+  });
+  expect(restored?.pendingMutation).toMatchObject({
+    requestId: '8e7d2c10-72d2-4d9b-9d34-16a1a3c91c42',
+    items: [{ goldcode: '000123', quantity: 2 }],
+  });
+  expect(restored?.pendingMutation?.fingerprint).toBe(JSON.stringify({
+    hamperId: null,
+    expectedRevision: 0,
+    name: 'Bộ quà cần khôi phục',
+    items: restored?.pendingMutation?.items,
+  }));
 });

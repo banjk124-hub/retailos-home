@@ -1,13 +1,15 @@
 import type { HamperPriceBaseline, HamperProduct } from './hamperPricing';
 
 const DATABASE_NAME = 'retailos-hamper-feature';
-const DATABASE_VERSION = 2;
+const DATABASE_VERSION = 3;
 const CATALOG_STORE = 'catalog';
 const WORKING_STATE_STORE = 'working-state';
 const SHARED_CACHE_STORE = 'shared-cache';
+const MUTATION_JOURNAL_STORE = 'mutation-journal';
 const CATALOG_KEY = 'ton-gia';
 const SCHEMA_VERSION = 1;
 const SHARED_CACHE_SCHEMA_VERSION = 2;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export type HamperSavedItemSnapshot = {
   id: string;
@@ -42,12 +44,22 @@ export type HamperDraftItemSnapshot = {
   priceBaseline?: HamperPriceBaseline;
 };
 
+export type HamperPendingSaveMutation = {
+  requestId: string;
+  hamperId: string | null;
+  expectedRevision: number;
+  name: string;
+  items: Array<Omit<HamperSavedItemSnapshot, 'id' | 'hamper_id'>>;
+  fingerprint: string;
+};
+
 export type HamperWorkingState = {
   userId: string;
   schemaVersion: number;
   selectedHamper: HamperSavedSnapshot | null;
   hamperName: string;
   draftItems: HamperDraftItemSnapshot[];
+  pendingMutation?: HamperPendingSaveMutation;
   dirty: true;
   updatedAt: string;
 };
@@ -78,6 +90,9 @@ function openDatabase(): Promise<IDBDatabase> {
       }
       if (!database.objectStoreNames.contains(SHARED_CACHE_STORE)) {
         database.createObjectStore(SHARED_CACHE_STORE, { keyPath: 'key' });
+      }
+      if (!database.objectStoreNames.contains(MUTATION_JOURNAL_STORE)) {
+        database.createObjectStore(MUTATION_JOURNAL_STORE, { keyPath: 'key' });
       }
     };
     request.onsuccess = () => resolve(request.result);
@@ -131,14 +146,23 @@ function transact<T>(
 function isValidProduct(value: unknown): value is HamperProduct {
   if (!value || typeof value !== 'object') return false;
   const product = value as Partial<HamperProduct>;
-  return typeof product.goldcode === 'string' &&
-    typeof product.name === 'string' &&
+  const price = product.price;
+  return typeof product.source === 'string' &&
+    typeof product.goldcode === 'string' && product.goldcode.length > 0 && product.goldcode.length <= 40 &&
+    typeof product.name === 'string' && product.name.length > 0 &&
     typeof product.barcode === 'string' &&
+    (product.stock === null || (typeof product.stock === 'number' && Number.isSafeInteger(product.stock))) &&
+    (product.imageUrl === null || (typeof product.imageUrl === 'string' && /^https?:\/\//i.test(product.imageUrl))) &&
     typeof product.searchText === 'string' &&
     typeof product.displayPriceRaw === 'string' &&
-    typeof product.price === 'object' && product.price !== null &&
-    typeof product.price.valid === 'boolean' &&
-    (product.price.appliedPrice === null || Number.isSafeInteger(product.price.appliedPrice));
+    typeof price === 'object' && price !== null &&
+    typeof price.valid === 'boolean' &&
+    (price.appliedPrice === null || (Number.isSafeInteger(price.appliedPrice) && Number(price.appliedPrice) > 0)) &&
+    (price.regularPrice === null || (Number.isSafeInteger(price.regularPrice) && Number(price.regularPrice) > 0)) &&
+    (price.promotionLabel === null || typeof price.promotionLabel === 'string') &&
+    Number.isSafeInteger(price.savingAmount) && price.savingAmount >= 0 &&
+    Number.isFinite(price.savingPercent) && price.savingPercent >= 0 &&
+    (!price.valid || (price.appliedPrice !== null && price.appliedPrice > 0));
 }
 
 function isValidCatalogRecord(value: unknown): value is HamperCatalogRecord {
@@ -155,14 +179,19 @@ function isValidCatalogRecord(value: unknown): value is HamperCatalogRecord {
 function isValidSavedItem(value: unknown): value is HamperSavedItemSnapshot {
   if (!value || typeof value !== 'object') return false;
   const item = value as Partial<HamperSavedItemSnapshot>;
-  return typeof item.id === 'string' &&
-    typeof item.hamper_id === 'string' &&
-    typeof item.goldcode === 'string' &&
-    typeof item.product_name === 'string' &&
-    typeof item.quantity === 'number' && Number.isSafeInteger(item.quantity) && item.quantity > 0 &&
-    typeof item.applied_price === 'number' && Number.isSafeInteger(item.applied_price) &&
-    typeof item.snapshot_release_id === 'string' &&
-    typeof item.snapshot_date === 'string';
+  return typeof item.id === 'string' && item.id.length > 0 &&
+    typeof item.hamper_id === 'string' && item.hamper_id.length > 0 &&
+    typeof item.goldcode === 'string' && item.goldcode.length > 0 && item.goldcode.length <= 40 &&
+    typeof item.barcode === 'string' &&
+    typeof item.product_name === 'string' && item.product_name.length > 0 && item.product_name.length <= 240 &&
+    (item.image_url === null || (typeof item.image_url === 'string' && /^https?:\/\//i.test(item.image_url))) &&
+    typeof item.quantity === 'number' && Number.isSafeInteger(item.quantity) && item.quantity >= 1 && item.quantity <= 999 &&
+    typeof item.applied_price === 'number' && Number.isSafeInteger(item.applied_price) && item.applied_price > 0 &&
+    (item.regular_price === null || (typeof item.regular_price === 'number' && Number.isSafeInteger(item.regular_price) && item.regular_price > item.applied_price)) &&
+    (item.promotion_label === null || typeof item.promotion_label === 'string') &&
+    typeof item.raw_display_price === 'string' && item.raw_display_price.length >= 1 && item.raw_display_price.length <= 500 &&
+    typeof item.snapshot_release_id === 'string' && item.snapshot_release_id.length > 0 && item.snapshot_release_id.length <= 160 &&
+    typeof item.snapshot_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.snapshot_date);
 }
 
 function isValidSavedHamper(value: unknown): value is HamperSavedSnapshot {
@@ -174,7 +203,9 @@ function isValidSavedHamper(value: unknown): value is HamperSavedSnapshot {
     (hamper.status === 'active' || hamper.status === 'archived') &&
     typeof hamper.created_at === 'string' &&
     typeof hamper.updated_at === 'string' &&
-    Array.isArray(hamper.items) && hamper.items.every(isValidSavedItem);
+    Array.isArray(hamper.items) && hamper.items.every(isValidSavedItem) &&
+    hamper.items.every((item) => item.hamper_id === hamper.id) &&
+    new Set(hamper.items.map((item) => item.goldcode)).size === hamper.items.length;
 }
 
 function isValidPriceBaseline(value: unknown): value is HamperPriceBaseline {
@@ -182,11 +213,11 @@ function isValidPriceBaseline(value: unknown): value is HamperPriceBaseline {
   const baseline = value as Partial<HamperPriceBaseline>;
   return typeof baseline.appliedPrice === 'number' &&
     Number.isSafeInteger(baseline.appliedPrice) && baseline.appliedPrice > 0 &&
-    (baseline.regularPrice === null || (typeof baseline.regularPrice === 'number' && Number.isSafeInteger(baseline.regularPrice))) &&
+    (baseline.regularPrice === null || (typeof baseline.regularPrice === 'number' && Number.isSafeInteger(baseline.regularPrice) && baseline.regularPrice > baseline.appliedPrice)) &&
     (baseline.promotionLabel === null || typeof baseline.promotionLabel === 'string') &&
-    typeof baseline.displayPriceRaw === 'string' &&
-    typeof baseline.releaseId === 'string' &&
-    typeof baseline.snapshotDate === 'string';
+    typeof baseline.displayPriceRaw === 'string' && baseline.displayPriceRaw.length > 0 &&
+    typeof baseline.releaseId === 'string' && baseline.releaseId.length > 0 &&
+    typeof baseline.snapshotDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(baseline.snapshotDate);
 }
 
 function isValidWorkingState(value: unknown, userId: string): value is HamperWorkingState {
@@ -201,7 +232,34 @@ function isValidWorkingState(value: unknown, userId: string): value is HamperWor
     state.draftItems.every((item) => item && typeof item.goldcode === 'string' &&
       Number.isSafeInteger(item.quantity) && item.quantity > 0 &&
       (item.savedItem === undefined || isValidSavedItem(item.savedItem)) &&
-      (item.priceBaseline === undefined || isValidPriceBaseline(item.priceBaseline)));
+      (item.priceBaseline === undefined || isValidPriceBaseline(item.priceBaseline))) &&
+    (state.pendingMutation === undefined || (
+      Boolean(state.pendingMutation) &&
+      typeof state.pendingMutation.requestId === 'string' && UUID_PATTERN.test(state.pendingMutation.requestId) &&
+      (state.pendingMutation.hamperId === null || typeof state.pendingMutation.hamperId === 'string') &&
+      Number.isSafeInteger(state.pendingMutation.expectedRevision) && state.pendingMutation.expectedRevision >= 0 &&
+      typeof state.pendingMutation.name === 'string' &&
+      typeof state.pendingMutation.fingerprint === 'string' &&
+      Array.isArray(state.pendingMutation.items) && state.pendingMutation.items.length > 0 &&
+      state.pendingMutation.items.every((item) => item && typeof item.goldcode === 'string' && item.goldcode.length > 0 && item.goldcode.length <= 40 &&
+        typeof item.barcode === 'string' &&
+        typeof item.product_name === 'string' && item.product_name.length > 0 && item.product_name.length <= 240 &&
+        (item.image_url === null || (typeof item.image_url === 'string' && /^https?:\/\//i.test(item.image_url))) &&
+        Number.isSafeInteger(item.quantity) && item.quantity >= 1 && item.quantity <= 999 &&
+        Number.isSafeInteger(item.applied_price) && item.applied_price > 0 &&
+        (item.regular_price === null || (Number.isSafeInteger(item.regular_price) && item.regular_price > item.applied_price)) &&
+        (item.promotion_label === null || typeof item.promotion_label === 'string') &&
+        typeof item.raw_display_price === 'string' && item.raw_display_price.length > 0 && item.raw_display_price.length <= 500 &&
+        typeof item.snapshot_release_id === 'string' && item.snapshot_release_id.length > 0 && item.snapshot_release_id.length <= 160 &&
+        typeof item.snapshot_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.snapshot_date)) &&
+      new Set(state.pendingMutation.items.map((item) => item.goldcode)).size === state.pendingMutation.items.length &&
+      state.pendingMutation.fingerprint === JSON.stringify({
+        hamperId: state.pendingMutation.hamperId,
+        expectedRevision: state.pendingMutation.expectedRevision,
+        name: state.pendingMutation.name,
+        items: state.pendingMutation.items,
+      })
+    ));
 }
 
 export async function getHamperCatalogCache(): Promise<HamperCatalogRecord | undefined> {
@@ -338,6 +396,81 @@ export async function clearHamperWorkingState(userId: string): Promise<void> {
 }
 
 
+export type HamperPendingArchiveMutation = {
+  key: string;
+  userId: string;
+  requestId: string;
+  hamper: HamperSharedSummary;
+  createdAt: string;
+};
+
+function archiveMutationKey(userId: string): string {
+  return 'archive:' + userId;
+}
+
+export async function savePendingHamperArchive(input: {
+  userId: string;
+  requestId: string;
+  hamper: HamperSharedSummary;
+}): Promise<void> {
+  if (!input.userId.trim() || !UUID_PATTERN.test(input.requestId) || !isValidSharedSummary(input.hamper) || input.hamper.status !== 'active') {
+    throw new Error('Thông tin khôi phục thao tác lưu trữ Hamper không hợp lệ.');
+  }
+  const record: HamperPendingArchiveMutation = {
+    key: archiveMutationKey(input.userId),
+    userId: input.userId,
+    requestId: input.requestId,
+    hamper: input.hamper,
+    createdAt: new Date().toISOString(),
+  };
+  await transact<void>(MUTATION_JOURNAL_STORE, 'readwrite', (store, resolve, reject) => {
+    const request = store.put(record);
+    request.onerror = () => reject(request.error ?? new Error('Không thể lưu thông tin khôi phục thao tác lưu trữ Hamper.'));
+    request.onsuccess = () => {
+      const readBack = store.get(record.key);
+      readBack.onerror = () => reject(readBack.error ?? new Error('Không thể xác minh thao tác lưu trữ Hamper.'));
+      readBack.onsuccess = () => {
+        const saved = readBack.result as HamperPendingArchiveMutation | undefined;
+        if (!saved || saved.userId !== record.userId || saved.requestId !== record.requestId ||
+            saved.hamper.id !== record.hamper.id || saved.hamper.revision !== record.hamper.revision) {
+          reject(new Error('Xác minh thông tin khôi phục thao tác lưu trữ Hamper thất bại.'));
+          return;
+        }
+        resolve();
+      };
+    };
+  });
+}
+
+export async function getPendingHamperArchive(userId: string): Promise<HamperPendingArchiveMutation | undefined> {
+  if (!userId.trim()) return undefined;
+  return transact<HamperPendingArchiveMutation | undefined>(MUTATION_JOURNAL_STORE, 'readonly', (store, resolve, reject) => {
+    const request = store.get(archiveMutationKey(userId));
+    request.onerror = () => reject(request.error ?? new Error('Không thể khôi phục thao tác lưu trữ Hamper.'));
+    request.onsuccess = () => {
+      const value = request.result as HamperPendingArchiveMutation | undefined;
+      if (value === undefined) { resolve(undefined); return; }
+      if (value.key !== archiveMutationKey(userId) || value.userId !== userId ||
+          typeof value.requestId !== 'string' || !UUID_PATTERN.test(value.requestId) ||
+          !isValidSharedSummary(value.hamper) || value.hamper.status !== 'active' ||
+          typeof value.createdAt !== 'string') {
+        reject(new Error('Thông tin khôi phục thao tác lưu trữ Hamper không hợp lệ; dữ liệu cũ được giữ nguyên.'));
+        return;
+      }
+      resolve(value);
+    };
+  });
+}
+
+export async function clearPendingHamperArchive(userId: string): Promise<void> {
+  if (!userId.trim()) return;
+  await transact<void>(MUTATION_JOURNAL_STORE, 'readwrite', (store, resolve, reject) => {
+    const request = store.delete(archiveMutationKey(userId));
+    request.onerror = () => reject(request.error ?? new Error('Không thể xóa thông tin khôi phục thao tác lưu trữ Hamper.'));
+    request.onsuccess = () => resolve();
+  });
+}
+
 export type HamperSharedSummary = {
   id: string;
   name: string;
@@ -399,6 +532,7 @@ function isValidSharedIndexRecord(value: unknown, scopeId: string): value is Ham
     record.scopeId === scopeId &&
     record.schemaVersion === SHARED_CACHE_SCHEMA_VERSION &&
     Array.isArray(record.entries) && record.entries.every(isValidSharedSummary) &&
+    new Set(record.entries.map((entry) => entry.id)).size === record.entries.length &&
     typeof record.lastEventAt === 'number' && Number.isFinite(record.lastEventAt) && record.lastEventAt >= 0 &&
     typeof record.syncedAt === 'string';
 }
@@ -546,7 +680,8 @@ export async function commitHamperSharedIndex(input: {
   lastEventAt: number;
 }): Promise<void> {
   if (!input.scopeId.trim() || !Number.isFinite(input.lastEventAt) || input.lastEventAt < 0 ||
-      !Array.isArray(input.entries) || !input.entries.every(isValidSharedSummary)) {
+      !Array.isArray(input.entries) || !input.entries.every(isValidSharedSummary) ||
+    new Set(input.entries.map((entry) => entry.id)).size !== input.entries.length) {
     throw new Error('Danh sách Hamper dùng chung không hợp lệ; cache hiện tại được giữ nguyên.');
   }
   await transact<void>(SHARED_CACHE_STORE, 'readwrite', (store, resolve, reject) => {
@@ -605,6 +740,7 @@ export async function commitHamperSharedSnapshot(input: {
     input.lastEventAt < 0 ||
     !Array.isArray(input.hampers) ||
     !input.hampers.every(isValidSavedHamper) ||
+    new Set(input.hampers.map((hamper) => hamper.id)).size !== input.hampers.length ||
     input.hampers.some((hamper) => hamper.status !== 'active')
   ) {
     throw new Error('Ảnh chụp danh sách Hamper không hợp lệ; cache hiện tại được giữ nguyên.');
@@ -616,10 +752,8 @@ export async function commitHamperSharedSnapshot(input: {
     currentRequest.onerror = () => reject(currentRequest.error ?? new Error('Không thể kiểm tra cache trước khi đồng bộ ảnh chụp Hamper.'));
     currentRequest.onsuccess = () => {
       const current = currentRequest.result;
-      if (current !== undefined && !isValidSharedIndexRecord(current, input.scopeId)) {
-        reject(new Error('Cache danh sách Hamper không tương thích; không ghi đè dữ liệu cũ.'));
-        return;
-      }
+      // A full server snapshot is the recovery authority for a malformed local index.
+      // A valid newer index is still protected by the cursor guard immediately below.
       if (isValidSharedIndexRecord(current, input.scopeId) && current.lastEventAt > input.lastEventAt) {
         reject(new Error('Có thay đổi Hamper mới hơn trong lúc bootstrap; giữ cache hiện tại.'));
         return;
@@ -691,10 +825,7 @@ export async function commitHamperSharedSnapshot(input: {
         detailRequest.onerror = () => reject(detailRequest.error ?? new Error('Không thể kiểm tra chi tiết Hamper trong cache.'));
         detailRequest.onsuccess = () => {
           const existing = detailRequest.result;
-          if (existing !== undefined && !isValidSharedDetailRecord(existing, input.scopeId, hamper.id)) {
-            reject(new Error('Chi tiết Hamper trong cache không tương thích; dữ liệu cũ được giữ nguyên.'));
-            return;
-          }
+          // Replace a malformed detail only with the matching record from this full server snapshot.
           if (!isValidSharedDetailRecord(existing, input.scopeId, hamper.id) || existing.revision <= hamper.revision) {
             const nextDetail: HamperSharedDetailRecord = {
               key: detailKey,

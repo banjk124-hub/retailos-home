@@ -25,6 +25,9 @@ import {
   getHamperWorkingState,
   saveHamperWorkingState,
   getHamperSharedIndex,
+  getPendingHamperArchive,
+  savePendingHamperArchive,
+  clearPendingHamperArchive,
   commitHamperSharedSnapshot,
   getHamperSharedDetail,
   commitHamperSharedDetail,
@@ -52,6 +55,12 @@ type PricedLine = {
   priceChanged: boolean;
   stockExceeded: boolean;
 };
+
+function isDefinitiveMutationFailure(code?: string): boolean {
+  if (!code) return false;
+  return code === '40001' || code === '42501' || code === 'P0001' || code === 'P0002' ||
+    /^(22|23|42)[0-9A-Z]{3}$/.test(code);
+}
 
 function getDraftPriceBaseline(draft: DraftItem): HamperPriceBaseline | null {
   if (draft.priceBaseline) return draft.priceBaseline;
@@ -104,6 +113,9 @@ export function useHamperWorkspace({
   const dirtyRef = useRef(dirty);
   const selectedRef = useRef(selectedHamper);
   const requestIdRef = useRef<string | null>(null);
+  const pendingServerCommitRef = useRef<{ saved: SavedHamper; userId: string; fingerprint: string; items: HamperSaveItemInput[] } | null>(null);
+  const pendingSaveMutationRef = useRef<{ requestId: string; hamperId: string | null; expectedRevision: number; name: string; items: HamperSaveItemInput[]; fingerprint: string } | null>(null);
+  const archiveRequestRef = useRef<{ hamperId: string; requestId: string } | null>(null);
   const openRequestRef = useRef(0);
   const catalogLoadSequenceRef = useRef(0);
   const workingStateRef = useRef({ selectedHamper, hamperName, draftItems, dirty });
@@ -360,6 +372,10 @@ export function useHamperWorkspace({
   }, []);
 
   const startNewHamper = useCallback(async (draftAlreadyCleared = false) => {
+    if (pendingSaveMutationRef.current || pendingServerCommitRef.current) {
+      setError('Có giao dịch lưu chưa được đối chiếu với máy chủ. Hãy hoàn tất khôi phục trước khi tạo hoặc chuyển sang bộ quà khác.');
+      return;
+    }
     if (!draftAlreadyCleared && workspaceUserId) {
       try {
         await clearHamperWorkingState(workspaceUserId);
@@ -384,6 +400,10 @@ export function useHamperWorkspace({
   }, [workspaceUserId]);
 
   const openHamper = useCallback(async (hamperId: string, draftAlreadyCleared = false) => {
+    if (pendingSaveMutationRef.current || pendingServerCommitRef.current) {
+      setError('Có giao dịch lưu chưa được đối chiếu với máy chủ. Hãy hoàn tất khôi phục trước khi mở bộ quà khác.');
+      return;
+    }
     const requestId = openRequestRef.current + 1;
     openRequestRef.current = requestId;
     const details = await loadHamperDetails(hamperId);
@@ -403,6 +423,10 @@ export function useHamperWorkspace({
   }, [loadHamperDetails, selectHamper, workspaceUserId]);
 
   const requestOpenHamper = (hamperId: string) => {
+    if (pendingSaveMutationRef.current || pendingServerCommitRef.current) {
+      setError('Có giao dịch lưu chưa được đối chiếu với máy chủ. Hãy hoàn tất khôi phục trước khi chuyển bộ quà.');
+      return;
+    }
     if (selectedHamper?.id === hamperId) {
       setWorkspaceView('builder');
       return;
@@ -416,6 +440,10 @@ export function useHamperWorkspace({
   };
 
   const requestNewHamper = () => {
+    if (pendingSaveMutationRef.current || pendingServerCommitRef.current) {
+      setError('Có giao dịch lưu chưa được đối chiếu với máy chủ. Hãy hoàn tất khôi phục trước khi tạo bộ quà mới.');
+      return;
+    }
     if (dirty) {
       setPendingHamperId('new');
       setShowSwitchPrompt(true);
@@ -425,6 +453,12 @@ export function useHamperWorkspace({
   };
 
   const discardAndSwitchHamper = async () => {
+    if (pendingSaveMutationRef.current || pendingServerCommitRef.current) {
+      setError('Không thể bỏ bản nháp khi giao dịch lưu trước đó chưa được xác định. Hãy thử lưu lại để đối chiếu với máy chủ trước.');
+      setShowSwitchPrompt(false);
+      setPendingHamperId(null);
+      return;
+    }
     if (workspaceUserId) {
       try {
         await clearHamperWorkingState(workspaceUserId);
@@ -472,6 +506,7 @@ export function useHamperWorkspace({
             selectedHamper: previousDraft.selectedHamper,
             hamperName: previousDraft.hamperName,
             draftItems: previousDraft.draftItems,
+            ...(pendingSaveMutationRef.current ? { pendingMutation: pendingSaveMutationRef.current } : {}),
           });
         } catch {
           pendingAccountSwitchRef.current = { userId: previousUserId, draft: previousDraft };
@@ -497,6 +532,12 @@ export function useHamperWorkspace({
       }
       if (!active || sequence !== restoreSequence) return;
 
+      // Mutation retries are employee-scoped. The previous employee's durable
+      // journal remains in IndexedDB and is restored only when that employee signs in again.
+      pendingSaveMutationRef.current = null;
+      pendingServerCommitRef.current = null;
+      requestIdRef.current = null;
+      archiveRequestRef.current = null;
       setAccountSwitchBlocked(false);
       setWorkspaceRestored(false);
       setWorkspaceUserId(userId);
@@ -512,6 +553,7 @@ export function useHamperWorkspace({
       dirtyRef.current = false;
       setConflict(false);
       setNotice('');
+      setPendingArchiveHamper(null);
 
       try {
         if (userId) {
@@ -522,6 +564,10 @@ export function useHamperWorkspace({
             selectedRef.current = saved.selectedHamper;
             setHamperName(saved.hamperName);
             setDraftItems(saved.draftItems);
+            if (saved.pendingMutation) {
+              pendingSaveMutationRef.current = saved.pendingMutation;
+              requestIdRef.current = saved.pendingMutation.requestId;
+            }
             setDirty(true);
             setLocalDraftSaved(true);
             dirtyRef.current = true;
@@ -542,6 +588,13 @@ export function useHamperWorkspace({
                 setNotice('Đã mở lại bản nháp. Chưa thể kiểm tra bản đã lưu; nội dung bạn đang làm vẫn được giữ nguyên.');
               }
             }
+          }
+          const pendingArchive = await getPendingHamperArchive(userId);
+          if (!active || sequence !== restoreSequence) return;
+          if (pendingArchive) {
+            archiveRequestRef.current = { hamperId: pendingArchive.hamper.id, requestId: pendingArchive.requestId };
+            setPendingArchiveHamper(pendingArchive.hamper);
+            setNotice('Đã khôi phục thao tác lưu trữ chưa xác nhận. Xác nhận lại để hoàn tất; hệ thống sẽ dùng cùng mã giao dịch.');
           }
         }
       } catch (restoreError) {
@@ -586,6 +639,7 @@ export function useHamperWorkspace({
         selectedHamper,
         hamperName,
         draftItems,
+        ...(pendingSaveMutationRef.current ? { pendingMutation: pendingSaveMutationRef.current } : {}),
       }).then(() => {
         setLocalDraftError('');
         setLocalDraftSaved(true);
@@ -966,22 +1020,77 @@ export function useHamperWorkspace({
     setBusy(true);
     setError('');
     setNotice('');
-    const requestId = requestIdRef.current ?? crypto.randomUUID();
-    requestIdRef.current = requestId;
-    let serverCommitted = false;
+    const fingerprint = JSON.stringify({
+      hamperId: selectedHamper?.id ?? null,
+      expectedRevision: selectedHamper?.revision ?? 0,
+      name: hamperName.trim(),
+      items: itemsPayload,
+    });
+    const pendingCommit = pendingServerCommitRef.current;
+    const pendingMutation = pendingSaveMutationRef.current;
+    const activeMutation = pendingMutation ?? {
+      requestId: requestIdRef.current ?? crypto.randomUUID(),
+      hamperId: selectedHamper?.id ?? null,
+      expectedRevision: selectedHamper?.revision ?? 0,
+      name: hamperName.trim(),
+      items: itemsPayload,
+      fingerprint,
+    };
+    if (!pendingCommit && !pendingMutation) pendingSaveMutationRef.current = activeMutation;
+    requestIdRef.current = activeMutation.requestId;
+    const submittedItems = pendingCommit?.items ?? activeMutation.items;
+    const submittedFingerprint = pendingCommit?.fingerprint ?? activeMutation.fingerprint;
+    let serverCommitted = Boolean(pendingCommit);
+    let mutationJournalWriteFailed = false;
     try {
       let savedResult: HamperSaveResult;
-      try {
-        savedResult = await saveSavedHamper(client, {
-          p_hamper_id: selectedHamper?.id ?? null,
-          p_expected_revision: selectedHamper?.revision ?? 0,
-          p_request_id: requestId,
-          p_name: hamperName.trim(),
-          p_items: itemsPayload,
-        });
-      } catch (saveError) {
+      if (!pendingCommit && !pendingMutation) {
+        try {
+          await saveHamperWorkingState({
+            userId: workspaceUserId ?? (await client.auth.getSession()).data.session?.user.id ?? '',
+            selectedHamper,
+            hamperName,
+            draftItems,
+            pendingMutation: activeMutation,
+          });
+        } catch (journalError) {
+          pendingSaveMutationRef.current = null;
+          requestIdRef.current = null;
+          mutationJournalWriteFailed = true;
+          throw journalError;
+        }
+      }
+      if (pendingCommit) {
+        savedResult = {
+          id: pendingCommit.saved.id,
+          name: pendingCommit.saved.name,
+          revision: pendingCommit.saved.revision,
+          status: pendingCommit.saved.status,
+          updated_at: pendingCommit.saved.updated_at,
+        };
+      } else {
+        try {
+          savedResult = await saveSavedHamper(client, {
+            p_hamper_id: activeMutation.hamperId,
+            p_expected_revision: activeMutation.expectedRevision,
+            p_request_id: activeMutation.requestId,
+            p_name: activeMutation.name,
+            p_items: activeMutation.items,
+          });
+        } catch (saveError) {
         const failure = saveError as { code?: string; message?: string };
-        if (failure.code === '40001' || String(failure.message).includes('HAMPer_REVISION_CONFLICT')) {
+        const revisionConflict = failure.code === '40001' || String(failure.message).includes('HAMPer_REVISION_CONFLICT');
+        const definitiveFailure = revisionConflict || isDefinitiveMutationFailure(failure.code);
+        if (definitiveFailure) {
+          const pendingToClear = pendingSaveMutationRef.current;
+          pendingSaveMutationRef.current = null;
+          requestIdRef.current = null;
+          if (pendingToClear) {
+            const userId = workspaceUserId ?? (await client.auth.getSession()).data.session?.user.id ?? '';
+            if (userId) await saveHamperWorkingState({ userId, selectedHamper, hamperName, draftItems });
+          }
+        }
+        if (revisionConflict) {
           setConflict(true);
           setError('Bộ quà đã được người khác cập nhật trước bạn. Bản đang làm vẫn được giữ nguyên. Hãy chọn cách xử lý trước khi lưu tiếp.');
           if (selectedHamper) await loadHamperDetails(selectedHamper.id, true);
@@ -989,16 +1098,17 @@ export function useHamperWorkspace({
           setError('Không thể lưu bộ quà. Nội dung đang chỉnh sửa vẫn được giữ nguyên để thử lại.');
         }
         return;
+        }
       }
       serverCommitted = true;
-      const userId = workspaceUserId ?? (await client.auth.getSession()).data.session?.user.id ?? '';
+      const userId = pendingCommit?.userId ?? workspaceUserId ?? (await client.auth.getSession()).data.session?.user.id ?? '';
       if (!userId) throw new Error('Không xác định được nhân viên để cập nhật bản lưu trên thiết bị.');
-      const localItems = itemsPayload.map((item, index) => ({
+      const localItems = submittedItems.map((item, index) => ({
         ...item,
         id: savedResult.id + ':' + index,
         hamper_id: savedResult.id,
       })) as SavedHamperItem[];
-      const saved: SavedHamper = {
+      const saved: SavedHamper = pendingCommit?.saved ?? {
         id: savedResult.id,
         name: savedResult.name,
         revision: Number(savedResult.revision),
@@ -1007,6 +1117,8 @@ export function useHamperWorkspace({
         updated_at: savedResult.updated_at,
         items: localItems,
       };
+      if (!pendingCommit) pendingServerCommitRef.current = { saved, userId, fingerprint: submittedFingerprint, items: submittedItems };
+      const draftStillMatchesCommittedPayload = submittedFingerprint === fingerprint;
 
       // The RPC response and submitted payload are authoritative for this device.
       // Persist them locally instead of issuing read-after-write list/detail queries.
@@ -1017,18 +1129,41 @@ export function useHamperWorkspace({
       }
       requestIdRef.current = null;
 
-      try {
-        await clearHamperWorkingState(userId);
+      if (draftStillMatchesCommittedPayload) {
+        try {
+          await clearHamperWorkingState(userId);
+          setLocalDraftError('');
+        } catch {
+          setLocalDraftError('Bộ quà đã được lưu. Bản nháp cũ vẫn còn trên thiết bị; hãy mở bộ quà vừa lưu thay vì tạo thêm từ bản nháp này.');
+        }
+        selectHamper(saved);
+      } else {
+        // The server commit succeeded before a local failure, and the employee kept editing.
+        // Rebase the still-open draft onto the committed revision without replacing its contents.
+        setSelectedHamper(saved);
+        selectedRef.current = saved;
+        const pendingMutationToClear = pendingSaveMutationRef.current;
+        pendingSaveMutationRef.current = null;
+        try {
+          await saveHamperWorkingState({ userId, selectedHamper: saved, hamperName, draftItems });
+        } catch (draftSaveError) {
+          pendingSaveMutationRef.current = pendingMutationToClear;
+          throw draftSaveError;
+        }
+        setDirty(true);
+        dirtyRef.current = true;
+        setLocalDraftSaved(true);
         setLocalDraftError('');
-      } catch {
-        setLocalDraftError('Bộ quà đã được lưu. Bản nháp cũ vẫn còn trên thiết bị; hãy mở bộ quà vừa lưu thay vì tạo thêm từ bản nháp này.');
       }
-      selectHamper(saved);
-      setNotice('Đã lưu bộ quà.');
+      pendingServerCommitRef.current = null;
+      pendingSaveMutationRef.current = null;
+      setNotice(draftStillMatchesCommittedPayload ? 'Đã lưu bộ quà.' : 'Đã khôi phục bản lưu trên máy chủ. Bản chỉnh sửa mới vẫn được giữ và có thể lưu tiếp.');
     } catch {
-      setError(serverCommitted
-        ? 'Bộ quà đã được lưu. Danh sách trên thiết bị chưa kịp cập nhật; hãy mở lại thư viện trước khi tiếp tục.'
-        : 'Kết nối bị gián đoạn. Nội dung đang chỉnh sửa vẫn được giữ nguyên; bạn có thể thử lưu lại.');
+      setError(mutationJournalWriteFailed
+        ? 'Chưa lưu được thông tin khôi phục trên thiết bị; yêu cầu chưa được gửi lên máy chủ. Giữ bản nháp và thử lại.'
+        : serverCommitted
+          ? 'Bộ quà đã được lưu trên máy chủ nhưng chưa đồng bộ an toàn vào thiết bị. Hãy thử lưu lại để hoàn tất khôi phục trước khi tiếp tục.'
+          : 'Kết nối bị gián đoạn. Nội dung đang chỉnh sửa vẫn được giữ nguyên; bạn có thể thử lưu lại.');
     } finally {
       setBusy(false);
     }
@@ -1059,23 +1194,46 @@ export function useHamperWorkspace({
     setNotice('');
 
     let archived: HamperSaveResult;
+    const userId = workspaceUserId ?? (await client.auth.getSession()).data.session?.user.id ?? '';
+    if (!userId) {
+      setError('Không xác định được nhân viên để lưu thông tin khôi phục thao tác lưu trữ.');
+      setBusy(false);
+      return;
+    }
     try {
+      let pendingArchive = await getPendingHamperArchive(userId);
+      if (pendingArchive && (pendingArchive.hamper.id !== target.id || pendingArchive.hamper.revision !== target.revision)) {
+        setError('Đang có một thao tác lưu trữ khác cần hoàn tất trước.');
+        setBusy(false);
+        return;
+      }
+      const archiveRequestId = pendingArchive?.requestId ??
+        (archiveRequestRef.current?.hamperId === target.id ? archiveRequestRef.current.requestId : crypto.randomUUID());
+      archiveRequestRef.current = { hamperId: target.id, requestId: archiveRequestId };
+      if (!pendingArchive) {
+        await savePendingHamperArchive({ userId, requestId: archiveRequestId, hamper: target });
+      }
       archived = await archiveSavedHamper(client, {
         p_hamper_id: target.id,
         p_expected_revision: target.revision,
-        p_request_id: crypto.randomUUID(),
+        p_request_id: archiveRequestId,
       });
     } catch (archiveError) {
-      setPendingArchiveHamper(null);
       const failure = archiveError as { code?: string; message?: string };
-      setError(failure.code === '40001' || String(failure.message).includes('HAMPer_REVISION_CONFLICT')
-        ? 'Bộ quà vừa được cập nhật trên thiết bị khác. Danh sách đã lưu sẽ được làm mới trước khi bạn thử tiếp.'
-        : 'Không thể xóa bộ quà. Bộ quà đã lưu vẫn được giữ nguyên.');
+      const revisionConflict = failure.code === '40001' || String(failure.message).includes('HAMPer_REVISION_CONFLICT');
+      const definitiveArchiveFailure = revisionConflict || isDefinitiveMutationFailure(failure.code);
+      if (definitiveArchiveFailure) {
+        archiveRequestRef.current = null;
+        try { await clearPendingHamperArchive(userId); } catch { /* Keep the local recovery record if it cannot be cleared. */ }
+        setPendingArchiveHamper(null);
+      }
+      setError(revisionConflict
+        ? 'Bộ quà vừa được cập nhật trên thiết bị khác. Danh sách đã được yêu cầu làm mới; hãy kiểm tra lại trước khi thử xóa.'
+        : 'Chưa xác định được kết quả lưu trữ. Thao tác đã được lưu trên thiết bị; xác nhận lại sẽ dùng cùng mã giao dịch.');
       void loadSharedHampers(true, workspaceUserId ?? undefined);
       setBusy(false);
       return;
     }
-    setPendingArchiveHamper(null);
 
     try {
       await upsertHamperSharedSummary(HAMPER_SHARED_CACHE_SCOPE, {
@@ -1109,11 +1267,17 @@ export function useHamperWorkspace({
           setWorkspaceView('library');
         }
       }
+      await clearPendingHamperArchive(userId);
+      archiveRequestRef.current = null;
+      setPendingArchiveHamper(null);
       setNotice(archivedTargetHasDirtyDraft
         ? 'Bộ quà đã được lưu trữ. Bản nháp đang làm vẫn được giữ nguyên nhưng không thể ghi đè bộ quà đã lưu trữ.'
         : 'Đã xóa bộ quà khỏi thư viện.');
     } catch {
-      setError('Bộ quà đã được xóa khỏi thư viện, nhưng danh sách trên thiết bị chưa cập nhật. Hãy mở lại thư viện khi kết nối ổn định.');
+      // The server mutation is committed. Keep the durable journal and confirmation
+      // target so the same idempotency key can reconcile the local shared cache later.
+      setPendingArchiveHamper(target);
+      setError('Bộ quà đã được lưu trữ trên máy chủ nhưng cache thiết bị chưa cập nhật. Xác nhận lại để đồng bộ kết quả đã commit.');
       void loadSharedHampers(true, workspaceUserId ?? undefined);
     } finally {
       setBusy(false);
