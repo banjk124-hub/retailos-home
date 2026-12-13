@@ -20,7 +20,13 @@ export function startSeasonalCatalogSync(): () => void {
       const source = datasets.find((record) => record.datasetId === SEASONAL_CATALOG_DATASET_ID);
       if (!source) return;
 
-      const current = await getSeasonalCatalogSnapshot();
+      let current;
+      try {
+        current = await getSeasonalCatalogSnapshot();
+      } catch (error) {
+        console.warn('[Seasonal catalog] Existing derived cache failed integrity validation; rebuilding from the committed source.', error);
+        current = undefined;
+      }
       const sourceCommitId = source.commitId ?? source.cachedAt;
       const isCurrent = current?.meta.releaseId === source.releaseId &&
         current.meta.snapshotDate === source.snapshotDate &&
