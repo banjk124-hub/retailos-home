@@ -29,6 +29,10 @@
 | Burgundy identity | Historical/superseded direction (PD-002, 2026-11-26); not an approved global palette or active constraint. No automatic replacement palette is implied. |
 | Vietnamese-first typography | Historical wording from the former global art direction. Vietnamese interface copy remains a product-language concern, but this term does not approve a global font family or typography system. |
 | Motion | Presentation behavior that acknowledges, orients, reveals, explains or preserves continuity; never owns business state. |
+| Experience timeline | ED-owned sequence triggered by navigation or interaction; independent from data readiness and business computation. |
+| Element choreography | Per-element specification of trigger, source/target state, geometry, timing, layering, interruption and accessibility behavior. |
+| Motion engine | Technology/runtime that executes presentation timelines or effects (CSS, WAAPI, Motion, GSAP, SVG, Canvas, WebGL, etc.); may be feature-local or combined. |
+| Page / Tab / View / Overlay | Distinct navigation/presentation levels; a Page is an application workspace, Tab a peer context, View a mode/representation and Overlay a temporary surface. |
 | Reduced motion | Alternative presentation respecting user/system preference while retaining state and action feedback. |
 
 ## 3. Engineering and governance
