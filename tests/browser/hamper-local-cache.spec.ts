@@ -64,7 +64,11 @@ test('HAM-02 persists employee drafts across reload and isolates them by authent
       selectedHamper: null,
       hamperName: 'Hamper bản nháp',
       draftItems: [{
+        lineId: 'gold-bar:000123:0893123',
         goldcode: '000123',
+        barcode: '0893123',
+        catalogRowId: 'gold-bar:000123:0893123',
+        catalogIdentityMode: 'goldcode-barcode',
         quantity: 2,
         priceBaseline: {
           appliedPrice: 10000,
@@ -92,6 +96,9 @@ test('HAM-02 persists employee drafts across reload and isolates them by authent
       schemaVersion: firstRead?.schemaVersion,
       baselinePrice: firstRead?.draftItems[0]?.priceBaseline?.appliedPrice,
       baselineRelease: firstRead?.draftItems[0]?.priceBaseline?.releaseId,
+      lineId: firstRead?.draftItems[0]?.lineId,
+      barcode: firstRead?.draftItems[0]?.barcode,
+      identityMode: firstRead?.draftItems[0]?.catalogIdentityMode,
       stillPresentAfterOtherUserClear: secondRead?.hamperName,
       otherUserCleared: otherUserRead === undefined,
     };
@@ -100,7 +107,7 @@ test('HAM-02 persists employee drafts across reload and isolates them by authent
   const afterReload = await page.evaluate(async (userId) => {
     const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
     const state = await local.getHamperWorkingState(userId);
-    return { name: state?.hamperName, goldcode: state?.draftItems[0]?.goldcode };
+    return { name: state?.hamperName, goldcode: state?.draftItems[0]?.goldcode, lineId: state?.draftItems[0]?.lineId, barcode: state?.draftItems[0]?.barcode };
   }, userA);
   expect(result).toEqual({
     firstName: 'Hamper bản nháp',
@@ -108,10 +115,13 @@ test('HAM-02 persists employee drafts across reload and isolates them by authent
     schemaVersion: 1,
     baselinePrice: 10000,
     baselineRelease: 'price-release-a',
+    lineId: 'gold-bar:000123:0893123',
+    barcode: '0893123',
+    identityMode: 'goldcode-barcode',
     stillPresentAfterOtherUserClear: 'Hamper bản nháp',
     otherUserCleared: true,
   });
-  expect(afterReload).toEqual({ name: 'Hamper bản nháp', goldcode: '000123' });
+  expect(afterReload).toEqual({ name: 'Hamper bản nháp', goldcode: '000123', lineId: 'gold-bar:000123:0893123', barcode: '0893123' });
 });
 
 test('HAM-03 captures and compares the first local price baseline for a new draft line', async ({ page }) => {
