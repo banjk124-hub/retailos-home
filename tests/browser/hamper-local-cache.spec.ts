@@ -878,7 +878,7 @@ test('HAM-10 bootstraps from existing Shared Cache and reconciles same-release s
     sourceCommitIdentityChanged: true,
     updatedName: 'Sản phẩm cập nhật',
     updatedStock: 2,
-    processorVersion: 4,
+    processorVersion: 5,
   });
 });
 
@@ -1199,4 +1199,302 @@ test('SEASONAL-01 preserves duplicate rows and incrementally reconciles the shar
     olderRejected: true,
     retainedCommit: 'commit-b',
   });
+});
+
+test('HAM-15 applies only changed snapshot rows and classifies duplicate-barcode changes as unknown', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const seasonal: any = await import('/src/features/seasonal/data/seasonalCatalogCache.ts');
+    const pricing: any = await import('/src/features/seasonal/hamper/hamperPricing.ts');
+    const diff: any = await import('/src/features/seasonal/hamper/hamperSnapshotDiff.ts');
+    const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+    const row = (goldcode: string, name: string, barcode: string, stock: number, price: number, info = '', regularPrice = price) =>
+      ['KHO', goldcode, name, barcode, stock, regularPrice, '2026-12-13', info, '', '', 'THƯỜNG: ' + price.toLocaleString('en-US') + 'đ'];
+    const previousRows = seasonal.parseSeasonalCatalogRows([
+      headers,
+      row('000001', 'Sản phẩm A', '111', 10, 10000),
+      row('000002', 'Sản phẩm B', '222', 20, 20000),
+      row('000003', 'Sản phẩm C1', '333', 30, 30000),
+      row('000003', 'Sản phẩm C2', '444', 40, 40000),
+      row('000005', 'Sản phẩm E', '555', 50, 50000),
+      row('000007', 'Sản phẩm G cũ', '777', 70, 70000),
+      row('000012', 'Sản phẩm H', '888', 80, 80000),
+    ]);
+    const previousProducts = pricing.toHamperProducts(previousRows);
+    const previousB = previousProducts.find((product: any) => product.goldcode === '000002');
+    const nextRows = seasonal.parseSeasonalCatalogRows([
+      headers,
+      row('000001', 'Sản phẩm A', '111', 10, 11000, 'Thông tin A mới'),
+      row('000003', 'Sản phẩm C1', '333', 31, 30000),
+      row('000003', 'Sản phẩm C2 mới', '666', 40, 40000),
+      row('000006', 'Sản phẩm F mới', '6666', 60, 60000),
+      row('000007', 'Sản phẩm G cũ', '777', 70, 70000, 'Thông tin cập nhật'),
+      row('000002', 'Sản phẩm B', '222', 20, 20000),
+      row('000012', 'Sản phẩm H', '888', 80, 80000, '', 81000),
+    ]);
+    const result = diff.reconcileHamperSnapshot(previousProducts, nextRows);
+    const bAfter = result.products.find((product: any) => product.goldcode === '000002');
+    const duplicateChanges = result.changes.filter((change: any) => change.goldcode === '000003');
+    return {
+      summary: result.summary,
+      reusedUnchangedProjection: bAfter?.price === previousB?.price && bAfter?.searchText === previousB?.searchText && bAfter?.name === previousB?.name,
+      movedRowPositionUpdated: bAfter?.sourceRowNumber === 7,
+      duplicateKinds: duplicateChanges.filter((change: any) => change.kind === 'unknown').map((change: any) => change.kind + ':' + change.side).sort(),
+      duplicateStablePairMatched: duplicateChanges.some((change: any) => change.kind === 'updated' && change.barcode === '333'),
+      duplicateBarcodeReplacementIsNotNewOrRemoved: !duplicateChanges.some((change: any) => change.kind === 'added' || change.kind === 'removed'),
+      currentDuplicateRowRemainsSelectableByItsUniqueCurrentPair: result.products.some((product: any) =>
+        product.goldcode === '000003' && product.barcode === '666' && product.catalogIdentityAmbiguous === false),
+    };
+  });
+
+  expect(result.summary).toEqual({
+    totalRows: 7,
+    unchangedRows: 1,
+    updatedRows: 4,
+    priceChangedRows: 2,
+    stockChangedRows: 1,
+    productInfoChangedRows: 2,
+    identityChangedRows: 0,
+    sourceMetadataChangedRows: 2,
+    processorRebuildRows: 0,
+    orderOnlyRows: 1,
+    addedRows: 1,
+    removedRows: 1,
+    unknownPreviousRows: 1,
+    unknownCurrentRows: 1,
+    processedRows: 6,
+  });
+  expect(result.reusedUnchangedProjection).toBe(true);
+  expect(result.movedRowPositionUpdated).toBe(true);
+  expect(result.duplicateKinds).toEqual(['unknown:current', 'unknown:previous']);
+  expect(result.duplicateStablePairMatched).toBe(true);
+  expect(result.duplicateBarcodeReplacementIsNotNewOrRemoved).toBe(true);
+  expect(result.currentDuplicateRowRemainsSelectableByItsUniqueCurrentPair).toBe(true);
+});
+
+test('HAM-16 matches GOLDCODE multiplicity transitions only by safe exact identity', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const seasonal: any = await import('/src/features/seasonal/data/seasonalCatalogCache.ts');
+    const pricing: any = await import('/src/features/seasonal/hamper/hamperPricing.ts');
+    const diff: any = await import('/src/features/seasonal/hamper/hamperSnapshotDiff.ts');
+    const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+    const row = (goldcode: string, barcode: string) =>
+      ['KHO', goldcode, 'Sản phẩm ' + goldcode, barcode, 1, 10000, '2026-12-13', '', '', '', 'THƯỜNG: 10.000đ'];
+    const previousRows = seasonal.parseSeasonalCatalogRows([
+      headers,
+      row('000008', '888'),
+      row('000009', '999'),
+      row('000010', '101'),
+      row('000010', '202'),
+      row('000011', '111'),
+    ]);
+    const nextRows = seasonal.parseSeasonalCatalogRows([
+      headers,
+      row('000008', '888'),
+      row('000008', '889'),
+      row('000009', '111'),
+      row('000009', '222'),
+      row('000010', '101'),
+      row('000011', '222'),
+    ]);
+    const result = diff.reconcileHamperSnapshot(pricing.toHamperProducts(previousRows), nextRows);
+    return {
+      summary: result.summary,
+      unknown: result.changes.filter((change: any) => change.kind === 'unknown')
+        .map((change: any) => change.side + ':' + change.goldcode + ':' + change.barcode).sort(),
+      addedOrRemoved: result.changes.filter((change: any) => change.kind === 'added' || change.kind === 'removed').length,
+    };
+  });
+  expect(result.summary.updatedRows).toBe(3);
+  expect(result.summary.identityChangedRows).toBe(2);
+  expect(result.summary.productInfoChangedRows).toBe(1);
+  expect(result.summary.unknownPreviousRows).toBe(2);
+  expect(result.summary.unknownCurrentRows).toBe(3);
+  expect(result.summary.addedRows).toBe(0);
+  expect(result.summary.removedRows).toBe(0);
+  expect(result.addedOrRemoved).toBe(0);
+  expect(result.unknown).toEqual([
+    'current:000008:889',
+    'current:000009:111',
+    'current:000009:222',
+    'previous:000009:999',
+    'previous:000010:202',
+  ]);
+});
+
+test('HAM-17 snapshot identity includes source commit, schema and both processor versions', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const diff: any = await import('/src/features/seasonal/hamper/hamperSnapshotDiff.ts');
+    const incoming = {
+      datasetId: 'ton-gia',
+      releaseId: 'release-13',
+      snapshotDate: '2026-12-13',
+      sourceCachedAt: '2026-12-13T01:02:00.000Z',
+      sourceCommitId: 'commit-b',
+      sourceSchemaVersion: '1',
+      schemaVersion: 1,
+      processorVersion: 1,
+    };
+    const current = {
+      releaseId: incoming.releaseId,
+      snapshotDate: incoming.snapshotDate,
+      sourceCachedAt: incoming.sourceCachedAt,
+      sourceCommitId: incoming.sourceCommitId,
+      sourceSchemaVersion: incoming.sourceSchemaVersion,
+      sourceDatasetId: incoming.datasetId,
+      sourceDerivedSchemaVersion: incoming.schemaVersion,
+      sourceDerivedProcessorVersion: incoming.processorVersion,
+      processorVersion: 5,
+    };
+    const changedFields = [
+      { ...incoming, releaseId: 'release-14' },
+      { ...incoming, snapshotDate: '2026-12-14' },
+      { ...incoming, sourceCachedAt: '2026-12-13T01:03:00.000Z' },
+      { ...incoming, sourceCommitId: 'commit-c' },
+      { ...incoming, sourceSchemaVersion: '2' },
+      { ...incoming, datasetId: 'another-dataset' },
+      { ...incoming, schemaVersion: 2 },
+      { ...incoming, processorVersion: 2 },
+    ];
+    return {
+      same: diff.hasSameHamperSnapshotIdentity(current, incoming, 5),
+      changedRejected: changedFields.every((identity: any) =>
+        !diff.hasSameHamperSnapshotIdentity(current, identity, 5)),
+      hamperProcessorVersionChangeRejected: !diff.hasSameHamperSnapshotIdentity(current, incoming, 6),
+      missingLegacyIdentityRejected: !diff.hasSameHamperSnapshotIdentity({ releaseId: current.releaseId, snapshotDate: current.snapshotDate }, incoming, 5),
+    };
+  });
+  expect(result).toEqual({
+    same: true,
+    changedRejected: true,
+    hamperProcessorVersionChangeRejected: true,
+    missingLegacyIdentityRejected: true,
+  });
+});
+
+test('HAM-18 persists P6 source identity and row-diff summary with the committed catalog', async ({ page }) => {
+  await page.goto('/');
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const seasonal: any = await import('/src/features/seasonal/data/seasonalCatalogCache.ts');
+    const pricing: any = await import('/src/features/seasonal/hamper/hamperPricing.ts');
+    const store: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+    const rows = seasonal.parseSeasonalCatalogRows([
+      headers,
+      ['KHO', '000123', 'Sản phẩm A', '111', 5, 10000, '2026-12-13', '', '', '', 'THƯỜNG: 10.000đ'],
+    ]);
+    const diffSummary = {
+      totalRows: 1, unchangedRows: 0, updatedRows: 0, priceChangedRows: 0,
+      stockChangedRows: 0, productInfoChangedRows: 0, identityChangedRows: 0,
+      sourceMetadataChangedRows: 0, processorRebuildRows: 0, orderOnlyRows: 0, addedRows: 1,
+      removedRows: 0, unknownPreviousRows: 0, unknownCurrentRows: 0, processedRows: 1,
+    };
+    await store.commitHamperCatalogCache({
+      releaseId: 'release-13',
+      snapshotDate: '2026-12-13',
+      sourceCachedAt: '2026-12-13T01:02:00.000Z',
+      sourceCommitId: 'commit-b',
+      sourceSchemaVersion: '1',
+      sourceDatasetId: 'ton-gia',
+      sourceDerivedSchemaVersion: 1,
+      sourceDerivedProcessorVersion: 1,
+      diffSummary,
+      products: pricing.toHamperProducts(rows),
+    });
+    const record = await store.getHamperCatalogCache();
+    return {
+      sourceDatasetId: record?.sourceDatasetId,
+      sourceDerivedSchemaVersion: record?.sourceDerivedSchemaVersion,
+      sourceDerivedProcessorVersion: record?.sourceDerivedProcessorVersion,
+      sourceFingerprint: Boolean(record?.products[0]?.sourceFingerprint),
+      sourceColumnsFingerprint: Boolean(record?.products[0]?.sourceColumnsFingerprint),
+      sourceMetadataFingerprint: Boolean(record?.products[0]?.sourceMetadataFingerprint),
+      sourceRegularPriceRaw: record?.products[0]?.sourceRegularPriceRaw,
+      stockRaw: record?.products[0]?.stockRaw,
+      diffSummary: record?.diffSummary,
+    };
+  });
+  expect(result).toEqual({
+    sourceDatasetId: 'ton-gia',
+    sourceDerivedSchemaVersion: 1,
+    sourceDerivedProcessorVersion: 1,
+    sourceFingerprint: true,
+    sourceColumnsFingerprint: true,
+    sourceMetadataFingerprint: true,
+    sourceRegularPriceRaw: '10000',
+    stockRaw: '5',
+    diffSummary: {
+      totalRows: 1, unchangedRows: 0, updatedRows: 0, priceChangedRows: 0,
+      stockChangedRows: 0, productInfoChangedRows: 0, identityChangedRows: 0,
+      sourceMetadataChangedRows: 0, processorRebuildRows: 0, orderOnlyRows: 0, addedRows: 1,
+      removedRows: 0, unknownPreviousRows: 0, unknownCurrentRows: 0, processedRows: 1,
+    },
+  });
+});
+
+test('HAM-19 reprojects unchanged rows when the Hamper processor version changes', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const seasonal: any = await import('/src/features/seasonal/data/seasonalCatalogCache.ts');
+    const pricing: any = await import('/src/features/seasonal/hamper/hamperPricing.ts');
+    const diff: any = await import('/src/features/seasonal/hamper/hamperSnapshotDiff.ts');
+    const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+    const source = seasonal.parseSeasonalCatalogRows([
+      headers,
+      ['KHO', '000123', 'Sản phẩm A', '111', 5, 10000, '2026-12-13', '', '', '', 'THƯỜNG: 10.000đ'],
+    ]);
+    const previous = pricing.toHamperProducts(source);
+    const result = diff.reconcileHamperSnapshot(previous, source, { forceReprocess: true });
+    return {
+      rebuilt: result.products[0] !== previous[0],
+      summary: result.summary,
+      changeFields: result.changes[0]?.fields,
+    };
+  });
+  expect(result.rebuilt).toBe(true);
+  expect(result.summary.processorRebuildRows).toBe(1);
+  expect(result.summary.processedRows).toBe(1);
+  expect(result.summary.updatedRows).toBe(1);
+  expect(result.changeFields).toEqual(['processor']);
+});
+
+test('HAM-20 a new source commit with identical row fingerprints advances metadata without reprojecting rows', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const seasonal: any = await import('/src/features/seasonal/data/seasonalCatalogCache.ts');
+    const pricing: any = await import('/src/features/seasonal/hamper/hamperPricing.ts');
+    const diff: any = await import('/src/features/seasonal/hamper/hamperSnapshotDiff.ts');
+    const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+    const data = [headers, ['KHO', '000123', 'Sản phẩm A', '111', 5, 10000, '2026-12-13', '', '', '', 'THƯỜNG: 10.000đ']];
+    const rows = seasonal.parseSeasonalCatalogRows(data);
+    const previous = pricing.toHamperProducts(rows);
+    const incoming = {
+      datasetId: 'ton-gia', releaseId: 'release-13', snapshotDate: '2026-12-13',
+      sourceCachedAt: '2026-12-13T01:03:00.000Z', sourceCommitId: 'commit-c',
+      sourceSchemaVersion: '1', schemaVersion: 1, processorVersion: 1,
+    };
+    const current = {
+      releaseId: 'release-13', snapshotDate: '2026-12-13',
+      sourceCachedAt: '2026-12-13T01:02:00.000Z', sourceCommitId: 'commit-b',
+      sourceSchemaVersion: '1', sourceDatasetId: 'ton-gia',
+      sourceDerivedSchemaVersion: 1, sourceDerivedProcessorVersion: 1, processorVersion: 5,
+    };
+    const identityChanged = !diff.hasSameHamperSnapshotIdentity(current, incoming, 5);
+    const result = diff.reconcileHamperSnapshot(previous, rows);
+    return {
+      identityChanged,
+      reused: result.products[0] === previous[0],
+      summary: result.summary,
+    };
+  });
+  expect(result.identityChanged).toBe(true);
+  expect(result.reused).toBe(true);
+  expect(result.summary.unchangedRows).toBe(1);
+  expect(result.summary.updatedRows).toBe(0);
+  expect(result.summary.addedRows).toBe(0);
+  expect(result.summary.removedRows).toBe(0);
+  expect(result.summary.processedRows).toBe(0);
 });

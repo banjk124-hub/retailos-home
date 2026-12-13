@@ -10,6 +10,7 @@ const seasonal = read("src/features/seasonal/TetSeasonalPage.tsx");
 const hamper = read("src/features/seasonal/hamper/HamperBuilder.tsx");
 const hamperWorkspace = read("src/features/seasonal/hamper/useHamperWorkspace.ts");
 const hamperCatalogSync = read("src/features/seasonal/hamper/hamperCatalogSync.ts");
+const hamperSnapshotDiff = read("src/features/seasonal/hamper/hamperSnapshotDiff.ts");
 const seasonalCache = read("src/features/seasonal/data/seasonalCatalogCache.ts");
 const seasonalSync = read("src/features/seasonal/data/seasonalCatalogSync.ts");
 const sharedDatasetConsumer = read("src/features/data/sharedDatasetConsumer.ts");
@@ -112,7 +113,7 @@ assert.match(seasonalCache, /rowSetFingerprint/);
 assert.match(seasonalCache, /sourceColumns: rawRow\.slice\(\)/,
   "Seasonal cache retains every source column for future consumers.");
 assert.match(hamperCatalogSync, /getSeasonalCatalogSnapshot/);
-assert.match(hamperCatalogSync, /toHamperProducts/);
+assert.match(hamperCatalogSync, /reconcileHamperSnapshot/);
 assert.doesNotMatch(hamperCatalogSync, /parseTonGiaDataset|startSharedDatasetConsumer/,
   "Hamper is a consumer of the Seasonal cache, not a second source parser.");
 assert.match(app, /startSeasonalCatalogSync/);
@@ -141,15 +142,18 @@ assert.match(hamperCatalogSync, /HAMPER_CATALOG_PROCESSOR_VERSION/);
 assert.match(hamperLocalStore, /processorVersion: HAMPER_CATALOG_PROCESSOR_VERSION/);
 assert.match(hamperLocalStore, /readBack\.result\.processorVersion !== next\.processorVersion/,
   "The Feature Cache processed marker must be verified in the same commit transaction as its output.");
-assert.match(hamperCatalogSync, /current\.processorVersion === HAMPER_CATALOG_PROCESSOR_VERSION/,
-  "Hamper must skip processing only when both source and transformation versions already match.");
-assert.match(hamperCatalogSync, /current\.sourceCachedAt === meta\.sourceCachedAt/,
-  "The Hamper projection must compare the exact Seasonal source commit identity.");
+assert.match(hamperCatalogSync, /hasSameHamperSnapshotIdentity/,
+  "Hamper must skip processing only when the complete source and processor identity matches.");
+assert.match(hamperSnapshotDiff, /current\.sourceCachedAt === incoming\.sourceCachedAt/);
+assert.match(hamperSnapshotDiff, /current\.sourceCommitId === incoming\.sourceCommitId/);
+assert.match(hamperSnapshotDiff, /current\.sourceDerivedSchemaVersion === incoming\.schemaVersion/);
+assert.match(hamperSnapshotDiff, /current\.sourceDerivedProcessorVersion === incoming\.processorVersion/);
+assert.match(hamperSnapshotDiff, /current\.processorVersion === hamperProcessorVersion/);
 assert.match(hamperLocalStore, /sourceCachedAt: input\.sourceCachedAt/);
 assert.match(hamperLocalStore, /resolve\(true\)/,
   "The Feature Cache output and processed source identity must be verified before the consumer emits an update.");
 assert.match(hamperCatalogSync, /HAMPER_CATALOG_CACHE_UPDATED_EVENT/);
-assert.match(hamperCatalogSync, /window\.dispatchEvent\(new Event\(HAMPER_CATALOG_CACHE_UPDATED_EVENT\)\)/,
+assert.match(hamperCatalogSync, /window\.dispatchEvent\(new CustomEvent\(HAMPER_CATALOG_CACHE_UPDATED_EVENT/ ,
   "The app-scoped consumer must notify an active feature view only after its derived cache commits.");
 assert.match(hamperWorkspace, /HAMPER_CATALOG_CACHE_UPDATED_EVENT/);
 assert.match(hamperWorkspace, /getHamperCatalogCache/);
@@ -164,6 +168,17 @@ assert.match(hamperCatalogSync, /sourceCachedAt/);
 assert.match(hamperCatalogSync, /sourceSchemaVersion/);
 assert.match(hamperLocalStore, /sourceCachedAt/);
 assert.match(hamperLocalStore, /sourceSchemaVersion/);
+assert.match(hamperLocalStore, /sourceDerivedSchemaVersion/);
+assert.match(hamperLocalStore, /sourceDerivedProcessorVersion/);
+assert.match(hamperLocalStore, /diffSummary/);
+assert.match(pricing, /sourceFingerprint/);
+assert.match(pricing, /sourceColumnsFingerprint/);
+assert.match(pricing, /sourceMetadataFingerprint/);
+assert.match(pricing, /sourceRegularPriceRaw/);
+assert.match(hamperSnapshotDiff, /processorRebuildRows/);
+assert.match(hamperSnapshotDiff, /barcode-changed-or-row-multiplicity-changed/);
+assert.match(hamperSnapshotDiff, /unknownPreviousRows/);
+assert.match(hamperSnapshotDiff, /unknownCurrentRows/);
 assert.match(hamperLocalStore, /resolve\(false\)/,
   "Concurrent tabs must not write the same source+processor identity twice.");
 assert.doesNotMatch(hamperWorkspace, /SHARED_DATASETS_UPDATED_EVENT/,

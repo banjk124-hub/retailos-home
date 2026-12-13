@@ -39,6 +39,9 @@ export type HamperProduct = {
   name: string;
   barcode: string;
   stock: number | null;
+  /** Original stock cell, retained so a diff can distinguish formatting/source changes. */
+  stockRaw?: string;
+  sourceRegularPriceRaw?: string;
   imageUrl: string | null;
   displayPriceRaw: string;
   searchText: string;
@@ -51,6 +54,12 @@ export type HamperProduct = {
   catalogIdentityAmbiguous?: boolean;
   /** 1-based row number in the TỒN GIÁ sheet, including the header row. */
   sourceRowNumber?: number;
+  /** Exact Seasonal source-row fingerprint; absent only in legacy catalog records. */
+  sourceFingerprint?: string;
+  /** Source cell payload without row position, so row moves do not look like content edits. */
+  sourceColumnsFingerprint?: string;
+  /** Fingerprint for source-only informational columns not mapped to price/stock/name fields. */
+  sourceMetadataFingerprint?: string;
 };
 
 export type HamperDraftIdentity = {
@@ -201,14 +210,16 @@ export function parseDisplayedPrice(rawValue: unknown): ParsedPrice {
   };
 }
 
-/** Project shared Seasonal rows into the Hamper-owned pricing/search contract. */
-export function toHamperProducts(rows: readonly SeasonalProductRow[]): HamperProduct[] {
-  return rows.map((row) => ({
+/** Project one changed Seasonal row into the Hamper-owned pricing/search contract. */
+export function toHamperProduct(row: SeasonalProductRow): HamperProduct {
+  return {
     source: row.source,
     goldcode: row.goldcode,
     name: row.name,
     barcode: row.barcode,
     stock: row.stock,
+    stockRaw: row.stockRaw,
+    sourceRegularPriceRaw: String(row.sourceColumns[5] ?? ''),
     imageUrl: row.imageUrl,
     displayPriceRaw: row.displayPriceRaw,
     searchText: normalizeSearch([row.name, row.goldcode, row.barcode].join(' ')),
@@ -217,7 +228,15 @@ export function toHamperProducts(rows: readonly SeasonalProductRow[]): HamperPro
     catalogIdentityMode: row.identityMode,
     catalogIdentityAmbiguous: row.identityAmbiguous,
     sourceRowNumber: row.sourceRowNumber,
-  }));
+    sourceFingerprint: row.fingerprint,
+    sourceColumnsFingerprint: JSON.stringify(row.sourceColumns),
+    sourceMetadataFingerprint: JSON.stringify([row.sourceColumns[6], row.sourceColumns[7], row.sourceColumns[9]]),
+  };
+}
+
+/** Full projection remains available for fresh installs and explicit rebuilds. */
+export function toHamperProducts(rows: readonly SeasonalProductRow[]): HamperProduct[] {
+  return rows.map(toHamperProduct);
 }
 
 

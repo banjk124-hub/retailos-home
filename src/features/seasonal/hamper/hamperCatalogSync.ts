@@ -9,7 +9,7 @@ import {
   getHamperCatalogCache,
   HAMPER_CATALOG_PROCESSOR_VERSION,
 } from './hamperLocalStore';
-import { toHamperProducts } from './hamperPricing';
+import { hasSameHamperSnapshotIdentity, reconcileHamperSnapshot } from './hamperSnapshotDiff';
 
 /** Local presentation invalidation emitted only after a valid Hamper projection commit. */
 export const HAMPER_CATALOG_CACHE_UPDATED_EVENT = 'retailos:hamper-catalog-cache-updated';
@@ -54,28 +54,50 @@ export function startHamperCatalogSync(): () => void {
           if (stopped || !seasonal) return;
           const { meta } = seasonal;
           const current = await getHamperCatalogCache();
-          const isCurrent = current?.releaseId === meta.releaseId &&
-            current.snapshotDate === meta.snapshotDate &&
-            current.sourceCachedAt === meta.sourceCachedAt &&
-            current.sourceCommitId === meta.sourceCommitId &&
-            current.sourceSchemaVersion === meta.sourceSchemaVersion &&
-            current.processorVersion === HAMPER_CATALOG_PROCESSOR_VERSION &&
+          const isCurrent = hasSameHamperSnapshotIdentity(current, meta, HAMPER_CATALOG_PROCESSOR_VERSION) &&
             meta.processorVersion === SEASONAL_CATALOG_PROCESSOR_VERSION;
-          if (!isCurrent) {
-            const products = toHamperProducts(seasonal.products);
-            await commitHamperCatalogCache({
-              releaseId: meta.releaseId,
-              snapshotDate: meta.snapshotDate,
-              publishedAt: meta.publishedAt,
-              sourceCachedAt: meta.sourceCachedAt,
-              sourceCommitId: meta.sourceCommitId,
-              sourceSchemaVersion: meta.sourceSchemaVersion,
-              products,
-            });
+          if (isCurrent) {
+            failureCount = 0;
+            clearRetry();
+            // Another tab may have committed this identity; refresh the active workspace without re-projecting rows.
+            window.dispatchEvent(new CustomEvent(HAMPER_CATALOG_CACHE_UPDATED_EVENT, {
+              detail: {
+                releaseId: meta.releaseId,
+                snapshotDate: meta.snapshotDate,
+                sourceCommitId: meta.sourceCommitId,
+                unchanged: true,
+              },
+            }));
+            continue;
           }
+
+          const diff = reconcileHamperSnapshot(current?.products ?? [], seasonal.products, {
+            forceReprocess: current?.processorVersion !== HAMPER_CATALOG_PROCESSOR_VERSION,
+          });
+          await commitHamperCatalogCache({
+            releaseId: meta.releaseId,
+            snapshotDate: meta.snapshotDate,
+            publishedAt: meta.publishedAt,
+            sourceCachedAt: meta.sourceCachedAt,
+            sourceCommitId: meta.sourceCommitId,
+            sourceSchemaVersion: meta.sourceSchemaVersion,
+            sourceDatasetId: meta.datasetId,
+            sourceDerivedSchemaVersion: meta.schemaVersion,
+            sourceDerivedProcessorVersion: meta.processorVersion,
+            diffSummary: diff.summary,
+            products: diff.products,
+          });
+
           failureCount = 0;
           clearRetry();
-          window.dispatchEvent(new Event(HAMPER_CATALOG_CACHE_UPDATED_EVENT));
+          window.dispatchEvent(new CustomEvent(HAMPER_CATALOG_CACHE_UPDATED_EVENT, {
+            detail: {
+              releaseId: meta.releaseId,
+              snapshotDate: meta.snapshotDate,
+              sourceCommitId: meta.sourceCommitId,
+              diff: diff.summary,
+            },
+          }));
         } catch (error) {
           failureCount += 1;
           console.warn('[Hamper catalog] Seasonal projection failed; last-known-good Feature Cache is retained.', error);
