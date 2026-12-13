@@ -558,3 +558,49 @@ test('HAM-A persists and restores an archive mutation journal across a fresh mod
     cleared: true,
   });
 });
+
+
+test('HAM-A rejects corrupt committed snapshots with duplicate product identity or mismatched ownership', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const createdAt = '2026-12-12T12:00:00.000Z';
+    const item = (id: string, goldcode: string, hamperId = 'hamper-integrity') => ({
+      id, hamper_id: hamperId, goldcode, barcode: '0893123', product_name: 'Sản phẩm ' + goldcode,
+      image_url: null, quantity: 1, applied_price: 10000, regular_price: null,
+      promotion_label: null, raw_display_price: 'THƯỜNG: 10.000đ',
+      snapshot_release_id: 'release-a', snapshot_date: '2026-12-12',
+    });
+    const base = {
+      id: 'hamper-integrity', name: 'Bộ quà kiểm tra', revision: 1, status: 'active',
+      created_at: createdAt, updated_at: createdAt,
+    };
+    const attempts = [];
+    for (const items of [
+      [item('item-1', '000123'), item('item-2', '000123')],
+      [item('item-1', '000123', 'hamper-other')],
+    ]) {
+      try {
+        await local.commitHamperSharedDetail('app', { ...base, items });
+        attempts.push(false);
+      } catch {
+        attempts.push(true);
+      }
+    }
+    const duplicateIndexRejected = await (async () => {
+      try {
+        await local.commitHamperSharedIndex({
+          scopeId: 'app',
+          entries: [
+            { id: 'hamper-duplicate', name: 'A', revision: 1, status: 'active', created_at: createdAt, updated_at: createdAt },
+            { id: 'hamper-duplicate', name: 'B', revision: 2, status: 'active', created_at: createdAt, updated_at: createdAt },
+          ],
+          lastEventAt: Date.parse(createdAt),
+        });
+        return false;
+      } catch { return true; }
+    })();
+    return { invalidSnapshotsRejected: attempts.every(Boolean), duplicateIndexRejected };
+  });
+  expect(result).toEqual({ invalidSnapshotsRejected: true, duplicateIndexRejected: true });
+});
