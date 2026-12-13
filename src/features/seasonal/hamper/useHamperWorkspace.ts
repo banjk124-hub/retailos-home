@@ -13,6 +13,7 @@ import {
 } from './hamperPricing';
 import { subscribeToHamperChanges, type HamperBroadcastMessage } from './hamperSync';
 import { HAMPER_CATALOG_CACHE_UPDATED_EVENT } from './hamperCatalogSync';
+import { requestSharedDatasetReconciliation } from '../../data/sharedDatasetConsumer';
 import {
   getSavedHamperSyncSnapshot,
   saveSavedHamper,
@@ -154,6 +155,10 @@ export function useHamperWorkspace({
       console.warn('[Hamper] Could not read the local product catalog; retaining the current in-memory catalog.', cacheError);
     }
   }, []);
+
+  useEffect(() => {
+    if (isPageActive) requestSharedDatasetReconciliation(['ton-gia']);
+  }, [isPageActive]);
 
   const loadSharedHampers = useCallback(async (
     force = false,
