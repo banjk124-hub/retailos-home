@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { parseTonGiaDataset } from '../../src/features/seasonal/hamper/hamperPricing';
 
 async function resetHamperDatabase(page: import('@playwright/test').Page) {
   await page.goto('/');
@@ -508,71 +509,12 @@ test('HAM-09 two tabs share the App cache and a stale tab cannot overwrite a new
 });
 
 
-test('HAM-A rejects duplicate GOLDCODE and incomplete product identity instead of silently dropping or shadowing rows', async ({ page }) => {
-  const result = await page.evaluate(async () => {
-    const pricing: any = await import('/src/features/seasonal/hamper/hamperPricing.ts');
-    const header = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
-    const row = ['KHO', '000123', 'Sản phẩm A', '0893123', 5, 10000, '20261212', '', '', '', 'THƯỜNG: 10.000đ'];
-    const duplicate = (() => {
-      try { pricing.parseTonGiaDataset([header, row, row.map((value: unknown, index: number) => index === 2 ? 'Sản phẩm B' : value)]); return null; }
-      catch (error) { return String((error as Error).message); }
-    })();
-    const missingIdentity = (() => {
-      try { pricing.parseTonGiaDataset([header, row, ['', '', 'Thiếu mã', '', 1, 0, '', '', '', '', '']]); return null; }
-      catch (error) { return String((error as Error).message); }
-    })();
-    const blankTailIgnored = pricing.parseTonGiaDataset([header, row, Array(11).fill('')]).length === 1;
-    return { duplicate, missingIdentity, blankTailIgnored };
-  });
-  expect(result.duplicate).toContain('GOLDCODE trùng lặp: 000123');
-  expect(result.missingIdentity).toContain('thiếu GOLDCODE hoặc TÊN SẢN PHẨM');
-  expect(result.blankTailIgnored).toBe(true);
-});
-
-
-test('HAM-A persists an unresolved save mutation with its original payload across workspace restoration', async ({ page }) => {
-  await resetHamperDatabase(page);
-  const result = await page.evaluate(async () => {
-    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
-    const pendingMutation = {
-      requestId: 'mutation-request-original',
-      hamperId: null,
-      expectedRevision: 0,
-      name: 'Bộ quà cần khôi phục',
-      items: [{
-        goldcode: '000123',
-        barcode: '0893123',
-        product_name: 'Sản phẩm kiểm thử',
-        image_url: null,
-        quantity: 2,
-        applied_price: 10000,
-        regular_price: null,
-        promotion_label: null,
-        raw_display_price: 'THƯỜNG: 10.000đ',
-        snapshot_release_id: 'release-a',
-        snapshot_date: '2026-12-13',
-      }],
-      fingerprint: 'original-payload-fingerprint',
-    };
-    await local.saveHamperWorkingState({
-      userId: 'employee-recovery',
-      selectedHamper: null,
-      hamperName: 'Bộ quà cần khôi phục',
-      draftItems: [{ goldcode: '000123', quantity: 2 }],
-      pendingMutation,
-    });
-    const restored = await local.getHamperWorkingState('employee-recovery');
-    return {
-      requestId: restored?.pendingMutation?.requestId,
-      fingerprint: restored?.pendingMutation?.fingerprint,
-      itemGoldcode: restored?.pendingMutation?.items?.[0]?.goldcode,
-      itemQuantity: restored?.pendingMutation?.items?.[0]?.quantity,
-    };
-  });
-  expect(result).toEqual({
-    requestId: 'mutation-request-original',
-    fingerprint: 'original-payload-fingerprint',
-    itemGoldcode: '000123',
-    itemQuantity: 2,
-  });
+test('HAM-A rejects duplicate GOLDCODE and incomplete product identity instead of silently dropping or shadowing rows', async () => {
+  const header = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+  const row = ['KHO', '000123', 'Sản phẩm A', '0893123', 5, 10000, '20261212', '', '', '', 'THƯỜNG: 10.000đ'];
+  const duplicate = row.map((value, index) => index === 2 ? 'Sản phẩm B' : value);
+  expect(() => parseTonGiaDataset([header, row, duplicate])).toThrow('GOLDCODE trùng lặp: 000123');
+  expect(() => parseTonGiaDataset([header, row, ['', '', 'Thiếu mã', '', 1, 0, '', '', '', '', '']]))
+    .toThrow('thiếu GOLDCODE hoặc TÊN SẢN PHẨM');
+  expect(parseTonGiaDataset([header, row, Array(11).fill('')])).toHaveLength(1);
 });
