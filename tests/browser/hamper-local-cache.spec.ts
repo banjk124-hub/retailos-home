@@ -509,7 +509,7 @@ test('HAM-09 two tabs share the App cache and a stale tab cannot overwrite a new
 });
 
 
-test('HAM-A rejects duplicate GOLDCODE and incomplete product identity instead of silently dropping or shadowing rows', async () => {
+test('HAM-A preserves duplicate GOLDCODE source rows and rejects incomplete product identity', async () => {
   const header = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
   const row = ['KHO', '000123', 'Sản phẩm A', '0893123', 5, 10000, '20261212', '', '', '', 'THƯỜNG: 10.000đ'];
   const duplicate = row.map((value, index) => index === 2 ? 'Sản phẩm B' : value);
@@ -810,7 +810,7 @@ test('HAM-10 bootstraps from existing Shared Cache and reconciles same-release s
     sourceCommitIdentityChanged: true,
     updatedName: 'Sản phẩm cập nhật',
     updatedStock: 2,
-    processorVersion: 2,
+    processorVersion: 3,
   });
 });
 
