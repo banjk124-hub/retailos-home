@@ -1,3 +1,28 @@
+# Current handoff — Hamper / Product Workspace HMP-01 (2026-12-13)
+
+**Canonical plan:** [HAMPER_WORKSTREAM_ROADMAP.md](../seasonal/HAMPER_WORKSTREAM_ROADMAP.md). Read it before continuing; it contains the 12 issues, dependency graph, owner decisions, integration constraints, acceptance criteria, full-CI rule and session-safe checkpoint protocol.
+
+**Repository:** `banjk124-hub/retailos-home`  
+**Documentation branch:** `docs/hamper-program-continuity`  
+**Base:** verified DEV MAIN `badeb7e35cca6da619ee760c1d2940eb39392e5d` (PR #355 merge).  
+**Documentation setup commit:** `d13e593d9d6a9d2f79a9849e870a4c419ecc2081` created the canonical roadmap; navigation/status/handoff reconciliation is in progress.  
+**PR / CI:** documentation PR not yet opened; no CI result claimed.
+
+## Current continuation
+
+- **Milestone:** M1 — Data correctness.
+- **Issue:** HMP-01 — Product Row Identity.
+- **State:** source audit not started; no runtime implementation or schema/output changes.
+- **Next deterministic action:** finish and review this documentation-only PR, verify its complete CI, then verify current MAIN and trace actual upstream RAW/workbook sources → Apps Script ETL → Tồn Giá's 11-column output → Hamper parser/resolver.
+- **Do not:** infer identity from GOLDCODE/barcode alone; change the 11-column publisher contract before impact tracing; start HMP-02 before HMP-01 evidence is adequate; implement Product Explorer/UI before data/domain gates.
+- **Session rule:** every work unit must close, be explicitly blocked with evidence/recovery path, or stop at a safe repository checkpoint. Update this handoff before ending any session with unfinished scope. Never leave partial uncommitted work or ask the owner to repeat recorded decisions.
+
+## Closeout contract
+
+For each issue/milestone, report exact scope, branch/commit/PR, all required CI jobs and final results, post-merge CI/runtime where applicable, tests/evidence, docs updated, residual risks and the next single continuation point. A pending job, partial CI, local pass or opened PR is not completion.
+
+---
+
 # Current handoff — Data Platform DP-06 Snapshot Retention (2026-12-11)
 
 **Repository:** `banjk124-hub/retailos-home`  
