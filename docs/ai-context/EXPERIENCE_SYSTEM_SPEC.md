@@ -419,9 +419,9 @@ Use compositor-friendly properties when suitable, but do not ban layout, SVG, Ca
 |---|---|---|
 | Field validation | Inline message adjacent to field | Until corrected/dismissed |
 | Form validation | Form summary + focus first invalid field | Until corrected |
-| Short successful action | Toast or inline confirmation | Brief; non-blocking |
-| Long-running operation | Progress/status with stage and cancellation when safe | Until complete/cancelled |
-| Recoverable failure | Inline error with retry/next action | Until resolved/dismissed |
+| Short successful action | First transition the owning control/icon/content to its truthful result state; use a bounded toast only when broader acknowledgement adds value | Brief; non-blocking |
+| Employee-initiated long-running operation | Progress/status with stage and cancellation when safe; do not apply to silent background Snapshot/Feature processing | Until complete/cancelled |
+| Recoverable failure | Local control/field state or anchored explanation with retry/next action; use overlay when the decision/context requires it | Until resolved/dismissed |
 | Critical/unsafe condition | Persistent alert/dialog with explicit decision | Until acknowledged/resolved |
 | No records/data | Empty state explaining absence and next step | Stable |
 | Offline/partial snapshot | Contextual status distinguishing unavailable from empty | While condition applies |
