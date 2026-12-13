@@ -391,6 +391,37 @@ export async function commitSeasonalCatalogCache(input: {
   });
 }
 
+/** Lightweight metadata/count read for Home status; it never materializes the product rows. */
+export async function getSeasonalCatalogMeta(): Promise<SeasonalCatalogMeta | undefined> {
+  const database = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction([META_STORE, ROW_STORE], 'readonly');
+    const metaRequest = transaction.objectStore(META_STORE).get(SEASONAL_CATALOG_DATASET_ID);
+    const rowCountRequest = transaction.objectStore(ROW_STORE).count();
+    let meta: SeasonalCatalogMeta | undefined;
+    let storedRowCount: number | undefined;
+
+    metaRequest.onsuccess = () => {
+      meta = isValidMeta(metaRequest.result) ? metaRequest.result : undefined;
+    };
+    metaRequest.onerror = () => reject(metaRequest.error ?? new Error('Seasonal Derived Cache metadata read failed.'));
+    rowCountRequest.onsuccess = () => { storedRowCount = rowCountRequest.result; };
+    rowCountRequest.onerror = () => reject(rowCountRequest.error ?? new Error('Seasonal Derived Cache row count read failed.'));
+    transaction.oncomplete = () => {
+      database.close();
+      resolve(meta && storedRowCount === meta.rowCount ? meta : undefined);
+    };
+    transaction.onerror = () => {
+      database.close();
+      reject(transaction.error ?? new Error('Seasonal Derived Cache metadata transaction failed.'));
+    };
+    transaction.onabort = () => {
+      database.close();
+      reject(transaction.error ?? new Error('Seasonal Derived Cache metadata transaction aborted.'));
+    };
+  });
+}
+
 export async function getSeasonalCatalogSnapshot(): Promise<SeasonalCatalogSnapshot | undefined> {
   const database = await openDatabase();
   try {
