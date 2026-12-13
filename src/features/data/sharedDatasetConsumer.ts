@@ -76,7 +76,7 @@ export function startSharedDatasetConsumer(options: SharedDatasetConsumerOptions
         } catch (error) {
           failureCount += 1;
           console.warn(
-            '[' + options.label + '] Shared Cache reconciliation failed; last-known-good Feature Cache is retained.',
+            '[' + options.label + '] Shared Cache reconciliation failed; last-known-good feature-owned cache is retained.',
             error,
           );
           scheduleRetry();
