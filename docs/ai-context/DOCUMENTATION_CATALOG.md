@@ -40,6 +40,7 @@ This catalog records each document's primary responsibility and operational clas
 | `docs/ai-context/DECISIONS.md` | Owner-confirmed product and cross-domain decisions | Product/cross-domain decision authority |
 | `docs/ai-context/DEPRECATION_REGISTER.md` | Deprecation lifecycle, evidence and removal records | Removal governance authority; not blanket deletion permission |
 | `docs/ai-context/EXPERIENCE_SYSTEM_SPEC.md` | Experience, Journey, Shell, Page and interaction contracts | Experience/domain contract; transition details require SRC-A source reconciliation |
+| `docs/experience-design/EXPERIENCE-ENGINE.md` | ED experience composition, Page/Tab/View/Overlay navigation, element choreography, interaction feedback and motion engine strategy | Canonical ED specification; feature-local engines and combined technologies are allowed; implementation evidence remains separate |
 | `docs/ai-context/HOME_PERFORMANCE_RECONCILIATION.md` | Home performance branch reconciliation | Historical evidence; no current performance claim without fresh measurement |
 | `docs/ai-context/IMPLEMENTATION_STATUS.md` | Current verified implementation, CI and acceptance state | Volatile status authority; GitHub/source must be rechecked |
 | `docs/ai-context/INDEX.md` | Canonical documentation navigation and selective context router | Navigation authority; does not replace owning documents |
