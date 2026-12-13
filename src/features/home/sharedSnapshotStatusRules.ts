@@ -40,7 +40,7 @@ export function summarizeSharedSnapshotStatus(
   const count = present.length;
   const releases = new Set(present.map((dataset) => dataset.releaseId));
   const dates = new Set(present.map((dataset) => dataset.snapshotDate));
-  const commits = new Set(present.map((dataset) => dataset.commitId));
+  const commits = new Set(present.map((dataset) => dataset.commitId ?? dataset.cachedAt));
   const mixed = releases.size > 1 || dates.size > 1 || commits.size > 1;
   const state: SharedSnapshotIndicatorState = count === 0
     ? 'empty'
@@ -59,7 +59,7 @@ export function summarizeSharedSnapshotStatus(
         ? `Shared Cache ${count}/${expected.length} · không đồng nhất`
         : `Shared Cache 0/${expected.length}`;
   const detail = state === 'mixed'
-    ? `Các dataset đang có release, snapshot date hoặc commit khác nhau: ${present.map((item) => `${item.datasetId}=${item.releaseId}/${item.snapshotDate}/${item.commitId}`).join('; ')}`
+    ? `Các dataset đang có release, snapshot date hoặc commit khác nhau: ${present.map((item) => `${item.datasetId}=${item.releaseId}/${item.snapshotDate}/${item.commitId ?? item.cachedAt}`).join('; ')}`
     : `Đã commit ${count}/${expected.length} dataset: ${present.map((item) => item.datasetId).join(', ') || 'chưa có'}.${date ? ` Snapshot date: ${date}.` : ''}`;
   return { state, label, detail };
 }
