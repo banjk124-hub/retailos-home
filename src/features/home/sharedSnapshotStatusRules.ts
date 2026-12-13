@@ -68,12 +68,21 @@ export function summarizeSeasonalCacheStatus(
   snapshot: SeasonalCatalogMeta | undefined,
   processor: SeasonalProcessorStatus | undefined,
   readFailed = false,
+  currentSource?: CachedSnapshotDataset,
 ): HomeDataIndicator {
   const rowCount = processor?.rowCount ?? snapshot?.rowCount;
   const rowLabel = typeof rowCount === 'number' ? rowCount.toLocaleString('vi-VN') : undefined;
   let state: SeasonalCacheIndicatorState = processor?.state ?? (snapshot ? 'ready' : 'waiting');
   if (!snapshot && (readFailed || state === 'ready' || state === 'stale' || state === 'degraded')) {
     state = 'error';
+  }
+  if (snapshot && currentSource && state === 'ready') {
+    const currentSourceCommitId = currentSource.commitId ?? currentSource.cachedAt;
+    const sourceMatches = snapshot.releaseId === currentSource.releaseId &&
+      snapshot.snapshotDate === currentSource.snapshotDate &&
+      snapshot.sourceCommitId === currentSourceCommitId &&
+      snapshot.sourceSchemaVersion === currentSource.schemaVersion;
+    if (!sourceMatches) state = 'stale';
   }
 
   const label = state === 'ready'
