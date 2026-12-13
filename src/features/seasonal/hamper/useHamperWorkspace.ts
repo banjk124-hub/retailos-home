@@ -525,6 +525,10 @@ export function useHamperWorkspace({
             selectedRef.current = saved.selectedHamper;
             setHamperName(saved.hamperName);
             setDraftItems(saved.draftItems);
+            if (saved.pendingMutation) {
+              pendingSaveMutationRef.current = saved.pendingMutation;
+              requestIdRef.current = saved.pendingMutation.requestId;
+            }
             setDirty(true);
             setLocalDraftSaved(true);
             dirtyRef.current = true;
@@ -589,6 +593,7 @@ export function useHamperWorkspace({
         selectedHamper,
         hamperName,
         draftItems,
+        ...(pendingSaveMutationRef.current ? { pendingMutation: pendingSaveMutationRef.current } : {}),
       }).then(() => {
         setLocalDraftError('');
         setLocalDraftSaved(true);
@@ -992,6 +997,15 @@ export function useHamperWorkspace({
     let serverCommitted = Boolean(pendingCommit);
     try {
       let savedResult: HamperSaveResult;
+      if (!pendingCommit && !pendingMutation) {
+        await saveHamperWorkingState({
+          userId: workspaceUserId ?? (await client.auth.getSession()).data.session?.user.id ?? '',
+          selectedHamper,
+          hamperName,
+          draftItems,
+          pendingMutation: activeMutation,
+        });
+      }
       if (pendingCommit) {
         savedResult = {
           id: pendingCommit.saved.id,
@@ -1065,7 +1079,14 @@ export function useHamperWorkspace({
         // Rebase the still-open draft onto the committed revision without replacing its contents.
         setSelectedHamper(saved);
         selectedRef.current = saved;
-        await saveHamperWorkingState({ userId, selectedHamper: saved, hamperName, draftItems });
+        const pendingMutationToClear = pendingSaveMutationRef.current;
+        pendingSaveMutationRef.current = null;
+        try {
+          await saveHamperWorkingState({ userId, selectedHamper: saved, hamperName, draftItems });
+        } catch (draftSaveError) {
+          pendingSaveMutationRef.current = pendingMutationToClear;
+          throw draftSaveError;
+        }
         setDirty(true);
         dirtyRef.current = true;
         setLocalDraftSaved(true);

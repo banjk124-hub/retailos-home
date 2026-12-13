@@ -42,12 +42,22 @@ export type HamperDraftItemSnapshot = {
   priceBaseline?: HamperPriceBaseline;
 };
 
+export type HamperPendingSaveMutation = {
+  requestId: string;
+  hamperId: string | null;
+  expectedRevision: number;
+  name: string;
+  items: Array<Omit<HamperSavedItemSnapshot, 'id' | 'hamper_id'>>;
+  fingerprint: string;
+};
+
 export type HamperWorkingState = {
   userId: string;
   schemaVersion: number;
   selectedHamper: HamperSavedSnapshot | null;
   hamperName: string;
   draftItems: HamperDraftItemSnapshot[];
+  pendingMutation?: HamperPendingSaveMutation;
   dirty: true;
   updatedAt: string;
 };
@@ -201,7 +211,22 @@ function isValidWorkingState(value: unknown, userId: string): value is HamperWor
     state.draftItems.every((item) => item && typeof item.goldcode === 'string' &&
       Number.isSafeInteger(item.quantity) && item.quantity > 0 &&
       (item.savedItem === undefined || isValidSavedItem(item.savedItem)) &&
-      (item.priceBaseline === undefined || isValidPriceBaseline(item.priceBaseline)));
+      (item.priceBaseline === undefined || isValidPriceBaseline(item.priceBaseline))) &&
+    (state.pendingMutation === undefined || (
+      Boolean(state.pendingMutation) &&
+      typeof state.pendingMutation.requestId === 'string' && state.pendingMutation.requestId.length > 0 &&
+      (state.pendingMutation.hamperId === null || typeof state.pendingMutation.hamperId === 'string') &&
+      Number.isSafeInteger(state.pendingMutation.expectedRevision) && state.pendingMutation.expectedRevision >= 0 &&
+      typeof state.pendingMutation.name === 'string' &&
+      typeof state.pendingMutation.fingerprint === 'string' &&
+      Array.isArray(state.pendingMutation.items) && state.pendingMutation.items.length > 0 &&
+      state.pendingMutation.items.every((item) => item && typeof item.goldcode === 'string' && item.goldcode.length > 0 &&
+        typeof item.product_name === 'string' && item.product_name.length > 0 &&
+        Number.isSafeInteger(item.quantity) && item.quantity > 0 &&
+        Number.isSafeInteger(item.applied_price) && item.applied_price > 0 &&
+        typeof item.snapshot_release_id === 'string' && item.snapshot_release_id.length > 0 &&
+        typeof item.snapshot_date === 'string' && item.snapshot_date.length > 0)
+    ));
 }
 
 export async function getHamperCatalogCache(): Promise<HamperCatalogRecord | undefined> {
