@@ -1239,7 +1239,8 @@ test('HAM-15 applies only changed snapshot rows and classifies duplicate-barcode
       summary: result.summary,
       reusedUnchangedProjection: bAfter?.price === previousB?.price && bAfter?.searchText === previousB?.searchText && bAfter?.name === previousB?.name,
       movedRowPositionUpdated: bAfter?.sourceRowNumber === 7,
-      duplicateKinds: duplicateChanges.map((change: any) => change.kind + ':' + change.side).sort(),
+      duplicateKinds: duplicateChanges.filter((change: any) => change.kind === 'unknown').map((change: any) => change.kind + ':' + change.side).sort(),
+      duplicateStablePairMatched: duplicateChanges.some((change: any) => change.kind === 'updated' && change.barcode === '333'),
       duplicateBarcodeReplacementIsNotNewOrRemoved: !duplicateChanges.some((change: any) => change.kind === 'added' || change.kind === 'removed'),
       currentDuplicateRowRemainsSelectableByItsUniqueCurrentPair: result.products.some((product: any) =>
         product.goldcode === '000003' && product.barcode === '666' && product.catalogIdentityAmbiguous === false),
@@ -1266,6 +1267,7 @@ test('HAM-15 applies only changed snapshot rows and classifies duplicate-barcode
   expect(result.reusedUnchangedProjection).toBe(true);
   expect(result.movedRowPositionUpdated).toBe(true);
   expect(result.duplicateKinds).toEqual(['unknown:current', 'unknown:previous']);
+  expect(result.duplicateStablePairMatched).toBe(true);
   expect(result.duplicateBarcodeReplacementIsNotNewOrRemoved).toBe(true);
   expect(result.currentDuplicateRowRemainsSelectableByItsUniqueCurrentPair).toBe(true);
 });
