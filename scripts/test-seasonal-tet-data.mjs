@@ -361,7 +361,7 @@ assert.match(hamperWorkspace, /useDeferredValue/);
 assert.match(pricing, /searchText: normalizeSearch/);
 assert.match(pricing, /parseDisplayedPrice/);
 assert.match(pricing, /parseStock/);
-assert.match(pricing, /GIÁ BÁN HIỂN THỊ/);
+assert.match(seasonalCache, /GIÁ BÁN HIỂN THỊ/,\n  "The source header contract belongs to the shared Seasonal processor.");
 assert.doesNotMatch(pricing, /row\[5\].*fallback|GIÁ BÁN.*fallback/,
   "GIÁ BÁN must never silently replace GIÁ BÁN HIỂN THỊ.");
 assert.match(hamperSchema, /alter table public\.tet_hampers enable row level security/);
