@@ -8,6 +8,9 @@ import {
 } from './hamperLocalStore';
 import { parseTonGiaDataset } from './hamperPricing';
 
+/** Local presentation invalidation emitted only after a valid catalog cache commit. */
+export const HAMPER_CATALOG_CACHE_UPDATED_EVENT = 'retailos:hamper-catalog-cache-updated';
+
 /**
  * Keeps Hamper's derived catalog synchronized independently of the Hamper screen.
  * Shared Cache remains the source of truth; this worker only rebuilds the feature cache.
@@ -46,6 +49,7 @@ export function startHamperCatalogSync(): () => void {
             publishedAt: source.publishedAt,
             products,
           });
+          if (!stopped) window.dispatchEvent(new Event(HAMPER_CATALOG_CACHE_UPDATED_EVENT));
         } catch (error) {
           if (!stopped) {
             console.warn('[Hamper] Background catalog refresh failed; last-known-good feature cache retained.', error);
