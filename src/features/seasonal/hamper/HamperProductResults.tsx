@@ -79,6 +79,7 @@ export default function HamperProductResults({
                 <span className="tet-hamper-line__warning">{product.price.error || 'Chưa xác định được giá bán'}</span>
               )}
               <span className="tet-hamper-product__meta">
+                {product.catalogIdentityAmbiguous && <em className="tet-hamper-line__warning">Không thể phân biệt dòng</em>}
                 {product.price.promotionLabel && <em>{product.price.promotionLabel}</em>}
                 <span className={product.stock === null || product.stock <= 0 ? 'is-low' : 'is-available'}>
                   {product.stock === null ? 'Chưa rõ tồn' : product.stock <= 0 ? 'Hết hàng' : 'Còn ' + new Intl.NumberFormat('vi-VN').format(product.stock)}
