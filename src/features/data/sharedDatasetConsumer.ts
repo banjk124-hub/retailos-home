@@ -4,19 +4,27 @@ import {
 } from './moduleDataService';
 import type { CachedSnapshotDataset, SnapshotDatasetId } from '../../shared/contracts/moduleSnapshot';
 
+export const SHARED_DATASET_RECONCILE_REQUEST_EVENT = 'retailos:shared-dataset-reconcile-request';
+
+/** Request a lifecycle reconciliation for the named local datasets (no network access). */
+export function requestSharedDatasetReconciliation(datasetIds: readonly SnapshotDatasetId[]): void {
+  if (datasetIds.length === 0) return;
+  window.dispatchEvent(new CustomEvent(SHARED_DATASET_RECONCILE_REQUEST_EVENT, {
+    detail: { datasetIds: [...new Set(datasetIds)] },
+  }));
+}
+
 type SharedDatasetConsumerOptions = {
   datasetIds: readonly SnapshotDatasetId[];
   reconcile: (datasets: readonly CachedSnapshotDataset[]) => Promise<void>;
   label: string;
   retryBaseMs?: number;
   retryMaxMs?: number;
-  /** Local IndexedDB consistency sweep; never performs a network request. */
-  reconcileIntervalMs?: number;
 };
 
 /**
  * App/session-scoped lifecycle for a Feature that derives local state from Shared Cache.
- * Owns invalidation, startup/foreground reconciliation, serialization and bounded retry only.
+ * Owns invalidation, startup/foreground/pageshow reconciliation, serialization and bounded retry only.
  * The Feature retains source identity, calculations, persistence, Working State and business rules.
  */
 export function startSharedDatasetConsumer(options: SharedDatasetConsumerOptions): () => void {
@@ -27,13 +35,11 @@ export function startSharedDatasetConsumer(options: SharedDatasetConsumerOptions
 
   const retryBaseMs = Math.max(250, options.retryBaseMs ?? 1_000);
   const retryMaxMs = Math.max(retryBaseMs, options.retryMaxMs ?? 30_000);
-  const reconcileIntervalMs = Math.max(1, options.reconcileIntervalMs ?? 60_000);
   let stopped = false;
   let running = false;
   let rerunRequested = false;
   let failureCount = 0;
   let retryTimer: number | null = null;
-  let consistencyTimer: number | null = null;
 
   const clearRetry = () => {
     if (retryTimer !== null) window.clearTimeout(retryTimer);
@@ -88,6 +94,12 @@ export function startSharedDatasetConsumer(options: SharedDatasetConsumerOptions
     clearRetry();
     void reconcile();
   };
+  const handleReconcileRequest = (event: Event) => {
+    const detail = (event as CustomEvent<{ datasetIds?: string[] }>).detail;
+    if (!detail?.datasetIds?.some((id) => datasetIds.includes(id))) return;
+    clearRetry();
+    void reconcile();
+  };
   const handleVisibilityChange = () => {
     if (document.visibilityState === 'visible') {
       clearRetry();
@@ -99,25 +111,20 @@ export function startSharedDatasetConsumer(options: SharedDatasetConsumerOptions
     void reconcile();
   };
 
-  // Events can be lost across suspended tabs or notifier regressions. Re-read only
-  // declared local datasets while visible; Feature identity checks keep unchanged
-  // passes cheap and prevent redundant recomputation or writes.
-  consistencyTimer = window.setInterval(() => {
-    if (document.visibilityState === 'visible') void reconcile();
-  }, reconcileIntervalMs);
-
   window.addEventListener(SHARED_DATASETS_UPDATED_EVENT, handleSharedDataUpdate);
+  window.addEventListener(SHARED_DATASET_RECONCILE_REQUEST_EVENT, handleReconcileRequest);
   document.addEventListener('visibilitychange', handleVisibilityChange);
   window.addEventListener('online', handleOnline);
+  window.addEventListener('pageshow', handleVisibilityChange);
   void reconcile();
 
   return () => {
     stopped = true;
     clearRetry();
-    if (consistencyTimer !== null) window.clearInterval(consistencyTimer);
-    consistencyTimer = null;
     window.removeEventListener(SHARED_DATASETS_UPDATED_EVENT, handleSharedDataUpdate);
+    window.removeEventListener(SHARED_DATASET_RECONCILE_REQUEST_EVENT, handleReconcileRequest);
     document.removeEventListener('visibilitychange', handleVisibilityChange);
     window.removeEventListener('online', handleOnline);
+    window.removeEventListener('pageshow', handleVisibilityChange);
   };
 }
