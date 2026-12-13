@@ -191,7 +191,7 @@ Latest source slice on PR #275: commit `7ea603986fbdcbef3b16b7028e0dc2930e2f2ad2
 - Preserve the authenticated MAIN WebSocket/latest-on-connect/reconnect path. The DP-02..DP-05 hardening work is tracked in PR #336; exact-head CI and DEV runtime acceptance remain separate gates. Do not infer deployment.
 - Next data work: SL-02 durable per-dataset transfer journal/resume, then SL-03 post-commit/read-back device acknowledgement while preserving last-known-good Shared Cache.
 - Shared Cache is the common source-data layer and emits change events. Every Feature owns its inputs, business calculations, Feature Cache outputs and Working State. Platform contracts/events are sufficient; no central universal scheduler or business recalculation engine is required.
-- Keep Snapshot lifecycle independent from Application Release Lifecycle. All background data refresh and feature computation follow PCR-01 v1.1 silent-processing rules.
+- Keep Snapshot lifecycle independent from Application Release Lifecycle. All background data refresh and feature computation follow PCR-01 v1.2 silent-processing rules.
 
 ## Data Platform scope correction — 2026-12-09
 
