@@ -179,16 +179,26 @@ export function parseTonGiaDataset(data: unknown): HamperProduct[] {
     throw new Error('Cấu trúc cột TỒN GIÁ không khớp hợp đồng dữ liệu.');
   }
 
-  return data.slice(1).map((rawRow, index) => {
+  const seenGoldcodes = new Set<string>();
+  const products: HamperProduct[] = [];
+  data.slice(1).forEach((rawRow, index) => {
     if (!Array.isArray(rawRow) || rawRow.length !== EXPECTED_HEADERS.length) {
       throw new Error('Dòng dữ liệu TỒN GIÁ thứ ' + (index + 2) + ' không đủ 11 cột.');
     }
     const row = rawRow as unknown[];
+    if (row.every((value) => toText(value) === '')) return;
     const imageUrl = toText(row[8]);
     const goldcode = toText(row[1]);
     const name = toText(row[2]);
     const barcode = toText(row[3]);
-    return {
+    if (!goldcode || !name) {
+      throw new Error('Dòng dữ liệu TỒN GIÁ thứ ' + (index + 2) + ' thiếu GOLDCODE hoặc TÊN SẢN PHẨM.');
+    }
+    if (seenGoldcodes.has(goldcode)) {
+      throw new Error('Dataset TỒN GIÁ có GOLDCODE trùng lặp: ' + goldcode + '. Không thể xác định duy nhất sản phẩm.');
+    }
+    seenGoldcodes.add(goldcode);
+    products.push({
       source: toText(row[0]),
       goldcode,
       name,
@@ -198,8 +208,9 @@ export function parseTonGiaDataset(data: unknown): HamperProduct[] {
       displayPriceRaw: toText(row[10]),
       searchText: normalizeSearch([name, goldcode, barcode].join(' ')),
       price: parseDisplayedPrice(row[10]),
-    };
-  }).filter((product) => product.goldcode && product.name);
+    });
+  });
+  return products;
 }
 
 function normalizeSearch(value: string): string {

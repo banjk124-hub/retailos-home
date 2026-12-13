@@ -506,3 +506,25 @@ test('HAM-09 two tabs share the App cache and a stale tab cannot overwrite a new
 
   await secondTab.close();
 });
+
+
+test('HAM-A rejects duplicate GOLDCODE and incomplete product identity instead of silently dropping or shadowing rows', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const pricing: any = await import('/src/features/seasonal/hamper/hamperPricing.ts');
+    const header = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+    const row = ['KHO', '000123', 'Sản phẩm A', '0893123', 5, 10000, '20261212', '', '', '', 'THƯỜNG: 10.000đ'];
+    const duplicate = (() => {
+      try { pricing.parseTonGiaDataset([header, row, row.map((value: unknown, index: number) => index === 2 ? 'Sản phẩm B' : value)]); return null; }
+      catch (error) { return String((error as Error).message); }
+    })();
+    const missingIdentity = (() => {
+      try { pricing.parseTonGiaDataset([header, row, ['', '', 'Thiếu mã', '', 1, 0, '', '', '', '', '']]); return null; }
+      catch (error) { return String((error as Error).message); }
+    })();
+    const blankTailIgnored = pricing.parseTonGiaDataset([header, row, Array(11).fill('')]).length === 1;
+    return { duplicate, missingIdentity, blankTailIgnored };
+  });
+  expect(result.duplicate).toContain('GOLDCODE trùng lặp: 000123');
+  expect(result.missingIdentity).toContain('thiếu GOLDCODE hoặc TÊN SẢN PHẨM');
+  expect(result.blankTailIgnored).toBe(true);
+});
