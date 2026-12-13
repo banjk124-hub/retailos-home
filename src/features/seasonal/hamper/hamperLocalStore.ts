@@ -145,14 +145,23 @@ function transact<T>(
 function isValidProduct(value: unknown): value is HamperProduct {
   if (!value || typeof value !== 'object') return false;
   const product = value as Partial<HamperProduct>;
-  return typeof product.goldcode === 'string' &&
-    typeof product.name === 'string' &&
+  const price = product.price;
+  return typeof product.source === 'string' &&
+    typeof product.goldcode === 'string' && product.goldcode.length > 0 && product.goldcode.length <= 40 &&
+    typeof product.name === 'string' && product.name.length > 0 &&
     typeof product.barcode === 'string' &&
+    (product.stock === null || (typeof product.stock === 'number' && Number.isSafeInteger(product.stock))) &&
+    (product.imageUrl === null || (typeof product.imageUrl === 'string' && /^https?:\/\//i.test(product.imageUrl))) &&
     typeof product.searchText === 'string' &&
     typeof product.displayPriceRaw === 'string' &&
-    typeof product.price === 'object' && product.price !== null &&
-    typeof product.price.valid === 'boolean' &&
-    (product.price.appliedPrice === null || Number.isSafeInteger(product.price.appliedPrice));
+    typeof price === 'object' && price !== null &&
+    typeof price.valid === 'boolean' &&
+    (price.appliedPrice === null || (Number.isSafeInteger(price.appliedPrice) && Number(price.appliedPrice) > 0)) &&
+    (price.regularPrice === null || (Number.isSafeInteger(price.regularPrice) && Number(price.regularPrice) > 0)) &&
+    (price.promotionLabel === null || typeof price.promotionLabel === 'string') &&
+    Number.isSafeInteger(price.savingAmount) && price.savingAmount >= 0 &&
+    Number.isFinite(price.savingPercent) && price.savingPercent >= 0 &&
+    (!price.valid || (price.appliedPrice !== null && price.appliedPrice > 0));
 }
 
 function isValidCatalogRecord(value: unknown): value is HamperCatalogRecord {
@@ -169,14 +178,19 @@ function isValidCatalogRecord(value: unknown): value is HamperCatalogRecord {
 function isValidSavedItem(value: unknown): value is HamperSavedItemSnapshot {
   if (!value || typeof value !== 'object') return false;
   const item = value as Partial<HamperSavedItemSnapshot>;
-  return typeof item.id === 'string' &&
-    typeof item.hamper_id === 'string' &&
-    typeof item.goldcode === 'string' &&
-    typeof item.product_name === 'string' &&
-    typeof item.quantity === 'number' && Number.isSafeInteger(item.quantity) && item.quantity > 0 &&
-    typeof item.applied_price === 'number' && Number.isSafeInteger(item.applied_price) &&
-    typeof item.snapshot_release_id === 'string' &&
-    typeof item.snapshot_date === 'string';
+  return typeof item.id === 'string' && item.id.length > 0 &&
+    typeof item.hamper_id === 'string' && item.hamper_id.length > 0 &&
+    typeof item.goldcode === 'string' && item.goldcode.length > 0 && item.goldcode.length <= 40 &&
+    typeof item.barcode === 'string' &&
+    typeof item.product_name === 'string' && item.product_name.length > 0 && item.product_name.length <= 240 &&
+    (item.image_url === null || (typeof item.image_url === 'string' && /^https?:\/\//i.test(item.image_url))) &&
+    typeof item.quantity === 'number' && Number.isSafeInteger(item.quantity) && item.quantity >= 1 && item.quantity <= 999 &&
+    typeof item.applied_price === 'number' && Number.isSafeInteger(item.applied_price) && item.applied_price > 0 &&
+    (item.regular_price === null || (typeof item.regular_price === 'number' && Number.isSafeInteger(item.regular_price) && item.regular_price > item.applied_price)) &&
+    (item.promotion_label === null || typeof item.promotion_label === 'string') &&
+    typeof item.raw_display_price === 'string' && item.raw_display_price.length >= 1 && item.raw_display_price.length <= 500 &&
+    typeof item.snapshot_release_id === 'string' && item.snapshot_release_id.length > 0 && item.snapshot_release_id.length <= 160 &&
+    typeof item.snapshot_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.snapshot_date);
 }
 
 function isValidSavedHamper(value: unknown): value is HamperSavedSnapshot {
@@ -188,7 +202,9 @@ function isValidSavedHamper(value: unknown): value is HamperSavedSnapshot {
     (hamper.status === 'active' || hamper.status === 'archived') &&
     typeof hamper.created_at === 'string' &&
     typeof hamper.updated_at === 'string' &&
-    Array.isArray(hamper.items) && hamper.items.every(isValidSavedItem);
+    Array.isArray(hamper.items) && hamper.items.every(isValidSavedItem) &&
+    hamper.items.every((item) => item.hamper_id === hamper.id) &&
+    new Set(hamper.items.map((item) => item.goldcode)).size === hamper.items.length;
 }
 
 function isValidPriceBaseline(value: unknown): value is HamperPriceBaseline {
@@ -503,6 +519,7 @@ function isValidSharedIndexRecord(value: unknown, scopeId: string): value is Ham
     record.scopeId === scopeId &&
     record.schemaVersion === SHARED_CACHE_SCHEMA_VERSION &&
     Array.isArray(record.entries) && record.entries.every(isValidSharedSummary) &&
+    new Set(record.entries.map((entry) => entry.id)).size === record.entries.length &&
     typeof record.lastEventAt === 'number' && Number.isFinite(record.lastEventAt) && record.lastEventAt >= 0 &&
     typeof record.syncedAt === 'string';
 }
@@ -650,7 +667,8 @@ export async function commitHamperSharedIndex(input: {
   lastEventAt: number;
 }): Promise<void> {
   if (!input.scopeId.trim() || !Number.isFinite(input.lastEventAt) || input.lastEventAt < 0 ||
-      !Array.isArray(input.entries) || !input.entries.every(isValidSharedSummary)) {
+      !Array.isArray(input.entries) || !input.entries.every(isValidSharedSummary) ||
+    new Set(input.entries.map((entry) => entry.id)).size !== input.entries.length) {
     throw new Error('Danh sách Hamper dùng chung không hợp lệ; cache hiện tại được giữ nguyên.');
   }
   await transact<void>(SHARED_CACHE_STORE, 'readwrite', (store, resolve, reject) => {
@@ -709,6 +727,7 @@ export async function commitHamperSharedSnapshot(input: {
     input.lastEventAt < 0 ||
     !Array.isArray(input.hampers) ||
     !input.hampers.every(isValidSavedHamper) ||
+    new Set(input.hampers.map((hamper) => hamper.id)).size !== input.hampers.length ||
     input.hampers.some((hamper) => hamper.status !== 'active')
   ) {
     throw new Error('Ảnh chụp danh sách Hamper không hợp lệ; cache hiện tại được giữ nguyên.');
