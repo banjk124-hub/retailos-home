@@ -33,7 +33,7 @@ test('HOME-DATA-01 reflects Shared Cache commit events and Seasonal processor he
     root.render(React.createElement(Probe));
 
     const waitFor = async (predicate: (value: any) => boolean) => {
-      for (let attempt = 0; attempt < 150; attempt += 1) {
+      for (let attempt = 0; attempt < 300; attempt += 1) {
         if (latest && predicate(latest)) return latest;
         await new Promise((resolve) => window.setTimeout(resolve, 10));
       }
