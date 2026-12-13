@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { getCachedSnapshotDatasets, SHARED_DATASETS_UPDATED_EVENT } from '../../data/moduleDataService';
+import { getCachedSnapshotDatasets } from '../../data/moduleDataService';
 import { supabaseClient } from '../../auth/services/supabaseClient';
 import { useJourneyController, useJourneyPageIdentity } from '../../../platform/journey/JourneyControllerProvider';
 import {
