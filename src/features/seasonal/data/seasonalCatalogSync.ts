@@ -20,7 +20,7 @@ export function startSeasonalCatalogSync(): () => void {
       const source = datasets.find((record) => record.datasetId === SEASONAL_CATALOG_DATASET_ID);
       if (!source) return;
 
-      let current;
+      let current: SeasonalCatalogSnapshot | undefined;
       try {
         current = await getSeasonalCatalogSnapshot();
       } catch (error) {
