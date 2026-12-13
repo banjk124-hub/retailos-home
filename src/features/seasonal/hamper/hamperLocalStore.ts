@@ -195,7 +195,7 @@ function isValidDiffSummary(value: unknown): value is HamperSnapshotDiffSummary 
   const counts = [
     summary.totalRows, summary.unchangedRows, summary.updatedRows, summary.priceChangedRows,
     summary.stockChangedRows, summary.productInfoChangedRows, summary.identityChangedRows,
-    summary.sourceMetadataChangedRows, summary.orderOnlyRows, summary.addedRows,
+    summary.sourceMetadataChangedRows, summary.processorRebuildRows, summary.orderOnlyRows, summary.addedRows,
     summary.removedRows, summary.unknownPreviousRows, summary.unknownCurrentRows,
     summary.processedRows,
   ];
