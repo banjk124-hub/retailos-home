@@ -174,6 +174,7 @@ assert.match(hamperLocalStore, /diffSummary/);
 assert.match(pricing, /sourceFingerprint/);
 assert.match(pricing, /sourceColumnsFingerprint/);
 assert.match(pricing, /sourceMetadataFingerprint/);
+assert.match(pricing, /sourceRegularPriceRaw/);
 assert.match(hamperSnapshotDiff, /processorRebuildRows/);
 assert.match(hamperSnapshotDiff, /barcode-changed-or-row-multiplicity-changed/);
 assert.match(hamperSnapshotDiff, /unknownPreviousRows/);
