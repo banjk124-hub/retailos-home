@@ -65,6 +65,33 @@ const duplicateGoldcodeRows = pricing.parseTonGiaDataset([
 assert.equal(duplicateGoldcodeRows.length, 2);
 assert.deepEqual(duplicateGoldcodeRows.map((product) => product.name), ['Dòng nguồn A', 'Dòng nguồn B']);
 assert.deepEqual(duplicateGoldcodeRows.map((product) => product.barcode), ['0893000000001', '0893000000002']);
+assert.deepEqual(duplicateGoldcodeRows.map((product) => product.catalogIdentityMode), ['goldcode-barcode', 'goldcode-barcode']);
+assert.notEqual(duplicateGoldcodeRows[0].catalogRowId, duplicateGoldcodeRows[1].catalogRowId);
+assert.equal(pricing.resolveHamperDraftProduct({
+  goldcode: '000123', barcode: '0893000000002', catalogIdentityMode: 'goldcode-barcode',
+}, duplicateGoldcodeRows)?.name, 'Dòng nguồn B');
+assert.equal(pricing.resolveHamperDraftProduct({
+  goldcode: '000123', barcode: '0893000000009', catalogIdentityMode: 'goldcode-barcode',
+}, duplicateGoldcodeRows), null);
+const uniqueGoldcodeRows = pricing.parseTonGiaDataset([
+  headers,
+  ['KHO', '000123', 'Dòng duy nhất sau thay đổi barcode', '0893000000099', 4, 11000, '', '', '', '', 'THƯỜNG: 11.000đ'],
+]);
+assert.equal(pricing.resolveHamperDraftProduct({
+  goldcode: '000123', barcode: '0893000000001', catalogIdentityMode: 'goldcode',
+}, uniqueGoldcodeRows)?.barcode, '0893000000099');
+assert.equal(pricing.resolveHamperDraftProduct({
+  goldcode: '000123', barcode: '0893000000001', catalogIdentityMode: 'goldcode-barcode',
+}, uniqueGoldcodeRows), null);
+const ambiguousPairRows = pricing.parseTonGiaDataset([
+  headers,
+  ['KHO', '000124', 'Dòng barcode lặp A', '0893000000010', 2, 10000, '', '', '', '', 'THƯỜNG: 10.000đ'],
+  ['KHO', '000124', 'Dòng barcode lặp B', '0893000000010', 3, 12000, '', '', '', '', 'THƯỜNG: 12.000đ'],
+]);
+assert.equal(ambiguousPairRows.every((product) => product.catalogIdentityAmbiguous), true);
+assert.equal(pricing.resolveHamperDraftProduct({
+  goldcode: '000124', barcode: '0893000000010', catalogIdentityMode: 'goldcode-barcode',
+}, ambiguousPairRows), null);
 assert.equal(products[0].goldcode, '00001726');
 assert.equal(products[0].stock, 35);
 assert.equal(products[0].price.appliedPrice, 103500);
