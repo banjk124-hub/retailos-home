@@ -131,7 +131,7 @@ test('HOME-DATA-01 reflects Shared Cache commits, same-release commit changes an
     empty: 'Shared Cache 0/5',
     partial: 'Shared Cache 2/5',
     ready: 'Shared Cache 5/5 · 13/12/2026',
-    mixed: 'Shared Cache không đồng nhất',
+    mixed: 'Shared Cache 5/5 · không đồng nhất',
     seasonalStale: 'Seasonal cache cũ · 1 dòng',
     seasonalReady: 'Seasonal 1 dòng',
     seasonalDegraded: 'Seasonal lỗi · giữ cache cũ',
