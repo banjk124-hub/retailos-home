@@ -90,27 +90,27 @@ Ghi nhận contract tại §3.1 và cập nhật consumer/dependency matrix. B�
 
 ## Seasonal derived-cache mapping — Tết
 
-The committed \`ton-gia\` dataset is normalized once by the app/session-scoped Seasonal processor into the local Seasonal Shared Derived Cache. Hamper consumes that projection and creates its own Feature Cache. The source Shared Local Cache remains authoritative; neither derived cache is a new source of truth.
+The committed `ton-gia` dataset is normalized once by the app/session-scoped Seasonal processor into the local Seasonal Shared Derived Cache. Every normalized record also retains all 11 original source cells in `sourceColumns`, in their original order and value types, so future Seasonal consumers do not lose fields they have not yet activated. Hamper consumes that projection and creates its own Feature Cache. The source Shared Local Cache remains authoritative; neither derived cache is a new source of truth.
 
 | Layer | Owner | Responsibility | Persistence |
 |---|---|---|---|
 | Source snapshot | Data Platform | Verify and atomically commit the published dataset | Existing Shared Local Cache IndexedDB |
-| Seasonal Shared Derived Cache | Seasonal | Normalize source fields, preserve every source row, reconcile row-level changes | \`retailos-seasonal-derived-cache\` IndexedDB |
-| Hamper Feature Cache | Hamper | Parse \`GIÁ BÁN HIỂN THỊ\`, build search projection and current product presentation | \`retailos-hamper-feature\` IndexedDB |
+| Seasonal Shared Derived Cache | Seasonal | Normalize source fields, preserve every source row, reconcile row-level changes | `retailos-seasonal-derived-cache` IndexedDB |
+| Hamper Feature Cache | Hamper | Parse `GIÁ BÁN HIỂN THỊ`, build search projection and current product presentation | `retailos-hamper-feature` IndexedDB |
 | Hamper Working State | Hamper / employee | Preserve current in-progress selection and edits | Employee-scoped local IndexedDB |
 | Finalized shared Hampers | Hamper / Supabase | Persist confirmed shared selection and saved price evidence | Existing Supabase DEV project |
 
-### \`ton-gia\` field ownership
+### `ton-gia` field ownership
 
 | Source field | Seasonal normalized row | Hamper use |
 |---|---|---|
-| NGUỒN | \`source\` | Product source display |
-| GOLDCODE | \`goldcode\` | Search and conditional row identity; not globally unique |
-| TÊN SẢN PHẨM | \`name\` | Product name/search |
-| BARCODE | \`barcode\` | Search/scanner and conditional row identity |
-| TỒN | \`stockRaw\`, \`stock\` | Current stock validation |
-| ẢNH BARCODE | \`imageUrl\` | Product image |
-| GIÁ BÁN HIỂN THỊ | \`displayPriceRaw\` | Hamper-owned price parser |
+| NGUỒN | `source` | Product source display |
+| GOLDCODE | `goldcode` | Search and conditional row identity; not globally unique |
+| TÊN SẢN PHẨM | `name` | Product name/search |
+| BARCODE | `barcode` | Search/scanner and conditional row identity |
+| TỒN | `stockRaw`, `stock` | Current stock validation |
+| ẢNH BARCODE | `imageUrl` | Product image |
+| GIÁ BÁN HIỂN THỊ | `displayPriceRaw` | Hamper-owned price parser |
 | GIÁ BÁN | Preserved only in source Shared Cache | Never a fallback for displayed-price parsing |
 
 Every non-empty source row remains distinct. Single-row GOLDCODE groups use GOLDCODE identity; multi-row groups require a unique GOLDCODE + BARCODE pair; repeated/blank pairs remain explicitly ambiguous. No deduplication or aggregation is performed.
