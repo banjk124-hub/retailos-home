@@ -1,9 +1,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { getCachedSnapshotDatasets } from '../../data/moduleDataService';
 import { supabaseClient } from '../../auth/services/supabaseClient';
 import { useJourneyController, useJourneyPageIdentity } from '../../../platform/journey/JourneyControllerProvider';
 import {
-  parseTonGiaDataset,
   searchHamperProducts,
   captureHamperPriceBaseline,
   hasHamperPriceChanged,
@@ -11,6 +9,7 @@ import {
   type HamperProduct,
 } from './hamperPricing';
 import { subscribeToHamperChanges, type HamperBroadcastMessage } from './hamperSync';
+import { HAMPER_CATALOG_CACHE_UPDATED_EVENT } from './hamperCatalogSync';
 import {
   getSavedHamperSyncSnapshot,
   saveSavedHamper,
@@ -20,7 +19,6 @@ import {
 } from './hamperRepository';
 import {
   clearHamperWorkingState,
-  commitHamperCatalogCache,
   getHamperCatalogCache,
   getHamperWorkingState,
   saveHamperWorkingState,
@@ -134,55 +132,13 @@ export function useHamperWorkspace({
 
   const loadCatalog = useCallback(async () => {
     const sequence = ++catalogLoadSequenceRef.current;
-    let featureCache: Awaited<ReturnType<typeof getHamperCatalogCache>> | undefined;
     try {
-      featureCache = await getHamperCatalogCache();
-      if (sequence !== catalogLoadSequenceRef.current) return;
-      if (featureCache) {
-        setCatalog(featureCache.products);
-        setCatalogMeta({ releaseId: featureCache.releaseId, snapshotDate: featureCache.snapshotDate });
-      }
+      const featureCache = await getHamperCatalogCache();
+      if (sequence !== catalogLoadSequenceRef.current || !featureCache) return;
+      setCatalog(featureCache.products);
+      setCatalogMeta({ releaseId: featureCache.releaseId, snapshotDate: featureCache.snapshotDate });
     } catch (cacheError) {
       console.warn('[Hamper] Could not read the local product catalog; retaining the current in-memory catalog.', cacheError);
-    }
-
-    try {
-      const records = await getCachedSnapshotDatasets(['ton-gia']);
-      if (sequence !== catalogLoadSequenceRef.current) return;
-      const record = records.find((item) => item.datasetId === 'ton-gia');
-      if (!record) return;
-      if (featureCache?.releaseId === record.releaseId && featureCache.snapshotDate === record.snapshotDate) return;
-
-      const products = parseTonGiaDataset(record.data);
-      if (sequence !== catalogLoadSequenceRef.current) return;
-      try {
-        await commitHamperCatalogCache({
-          releaseId: record.releaseId,
-          snapshotDate: record.snapshotDate,
-          publishedAt: record.publishedAt,
-          products,
-        });
-      } catch (cacheWriteError) {
-        if (sequence !== catalogLoadSequenceRef.current) return;
-        if (cacheWriteError instanceof Error && cacheWriteError.message.includes('Catalog cũ hơn')) {
-          const activeCache = await getHamperCatalogCache().catch(() => featureCache);
-          if (activeCache) {
-            setCatalog(activeCache.products);
-            setCatalogMeta({ releaseId: activeCache.releaseId, snapshotDate: activeCache.snapshotDate });
-          }
-          return;
-        }
-        console.warn('[Hamper] Could not persist the refreshed catalog; using the verified source for this session.', cacheWriteError);
-        setCatalog(products);
-        setCatalogMeta({ releaseId: record.releaseId, snapshotDate: record.snapshotDate });
-        return;
-      }
-      if (sequence !== catalogLoadSequenceRef.current) return;
-      setCatalog(products);
-      setCatalogMeta({ releaseId: record.releaseId, snapshotDate: record.snapshotDate });
-    } catch (loadError) {
-      if (sequence !== catalogLoadSequenceRef.current) return;
-      console.warn('[Hamper] Product catalog refresh failed; last-known-good data remains active.', loadError);
     }
   }, []);
 
@@ -680,8 +636,12 @@ export function useHamperWorkspace({
 
   useEffect(() => {
     if (!isPageActive) return;
+    const handleCatalogCacheUpdated = () => { void loadCatalog(); };
+    window.addEventListener(HAMPER_CATALOG_CACHE_UPDATED_EVENT, handleCatalogCacheUpdated);
     void loadCatalog();
-    // The Realtime bootstrap owns the single initial shared-list read; repeat mounts use cache.
+    // The app-scoped consumer owns source parsing and cache commits. This route only
+    // hydrates its view state from the committed Feature Cache.
+    return () => window.removeEventListener(HAMPER_CATALOG_CACHE_UPDATED_EVENT, handleCatalogCacheUpdated);
   }, [isPageActive, loadCatalog]);
 
   useEffect(() => {
