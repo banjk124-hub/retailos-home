@@ -56,12 +56,20 @@ const VALID_STATES = new Set<SeasonalProcessorState>([
 function isValidStatus(value: unknown): value is SeasonalProcessorStatus {
   if (!value || typeof value !== 'object') return false;
   const status = value as Partial<SeasonalProcessorStatus>;
+  const optionalCounts = [status.rowCount, status.addedRows, status.updatedRows, status.removedRows, status.unchangedRows];
+  const countsValid = optionalCounts.every((count) => count === undefined ||
+    (Number.isSafeInteger(count) && Number(count) >= 0));
+  const optionalStrings = [status.lastSuccessAt, status.sourceReleaseId, status.snapshotDate, status.sourceCommitId];
+  const stringsValid = optionalStrings.every((value) => value === undefined || typeof value === 'string');
+  const lastError = status.lastError;
+  const errorValid = lastError === undefined || lastError === null ||
+    (typeof lastError === 'object' && typeof lastError.code === 'string' && typeof lastError.message === 'string');
   return status.datasetId === SEASONAL_PROCESSOR_STATUS_DATASET_ID &&
     typeof status.state === 'string' && VALID_STATES.has(status.state as SeasonalProcessorState) &&
     Number.isSafeInteger(status.processorVersion) && Number(status.processorVersion) > 0 &&
     typeof status.lastAttemptAt === 'string' &&
     Number.isSafeInteger(status.consecutiveFailures) && Number(status.consecutiveFailures) >= 0 &&
-    typeof status.updatedAt === 'string';
+    typeof status.updatedAt === 'string' && countsValid && stringsValid && errorValid;
 }
 
 function openDiagnosticsDatabase(): Promise<IDBDatabase> {
@@ -123,7 +131,11 @@ export async function saveSeasonalProcessorStatus(
         verified = isValidStatus(readBackRequest.result) &&
           readBackRequest.result.state === nextStatus?.state &&
           readBackRequest.result.lastAttemptAt === nextStatus?.lastAttemptAt &&
-          readBackRequest.result.processorVersion === nextStatus?.processorVersion;
+          readBackRequest.result.processorVersion === nextStatus?.processorVersion &&
+          readBackRequest.result.consecutiveFailures === nextStatus?.consecutiveFailures &&
+          readBackRequest.result.rowCount === nextStatus?.rowCount &&
+          readBackRequest.result.sourceCommitId === nextStatus?.sourceCommitId &&
+          JSON.stringify(readBackRequest.result.lastError ?? null) === JSON.stringify(nextStatus?.lastError ?? null);
       };
       readBackRequest.onerror = () => reject(readBackRequest.error ?? new Error('Seasonal diagnostics read-back failed.'));
     };
