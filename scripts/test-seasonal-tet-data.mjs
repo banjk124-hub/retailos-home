@@ -108,6 +108,7 @@ assert.match(seasonalCache, /rowStore\.delete\(\[SEASONAL_CATALOG_DATASET_ID, ol
   "Seasonal cache removes only rows absent from the new committed source.");
 assert.match(seasonalCache, /sourceCommitId/);
 assert.match(seasonalCache, /identityAmbiguous/);
+assert.match(seasonalCache, /rowSetFingerprint/);
 assert.match(seasonalCache, /sourceColumns: rawRow\.slice\(\)/,
   "Seasonal cache retains every source column for future consumers.");
 assert.match(hamperCatalogSync, /getSeasonalCatalogSnapshot/);
