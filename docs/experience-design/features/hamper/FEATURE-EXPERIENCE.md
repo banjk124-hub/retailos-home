@@ -20,7 +20,7 @@
 - Nhân viên có thể bị gián đoạn, chuyển màn hình, reload, mất mạng hoặc tiếp tục trên thiết bị khác.
 - Danh mục sản phẩm lấy từ dataset ton-gia đã commit trong Data Platform Shared Local Cache.
 - Feature Cache giữ danh mục đã parse; Working State giữ bản nháp của nhân viên trên thiết bị.
-- Consumer app/session-scoped dùng `startSharedDatasetConsumer` để reconcile danh mục từ Shared Cache độc lập route; Feature Cache lưu source commit identity và processor version. Active workspace reread cache mới mà không reset Working State.
+- App/session-scoped Seasonal processor dùng `startSharedDatasetConsumer` để chuẩn hóa `ton-gia` vào Seasonal Shared Derived Cache; Hamper project các row này vào Feature Cache riêng. Active workspace reread cache mới mà không reset Working State. Giỏ tạm đồng bộ giữa các thiết bị của cùng nhân viên là phạm vi riêng, chưa được triển khai trong P3.
 - Hamper đã lưu là dữ liệu dùng chung; không phải giao dịch kho và không thay đổi tồn.
 
 ## 3. Baseline đã rà soát
@@ -212,3 +212,12 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 
 - Deployment boundary: mỗi cửa hàng là một App deployment độc lập với cấu hình và data environment riêng (Supabase project/Cloudflare environment riêng khi clone triển khai). Không tạo tenant/SITE dimension dùng chung trong một project.
 - Supabase chỉ xác thực identity/session hợp lệ và bảo vệ ranh giới dữ liệu của App; không triển khai role/feature authorization cho Hamper. Quyền thao tác nghiệp vụ do Frontend/Experience layer quyết định.
+
+
+## P3 — Seasonal Shared Derived Cache
+
+Hamper không còn parse trực tiếp source `ton-gia` từ Shared Local Cache. App runtime khởi chạy Seasonal processor; processor giữ từng source row riêng, phân loại identity theo multiplicity GOLDCODE hiện tại và reconciles row-level changes trong IndexedDB. Hamper chuyển các row đã chuẩn hóa thành projection giá/tìm kiếm do Hamper sở hữu. Cache nguồn, Seasonal cache, Hamper Feature Cache và Working State không ghi đè lẫn nhau.
+
+Tài liệu contract: [Seasonal Shared Derived Cache](../../../seasonal/SEASONAL_SHARED_DERIVED_CACHE.md).
+
+Giỏ tạm có thể được đồng bộ riêng giữa các thiết bị của cùng một nhân viên theo quyết định mới. Nó không được phát vào topic dùng chung cho nhân viên khác và chưa thuộc P3; cần thiết kế persistence/revision/restore riêng trước khi triển khai.

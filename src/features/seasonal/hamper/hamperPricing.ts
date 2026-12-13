@@ -1,3 +1,5 @@
+import type { SeasonalProductRow } from '../data/seasonalCatalogCache';
+
 const VND_FORMATTER = new Intl.NumberFormat('vi-VN', {
   style: 'currency',
   currency: 'VND',
@@ -135,37 +137,9 @@ export function hasHamperPriceChanged(
     || baseline.promotionLabel !== product.price.promotionLabel;
 }
 
-const EXPECTED_HEADERS = [
-  'NGUỒN',
-  'GOLDCODE',
-  'TÊN SẢN PHẨM',
-  'BARCODE',
-  'TỒN',
-  'GIÁ BÁN',
-  'NGÀY CẬP NHẬT',
-  'THÔNG TIN',
-  'ẢNH BARCODE',
-  'BANNER',
-  'GIÁ BÁN HIỂN THỊ',
-] as const;
-
 function toText(value: unknown): string {
   if (value === null || value === undefined) return '';
   return String(value).trim();
-}
-
-function parseGroupedInteger(value: unknown): number | null {
-  if (typeof value === 'number') {
-    return Number.isSafeInteger(value) ? value : null;
-  }
-  const text = toText(value);
-  if (!text || !/^-?(?:\d+|\d{1,3}(?:[.,]\d{3})+)$/.test(text)) return null;
-  const parsed = Number(text.replace(/[.,]/g, ''));
-  return Number.isSafeInteger(parsed) ? parsed : null;
-}
-
-export function parseStock(value: unknown): number | null {
-  return parseGroupedInteger(value);
 }
 
 function parseMoney(value: string): number | null {
@@ -227,71 +201,25 @@ export function parseDisplayedPrice(rawValue: unknown): ParsedPrice {
   };
 }
 
-/** Parse every non-empty source row independently; GOLDCODE multiplicity is classified after parsing. */
-export function parseTonGiaDataset(data: unknown): HamperProduct[] {
-  if (!Array.isArray(data) || data.length < 1 || !Array.isArray(data[0])) {
-    throw new Error('Dataset TỒN GIÁ không có cấu trúc bảng hợp lệ.');
-  }
-  const header = data[0].map(toText);
-  if (header.length !== EXPECTED_HEADERS.length || EXPECTED_HEADERS.some((value, index) => header[index] !== value)) {
-    throw new Error('Cấu trúc cột TỒN GIÁ không khớp hợp đồng dữ liệu.');
-  }
-
-  const rows: Array<HamperProduct & { sourceRowNumber: number }> = [];
-  data.slice(1).forEach((rawRow, index) => {
-    if (!Array.isArray(rawRow) || rawRow.length !== EXPECTED_HEADERS.length) {
-      throw new Error('Dòng dữ liệu TỒN GIÁ thứ ' + (index + 2) + ' không đủ 11 cột.');
-    }
-    const row = rawRow as unknown[];
-    if (row.every((value) => toText(value) === '')) return;
-    const imageUrl = toText(row[8]);
-    const goldcode = toText(row[1]);
-    const name = toText(row[2]);
-    const barcode = toText(row[3]);
-    if (!goldcode || !name) {
-      throw new Error('Dòng dữ liệu TỒN GIÁ thứ ' + (index + 2) + ' thiếu GOLDCODE hoặc TÊN SẢN PHẨM.');
-    }
-    rows.push({
-      source: toText(row[0]),
-      goldcode,
-      name,
-      barcode,
-      stock: parseStock(row[4]),
-      imageUrl: /^https?:\/\//i.test(imageUrl) ? imageUrl : null,
-      displayPriceRaw: toText(row[10]),
-      searchText: normalizeSearch([name, goldcode, barcode].join(' ')),
-      price: parseDisplayedPrice(row[10]),
-      sourceRowNumber: index + 2,
-    });
-  });
-
-  const goldcodeCounts = new Map<string, number>();
-  const pairCounts = new Map<string, number>();
-  for (const row of rows) {
-    goldcodeCounts.set(row.goldcode, (goldcodeCounts.get(row.goldcode) ?? 0) + 1);
-    const pairKey = JSON.stringify([row.goldcode, row.barcode]);
-    pairCounts.set(pairKey, (pairCounts.get(pairKey) ?? 0) + 1);
-  }
-
-  return rows.map((row) => {
-    const groupCount = goldcodeCounts.get(row.goldcode) ?? 0;
-    const pairKey = JSON.stringify([row.goldcode, row.barcode]);
-    const pairCount = pairCounts.get(pairKey) ?? 0;
-    const catalogIdentityMode = groupCount === 1 ? 'goldcode' : 'goldcode-barcode';
-    const catalogIdentityAmbiguous = groupCount > 1 && (!row.barcode || pairCount > 1);
-    const catalogRowId = groupCount === 1
-      ? `gold:${encodeURIComponent(row.goldcode)}`
-      : catalogIdentityAmbiguous
-        ? `ambiguous:${encodeURIComponent(row.goldcode)}:${row.sourceRowNumber}`
-        : `gold-bar:${encodeURIComponent(row.goldcode)}:${encodeURIComponent(row.barcode)}`;
-    return {
-      ...row,
-      catalogRowId,
-      catalogIdentityMode,
-      catalogIdentityAmbiguous,
-    };
-  });
+/** Project shared Seasonal rows into the Hamper-owned pricing/search contract. */
+export function toHamperProducts(rows: readonly SeasonalProductRow[]): HamperProduct[] {
+  return rows.map((row) => ({
+    source: row.source,
+    goldcode: row.goldcode,
+    name: row.name,
+    barcode: row.barcode,
+    stock: row.stock,
+    imageUrl: row.imageUrl,
+    displayPriceRaw: row.displayPriceRaw,
+    searchText: normalizeSearch([row.name, row.goldcode, row.barcode].join(' ')),
+    price: parseDisplayedPrice(row.displayPriceRaw),
+    catalogRowId: row.rowId,
+    catalogIdentityMode: row.identityMode,
+    catalogIdentityAmbiguous: row.identityAmbiguous,
+    sourceRowNumber: row.sourceRowNumber,
+  }));
 }
+
 
 function normalizeSearch(value: string): string {
   return value.toLocaleLowerCase('vi-VN').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim();

@@ -290,3 +290,47 @@ The repository migration filenames have been renamed to those exact versions. SQ
 CI runs `scripts/test-seasonal-tet-data.mjs` through `npm run preflight`; its explicit migration file reads now fail if these canonical files are absent. The current `.github/workflows/ci.yml` contains no Supabase CLI setup, `db push`, migration apply, or Production database credentials. Database migrations therefore remain a separately controlled operation and are not auto-applied by this CI workflow.
 
 **Safety boundary:** DEV history was inspected read-only. No migration was re-run, no migration repair was issued, and Production was not accessed or modified during this reconciliation.
+
+
+## 16. P3 — Seasonal Shared Derived Cache
+
+### Ownership decision
+- Data Platform Shared Local Cache remains the authoritative committed source.
+- Seasonal owns one app/session-scoped normalization and row-reconciliation layer for Seasonal consumers.
+- Hamper consumes Seasonal normalized rows and retains its independent Hamper Feature Cache, price parser, price baseline and employee Working State.
+- Tết catalog and Hamper Kit are future consumers only; P3 does not introduce their business schemas or screens.
+- No Cloudflare or Supabase resource is added for catalog rows.
+
+### Implemented source path
+`ton-gia → Seasonal Shared Derived Cache → Hamper Feature Cache → Hamper workspace`
+
+The Seasonal cache stores one normalized row per non-empty source row. It preserves duplicates and source order. Current multiplicity determines row identity: one GOLDCODE row uses GOLDCODE; multiple rows require a unique GOLDCODE + BARCODE; repeated/blank pairs remain ambiguous.
+
+### Identity and reconciliation
+The processor compares release ID, snapshot date, exact Shared Cache commit identity, source schema version and processor version. Same release/date with a changed commit ID is a new input. Same processed identity skips parsing and row writes.
+
+A single IndexedDB transaction:
+- inserts new row IDs;
+- updates rows whose normalized fingerprint changed;
+- deletes row IDs no longer present;
+- writes metadata and verifies row/meta read-back.
+
+A parse, validation, older-source or transaction failure does not replace the last-known-good Seasonal cache. Hamper's own Feature Cache and Working State remain independent.
+
+### Lifecycle
+- Seasonal source processing starts from authenticated App runtime, independently of the route.
+- Reconciliation uses Shared Cache commit invalidations, explicit feature-entry requests, startup, visibility/pageshow, online recovery and bounded retry.
+- No periodic polling or Cloud/API discovery is used for local cache recovery.
+- Events are invalidation hints and carry source identity only; consumers reread IndexedDB.
+
+### P3 status
+- [x] Seasonal normalized row contract and conditional row identity.
+- [x] Local IndexedDB derived cache with incremental row reconciliation and read-back verification.
+- [x] Hamper projection consumes Seasonal rows rather than parsing the source dataset itself.
+- [x] Seasonal processing is owned by authenticated App runtime.
+- [x] P2 pending-mutation validator no longer rejects duplicate GOLDCODE lines.
+- [ ] Exact-head CI and browser regression acceptance.
+- [ ] Fresh-install, two-tab invalidation, same-release/new-commit and Working State preservation evidence.
+- [ ] P4 observability and Home indicator reconciliation.
+
+No Supabase migration has been applied and no Production deployment has been performed.

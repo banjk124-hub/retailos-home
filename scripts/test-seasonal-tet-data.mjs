@@ -10,6 +10,8 @@ const seasonal = read("src/features/seasonal/TetSeasonalPage.tsx");
 const hamper = read("src/features/seasonal/hamper/HamperBuilder.tsx");
 const hamperWorkspace = read("src/features/seasonal/hamper/useHamperWorkspace.ts");
 const hamperCatalogSync = read("src/features/seasonal/hamper/hamperCatalogSync.ts");
+const seasonalCache = read("src/features/seasonal/data/seasonalCatalogCache.ts");
+const seasonalSync = read("src/features/seasonal/data/seasonalCatalogSync.ts");
 const sharedDatasetConsumer = read("src/features/data/sharedDatasetConsumer.ts");
 const hamperLibrary = read("src/features/seasonal/hamper/HamperLibraryView.tsx");
 const hamperProducts = read("src/features/seasonal/hamper/HamperProductResults.tsx");
@@ -96,8 +98,24 @@ assert.match(seasonal, /Danh mục sản phẩm Tết/);
 assert.match(seasonal, /Hamper Kit/);
 assert.match(seasonal, /Hamper tự chọn/);
 assert.match(seasonal, /HamperBuilder/);
-assert.match(hamperCatalogSync, /startSharedDatasetConsumer/,
-  "Hamper must use the shared app-scoped Shared Cache consumer lifecycle.");
+assert.match(seasonalSync, /startSharedDatasetConsumer/,
+  "Seasonal owns the app-scoped source Shared Cache consumer lifecycle.");
+assert.match(seasonalSync, /datasetIds: \[SEASONAL_CATALOG_DATASET_ID\]/);
+assert.match(seasonalCache, /parseSeasonalCatalogRows/);
+assert.match(seasonalCache, /rowStore\.put\(row\)/,
+  "Seasonal cache writes only added or changed normalized rows.");
+assert.match(seasonalCache, /rowStore\.delete\(\[SEASONAL_CATALOG_DATASET_ID, oldRow\.rowId\]\)/,
+  "Seasonal cache removes only rows absent from the new committed source.");
+assert.match(seasonalCache, /sourceCommitId/);
+assert.match(seasonalCache, /identityAmbiguous/);
+assert.match(seasonalCache, /rowSetFingerprint/);
+assert.match(seasonalCache, /sourceColumns: rawRow\.slice\(\)/,
+  "Seasonal cache retains every source column for future consumers.");
+assert.match(hamperCatalogSync, /getSeasonalCatalogSnapshot/);
+assert.match(hamperCatalogSync, /toHamperProducts/);
+assert.doesNotMatch(hamperCatalogSync, /parseTonGiaDataset|startSharedDatasetConsumer/,
+  "Hamper is a consumer of the Seasonal cache, not a second source parser.");
+assert.match(app, /startSeasonalCatalogSync/);
 assert.match(app, /startHamperCatalogSync/,
   "Hamper derived-cache synchronization must be owned by the authenticated app runtime, not its route.");
 assert.match(app, /if \(!employee\) return/,
@@ -108,12 +126,14 @@ assert.match(app, /startSharedDatasetEventBridge/);
 assert.match(cache, /new BroadcastChannel\(SHARED_DATASETS_CHANNEL_NAME\)/,
   "Committed Shared Cache versions must reach other active app tabs.");
 assert.match(cache, /sharedDatasetChannel\?\.postMessage\(detail\)/);
-assert.match(hamperCatalogSync, /datasetIds: \['ton-gia'\]/);
 assert.match(sharedDatasetConsumer, /getCachedSnapshotDatasets\(datasetIds\)/);
 assert.match(sharedDatasetConsumer, /SHARED_DATASETS_UPDATED_EVENT/);
 assert.match(sharedDatasetConsumer, /visibilitychange/);
-assert.match(sharedDatasetConsumer, /setInterval/,
-  'Shared Cache consumers must periodically reconcile local IndexedDB to recover missed invalidations.');
+assert.doesNotMatch(sharedDatasetConsumer, /setInterval/,
+  'Shared Cache recovery must use lifecycle events, not periodic polling.');
+assert.match(sharedDatasetConsumer, /requestSharedDatasetReconciliation/);
+assert.match(sharedDatasetConsumer, /pageshow/);
+assert.match(hamperWorkspace, /requestSharedDatasetReconciliation\(\['ton-gia'\]\)/);
 assert.match(sharedDatasetConsumer, /scheduleRetry/);
 assert.match(sharedDatasetConsumer, /rerunRequested/);
 assert.match(hamperCatalogSync, /commitHamperCatalogCache/);
@@ -123,8 +143,8 @@ assert.match(hamperLocalStore, /readBack\.result\.processorVersion !== next\.pro
   "The Feature Cache processed marker must be verified in the same commit transaction as its output.");
 assert.match(hamperCatalogSync, /current\.processorVersion === HAMPER_CATALOG_PROCESSOR_VERSION/,
   "Hamper must skip processing only when both source and transformation versions already match.");
-assert.match(hamperCatalogSync, /current\.sourceCachedAt === source\.cachedAt/,
-  "The Feature Cache must compare the exact Shared Cache commit identity, not only release/date labels.");
+assert.match(hamperCatalogSync, /current\.sourceCachedAt === meta\.sourceCachedAt/,
+  "The Hamper projection must compare the exact Seasonal source commit identity.");
 assert.match(hamperLocalStore, /sourceCachedAt: input\.sourceCachedAt/);
 assert.match(hamperLocalStore, /resolve\(true\)/,
   "The Feature Cache output and processed source identity must be verified before the consumer emits an update.");
@@ -157,7 +177,7 @@ assert.match(hamper, /useHamperWorkspace/);
 assert.doesNotMatch(hamper, /catalogError|setCatalogError/,
   "Background catalog refresh errors must not leak into employee-facing UI.");
 assert.match(hamper, /formatHamperSnapshotDate/);
-assert.match(sharedDatasetConsumer, /last-known-good Feature Cache is retained/);
+assert.match(sharedDatasetConsumer, /last-known-good feature-owned cache is retained/);
 assert.match(hamper, /HamperLibraryView/);
 assert.match(hamper, /HamperProductResults/);
 assert.match(hamper, /HamperProductDetailSheet/);
@@ -341,8 +361,9 @@ assert.doesNotMatch(hamper + hamperWorkspace, /setInterval\s*\(/,
 assert.match(hamperWorkspace, /useDeferredValue/);
 assert.match(pricing, /searchText: normalizeSearch/);
 assert.match(pricing, /parseDisplayedPrice/);
-assert.match(pricing, /parseStock/);
-assert.match(pricing, /GIÁ BÁN HIỂN THỊ/);
+assert.match(seasonalCache, /parseSeasonalStock/);
+assert.match(seasonalCache, /GIÁ BÁN HIỂN THỊ/,
+  "The source header contract belongs to the shared Seasonal processor.");
 assert.doesNotMatch(pricing, /row\[5\].*fallback|GIÁ BÁN.*fallback/,
   "GIÁ BÁN must never silently replace GIÁ BÁN HIỂN THỊ.");
 assert.match(hamperSchema, /alter table public\.tet_hampers enable row level security/);
@@ -379,6 +400,8 @@ assert.match(hamperMultiRowMigration, /delete from public\.tet_hamper_items[\s\S
 assert.match(hamperLocalStore, /new Set\(hamper\.items\.map\(\(item\) => item\.id\)\)/,
   "The local committed snapshot validates row UUID identity, not GOLDCODE uniqueness.");
 assert.doesNotMatch(hamperLocalStore, /new Set\(hamper\.items\.map\(\(item\) => item\.goldcode\)\)/);
+assert.doesNotMatch(hamperLocalStore, /new Set\(state\.pendingMutation\.items\.map\(\(item\) => item\.goldcode\)\)/,
+  "Pending save recovery must preserve multiple selected rows that share a GOLDCODE.");
 assert.doesNotMatch(hamperWorkspace, /hasDuplicateGoldcodeLines/,
   "P2 removes the temporary client-side save restriction for repeated GOLDCODE rows.");
 assert.match(runtime, /DATASET_REQUEST_TIMEOUT_MS = 45_000/,

@@ -31,7 +31,7 @@ Publisher giữ nguyên thứ tự dòng/cột, duplicate, barcode dạng chuỗ
 
 | Dataset | Data class hiện tại | Update policy đã xác minh | Consumer/feature | Output cache |
 |---|---|---|---|---|
-| `ton-gia` | Snapshot source | Nằm trong STEP7 release hiện tại; lịch publish theo ETL chain | Chưa xác định đầy đủ | Chưa xác định |
+| `ton-gia` | Snapshot source | Nằm trong STEP7 release hiện tại; lịch publish theo ETL chain | Seasonal processor → Hamper projection | Seasonal Shared Derived Cache + Hamper Feature Cache |
 | `thay-doi-gia` | Snapshot source | Nằm trong STEP7 release hiện tại; lịch publish theo ETL chain | Chưa xác định đầy đủ | Chưa xác định |
 | `thung-lo` | Snapshot source | Nằm trong STEP7 release hiện tại; lịch publish theo ETL chain | Chưa xác định đầy đủ | Chưa xác định |
 | `date` | Snapshot source | Nằm trong STEP7 release hiện tại; lịch publish theo ETL chain | Chưa xác định đầy đủ | Chưa xác định |
@@ -88,21 +88,36 @@ Các class trên là taxonomy đích, chưa có nghĩa manifest hiện đã hỗ
 Ghi nhận contract tại §3.1 và cập nhật consumer/dependency matrix. Bảo toàn quy tắc blank/null/date, duplicate/order và thứ tự header. Không thêm output cache vào source dataset inventory; output cache thuộc feature owner và phải có ID riêng.
 
 
-## Feature consumer mapping — Tết Hamper tự chọn
+## Seasonal derived-cache mapping — Tết
 
-The Seasonal Tết Feature is a business consumer of the existing Shared Local Cache. It reads only the committed dataset ID `ton-gia`; it does not register a central consumer or change Data Platform ownership.
+The committed `ton-gia` dataset is normalized once by the app/session-scoped Seasonal processor into the local Seasonal Shared Derived Cache. Every normalized record also retains all 11 original source cells in `sourceColumns`, in their original order and value types, so future Seasonal consumers do not lose fields they have not yet activated. Hamper consumes that projection and creates its own Feature Cache. The source Shared Local Cache remains authoritative; neither derived cache is a new source of truth.
 
-| Dataset field | Consumer behavior |
-|---|---|
-| NGUỒN | Display product source |
-| GOLDCODE | Stable product key; preserve as text |
-| TÊN SẢN PHẨM | Product lookup and display |
-| BARCODE | Manual lookup and existing scanner lookup; preserve as text |
-| TỒN | Parse as integer and validate selected quantity |
-| ẢNH BARCODE | Product image |
-| GIÁ BÁN HIỂN THỊ | Parse price lines and calculate current price |
-| GIÁ BÁN | Not a fallback for displayed-price parsing |
+| Layer | Owner | Responsibility | Persistence |
+|---|---|---|---|
+| Source snapshot | Data Platform | Verify and atomically commit the published dataset | Existing Shared Local Cache IndexedDB |
+| Seasonal Shared Derived Cache | Seasonal | Normalize source fields, preserve every source row, reconcile row-level changes | `retailos-seasonal-derived-cache` IndexedDB |
+| Hamper Feature Cache | Hamper | Parse `GIÁ BÁN HIỂN THỊ`, build search projection and current product presentation | `retailos-hamper-feature` IndexedDB |
+| Hamper Working State | Hamper / employee | Preserve current in-progress selection and edits | Employee-scoped local IndexedDB |
+| Finalized shared Hampers | Hamper / Supabase | Persist confirmed shared selection and saved price evidence | Existing Supabase DEV project |
 
-The Feature subscribes to `retailos:shared-datasets-updated`, filters for `ton-gia`, then rereads that dataset from Shared Local Cache. It preserves local Working State and recalculates current price/stock presentation.
+### `ton-gia` field ownership
 
-Saved hamper data is separate from the source dataset and is stored in Supabase DEV tables `tet_hampers` and `tet_hamper_items`. Supabase Realtime carries only hamper invalidation/version metadata; it does not transport product rows or snapshot releases.
+| Source field | Seasonal normalized row | Hamper use |
+|---|---|---|
+| NGUỒN | `source` | Product source display |
+| GOLDCODE | `goldcode` | Search and conditional row identity; not globally unique |
+| TÊN SẢN PHẨM | `name` | Product name/search |
+| BARCODE | `barcode` | Search/scanner and conditional row identity |
+| TỒN | `stockRaw`, `stock` | Current stock validation |
+| ẢNH BARCODE | `imageUrl` | Product image |
+| GIÁ BÁN HIỂN THỊ | `displayPriceRaw` | Hamper-owned price parser |
+| GIÁ BÁN | `sourceColumns[5]` | Retained for future Seasonal consumers; never a Hamper fallback |
+| NGÀY CẬP NHẬT | `sourceColumns[6]` | Retained as source value; no Hamper date inference |
+| THÔNG TIN | `sourceColumns[7]` | Retained for future Seasonal consumers |
+| BANNER | `sourceColumns[9]` | Retained for future Seasonal consumers |
+
+Every non-empty source row remains distinct. Single-row GOLDCODE groups use GOLDCODE identity; multi-row groups require a unique GOLDCODE + BARCODE pair; repeated/blank pairs remain explicitly ambiguous. No deduplication or aggregation is performed.
+
+The Seasonal cache records source release/date, exact Shared Cache commit identity, source schema version and processor version. Same release/date with a changed commit ID still triggers processing. An unchanged identity skips processing and row writes. Changed rows are updated, new rows inserted, removed rows deleted, and metadata plus row records are verified in one IndexedDB transaction.
+
+The cache is local-only. It does not use Cloudflare or Supabase for derived product rows and does not create a network sync/realtime path. Hamper Kit and the Tết product catalog are future consumers; their workflows and schemas are not introduced by P3.

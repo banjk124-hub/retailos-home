@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { parseTonGiaDataset } from '../../src/features/seasonal/hamper/hamperPricing';
+import { parseSeasonalCatalogRows } from '../../src/features/seasonal/data/seasonalCatalogCache';
+import { toHamperProducts } from '../../src/features/seasonal/hamper/hamperPricing';
 
 async function resetHamperDatabase(page: import('@playwright/test').Page) {
   await page.goto('/');
@@ -8,6 +9,16 @@ async function resetHamperDatabase(page: import('@playwright/test').Page) {
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error ?? new Error('Could not reset Hamper feature database.'));
     request.onblocked = () => reject(new Error('Hamper feature database reset was blocked.'));
+  }));
+}
+
+async function resetSeasonalDatabase(page: import('@playwright/test').Page) {
+  await page.goto('/');
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase('retailos-seasonal-derived-cache');
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error ?? new Error('Could not reset Seasonal derived cache.'));
+    request.onblocked = () => reject(new Error('Seasonal derived cache reset was blocked.'));
   }));
 }
 
@@ -523,13 +534,13 @@ test('HAM-A preserves duplicate GOLDCODE source rows and rejects incomplete prod
   const header = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
   const row = ['KHO', '000123', 'Sản phẩm A', '0893123', 5, 10000, '20261212', '', '', '', 'THƯỜNG: 10.000đ'];
   const duplicate = row.map((value, index) => index === 2 ? 'Sản phẩm B' : value);
-  const parsedDuplicates = parseTonGiaDataset([header, row, duplicate]);
+  const parsedDuplicates = toHamperProducts(parseSeasonalCatalogRows([header, row, duplicate]));
   expect(parsedDuplicates).toHaveLength(2);
   expect(parsedDuplicates.map((product) => product.name)).toEqual(['Sản phẩm A', 'Sản phẩm B']);
   expect(parsedDuplicates.map((product) => product.goldcode)).toEqual(['000123', '000123']);
-  expect(() => parseTonGiaDataset([header, row, ['', '', 'Thiếu mã', '', 1, 0, '', '', '', '', '']]))
+  expect(() => parseSeasonalCatalogRows([header, row, ['', '', 'Thiếu mã', '', 1, 0, '', '', '', '', '']]))
     .toThrow('thiếu GOLDCODE hoặc TÊN SẢN PHẨM');
-  expect(parseTonGiaDataset([header, row, Array(11).fill('')])).toHaveLength(1);
+  expect(toHamperProducts(parseSeasonalCatalogRows([header, row, Array(11).fill('')]))).toHaveLength(1);
 });
 
 
@@ -736,13 +747,25 @@ test('HAM-A restores the exact pending save request and payload after a page rel
     const items = [{
       goldcode: '000123',
       barcode: '0893123',
-      product_name: 'Sản phẩm kiểm thử',
+      product_name: 'Sản phẩm kiểm thử A',
       image_url: null,
       quantity: 2,
       applied_price: 10000,
       regular_price: null,
       promotion_label: null,
       raw_display_price: 'THƯỜNG: 10.000đ',
+      snapshot_release_id: 'release-a',
+      snapshot_date: '2026-12-13',
+    }, {
+      goldcode: '000123',
+      barcode: '0893124',
+      product_name: 'Sản phẩm kiểm thử B',
+      image_url: null,
+      quantity: 1,
+      applied_price: 12000,
+      regular_price: null,
+      promotion_label: null,
+      raw_display_price: 'THƯỜNG: 12.000đ',
       snapshot_release_id: 'release-a',
       snapshot_date: '2026-12-13',
     }];
@@ -763,7 +786,7 @@ test('HAM-A restores the exact pending save request and payload after a page rel
       userId: 'employee-recovery',
       selectedHamper: null,
       hamperName: 'Bộ quà cần khôi phục',
-      draftItems: [{ goldcode: '000123', quantity: 2 }],
+      draftItems: [{ goldcode: '000123', quantity: 2 }, { goldcode: '000123', quantity: 1 }],
       pendingMutation,
     });
   });
@@ -774,7 +797,7 @@ test('HAM-A restores the exact pending save request and payload after a page rel
   });
   expect(restored?.pendingMutation).toMatchObject({
     requestId: '8e7d2c10-72d2-4d9b-9d34-16a1a3c91c42',
-    items: [{ goldcode: '000123', quantity: 2 }],
+    items: [{ goldcode: '000123', quantity: 2 }, { goldcode: '000123', quantity: 1 }],
   });
   expect(restored?.pendingMutation?.fingerprint).toBe(JSON.stringify({
     hamperId: null,
@@ -787,9 +810,11 @@ test('HAM-A restores the exact pending save request and payload after a page rel
 
 test('HAM-10 bootstraps from existing Shared Cache and reconciles same-release source commits idempotently', async ({ page }) => {
   await resetHamperDatabase(page);
+  await resetSeasonalDatabase(page);
   const result = await page.evaluate(async () => {
     const cache: any = await import('/src/features/data/moduleDataService.ts');
     const sync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
+    const seasonalSync: any = await import('/src/features/seasonal/data/seasonalCatalogSync.ts');
     const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
     const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
     const row = (name: string, stock: number) => ['KHO', '000123', name, '0893123', stock, 10000, '2099-01-01', '', '', '', 'THƯỜNG: 10.000đ'];
@@ -801,6 +826,7 @@ test('HAM-10 bootstraps from existing Shared Cache and reconciles same-release s
     await cache.commitSharedSnapshotDatasets(releaseId, snapshotDate, [
       { datasetId: 'ton-gia', data: [headers, row('Sản phẩm ban đầu', 8)], schemaVersion: 'ton-gia-v1' },
     ], { emitEvent: false, publishedAt });
+    const stopSeasonal = seasonalSync.startSeasonalCatalogSync();
     let stop: (() => void) | null = sync.startHamperCatalogSync();
     let stopSecond: (() => void) | null = null;
     const waitForCatalog = async (expectedName: string) => {
@@ -842,6 +868,7 @@ test('HAM-10 bootstraps from existing Shared Cache and reconciles same-release s
     } finally {
       stop?.();
       stopSecond?.();
+      stopSeasonal();
     }
   });
   expect(result).toEqual({
@@ -857,9 +884,11 @@ test('HAM-10 bootstraps from existing Shared Cache and reconciles same-release s
 
 test('HAM-11 a failed source parse recovers through bounded retry without another source event', async ({ page }) => {
   await resetHamperDatabase(page);
+  await resetSeasonalDatabase(page);
   const result = await page.evaluate(async () => {
     const cache: any = await import('/src/features/data/moduleDataService.ts');
     const sync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
+    const seasonalSync: any = await import('/src/features/seasonal/data/seasonalCatalogSync.ts');
     const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
     const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
     const valid = [headers, ['KHO', '000456', 'Sản phẩm phục hồi', '0893456', 5, 10000, '2099-01-02', '', '', '', 'THƯỜNG: 10.000đ']];
@@ -872,6 +901,7 @@ test('HAM-11 a failed source parse recovers through bounded retry without anothe
       observedFailure = true;
       originalWarn(...args);
     };
+    const stopSeasonal = seasonalSync.startSeasonalCatalogSync();
     const stop = sync.startHamperCatalogSync();
     try {
       for (let index = 0; index < 100 && !observedFailure; index += 1) {
@@ -889,6 +919,7 @@ test('HAM-11 a failed source parse recovers through bounded retry without anothe
       return { observedFailure, recoveredReleaseId: catalog?.releaseId, recoveredName: catalog?.products[0]?.name };
     } finally {
       stop();
+      stopSeasonal();
       console.warn = originalWarn;
     }
   });
@@ -902,11 +933,14 @@ test('HAM-11 a failed source parse recovers through bounded retry without anothe
 
 test('HAM-12 a first Snapshot commit initializes the catalog after an empty local install', async ({ page }) => {
   await resetHamperDatabase(page);
+  await resetSeasonalDatabase(page);
   const result = await page.evaluate(async () => {
     const cache: any = await import('/src/features/data/moduleDataService.ts');
     const sync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
+    const seasonalSync: any = await import('/src/features/seasonal/data/seasonalCatalogSync.ts');
     const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
     const before = await cache.getCachedSnapshotDatasets(['ton-gia']);
+    const stopSeasonal = seasonalSync.startSeasonalCatalogSync();
     const stop = sync.startHamperCatalogSync();
     try {
       const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
@@ -926,6 +960,7 @@ test('HAM-12 a first Snapshot commit initializes the catalog after an empty loca
       };
     } finally {
       stop();
+      stopSeasonal();
     }
   });
   expect(result).toEqual({
@@ -936,25 +971,29 @@ test('HAM-12 a first Snapshot commit initializes the catalog after an empty loca
 });
 
 
-test('HAM-14 reconciles an eventless Shared Cache replacement during the same active app session', async ({ page }) => {
+test('HAM-14 recovers an eventless Shared Cache replacement on explicit feature-entry reconciliation without polling', async ({ page }) => {
   await resetHamperDatabase(page);
+  await resetSeasonalDatabase(page);
   const result = await page.evaluate(async () => {
     const cache: any = await import('/src/features/data/moduleDataService.ts');
-    const sync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
+    const consumer: any = await import('/src/features/data/sharedDatasetConsumer.ts');
+    const seasonalSync: any = await import('/src/features/seasonal/data/seasonalCatalogSync.ts');
+    const hamperSync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
     const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
     const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
     const row = (name: string, stock: number) => ['KHO', '009876', name, '08939876', stock, 12000, '2099-01-06', '', '', '', 'THƯỜNG: 12.000đ'];
     await cache.commitSharedSnapshotDatasets('same-release-no-event', '2099-01-06', [
       { datasetId: 'ton-gia', data: [headers, row('Nguồn A', 9)], schemaVersion: 'ton-gia-v1' },
     ], { emitEvent: false });
-    const stop = sync.startHamperCatalogSync({ reconcileIntervalMs: 20 });
+    const stopSeasonal = seasonalSync.startSeasonalCatalogSync();
+    const stopHamper = hamperSync.startHamperCatalogSync();
     const waitFor = async (name: string) => {
       for (let index = 0; index < 150; index += 1) {
         const catalog = await local.getHamperCatalogCache();
         if (catalog?.products[0]?.name === name) return catalog;
         await new Promise((resolve) => window.setTimeout(resolve, 10));
       }
-      throw new Error('Hamper did not reconcile eventless source: ' + name);
+      throw new Error('Hamper did not reconcile source: ' + name);
     };
     try {
       const first = await waitFor('Nguồn A');
@@ -962,20 +1001,26 @@ test('HAM-14 reconciles an eventless Shared Cache replacement during the same ac
       await cache.commitSharedSnapshotDatasets('same-release-no-event', '2099-01-06', [
         { datasetId: 'ton-gia', data: [headers, row('Nguồn B', 3)], schemaVersion: 'ton-gia-v1' },
       ], { emitEvent: false });
+      await new Promise((resolve) => window.setTimeout(resolve, 100));
+      const beforeRequest = await local.getHamperCatalogCache();
+      consumer.requestSharedDatasetReconciliation(['ton-gia']);
       const second = await waitFor('Nguồn B');
       return {
         firstCommitIdPresent: typeof firstCommitId === 'string' && firstCommitId.length > 0,
+        noPeriodicReconciliation: beforeRequest?.products[0]?.name === 'Nguồn A',
         commitIdentityChanged: second.sourceCommitId !== firstCommitId,
         releaseIdUnchanged: second.releaseId === 'same-release-no-event',
         stockUpdated: second.products[0].stock,
         productName: second.products[0].name,
       };
     } finally {
-      stop();
+      stopHamper();
+      stopSeasonal();
     }
   });
   expect(result).toEqual({
     firstCommitIdPresent: true,
+    noPeriodicReconciliation: true,
     commitIdentityChanged: true,
     releaseIdUnchanged: true,
     stockUpdated: 3,
@@ -985,6 +1030,7 @@ test('HAM-14 reconciles an eventless Shared Cache replacement during the same ac
 
 test('HAM-13 sibling tabs refresh their active Hamper workspace after one Feature Cache commit', async ({ page, context }) => {
   await resetHamperDatabase(page);
+  await resetSeasonalDatabase(page);
   const secondTab = await context.newPage();
   await secondTab.goto('/');
   await page.goto('/');
@@ -992,11 +1038,13 @@ test('HAM-13 sibling tabs refresh their active Hamper workspace after one Featur
   const start = async (target: import('@playwright/test').Page) => target.evaluate(async () => {
     const data: any = await import('/src/features/data/moduleDataService.ts');
     const sync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
+    const seasonalSync: any = await import('/src/features/seasonal/data/seasonalCatalogSync.ts');
     const bridge = data.startSharedDatasetEventBridge();
+    const stopSeasonal = seasonalSync.startSeasonalCatalogSync();
     const stop = sync.startHamperCatalogSync();
     let workspaceUpdates = 0;
     window.addEventListener(sync.HAMPER_CATALOG_CACHE_UPDATED_EVENT, () => { workspaceUpdates += 1; });
-    (window as any).__hamperConsumerCleanup = () => { stop(); bridge(); };
+    (window as any).__hamperConsumerCleanup = () => { stop(); stopSeasonal(); bridge(); };
     (window as any).__hamperWorkspaceUpdates = () => workspaceUpdates;
   });
   await start(page);
@@ -1028,4 +1076,127 @@ test('HAM-13 sibling tabs refresh their active Hamper workspace after one Featur
   expect(secondTabState.releaseId).toBe('hamper-two-tab-release');
   expect(secondTabState.name).toBe('Sản phẩm hai tab');
   expect(secondTabState.updates).toBeGreaterThan(0);
+});
+
+
+test('SEASONAL-01 preserves duplicate rows and incrementally reconciles the shared derived cache', async ({ page }) => {
+  await page.goto('/');
+  await resetSeasonalDatabase(page);
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase('retailos-seasonal-derived-cache');
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error ?? new Error('Could not reset Seasonal derived cache.'));
+    request.onblocked = () => reject(new Error('Seasonal derived cache reset was blocked.'));
+  }));
+  const result = await page.evaluate(async () => {
+    const seasonal: any = await import('/src/features/seasonal/data/seasonalCatalogCache.ts');
+    const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+    const rowA = ['KHO', '000123', 'Sản phẩm A', '111', 5, 10000, '2026-12-13', '', '', '', 'THƯỜNG: 10.000đ'];
+    const rowB = ['QUẦY', '000123', 'Sản phẩm B', '222', 3, 12000, '2026-12-13', '', '', '', 'THƯỜNG: 12.000đ'];
+    const rowC = ['KHO', '000456', 'Sản phẩm C', '333', 7, 15000, '2026-12-13', '', '', '', 'THƯỜNG: 15.000đ'];
+    const source = (data: unknown[][], commitId: string, cachedAt: string, snapshotDate = '2026-12-13') => ({
+      moduleId: 'dataset:ton-gia',
+      datasetId: 'ton-gia',
+      releaseId: 'release-13',
+      snapshotDate,
+      publishedAt: '2026-12-13T01:00:00.000Z',
+      cachedAt,
+      commitId,
+      schemaVersion: '1',
+      data,
+    });
+    const firstSource = source([headers, rowA, rowB, rowC], 'commit-a', '2026-12-13T01:01:00.000Z');
+    const firstRows = seasonal.parseSeasonalCatalogRows(firstSource.data);
+    const ambiguousRows = seasonal.parseSeasonalCatalogRows([headers, rowA, [...rowA]]);
+    const nullRow = ['KHO', '000999', 'Sản phẩm Null', null, null, null, null, null, null, null, null];
+    const parsedNullRow = seasonal.parseSeasonalCatalogRows([headers, nullRow]);
+    const firstCommit = await seasonal.commitSeasonalCatalogCache({ source: firstSource, products: firstRows });
+    const firstSnapshot = await seasonal.getSeasonalCatalogSnapshot();
+
+    const changedA = [...rowA];
+    changedA[4] = 4;
+    const rowD = ['KHO', '000789', 'Sản phẩm D', '444', 2, 20000, '2026-12-13', '', '', '', 'THƯỜNG: 20.000đ'];
+    const secondSource = source([headers, changedA, Array(11).fill(''), rowC, rowD], 'commit-b', '2026-12-13T01:02:00.000Z');
+    const secondRows = seasonal.parseSeasonalCatalogRows(secondSource.data);
+    const secondCommit = await seasonal.commitSeasonalCatalogCache({ source: secondSource, products: secondRows });
+    const secondSnapshot = await seasonal.getSeasonalCatalogSnapshot();
+    const repeated = await seasonal.commitSeasonalCatalogCache({ source: secondSource, products: secondRows });
+    await new Promise<void>((resolve, reject) => {
+      const open = indexedDB.open('retailos-seasonal-derived-cache');
+      open.onerror = () => reject(open.error ?? new Error('Could not open Seasonal cache for corruption fixture.'));
+      open.onsuccess = () => {
+        const database = open.result;
+        const transaction = database.transaction('product-rows', 'readwrite');
+        const store = transaction.objectStore('product-rows');
+        const request = store.index('datasetId').getAll('ton-gia');
+        request.onsuccess = () => {
+          const first = request.result[0];
+          first.stock = 999;
+          store.put(first);
+        };
+        transaction.oncomplete = () => { database.close(); resolve(); };
+        transaction.onerror = () => { database.close(); reject(transaction.error ?? new Error('Could not mutate cache fixture.')); };
+      };
+    });
+    let corruptedReadRejected = false;
+    try {
+      await seasonal.getSeasonalCatalogSnapshot();
+    } catch {
+      corruptedReadRejected = true;
+    }
+    const repaired = await seasonal.commitSeasonalCatalogCache({ source: secondSource, products: secondRows });
+    const afterRepair = await seasonal.getSeasonalCatalogSnapshot();
+
+    let olderRejected = false;
+    try {
+      const olderSource = source([headers, rowA], 'commit-old', '2026-12-12T01:00:00.000Z', '2026-12-12');
+      await seasonal.commitSeasonalCatalogCache({ source: olderSource, products: seasonal.parseSeasonalCatalogRows(olderSource.data) });
+    } catch {
+      olderRejected = true;
+    }
+    const afterOlder = await seasonal.getSeasonalCatalogSnapshot();
+    return {
+      firstRows: firstSnapshot?.products.length,
+      ambiguousPairRows: ambiguousRows.length,
+      ambiguousPairFlags: ambiguousRows.every((row: any) => row.identityAmbiguous),
+      ambiguousPairRowIdsDistinct: new Set(ambiguousRows.map((row: any) => row.rowId)).size === 2,
+      nullStock: parsedNullRow[0]?.stock,
+      nullBarcodePreserved: parsedNullRow[0]?.sourceColumns[3] === null,
+      sourceColumnsCount: firstSnapshot?.products[0]?.sourceColumns.length,
+      duplicateGoldcodeRows: firstSnapshot?.products.filter((row: any) => row.goldcode === '000123').length,
+      firstAdded: firstCommit.meta.addedRows,
+      second: {
+        added: secondCommit.meta.addedRows,
+        updated: secondCommit.meta.updatedRows,
+        removed: secondCommit.meta.removedRows,
+        unchanged: secondCommit.meta.unchangedRows,
+        total: secondSnapshot?.products.length,
+        changedStock: secondSnapshot?.products.find((row: any) => row.goldcode === '000123')?.stock,
+      },
+      sameIdentitySkipped: repeated.committed === false,
+      corruptedReadRejected,
+      repairCommitted: repaired.committed,
+      repairedStock: afterRepair?.products[0]?.stock,
+      olderRejected,
+      retainedCommit: afterOlder?.meta.sourceCommitId,
+    };
+  });
+  expect(result).toEqual({
+    firstRows: 3,
+    ambiguousPairRows: 2,
+    ambiguousPairFlags: true,
+    ambiguousPairRowIdsDistinct: true,
+    nullStock: null,
+    nullBarcodePreserved: true,
+    sourceColumnsCount: 11,
+    duplicateGoldcodeRows: 2,
+    firstAdded: 3,
+    second: { added: 2, updated: 0, removed: 2, unchanged: 1, total: 3, changedStock: 4 },
+    sameIdentitySkipped: true,
+    corruptedReadRejected: true,
+    repairCommitted: true,
+    repairedStock: 4,
+    olderRejected: true,
+    retainedCommit: 'commit-b',
+  });
 });

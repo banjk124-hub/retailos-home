@@ -10,6 +10,7 @@ import { validateEmployeeSession } from './features/auth/services/sessionProfile
 import { supabaseClient } from './features/auth/services/supabaseClient';
 import { clearCachedModuleData, startSharedDatasetEventBridge } from './features/data/moduleDataService';
 import { startHamperCatalogSync } from './features/seasonal/hamper/hamperCatalogSync';
+import { startSeasonalCatalogSync } from './features/seasonal/data/seasonalCatalogSync';
 import { startSnapshotReleaseRuntime } from './features/data/snapshotReleaseRuntime';
 import type { EmployeeSession } from './shared/domain/employee';
 import { getDepartment } from './shared/config/departments';
@@ -244,6 +245,7 @@ export default function App() {
     // Local Feature consumers depend on the authenticated app runtime and local
     // Shared Cache, not on Supabase availability or a mounted Feature route.
     const stopDatasetEventBridge = startSharedDatasetEventBridge();
+    const stopSeasonalCatalogSync = startSeasonalCatalogSync();
     const stopHamperCatalogSync = startHamperCatalogSync();
 
     // Snapshot transfer still requires the authenticated Data API token. Keep
@@ -266,6 +268,7 @@ export default function App() {
       authSubscription?.unsubscribe();
       runtime?.stop();
       stopHamperCatalogSync();
+      stopSeasonalCatalogSync();
       stopDatasetEventBridge();
     };
   }, [employee]);

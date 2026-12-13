@@ -1,6 +1,6 @@
 # Tết — Hamper tự chọn
 
-**Status:** DEV implementation complete; GitHub CI green; Cloudflare Pages preview deployed. Authenticated live Realtime delivery and employee browser acceptance remain pending. Production has not been changed.
+**Status:** P3 Seasonal Shared Derived Cache integration in progress. Existing Hamper saved-list DEV workflow remains separate. Production has not been changed.
 
 ## 1. Scope
 
@@ -14,7 +14,7 @@ The shared audience is the employee population authenticated against this Retail
 
 ## 2. Source data and field contract
 
-Hamper declares only dataset ID `ton-gia` to the shared `startSharedDatasetConsumer` lifecycle. The consumer bootstraps from an existing Shared Cache at app startup, waits for the first committed dataset on an empty device, responds to relevant commit invalidations, rereads IndexedDB and retries transient processing/read failures. Hamper still owns source identity comparison, parsing, price/stock rules and Feature Cache; it does not read the source workbook directly or change the Data Platform schema.
+The authenticated App runtime starts the Seasonal `ton-gia` processor. It reads only the committed Data Platform Shared Local Cache, normalizes every source row into the local Seasonal Shared Derived Cache, and reconciles by source commit identity plus processor version. Hamper consumes those normalized rows to build its independent Feature Cache and owns price interpretation, search projection, price baselines, quantity validation and Working State. It does not parse the source workbook directly or change the Data Platform schema. See [Seasonal Shared Derived Cache](./SEASONAL_SHARED_DERIVED_CACHE.md).
 
 | TỒN GIÁ column | Feature use |
 |---|---|
