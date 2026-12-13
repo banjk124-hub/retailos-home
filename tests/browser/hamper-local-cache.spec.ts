@@ -1109,6 +1109,31 @@ test('SEASONAL-01 preserves duplicate rows and incrementally reconciles the shar
     const secondCommit = await seasonal.commitSeasonalCatalogCache({ source: secondSource, products: secondRows });
     const secondSnapshot = await seasonal.getSeasonalCatalogSnapshot();
     const repeated = await seasonal.commitSeasonalCatalogCache({ source: secondSource, products: secondRows });
+    await new Promise<void>((resolve, reject) => {
+      const open = indexedDB.open('retailos-seasonal-derived-cache');
+      open.onerror = () => reject(open.error ?? new Error('Could not open Seasonal cache for corruption fixture.'));
+      open.onsuccess = () => {
+        const database = open.result;
+        const transaction = database.transaction('product-rows', 'readwrite');
+        const store = transaction.objectStore('product-rows');
+        const request = store.index('datasetId').getAll('ton-gia');
+        request.onsuccess = () => {
+          const first = request.result[0];
+          first.stock = 999;
+          store.put(first);
+        };
+        transaction.oncomplete = () => { database.close(); resolve(); };
+        transaction.onerror = () => { database.close(); reject(transaction.error ?? new Error('Could not mutate cache fixture.')); };
+      };
+    });
+    let corruptedReadRejected = false;
+    try {
+      await seasonal.getSeasonalCatalogSnapshot();
+    } catch {
+      corruptedReadRejected = true;
+    }
+    const repaired = await seasonal.commitSeasonalCatalogCache({ source: secondSource, products: secondRows });
+    const afterRepair = await seasonal.getSeasonalCatalogSnapshot();
 
     let olderRejected = false;
     try {
@@ -1137,6 +1162,9 @@ test('SEASONAL-01 preserves duplicate rows and incrementally reconciles the shar
         changedStock: secondSnapshot?.products.find((row: any) => row.goldcode === '000123')?.stock,
       },
       sameIdentitySkipped: repeated.committed === false,
+      corruptedReadRejected,
+      repairCommitted: repaired.committed,
+      repairedStock: afterRepair?.products[0]?.stock,
       olderRejected,
       retainedCommit: afterOlder?.meta.sourceCommitId,
     };
@@ -1153,6 +1181,9 @@ test('SEASONAL-01 preserves duplicate rows and incrementally reconciles the shar
     firstAdded: 3,
     second: { added: 2, updated: 0, removed: 2, unchanged: 1, total: 3, changedStock: 4 },
     sameIdentitySkipped: true,
+    corruptedReadRejected: true,
+    repairCommitted: true,
+    repairedStock: 4,
     olderRejected: true,
     retainedCommit: 'commit-b',
   });
