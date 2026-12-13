@@ -27,11 +27,11 @@ States:
 - `loading`: initial local read is in progress.
 - `empty`: no expected dataset is committed locally.
 - `partial`: one or more but not all expected datasets are present.
-- `ready`: all expected datasets are present with a consistent release ID and snapshot date.
-- `mixed`: present datasets span different release IDs or snapshot dates.
+- `ready`: all expected datasets are present with a consistent release ID, snapshot date and commit ID.
+- `mixed`: present datasets span different release IDs, snapshot dates or commit IDs.
 - `unavailable`: IndexedDB read failed.
 
-The indicator displays dataset count and the committed snapshot date. It does not infer cloud availability or claim a dataset is current merely because a browser is online.
+The indicator displays dataset count and the committed snapshot date. A same-release/date upload with a new commit ID is still detected as a mixed source set until all expected datasets belong to the same commit. It does not infer cloud availability or claim a dataset is current merely because a browser is online.
 
 ## 3. Seasonal processor diagnostics
 
