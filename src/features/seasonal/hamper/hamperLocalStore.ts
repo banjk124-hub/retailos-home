@@ -1,4 +1,5 @@
 import type { HamperCatalogIdentityMode, HamperPriceBaseline, HamperProduct } from './hamperPricing';
+import type { HamperSnapshotDiffSummary } from './hamperSnapshotDiff';
 
 const DATABASE_NAME = 'retailos-hamper-feature';
 const DATABASE_VERSION = 3;
@@ -9,7 +10,7 @@ const MUTATION_JOURNAL_STORE = 'mutation-journal';
 const CATALOG_KEY = 'ton-gia';
 const SCHEMA_VERSION = 1;
 /** Increment when the source-to-catalog transformation semantics change. */
-export const HAMPER_CATALOG_PROCESSOR_VERSION = 4;
+export const HAMPER_CATALOG_PROCESSOR_VERSION = 5;
 const SHARED_CACHE_SCHEMA_VERSION = 2;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -83,6 +84,10 @@ type HamperCatalogRecord = {
   sourceCachedAt?: string;
   sourceCommitId?: string;
   sourceSchemaVersion?: string;
+  sourceDatasetId?: string;
+  sourceDerivedSchemaVersion?: number;
+  sourceDerivedProcessorVersion?: number;
+  diffSummary?: HamperSnapshotDiffSummary;
   cachedAt: string;
   products: HamperProduct[];
 };
@@ -172,6 +177,8 @@ function isValidProduct(value: unknown): value is HamperProduct {
     (product.catalogIdentityMode === undefined || product.catalogIdentityMode === 'goldcode' || product.catalogIdentityMode === 'goldcode-barcode') &&
     (product.catalogIdentityAmbiguous === undefined || typeof product.catalogIdentityAmbiguous === 'boolean') &&
     (product.sourceRowNumber === undefined || (Number.isSafeInteger(product.sourceRowNumber) && Number(product.sourceRowNumber) >= 2)) &&
+    (product.stockRaw === undefined || typeof product.stockRaw === 'string') &&
+    (product.sourceFingerprint === undefined || typeof product.sourceFingerprint === 'string') &&
     typeof price === 'object' && price !== null &&
     typeof price.valid === 'boolean' &&
     (price.appliedPrice === null || (Number.isSafeInteger(price.appliedPrice) && Number(price.appliedPrice) > 0)) &&
@@ -180,6 +187,19 @@ function isValidProduct(value: unknown): value is HamperProduct {
     Number.isSafeInteger(price.savingAmount) && price.savingAmount >= 0 &&
     Number.isFinite(price.savingPercent) && price.savingPercent >= 0 &&
     (!price.valid || (price.appliedPrice !== null && price.appliedPrice > 0));
+}
+
+function isValidDiffSummary(value: unknown): value is HamperSnapshotDiffSummary {
+  if (!value || typeof value !== 'object') return false;
+  const summary = value as Partial<HamperSnapshotDiffSummary>;
+  const counts = [
+    summary.totalRows, summary.unchangedRows, summary.updatedRows, summary.priceChangedRows,
+    summary.stockChangedRows, summary.productInfoChangedRows, summary.identityChangedRows,
+    summary.sourceMetadataChangedRows, summary.orderOnlyRows, summary.addedRows,
+    summary.removedRows, summary.unknownPreviousRows, summary.unknownCurrentRows,
+    summary.processedRows,
+  ];
+  return counts.every((count) => Number.isSafeInteger(count) && Number(count) >= 0);
 }
 
 function isValidCatalogRecord(value: unknown): value is HamperCatalogRecord {
@@ -193,6 +213,10 @@ function isValidCatalogRecord(value: unknown): value is HamperCatalogRecord {
     (record.sourceCachedAt === undefined || typeof record.sourceCachedAt === 'string') &&
     (record.sourceCommitId === undefined || typeof record.sourceCommitId === 'string') &&
     (record.sourceSchemaVersion === undefined || typeof record.sourceSchemaVersion === 'string') &&
+    (record.sourceDatasetId === undefined || typeof record.sourceDatasetId === 'string') &&
+    (record.sourceDerivedSchemaVersion === undefined || (Number.isSafeInteger(record.sourceDerivedSchemaVersion) && Number(record.sourceDerivedSchemaVersion) >= 1)) &&
+    (record.sourceDerivedProcessorVersion === undefined || (Number.isSafeInteger(record.sourceDerivedProcessorVersion) && Number(record.sourceDerivedProcessorVersion) >= 1)) &&
+    (record.diffSummary === undefined || isValidDiffSummary(record.diffSummary)) &&
     (record.processorVersion === undefined || (Number.isSafeInteger(record.processorVersion) && Number(record.processorVersion) >= 1)) &&
     Array.isArray(record.products) && record.products.every(isValidProduct);
 }
@@ -309,6 +333,10 @@ export async function commitHamperCatalogCache(input: {
   sourceCachedAt?: string;
   sourceCommitId?: string;
   sourceSchemaVersion?: string;
+  sourceDatasetId?: string;
+  sourceDerivedSchemaVersion?: number;
+  sourceDerivedProcessorVersion?: number;
+  diffSummary?: HamperSnapshotDiffSummary;
   products: readonly HamperProduct[];
 }): Promise<boolean> {
   if (!input.releaseId.trim() || !input.snapshotDate.trim() ||
@@ -325,6 +353,10 @@ export async function commitHamperCatalogCache(input: {
     ...(input.sourceCachedAt !== undefined ? { sourceCachedAt: input.sourceCachedAt } : {}),
     ...(input.sourceCommitId !== undefined ? { sourceCommitId: input.sourceCommitId } : {}),
     ...(input.sourceSchemaVersion !== undefined ? { sourceSchemaVersion: input.sourceSchemaVersion } : {}),
+    ...(input.sourceDatasetId !== undefined ? { sourceDatasetId: input.sourceDatasetId } : {}),
+    ...(input.sourceDerivedSchemaVersion !== undefined ? { sourceDerivedSchemaVersion: input.sourceDerivedSchemaVersion } : {}),
+    ...(input.sourceDerivedProcessorVersion !== undefined ? { sourceDerivedProcessorVersion: input.sourceDerivedProcessorVersion } : {}),
+    ...(input.diffSummary !== undefined ? { diffSummary: input.diffSummary } : {}),
     cachedAt: new Date().toISOString(),
     products: [...input.products],
   };
@@ -354,6 +386,9 @@ export async function commitHamperCatalogCache(input: {
             current.sourceCachedAt === next.sourceCachedAt &&
             current.sourceCommitId === next.sourceCommitId &&
             current.sourceSchemaVersion === next.sourceSchemaVersion &&
+            current.sourceDatasetId === next.sourceDatasetId &&
+            current.sourceDerivedSchemaVersion === next.sourceDerivedSchemaVersion &&
+            current.sourceDerivedProcessorVersion === next.sourceDerivedProcessorVersion &&
             current.processorVersion === next.processorVersion) {
           resolve(false);
           return;
@@ -372,7 +407,11 @@ export async function commitHamperCatalogCache(input: {
               readBack.result.sourceCachedAt !== next.sourceCachedAt ||
               readBack.result.sourceCommitId !== next.sourceCommitId ||
               readBack.result.sourceSchemaVersion !== next.sourceSchemaVersion ||
+              readBack.result.sourceDatasetId !== next.sourceDatasetId ||
+              readBack.result.sourceDerivedSchemaVersion !== next.sourceDerivedSchemaVersion ||
+              readBack.result.sourceDerivedProcessorVersion !== next.sourceDerivedProcessorVersion ||
               readBack.result.processorVersion !== next.processorVersion ||
+              JSON.stringify(readBack.result.diffSummary ?? null) !== JSON.stringify(next.diffSummary ?? null) ||
               JSON.stringify(readBack.result.products) !== JSON.stringify(next.products)) {
             reject(new Error('Xác minh cache catalog Hamper thất bại.'));
             return;
