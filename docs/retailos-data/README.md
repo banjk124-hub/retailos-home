@@ -53,6 +53,8 @@ PCR-01 là hợp đồng trình bày tính liên tục khi dữ liệu thay đ�
 
 Không xây central Feature scheduler, dependency registry, universal recalculation engine, Feature Cache coordinator, Supabase Realtime cho Snapshot, periodic polling hoặc bắt buộc Web Push. WebSocket chỉ tồn tại trong thời gian app runtime active, không phải kết nối chạy sau khi app đóng. Không triển khai business logic vào Worker/Shared Cache. Feature-specific cache/recompute/integration sẽ làm cùng từng Feature khi có yêu cầu thực tế.
 
+**Lưu ý về Feature processing:** Không có central scheduler không đồng nghĩa với việc Feature chỉ xử lý khi mở màn hình. Mọi Feature có derived Feature Cache phải tuân thủ hợp đồng consumer app/session-scoped độc lập route, processed-input identity, idempotent reconciliation và last-known-good được quy định tại [PCR-01](../ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md#feature-data-continuity-contract) và [SYSTEM §8](./SYSTEM.md#8-feature-and-presentation-boundary). Mỗi Feature tự triển khai consumer và business calculation của mình; Data Platform không làm thay.
+
 ## Quy tắc thay đổi
 
 1. Source/test/runtime evidence ưu tiên hơn tài liệu cũ.

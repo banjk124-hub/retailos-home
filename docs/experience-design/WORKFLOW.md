@@ -56,6 +56,10 @@ Answer these questions:
 - Which datasets/fields does this feature choose to consume, and which calculations/derived cache does the feature itself own?
 - What active user Working State must remain untouched?
 - Which exact UI regions depend on changed outputs? Can they update independently without full-screen refresh?
+- Does this Feature process and persist its derived cache while its route is not mounted, for as long as the authenticated app runtime is active?
+- What stable input/version identity is persisted with the Feature Cache? How does startup/re-entry skip already processed inputs and process only changed dependencies?
+- If the Feature is open during a commit, how are values, text, counts, controls, validation, selections and alerts reconciled without losing Working State or silently changing employee intent?
+- Are business alerts tied to concrete impact, affected entity and relevant task/device context, with stable deduplication across retries and startup reconciliation?
 - Does the user need to know anything? If so, is it a concrete business consequence or merely internal data-processing status?
 - How are first-use/no-cache, stale-but-usable, partial output, failed refresh, retry/resume and unavailable-for-operation cases represented truthfully?
 - How will continuity be maintained without delaying available content, blocking interaction, replaying whole-screen animations or creating technical progress UI?

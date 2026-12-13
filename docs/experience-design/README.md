@@ -32,6 +32,8 @@ The requester supplies the business need. The agent is responsible for translati
 
 PCR-01 is not a separate visual-effects checklist and must not be treated as an isolated ED concern. It is the application-wide contract connecting feature experience/presentation with data readiness, Shared Cache updates and background computation. The canonical authority is [PCR_01_PROGRESSIVE_CONTENT_REVEAL.md](../ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md); ED must apply it, not redefine or duplicate it.
 
+**Scope clarification:** ED remains the broad Experience Design discipline and operating workflow defined by this document: business/user discovery, task and journey design, information architecture, navigation, interaction, state/feedback, content, visual composition, motion, accessibility, platform adaptation, prototyping and validation. PCR-01 is one cross-cutting continuity/presentation contract that ED must apply where relevant; it is not the definition, boundary or primary purpose of ED.
+
 Every ED feature analysis must trace this complete chain:
 
 1. **Data/runtime side:** identify which content is already available from the last-known-good Local/Shared/Feature Cache; what is refreshed or computed in the background; what event/version signal is emitted after a valid commit; what can fail, retry or resume.

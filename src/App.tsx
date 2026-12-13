@@ -8,7 +8,8 @@ import { clearSession, readSession, saveSession } from './features/auth/services
 import { signOutCurrentDevice, toEmployeeSession } from './features/auth/services/employeeAuthGateway';
 import { validateEmployeeSession } from './features/auth/services/sessionProfileValidation';
 import { supabaseClient } from './features/auth/services/supabaseClient';
-import { clearCachedModuleData } from './features/data/moduleDataService';
+import { clearCachedModuleData, startSharedDatasetEventBridge } from './features/data/moduleDataService';
+import { startHamperCatalogSync } from './features/seasonal/hamper/hamperCatalogSync';
 import { startSnapshotReleaseRuntime } from './features/data/snapshotReleaseRuntime';
 import type { EmployeeSession } from './shared/domain/employee';
 import { getDepartment } from './shared/config/departments';
@@ -241,6 +242,10 @@ export default function App() {
     const authClient = supabaseClient;
     if (!employee || !authClient) return;
 
+    // Data consumers are app-scoped, not route-scoped: derived feature caches
+    // stay current even while their screens are not mounted.
+    const stopDatasetEventBridge = startSharedDatasetEventBridge();
+    const stopHamperCatalogSync = startHamperCatalogSync();
     const runtime = startSnapshotReleaseRuntime(async () => {
       const { data, error } = await authClient.auth.getSession();
       return error ? null : data.session?.access_token ?? null;
@@ -252,6 +257,8 @@ export default function App() {
     return () => {
       subscription.unsubscribe();
       runtime.stop();
+      stopHamperCatalogSync();
+      stopDatasetEventBridge();
     };
   }, [employee]);
 

@@ -9,6 +9,7 @@ const app = read("src/App.tsx");
 const seasonal = read("src/features/seasonal/TetSeasonalPage.tsx");
 const hamper = read("src/features/seasonal/hamper/HamperBuilder.tsx");
 const hamperWorkspace = read("src/features/seasonal/hamper/useHamperWorkspace.ts");
+const hamperCatalogSync = read("src/features/seasonal/hamper/hamperCatalogSync.ts");
 const hamperLibrary = read("src/features/seasonal/hamper/HamperLibraryView.tsx");
 const hamperProducts = read("src/features/seasonal/hamper/HamperProductResults.tsx");
 const hamperDetail = read("src/features/seasonal/hamper/HamperProductDetailSheet.tsx");
@@ -93,9 +94,37 @@ assert.match(seasonal, /Danh mục sản phẩm Tết/);
 assert.match(seasonal, /Hamper Kit/);
 assert.match(seasonal, /Hamper tự chọn/);
 assert.match(seasonal, /HamperBuilder/);
-assert.match(hamperWorkspace, /getCachedSnapshotDatasets\(\['ton-gia'\]\)/,
-  "Hamper must read the selected source dataset through Shared Local Cache.");
-assert.match(hamperWorkspace, /SHARED_DATASETS_UPDATED_EVENT/);
+assert.match(hamperCatalogSync, /getCachedSnapshotDatasets\(\['ton-gia'\]\)/,
+  "The app-scoped Hamper consumer must read the selected source dataset through Shared Local Cache.");
+assert.match(app, /startHamperCatalogSync/,
+  "Hamper derived-cache synchronization must be owned by the authenticated app runtime, not its route.");
+assert.match(app, /startSharedDatasetEventBridge/);
+assert.match(cache, /new BroadcastChannel\(SHARED_DATASETS_CHANNEL_NAME\)/,
+  "Committed Shared Cache versions must reach other active app tabs.");
+assert.match(cache, /sharedDatasetChannel\?\.postMessage\(detail\)/);
+assert.match(hamperCatalogSync, /getCachedSnapshotDatasets\(\['ton-gia'\]\)/);
+assert.match(hamperCatalogSync, /commitHamperCatalogCache/);
+assert.match(hamperCatalogSync, /HAMPER_CATALOG_PROCESSOR_VERSION/);
+assert.match(hamperLocalStore, /processorVersion: HAMPER_CATALOG_PROCESSOR_VERSION/);
+assert.match(hamperLocalStore, /readBack\.result\.processorVersion !== next\.processorVersion/,
+  "The Feature Cache processed marker must be verified in the same commit transaction as its output.");
+assert.match(hamperCatalogSync, /current\.processorVersion === HAMPER_CATALOG_PROCESSOR_VERSION/,
+  "Hamper must skip processing only when both source and transformation versions already match.");
+assert.match(hamperCatalogSync, /HAMPER_CATALOG_CACHE_UPDATED_EVENT/);
+assert.match(hamperCatalogSync, /window\.dispatchEvent\(new Event\(HAMPER_CATALOG_CACHE_UPDATED_EVENT\)\)/,
+  "The app-scoped consumer must notify an active feature view only after its derived cache commits.");
+assert.match(hamperWorkspace, /HAMPER_CATALOG_CACHE_UPDATED_EVENT/);
+assert.match(hamperWorkspace, /getHamperCatalogCache/);
+assert.match(hamperWorkspace, /const stockExceeded = !product \|\| product\.stock === null \|\| draft\.quantity > product\.stock/,
+  "A committed catalog change must recalculate stock constraints for the active draft.");
+assert.match(hamperPanel, /line\.stockExceeded &&/);
+assert.match(hamperPanel, /hasStockIssue && <div[^>]*role="alert"/,
+  "An active Hamper workspace must surface an actionable business warning when the latest stock invalidates a selected quantity.");
+assert.doesNotMatch(hamperWorkspace, /parseTonGiaDataset|commitHamperCatalogCache|getCachedSnapshotDatasets/,
+  "The route may hydrate committed feature cache but must not own source parsing or background recomputation.");
+assert.match(hamperCatalogSync, /visibilitychange/);
+assert.doesNotMatch(hamperWorkspace, /SHARED_DATASETS_UPDATED_EVENT/,
+  "Hamper route must not own background source-data synchronization.");
 assert.match(hamperRepository, /save_tet_hamper/);
 assert.match(hamperWorkspace, /registerExitGuard/);
 assert.match(hamperWorkspace, /status: 'block'/,
@@ -105,7 +134,7 @@ assert.match(hamper, /useHamperWorkspace/);
 assert.doesNotMatch(hamper, /catalogError|setCatalogError/,
   "Background catalog refresh errors must not leak into employee-facing UI.");
 assert.match(hamper, /formatHamperSnapshotDate/);
-assert.match(hamperWorkspace, /last-known-good data remains active/);
+assert.match(hamperCatalogSync, /last-known-good feature cache retained/);
 assert.match(hamper, /HamperLibraryView/);
 assert.match(hamper, /HamperProductResults/);
 assert.match(hamper, /HamperProductDetailSheet/);

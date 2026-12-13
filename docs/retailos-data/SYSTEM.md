@@ -120,6 +120,28 @@ Each Feature decides:
 
 PCR-01 defines continuity of rendered content when data changes, whether from background Snapshot refresh or normal employee interaction. It governs transitions such as number count, row-level replacement and chart updates. It is not a reason to move business logic into Data Platform. Data Platform only emits reliable committed-data change signals; the Feature/Presentation layer chooses the appropriate transition.
 
+### 8.1. Route-independent Feature Cache lifecycle
+
+A Feature that derives operational data from Shared Cache owns a consumer that is independent of its screen/route lifecycle. While the authenticated app runtime is active, that consumer remains able to process committed source changes even when the Feature page is not mounted. The consumer belongs to the Feature domain and starts/stops with the appropriate app/session runtime boundary; Data Platform does not host Feature business calculations.
+
+Required behavior:
+- Declare the dataset inputs and relevant schema/calculation version that determine the Feature output.
+- On a committed-data event, re-read the affected source datasets from Shared Cache. Treat the event as a change hint; never trust event payloads as the data source.
+- Build a stable processed-input identity from all relevant input versions plus the Feature calculation/schema version. Persist that identity with the successfully committed Feature Cache output.
+- Reconcile source identity against processed identity at app runtime startup/recovery. If they match, reuse the existing output without recomputation or redundant writes. If they differ, process only affected outputs.
+- Commit output and processed identity atomically where the persistence model permits. Never mark inputs processed before the derived output is durably committed. Same-input retries and duplicate/out-of-order events must be idempotent.
+- Preserve the last-known-good Feature Cache and previous processed identity when processing fails. Retry without exposing partial output.
+- Keep this lifecycle Feature-owned. These contracts do not introduce a platform-wide Feature scheduler, dependency registry, universal recalculation engine or generic Feature Cache coordinator.
+
+### 8.2. Feature state and presentation continuity
+
+When the Feature page is closed, its cache consumer prepares the latest valid output for the next entry. When the page is open, the same committed output must reconcile the live Feature state and only the affected UI regions. This includes operational values, text, counts, control availability, validation, selection constraints and business alerts.
+
+The Feature owns business-state reconciliation and preservation of Working State. PCR-01 governs how the changed content is surfaced. An active employee task must not be reset or have employee intent silently overwritten. A changed source value may make an in-progress action invalid; the Feature must expose the new truth and apply its explicit business conflict/validation rule.
+
+Business alerts are derived from concrete operational impact and relevant task/device context, not from the mere arrival of a release. They require stable event identity/deduplication so startup reconciliation and duplicate signals do not replay an already handled alert. Internal processing errors remain diagnostics unless they make a specific operation unsafe or unavailable.
+
+
 ## 9. Separation from Application Release Lifecycle
 
 `docs/ai-context/PWA_RUNTIME_RELEASE.md` owns application JS/CSS/WASM/assets, Service Worker candidate staging, consent, activation and rollback.

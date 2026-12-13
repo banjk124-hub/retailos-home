@@ -8,6 +8,8 @@ const SHARED_CACHE_STORE = 'shared-cache';
 const MUTATION_JOURNAL_STORE = 'mutation-journal';
 const CATALOG_KEY = 'ton-gia';
 const SCHEMA_VERSION = 1;
+/** Increment when the source-to-catalog transformation semantics change. */
+export const HAMPER_CATALOG_PROCESSOR_VERSION = 1;
 const SHARED_CACHE_SCHEMA_VERSION = 2;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -67,6 +69,7 @@ export type HamperWorkingState = {
 type HamperCatalogRecord = {
   key: typeof CATALOG_KEY;
   schemaVersion: number;
+  processorVersion?: number;
   releaseId: string;
   snapshotDate: string;
   publishedAt?: string;
@@ -173,6 +176,7 @@ function isValidCatalogRecord(value: unknown): value is HamperCatalogRecord {
     typeof record.releaseId === 'string' && record.releaseId.length > 0 &&
     typeof record.snapshotDate === 'string' && record.snapshotDate.length > 0 &&
     (record.publishedAt === undefined || typeof record.publishedAt === 'string') &&
+    (record.processorVersion === undefined || (Number.isSafeInteger(record.processorVersion) && Number(record.processorVersion) >= 1)) &&
     Array.isArray(record.products) && record.products.every(isValidProduct);
 }
 
@@ -291,6 +295,7 @@ export async function commitHamperCatalogCache(input: {
   const next: HamperCatalogRecord = {
     key: CATALOG_KEY,
     schemaVersion: SCHEMA_VERSION,
+    processorVersion: HAMPER_CATALOG_PROCESSOR_VERSION,
     releaseId: input.releaseId,
     snapshotDate: input.snapshotDate,
     ...(input.publishedAt ? { publishedAt: input.publishedAt } : {}),
@@ -326,6 +331,7 @@ export async function commitHamperCatalogCache(input: {
               readBack.result.releaseId !== next.releaseId ||
               readBack.result.snapshotDate !== next.snapshotDate ||
               readBack.result.publishedAt !== next.publishedAt ||
+              readBack.result.processorVersion !== next.processorVersion ||
               readBack.result.products.length !== next.products.length) {
             reject(new Error('Xác minh cache catalog Hamper thất bại.'));
             return;

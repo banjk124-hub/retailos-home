@@ -277,19 +277,60 @@ export async function getCachedSnapshotDatasets(
 }
 
 /** Notify Shared Cache consumers after the caller has completed commit verification. */
+type SharedDatasetUpdateDetail = {
+  releaseId: string;
+  snapshotDate: string;
+  updatedDatasetIds: string[];
+  committedAt: string;
+};
+
+const SHARED_DATASETS_CHANNEL_NAME = 'retailos:shared-datasets-v1';
+let sharedDatasetChannel: BroadcastChannel | null = null;
+let sharedDatasetBridgeUsers = 0;
+
+/**
+ * Bridges verified Shared Cache commits between active app tabs.
+ * The message contains versions/IDs only; consumers always reread IndexedDB.
+ */
+export function startSharedDatasetEventBridge(): () => void {
+  sharedDatasetBridgeUsers += 1;
+  if (!sharedDatasetChannel && typeof BroadcastChannel !== 'undefined') {
+    sharedDatasetChannel = new BroadcastChannel(SHARED_DATASETS_CHANNEL_NAME);
+    sharedDatasetChannel.addEventListener('message', (event: MessageEvent<SharedDatasetUpdateDetail>) => {
+      const detail = event.data;
+      if (!detail || typeof detail.releaseId !== 'string' ||
+          typeof detail.snapshotDate !== 'string' ||
+          !Array.isArray(detail.updatedDatasetIds) ||
+          !detail.updatedDatasetIds.every((id) => typeof id === 'string')) return;
+      window.dispatchEvent(new CustomEvent(SHARED_DATASETS_UPDATED_EVENT, { detail }));
+    });
+  }
+
+  let stopped = false;
+  return () => {
+    if (stopped) return;
+    stopped = true;
+    sharedDatasetBridgeUsers = Math.max(0, sharedDatasetBridgeUsers - 1);
+    if (sharedDatasetBridgeUsers === 0 && sharedDatasetChannel) {
+      sharedDatasetChannel.close();
+      sharedDatasetChannel = null;
+    }
+  };
+}
+
 export function dispatchSnapshotDatasetsUpdated(
   releaseId: string,
   snapshotDate: string,
   datasetIds: readonly SnapshotDatasetId[],
 ): void {
-  window.dispatchEvent(new CustomEvent(SHARED_DATASETS_UPDATED_EVENT, {
-    detail: {
-      releaseId,
-      snapshotDate,
-      updatedDatasetIds: [...datasetIds],
-      committedAt: new Date().toISOString(),
-    },
-  }));
+  const detail: SharedDatasetUpdateDetail = {
+    releaseId,
+    snapshotDate,
+    updatedDatasetIds: [...datasetIds],
+    committedAt: new Date().toISOString(),
+  };
+  window.dispatchEvent(new CustomEvent(SHARED_DATASETS_UPDATED_EVENT, { detail }));
+  sharedDatasetChannel?.postMessage(detail);
 }
 
 /**

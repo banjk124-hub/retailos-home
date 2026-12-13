@@ -73,6 +73,9 @@
 - PCR-01 v1.1 application and any justified feature-specific interpretation:
 - Last-known-good cache used at entry / first-use behavior:
 - Background refresh/computation and committed change/version signal:
+- Route-independent app/session-scoped Feature consumer while the screen is not mounted:
+- Stable processed-input identity (dataset versions + relevant calculation/schema version) and startup reconciliation:
+- Idempotency, atomic output/processed-marker commit, failure retry and last-known-good retention:
 - Feature-owned datasets, calculations, Feature Cache and Working State:
 - Affected outputs/regions and independent replacement behavior:
 - PCR-01 continuity: silent processing, no blocking/progress UI, preserve Working State, localized reveal/update:

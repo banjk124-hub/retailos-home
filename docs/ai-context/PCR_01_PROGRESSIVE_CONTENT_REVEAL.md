@@ -297,3 +297,35 @@ RetailOS phải tạo cảm giác mọi thứ luôn sẵn sàng để sử dụn
 ## Data Platform boundary clarification — 2026-12-09
 
 PCR-01 governs presentation continuity when rendered data changes, whether the change comes from a background Snapshot refresh or an ordinary employee action. Examples include number count transitions, row-level replacement and chart transitions. PCR-01 does not require Data Platform to own Feature dependency scheduling, business recalculation or Feature Cache generation. Data Platform publishes verified Shared Cache changes and reliable event/version signals; each Feature and its Presentation decide what changes and how to render that transition. All background delivery/validation/cache work remains silent: no employee-facing sync, loading, progress, toast, badge, banner, spinner or wait state. A business warning is permitted only when a concrete operation becomes unsafe or unavailable and must describe the business impact.
+
+
+## Feature data continuity contract — 2026-12-13
+
+PCR-01 applies to the employee experience whether the affected Feature screen is currently mounted or not. This section adds a cross-cutting continuity rule; it does not transfer Feature business logic to Data Platform and does not turn PCR-01 into a universal scheduler.
+
+### Route-independent feature processing
+
+- While the authenticated RetailOS app runtime is active, a Feature's required data consumer must not depend on its route/page being mounted. The owning Feature starts and stops its own app/session-scoped consumer at the appropriate runtime boundary.
+- After a committed Shared Cache change signal, the consumer re-reads the authoritative dataset through Shared Cache APIs. Events are invalidation/version hints, not data payloads or proof that a particular calculation is needed.
+- The Feature compares the current identity of its complete relevant inputs with the identity recorded alongside its last successfully committed Feature Cache. If the inputs and relevant calculation/schema version are unchanged, it reuses the existing output and performs no recalculation or redundant write.
+- A changed input identity invalidates only affected Feature outputs. The Feature computes them in the background and commits the complete valid output together with its processed-input identity. The processed marker must never advance before the output is durably committed. Repeating the same input must be safe (idempotent).
+- At authenticated app startup/recovery, each Feature reconciles its current source-input identity with its persisted processed-input identity. It processes only missing or changed inputs. Merely opening the app, revisiting a route, remounting a component or receiving a duplicate event must not trigger unconditional full recomputation.
+- If computation or persistence fails, retain the last-known-good Feature Cache and its prior processed marker; retry through the Feature's bounded/recoverable policy. A partially computed result must not be presented as current.
+
+### Closed screen versus active screen
+
+- **Feature screen not open:** its app-scoped consumer still prepares and persists the Feature Cache while the app runtime is active. When the employee enters the Feature, it reads the latest successfully processed cache immediately; screen entry is not the trigger for mandatory full recalculation.
+- **Feature screen currently open:** after a valid Feature Cache commit, the active experience reconciles only the affected business state and UI regions. This includes values, counts, labels/text, row content, button availability/enabled state, validation, selection constraints and actionable business alerts—not only charts or decorative animation.
+- Updates must preserve the employee's active journey and Working State. Do not reset a screen, discard a draft, silently rewrite an employee-entered value or replay unrelated UI. If new source truth makes an in-progress action invalid (for example, available stock changes from 2 to 1 while a pick quantity is being edited), show the new availability and resolve the resulting business constraint through the Feature's explicit rule and localized feedback. Do not silently mutate the employee's intent.
+- Presentation updates must be driven by the Feature's authoritative state/selectors and PCR-01 continuity rules, not direct DOM mutation or ad hoc component listeners.
+
+### Business-impact alerts
+
+- A data change alone is not a reason to alert. The owning Feature evaluates whether the change affects this device's current task, selected entities, pending work or an operation the employee can/should act on.
+- Alert only when there is a concrete business consequence that needs attention or changes what action is safe/available. Scope it to the affected entity and relevant task/device context; explain the consequence and next action in operational language.
+- Deduplicate alerts by a stable business-event identity and maintain their lifecycle (active, acknowledged/resolved or no longer applicable). App startup, duplicate events and cache reconciliation must not replay the same alert as new.
+- Technical refresh, cache preparation, retry and processing failures remain diagnostics. Surface them only when they create a concrete business limitation, and describe that limitation rather than the pipeline error.
+
+### Execution boundary
+
+A closed Feature screen is not the same as a closed PWA. Browsers may suspend or terminate page execution when the app is backgrounded or force-closed. Do not claim guaranteed processing after force-close; persist source/processed identities and recover on the next authenticated startup or foreground reconciliation. This limitation does not justify tying Feature processing to route mounting while the app runtime is active.
