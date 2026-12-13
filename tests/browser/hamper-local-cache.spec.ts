@@ -1227,7 +1227,7 @@ test('HAM-15 applies only changed snapshot rows and classifies duplicate-barcode
       row('000003', 'Sản phẩm C1', '333', 31, 30000),
       row('000003', 'Sản phẩm C2 mới', '666', 40, 40000),
       row('000006', 'Sản phẩm F mới', '6666', 60, 60000),
-      row('000007', 'Sản phẩm G mới', '777', 70, 70000),
+      row('000007', 'Sản phẩm G cũ', '777', 70, 70000, 'Thông tin cập nhật'),
       row('000002', 'Sản phẩm B', '222', 20, 20000),
     ]);
     const result = diff.reconcileHamperSnapshot(previousProducts, nextRows);
@@ -1252,9 +1252,9 @@ test('HAM-15 applies only changed snapshot rows and classifies duplicate-barcode
     stockChangedRows: 1,
     productInfoChangedRows: 1,
     identityChangedRows: 0,
-    sourceMetadataChangedRows: 0,
+    sourceMetadataChangedRows: 1,
     processorRebuildRows: 0,
-    orderOnlyRows: 1,
+    orderOnlyRows: 0,
     addedRows: 1,
     removedRows: 1,
     unknownPreviousRows: 1,
@@ -1403,6 +1403,7 @@ test('HAM-18 persists P6 source identity and row-diff summary with the committed
       sourceDerivedSchemaVersion: record?.sourceDerivedSchemaVersion,
       sourceDerivedProcessorVersion: record?.sourceDerivedProcessorVersion,
       sourceFingerprint: Boolean(record?.products[0]?.sourceFingerprint),
+      sourceColumnsFingerprint: Boolean(record?.products[0]?.sourceColumnsFingerprint),
       stockRaw: record?.products[0]?.stockRaw,
       diffSummary: record?.diffSummary,
     };
@@ -1412,6 +1413,7 @@ test('HAM-18 persists P6 source identity and row-diff summary with the committed
     sourceDerivedSchemaVersion: 1,
     sourceDerivedProcessorVersion: 1,
     sourceFingerprint: true,
+    sourceColumnsFingerprint: true,
     stockRaw: '5',
     diffSummary: {
       totalRows: 1, unchangedRows: 0, updatedRows: 0, priceChangedRows: 0,
