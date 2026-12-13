@@ -8,6 +8,7 @@ const homeDataHook = readFileSync(new URL('../src/features/home/hooks/useHomeSha
 const homeStatusRules = readFileSync(new URL('../src/features/home/sharedSnapshotStatusRules.ts', import.meta.url), 'utf8');
 const seasonalDiagnostics = readFileSync(new URL('../src/features/seasonal/data/seasonalProcessorDiagnostics.ts', import.meta.url), 'utf8');
 const seasonalCache = readFileSync(new URL('../src/features/seasonal/data/seasonalCatalogCache.ts', import.meta.url), 'utf8');
+const seasonalSync = readFileSync(new URL('../src/features/seasonal/data/seasonalCatalogSync.ts', import.meta.url), 'utf8');
 
 
 assert.match(home, /useHomeSnapshotNotices\(\)/);
@@ -35,6 +36,7 @@ assert.match(homeStatusRules, /summarizeSharedSnapshotStatus/);
 assert.match(homeStatusRules, /summarizeSeasonalCacheStatus/);
 assert.match(seasonalDiagnostics, /retailos-seasonal-diagnostics/);
 assert.match(seasonalDiagnostics, /SEASONAL_PROCESSOR_STATUS_UPDATED_EVENT/);
+assert.match(seasonalSync, /SEASONAL_DERIVED_CACHE_UPDATED_EVENT/);
 assert.doesNotMatch(seasonalDiagnostics, /supabase|cloudflare|fetch\(/i);
 const statusRulesSource = readFileSync(new URL('../src/features/home/sharedSnapshotStatusRules.ts', import.meta.url), 'utf8');
 const statusRulesCompiled = ts.transpileModule(statusRulesSource, {
