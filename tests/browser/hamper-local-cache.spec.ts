@@ -890,3 +890,51 @@ test('HAM-12 a first Snapshot commit initializes the catalog after an empty loca
     initializedProduct: 'Sản phẩm đầu tiên',
   });
 });
+
+
+test('HAM-13 sibling tabs refresh their active Hamper workspace after one Feature Cache commit', async ({ page, context }) => {
+  await resetHamperDatabase(page);
+  const secondTab = await context.newPage();
+  await secondTab.goto('/');
+  await page.goto('/');
+
+  const start = async (target: import('@playwright/test').Page) => target.evaluate(async () => {
+    const data: any = await import('/src/features/data/moduleDataService.ts');
+    const sync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
+    const bridge = data.startSharedDatasetEventBridge();
+    const stop = sync.startHamperCatalogSync();
+    let workspaceUpdates = 0;
+    window.addEventListener(sync.HAMPER_CATALOG_CACHE_UPDATED_EVENT, () => { workspaceUpdates += 1; });
+    (window as any).__hamperConsumerCleanup = () => { stop(); bridge(); };
+    (window as any).__hamperWorkspaceUpdates = () => workspaceUpdates;
+  });
+  await start(page);
+  await start(secondTab);
+
+  await page.evaluate(async () => {
+    const cache: any = await import('/src/features/data/moduleDataService.ts');
+    const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+    await cache.commitSharedSnapshotDatasets('hamper-two-tab-release', '2099-01-04', [
+      { datasetId: 'ton-gia', data: [headers, ['KHO', '001234', 'Sản phẩm hai tab', '08931234', 6, 11000, '2099-01-04', '', '', '', 'THƯỜNG: 11.000đ']] },
+    ]);
+  });
+
+  const secondTabState = await secondTab.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    for (let index = 0; index < 100; index += 1) {
+      const catalog = await local.getHamperCatalogCache();
+      const updates = (window as any).__hamperWorkspaceUpdates?.() ?? 0;
+      if (catalog?.releaseId === 'hamper-two-tab-release' && updates > 0) {
+        return { releaseId: catalog.releaseId, name: catalog.products[0]?.name, updates };
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, 10));
+    }
+    return { releaseId: null, name: null, updates: (window as any).__hamperWorkspaceUpdates?.() ?? 0 };
+  });
+
+  await page.evaluate(() => (window as any).__hamperConsumerCleanup?.());
+  await secondTab.evaluate(() => (window as any).__hamperConsumerCleanup?.());
+  expect(secondTabState.releaseId).toBe('hamper-two-tab-release');
+  expect(secondTabState.name).toBe('Sản phẩm hai tab');
+  expect(secondTabState.updates).toBeGreaterThan(0);
+});
