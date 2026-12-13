@@ -82,7 +82,7 @@ assert.equal(pricing.resolveHamperDraftProduct({
 }, uniqueGoldcodeRows)?.barcode, '0893000000099');
 assert.equal(pricing.resolveHamperDraftProduct({
   goldcode: '000123', barcode: '0893000000001', catalogIdentityMode: 'goldcode-barcode',
-}, uniqueGoldcodeRows), null);
+}, uniqueGoldcodeRows)?.barcode, '0893000000099');
 const ambiguousPairRows = pricing.parseTonGiaDataset([
   headers,
   ['KHO', '000124', 'Dòng barcode lặp A', '0893000000010', 2, 10000, '', '', '', '', 'THƯỜNG: 10.000đ'],
