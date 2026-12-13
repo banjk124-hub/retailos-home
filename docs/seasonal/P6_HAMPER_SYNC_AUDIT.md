@@ -48,7 +48,7 @@ The authenticated App runtime starts both Seasonal and Hamper consumers independ
 
 The earlier code path had two relevant failure modes:
 
-1. The source parser rejected duplicate GOLDCODE groups. The day-13 source was reported to contain duplicate groups, so a valid newer source could fail before producing a new catalog. The current Seasonal parser preserves those rows and classifies identity by current multiplicity; P0/P1/P2 changes were merged in PRs #347, #348 and #349.
+1. The source parser rejected duplicate GOLDCODE groups. This was a material failure mode for a source contract that preserves independent rows; the current Seasonal parser now preserves those rows and classifies identity by current multiplicity. P0/P1/P2 changes were merged in PRs #347, #348 and #349. The exact day-13 source file has not yet been compared in this audit, so this finding must not be read as proof that duplicate rows caused the specific incident.
 2. A Feature Cache could remain stale when its consumer was tied to a mounted route or when a source replacement was missed without a new release event. PRs #343–#346 moved reconciliation to the authenticated App runtime, added persisted source commit identity and lifecycle-driven recovery, and removed periodic polling. PR #350 added the shared Seasonal Derived Cache. PR #352 added Home diagnostics/status ownership.
 
 These corrections explain the code-level risks and their current mitigations. They do **not**, by themselves, prove which condition caused the specific day-11/day-13 incident on a particular device. That requires the exact two source snapshots and the affected device's local source/processor metadata.
