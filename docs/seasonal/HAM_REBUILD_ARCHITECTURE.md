@@ -343,6 +343,7 @@ No Supabase migration has been applied and no Production deployment has been per
 - Seasonal processor health is persisted separately in `retailos-seasonal-diagnostics`, not in the catalog metadata/row transaction.
 - Diagnostics include processor version, source release/date/commit, attempt/success timestamps, row count, row-level added/updated/removed/unchanged counts, consecutive failures and a sanitized error code/message.
 - Processor failure keeps the last-known-good Seasonal catalog. Home distinguishes `degraded` (old catalog retained) from `error` (no usable catalog).
+- Home compares the Seasonal metadata source release/date/commit against the current `ton-gia` record. A same-release/date but newer commit marks Seasonal as stale until its projection is rebuilt.
 - Home refreshes from Shared Cache commit, Seasonal derived-cache and processor-status events, plus pageshow/visibility/online lifecycle. No timer/polling or cloud request is added.
 - Diagnostics persistence is best-effort and cannot block catalog commit.
 
