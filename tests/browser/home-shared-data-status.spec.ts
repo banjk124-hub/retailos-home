@@ -58,13 +58,35 @@ test('HOME-DATA-01 reflects Shared Cache commit events and Seasonal processor he
       await service.commitSharedSnapshotDatasets('release-14', '2026-12-14', ids.slice(0, 2).map(dataset));
       const mixed = await waitFor((value) => value.sharedSnapshotStatus.state === 'mixed');
 
+      const seasonalCache: any = await import('/src/features/seasonal/data/seasonalCatalogCache.ts');
+      const seasonalHeaders = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+      const seasonalData = [
+        seasonalHeaders,
+        ['KHO', '000123', 'Sản phẩm kiểm thử', '0893123', 1, 10000, '2026-12-14', '', '', '', 'THƯỜNG: 10.000đ'],
+      ];
+      const seasonalSource = {
+        moduleId: 'dataset:ton-gia',
+        datasetId: 'ton-gia',
+        releaseId: 'release-14',
+        snapshotDate: '2026-12-14',
+        publishedAt: '2026-12-14T01:00:00.000Z',
+        cachedAt: '2026-12-14T01:00:00.000Z',
+        commitId: 'commit-14',
+        schemaVersion: '1',
+        data: seasonalData,
+      };
+      await seasonalCache.commitSeasonalCatalogCache({
+        source: seasonalSource,
+        products: seasonalCache.parseSeasonalCatalogRows(seasonalData),
+      });
+
       const baseStatus = {
         processorVersion: 1,
         lastAttemptAt: '2026-12-14T01:00:00.000Z',
         sourceReleaseId: 'release-14',
         snapshotDate: '2026-12-14',
         sourceCommitId: 'commit-14',
-        rowCount: 7473,
+        rowCount: 1,
         consecutiveFailures: 0,
       };
       await diagnostics.saveSeasonalProcessorStatus({
@@ -103,7 +125,7 @@ test('HOME-DATA-01 reflects Shared Cache commit events and Seasonal processor he
     partial: 'Shared Cache 2/5',
     ready: 'Shared Cache 5/5 · 13/12/2026',
     mixed: 'Shared Cache lệch release',
-    seasonalReady: 'Seasonal 7.473 dòng',
+    seasonalReady: 'Seasonal 1 dòng',
     seasonalDegraded: 'Seasonal lỗi · giữ cache cũ',
     degradedDetail: expect.stringContaining('SOURCE_ROW_INVALID'),
   });
