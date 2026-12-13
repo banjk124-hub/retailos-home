@@ -4,6 +4,7 @@
 - **Owner-selected next workstream:** integrated Hamper / Product Workspace redesign, treated as one connected data → cache/runtime → domain/Working State → Product Explorer → ED/PS/mobile experience program.
 - **Current issue / milestone:** HMP-01 Product Row Identity / M1 Data correctness.
 - **Verified baseline for documentation setup:** DEV MAIN `badeb7e35cca6da619ee760c1d2940eb39392e5d` (PR #355 merge).
+- **Documentation PR:** #356 — [docs(hamper): establish integrated 12-issue workstream and continuity gates](https://github.com/banjk124-hub/retailos-home/pull/356), Open, not merged. **PR head:** `fd2d8f8fdaf25e1980f97f145694d380f824b647`. **CI:** no workflow run/status checks were visible at the last check; pending verification.
 - **Implementation state:** HMP-01 source audit has not started. The documentation-only setup does not change ETL, source code, schema, cache, UI, deployment or runtime behavior.
 - **Next action:** after documentation integration, re-verify live MAIN and audit upstream source files → Apps Script ETL → Tồn Giá 11-column output → Hamper parser/resolver. No row-identity algorithm, output-contract change or schema migration is pre-approved.
 - **Closure rule:** every work unit remains open until acceptance evidence, complete required RetailOS CI on exact PR head, review, post-merge MAIN CI where merged, relevant runtime/device gates, technical-document reconciliation and a closeout report are complete. See the canonical plan for blocked/safe-checkpoint rules.
