@@ -9,6 +9,7 @@ const app = read("src/App.tsx");
 const seasonal = read("src/features/seasonal/TetSeasonalPage.tsx");
 const hamper = read("src/features/seasonal/hamper/HamperBuilder.tsx");
 const hamperWorkspace = read("src/features/seasonal/hamper/useHamperWorkspace.ts");
+const hamperCatalogSync = read("src/features/seasonal/hamper/hamperCatalogSync.ts");
 const hamperLibrary = read("src/features/seasonal/hamper/HamperLibraryView.tsx");
 const hamperProducts = read("src/features/seasonal/hamper/HamperProductResults.tsx");
 const hamperDetail = read("src/features/seasonal/hamper/HamperProductDetailSheet.tsx");
@@ -95,7 +96,17 @@ assert.match(seasonal, /Hamper tự chọn/);
 assert.match(seasonal, /HamperBuilder/);
 assert.match(hamperWorkspace, /getCachedSnapshotDatasets\(\['ton-gia'\]\)/,
   "Hamper must read the selected source dataset through Shared Local Cache.");
-assert.match(hamperWorkspace, /SHARED_DATASETS_UPDATED_EVENT/);
+assert.match(app, /startHamperCatalogSync/,
+  "Hamper derived-cache synchronization must be owned by the authenticated app runtime, not its route.");
+assert.match(app, /startSharedDatasetEventBridge/);
+assert.match(cache, /new BroadcastChannel\(SHARED_DATASETS_CHANNEL_NAME\)/,
+  "Committed Shared Cache versions must reach other active app tabs.");
+assert.match(cache, /sharedDatasetChannel\?\.postMessage\(detail\)/);
+assert.match(hamperCatalogSync, /getCachedSnapshotDatasets\(\['ton-gia'\]\)/);
+assert.match(hamperCatalogSync, /commitHamperCatalogCache/);
+assert.match(hamperCatalogSync, /visibilitychange/);
+assert.doesNotMatch(hamperWorkspace, /SHARED_DATASETS_UPDATED_EVENT/,
+  "Hamper route must not own background source-data synchronization.");
 assert.match(hamperRepository, /save_tet_hamper/);
 assert.match(hamperWorkspace, /registerExitGuard/);
 assert.match(hamperWorkspace, /status: 'block'/,
