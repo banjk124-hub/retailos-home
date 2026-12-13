@@ -611,22 +611,26 @@ The owner-approved phase scope and detailed acceptance criteria are canonical in
 JRN-06A source audit: [JRN_06A_SOURCE_AUDIT.md](./JRN_06A_SOURCE_AUDIT.md). JRN-06B implementation: [JRN_06B_IMPLEMENTATION.md](./JRN_06B_IMPLEMENTATION.md). JRN-06C direction/motion audit and implementation: [JRN_06C_AUDIT_IMPLEMENTATION.md](./JRN_06C_AUDIT_IMPLEMENTATION.md), merged through PRs #239 and #240. Final exact-head CI run `46226135480` passed with Playwright 24/24. The Back stack order reveals the retained destination beneath the outgoing source. Back now uses a paired horizontal pan: the retained destination enters from the left while the outgoing source moves right. The incoming Page receives a 10ms timing extension over the 235ms outgoing baseline. Back has no scale, blur or opacity choreography; Forward retains its separate blur/opacity motion. JRN-06D Integration & Regression is complete via PR #256; see `JRN_06D_INTEGRATION_REGRESSION.md`. JRN-06E System Contract & Documentation is next. Physical-device and low-end frame-time acceptance remain unverified.
 
 
-## 8. Canonical Page Transition contract — behavior specification
+## 8. Current Page Transition implementation — source-verified behavior
 
-Top-level Page transitions use one shared semantic contract. Direction is derived only from the Journey command; individual Page components and platform navigation renderers do not invent local direction rules.
+The top-level Page transition direction is derived from the Journey command. Page components and platform navigation renderers do not invent global direction rules.
 
 | Journey command | Semantic direction | Incoming Page | Outgoing Page |
 |---|---|---|---|
-| `push` | Forward | Enters from the right edge and settles at center | Exits fully through the left edge |
-| `pop` / `popToHome` | Back | Enters from the left edge and settles at center | Exits fully through the right edge |
-| `replace` | Neutral | Uses the neutral non-spatial handoff | Uses the neutral non-spatial handoff |
+| `push` | Forward | Starts at `translate3d(100%, 0, 0)`, settles at center | Starts at center, exits to `translate3d(-100%, 0, 0)` |
+| `pop` / `popToHome` | Back | Starts at `translate3d(-100%, 0, 0)`, settles at center | Starts at center, exits to `translate3d(100%, 0, 0)` |
+| `replace` | Neutral | Uses non-spatial opacity handoff | Uses non-spatial opacity handoff |
 
-Directional transitions are paired and synchronized:
-- Outgoing surfaces retain the full responsive duration (`340ms` mobile/tablet; `370ms` desktop). Incoming surfaces begin when the outgoing Page has travelled 50% of its width (not at 50% elapsed time), then complete over the remaining interval; total transition duration is unchanged. Forward and Back use mirrored timing.
-- Both directions combine full-surface motion blur (peak 2.5px incoming / 2px outgoing) and a stronger opacity fade; blur clears at the final frame.
-- Page surfaces remain at native `scale(1)` throughout the transition; only horizontal pan, opacity and bounded blur are animated. Mobile clips overlapping Page surfaces on both axes while preserving full content height.
-- Forward and Back are exact spatial inverses; do not implement one side as a stationary reveal. The delayed incoming Page creates a deliberate visible gap between the two surfaces.
-- Incoming Feature Pages normalize document scroll during `preparing`, before the first animation frame. Never defer this reset until after transition commit, which causes a visible end-of-motion snap. Desktop uses a slightly longer duration than mobile/tablet. Reduced Motion continues to use the neutral short handoff and must not retain spatial blur.
+Current source behavior in `src/platform/journey/ActivePageHost.css`:
+- Forward and Back incoming/outgoing surfaces run paired keyframes concurrently with the same duration/easing. They are not currently a delayed 50%-travel stagger.
+- Default directional duration is 370ms; Desktop at `min-width: 1024px` uses 400ms. Neutral duration is 310ms by default and 370ms at the Desktop breakpoint.
+- Directional movement uses horizontal `translate3d`; current Page CSS does not apply motion blur or Page-scale choreography.
+- Reduced Motion substitutes the neutral opacity handoff at 240ms by default and removes directional travel.
+- Mobile clips overlapping Page surfaces while preserving the host's full content height.
+- `ActivePageHost` retains source/target Page surfaces, waits for the target Page component to become ready, then runs the transition and commits after both surfaces report animation completion. A target preparation timeout/error aborts safely and retains the source Page.
+- The target's lazy-code/Suspense preparation is distinct from Snapshot/Feature data readiness. PCR-01 governs the latter; the ED target contract keeps navigation choreography independent of data readiness.
+
+These timings and keyframes describe the current source baseline, not a universal ED requirement. A feature may define a different Tab/View/Overlay/component choreography and engine under [EXPERIENCE-ENGINE.md](../experience-design/EXPERIENCE-ENGINE.md).
 
 ### Navigation trigger ownership audit
 
@@ -641,12 +645,11 @@ The following app-level entry points dispatch through the same JourneyController
 Home sections, Settings, Scanner, Calendar, notifications and other Home-local surfaces are intra-Page navigation or overlays; they are not separate top-level Page destinations in the current registry. Login, Identity and Logout remain App-owned authentication lifecycle transitions outside the authenticated Page stack. New top-level Pages must be registered in the Page registry and use the shared JourneyController rather than introducing local Page transition state.
 
 
-## JRN-06G — Page spacing and persistent Shell choreography
+## JRN-06G — Page spacing and persistent Shell choreography (historical contract reconciliation)
 
-- Directional Forward/Back Page transitions preserve their existing total duration. The outgoing Page travels alone until it has cleared 50% of its width; the incoming Page then enters during the remaining interval. Desktop uses the same 50/50 split at its 370ms total; Mobile/Tablet use it at 340ms. Reduced Motion removes the stagger and retains the short non-spatial handoff.
-- The persistent Shell remains outside the Page pan. Mobile Home Dock and Feature shortcuts are retained as source/target layers and cross-fade in the same two-half timeline. Feature-to-Feature navigation keeps the global shortcuts mounted as one stable component.
-- The current ease-out curve reaches 50% horizontal travel at approximately 23.5% elapsed time (80ms of 340ms Mobile/Tablet; 87ms of 370ms Desktop). Incoming Page motion and Shell handoff use this spatially aligned point, then finish within the original total duration.
-- Desktop/Tablet navigation stays fixed in its rail. When the Page-owned navigation model changes, the old and new models cross-fade in place; neither rail is translated with the Page.
-- Shell navigation layers are inert during the bounded transition so no duplicate navigation action can be dispatched. The JourneyController remains the only navigation authority.
-- The Mobile shortcut component no longer runs an independent mount animation; its entrance is owned by the shared Shell/Page transition timeline.
+The earlier JRN-06G planning record described a 50%-travel delayed incoming Page and a two-half Shell timeline. The current source at main commit `1e1ae089` no longer implements that exact choreography: `ActivePageHost.css` runs paired incoming/outgoing keyframes concurrently. Use §8 and the current source as the implementation baseline; retain the earlier timing discussion only as historical design context.
+
+- The persistent Shell remains outside the Page pan. Page-owned Shell navigation registrations are handed off without translating the persistent rail/dock with the Page.
+- The JourneyController remains the only global Page navigation authority; Shell transition layers remain inert during the bounded handoff.
+- Current Page keyframe timing, direction and reduced-motion behavior are recorded in §8. Do not copy old 50%-travel/blur values into new work without a fresh owner decision and source change.
 - Automated browser evidence and physical-device frame pacing remain separate acceptance gates. Do not infer real-device smoothness from CI alone.
