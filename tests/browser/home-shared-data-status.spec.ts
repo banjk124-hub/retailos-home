@@ -129,4 +129,39 @@ test('HOME-DATA-01 reflects Shared Cache commit events and Seasonal processor he
     seasonalDegraded: 'Seasonal lỗi · giữ cache cũ',
     degradedDetail: expect.stringContaining('SOURCE_ROW_INVALID'),
   });
+
+  await page.reload();
+  const restored = await page.evaluate(async () => {
+    const hookModule: any = await import('/src/features/home/hooks/useHomeSharedDataStatus.ts');
+    const React: any = await import('react');
+    const ReactDom: any = await import('react-dom/client');
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    let latest: any;
+    function Probe() {
+      latest = hookModule.useHomeSharedDataStatus();
+      return React.createElement('output', null, latest.seasonalCacheStatus.label);
+    }
+    const root = ReactDom.createRoot(container);
+    root.render(React.createElement(Probe));
+    try {
+      for (let attempt = 0; attempt < 150; attempt += 1) {
+        if (latest?.sharedSnapshotStatus.state === 'mixed' && latest?.seasonalCacheStatus.state === 'degraded') {
+          return {
+            sourceState: latest.sharedSnapshotStatus.state,
+            seasonalState: latest.seasonalCacheStatus.state,
+            detail: latest.seasonalCacheStatus.detail,
+          };
+        }
+        await new Promise((resolve) => window.setTimeout(resolve, 10));
+      }
+      throw new Error('Persisted Home data status was not restored after reload.');
+    } finally {
+      root.unmount();
+      container.remove();
+    }
+  });
+  expect(restored.sourceState).toBe('mixed');
+  expect(restored.seasonalState).toBe('degraded');
+  expect(restored.detail).toContain('SOURCE_ROW_INVALID');
 });
