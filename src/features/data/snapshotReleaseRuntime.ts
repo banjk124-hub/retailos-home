@@ -188,7 +188,6 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
             dataset.data.slice(1).every((row) => Array.isArray(row) && row.length === expected.columns);
         });
       if (cacheIsComplete) {
-        await getSnapshotTransferRecords(release.releaseId, SNAPSHOT_DATASET_IDS);
         await markSnapshotTransfersCommitted(release.releaseId, SNAPSHOT_DATASET_IDS);
         // Shared Cache can be complete while a Feature Cache is missing or stale.
         // Re-emit an idempotent invalidation after every successful handshake;
