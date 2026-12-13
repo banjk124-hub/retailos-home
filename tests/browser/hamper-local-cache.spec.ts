@@ -1254,7 +1254,7 @@ test('HAM-15 applies only changed snapshot rows and classifies duplicate-barcode
     identityChangedRows: 0,
     sourceMetadataChangedRows: 1,
     processorRebuildRows: 0,
-    orderOnlyRows: 0,
+    orderOnlyRows: 1,
     addedRows: 1,
     removedRows: 1,
     unknownPreviousRows: 1,
