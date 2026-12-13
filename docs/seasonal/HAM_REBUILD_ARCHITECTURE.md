@@ -71,6 +71,7 @@ Hai migration mới đã áp dụng trên Supabase DEV:
 - 20261212121643_tet_hamper_full_snapshot_sync.sql
 - 20261212121728_tet_hamper_remove_legacy_read_rpcs.sql
 - 20261212122222_tet_hamper_archive_mutation.sql
+- P2 pending review (not applied to DEV yet): 20261213100000_tet_hamper_allow_duplicate_goldcode_rows.sql — drop the obsolete unique (hamper_id, goldcode) constraint and allow one saved Hamper to contain multiple independent rows with the same GOLDCODE.
 
 RPC:
 - save_tet_hamper(...): mutation đầu cuối với expected revision và idempotency request ID.
