@@ -74,6 +74,7 @@ type HamperCatalogRecord = {
   snapshotDate: string;
   publishedAt?: string;
   sourceCachedAt?: string;
+  sourceCommitId?: string;
   sourceSchemaVersion?: string;
   cachedAt: string;
   products: HamperProduct[];
@@ -179,6 +180,7 @@ function isValidCatalogRecord(value: unknown): value is HamperCatalogRecord {
     typeof record.snapshotDate === 'string' && record.snapshotDate.length > 0 &&
     (record.publishedAt === undefined || typeof record.publishedAt === 'string') &&
     (record.sourceCachedAt === undefined || typeof record.sourceCachedAt === 'string') &&
+    (record.sourceCommitId === undefined || typeof record.sourceCommitId === 'string') &&
     (record.sourceSchemaVersion === undefined || typeof record.sourceSchemaVersion === 'string') &&
     (record.processorVersion === undefined || (Number.isSafeInteger(record.processorVersion) && Number(record.processorVersion) >= 1)) &&
     Array.isArray(record.products) && record.products.every(isValidProduct);
@@ -291,6 +293,7 @@ export async function commitHamperCatalogCache(input: {
   snapshotDate: string;
   publishedAt?: string;
   sourceCachedAt?: string;
+  sourceCommitId?: string;
   sourceSchemaVersion?: string;
   products: readonly HamperProduct[];
 }): Promise<boolean> {
@@ -306,6 +309,7 @@ export async function commitHamperCatalogCache(input: {
     snapshotDate: input.snapshotDate,
     ...(input.publishedAt ? { publishedAt: input.publishedAt } : {}),
     ...(input.sourceCachedAt !== undefined ? { sourceCachedAt: input.sourceCachedAt } : {}),
+    ...(input.sourceCommitId !== undefined ? { sourceCommitId: input.sourceCommitId } : {}),
     ...(input.sourceSchemaVersion !== undefined ? { sourceSchemaVersion: input.sourceSchemaVersion } : {}),
     cachedAt: new Date().toISOString(),
     products: [...input.products],
@@ -334,6 +338,7 @@ export async function commitHamperCatalogCache(input: {
         if (current.releaseId === next.releaseId &&
             current.snapshotDate === next.snapshotDate &&
             current.sourceCachedAt === next.sourceCachedAt &&
+            current.sourceCommitId === next.sourceCommitId &&
             current.sourceSchemaVersion === next.sourceSchemaVersion &&
             current.processorVersion === next.processorVersion) {
           resolve(false);
@@ -351,6 +356,7 @@ export async function commitHamperCatalogCache(input: {
               readBack.result.snapshotDate !== next.snapshotDate ||
               readBack.result.publishedAt !== next.publishedAt ||
               readBack.result.sourceCachedAt !== next.sourceCachedAt ||
+              readBack.result.sourceCommitId !== next.sourceCommitId ||
               readBack.result.sourceSchemaVersion !== next.sourceSchemaVersion ||
               readBack.result.processorVersion !== next.processorVersion ||
               JSON.stringify(readBack.result.products) !== JSON.stringify(next.products)) {
