@@ -1,4 +1,5 @@
 import { startSharedDatasetConsumer } from '../../data/sharedDatasetConsumer';
+import type { SeasonalCatalogSnapshot } from './seasonalCatalogCache';
 import {
   commitSeasonalCatalogCache,
   getSeasonalCatalogSnapshot,
