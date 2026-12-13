@@ -212,11 +212,11 @@ function isValidPriceBaseline(value: unknown): value is HamperPriceBaseline {
   const baseline = value as Partial<HamperPriceBaseline>;
   return typeof baseline.appliedPrice === 'number' &&
     Number.isSafeInteger(baseline.appliedPrice) && baseline.appliedPrice > 0 &&
-    (baseline.regularPrice === null || (typeof baseline.regularPrice === 'number' && Number.isSafeInteger(baseline.regularPrice))) &&
+    (baseline.regularPrice === null || (typeof baseline.regularPrice === 'number' && Number.isSafeInteger(baseline.regularPrice) && baseline.regularPrice > baseline.appliedPrice)) &&
     (baseline.promotionLabel === null || typeof baseline.promotionLabel === 'string') &&
-    typeof baseline.displayPriceRaw === 'string' &&
-    typeof baseline.releaseId === 'string' &&
-    typeof baseline.snapshotDate === 'string';
+    typeof baseline.displayPriceRaw === 'string' && baseline.displayPriceRaw.length > 0 &&
+    typeof baseline.releaseId === 'string' && baseline.releaseId.length > 0 &&
+    typeof baseline.snapshotDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(baseline.snapshotDate);
 }
 
 function isValidWorkingState(value: unknown, userId: string): value is HamperWorkingState {
@@ -240,12 +240,17 @@ function isValidWorkingState(value: unknown, userId: string): value is HamperWor
       typeof state.pendingMutation.name === 'string' &&
       typeof state.pendingMutation.fingerprint === 'string' &&
       Array.isArray(state.pendingMutation.items) && state.pendingMutation.items.length > 0 &&
-      state.pendingMutation.items.every((item) => item && typeof item.goldcode === 'string' && item.goldcode.length > 0 &&
-        typeof item.product_name === 'string' && item.product_name.length > 0 &&
-        Number.isSafeInteger(item.quantity) && item.quantity > 0 &&
+      state.pendingMutation.items.every((item) => item && typeof item.goldcode === 'string' && item.goldcode.length > 0 && item.goldcode.length <= 40 &&
+        typeof item.barcode === 'string' &&
+        typeof item.product_name === 'string' && item.product_name.length > 0 && item.product_name.length <= 240 &&
+        (item.image_url === null || (typeof item.image_url === 'string' && /^https?:\/\//i.test(item.image_url))) &&
+        Number.isSafeInteger(item.quantity) && item.quantity >= 1 && item.quantity <= 999 &&
         Number.isSafeInteger(item.applied_price) && item.applied_price > 0 &&
-        typeof item.snapshot_release_id === 'string' && item.snapshot_release_id.length > 0 &&
-        typeof item.snapshot_date === 'string' && item.snapshot_date.length > 0)
+        (item.regular_price === null || (Number.isSafeInteger(item.regular_price) && item.regular_price > item.applied_price)) &&
+        (item.promotion_label === null || typeof item.promotion_label === 'string') &&
+        typeof item.raw_display_price === 'string' && item.raw_display_price.length > 0 && item.raw_display_price.length <= 500 &&
+        typeof item.snapshot_release_id === 'string' && item.snapshot_release_id.length > 0 && item.snapshot_release_id.length <= 160 &&
+        typeof item.snapshot_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.snapshot_date))
     ));
 }
 
