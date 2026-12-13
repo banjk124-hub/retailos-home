@@ -56,7 +56,7 @@ export function summarizeSharedSnapshotStatus(
     : state === 'partial'
       ? `Shared Cache ${count}/${expected.length}`
       : state === 'mixed'
-        ? 'Shared Cache không đồng nhất'
+        ? `Shared Cache ${count}/${expected.length} · không đồng nhất`
         : `Shared Cache 0/${expected.length}`;
   const detail = state === 'mixed'
     ? `Các dataset đang có release, snapshot date hoặc commit khác nhau: ${present.map((item) => `${item.datasetId}=${item.releaseId}/${item.snapshotDate}/${item.commitId}`).join('; ')}`
