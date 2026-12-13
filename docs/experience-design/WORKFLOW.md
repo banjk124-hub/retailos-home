@@ -163,7 +163,6 @@ A prototype that depends on fake state, unavailable APIs or incompatible lifecyc
 - Define a single writer/handoff for each animated element/property; avoid competing engines controlling the same property.
 - Start navigation and interaction timelines from their triggers. Do not wait for Snapshot refresh or feature computation. Data-backed content remains truthful and follows PCR-01.
 - Ensure motion is interruptible, does not delay action execution/critical feedback, does not trigger duplicate business actions and converges to source truth.
-- Ensure motion is interruptible, does not delay critical feedback, does not trigger duplicate business actions and converges to source truth.
 - Remove obsolete paths when a replacement is approved and validated; do not stack permanent patch layers or leave competing implementations.
 
 ## Stage 9 — Verify the real experience
