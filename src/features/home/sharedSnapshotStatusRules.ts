@@ -1,5 +1,5 @@
 import type { CachedSnapshotDataset, SnapshotDatasetId } from '../../shared/contracts/moduleSnapshot';
-import type { SeasonalCatalogSnapshot } from '../seasonal/data/seasonalCatalogCache';
+import type { SeasonalCatalogMeta } from '../seasonal/data/seasonalCatalogCache';
 import type { SeasonalProcessorStatus } from '../seasonal/data/seasonalProcessorDiagnostics';
 
 export type SharedSnapshotIndicatorState = 'ready' | 'partial' | 'mixed' | 'empty' | 'unavailable' | 'loading';
@@ -58,11 +58,11 @@ export function summarizeSharedSnapshotStatus(
 }
 
 export function summarizeSeasonalCacheStatus(
-  snapshot: SeasonalCatalogSnapshot | undefined,
+  snapshot: SeasonalCatalogMeta | undefined,
   processor: SeasonalProcessorStatus | undefined,
   readFailed = false,
 ): HomeDataIndicator {
-  const rowCount = processor?.rowCount ?? snapshot?.meta.rowCount;
+  const rowCount = processor?.rowCount ?? snapshot?.rowCount;
   const rowLabel = typeof rowCount === 'number' ? rowCount.toLocaleString('vi-VN') : undefined;
   let state: SeasonalCacheIndicatorState = processor?.state ?? (snapshot ? 'ready' : 'waiting');
   if (!snapshot && (readFailed || state === 'ready' || state === 'stale' || state === 'degraded')) {
@@ -93,7 +93,7 @@ export function summarizeSeasonalCacheStatus(
     typeof rowCount === 'number' ? `Rows: ${rowCount.toLocaleString('vi-VN')}` : '',
     processor ? `Processor v${processor.processorVersion}; failures: ${processor.consecutiveFailures}` : '',
     error,
-    !processor && snapshot ? `Processor v${snapshot.meta.processorVersion}; cache meta fallback.` : '',
+    !processor && snapshot ? `Processor v${snapshot.processorVersion}; cache meta fallback.` : '',
     readFailed ? 'Không đọc được toàn vẹn Seasonal cache.' : '',
   ].filter(Boolean).join(' · ');
 
