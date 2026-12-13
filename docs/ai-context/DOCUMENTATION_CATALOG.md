@@ -158,3 +158,9 @@ The following records were added after the historical inventory baseline above; 
 ## Inventory limitations
 
 The inventory covers tracked Markdown files at the recorded Git tree. It does not claim to inventory every non-Markdown artifact, external Figma/Canva asset, GitHub discussion, connected app record or local uncommitted file. Those sources require their own retrieval and provenance when a task depends on them.
+
+## Hamper / Product Workspace workstream addition — 2026-12-13
+
+| Path | Primary responsibility | Classification / disposition |
+|---|---|---|
+| `docs/seasonal/HAMPER_WORKSTREAM_ROADMAP.md` | Integrated 12-issue Hamper/Product Workspace roadmap, dependency order, domain/data/cache/runtime/experience integration, acceptance gates, full-CI closeout and session continuity protocol | Owner-selected workstream authority; roadmap and operating contract only. HMP-01 source audit and all implementation remain unstarted until separately evidenced and accepted |
