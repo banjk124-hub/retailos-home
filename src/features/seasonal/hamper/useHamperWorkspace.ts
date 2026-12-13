@@ -104,7 +104,8 @@ export function useHamperWorkspace({
   const dirtyRef = useRef(dirty);
   const selectedRef = useRef(selectedHamper);
   const requestIdRef = useRef<string | null>(null);
-  const pendingServerCommitRef = useRef<{ saved: SavedHamper; userId: string; fingerprint: string } | null>(null);
+  const pendingServerCommitRef = useRef<{ saved: SavedHamper; userId: string; fingerprint: string; items: HamperSaveItemInput[] } | null>(null);
+  const pendingSaveMutationRef = useRef<{ requestId: string; hamperId: string | null; expectedRevision: number; name: string; items: HamperSaveItemInput[]; fingerprint: string } | null>(null);
   const archiveRequestRef = useRef<{ hamperId: string; requestId: string } | null>(null);
   const openRequestRef = useRef(0);
   const catalogLoadSequenceRef = useRef(0);
@@ -975,8 +976,19 @@ export function useHamperWorkspace({
       items: itemsPayload,
     });
     const pendingCommit = pendingServerCommitRef.current;
-    const requestId = requestIdRef.current ?? crypto.randomUUID();
-    requestIdRef.current = requestId;
+    const pendingMutation = pendingSaveMutationRef.current;
+    const activeMutation = pendingMutation ?? {
+      requestId: requestIdRef.current ?? crypto.randomUUID(),
+      hamperId: selectedHamper?.id ?? null,
+      expectedRevision: selectedHamper?.revision ?? 0,
+      name: hamperName.trim(),
+      items: itemsPayload,
+      fingerprint,
+    };
+    if (!pendingCommit && !pendingMutation) pendingSaveMutationRef.current = activeMutation;
+    requestIdRef.current = activeMutation.requestId;
+    const submittedItems = pendingCommit?.items ?? activeMutation.items;
+    const submittedFingerprint = pendingCommit?.fingerprint ?? activeMutation.fingerprint;
     let serverCommitted = Boolean(pendingCommit);
     try {
       let savedResult: HamperSaveResult;
@@ -991,15 +1003,17 @@ export function useHamperWorkspace({
       } else {
         try {
           savedResult = await saveSavedHamper(client, {
-            p_hamper_id: selectedHamper?.id ?? null,
-            p_expected_revision: selectedHamper?.revision ?? 0,
-            p_request_id: requestId,
-            p_name: hamperName.trim(),
-            p_items: itemsPayload,
+            p_hamper_id: activeMutation.hamperId,
+            p_expected_revision: activeMutation.expectedRevision,
+            p_request_id: activeMutation.requestId,
+            p_name: activeMutation.name,
+            p_items: activeMutation.items,
           });
         } catch (saveError) {
         const failure = saveError as { code?: string; message?: string };
         if (failure.code === '40001' || String(failure.message).includes('HAMPer_REVISION_CONFLICT')) {
+          pendingSaveMutationRef.current = null;
+          requestIdRef.current = null;
           setConflict(true);
           setError('Bộ quà đã được người khác cập nhật trước bạn. Bản đang làm vẫn được giữ nguyên. Hãy chọn cách xử lý trước khi lưu tiếp.');
           if (selectedHamper) await loadHamperDetails(selectedHamper.id, true);
@@ -1012,7 +1026,7 @@ export function useHamperWorkspace({
       serverCommitted = true;
       const userId = pendingCommit?.userId ?? workspaceUserId ?? (await client.auth.getSession()).data.session?.user.id ?? '';
       if (!userId) throw new Error('Không xác định được nhân viên để cập nhật bản lưu trên thiết bị.');
-      const localItems = itemsPayload.map((item, index) => ({
+      const localItems = submittedItems.map((item, index) => ({
         ...item,
         id: savedResult.id + ':' + index,
         hamper_id: savedResult.id,
@@ -1026,10 +1040,8 @@ export function useHamperWorkspace({
         updated_at: savedResult.updated_at,
         items: localItems,
       };
-      if (!pendingCommit) pendingServerCommitRef.current = { saved, userId, fingerprint };
-      const draftStillMatchesCommittedPayload = pendingCommit
-        ? pendingCommit.fingerprint === fingerprint
-        : true;
+      if (!pendingCommit) pendingServerCommitRef.current = { saved, userId, fingerprint: submittedFingerprint, items: submittedItems };
+      const draftStillMatchesCommittedPayload = submittedFingerprint === fingerprint;
 
       // The RPC response and submitted payload are authoritative for this device.
       // Persist them locally instead of issuing read-after-write list/detail queries.
@@ -1060,6 +1072,7 @@ export function useHamperWorkspace({
         setLocalDraftError('');
       }
       pendingServerCommitRef.current = null;
+      pendingSaveMutationRef.current = null;
       setNotice(draftStillMatchesCommittedPayload ? 'Đã lưu bộ quà.' : 'Đã khôi phục bản lưu trên máy chủ. Bản chỉnh sửa mới vẫn được giữ và có thể lưu tiếp.');
     } catch {
       setError(serverCommitted
