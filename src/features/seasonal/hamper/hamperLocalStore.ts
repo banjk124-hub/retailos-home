@@ -305,8 +305,8 @@ export async function commitHamperCatalogCache(input: {
     releaseId: input.releaseId,
     snapshotDate: input.snapshotDate,
     ...(input.publishedAt ? { publishedAt: input.publishedAt } : {}),
-    ...(input.sourceCachedAt ? { sourceCachedAt: input.sourceCachedAt } : {}),
-    ...(input.sourceSchemaVersion ? { sourceSchemaVersion: input.sourceSchemaVersion } : {}),
+    ...(input.sourceCachedAt !== undefined ? { sourceCachedAt: input.sourceCachedAt } : {}),
+    ...(input.sourceSchemaVersion !== undefined ? { sourceSchemaVersion: input.sourceSchemaVersion } : {}),
     cachedAt: new Date().toISOString(),
     products: [...input.products],
   };
