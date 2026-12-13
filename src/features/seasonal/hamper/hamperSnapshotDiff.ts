@@ -42,6 +42,47 @@ export type HamperSnapshotDiffResult = {
   changes: HamperSnapshotDiffChange[];
 };
 
+export type StoredHamperSnapshotIdentity = {
+  releaseId: string;
+  snapshotDate: string;
+  sourceCachedAt?: string;
+  sourceCommitId?: string;
+  sourceSchemaVersion?: string;
+  sourceDatasetId?: string;
+  sourceDerivedSchemaVersion?: number;
+  sourceDerivedProcessorVersion?: number;
+  processorVersion?: number;
+};
+
+export type IncomingHamperSnapshotIdentity = {
+  datasetId: string;
+  releaseId: string;
+  snapshotDate: string;
+  sourceCachedAt: string;
+  sourceCommitId: string;
+  sourceSchemaVersion?: string;
+  schemaVersion: number;
+  processorVersion: number;
+};
+
+/** Compare every source and processor version; a matching release/date alone is insufficient. */
+export function hasSameHamperSnapshotIdentity(
+  current: StoredHamperSnapshotIdentity | undefined,
+  incoming: IncomingHamperSnapshotIdentity,
+  hamperProcessorVersion: number,
+): boolean {
+  return Boolean(current &&
+    current.releaseId === incoming.releaseId &&
+    current.snapshotDate === incoming.snapshotDate &&
+    current.sourceCachedAt === incoming.sourceCachedAt &&
+    current.sourceCommitId === incoming.sourceCommitId &&
+    current.sourceSchemaVersion === incoming.sourceSchemaVersion &&
+    current.sourceDatasetId === incoming.datasetId &&
+    current.sourceDerivedSchemaVersion === incoming.schemaVersion &&
+    current.sourceDerivedProcessorVersion === incoming.processorVersion &&
+    current.processorVersion === hamperProcessorVersion);
+}
+
 function groupByGoldcode<T extends { goldcode: string }>(rows: readonly T[]): Map<string, T[]> {
   const groups = new Map<string, T[]>();
   for (const row of rows) {
