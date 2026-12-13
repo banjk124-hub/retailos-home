@@ -277,7 +277,6 @@ function isValidWorkingState(value: unknown, userId: string): value is HamperWor
         typeof item.raw_display_price === 'string' && item.raw_display_price.length > 0 && item.raw_display_price.length <= 500 &&
         typeof item.snapshot_release_id === 'string' && item.snapshot_release_id.length > 0 && item.snapshot_release_id.length <= 160 &&
         typeof item.snapshot_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.snapshot_date)) &&
-      new Set(state.pendingMutation.items.map((item) => item.goldcode)).size === state.pendingMutation.items.length &&
       state.pendingMutation.fingerprint === JSON.stringify({
         hamperId: state.pendingMutation.hamperId,
         expectedRevision: state.pendingMutation.expectedRevision,
