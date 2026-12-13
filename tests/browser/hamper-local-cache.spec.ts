@@ -520,9 +520,9 @@ test('HAM-A rejects duplicate GOLDCODE and incomplete product identity instead o
 });
 
 
-test('HAM-A persists and restores an archive mutation journal across a fresh module session', async ({ page }) => {
+test('HAM-A persists and restores an archive mutation journal across a page reload', async ({ page }) => {
   await resetHamperDatabase(page);
-  const result = await page.evaluate(async () => {
+  await page.evaluate(async () => {
     const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
     const hamper = {
       id: 'hamper-archive-recovery',
@@ -538,6 +538,10 @@ test('HAM-A persists and restores an archive mutation journal across a fresh mod
       requestId: 'archive-request-stable',
       hamper,
     });
+  });
+  await page.reload();
+  const result = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
     const restored = await local.getPendingHamperArchive('employee-archive');
     const otherEmployee = await local.getPendingHamperArchive('employee-other');
     await local.clearPendingHamperArchive('employee-archive');
@@ -677,5 +681,50 @@ test('HAM-A repairs malformed shared index and detail records from the authorita
     revision: 7,
     detailName: 'Bộ quà từ máy chủ',
     detailRevision: 7,
+  });
+});
+
+
+test('HAM-A restores the exact pending save request and payload after a page reload', async ({ page }) => {
+  await resetHamperDatabase(page);
+  await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const pendingMutation = {
+      requestId: 'mutation-request-original',
+      hamperId: null,
+      expectedRevision: 0,
+      name: 'Bộ quà cần khôi phục',
+      items: [{
+        goldcode: '000123',
+        barcode: '0893123',
+        product_name: 'Sản phẩm kiểm thử',
+        image_url: null,
+        quantity: 2,
+        applied_price: 10000,
+        regular_price: null,
+        promotion_label: null,
+        raw_display_price: 'THƯỜNG: 10.000đ',
+        snapshot_release_id: 'release-a',
+        snapshot_date: '2026-12-13',
+      }],
+      fingerprint: 'original-payload-fingerprint',
+    };
+    await local.saveHamperWorkingState({
+      userId: 'employee-recovery',
+      selectedHamper: null,
+      hamperName: 'Bộ quà cần khôi phục',
+      draftItems: [{ goldcode: '000123', quantity: 2 }],
+      pendingMutation,
+    });
+  });
+  await page.reload();
+  const restored = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    return local.getHamperWorkingState('employee-recovery');
+  });
+  expect(restored?.pendingMutation).toMatchObject({
+    requestId: 'mutation-request-original',
+    fingerprint: 'original-payload-fingerprint',
+    items: [{ goldcode: '000123', quantity: 2 }],
   });
 });
