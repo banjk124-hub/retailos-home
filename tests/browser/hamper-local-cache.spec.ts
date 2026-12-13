@@ -892,6 +892,53 @@ test('HAM-12 a first Snapshot commit initializes the catalog after an empty loca
 });
 
 
+test('HAM-14 reconciles an eventless Shared Cache replacement during the same active app session', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const cache: any = await import('/src/features/data/moduleDataService.ts');
+    const sync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+    const row = (name: string, stock: number) => ['KHO', '009876', name, '08939876', stock, 12000, '2099-01-06', '', '', '', 'THƯỜNG: 12.000đ'];
+    await cache.commitSharedSnapshotDatasets('same-release-no-event', '2099-01-06', [
+      { datasetId: 'ton-gia', data: [headers, row('Nguồn A', 9)], schemaVersion: 'ton-gia-v1' },
+    ], { emitEvent: false });
+    const stop = sync.startHamperCatalogSync({ reconcileIntervalMs: 20 });
+    const waitFor = async (name: string) => {
+      for (let index = 0; index < 150; index += 1) {
+        const catalog = await local.getHamperCatalogCache();
+        if (catalog?.products[0]?.name === name) return catalog;
+        await new Promise((resolve) => window.setTimeout(resolve, 10));
+      }
+      throw new Error('Hamper did not reconcile eventless source: ' + name);
+    };
+    try {
+      const first = await waitFor('Nguồn A');
+      const firstCommitId = first.sourceCommitId;
+      await cache.commitSharedSnapshotDatasets('same-release-no-event', '2099-01-06', [
+        { datasetId: 'ton-gia', data: [headers, row('Nguồn B', 3)], schemaVersion: 'ton-gia-v1' },
+      ], { emitEvent: false });
+      const second = await waitFor('Nguồn B');
+      return {
+        firstCommitIdPresent: typeof firstCommitId === 'string' && firstCommitId.length > 0,
+        commitIdentityChanged: second.sourceCommitId !== firstCommitId,
+        releaseIdUnchanged: second.releaseId === 'same-release-no-event',
+        stockUpdated: second.products[0].stock,
+        productName: second.products[0].name,
+      };
+    } finally {
+      stop();
+    }
+  });
+  expect(result).toEqual({
+    firstCommitIdPresent: true,
+    commitIdentityChanged: true,
+    releaseIdUnchanged: true,
+    stockUpdated: 3,
+    productName: 'Nguồn B',
+  });
+});
+
 test('HAM-13 sibling tabs refresh their active Hamper workspace after one Feature Cache commit', async ({ page, context }) => {
   await resetHamperDatabase(page);
   const secondTab = await context.newPage();
