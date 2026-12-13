@@ -65,8 +65,9 @@ export function summarizeSeasonalCacheStatus(
   const rowCount = processor?.rowCount ?? snapshot?.meta.rowCount;
   const rowLabel = typeof rowCount === 'number' ? rowCount.toLocaleString('vi-VN') : undefined;
   let state: SeasonalCacheIndicatorState = processor?.state ?? (snapshot ? 'ready' : 'waiting');
-  if (readFailed && !snapshot) state = processor?.state === 'degraded' ? 'degraded' : 'error';
-  if (state === 'ready' && !snapshot && readFailed) state = 'error';
+  if (!snapshot && (readFailed || state === 'ready' || state === 'stale' || state === 'degraded')) {
+    state = 'error';
+  }
 
   const label = state === 'ready'
     ? `Seasonal ${rowLabel ?? 0} dòng`
