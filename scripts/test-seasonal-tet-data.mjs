@@ -120,6 +120,11 @@ assert.match(hamperLocalStore, /readBack\.result\.processorVersion !== next\.pro
   "The Feature Cache processed marker must be verified in the same commit transaction as its output.");
 assert.match(hamperCatalogSync, /current\.processorVersion === HAMPER_CATALOG_PROCESSOR_VERSION/,
   "Hamper must skip processing only when both source and transformation versions already match.");
+assert.match(hamperCatalogSync, /current\.sourceCachedAt === source\.cachedAt/,
+  "The Feature Cache must compare the exact Shared Cache commit identity, not only release/date labels.");
+assert.match(hamperLocalStore, /sourceCachedAt: input\.sourceCachedAt/);
+assert.match(hamperLocalStore, /resolve\(true\)/,
+  "The Feature Cache output and processed source identity must be verified before the consumer emits an update.");
 assert.match(hamperCatalogSync, /HAMPER_CATALOG_CACHE_UPDATED_EVENT/);
 assert.match(hamperCatalogSync, /window\.dispatchEvent\(new Event\(HAMPER_CATALOG_CACHE_UPDATED_EVENT\)\)/,
   "The app-scoped consumer must notify an active feature view only after its derived cache commits.");
