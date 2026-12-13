@@ -135,6 +135,9 @@ export async function saveSeasonalProcessorStatus(
           readBackRequest.result.consecutiveFailures === nextStatus?.consecutiveFailures &&
           readBackRequest.result.rowCount === nextStatus?.rowCount &&
           readBackRequest.result.sourceCommitId === nextStatus?.sourceCommitId &&
+          readBackRequest.result.lastSuccessAt === nextStatus?.lastSuccessAt &&
+          readBackRequest.result.sourceReleaseId === nextStatus?.sourceReleaseId &&
+          readBackRequest.result.snapshotDate === nextStatus?.snapshotDate &&
           JSON.stringify(readBackRequest.result.lastError ?? null) === JSON.stringify(nextStatus?.lastError ?? null);
       };
       readBackRequest.onerror = () => reject(readBackRequest.error ?? new Error('Seasonal diagnostics read-back failed.'));
