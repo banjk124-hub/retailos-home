@@ -741,7 +741,7 @@ test('HAM-A restores the exact pending save request and payload after a page rel
 });
 
 
-test('HAM-06 bootstraps from existing Shared Cache and reconciles same-release source commits idempotently', async ({ page }) => {
+test('HAM-10 bootstraps from existing Shared Cache and reconciles same-release source commits idempotently', async ({ page }) => {
   await resetHamperDatabase(page);
   const result = await page.evaluate(async () => {
     const cache: any = await import('/src/features/data/moduleDataService.ts');
@@ -809,7 +809,7 @@ test('HAM-06 bootstraps from existing Shared Cache and reconciles same-release s
   });
 });
 
-test('HAM-07 a failed source parse does not permanently stop the app-scoped consumer', async ({ page }) => {
+test('HAM-11 a failed source parse does not permanently stop the app-scoped consumer', async ({ page }) => {
   await resetHamperDatabase(page);
   const result = await page.evaluate(async () => {
     const cache: any = await import('/src/features/data/moduleDataService.ts');
