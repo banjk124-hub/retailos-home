@@ -104,6 +104,10 @@ assert.match(cache, /new BroadcastChannel\(SHARED_DATASETS_CHANNEL_NAME\)/,
 assert.match(cache, /sharedDatasetChannel\?\.postMessage\(detail\)/);
 assert.match(hamperCatalogSync, /getCachedSnapshotDatasets\(\['ton-gia'\]\)/);
 assert.match(hamperCatalogSync, /commitHamperCatalogCache/);
+assert.match(hamperCatalogSync, /HAMPER_CATALOG_PROCESSOR_VERSION/);
+assert.match(hamperLocalStore, /processorVersion: HAMPER_CATALOG_PROCESSOR_VERSION/);
+assert.match(hamperCatalogSync, /current\.processorVersion === HAMPER_CATALOG_PROCESSOR_VERSION/,
+  "Hamper must skip processing only when both source and transformation versions already match.");
 assert.match(hamperCatalogSync, /HAMPER_CATALOG_CACHE_UPDATED_EVENT/);
 assert.match(hamperCatalogSync, /window\.dispatchEvent\(new Event\(HAMPER_CATALOG_CACHE_UPDATED_EVENT\)\)/,
   "The app-scoped consumer must notify an active feature view only after its derived cache commits.");
