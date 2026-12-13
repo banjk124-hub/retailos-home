@@ -31,7 +31,7 @@ Publisher giữ nguyên thứ tự dòng/cột, duplicate, barcode dạng chuỗ
 
 | Dataset | Data class hiện tại | Update policy đã xác minh | Consumer/feature | Output cache |
 |---|---|---|---|---|
-| `ton-gia` | Snapshot source | Nằm trong STEP7 release hiện tại; lịch publish theo ETL chain | Chưa xác định đầy đủ | Chưa xác định |
+| `ton-gia` | Snapshot source | Nằm trong STEP7 release hiện tại; lịch publish theo ETL chain | Seasonal processor → Hamper projection | Seasonal Shared Derived Cache + Hamper Feature Cache |
 | `thay-doi-gia` | Snapshot source | Nằm trong STEP7 release hiện tại; lịch publish theo ETL chain | Chưa xác định đầy đủ | Chưa xác định |
 | `thung-lo` | Snapshot source | Nằm trong STEP7 release hiện tại; lịch publish theo ETL chain | Chưa xác định đầy đủ | Chưa xác định |
 | `date` | Snapshot source | Nằm trong STEP7 release hiện tại; lịch publish theo ETL chain | Chưa xác định đầy đủ | Chưa xác định |
