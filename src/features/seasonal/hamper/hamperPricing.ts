@@ -58,6 +58,18 @@ export type HamperDraftIdentity = {
   savedItem?: { barcode: string };
 };
 
+/** Build a unique UI row key for both current and legacy cached catalog records. */
+export function getHamperCatalogRowId(product: HamperProduct, catalog: readonly HamperProduct[]): string {
+  if (product.catalogRowId) return product.catalogRowId;
+  const group = catalog.filter((item) => item.goldcode === product.goldcode);
+  if (group.length === 1) return `gold:${encodeURIComponent(product.goldcode)}`;
+  const sameBarcode = group.filter((item) => item.barcode === product.barcode);
+  if (product.barcode && sameBarcode.length === 1) {
+    return `gold-bar:${encodeURIComponent(product.goldcode)}:${encodeURIComponent(product.barcode)}`;
+  }
+  return `ambiguous:${encodeURIComponent(product.goldcode)}:${catalog.indexOf(product)}`;
+}
+
 export function getHamperDraftLineId(draft: HamperDraftIdentity & { lineId?: string; catalogRowId?: string }): string {
   if (draft.lineId) return draft.lineId;
   if (draft.catalogRowId) return draft.catalogRowId;
