@@ -96,6 +96,7 @@
 .app-shell .home-command__snapshot--error i { background: var(--color-status-danger); }
 .app-shell .home-command__snapshot--processing i { background: var(--color-status-info); }
 .app-shell .home-command__snapshot--waiting i { background: var(--home-muted); }
+.app-shell .home-command__snapshot--loading i { background: var(--home-muted); }
 .app-shell .home-command__status-divider { width: 1px; height: 16px; background: var(--home-rule); }
 .app-shell .home-command__status-count { margin-left: auto; color: var(--color-brand-strong); font-size: 11px; font-weight: 750; }
 .app-shell .home-command__briefing { padding-top: 26px; }
