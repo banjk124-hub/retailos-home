@@ -39,7 +39,7 @@ This catalog records each document's primary responsibility and operational clas
 | `docs/ai-context/CSS_01_CSS_OWNERSHIP_MIGRATION.md` | CSS ownership migration audit and bounded implementation evidence | Historical/current migration record; inspect latest closure and source |
 | `docs/ai-context/DECISIONS.md` | Owner-confirmed product and cross-domain decisions | Product/cross-domain decision authority |
 | `docs/ai-context/DEPRECATION_REGISTER.md` | Deprecation lifecycle, evidence and removal records | Removal governance authority; not blanket deletion permission |
-| `docs/ai-context/EXPERIENCE_SYSTEM_SPEC.md` | Experience, Journey, Shell, Page and interaction contracts | Experience/domain contract; transition details require SRC-A source reconciliation |
+| `docs/ai-context/EXPERIENCE_SYSTEM_SPEC.md` | Application Journey, Shell, Page lifecycle and source-reconciled Page transition behavior | Current architecture contract; feature-level choreography and engine strategy are owned by docs/experience-design/EXPERIENCE-ENGINE.md |
 | `docs/experience-design/EXPERIENCE-ENGINE.md` | ED experience composition, Page/Tab/View/Overlay navigation, element choreography, interaction feedback and motion engine strategy | Canonical ED specification; feature-local engines and combined technologies are allowed; implementation evidence remains separate |
 | `docs/ai-context/HOME_PERFORMANCE_RECONCILIATION.md` | Home performance branch reconciliation | Historical evidence; no current performance claim without fresh measurement |
 | `docs/ai-context/IMPLEMENTATION_STATUS.md` | Current verified implementation, CI and acceptance state | Volatile status authority; GitHub/source must be rechecked |
