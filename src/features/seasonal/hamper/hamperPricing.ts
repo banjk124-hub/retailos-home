@@ -67,8 +67,8 @@ export function getHamperDraftLineId(draft: HamperDraftIdentity & { lineId?: str
 
 /**
  * Resolve a selected draft row against the latest catalog.
- * A formerly unique GOLDCODE may follow the sole current row even if BARCODE changed.
- * Once either side is/was multi-row, only an exact, unique BARCODE match is safe.
+ * Current multiplicity is authoritative: a sole current GOLDCODE row is unambiguous
+ * even when its BARCODE changed; multiple current rows require an exact unique BARCODE.
  */
 export function resolveHamperDraftProduct<T extends HamperDraftIdentity>(
   draft: T,
@@ -76,18 +76,9 @@ export function resolveHamperDraftProduct<T extends HamperDraftIdentity>(
 ): HamperProduct | null {
   const group = catalog.filter((product) => product.goldcode === draft.goldcode);
   if (group.length === 0) return null;
+  if (group.length === 1) return group[0];
 
   const barcode = draft.barcode ?? draft.savedItem?.barcode;
-  if (draft.catalogIdentityMode === 'goldcode' && group.length === 1) {
-    return group[0];
-  }
-
-  const requiresBarcodeMatch = draft.catalogIdentityMode === 'goldcode-barcode'
-    || draft.catalogIdentityMode === 'legacy-barcode'
-    || group.length > 1
-    || Boolean(barcode);
-
-  if (!requiresBarcodeMatch) return group.length === 1 ? group[0] : null;
   if (!barcode) return null;
 
   const matches = group.filter((product) => product.barcode === barcode);
