@@ -26,10 +26,15 @@ export function startHamperCatalogSync(): () => void {
           current.snapshotDate === source.snapshotDate &&
           current.sourceCachedAt === source.cachedAt &&
           current.sourceSchemaVersion === source.schemaVersion &&
-          current.processorVersion === HAMPER_CATALOG_PROCESSOR_VERSION) return;
+          current.processorVersion === HAMPER_CATALOG_PROCESSOR_VERSION) {
+        // Another tab may already have committed this source identity. The local
+        // workspace still needs an invalidation so it rereads the shared Feature Cache.
+        window.dispatchEvent(new Event(HAMPER_CATALOG_CACHE_UPDATED_EVENT));
+        return;
+      }
 
       const products = parseTonGiaDataset(source.data);
-      const committed = await commitHamperCatalogCache({
+      await commitHamperCatalogCache({
         releaseId: source.releaseId,
         snapshotDate: source.snapshotDate,
         publishedAt: source.publishedAt,
@@ -37,7 +42,8 @@ export function startHamperCatalogSync(): () => void {
         sourceSchemaVersion: source.schemaVersion,
         products,
       });
-      if (committed) window.dispatchEvent(new Event(HAMPER_CATALOG_CACHE_UPDATED_EVENT));
+      // Notify this tab even when a sibling tab won the IndexedDB write race.
+      window.dispatchEvent(new Event(HAMPER_CATALOG_CACHE_UPDATED_EVENT));
     },
   });
 }
