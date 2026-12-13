@@ -226,7 +226,7 @@ function isValidSavedHamper(value: unknown): value is HamperSavedSnapshot {
     typeof hamper.updated_at === 'string' &&
     Array.isArray(hamper.items) && hamper.items.every(isValidSavedItem) &&
     hamper.items.every((item) => item.hamper_id === hamper.id) &&
-    new Set(hamper.items.map((item) => item.goldcode)).size === hamper.items.length;
+    new Set(hamper.items.map((item) => item.id)).size === hamper.items.length;
 }
 
 function isValidPriceBaseline(value: unknown): value is HamperPriceBaseline {

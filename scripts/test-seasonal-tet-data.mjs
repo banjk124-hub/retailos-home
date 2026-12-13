@@ -40,6 +40,7 @@ const pricing = read("src/features/seasonal/hamper/hamperPricing.ts");
 const hamperSchema = read("supabase/migrations/20261212060343_tet_hamper_shared_workflow.sql");
 const hamperSecurity = read("supabase/migrations/20261212060412_tet_hamper_mutation_function_boundary.sql");
 const hamperRevisionGuard = read("supabase/migrations/20261212061428_tet_hamper_revision_guard.sql");
+const hamperMultiRowMigration = read("supabase/migrations/20261213100000_tet_hamper_allow_duplicate_goldcode_rows.sql");
 const worker = read("workers/retailos-data/index.js");
 const publisher = read("scripts/STEP_7_SNAPSHOT_PUBLISHER.gs");
 
@@ -361,6 +362,25 @@ assert.match(hamperSecurity, /revoke all on function private\.save_tet_hamper_im
 assert.doesNotMatch(hamperSchema, /grant insert, update, delete on table public\.tet_hampers|grant all on table public\.tet_hampers to authenticated/);
 assert.match(hamperRevisionGuard, /p_expected_revision is null or p_expected_revision < 0/);
 assert.match(hamperRevisionGuard, /HAMPer_REVISION_CONFLICT/);
+assert.match(hamperMultiRowMigration, /drop constraint if exists tet_hamper_items_hamper_goldcode_unique/i,
+  "P2 must remove the obsolete (hamper_id, GOLDCODE) uniqueness constraint.");
+assert.match(hamperMultiRowMigration, /create index if not exists tet_hamper_items_hamper_goldcode_idx/i,
+  "P2 must retain efficient per-Hamper/GOLDCODE lookup without enforcing uniqueness.");
+assert.match(hamperMultiRowMigration, /create or replace function private\.save_tet_hamper_impl/i);
+assert.doesNotMatch(hamperMultiRowMigration, /v_distinct_count|count\(distinct[^)]*goldcode|Duplicate GOLDCODE entries must be merged/i,
+  "The save RPC must accept separate rows with the same GOLDCODE.");
+assert.match(hamperMultiRowMigration, /pg_advisory_xact_lock/);
+assert.match(hamperMultiRowMigration, /HAMPer_REVISION_CONFLICT/);
+assert.match(hamperMultiRowMigration, /security definer/i);
+assert.match(hamperMultiRowMigration, /revoke all on function private\.save_tet_hamper_impl/i);
+assert.match(hamperMultiRowMigration, /grant execute on function private\.save_tet_hamper_impl[^\n]*to authenticated/i);
+assert.match(hamperMultiRowMigration, /delete from public\.tet_hamper_items[\s\S]*insert into public\.tet_hamper_items/,
+  "Saving remains an atomic full replacement of the selected hamper's line set.");
+assert.match(hamperLocalStore, /new Set\(hamper\.items\.map\(\(item\) => item\.id\)\)/,
+  "The local committed snapshot validates row UUID identity, not GOLDCODE uniqueness.");
+assert.doesNotMatch(hamperLocalStore, /new Set\(hamper\.items\.map\(\(item\) => item\.goldcode\)\)/);
+assert.doesNotMatch(hamperWorkspace, /hasDuplicateGoldcodeLines/,
+  "P2 removes the temporary client-side save restriction for repeated GOLDCODE rows.");
 assert.match(runtime, /DATASET_REQUEST_TIMEOUT_MS = 45_000/,
   "Each dataset download must have a bounded request/body timeout.");
 assert.match(runtime, /retryCount = Math\.min\(retryCount \+ 1, 6\)/,

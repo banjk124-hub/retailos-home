@@ -877,7 +877,6 @@ export function useHamperWorkspace({
   const changedPriceCount = pricedLines.filter((line) => line.priceChanged).length;
   const hasUnresolvedLine = pricedLines.some((line) => !line.product || !line.product.price.valid || line.product.price.appliedPrice === null);
   const hasStockIssue = pricedLines.some((line) => line.stockExceeded);
-  const hasDuplicateGoldcodeLines = new Set(draftItems.map((item) => item.goldcode)).size !== draftItems.length;
   const canSave = Boolean(
     client
     && !isOffline
@@ -888,7 +887,6 @@ export function useHamperWorkspace({
     && draftItems.length
     && !hasUnresolvedLine
     && !hasStockIssue
-    && !hasDuplicateGoldcodeLines
     && !conflict
     && !busy,
   );
@@ -1352,7 +1350,6 @@ export function useHamperWorkspace({
     changedPriceCount,
     hasUnresolvedLine,
     hasStockIssue,
-    hasDuplicateGoldcodeLines,
     canSave,
     searchResults,
     handleBack,

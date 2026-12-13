@@ -19,14 +19,14 @@ Hamper declares only dataset ID `ton-gia` to the shared `startSharedDatasetConsu
 | TỒN GIÁ column | Feature use |
 |---|---|
 | NGUỒN | Product source shown in review |
-| GOLDCODE | Stable product key and search |
+| GOLDCODE | Business code and search; not a unique source-row key |
 | TÊN SẢN PHẨM | Product name and search |
 | BARCODE | Exact barcode search and scanner lookup |
 | TỒN | Current stock validation |
 | ẢNH BARCODE | Product image |
 | GIÁ BÁN HIỂN THỊ | Sole price source for calculation and display |
 
-GIÁ BÁN is not a fallback for GIÁ BÁN HIỂN THỊ. Stock is parsed as an integer from the source string; barcode and GOLDCODE remain strings so leading zeros are preserved.
+GIÁ BÁN is not a fallback for GIÁ BÁN HIỂN THỊ. Stock is parsed as an integer from the source string; barcode and GOLDCODE remain strings so leading zeros are preserved. Every TỒN GIÁ row remains a separate catalog row. If a GOLDCODE has one row in the current snapshot, Hamper resolves it by GOLDCODE; if it has multiple rows, Hamper resolves by GOLDCODE + BARCODE. This pair is a conditional snapshot-matching rule, not a permanent key; a barcode change in a multi-row group is treated as unresolved rather than guessed.
 
 ## 3. Price rules
 
@@ -69,7 +69,7 @@ A saved hamper is a shared selection/consultation list, not a stock issue or res
 Supabase is the canonical persistence for shared hamper records and their saved product-price snapshots. The browser is not trusted for authorization or revision correctness.
 
 - public.tet_hampers stores hamper identity, status, revision and audit timestamps.
-- public.tet_hamper_items stores product identity, quantity, saved applied/regular prices, promotion label, raw price source and snapshot identity.
+- public.tet_hamper_items stores each selected source row as an independent item with its own UUID, GOLDCODE, BARCODE, quantity, saved applied/regular prices, promotion label, raw price source and snapshot identity. Multiple rows may share a GOLDCODE; GOLDCODE is not unique within one Hamper.
 - public.save_tet_hamper is the only browser mutation entry point. It checks the active RetailOS employee session, validates payload shape, commits parent and child rows in one transaction, and records an idempotency request ID.
 - The public RPC is SECURITY INVOKER. Its implementation is in the non-exposed private schema and is SECURITY DEFINER with an explicit active-session check and fixed search_path.
 - RLS limits reads to authenticated operational employee sessions. Browser roles have SELECT only; direct table mutations are not granted.

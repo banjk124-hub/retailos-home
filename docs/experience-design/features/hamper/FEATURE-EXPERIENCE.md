@@ -9,7 +9,7 @@
 ## 1. Business frame
 
 - **Nhu cầu:** Nhân viên cần ghép, kiểm tra, lưu và chia sẻ bộ quà từ dữ liệu sản phẩm, tồn kho và giá bán hiện tại của RetailOS.
-- **Công việc chính:** Tìm theo camera barcode, nhập barcode, tên sản phẩm hoặc GOLDCODE; xem nhận diện, hình ảnh, giá và tồn; chọn số lượng; đặt tên; lưu và mở lại bộ quà đã chốt.
+- **Công việc chính:** Tìm theo camera barcode, nhập barcode, tên sản phẩm hoặc GOLDCODE; mỗi dòng Tồn Giá được xem là một mục riêng; chọn số lượng; đặt tên; lưu và mở lại bộ quà đã chốt.
 - **Kết quả mong muốn:** Quy trình tạo bộ quà nhanh, ổn định, đúng ngôn ngữ bán lẻ; hoạt động với dữ liệu snapshot local; bảo vệ bản nháp; chỉ chia sẻ khi nhân viên chủ động lưu.
 - **Người dùng:** Nhân viên được định danh bởi Authentication. Trong cùng một App, thư viện Hamper đã chốt là dữ liệu chung của cửa hàng; không phân vùng theo nhân viên hoặc SITE. Quyền thao tác nghiệp vụ do Frontend điều khiển; backend vẫn giữ ranh giới bảo vệ dữ liệu và xác thực người gửi.
 - **Không thuộc phạm vi:** Giữ chỗ/trừ tồn, tạo đơn, lưu giỏ hàng trên cloud, đồng bộ từng lần gõ hoặc thay đổi số lượng, hiển thị tiến trình tải snapshot cho nhân viên.
@@ -80,7 +80,7 @@ Tại commit 8331a58f26f539bcd7652d21ba4fa491df0d3bb9:
 
 - Dùng Be Vietnam Pro và RetailOS semantic tokens cho typography, màu, trạng thái và spacing.
 - Không tạo bảng token riêng cho Hamper và không dùng hardcoded palette.
-- Product card không trình bày barcode/GOLDCODE như headline. Tên sản phẩm và giá bán hiện tại phải nổi bật; hình ảnh hỗ trợ nhận diện; tồn là trạng thái vận hành rõ ràng.
+- Product card không trình bày barcode/GOLDCODE như headline. Tên sản phẩm và giá bán hiện tại phải nổi bật; hình ảnh hỗ trợ nhận diện; tồn là trạng thái vận hành rõ ràng. GOLDCODE không phải khóa dòng duy nhất: catalog có một dòng thì đối chiếu theo GOLDCODE; catalog có nhiều dòng cùng mã thì đối chiếu theo GOLDCODE + BARCODE.
 - Kicker và microcopy dùng tiếng Việt bán lẻ, ví dụ “Bộ quà đang tạo”, “Sản phẩm đã chọn”, “Tổng tạm tính”, “Bộ quà đã được thay đổi”.
 - Không hiển thị “cache”, “revision”, “Replay”, “snapshot updated”, “Working State” hoặc thông báo tải dữ liệu kỹ thuật cho nhân viên.
 - Background refresh phải im lặng. Chỉ hiển thị ảnh hưởng thực tế đến sản phẩm đang chọn.
@@ -203,7 +203,7 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 
 - Shared cache namespace đã chuyển sang App scope; Working State vẫn employee-scoped. Legacy shared cache user-key được migrate sang App key, giữ index theo cursor mới nhất và detail theo revision cao nhất.
 - Library/bootstrap dùng full snapshot RPC một lần; chi tiết đã cache không gọi per-Hamper read RPC. Realtime Broadcast sau commit mang full snapshot; event vượt budget 180 KiB kích hoạt recovery snapshot.
-- Supabase DEV đã áp dụng migration full snapshot, drop list/detail read RPC và archive mutation. DEV grants đã xác nhận: anon không EXECUTE, authenticated có EXECUTE. Production chưa thay đổi.
+- Supabase DEV đã áp dụng migration full snapshot, drop list/detail read RPC và archive mutation. DEV grants đã xác nhận: anon không EXECUTE, authenticated có EXECUTE. Production chưa thay đổi. P2 bổ sung migration bỏ unique `(hamper_id, goldcode)`; mỗi item được định danh bằng UUID riêng, không gộp các dòng cùng GOLDCODE.
 - Hamper page/library/layout/detail content reveal dùng MotionCascade theo stagger tokens; detail/cart sheet exit dùng MotionSheet + shared presence lifecycle; reduced-motion được tôn trọng.
 - Button feedback dùng MotionButton; glyph rendering dùng shared Icon renderer.
 - Typography và micro-interaction timing đã chuyển sang DS/motion tokens; custom layout/surface CSS vẫn còn và sẽ chỉ được giữ, sửa hoặc loại bỏ sau import/selector ownership audit.
