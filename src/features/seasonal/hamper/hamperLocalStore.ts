@@ -1,10 +1,11 @@
 import type { HamperPriceBaseline, HamperProduct } from './hamperPricing';
 
 const DATABASE_NAME = 'retailos-hamper-feature';
-const DATABASE_VERSION = 2;
+const DATABASE_VERSION = 3;
 const CATALOG_STORE = 'catalog';
 const WORKING_STATE_STORE = 'working-state';
 const SHARED_CACHE_STORE = 'shared-cache';
+const MUTATION_JOURNAL_STORE = 'mutation-journal';
 const CATALOG_KEY = 'ton-gia';
 const SCHEMA_VERSION = 1;
 const SHARED_CACHE_SCHEMA_VERSION = 2;
@@ -88,6 +89,9 @@ function openDatabase(): Promise<IDBDatabase> {
       }
       if (!database.objectStoreNames.contains(SHARED_CACHE_STORE)) {
         database.createObjectStore(SHARED_CACHE_STORE, { keyPath: 'key' });
+      }
+      if (!database.objectStoreNames.contains(MUTATION_JOURNAL_STORE)) {
+        database.createObjectStore(MUTATION_JOURNAL_STORE, { keyPath: 'key' });
       }
     };
     request.onsuccess = () => resolve(request.result);
@@ -362,6 +366,81 @@ export async function clearHamperWorkingState(userId: string): Promise<void> {
   });
 }
 
+
+export type HamperPendingArchiveMutation = {
+  key: string;
+  userId: string;
+  requestId: string;
+  hamper: HamperSharedSummary;
+  createdAt: string;
+};
+
+function archiveMutationKey(userId: string): string {
+  return 'archive:' + userId;
+}
+
+export async function savePendingHamperArchive(input: {
+  userId: string;
+  requestId: string;
+  hamper: HamperSharedSummary;
+}): Promise<void> {
+  if (!input.userId.trim() || !input.requestId.trim() || !isValidSharedSummary(input.hamper) || input.hamper.status !== 'active') {
+    throw new Error('Thông tin khôi phục thao tác lưu trữ Hamper không hợp lệ.');
+  }
+  const record: HamperPendingArchiveMutation = {
+    key: archiveMutationKey(input.userId),
+    userId: input.userId,
+    requestId: input.requestId,
+    hamper: input.hamper,
+    createdAt: new Date().toISOString(),
+  };
+  await transact<void>(MUTATION_JOURNAL_STORE, 'readwrite', (store, resolve, reject) => {
+    const request = store.put(record);
+    request.onerror = () => reject(request.error ?? new Error('Không thể lưu thông tin khôi phục thao tác lưu trữ Hamper.'));
+    request.onsuccess = () => {
+      const readBack = store.get(record.key);
+      readBack.onerror = () => reject(readBack.error ?? new Error('Không thể xác minh thao tác lưu trữ Hamper.'));
+      readBack.onsuccess = () => {
+        const saved = readBack.result as HamperPendingArchiveMutation | undefined;
+        if (!saved || saved.userId !== record.userId || saved.requestId !== record.requestId ||
+            saved.hamper.id !== record.hamper.id || saved.hamper.revision !== record.hamper.revision) {
+          reject(new Error('Xác minh thông tin khôi phục thao tác lưu trữ Hamper thất bại.'));
+          return;
+        }
+        resolve();
+      };
+    };
+  });
+}
+
+export async function getPendingHamperArchive(userId: string): Promise<HamperPendingArchiveMutation | undefined> {
+  if (!userId.trim()) return undefined;
+  return transact<HamperPendingArchiveMutation | undefined>(MUTATION_JOURNAL_STORE, 'readonly', (store, resolve, reject) => {
+    const request = store.get(archiveMutationKey(userId));
+    request.onerror = () => reject(request.error ?? new Error('Không thể khôi phục thao tác lưu trữ Hamper.'));
+    request.onsuccess = () => {
+      const value = request.result as HamperPendingArchiveMutation | undefined;
+      if (value === undefined) { resolve(undefined); return; }
+      if (value.key !== archiveMutationKey(userId) || value.userId !== userId ||
+          typeof value.requestId !== 'string' || !value.requestId ||
+          !isValidSharedSummary(value.hamper) || value.hamper.status !== 'active' ||
+          typeof value.createdAt !== 'string') {
+        reject(new Error('Thông tin khôi phục thao tác lưu trữ Hamper không hợp lệ; dữ liệu cũ được giữ nguyên.'));
+        return;
+      }
+      resolve(value);
+    };
+  });
+}
+
+export async function clearPendingHamperArchive(userId: string): Promise<void> {
+  if (!userId.trim()) return;
+  await transact<void>(MUTATION_JOURNAL_STORE, 'readwrite', (store, resolve, reject) => {
+    const request = store.delete(archiveMutationKey(userId));
+    request.onerror = () => reject(request.error ?? new Error('Không thể xóa thông tin khôi phục thao tác lưu trữ Hamper.'));
+    request.onsuccess = () => resolve();
+  });
+}
 
 export type HamperSharedSummary = {
   id: string;
