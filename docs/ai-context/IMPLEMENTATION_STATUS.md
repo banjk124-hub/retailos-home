@@ -1,3 +1,16 @@
+## Owner-selected Hamper / Product Workspace continuation — 2026-12-13
+
+- **Canonical plan:** [HAMPER_WORKSTREAM_ROADMAP.md](../seasonal/HAMPER_WORKSTREAM_ROADMAP.md), containing all 12 issues, dependency order, integration boundaries, acceptance criteria and mandatory work-unit/CI/session protocol.
+- **Owner-selected next workstream:** integrated Hamper / Product Workspace redesign, treated as one connected data → cache/runtime → domain/Working State → Product Explorer → ED/PS/mobile experience program.
+- **Current issue / milestone:** HMP-01 Product Row Identity / M1 Data correctness.
+- **Verified baseline for documentation setup:** DEV MAIN `badeb7e35cca6da619ee760c1d2940eb39392e5d` (PR #355 merge).
+- **Implementation state:** HMP-01 source audit has not started. The documentation-only setup does not change ETL, source code, schema, cache, UI, deployment or runtime behavior.
+- **Next action:** after documentation integration, re-verify live MAIN and audit upstream source files → Apps Script ETL → Tồn Giá 11-column output → Hamper parser/resolver. No row-identity algorithm, output-contract change or schema migration is pre-approved.
+- **Closure rule:** every work unit remains open until acceptance evidence, complete required RetailOS CI on exact PR head, review, post-merge MAIN CI where merged, relevant runtime/device gates, technical-document reconciliation and a closeout report are complete. See the canonical plan for blocked/safe-checkpoint rules.
+- **Existing workstreams:** this owner-selected continuation does not silently close or supersede unrelated DP-06, Data Platform, ED/PCR-01 or other open PR gates. Their live status must be independently verified before action.
+
+---
+
 # Current implementation status — Data Platform DP-06 Snapshot Retention (2026-12-11)
 
 **Verified DEV MAIN:** `42984ecd268b85f6bbf2142300378cdebb4ea244` (PR #336).  
