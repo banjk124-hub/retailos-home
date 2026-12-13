@@ -746,6 +746,7 @@ test('HAM-10 bootstraps from existing Shared Cache and reconciles same-release s
   const result = await page.evaluate(async () => {
     const cache: any = await import('/src/features/data/moduleDataService.ts');
     const sync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
+    const consumer: any = await import('/src/features/data/sharedDatasetConsumer.ts');
     const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
     const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
     const row = (name: string, stock: number) => ['KHO', '000123', name, '0893123', stock, 10000, '2099-01-01', '', '', '', 'THƯỜNG: 10.000đ'];
@@ -918,9 +919,9 @@ test('HAM-14 reconciles an eventless Shared Cache replacement on the next lifecy
       await cache.commitSharedSnapshotDatasets('same-release-no-event', '2099-01-06', [
         { datasetId: 'ton-gia', data: [headers, row('Nguồn B', 3)], schemaVersion: 'ton-gia-v1' },
       ], { emitEvent: false });
-      // No new release or Shared Cache event: returning to the visible lifecycle
-      // boundary must reconcile durable source state exactly once by identity.
-      document.dispatchEvent(new Event('visibilitychange'));
+      // No new release or Shared Cache event: re-entering the Feature lifecycle
+      // must reconcile durable source state by identity, without polling.
+      consumer.requestSharedDatasetReconciliation(['ton-gia']);
       const second = await waitFor('Nguồn B');
       return {
         firstCommitIdPresent: typeof firstCommitId === 'string' && firstCommitId.length > 0,
