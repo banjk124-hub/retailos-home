@@ -181,3 +181,6 @@ begin
 end;
 $function$;
 
+revoke all on function private.save_tet_hamper_impl(uuid, bigint, uuid, text, jsonb) from public, anon, authenticated;
+grant execute on function private.save_tet_hamper_impl(uuid, bigint, uuid, text, jsonb) to authenticated;
+
