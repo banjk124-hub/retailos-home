@@ -5,6 +5,7 @@ import {
 import {
   commitHamperCatalogCache,
   getHamperCatalogCache,
+  HAMPER_CATALOG_PROCESSOR_VERSION,
 } from './hamperLocalStore';
 import { parseTonGiaDataset } from './hamperPricing';
 
@@ -39,7 +40,8 @@ export function startHamperCatalogSync(): () => void {
           const source = records.find((record) => record.datasetId === 'ton-gia');
           if (!source) continue;
           if (current?.releaseId === source.releaseId &&
-              current.snapshotDate === source.snapshotDate) continue;
+              current.snapshotDate === source.snapshotDate &&
+              current.processorVersion === HAMPER_CATALOG_PROCESSOR_VERSION) continue;
 
           const products = parseTonGiaDataset(source.data);
           if (stopped) return;
