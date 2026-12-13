@@ -6,6 +6,7 @@ import {
   captureHamperPriceBaseline,
   hasHamperPriceChanged,
   getHamperDraftLineId,
+  getHamperCatalogRowId,
   resolveHamperDraftProduct,
   type HamperPriceBaseline,
   type HamperProduct,
@@ -93,14 +94,14 @@ export function useHamperWorkspace({
   const [detailProductRowId, setDetailProductRowId] = useState<string | null>(null);
   const detailProduct = useMemo(() => {
     if (!detailProductRowId) return null;
-    const exact = catalog.find((product) => (product.catalogRowId ?? product.goldcode) === detailProductRowId);
+    const exact = catalog.find((product) => getHamperCatalogRowId(product, catalog) === detailProductRowId);
     if (exact) return exact;
     const legacyMatches = catalog.filter((product) => product.goldcode === detailProductRowId);
     return legacyMatches.length === 1 ? legacyMatches[0] : null;
   }, [catalog, detailProductRowId]);
   const setDetailProduct = useCallback((product: HamperProduct | null) => {
-    setDetailProductRowId(product ? (product.catalogRowId ?? product.goldcode) : null);
-  }, []);
+    setDetailProductRowId(product ? getHamperCatalogRowId(product, catalog) : null);
+  }, [catalog]);
   const [selectedHamper, setSelectedHamper] = useState<SavedHamper | null>(null);
   const [hamperName, setHamperName] = useState('');
   const [draftItems, setDraftItems] = useState<DraftItem[]>([]);
@@ -934,10 +935,7 @@ export function useHamperWorkspace({
       }
       const catalogIdentityMode = product.catalogIdentityMode
         ?? (goldcodeGroup.length === 1 ? 'goldcode' : 'goldcode-barcode');
-      const catalogRowId = product.catalogRowId
-        ?? (catalogIdentityMode === 'goldcode'
-          ? `gold:${encodeURIComponent(product.goldcode)}`
-          : `gold-bar:${encodeURIComponent(product.goldcode)}:${encodeURIComponent(product.barcode)}`);
+      const catalogRowId = getHamperCatalogRowId(product, catalog);
       return [...current, {
         lineId: catalogRowId,
         catalogRowId,
