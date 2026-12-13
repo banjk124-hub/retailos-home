@@ -811,7 +811,7 @@ test('HAM-10 bootstraps from existing Shared Cache and reconciles same-release s
   });
 });
 
-test('HAM-11 a failed source parse does not permanently stop the app-scoped consumer', async ({ page }) => {
+test('HAM-11 a failed source parse recovers through bounded retry without another source event', async ({ page }) => {
   await resetHamperDatabase(page);
   const result = await page.evaluate(async () => {
     const cache: any = await import('/src/features/data/moduleDataService.ts');
@@ -835,9 +835,9 @@ test('HAM-11 a failed source parse does not permanently stop the app-scoped cons
       }
       await cache.commitSharedSnapshotDatasets('hamper-valid', '2099-01-02', [
         { datasetId: 'ton-gia', data: valid },
-      ]);
+      ], { emitEvent: false });
       let catalog: any;
-      for (let index = 0; index < 100; index += 1) {
+      for (let index = 0; index < 250; index += 1) {
         catalog = await local.getHamperCatalogCache();
         if (catalog?.releaseId === 'hamper-valid') break;
         await new Promise((resolve) => window.setTimeout(resolve, 10));
