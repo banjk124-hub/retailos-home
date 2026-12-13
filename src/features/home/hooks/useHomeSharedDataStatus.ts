@@ -5,7 +5,7 @@ import {
   SNAPSHOT_DATASET_IDS,
 } from '../../data/moduleDataService';
 import {
-  getSeasonalCatalogSnapshot,
+  getSeasonalCatalogMeta,
   SEASONAL_DERIVED_CACHE_UPDATED_EVENT,
 } from '../seasonal/data/seasonalCatalogCache';
 import {
@@ -33,7 +33,7 @@ function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error ?? 'Unknown local cache error');
 }
 
-/** Reads local IndexedDB only; it never queries Cloudflare, Supabase or legacy module snapshots. */
+/** Reads local IndexedDB only; it reads Seasonal metadata, not all product rows, and never queries Cloudflare, Supabase or legacy module snapshots. */
 export function useHomeSharedDataStatus() {
   const [sharedSnapshotStatus, setSharedSnapshotStatus] = useState<HomeDataIndicator>(LOADING_SHARED_STATUS);
   const [seasonalCacheStatus, setSeasonalCacheStatus] = useState<HomeDataIndicator>(LOADING_SEASONAL_STATUS);
@@ -47,7 +47,7 @@ export function useHomeSharedDataStatus() {
       const requestId = ++latestRequestId;
       const [sourceResult, seasonalResult, processorResult] = await Promise.allSettled([
         getCachedSnapshotDatasets(SNAPSHOT_DATASET_IDS),
-        getSeasonalCatalogSnapshot(),
+        getSeasonalCatalogMeta(),
         getSeasonalProcessorStatus(),
       ]);
       if (!isMounted || requestId !== latestRequestId) return;
