@@ -41,6 +41,7 @@ export type HamperProduct = {
   stock: number | null;
   /** Original stock cell, retained so a diff can distinguish formatting/source changes. */
   stockRaw?: string;
+  sourceRegularPriceRaw?: string;
   imageUrl: string | null;
   displayPriceRaw: string;
   searchText: string;
@@ -218,6 +219,7 @@ export function toHamperProduct(row: SeasonalProductRow): HamperProduct {
     barcode: row.barcode,
     stock: row.stock,
     stockRaw: row.stockRaw,
+    sourceRegularPriceRaw: String(row.sourceColumns[5] ?? ''),
     imageUrl: row.imageUrl,
     displayPriceRaw: row.displayPriceRaw,
     searchText: normalizeSearch([row.name, row.goldcode, row.barcode].join(' ')),
@@ -228,7 +230,7 @@ export function toHamperProduct(row: SeasonalProductRow): HamperProduct {
     sourceRowNumber: row.sourceRowNumber,
     sourceFingerprint: row.fingerprint,
     sourceColumnsFingerprint: JSON.stringify(row.sourceColumns),
-    sourceMetadataFingerprint: JSON.stringify([row.sourceColumns[5], row.sourceColumns[6], row.sourceColumns[7], row.sourceColumns[9]]),
+    sourceMetadataFingerprint: JSON.stringify([row.sourceColumns[6], row.sourceColumns[7], row.sourceColumns[9]]),
   };
 }
 
