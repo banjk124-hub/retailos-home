@@ -46,6 +46,7 @@ const makeDataset = (datasetId, releaseId = 'release-13', snapshotDate = '2026-1
   datasetId,
   releaseId,
   snapshotDate,
+  commitId: 'commit-' + releaseId,
   publishedAt: '2026-12-13T01:00:00.000Z',
   cachedAt: '2026-12-13T01:01:00.000Z',
   schemaVersion: '1',
@@ -62,6 +63,11 @@ const mixedStatus = statusRules.summarizeSharedSnapshotStatus(
   expectedIds,
 );
 assert.equal(mixedStatus.state, 'mixed');
+const mixedCommitStatus = statusRules.summarizeSharedSnapshotStatus(
+  [...completeDatasets.slice(0, 4), { ...makeDataset(expectedIds[4]), commitId: 'different-commit' }],
+  expectedIds,
+);
+assert.equal(mixedCommitStatus.state, 'mixed');
 
 const seasonalSnapshot = {
   releaseId: 'release-13',
