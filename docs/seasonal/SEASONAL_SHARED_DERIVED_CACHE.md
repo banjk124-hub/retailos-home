@@ -50,7 +50,7 @@ The row number is snapshot-local diagnostic/order metadata, not a permanent prod
 IndexedDB database: `retailos-seasonal-derived-cache`.
 
 - `dataset-meta`: source identity, processor/schema versions, row count and last reconciliation statistics.
-- `product-rows`: one record per `(datasetId, rowId)`, with a normalized row fingerprint that also covers the complete original source row.
+- `product-rows`: one record per `(datasetId, rowId)`, with a normalized row fingerprint that covers both the complete original source row and normalized fields, plus a row-set fingerprint stored in metadata.
 
 The commit runs in one read-write transaction. It compares the incoming normalized rows with the current rows:
 - New row ID → insert.
@@ -58,7 +58,7 @@ The commit runs in one read-write transaction. It compares the incoming normaliz
 - Existing row ID absent from the new source → delete.
 - Same row ID and fingerprint → no row write.
 
-The metadata and all row writes are read back before the transaction is accepted. Consumers never receive a partial cache. A malformed source, invalid row, older source or failed IndexedDB transaction leaves the last-known-good cache intact.
+The metadata and all row writes are read back before the transaction is accepted. Each row fingerprint is revalidated on read; the row-set fingerprint detects missing, extra or reordered records. Corrupt derived rows are rebuilt from the still-authoritative source cache. Consumers never receive a partial cache. A malformed source, invalid row, older source or failed IndexedDB transaction leaves the last-known-good cache intact.
 
 The processor identity includes:
 - Dataset ID.
