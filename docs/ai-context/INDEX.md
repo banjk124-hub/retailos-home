@@ -21,6 +21,13 @@
 - See `PS_08_HOME_SOURCE_AUDIT.md` §9 for exact scope, tests and remaining acceptance gates.
 - No departmental Production promotion is included.
 
+## Current owner-selected continuation — Hamper / Product Workspace
+
+- Canonical workstream plan: [HAMPER_WORKSTREAM_ROADMAP.md](../seasonal/HAMPER_WORKSTREAM_ROADMAP.md).
+- Current issue: HMP-01 — Product Row Identity; current milestone M1 — Data correctness.
+- HMP-01 source audit has not started. This is a durable roadmap/continuity pointer, not an implementation-complete claim.
+- Every issue/milestone must follow the work-unit lifecycle, full required CI, post-merge verification, documentation reconciliation and closeout report defined in the canonical workstream plan.
+
 ## Canonical ownership
 | Concern | Owner |
 |---|---|
@@ -48,6 +55,7 @@
 | Durable facts / future work / navigation | PROJECT_CONTEXT.md / ROADMAP.md / PROJECT_MAP.md |
 | Cross-feature acceptance | ACCEPTANCE_CHECKLIST.md |
 | PWA release lifecycle | PWA_RUNTIME_RELEASE.md |
+| Hamper / Product Workspace integrated roadmap, 12 issues, dependencies and execution/CI/session protocol | [HAMPER_WORKSTREAM_ROADMAP.md](../seasonal/HAMPER_WORKSTREAM_ROADMAP.md) |
 | RetailOS Data architecture and lifecycle | [docs/retailos-data/README.md](../retailos-data/README.md) — SYSTEM, LIFECYCLE (SL-01..07), DATA_MAP, OPERATIONS |
 | Employee Auth and DEV hardening/readiness | [AUTH_PROVISIONED_ACCOUNTS.md](../architecture/AUTH_PROVISIONED_ACCOUNTS.md) / [AUTH_HARDENING_READINESS.md](../architecture/AUTH_HARDENING_READINESS.md) |
 | Scanner contracts/history | SCANNER_ENGINE.md / SCANNER_HISTORY.md |
