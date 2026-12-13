@@ -9,7 +9,7 @@ async function deleteDatabase(page: import('@playwright/test').Page, name: strin
   }), name);
 }
 
-test('HOME-DATA-01 reflects Shared Cache commits, same-release commit changes and Seasonal health', async ({ page }) => {
+test('HOME-DATA-01 reports Shared Cache commit identity and Seasonal processor health', async ({ page }) => {
   await page.goto('/');
   await deleteDatabase(page, 'retailos-module-data');
   await deleteDatabase(page, 'retailos-seasonal-derived-cache');
@@ -19,12 +19,12 @@ test('HOME-DATA-01 reflects Shared Cache commits, same-release commit changes an
     const service: any = await import('/src/features/data/moduleDataService.ts');
     const diagnostics: any = await import('/src/features/seasonal/data/seasonalProcessorDiagnostics.ts');
     const seasonalCache: any = await import('/src/features/seasonal/data/seasonalCatalogCache.ts');
-    const hookModule: any = await import('/src/features/home/hooks/useHomeSharedDataStatus.ts');
-    const React: any = await import('react');
-    const ReactDom: any = await import('react-dom/client');
-    const container = document.createElement('div');
-    document.body.appendChild(container);
-    let latest: any;
+    const rules: any = await import('/src/features/home/sharedSnapshotStatusRules.ts');
+
+    const eventCounts = { shared: 0, derived: 0, processor: 0 };
+    window.addEventListener(service.SHARED_DATASETS_UPDATED_EVENT, () => { eventCounts.shared += 1; });
+    window.addEventListener(seasonalCache.SEASONAL_DERIVED_CACHE_UPDATED_EVENT, () => { eventCounts.derived += 1; });
+    window.addEventListener(diagnostics.SEASONAL_PROCESSOR_STATUS_UPDATED_EVENT, () => { eventCounts.processor += 1; });
 
     const seasonalHeaders = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
     const seasonalData = [
@@ -37,23 +37,11 @@ test('HOME-DATA-01 reflects Shared Cache commits, same-release commit changes an
       schemaVersion: 'status-fixture-v1',
       data: datasetId === 'ton-gia' ? seasonalData : [],
     });
-
-    function Probe() {
-      latest = hookModule.useHomeSharedDataStatus();
-      return React.createElement('output', null,
-        latest.sharedSnapshotStatus.label + ' | ' + latest.seasonalCacheStatus.label);
-    }
-    const root = ReactDom.createRoot(container);
-    root.render(React.createElement(Probe));
-
-    const waitFor = async (predicate: (value: any) => boolean) => {
-      for (let attempt = 0; attempt < 300; attempt += 1) {
-        if (latest && predicate(latest)) return latest;
-        await new Promise((resolve) => window.setTimeout(resolve, 10));
-      }
-      throw new Error('Home shared data status did not reach the expected state.');
-    };
     const getTonGiaSource = async () => (await service.getCachedSnapshotDatasets(['ton-gia']))[0];
+    const summarizeSource = async () => rules.summarizeSharedSnapshotStatus(
+      await service.getCachedSnapshotDatasets(service.SNAPSHOT_DATASET_IDS),
+      service.SNAPSHOT_DATASET_IDS,
+    );
     const commitSeasonal = async (source: any) => seasonalCache.commitSeasonalCatalogCache({
       source,
       products: seasonalCache.parseSeasonalCatalogRows(seasonalData),
@@ -68,63 +56,56 @@ test('HOME-DATA-01 reflects Shared Cache commits, same-release commit changes an
       rowCount: 1,
       consecutiveFailures: 0,
     });
+    const summarizeSeasonal = async () => rules.summarizeSeasonalCacheStatus(
+      await seasonalCache.getSeasonalCatalogMeta(),
+      await diagnostics.getSeasonalProcessorStatus(),
+      false,
+      await getTonGiaSource(),
+    );
 
-    try {
-      const empty = await waitFor((value) => value.sharedSnapshotStatus.state === 'empty');
+    const empty = await summarizeSource();
+    await service.commitSharedSnapshotDatasets('release-13', '2026-12-13', ids.slice(0, 2).map(dataset));
+    const partial = await summarizeSource();
+    await service.commitSharedSnapshotDatasets('release-13', '2026-12-13', ids.map(dataset));
+    const ready = await summarizeSource();
 
-      await service.commitSharedSnapshotDatasets('release-13', '2026-12-13', ids.slice(0, 2).map(dataset));
-      const partial = await waitFor((value) => value.sharedSnapshotStatus.state === 'partial');
+    let tonGiaSource = await getTonGiaSource();
+    await commitSeasonal(tonGiaSource);
+    let baseStatus = statusForSource(tonGiaSource);
+    await diagnostics.saveSeasonalProcessorStatus({ ...baseStatus, state: 'ready', lastError: null });
+    const seasonalReady = await summarizeSeasonal();
 
-      await service.commitSharedSnapshotDatasets('release-13', '2026-12-13', ids.map(dataset));
-      const ready = await waitFor((value) => value.sharedSnapshotStatus.state === 'ready');
+    // Same release/date, new commit: source set is mixed and the old Seasonal projection is stale.
+    await service.commitSharedSnapshotDatasets('release-13', '2026-12-13', ids.slice(0, 2).map(dataset));
+    const mixed = await summarizeSource();
+    const seasonalStale = await summarizeSeasonal();
 
-      let tonGiaSource = await getTonGiaSource();
-      await commitSeasonal(tonGiaSource);
-      let baseStatus = statusForSource(tonGiaSource);
-      await diagnostics.saveSeasonalProcessorStatus({
-        ...baseStatus,
-        state: 'ready',
-        lastError: null,
-      });
-      await waitFor((value) => value.seasonalCacheStatus.state === 'ready');
+    tonGiaSource = await getTonGiaSource();
+    await commitSeasonal(tonGiaSource);
+    baseStatus = statusForSource(tonGiaSource);
+    await diagnostics.saveSeasonalProcessorStatus({ ...baseStatus, state: 'ready', lastError: null });
+    const seasonalRecovered = await summarizeSeasonal();
 
-      // Same release/date, but a new source commit. Seasonal must be marked stale until reprocessed.
-      await service.commitSharedSnapshotDatasets('release-13', '2026-12-13', ids.slice(0, 2).map(dataset));
-      const mixed = await waitFor((value) => value.sharedSnapshotStatus.state === 'mixed' &&
-        value.seasonalCacheStatus.state === 'stale');
+    await diagnostics.saveSeasonalProcessorStatus({
+      ...baseStatus,
+      state: 'degraded',
+      consecutiveFailures: 2,
+      lastError: { code: 'SOURCE_ROW_INVALID', message: 'Dòng dữ liệu lỗi tại hàng 1203.' },
+    });
+    const seasonalDegraded = await summarizeSeasonal();
 
-      tonGiaSource = await getTonGiaSource();
-      await commitSeasonal(tonGiaSource);
-      baseStatus = statusForSource(tonGiaSource);
-      await diagnostics.saveSeasonalProcessorStatus({
-        ...baseStatus,
-        state: 'ready',
-        lastError: null,
-      });
-      const seasonalReady = await waitFor((value) => value.seasonalCacheStatus.state === 'ready');
-
-      await diagnostics.saveSeasonalProcessorStatus({
-        ...baseStatus,
-        state: 'degraded',
-        consecutiveFailures: 2,
-        lastError: { code: 'SOURCE_ROW_INVALID', message: 'Dòng dữ liệu lỗi tại hàng 1203.' },
-      });
-      const seasonalDegraded = await waitFor((value) => value.seasonalCacheStatus.state === 'degraded');
-
-      return {
-        empty: empty.sharedSnapshotStatus.label,
-        partial: partial.sharedSnapshotStatus.label,
-        ready: ready.sharedSnapshotStatus.label,
-        mixed: mixed.sharedSnapshotStatus.label,
-        seasonalStale: mixed.seasonalCacheStatus.label,
-        seasonalReady: seasonalReady.seasonalCacheStatus.label,
-        seasonalDegraded: seasonalDegraded.seasonalCacheStatus.label,
-        degradedDetail: seasonalDegraded.seasonalCacheStatus.detail,
-      };
-    } finally {
-      root.unmount();
-      container.remove();
-    }
+    return {
+      empty: empty.label,
+      partial: partial.label,
+      ready: ready.label,
+      mixed: mixed.label,
+      seasonalReady: seasonalReady.label,
+      seasonalStale: seasonalStale.label,
+      seasonalRecovered: seasonalRecovered.label,
+      seasonalDegraded: seasonalDegraded.label,
+      degradedDetail: seasonalDegraded.detail,
+      eventCounts,
+    };
   });
 
   expect(result).toEqual({
@@ -132,42 +113,30 @@ test('HOME-DATA-01 reflects Shared Cache commits, same-release commit changes an
     partial: 'Shared Cache 2/5',
     ready: 'Shared Cache 5/5 · 13/12/2026',
     mixed: 'Shared Cache 5/5 · không đồng nhất',
-    seasonalStale: 'Seasonal cache cũ · 1 dòng',
     seasonalReady: 'Seasonal 1 dòng',
+    seasonalStale: 'Seasonal cache cũ · 1 dòng',
+    seasonalRecovered: 'Seasonal 1 dòng',
     seasonalDegraded: 'Seasonal lỗi · giữ cache cũ',
     degradedDetail: expect.stringContaining('SOURCE_ROW_INVALID'),
+    eventCounts: { shared: 3, derived: 2, processor: 3 },
   });
 
   await page.reload();
   const restored = await page.evaluate(async () => {
-    const hookModule: any = await import('/src/features/home/hooks/useHomeSharedDataStatus.ts');
-    const React: any = await import('react');
-    const ReactDom: any = await import('react-dom/client');
-    const container = document.createElement('div');
-    document.body.appendChild(container);
-    let latest: any;
-    function Probe() {
-      latest = hookModule.useHomeSharedDataStatus();
-      return React.createElement('output', null, latest.seasonalCacheStatus.label);
-    }
-    const root = ReactDom.createRoot(container);
-    root.render(React.createElement(Probe));
-    try {
-      for (let attempt = 0; attempt < 300; attempt += 1) {
-        if (latest?.sharedSnapshotStatus.state === 'mixed' && latest?.seasonalCacheStatus.state === 'degraded') {
-          return {
-            sourceState: latest.sharedSnapshotStatus.state,
-            seasonalState: latest.seasonalCacheStatus.state,
-            detail: latest.seasonalCacheStatus.detail,
-          };
-        }
-        await new Promise((resolve) => window.setTimeout(resolve, 10));
-      }
-      throw new Error('Persisted Home data status was not restored after reload.');
-    } finally {
-      root.unmount();
-      container.remove();
-    }
+    const service: any = await import('/src/features/data/moduleDataService.ts');
+    const diagnostics: any = await import('/src/features/seasonal/data/seasonalProcessorDiagnostics.ts');
+    const seasonalCache: any = await import('/src/features/seasonal/data/seasonalCatalogCache.ts');
+    const rules: any = await import('/src/features/home/sharedSnapshotStatusRules.ts');
+    const datasets = await service.getCachedSnapshotDatasets(service.SNAPSHOT_DATASET_IDS);
+    const source = datasets.find((dataset: any) => dataset.datasetId === 'ton-gia');
+    const shared = rules.summarizeSharedSnapshotStatus(datasets, service.SNAPSHOT_DATASET_IDS);
+    const seasonal = rules.summarizeSeasonalCacheStatus(
+      await seasonalCache.getSeasonalCatalogMeta(),
+      await diagnostics.getSeasonalProcessorStatus(),
+      false,
+      source,
+    );
+    return { sourceState: shared.state, seasonalState: seasonal.state, detail: seasonal.detail };
   });
   expect(restored.sourceState).toBe('mixed');
   expect(restored.seasonalState).toBe('degraded');
