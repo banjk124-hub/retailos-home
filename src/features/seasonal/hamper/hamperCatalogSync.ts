@@ -62,7 +62,9 @@ export function startHamperCatalogSync(): () => void {
             continue;
           }
 
-          const diff = reconcileHamperSnapshot(current?.products ?? [], seasonal.products);
+          const diff = reconcileHamperSnapshot(current?.products ?? [], seasonal.products, {
+            forceReprocess: current?.processorVersion !== HAMPER_CATALOG_PROCESSOR_VERSION,
+          });
           await commitHamperCatalogCache({
             releaseId: meta.releaseId,
             snapshotDate: meta.snapshotDate,
