@@ -144,6 +144,17 @@ The following records were added after the historical inventory baseline above; 
 
 | `docs/ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md` | Application-wide progressive content readiness, reveal sequencing, data-driven visualization, non-blocking interaction, continuity, runtime and reduced-motion requirements | Baseline application experience standard; presentation contract, not proof of current runtime implementation |
 
+## Seasonal / Hamper architecture additions — 2026-12-13
+
+| Path | Primary responsibility | Classification / disposition |
+|---|---|---|
+| `docs/seasonal/HAM_REBUILD_ARCHITECTURE.md` | Current Hamper data, persistence, sync, security and experience ownership architecture | Domain architecture/status record; verify live source and CI for volatile claims |
+| `docs/seasonal/SEASONAL_SHARED_DERIVED_CACHE.md` | Shared normalized Seasonal row cache and consumer contract | Technical contract; no cloud schema or Realtime ownership |
+| `docs/seasonal/TET_HAMPER_SELF_SELECT.md` | Tết/Hamper business rules, source fields, persistence and runtime sequences | Feature/domain contract; live device acceptance is separately gated |
+| `docs/seasonal/P6_HAMPER_SYNC_AUDIT.md` | P6 source-to-workspace sync audit, CI evidence and open incident/device acceptance | Completed source audit with explicit operational acceptance limits |
+| `docs/experience-design/features/hamper/FEATURE-EXPERIENCE.md` | Hamper business context, implemented experience baseline and ED/PCR-01 follow-on gates | Feature Experience Record; further UI/UX redesign is deferred to ED/PCR-01 |
+
+
 ## Classification rules
 
 - **Current authority:** owns a clearly defined concern and can guide work within that scope.
