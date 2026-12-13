@@ -121,3 +121,12 @@ Every non-empty source row remains distinct. Single-row GOLDCODE groups use GOLD
 The Seasonal cache records source release/date, exact Shared Cache commit identity, source schema version and processor version. Same release/date with a changed commit ID still triggers processing. An unchanged identity skips processing and row writes. Changed rows are updated, new rows inserted, removed rows deleted, and metadata plus row records are verified in one IndexedDB transaction.
 
 The cache is local-only. It does not use Cloudflare or Supabase for derived product rows and does not create a network sync/realtime path. Hamper Kit and the Tết product catalog are future consumers; their workflows and schemas are not introduced by P3.
+
+
+## Home status indicator ownership
+
+Home's operational statusline reads:
+- Shared Cache availability from the five committed dataset records in the existing `retailos-module-data` IndexedDB.
+- Seasonal processing health from the `retailos-seasonal-derived-cache` metadata and the separate local `retailos-seasonal-diagnostics` database.
+
+The legacy module snapshot cache remains the input for business notice calculation only. Its empty/ready state is not a signal that the Shared Local Cache release is empty/ready. Home displays these indicators separately and refreshes them from local commit/status events without polling or network requests. See [Home Shared Data Status](../home/HOME_SHARED_DATA_STATUS.md).
