@@ -2,6 +2,17 @@
 
 Use append-only entries. Each entry must say what was actually changed and tested.
 
+## 2026-12-13 — Hamper / Product Workspace workstream continuity baseline
+
+- Intent: persist the owner-selected 12-issue integrated program and prevent loss of sequencing, constraints, current position and acceptance rules between chat sessions.
+- Files: `docs/seasonal/HAMPER_WORKSTREAM_ROADMAP.md`, `docs/ai-context/INDEX.md`, `ROADMAP.md`, `IMPLEMENTATION_STATUS.md`, `AI_HANDOFF.md`, `DOCUMENTATION_CATALOG.md` and this log.
+- Behavior: documentation/governance only. Defines HMP-01..12 in dependency order, M1..M7, RetailOS Data/PCR-01/ED/PS/Journey/ADR-045 integration, replace-not-layer policy, full required CI and post-merge verification, bounded work-unit closeout, progress checkpoints and safe session continuation.
+- Checks run: live GitHub commit search verified DEV MAIN at `badeb7e35cca6da619ee760c1d2940eb39392e5d` (PR #355 merge); canonical docs fetched from that baseline.
+- Results: roadmap created on `docs/hamper-program-continuity`; cross-document reconciliation is being prepared. No application source, ETL, database, schema, runtime, deployment or production behavior changed.
+- Unverified: PR creation, full CI, merge and post-merge CI are pending.
+- Risks / rollback: documentation-only branch; revert the documentation commits or amend the branch if review identifies an authority/routing conflict. HMP-01 source audit has not started.
+
+
 ## Template
 ### YYYY-MM-DD — Short title
 - Intent:
