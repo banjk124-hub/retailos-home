@@ -176,6 +176,7 @@ function isValidCatalogRecord(value: unknown): value is HamperCatalogRecord {
     typeof record.releaseId === 'string' && record.releaseId.length > 0 &&
     typeof record.snapshotDate === 'string' && record.snapshotDate.length > 0 &&
     (record.publishedAt === undefined || typeof record.publishedAt === 'string') &&
+    (record.processorVersion === undefined || (Number.isSafeInteger(record.processorVersion) && Number(record.processorVersion) >= 1)) &&
     Array.isArray(record.products) && record.products.every(isValidProduct);
 }
 
@@ -330,6 +331,7 @@ export async function commitHamperCatalogCache(input: {
               readBack.result.releaseId !== next.releaseId ||
               readBack.result.snapshotDate !== next.snapshotDate ||
               readBack.result.publishedAt !== next.publishedAt ||
+              readBack.result.processorVersion !== next.processorVersion ||
               readBack.result.products.length !== next.products.length) {
             reject(new Error('Xác minh cache catalog Hamper thất bại.'));
             return;
