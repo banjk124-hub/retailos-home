@@ -59,6 +59,15 @@ export function startHamperCatalogSync(): () => void {
           if (isCurrent) {
             failureCount = 0;
             clearRetry();
+            // Another tab may have committed this identity; refresh the active workspace without re-projecting rows.
+            window.dispatchEvent(new CustomEvent(HAMPER_CATALOG_CACHE_UPDATED_EVENT, {
+              detail: {
+                releaseId: meta.releaseId,
+                snapshotDate: meta.snapshotDate,
+                sourceCommitId: meta.sourceCommitId,
+                unchanged: true,
+              },
+            }));
             continue;
           }
 
