@@ -111,8 +111,10 @@ assert.match(hamperCatalogSync, /datasetIds: \['ton-gia'\]/);
 assert.match(sharedDatasetConsumer, /getCachedSnapshotDatasets\(datasetIds\)/);
 assert.match(sharedDatasetConsumer, /SHARED_DATASETS_UPDATED_EVENT/);
 assert.match(sharedDatasetConsumer, /visibilitychange/);
-assert.match(sharedDatasetConsumer, /setInterval/,
-  'Shared Cache consumers must periodically reconcile local IndexedDB to recover missed invalidations.');
+assert.doesNotMatch(sharedDatasetConsumer, /setInterval/,
+  'Shared Cache consumers must not poll; reconciliation is lifecycle- and event-driven.');
+assert.match(sharedDatasetConsumer, /pageshow/,
+  'Shared Cache consumers must reconcile when the page is restored from a suspended lifecycle.');
 assert.match(sharedDatasetConsumer, /scheduleRetry/);
 assert.match(sharedDatasetConsumer, /rerunRequested/);
 assert.match(hamperCatalogSync, /commitHamperCatalogCache/);
