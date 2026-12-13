@@ -739,10 +739,8 @@ export async function commitHamperSharedSnapshot(input: {
     currentRequest.onerror = () => reject(currentRequest.error ?? new Error('Không thể kiểm tra cache trước khi đồng bộ ảnh chụp Hamper.'));
     currentRequest.onsuccess = () => {
       const current = currentRequest.result;
-      if (current !== undefined && !isValidSharedIndexRecord(current, input.scopeId)) {
-        reject(new Error('Cache danh sách Hamper không tương thích; không ghi đè dữ liệu cũ.'));
-        return;
-      }
+      // A full server snapshot is the recovery authority for a malformed local index.
+      // A valid newer index is still protected by the cursor guard immediately below.
       if (isValidSharedIndexRecord(current, input.scopeId) && current.lastEventAt > input.lastEventAt) {
         reject(new Error('Có thay đổi Hamper mới hơn trong lúc bootstrap; giữ cache hiện tại.'));
         return;
@@ -814,10 +812,7 @@ export async function commitHamperSharedSnapshot(input: {
         detailRequest.onerror = () => reject(detailRequest.error ?? new Error('Không thể kiểm tra chi tiết Hamper trong cache.'));
         detailRequest.onsuccess = () => {
           const existing = detailRequest.result;
-          if (existing !== undefined && !isValidSharedDetailRecord(existing, input.scopeId, hamper.id)) {
-            reject(new Error('Chi tiết Hamper trong cache không tương thích; dữ liệu cũ được giữ nguyên.'));
-            return;
-          }
+          // Replace a malformed detail only with the matching record from this full server snapshot.
           if (!isValidSharedDetailRecord(existing, input.scopeId, hamper.id) || existing.revision <= hamper.revision) {
             const nextDetail: HamperSharedDetailRecord = {
               key: detailKey,
