@@ -35,7 +35,7 @@ The indicator displays dataset count and the committed snapshot date. A same-rel
 
 ## 3. Seasonal processor diagnostics
 
-Home reads Seasonal metadata only (row count, source identity and processor version), not the full product-row store. The Home statusline therefore does not scan the complete 7k-row catalog on each invalidation. It compares the Seasonal metadata release/date/commit/schema identity with the currently committed `ton-gia` dataset. A same-release/date but new commit marks the derived cache as `stale` until Seasonal processing catches up.
+Home reads Seasonal metadata and an IndexedDB `count()` check (row count, source identity and processor version), not the full product-row payload. The Home statusline therefore does not materialize or scan the complete 7k-row catalog on each invalidation; the full row fingerprints remain validated by the catalog consumer. It compares the Seasonal metadata release/date/commit/schema identity with the currently committed `ton-gia` dataset. A same-release/date but new commit marks the derived cache as `stale` until Seasonal processing catches up.
 
 The processor writes status to a separate local database, `retailos-seasonal-diagnostics`. This separation prevents a diagnostic failure from mutating or blocking the Seasonal catalog transaction.
 
