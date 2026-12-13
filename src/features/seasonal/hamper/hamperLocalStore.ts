@@ -180,6 +180,7 @@ function isValidProduct(value: unknown): value is HamperProduct {
     (product.stockRaw === undefined || typeof product.stockRaw === 'string') &&
     (product.sourceFingerprint === undefined || typeof product.sourceFingerprint === 'string') &&
     (product.sourceColumnsFingerprint === undefined || typeof product.sourceColumnsFingerprint === 'string') &&
+    (product.sourceMetadataFingerprint === undefined || typeof product.sourceMetadataFingerprint === 'string') &&
     typeof price === 'object' && price !== null &&
     typeof price.valid === 'boolean' &&
     (price.appliedPrice === null || (Number.isSafeInteger(price.appliedPrice) && Number(price.appliedPrice) > 0)) &&
