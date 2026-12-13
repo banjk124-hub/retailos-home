@@ -739,3 +739,202 @@ test('HAM-A restores the exact pending save request and payload after a page rel
     items: restored?.pendingMutation?.items,
   }));
 });
+
+
+test('HAM-10 bootstraps from existing Shared Cache and reconciles same-release source commits idempotently', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const cache: any = await import('/src/features/data/moduleDataService.ts');
+    const sync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+    const row = (name: string, stock: number) => ['KHO', '000123', name, '0893123', stock, 10000, '2099-01-01', '', '', '', 'THƯỜNG: 10.000đ'];
+    const releaseId = 'hamper-same-release';
+    const snapshotDate = '2099-01-01';
+    const publishedAt = '2099-01-01T10:00:00.000Z';
+
+    // Simulate a device that already has Shared Cache but has never built the Feature Cache.
+    await cache.commitSharedSnapshotDatasets(releaseId, snapshotDate, [
+      { datasetId: 'ton-gia', data: [headers, row('Sản phẩm ban đầu', 8)], schemaVersion: 'ton-gia-v1' },
+    ], { emitEvent: false, publishedAt });
+    let stop: (() => void) | null = sync.startHamperCatalogSync();
+    let stopSecond: (() => void) | null = null;
+    const waitForCatalog = async (expectedName: string) => {
+      for (let index = 0; index < 100; index += 1) {
+        const catalog = await local.getHamperCatalogCache();
+        if (catalog?.products[0]?.name === expectedName) return catalog;
+        await new Promise((resolve) => window.setTimeout(resolve, 10));
+      }
+      throw new Error('Hamper Feature Cache did not converge to ' + expectedName);
+    };
+
+    try {
+      const first = await waitForCatalog('Sản phẩm ban đầu');
+      const firstFeatureCachedAt = first.cachedAt;
+      const firstSourceCachedAt = first.sourceCachedAt;
+
+      // A repeated startup with the same source identity must not rewrite the Feature Cache.
+      stop?.();
+      stop = null;
+      stopSecond = sync.startHamperCatalogSync();
+      await new Promise((resolve) => window.setTimeout(resolve, 50));
+      const unchanged = await local.getHamperCatalogCache();
+
+      // A source commit can change while retaining a release ID/date; cachedAt is
+      // the durable local commit identity that must invalidate the derived cache.
+      await cache.commitSharedSnapshotDatasets(releaseId, snapshotDate, [
+        { datasetId: 'ton-gia', data: [headers, row('Sản phẩm cập nhật', 2)], schemaVersion: 'ton-gia-v1' },
+      ], { publishedAt });
+      const updated = await waitForCatalog('Sản phẩm cập nhật');
+      return {
+        firstReleaseId: first.releaseId,
+        firstSourceCachedAtPresent: typeof firstSourceCachedAt === 'string',
+        unchangedFeatureCacheWriteSkipped: unchanged.cachedAt === firstFeatureCachedAt,
+        sourceCommitIdentityChanged: updated.sourceCachedAt !== firstSourceCachedAt,
+        updatedName: updated.products[0].name,
+        updatedStock: updated.products[0].stock,
+        processorVersion: updated.processorVersion,
+      };
+    } finally {
+      stop?.();
+      stopSecond?.();
+    }
+  });
+  expect(result).toEqual({
+    firstReleaseId: 'hamper-same-release',
+    firstSourceCachedAtPresent: true,
+    unchangedFeatureCacheWriteSkipped: true,
+    sourceCommitIdentityChanged: true,
+    updatedName: 'Sản phẩm cập nhật',
+    updatedStock: 2,
+    processorVersion: 2,
+  });
+});
+
+test('HAM-11 a failed source parse recovers through bounded retry without another source event', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const cache: any = await import('/src/features/data/moduleDataService.ts');
+    const sync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+    const valid = [headers, ['KHO', '000456', 'Sản phẩm phục hồi', '0893456', 5, 10000, '2099-01-02', '', '', '', 'THƯỜNG: 10.000đ']];
+    await cache.commitSharedSnapshotDatasets('hamper-invalid', '2099-01-01', [
+      { datasetId: 'ton-gia', data: [['WRONG HEADER'], ['invalid']] },
+    ], { emitEvent: false });
+    const originalWarn = console.warn;
+    let observedFailure = false;
+    console.warn = (...args: unknown[]) => {
+      observedFailure = true;
+      originalWarn(...args);
+    };
+    const stop = sync.startHamperCatalogSync();
+    try {
+      for (let index = 0; index < 100 && !observedFailure; index += 1) {
+        await new Promise((resolve) => window.setTimeout(resolve, 10));
+      }
+      await cache.commitSharedSnapshotDatasets('hamper-valid', '2099-01-02', [
+        { datasetId: 'ton-gia', data: valid },
+      ], { emitEvent: false });
+      let catalog: any;
+      for (let index = 0; index < 250; index += 1) {
+        catalog = await local.getHamperCatalogCache();
+        if (catalog?.releaseId === 'hamper-valid') break;
+        await new Promise((resolve) => window.setTimeout(resolve, 10));
+      }
+      return { observedFailure, recoveredReleaseId: catalog?.releaseId, recoveredName: catalog?.products[0]?.name };
+    } finally {
+      stop();
+      console.warn = originalWarn;
+    }
+  });
+  expect(result).toEqual({
+    observedFailure: true,
+    recoveredReleaseId: 'hamper-valid',
+    recoveredName: 'Sản phẩm phục hồi',
+  });
+});
+
+
+test('HAM-12 a first Snapshot commit initializes the catalog after an empty local install', async ({ page }) => {
+  await resetHamperDatabase(page);
+  const result = await page.evaluate(async () => {
+    const cache: any = await import('/src/features/data/moduleDataService.ts');
+    const sync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const before = await cache.getCachedSnapshotDatasets(['ton-gia']);
+    const stop = sync.startHamperCatalogSync();
+    try {
+      const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+      await cache.commitSharedSnapshotDatasets('first-install-release', '2099-01-03', [
+        { datasetId: 'ton-gia', data: [headers, ['KHO', '000999', 'Sản phẩm đầu tiên', '0893999', 4, 9000, '2099-01-03', '', '', '', 'THƯỜNG: 9.000đ']] },
+      ]);
+      let catalog: any;
+      for (let index = 0; index < 100; index += 1) {
+        catalog = await local.getHamperCatalogCache();
+        if (catalog?.releaseId === 'first-install-release') break;
+        await new Promise((resolve) => window.setTimeout(resolve, 10));
+      }
+      return {
+        sourceInitiallyAbsent: before.length === 0,
+        initializedReleaseId: catalog?.releaseId,
+        initializedProduct: catalog?.products[0]?.name,
+      };
+    } finally {
+      stop();
+    }
+  });
+  expect(result).toEqual({
+    sourceInitiallyAbsent: true,
+    initializedReleaseId: 'first-install-release',
+    initializedProduct: 'Sản phẩm đầu tiên',
+  });
+});
+
+
+test('HAM-13 sibling tabs refresh their active Hamper workspace after one Feature Cache commit', async ({ page, context }) => {
+  await resetHamperDatabase(page);
+  const secondTab = await context.newPage();
+  await secondTab.goto('/');
+  await page.goto('/');
+
+  const start = async (target: import('@playwright/test').Page) => target.evaluate(async () => {
+    const data: any = await import('/src/features/data/moduleDataService.ts');
+    const sync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
+    const bridge = data.startSharedDatasetEventBridge();
+    const stop = sync.startHamperCatalogSync();
+    let workspaceUpdates = 0;
+    window.addEventListener(sync.HAMPER_CATALOG_CACHE_UPDATED_EVENT, () => { workspaceUpdates += 1; });
+    (window as any).__hamperConsumerCleanup = () => { stop(); bridge(); };
+    (window as any).__hamperWorkspaceUpdates = () => workspaceUpdates;
+  });
+  await start(page);
+  await start(secondTab);
+
+  await page.evaluate(async () => {
+    const cache: any = await import('/src/features/data/moduleDataService.ts');
+    const headers = ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'];
+    await cache.commitSharedSnapshotDatasets('hamper-two-tab-release', '2099-01-04', [
+      { datasetId: 'ton-gia', data: [headers, ['KHO', '001234', 'Sản phẩm hai tab', '08931234', 6, 11000, '2099-01-04', '', '', '', 'THƯỜNG: 11.000đ']] },
+    ]);
+  });
+
+  const secondTabState = await secondTab.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    for (let index = 0; index < 100; index += 1) {
+      const catalog = await local.getHamperCatalogCache();
+      const updates = (window as any).__hamperWorkspaceUpdates?.() ?? 0;
+      if (catalog?.releaseId === 'hamper-two-tab-release' && updates > 0) {
+        return { releaseId: catalog.releaseId, name: catalog.products[0]?.name, updates };
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, 10));
+    }
+    return { releaseId: null, name: null, updates: (window as any).__hamperWorkspaceUpdates?.() ?? 0 };
+  });
+
+  await page.evaluate(() => (window as any).__hamperConsumerCleanup?.());
+  await secondTab.evaluate(() => (window as any).__hamperConsumerCleanup?.());
+  expect(secondTabState.releaseId).toBe('hamper-two-tab-release');
+  expect(secondTabState.name).toBe('Sản phẩm hai tab');
+  expect(secondTabState.updates).toBeGreaterThan(0);
+});

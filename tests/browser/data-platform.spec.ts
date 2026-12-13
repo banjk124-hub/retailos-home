@@ -487,3 +487,191 @@ test('transfer journal retention keeps two snapshot dates and never touches modu
   expect(result.hasLegacyModule).toBe(true);
   expect(result.hasActiveDataset).toBe(true);
 });
+
+
+test('a complete Shared Cache release handshake always invalidates Feature consumers', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const cache: any = await import('/src/features/data/moduleDataService.ts');
+    const runtime: any = await import('/src/features/data/snapshotReleaseRuntime.ts');
+    const headers: Record<string, string[]> = {
+      'ton-gia': ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'],
+      'thay-doi-gia': ['GOLDCODE', 'BARCODE', 'TÊN SẢN PHẨM', 'GIÁ CŨ', 'GIÁ MỚI', 'NGÀY', 'PRICE_TYPE', 'SOURCE'],
+      'thung-lo': ['CG', 'BARCODE', 'TÊN', 'GIÁ', 'GIÁ BÁN HIỆN TẠI', 'NGÀY CẬP NHẬT'],
+      date: ['GOLDCODE', 'BARCODE', 'TÊN SẢN PHẨM', 'DATE', 'SL', 'NGÀY CẦN BÁO', 'CẢNH BÁO'],
+      'in-gia': ['STT', 'BARCODE', 'NGÀY', 'ID'],
+    };
+    const releaseId = '20990101-0123456789abcdef';
+    const snapshotDate = '2099-01-01';
+    const publishedAt = '2099-01-01T10:00:00.000Z';
+    const datasets: Record<string, unknown[][]> = {};
+    const manifest: Record<string, { rows: number; columns: number; sha256: string }> = {};
+    for (const [id, header] of Object.entries(headers)) {
+      datasets[id] = [header, header.map((_, index) => 'fixture-' + index)];
+      manifest[id] = { rows: 1, columns: header.length, sha256: 'a'.repeat(64) };
+    }
+    await cache.commitSnapshotDatasets(releaseId, snapshotDate, datasets, { emitEvent: false, publishedAt });
+    await cache.putSnapshotTransferRecords(Object.entries(headers).map(([datasetId, header]) => ({
+      moduleId: 'transfer:' + releaseId + ':' + datasetId,
+      recordType: 'snapshot-transfer',
+      releaseId,
+      datasetId,
+      snapshotDate,
+      expectedSha256: 'a'.repeat(64),
+      expectedRows: 1,
+      expectedColumns: header.length,
+      status: 'committed',
+      attempts: 1,
+      updatedAt: new Date().toISOString(),
+    })));
+
+    let sharedEvents = 0;
+    window.addEventListener(cache.SHARED_DATASETS_UPDATED_EVENT, () => { sharedEvents += 1; });
+    const OriginalWebSocket = window.WebSocket;
+    class FakeWebSocket {
+      static CONNECTING = 0; static OPEN = 1; static CLOSING = 2; static CLOSED = 3;
+      readyState = FakeWebSocket.OPEN;
+      onopen: ((event: Event) => void) | null = null;
+      onmessage: ((event: MessageEvent) => void) | null = null;
+      onclose: ((event: CloseEvent) => void) | null = null;
+      onerror: ((event: Event) => void) | null = null;
+      constructor() {
+        (window as any).__completeCacheSocket = this;
+        queueMicrotask(() => this.onopen?.(new Event('open')));
+      }
+      emit(value: unknown) { this.onmessage?.({ data: JSON.stringify(value) } as MessageEvent); }
+      close() { this.readyState = FakeWebSocket.CLOSED; }
+    }
+    (window as any).WebSocket = FakeWebSocket as unknown as typeof WebSocket;
+    const controller = runtime.startSnapshotReleaseRuntime(async () => 'fixture-token');
+    try {
+      for (let index = 0; index < 100 && !(window as any).__completeCacheSocket; index += 1) {
+        await new Promise((resolve) => window.setTimeout(resolve, 10));
+      }
+      const socket = (window as any).__completeCacheSocket;
+      if (!socket) throw new Error('Snapshot runtime did not connect.');
+      socket.emit({ type: 'snapshot.release', schemaVersion: 1, releaseId, snapshotDate, publishedAt, datasets: manifest });
+      for (let index = 0; index < 100 && sharedEvents === 0; index += 1) {
+        await new Promise((resolve) => window.setTimeout(resolve, 10));
+      }
+      const journal = await cache.getSnapshotTransferRecords(releaseId, Object.keys(headers));
+      return {
+        sharedEvents,
+        allTransfersCommitted: journal.length === 5 && journal.every((record: any) => record.status === 'committed'),
+      };
+    } finally {
+      controller.stop();
+      window.WebSocket = OriginalWebSocket;
+    }
+  });
+  expect(result).toEqual({ sharedEvents: 1, allTransfersCommitted: true });
+});
+
+
+test('a fresh device builds the Hamper Feature Cache from its first downloaded Snapshot', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const cache: any = await import('/src/features/data/moduleDataService.ts');
+    const runtime: any = await import('/src/features/data/snapshotReleaseRuntime.ts');
+    const hamperSync: any = await import('/src/features/seasonal/hamper/hamperCatalogSync.ts');
+    const hamperLocal: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const headers: Record<string, string[]> = {
+      'ton-gia': ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'],
+      'thay-doi-gia': ['GOLDCODE', 'BARCODE', 'TÊN SẢN PHẨM', 'GIÁ CŨ', 'GIÁ MỚI', 'NGÀY', 'PRICE_TYPE', 'SOURCE'],
+      'thung-lo': ['CG', 'BARCODE', 'TÊN', 'GIÁ', 'GIÁ BÁN HIỆN TẠI', 'NGÀY CẬP NHẬT'],
+      date: ['GOLDCODE', 'BARCODE', 'TÊN SẢN PHẨM', 'DATE', 'SL', 'NGÀY CẦN BÁO', 'CẢNH BÁO'],
+      'in-gia': ['STT', 'BARCODE', 'NGÀY', 'ID'],
+    };
+    const releaseId = '20990105-0123456789abcdef';
+    const snapshotDate = '2099-01-05';
+    const publishedAt = '2099-01-05T10:00:00.000Z';
+    const compressedById: Record<string, ArrayBuffer> = {};
+    const manifest: Record<string, { rows: number; columns: number; sha256: string }> = {};
+    for (const [datasetId, datasetHeaders] of Object.entries(headers)) {
+      const row = datasetId === 'ton-gia'
+        ? ['KHO', '000123', 'Sản phẩm snapshot đầu tiên', '0893123', 7, 10000, snapshotDate, '', '', '', 'THƯỜNG: 10.000đ']
+        : datasetHeaders.map((_, index) => 'fixture-' + index);
+      const rows = [datasetHeaders, row];
+      const stream = new Blob([JSON.stringify(rows)]).stream().pipeThrough(new CompressionStream('gzip'));
+      const bytes = await new Response(stream).arrayBuffer();
+      compressedById[datasetId] = bytes;
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      const sha256 = Array.from(new Uint8Array(digest)).map((value) => value.toString(16).padStart(2, '0')).join('');
+      manifest[datasetId] = { rows: 1, columns: datasetHeaders.length, sha256 };
+    }
+
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = (async (input: RequestInfo | URL) => {
+      const url = new URL(String(input), window.location.origin);
+      if (url.pathname.startsWith('/v1/datasets/')) {
+        const datasetId = url.pathname.split('/').pop() || '';
+        return new Response(compressedById[datasetId], {
+          status: 200,
+          headers: { 'x-dataset-sha256': manifest[datasetId].sha256 },
+        });
+      }
+      return originalFetch(input);
+    }) as typeof window.fetch;
+
+    const OriginalWebSocket = window.WebSocket;
+    class FakeWebSocket {
+      static CONNECTING = 0; static OPEN = 1; static CLOSING = 2; static CLOSED = 3;
+      readyState = FakeWebSocket.OPEN;
+      onopen: ((event: Event) => void) | null = null;
+      onmessage: ((event: MessageEvent) => void) | null = null;
+      onclose: ((event: CloseEvent) => void) | null = null;
+      onerror: ((event: Event) => void) | null = null;
+      constructor() {
+        (window as any).__freshSnapshotSocket = this;
+        queueMicrotask(() => this.onopen?.(new Event('open')));
+      }
+      emit(value: unknown) { this.onmessage?.({ data: JSON.stringify(value) } as MessageEvent); }
+      close() { this.readyState = FakeWebSocket.CLOSED; }
+    }
+    (window as any).WebSocket = FakeWebSocket as unknown as typeof WebSocket;
+
+    const stopBridge = cache.startSharedDatasetEventBridge();
+    const stopHamper = hamperSync.startHamperCatalogSync();
+    const controller = runtime.startSnapshotReleaseRuntime(async () => 'fixture-token');
+    try {
+      for (let index = 0; index < 100 && !(window as any).__freshSnapshotSocket; index += 1) {
+        await new Promise((resolve) => window.setTimeout(resolve, 10));
+      }
+      const socket = (window as any).__freshSnapshotSocket;
+      if (!socket) throw new Error('Fresh device Snapshot runtime did not connect.');
+      socket.emit({ type: 'snapshot.release', schemaVersion: 1, releaseId, snapshotDate, publishedAt, datasets: manifest });
+
+      let catalog: any;
+      for (let index = 0; index < 300; index += 1) {
+        catalog = await hamperLocal.getHamperCatalogCache();
+        if (catalog?.releaseId === releaseId) break;
+        await new Promise((resolve) => window.setTimeout(resolve, 10));
+      }
+      const source = await cache.getCachedSnapshotDataset('ton-gia');
+      const journal = await cache.getSnapshotTransferRecords(releaseId, Object.keys(headers));
+      return {
+        sourceCommitted: source?.releaseId === releaseId,
+        sourceProductName: source?.data?.[1]?.[2],
+        featureReleaseId: catalog?.releaseId,
+        featureProductName: catalog?.products?.[0]?.name,
+        featureSourceCommitIdentity: catalog?.sourceCachedAt === source?.cachedAt,
+        allTransferRecordsCommitted: journal.length === 5 && journal.every((record: any) => record.status === 'committed'),
+      };
+    } finally {
+      controller.stop();
+      stopHamper();
+      stopBridge();
+      window.fetch = originalFetch;
+      window.WebSocket = OriginalWebSocket;
+    }
+  });
+
+  expect(result).toEqual({
+    sourceCommitted: true,
+    sourceProductName: 'Sản phẩm snapshot đầu tiên',
+    featureReleaseId: '20990105-0123456789abcdef',
+    featureProductName: 'Sản phẩm snapshot đầu tiên',
+    featureSourceCommitIdentity: true,
+    allTransferRecordsCommitted: true,
+  });
+});

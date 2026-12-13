@@ -188,11 +188,12 @@ export function startSnapshotReleaseRuntime(getAccessToken: AccessTokenProvider)
             dataset.data.slice(1).every((row) => Array.isArray(row) && row.length === expected.columns);
         });
       if (cacheIsComplete) {
-        const checkpoints = await getSnapshotTransferRecords(release.releaseId, SNAPSHOT_DATASET_IDS);
-        const needsCommitRecovery = !SNAPSHOT_DATASET_IDS.every((datasetId) =>
-          checkpoints.some((record) => record.datasetId === datasetId && record.status === "committed"));
-        await markSnapshotTransfersCommitted(release.releaseId, SNAPSHOT_DATASET_IDS);
-        if (needsCommitRecovery) {
+        try {
+          await markSnapshotTransfersCommitted(release.releaseId, SNAPSHOT_DATASET_IDS);
+        } finally {
+          // A verified source cache is usable even if transfer-journal maintenance
+          // temporarily fails. Never let journal cleanup suppress Feature reconciliation.
+          // Duplicate signals are safe because each Feature compares persisted input identity.
           dispatchSnapshotDatasetsUpdated(release.releaseId, release.snapshotDate, SNAPSHOT_DATASET_IDS);
         }
         return;

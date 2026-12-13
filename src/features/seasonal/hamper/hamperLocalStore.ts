@@ -9,7 +9,7 @@ const MUTATION_JOURNAL_STORE = 'mutation-journal';
 const CATALOG_KEY = 'ton-gia';
 const SCHEMA_VERSION = 1;
 /** Increment when the source-to-catalog transformation semantics change. */
-export const HAMPER_CATALOG_PROCESSOR_VERSION = 1;
+export const HAMPER_CATALOG_PROCESSOR_VERSION = 2;
 const SHARED_CACHE_SCHEMA_VERSION = 2;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -73,6 +73,8 @@ type HamperCatalogRecord = {
   releaseId: string;
   snapshotDate: string;
   publishedAt?: string;
+  sourceCachedAt?: string;
+  sourceSchemaVersion?: string;
   cachedAt: string;
   products: HamperProduct[];
 };
@@ -176,6 +178,8 @@ function isValidCatalogRecord(value: unknown): value is HamperCatalogRecord {
     typeof record.releaseId === 'string' && record.releaseId.length > 0 &&
     typeof record.snapshotDate === 'string' && record.snapshotDate.length > 0 &&
     (record.publishedAt === undefined || typeof record.publishedAt === 'string') &&
+    (record.sourceCachedAt === undefined || typeof record.sourceCachedAt === 'string') &&
+    (record.sourceSchemaVersion === undefined || typeof record.sourceSchemaVersion === 'string') &&
     (record.processorVersion === undefined || (Number.isSafeInteger(record.processorVersion) && Number(record.processorVersion) >= 1)) &&
     Array.isArray(record.products) && record.products.every(isValidProduct);
 }
@@ -286,8 +290,10 @@ export async function commitHamperCatalogCache(input: {
   releaseId: string;
   snapshotDate: string;
   publishedAt?: string;
+  sourceCachedAt?: string;
+  sourceSchemaVersion?: string;
   products: readonly HamperProduct[];
-}): Promise<void> {
+}): Promise<boolean> {
   if (!input.releaseId.trim() || !input.snapshotDate.trim() ||
       !Array.isArray(input.products) || !input.products.every(isValidProduct)) {
     throw new Error('Dữ liệu catalog Hamper không hợp lệ; cache hiện tại được giữ nguyên.');
@@ -299,10 +305,12 @@ export async function commitHamperCatalogCache(input: {
     releaseId: input.releaseId,
     snapshotDate: input.snapshotDate,
     ...(input.publishedAt ? { publishedAt: input.publishedAt } : {}),
+    ...(input.sourceCachedAt !== undefined ? { sourceCachedAt: input.sourceCachedAt } : {}),
+    ...(input.sourceSchemaVersion !== undefined ? { sourceSchemaVersion: input.sourceSchemaVersion } : {}),
     cachedAt: new Date().toISOString(),
     products: [...input.products],
   };
-  await transact<void>(CATALOG_STORE, 'readwrite', (store, resolve, reject) => {
+  return transact<boolean>(CATALOG_STORE, 'readwrite', (store, resolve, reject) => {
     const currentRequest = store.get(CATALOG_KEY);
     currentRequest.onerror = () => reject(currentRequest.error ?? new Error('Không thể kiểm tra catalog Hamper hiện tại.'));
     currentRequest.onsuccess = () => {
@@ -320,6 +328,17 @@ export async function commitHamperCatalogCache(input: {
           reject(new Error('Catalog cũ hơn đang được sử dụng; không ghi đè cache Hamper mới hơn.'));
           return;
         }
+        // IndexedDB serializes read-write transactions across tabs. A sibling tab
+        // that already committed this exact source+processor identity wins; avoid
+        // duplicate writes and duplicate cache-updated events.
+        if (current.releaseId === next.releaseId &&
+            current.snapshotDate === next.snapshotDate &&
+            current.sourceCachedAt === next.sourceCachedAt &&
+            current.sourceSchemaVersion === next.sourceSchemaVersion &&
+            current.processorVersion === next.processorVersion) {
+          resolve(false);
+          return;
+        }
       }
       const write = store.put(next);
       write.onerror = () => reject(write.error ?? new Error('Không thể lưu catalog Hamper.'));
@@ -331,12 +350,14 @@ export async function commitHamperCatalogCache(input: {
               readBack.result.releaseId !== next.releaseId ||
               readBack.result.snapshotDate !== next.snapshotDate ||
               readBack.result.publishedAt !== next.publishedAt ||
+              readBack.result.sourceCachedAt !== next.sourceCachedAt ||
+              readBack.result.sourceSchemaVersion !== next.sourceSchemaVersion ||
               readBack.result.processorVersion !== next.processorVersion ||
-              readBack.result.products.length !== next.products.length) {
+              JSON.stringify(readBack.result.products) !== JSON.stringify(next.products)) {
             reject(new Error('Xác minh cache catalog Hamper thất bại.'));
             return;
           }
-          resolve();
+          resolve(true);
         };
       };
     };

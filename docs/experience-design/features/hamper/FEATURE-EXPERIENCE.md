@@ -20,6 +20,7 @@
 - Nhân viên có thể bị gián đoạn, chuyển màn hình, reload, mất mạng hoặc tiếp tục trên thiết bị khác.
 - Danh mục sản phẩm lấy từ dataset ton-gia đã commit trong Data Platform Shared Local Cache.
 - Feature Cache giữ danh mục đã parse; Working State giữ bản nháp của nhân viên trên thiết bị.
+- Consumer app/session-scoped dùng `startSharedDatasetConsumer` để reconcile danh mục từ Shared Cache độc lập route; Feature Cache lưu source commit identity và processor version. Active workspace reread cache mới mà không reset Working State.
 - Hamper đã lưu là dữ liệu dùng chung; không phải giao dịch kho và không thay đổi tồn.
 
 ## 3. Baseline đã rà soát

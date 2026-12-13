@@ -14,7 +14,7 @@ The shared audience is the employee population authenticated against this Retail
 
 ## 2. Source data and field contract
 
-The Feature reads only dataset ID ton-gia through getCachedSnapshotDatasets(['ton-gia']). It does not read the source workbook directly and does not change the Data Platform schema or cache lifecycle.
+Hamper declares only dataset ID `ton-gia` to the shared `startSharedDatasetConsumer` lifecycle. The consumer bootstraps from an existing Shared Cache at app startup, waits for the first committed dataset on an empty device, responds to relevant commit invalidations, rereads IndexedDB and retries transient processing/read failures. Hamper still owns source identity comparison, parsing, price/stock rules and Feature Cache; it does not read the source workbook directly or change the Data Platform schema.
 
 | TỒN GIÁ column | Feature use |
 |---|---|
@@ -58,7 +58,7 @@ A saved hamper is a shared selection/consultation list, not a stock issue or res
 **Accepted rule: always use the latest available committed ton-gia price and warn when it differs from the last saved price.**
 
 - The last saved applied price, regular price, promotion label, raw source text and snapshot identity are retained as comparison evidence.
-- The displayed/current total is recalculated from the latest committed local snapshot whenever the Feature loads or receives retailos:shared-datasets-updated for ton-gia.
+- The app-scoped consumer reconciles the latest committed `ton-gia` independently of the Hamper route. The active workspace rereads the committed Feature Cache after its local cache-updated signal; unchanged source identity and processor version skip recomputation and redundant writes.
 - A price change warning identifies the product and old/new applied amounts. Current promotional/regular price details are rendered from the new snapshot.
 - The quantity and the employee's unsaved Working State are never replaced by an incoming snapshot.
 - If a product disappears or its latest price cannot be parsed, the line is marked unavailable/unresolved and is excluded from a trusted total; saving is blocked until the employee removes or resolves it.
@@ -116,9 +116,10 @@ sequenceDiagram
   participant Feature as Hamper Feature
   participant Draft as Local Working State
   DP->>Cache: Verify and commit ton-gia snapshot
-  DP-->>Feature: retailos:shared-datasets-updated
-  Feature->>Cache: Read ton-gia only
-  Cache-->>Feature: Current product rows + snapshot identity
+  DP-->>Consumer: retailos:shared-datasets-updated
+  Consumer->>Cache: Read ton-gia only
+  Cache-->>Consumer: Current product rows + source commit identity
+  Consumer->>Feature: Reconcile source identity + processor version
   Feature->>Feature: Reparse price and stock
   Feature->>Draft: Recalculate display values; retain quantities and edits
   Feature-->>Draft: Surface price/stock warnings when needed
