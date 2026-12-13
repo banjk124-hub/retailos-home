@@ -25,6 +25,7 @@ export function startHamperCatalogSync(): () => void {
       if (current?.releaseId === source.releaseId &&
           current.snapshotDate === source.snapshotDate &&
           current.sourceCachedAt === source.cachedAt &&
+          current.sourceCommitId === (source.commitId ?? source.cachedAt) &&
           current.sourceSchemaVersion === source.schemaVersion &&
           current.processorVersion === HAMPER_CATALOG_PROCESSOR_VERSION) {
         // Another tab may already have committed this source identity. The local
@@ -39,6 +40,7 @@ export function startHamperCatalogSync(): () => void {
         snapshotDate: source.snapshotDate,
         publishedAt: source.publishedAt,
         sourceCachedAt: source.cachedAt,
+        sourceCommitId: source.commitId ?? source.cachedAt,
         sourceSchemaVersion: source.schemaVersion,
         products,
       });
