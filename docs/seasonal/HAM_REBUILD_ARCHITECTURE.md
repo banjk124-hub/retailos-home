@@ -360,4 +360,4 @@ No Supabase migration has been applied and no Production deployment has been per
 - [x] Pure status rules cover empty/partial/ready/mixed and Seasonal ready/degraded/error.
 - [x] Browser integration covers commit events and processor status events.
 - [ ] Exact-head CI and browser acceptance.
-- [ ] Reload/restore and diagnostics-retention acceptance.
+- [x] Reload/restore and diagnostics-retention acceptance.
