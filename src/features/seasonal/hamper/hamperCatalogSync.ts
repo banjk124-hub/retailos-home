@@ -15,7 +15,7 @@ export const HAMPER_CATALOG_CACHE_UPDATED_EVENT = 'retailos:hamper-catalog-cache
  */
 export function startHamperCatalogSync(options: { reconcileIntervalMs?: number } = {}): () => void {
   return startSharedDatasetConsumer({
-    reconcileIntervalMs: options.reconcileIntervalMs,
+    reconcileIntervalMs: options.reconcileIntervalMs ?? 60_000,
     label: 'Hamper catalog',
     datasetIds: ['ton-gia'],
     reconcile: async (datasets) => {
