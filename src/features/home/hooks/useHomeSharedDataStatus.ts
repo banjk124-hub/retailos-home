@@ -64,10 +64,14 @@ export function useHomeSharedDataStatus() {
 
       const seasonalSnapshot = seasonalResult.status === 'fulfilled' ? seasonalResult.value : undefined;
       const processorStatus = processorResult.status === 'fulfilled' ? processorResult.value : undefined;
+      const currentTonGiaSource = sourceResult.status === 'fulfilled'
+        ? sourceResult.value.find((dataset) => dataset.datasetId === 'ton-gia')
+        : undefined;
       const seasonalIndicator = summarizeSeasonalCacheStatus(
         seasonalSnapshot,
         processorStatus,
         seasonalResult.status === 'rejected',
+        currentTonGiaSource,
       );
       if (processorResult.status === 'rejected') {
         seasonalIndicator.detail = [seasonalIndicator.detail, getErrorMessage(processorResult.reason)].filter(Boolean).join(' · ');
