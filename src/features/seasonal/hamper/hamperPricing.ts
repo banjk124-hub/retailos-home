@@ -57,6 +57,8 @@ export type HamperProduct = {
   sourceFingerprint?: string;
   /** Source cell payload without row position, so row moves do not look like content edits. */
   sourceColumnsFingerprint?: string;
+  /** Fingerprint for source-only informational columns not mapped to price/stock/name fields. */
+  sourceMetadataFingerprint?: string;
 };
 
 export type HamperDraftIdentity = {
@@ -226,6 +228,7 @@ export function toHamperProduct(row: SeasonalProductRow): HamperProduct {
     sourceRowNumber: row.sourceRowNumber,
     sourceFingerprint: row.fingerprint,
     sourceColumnsFingerprint: JSON.stringify(row.sourceColumns),
+    sourceMetadataFingerprint: JSON.stringify([row.sourceColumns[5], row.sourceColumns[6], row.sourceColumns[7], row.sourceColumns[9]]),
   };
 }
 
