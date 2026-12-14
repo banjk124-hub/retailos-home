@@ -15,7 +15,7 @@ This is a TASK skill for recurring external design/experience research. It compl
 - Technology adoption: `docs/ai-context/TECHNOLOGY_RADAR.md`.
 - CORE and technical research skills.
 
-Use when the task asks to study external UI/UX references, component catalogs, design systems, visual effects, shaders, interaction patterns, motion libraries, design inspiration or to adapt external examples into RetailOS.
+Use when the task asks to study external UI/UX references, component catalogs, design systems, visual effects, shaders, interaction patterns, motion libraries, design inspiration or to adapt external examples into RetailOS. Also use it to audit an existing RetailOS function end-to-end, identify what should be retained, corrected, replaced, supplemented or newly created, and ground those decisions in current source plus external research.
 
 This Skill does not own RetailOS product facts, business rules, accepted design decisions or the full ED process. It must never narrow model creativity to the listed sources.
 
@@ -45,7 +45,40 @@ This Skill does not own RetailOS product facts, business rules, accepted design 
 
 Record user/job, business outcome, current journey, operational context, platform, task frequency, time pressure, data/state, constraints, success criteria and non-goals. Identify which experience decisions are open. Do not ask the owner to specify button, page or motion choices that ED should discover.
 
-### 3. Discover and inspect
+### 3. Select the operating mode
+
+Choose one or combine both when the task requires it:
+
+- **Discovery mode:** develop a new capability from its business description; ED and PCR-01 intake are mandatory.
+- **Functional audit mode:** audit an existing function as a bounded but complete vertical slice, not merely the screen named in the request. Include its user journey and all relevant Page/Tab/View/Overlay surfaces, navigation/entry/exit/back, controls, states, feedback, domain/data boundaries, local/shared state, persistence, responsive variants, visual composition, motion/rendering mechanisms, accessibility, tests and connected consumers.
+- **Research/adaptation mode:** investigate external references against the actual gaps and opportunities found in discovery or audit.
+- **Replacement/supplement mode:** assess whether an existing mechanism should remain, be improved, extended, replaced, retired or coexist with a new local mechanism. This is an evidence-led decision, not a default preference for reuse or novelty.
+
+An audit must establish the exact branch/commit and inspect the current implementation before judging it. Trace the complete function across routes, components, styles, hooks/services, state/cache/persistence, domain contracts and tests as applicable. Search for entry points, call sites, consumers, feature flags, CSS ownership, animation/property writers, responsive variants and dead/duplicate paths. Follow the actual runtime path; do not infer behavior from filenames or screenshots alone.
+
+Build an **audit inventory** with at least:
+- Surface/route and purpose in the journey.
+- User task, entry/exit/back path and retained context.
+- Element/control and its action, states and feedback.
+- Layout/composition and responsive behavior.
+- Visual language: spacing, typography, semantic color, surfaces/materials, borders, background, imagery, shader/VFX and iconography.
+- Motion/transition: trigger, source/target, choreography, interruption, reverse, reduced motion and owner/engine.
+- Data/business state and PCR-01 implications where applicable.
+- Implementation owner, dependencies, consumers and lifecycle.
+- Evidence: source path/symbol, test, runtime observation or explicitly unverified assumption.
+
+Classify each audited item independently:
+- **Keep:** correct, coherent and fit for purpose.
+- **Tune:** preserve the mechanism; correct a bounded weakness.
+- **Extend:** retain the base while adding states, capability, variants or richer behavior.
+- **Replace:** current approach is structurally inadequate or has a demonstrated cost/risk that outweighs migration.
+- **Supplement:** keep the existing path and add a complementary mechanism for a distinct need or context.
+- **Create local:** introduce a feature-scoped pattern/engine when shared foundations do not fit.
+- **Retire:** remove obsolete/duplicate behavior only after consumers and migration are verified.
+
+Do not force one classification on an entire feature. Different elements of the same function may receive different decisions. A visually outdated button does not automatically justify replacing its interaction contract; an accessible primitive does not automatically justify retaining its visual treatment.
+
+### 4. Discover and inspect
 
 - Search official sources and multiple relevant source classes.
 - Inspect the original live experience or official documentation; use source code only when lawfully available.
@@ -54,11 +87,11 @@ Record user/job, business outcome, current journey, operational context, platfor
 - Do not infer source internals from appearance.
 - Do not bulk-scrape catalogs or mirror media.
 
-### 4. Decompose and learn
+### 5. Decompose and learn
 
 Analyze business workflow, IA, page geometry, navigation, entry/exit, reverse transitions, interaction, control states, feedback, typography, spacing, color, surfaces, borders, backgrounds, materials, shader/VFX, motion, accessibility, runtime and lifecycle. Extract principles in original wording and record non-fit cases.
 
-### 5. Reimagine for RetailOS
+### 6. Reimagine for RetailOS
 
 Create original RetailOS alternatives. Adapt, combine, simplify or depart from the reference. Evaluate both:
 - Product coherence: identity, semantic color, typography quality, spacing rhythm, clarity, craft and continuity.
@@ -66,13 +99,17 @@ Create original RetailOS alternatives. Adapt, combine, simplify or depart from t
 
 Do not force every feature to use the same shared icon, button, card, CSS, animation or renderer. Promote a local mechanism only after evidence of genuine shared need.
 
-### 6. Prototype and evaluate
+### 7. Prototype and evaluate
 
 Choose the smallest artifact that answers the decision: annotated layout, state/transition map, clickable prototype, isolated component, real route or physical-device prototype. Use realistic Vietnamese content and operational data density. Test data truth, navigation/back, interruption, focus, keyboard/touch, accessibility, reduced motion, responsive/platform behavior, CPU/GPU/memory, bundle/startup, offline continuity and fallback as relevant.
 
-### 7. Report and preserve
+### 8. Report and preserve
 
 Output:
+- Audit mode and exact baseline (branch/commit) when an existing function is inspected.
+- Function-wide inventory and journey/surface/interaction coverage.
+- Item-by-item Keep / Tune / Extend / Replace / Supplement / Create local / Retire decisions with evidence and confidence.
+- Dependency/consumer impact, migration sequence, compatibility and rollback for replacements or retirement.
 - Business question and current baseline.
 - Sources and inspection depth.
 - Extracted principles and RetailOS adaptations.
@@ -97,7 +134,7 @@ Update the relevant knowledge record and feature record. Record technology candi
 
 Use explicit statuses: observed, candidate, pattern extracted, explored, prototyped, proposed, approved for scope, adopted locally, promoted shared, deferred, rejected or superseded.
 
-Obtain owner approval for consequential product direction, new dependency, paid service/credits, security/privacy implications, license risk, shared architecture changes or production migration. Never merge/deploy without explicit authorization.
+An audit recommendation is not permission to change the implementation. Obtain owner approval for consequential product direction, new dependency, paid service/credits, security/privacy implications, license risk, shared architecture changes, replacement/retirement with migration impact or production migration. Never merge/deploy without explicit authorization.
 
 ## Relationship to other skills
 
