@@ -1,7 +1,7 @@
 # Documentation Authority & Conflict Resolution
 
 **Owner:** Repository documentation governance  
-**Baseline:** `main` at `7e4e0d11fc3abdb5995fdde050eb407e95031197`  
+**Last reconciled:** `main` at `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91` (2026-12-14)  
 **Status:** Active governance map, established by DOC-A
 
 ## 1. Core rule
