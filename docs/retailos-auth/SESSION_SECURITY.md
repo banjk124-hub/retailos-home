@@ -29,7 +29,7 @@ The second RPC is used only by `POST /auth/change-password`. Never reuse it for 
 
 Intended documented/UI policy: 8–128 characters, lowercase + uppercase + digit + special character; new password differs from current/temporary password. Temporary passwords are 20 cryptographically random characters and returned once.
 
-**AUTH-FINDING-001 (open):** Worker `isValidEmployeePassword()` currently accepts special characters from `!@$%*_- ` (without the trailing space), while `LoginExperience.tsx` validates the broader set `!@#$%^&*()_+=-`. The PWA can therefore accept a password the Worker rejects. The canonical symbol set and Supabase DEV Auth strength setting need reconciliation across UI, Worker and tests. See [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md).
+**AUTH-FINDING-001 (open):** Worker `isValidEmployeePassword()` currently accepts special characters from `!@$%*_-`, while `LoginExperience.tsx` validates the broader set `!@#$%^&*()_+=-`. The PWA can therefore accept a password the Worker rejects. The canonical symbol set and Supabase DEV Auth strength setting need reconciliation across UI, Worker and tests. See [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md).
 
 A forced-change account has `must_change_password = true`; it cannot pass operational session validation. After successful change, Worker clears the flag, rotates the epoch and globally signs out sessions; the employee signs in again.
 
