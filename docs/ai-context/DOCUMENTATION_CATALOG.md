@@ -170,6 +170,19 @@ The following records were added after the historical inventory baseline above; 
 | `docs/architecture/AUTH_HARDENING_READINESS.md` | Staged AUTH hardening/readiness checkpoints | Historical record; current state lives in AUTH tree |
 | `workers/retailos-auth/README.md` | Worker-local setup and operational commands | Worker operations guide; domain tree owns system/API contracts |
 
+## Design Intelligence knowledge addition — 2026-12-14
+
+| Path | Responsibility | Classification |
+|---|---|---|
+| `docs/experience-design/knowledge/README.md` | Design Intelligence entry point, authority boundaries and research lifecycle | Current navigation/operating authority for external design knowledge |
+| `docs/experience-design/knowledge/SOURCE_CATALOG.md` | External source candidates, access, license and research status | Research register; recheck volatile terms before use |
+| `docs/experience-design/knowledge/RESEARCH_PROTOCOL.md` | Method for discovering, inspecting, decomposing, adapting and validating references | Workflow |
+| `docs/experience-design/knowledge/PATTERN_LIBRARY.md` | Original transferable principles and context-specific observations | Research knowledge; not a component mandate |
+| `docs/experience-design/knowledge/VISUAL_LANGUAGE.md` | Whole-product coherence with feature-local visual expression | Design-governance extension; complements DS/PS/ED |
+| `docs/experience-design/knowledge/PROVENANCE_AND_ADOPTION.md` | Rights, source provenance, access restrictions and adoption gates | Governance reference |
+| `.github/skills/retailos-experience-research/SKILL.md` | Repeatable external experience research and adaptation workflow | TASK Skill; does not own product facts or replace ED/PCR-01 |
+
+
 ## Classification rules
 
 - **Current authority:** owns a clearly defined concern and can guide work within that scope.
