@@ -36,10 +36,10 @@ When an employee session exists, `src/App.tsx` starts `startSharedDatasetEventBr
 
 Seasonal consumes committed Shared Cache. Hamper listens for Seasonal derived-cache events, reads the Seasonal snapshot and writes its projection. The route hydrates from the Hamper Feature Cache and may request `ton-gia` reconciliation when active.
 
-## Processing model decision
+## Processing model and current boundary
 
-Current source has two domain-owned processors and per-processor lifecycle controls. There is no universal Feature Processing Runtime or central scheduler.
+Current source has domain-owned processors and per-consumer lifecycle controls. `startSharedDatasetConsumer` provides startup, invalidation, authoritative reread, per-consumer serialization/coalescing, foreground/online reconciliation and capped retry. It is not a global task scheduler.
 
-HMP-06 is an evidence-gated decision, not an instruction to build a coordinator. Options remain open: independent feature-owned processors; a feature-local/group coordinator; or shared execution mechanics only if measured cross-feature contention, duplicate work, starvation or lifecycle complexity justifies it. A shared layer may own execution mechanics only; each Feature retains its business calculations, output schema, Working State and acceptance. A central business dependency engine is not authorized.
+There is no current evidence requiring an app-wide scheduler, Worker pool, priority system or resource orchestrator. Keep feature processing and execution choices scoped to the relevant workflow. A Worker or shared helper may be introduced if a concrete workload demonstrates a need; it is not a prerequisite or default.
 
-One App is one store. AUTH supplies identity/session and security, not a feature permission engine. Saved Hamper is not stock reservation, checkout, order or inventory transaction. Temporary Working Basket is local-only and must not reuse saved-Hamper Realtime. PWA release and data snapshot release remain separate.
+The complete Hamper/Product Workspace business flow is pending owner re-description. Do not assume the current draft model or target flow is retained. Apply full ED and PCR-01 concurrently to the new business description; preserve the ability to create feature-specific experience, data and processing patterns where justified.

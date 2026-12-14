@@ -10,6 +10,9 @@ Tài liệu chuẩn để hiểu, triển khai và kiểm chứng tầng cung c�
 | [LIFECYCLE.md](./LIFECYCLE.md) | DP-01..DP-06: yêu cầu, trạng thái source, acceptance và thứ tự triển khai |
 | [DATA_MAP.md](./DATA_MAP.md) | Inventory/schema của publisher hiện tại; không phải giới hạn dataset của platform |
 | [OPERATIONS.md](./OPERATIONS.md) | Cloud/ETL/Worker/R2/IndexedDB, API, runbook và trạng thái kiểm chứng |
+| [INPUT_VALIDATION.md](./INPUT_VALIDATION.md) | Seasonal Tết parser audit and feature-specific input handling |
+
+| [READINESS.md](./READINESS.md) | Seasonal Tết processor-status integration notes |
 | [AUDIT_2026-12-10.md](./AUDIT_2026-12-10.md) | Bằng chứng source audit, giới hạn hiện tại và các vấn đề cần xử lý |
 
 **Thứ tự đọc:** README → SYSTEM → LIFECYCLE → DATA_MAP → OPERATIONS. Audit là bằng chứng nền, không thay thế trạng thái source mới nhất.
@@ -49,11 +52,11 @@ PCR-01 là hợp đồng trình bày tính liên tục khi dữ liệu thay đ�
 - Legacy Apps Script module sync vẫn tồn tại trong `moduleDataService.ts`; không mặc định coi nó đã được hợp nhất với Snapshot Release Runtime.
 - Không có đảm bảo PWA tiếp tục chạy sau khi người dùng force-close. Thiết kế phải phục hồi ở lần mở/foreground kế tiếp.
 
-## Không nằm trong phạm vi
+## Ranh giới ngoài phạm vi và phần được bổ sung
 
-Không xây central Feature scheduler, dependency registry, universal recalculation engine, Feature Cache coordinator, Supabase Realtime cho Snapshot, network polling hoặc bắt buộc Web Push. Shared Cache consumer được phép đối soát định kỳ dữ liệu IndexedDB cục bộ khi app đang visible; đây không phải polling Cloud/API. WebSocket chỉ tồn tại trong thời gian app runtime active, không phải kết nối chạy sau khi app đóng. Không triển khai business logic vào Worker/Shared Cache. Feature-specific cache/recompute/integration sẽ làm cùng từng Feature khi có yêu cầu thực tế.
+Không xây central business dependency registry, universal recalculation engine hay Feature Cache coordinator. Không có bằng chứng hiện tại để xây dựng app-wide Processing Orchestration, scheduler, Worker pool hoặc hệ thống ưu tiên tài nguyên giữa các Feature. Mỗi Feature tiếp tục sở hữu cách xử lý và quyết định dùng Main Thread/Worker theo nhu cầu có bằng chứng. Shared Cache consumer vẫn là lifecycle/invalidation primitive hiện có; không đồng nhất nó với execution scheduler. Các quyết định riêng về Supabase Realtime cho Snapshot, network polling hoặc Web Push không thay đổi.
 
-**Lưu ý về Feature processing:** Không có central scheduler không đồng nghĩa với việc Feature chỉ xử lý khi mở màn hình. Mọi Feature có derived Feature Cache phải tuân thủ hợp đồng consumer app/session-scoped độc lập route, processed-input identity, idempotent reconciliation và last-known-good tại [PCR-01](../ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md#feature-data-continuity-contract) và [SYSTEM §8](./SYSTEM.md#8-feature-and-presentation-boundary). Dùng `startSharedDatasetConsumer` làm mặc định cho lifecycle chung; mỗi Feature vẫn tự khai báo input, source identity, processor, business calculation, Feature Cache và Working State. Helper này không phải scheduler hay business coordinator.
+**Lưu ý về Feature processing:** Mọi Feature có derived Feature Cache phải tuân thủ lifecycle app/session-scoped độc lập route, processed-input identity, idempotent reconciliation và last-known-good tại [PCR-01](../ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md#feature-data-continuity-contract) và [SYSTEM §8](./SYSTEM.md#8-feature-and-presentation-boundary). Dùng `startSharedDatasetConsumer` làm mặc định cho invalidation/reconciliation lifecycle; mỗi Feature vẫn tự khai báo input, source identity, processor, business calculation, Feature Cache và Working State. Không mặc định tồn tại một tầng điều phối thực thi dùng chung.
 
 ## Quy tắc thay đổi
 
@@ -63,3 +66,8 @@ Không xây central Feature scheduler, dependency registry, universal recalculat
 4. Không xóa hoặc thay thế hành vi legacy khi chưa trace caller và migration.
 5. Không đưa trạng thái kỹ thuật pipeline lên UI nhân viên.
 6. DEV verification, merge, deploy và Production promotion là các gate riêng.
+
+
+## Feature-owned processing
+
+Các Feature có thể dùng processor, cache, Worker hoặc cơ chế xử lý riêng phù hợp với nghiệp vụ và bằng chứng hiệu năng. Chỉ xem xét chia sẻ cơ chế khi một vấn đề cụ thể được đo lường và chứng minh; không tạo scheduler, Worker pool hoặc priority system cấp app trước nhu cầu.

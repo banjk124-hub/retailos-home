@@ -42,3 +42,12 @@ PR #356 opened on `docs/hamper-program-continuity` with HMP-01..HMP-12 roadmap a
 - PR #356 synchronized-head CI #3675 / `49245726939` passed on `aae539928eb0f08ee1408e8e9cd33191f49540f8`. A subsequent documentation follow-up adds the cross-domain integration map and must pass exact-head CI separately.
 
 - PR #356 exact-head CI #3676 / `49246234249` passed on `fa8650bd3c646e3fe2a47a3ebd1d23b2d062ee93`. A final documentation correction then removed an obsolete cross-device Temporary Working Basket proposal from historical records; the latest PR head must pass its own CI before merge.
+
+
+## 2026-12-14 — Scope correction and business-flow reset
+
+Owner clarified that upstream ETL lineage tracing is not required. Repeated GOLDCODE values, BARCODE changes and distinct product rows are normal observed catalog patterns; do not treat them as automatic identity or quality defects. The existing draft resolver and draft model are not frozen requirements and will be reassessed only after the complete business flow is re-described.
+
+The confirmed input-handling concern is specific to the Seasonal Tết parser, whose current all-or-nothing behavior can fail on an isolated malformed row. This does not authorize a platform-wide validation/quarantine framework. No current evidence justifies a generic app-wide Processing Orchestration, scheduler or Worker pool. Keep Shared Cache and `sharedDatasetConsumer` as existing mechanisms. Apply full ED and PCR-01 together when the owner re-describes the complete business flow.
+
+This entry records scope correction only; it does not claim implementation, runtime validation, CI, deployment or Production rollout.

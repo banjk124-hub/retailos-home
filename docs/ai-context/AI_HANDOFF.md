@@ -1,7 +1,7 @@
 # Current handoff — parallel RetailOS workstreams (2026-12-14)
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Verified DEV `main`:** `8c1a1101b04e3e40815865c04d85744a60fcdaf7` (PR #356 merge).  
+**Latest inspected DEV `main`:** `06a81ae51d498cf66e0bae4f4a4d5f82dfb98507` (2026-12-14 documentation handoff commit).  
 **Post-merge RetailOS CI:** PR #359 run `49278562880` — PASS; PR #356 merge run `49280374399` was in progress at this handoff snapshot.  
 **Supabase DEV:** AUTH migration `20261214080000` and Hamper migrations through `20261213100000` appear in the applied ledger; Hamper schema/RLS/RPC boundaries were inspected read-only.  
 **Coordination model:** multiple tracks may proceed concurrently; this file is the shared routing register, not a single-workstream lock. Read [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md).
@@ -10,7 +10,7 @@
 
 | Track | Verified state | Next handoff |
 |---|---|---|
-| Hamper / Product Workspace | PR #356 open, non-draft. Branch reconciled with current main at merge commit `93484e54021ca172539efadbf72d0e464316f1f0`; compare reports 0 commits behind. Original head `6871d8b` and CI #3652 are historical only. Exact-head CI is pending. PR #339 source is already merged. | Verify exact-head CI and final docs diff after branch reconciliation, then merge only after checks pass. Canonical detail: [Hamper README](../seasonal/hamper/README.md). |
+| Hamper / Product Workspace | PR #356 merged; source rebuild #339 and documentation baseline are integrated. Current business-flow model is not treated as frozen. | Owner will re-describe the complete flow after the currently confirmed Seasonal Tết parser concern is scoped; then apply full ED and PCR-01 together. Canonical detail: [Hamper README](../seasonal/hamper/README.md). |
 | AUTH platform documentation | PR #358 merged at `47275416ae09158afda281ee58511e1ea640e7d3`; AUTH tree is on main. | No active AUTH code work is scheduled. AUTH supplies employee identity/session across devices and app/data security; it does not own feature business permissions. Keep findings in its domain tree until explicitly prioritized. |
 | Design Intelligence / ED + PCR-01 | PR #359 merged at `5c7761e`; exact-head CI #3683 passed and post-merge main CI run `49278562880` passed | Use the new research Skill for full-feature audits and Navigation Design Exploration; no code/runtime adoption was included. Canonical entry: [Design Intelligence](../experience-design/knowledge/README.md). |
 | DP-06 Snapshot Retention | PR #337 merged 2026-12-11 | Closed for its documented scope. |
@@ -42,7 +42,15 @@
 - Final PR head `fe02e9f635dbb811c91abb50281e55c835a1484b`; exact-head CI #3689 / run `49279870909` passed. Post-merge main CI run `49280374399` was in progress when this handoff was updated.
 - Scope integrated: HMP-01..12 roadmap, Hamper technical documentation tree, source-grounded findings, ED/PCR-01 and Data/AUTH/Cloud integration boundaries. The final difference against main was documentation-only; AUTH Worker/migration changes were already present on main.
 - DEV read-only database review confirmed RLS on `tet_hampers` and `tet_hamper_items`, authenticated SELECT only (no direct authenticated writes), anonymous SELECT denied, public mutation RPC wrappers as SECURITY INVOKER and private mutation implementations as SECURITY DEFINER with empty search path.
-- Next: close HMP-01 RAW/ETL lineage and resolver identity; design HMP-02 row quarantine; define HMP-03 source readiness; add HMP-07 same-release source-commit ordering/race protection. Two-device and physical-device acceptance remain separate; Production untouched.
+- Next: complete business-flow rediscovery with full ED + PCR-01. Do not build generic orchestration or validation infrastructure without concrete evidence. Repeated GOLDCODE/BARCODE changes are not automatic defects, and upstream ETL tracing is out of scope. Two-device and physical-device acceptance remain separate; Production untouched.
+
+## Data-layer scope correction — owner direction (2026-12-14)
+
+- The only confirmed input-handling issue is Seasonal Tết's all-or-nothing parser behavior for malformed rows. Keep any follow-up feature-scoped; do not create a platform-wide validation/quarantine contract.
+- No current evidence justifies app-wide Processing Orchestration, a task scheduler, Worker pool or cross-feature priority/resource system. Feature-specific execution remains valid; optimize only against a measured need.
+- `sharedDatasetConsumer` remains the existing lifecycle/invalidation and reconciliation helper, not a scheduler. Do not replace it.
+- Repeated GOLDCODE/BARCODE changes are not automatic defects. Upstream ETL tracing is out of scope.
+- The current Hamper draft/business flow is not frozen. After the owner describes the complete flow, apply full ED and PCR-01 concurrently across experience, data and background processing.
 
 ## Handoff protocol
 

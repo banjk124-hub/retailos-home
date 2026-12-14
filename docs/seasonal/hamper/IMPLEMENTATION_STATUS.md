@@ -1,18 +1,18 @@
 # Hamper Implementation Status
 
-**Baseline:** DEV main `47275416ae09158afda281ee58511e1ea640e7d3`, 2026-12-14.  
+**Baseline reviewed:** DEV `main` `06a81ae51d498cf66e0bae4f4a4d5f82dfb98507`, 2026-12-14. This is the latest repository commit inspected for this documentation pass; no new CI or runtime result is claimed for it.  
 **Source:** PR #339 merged at `3344769dea96267d861717e833581e17b1d0e01f`.  
 **CI:** PR-head #3495 / `48978982905` passed on `2441bbad9e6dd35dc51dd0f1b707f0a7fb0c1398`; post-merge #3496 / `48979490858` passed.  
 **Database:** Hamper migrations through `20261213100000` appear in DEV ledger; live schema inspected read-only. Production untouched. Two-device/physical-device acceptance not claimed.
 
 | Issue | State | Evidence / remaining |
 |---|---|---|
-| HMP-01 Row Identity | **Partial** | Row IDs/diff exist. Full RAW/ETL lineage absent from repo. Resolver ignores stored barcode when only one current GOLDCODE row remains; HMP-FINDING-001. |
-| HMP-02 Quarantine | **Not implemented** | Parser rejects whole parse on malformed row width or missing GOLDCODE/name. No raw-row quarantine/reason. |
-| HMP-03 Readiness | **Partial** | LKG/cache identity exist. Save gate checks catalog metadata, connectivity, unresolved price/stock and conflict, but not explicit source-processing/freshness readiness. |
+| HMP-01 Row Identity | **Review after flow rediscovery** | Snapshot-local row IDs/diff exist. Repeated GOLDCODE and changed BARCODE are observed business data, not automatic errors. Existing resolver behavior is not changed until the complete selection/draft/save flow is re-described. Upstream ETL lineage is out of scope. |
+| HMP-02 Seasonal Input Handling | **Audit confirmed; behavior decision pending** | Seasonal parser rejects the whole parse on malformed row width or missing GOLDCODE/name. This is a Seasonal-specific concern; no generic quarantine framework is approved. |
+| HMP-03 Status Integration | **Reassess after flow rediscovery** | Seasonal processor diagnostics exist; the current workspace does not consume them as an explicit source-processing gate. Do not infer requirements from the old draft flow. |
 | HMP-04 Cache ownership | **Implemented foundation** | Data Platform → Seasonal Derived Cache → Hamper Feature Cache → Working State are separate owners. |
 | HMP-05 Lifecycle | **Partial** | App-runtime processors, cache hydration, identity checks, bounded retry, first-snapshot initialization and recovery tests exist; full reinstall/warm/offline acceptance remains. |
-| HMP-06 Processing model | **Decision open; no coordinator** | Current design uses domain-owned processors. Compare independent, feature-local and shared options from measured workload; do not assume central scheduler. |
+| HMP-06 Processing | **Feature-owned; no platform scheduler planned** | No measured app-wide bottleneck justifies a generic scheduler or Worker pool. Keep current Feature-specific processing and lifecycle mechanisms; revisit only for a concrete measured need. |
 | HMP-07 Concurrency | **Partial** | Source/schema/processor identities, row diff and per-tab guards exist. Same-release/date stale commit ordering across tabs not fully guarded; HMP-FINDING-003. |
 | HMP-08 Domain model | **Partial** | Current schema models saved Tết Hampers/items. Operational/Consultation purposes and Consultation-to-many-Hampers relationship not implemented. |
 | HMP-09 Working State | **Partial** | Employee-keyed local Working State, autosave, account-switch recovery and mutation journal exist. Standalone local-only Temporary Working Basket not modeled. |
@@ -22,9 +22,9 @@
 
 ## Findings
 
-**HMP-FINDING-001 — unsafe draft resolver transition.** `resolveHamperDraftProduct()` returns the sole current row for a GOLDCODE before checking stored barcode/identity mode. `scripts/test-tet-hamper-pricing.mjs` expects a pair-identified draft to resolve to the sole current row even if barcode differs. This may silently remap a selection and conflicts with no-guessing. No code/test change made.
+**HMP-FINDING-001 — resolver requires new business context.** Existing resolver and test intentionally permit a previously pair-identified selection to resolve to the sole current row for the same GOLDCODE. Given observed catalog behavior and the possibility that the current draft model will be replaced, this is not classified as a confirmed defect. Revisit after full flow rediscovery; no code/test change made.
 
-**HMP-FINDING-002 — quarantine absent.** Seasonal parser throws on malformed row shape or missing GOLDCODE/name; no quarantine record preserves raw values/provenance/reason.
+**HMP-FINDING-002 — Seasonal parser is all-or-nothing.** Seasonal parser throws on malformed row shape or missing GOLDCODE/name. This is a feature-specific observation; no generic quarantine framework is approved.
 
 **HMP-FINDING-003 — same-release source-commit race needs guard/test.** `commitHamperCatalogCache()` rejects older snapshot dates and older same-day releases when release IDs differ and publication timestamps establish order. It detects source-commit identity changes for recomputation, but write freshness guard does not compare source-commit ordering when release ID/date are unchanged. Separate tabs can process independently; IndexedDB serializes transactions but does not establish source-commit order. Add interleaving test before claiming HMP-07 complete.
 
@@ -32,14 +32,21 @@
 
 Both public Hamper tables have RLS enabled. Authenticated SELECT is allowed; direct authenticated INSERT/UPDATE/DELETE are denied. Active operational employee SELECT policies call `private.retailos_can_access_operational_data()`. Anonymous SELECT/public RPC EXECUTE are denied. Public wrappers are SECURITY INVOKER; private mutation implementations SECURITY DEFINER with fixed search path. Migration `20261213100000` removed unique `(hamper_id, goldcode)`; duplicate GOLDCODE item rows are valid. DEV ledger does not establish Production state.
 
-## Next sequence
+## Revised next sequence (owner direction, 2026-12-14)
 
-1. Close HMP-01 lineage/resolver and multiplicity transitions.
-2. Design HMP-02 quarantine/rejection from verified source.
-3. Define HMP-03 action/readiness matrix before code.
-4. Close HMP-07 same-release commit ordering and race test.
-5. Model HMP-08/09 without conflating saved Hamper, Working State and Temporary Working Basket.
-6. Design Product Explorer/ED after data/domain contracts stabilize.
-7. Complete authenticated two-device, offline/reconnect, tablet and physical mobile acceptance.
+1. Keep current data-layer mechanisms stable; address only confirmed, necessary Seasonal Tết input behavior after validating representative cases.
+2. Do not build app-wide Processing Orchestration, scheduler, Worker pool or generic readiness/validation frameworks without concrete evidence.
+3. Wait for the owner to re-describe the complete business flow. Do not assume the current Product Explorer, draft resolver, Working Basket or save flow will remain.
+4. Evaluate and organize the entire described business process through full ED and PCR-01 concurrently. Both remain complete disciplines: ED covers experience, navigation and interaction; PCR-01 connects data validity, processing and presentation continuity. Feature-specific or shared patterns may be selected based on the actual design, not imposed in advance.
+5. Reassess HMP-07 concurrency and other roadmap items against the new business flow rather than preserving obsolete sequencing.
 
 No app source, migration, Worker or Production setting changed in this documentation review.
+
+
+## Owner direction — scope correction (2026-12-14)
+
+- The only currently confirmed input-handling concern is the Seasonal Tết parser's all-or-nothing behavior. Any change must remain scoped to that Feature unless separate evidence establishes another need.
+- No platform-wide validation/quarantine system, Processing Orchestration, scheduler, Worker pool or global readiness evaluator is authorized by current evidence.
+- `startSharedDatasetConsumer` remains the existing lifecycle/invalidation primitive; do not replace it or reinterpret it as an execution scheduler.
+- Repeated GOLDCODE values, changed BARCODE values and distinct source rows are not automatic defects. Upstream ETL tracing is out of scope.
+- The current draft resolver and business flow are not frozen. Wait for the complete business-flow description, then apply full ED and PCR-01 together.

@@ -1,6 +1,6 @@
 # Hamper & Product Workspace
 
-**Baseline:** DEV main `8c1a1101b04e3e40815865c04d85744a60fcdaf7` (2026-12-14). PR #339 rebuild is merged. Production rollout is not claimed.
+**Baseline reviewed:** DEV `main` `06a81ae51d498cf66e0bae4f4a4d5f82dfb98507` (2026-12-14). PR #339 rebuild is merged. Production rollout is not claimed.
 
 This is the technical authority for Hamper and its evolution toward Product Workspace. [HAMPER_WORKSTREAM_ROADMAP.md](../HAMPER_WORKSTREAM_ROADMAP.md) owns HMP-01..12 sequencing; this tree owns technical facts, status, evidence and gaps.
 
@@ -22,7 +22,7 @@ This is the technical authority for Hamper and its evolution toward Product Work
 2. **Customer Consultation Hamper:** saved consultation proposal. Customer details are optional; one consultation/customer may contain multiple Hamper sets.
 3. **Temporary Working Basket:** device-local temporary selection; not a saved Hamper, not Cloud-persisted and not synchronized across devices.
 
-Target flow: `Product Explorer → optional Temporary Working Basket → convert/save as Operational Hamper or Customer Consultation Hamper`.
+The previously documented Product Explorer / Temporary Working Basket / saved-Hamper target is provisional, not an approved or frozen business flow. The owner will re-describe the complete process before the next domain model and experience are selected.
 
 **Implementation distinction:** current merged code provides the Tết saved-Hamper workflow and employee-scoped local Working State/draft. It does not yet implement the complete three-purpose model, a separate Consultation entity or a standalone Temporary Working Basket.
 
@@ -38,3 +38,13 @@ Target flow: `Product Explorer → optional Temporary Working Basket → convert
 - ED owns experience/interaction timelines. PCR-01 governs when data-backed content is valid to replace. Neither prescribes one CSS framework, animation engine or visual template.
 
 Keep states separate: source implemented → automated test covered → CI verified → DEV deployed → database applied → runtime verified → Production approved/deployed.
+
+
+## Current owner direction (2026-12-14)
+
+1. Keep existing Data Platform, Shared Cache and Feature Cache mechanisms stable; do not add generic orchestration or validation infrastructure without evidence.
+2. The Seasonal Tết parser's all-or-nothing handling of malformed rows is a confirmed, feature-specific issue to evaluate; it does not define validation rules for other Features.
+3. Wait for the complete business-flow re-description. Do not assume the current draft, Product Explorer or Working Basket model will survive.
+4. Apply full ED and PCR-01 together to the complete business description. ED remains responsible for the full experience and interaction design; PCR-01 remains integrated with data and background processing. Neither is reduced to a UI-only or data-only checklist.
+
+Repeated GOLDCODE values and BARCODE changes are not automatic data-quality failures. Upstream ETL tracing is out of scope. Feature-specific or shared patterns may be used when justified by the new flow.
