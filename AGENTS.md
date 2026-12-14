@@ -63,6 +63,15 @@ When ED or feature work touches data-bearing content, read PCR-01 together with 
 
 For every Feature deriving data from Shared Cache, use `src/features/data/sharedDatasetConsumer.ts` as the default app/session-scoped lifecycle primitive unless a documented requirement prevents it. Declare exact dataset IDs and provide Feature-owned reconciliation; do not recreate bespoke event listeners, startup hooks or retry loops by default. The helper owns only invalidation, authoritative rereads, serialization/coalescing, foreground/online reconciliation and capped retry—not business logic or Feature Cache ownership. For every data-bearing Feature, its cache consumer must be independent of route mounting while the authenticated app runtime is active. Persist a stable identity for the exact source inputs and relevant calculation/schema version alongside each successfully committed Feature Cache; reconcile it on startup and committed-data signals, skip unchanged inputs, process only affected outputs, and make duplicate/retried work idempotent. The active Feature must reconcile changed business state across values, text, controls, validation, selections and actionable alerts while preserving Working State and employee intent. Business alerts require concrete operational impact and stable deduplication. These are Feature-owned contracts, not a mandate for a universal platform scheduler. The canonical detailed rules are in PCR-01 and `docs/retailos-data/SYSTEM.md`; apply them without asking the owner to restate them for each new Feature.
 
+### Mandatory ED + PCR-01 initialization
+
+Every new capability, feature, workflow, Page family or materially changed user-facing experience must start with ED discovery from the business description, whether or not the request explicitly says UI/UX. Read `docs/experience-design/README.md` and execute `docs/experience-design/WORKFLOW.md` at the appropriate depth. Do not wait until implementation to decide Page/Tab/View/Overlay, landing/entry/exit, forward and reverse transitions, composition, controls, interaction states, feedback, visual language or platform behavior.
+
+Review PCR-01 in the same intake for every capability. Apply the full data/business-clock contract where data-bearing behavior exists; record why it is not applicable to a genuinely non-data slice. Do not fabricate data work or use PCR-01 to constrain ED's creative and interaction responsibilities.
+
+When external UI/UX, component, motion, shader, visual-effect or design-system references are materially involved, load `.github/skills/retailos-experience-research/SKILL.md` and the relevant `docs/experience-design/knowledge/` records. Preserve source provenance, rights and access restrictions. Research expands the solution space; it does not mandate copying or adoption.
+
+
 ## Decision classes
 **Technical Invariants:** verified contracts that must remain correct unless a separately approved migration changes them. Examples include auth/session semantics, stable module IDs, data truth and persistence, scanner lifecycle, import/export contracts, PWA release safety, deployment boundaries and accessibility requirements.
 
