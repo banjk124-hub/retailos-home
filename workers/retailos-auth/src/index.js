@@ -315,9 +315,12 @@ async function verifyAsymmetricToken(env, token) {
   }
 }
 
-async function isSessionLive(env, userId, sessionId) {
+async function isSessionLive(env, userId, sessionId, { allowFirstPasswordChange = false } = {}) {
   if (!UUID_PATTERN.test(sessionId || "")) return false;
-  const { response, data } = await supabaseRequest(env, "/rest/v1/rpc/retailos_is_session_live", {
+  const rpc = allowFirstPasswordChange
+    ? "retailos_is_password_change_session_live"
+    : "retailos_is_session_live";
+  const { response, data } = await supabaseRequest(env, `/rest/v1/rpc/${rpc}`, {
     method: "POST",
     admin: true,
     body: { p_user_id: userId, p_session_id: sessionId },
@@ -325,7 +328,11 @@ async function isSessionLive(env, userId, sessionId) {
   return response.ok && data === true;
 }
 
-async function verifyCaller(env, request, { requireAdmin = false, requireLiveSession = false } = {}) {
+async function verifyCaller(env, request, {
+  requireAdmin = false,
+  requireLiveSession = false,
+  allowFirstPasswordChangeSession = false,
+} = {}) {
   const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return null;
   const tokenParts = token.split(".");
@@ -348,8 +355,10 @@ async function verifyCaller(env, request, { requireAdmin = false, requireLiveSes
   const profile = await getProfile(env, verifiedUser.id, { useCache: !requireAdmin && new URL(request.url).pathname === "/auth/me" });
   if (!profile || profile.status !== "active") return null;
   if (requireAdmin && (profile.role !== "owner" || profile.must_change_password)) return null;
-  if (requireAdmin || requireLiveSession) {
-    if (!await isSessionLive(env, verifiedUser.id, claims?.session_id)) return null;
+  if (requireAdmin || requireLiveSession || allowFirstPasswordChangeSession) {
+    if (!await isSessionLive(env, verifiedUser.id, claims?.session_id, {
+      allowFirstPasswordChange: allowFirstPasswordChangeSession,
+    })) return null;
   }
   return { user: verifiedUser, profile, token };
 }
@@ -723,7 +732,9 @@ export default {
       }
       if (request.method === "POST" && url.pathname === "/auth/bootstrap") return await handleBootstrap(request, env).then((response) => withCors(response, cors));
       if (request.method === "POST" && url.pathname === "/auth/change-password") {
-        const caller = await verifyCaller(env, request, { requireLiveSession: true });
+        // A forced-password-change account needs a live Auth session, but is intentionally
+        // not yet eligible for the operational-session check used by all other routes.
+        const caller = await verifyCaller(env, request, { allowFirstPasswordChangeSession: true });
         if (!caller) return json({ error: "Phiên đăng nhập không hợp lệ." }, 401, cors);
         const body = await request.json().catch(() => null);
         const currentPassword = typeof body?.currentPassword === "string" ? body.currentPassword : "";
