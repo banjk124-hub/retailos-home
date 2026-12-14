@@ -1,6 +1,6 @@
 # Hamper & Product Workspace
 
-**Baseline:** DEV main `5c7761e3f0affded8a608a1575df7a292c5da931` (2026-12-14). PR #339 rebuild is merged. Production rollout is not claimed.
+**Baseline:** DEV main `8c1a1101b04e3e40815865c04d85744a60fcdaf7` (2026-12-14). PR #339 rebuild is merged. Production rollout is not claimed.
 
 This is the technical authority for Hamper and its evolution toward Product Workspace. [HAMPER_WORKSTREAM_ROADMAP.md](../HAMPER_WORKSTREAM_ROADMAP.md) owns HMP-01..12 sequencing; this tree owns technical facts, status, evidence and gaps.
 
