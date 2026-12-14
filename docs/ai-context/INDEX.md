@@ -13,6 +13,15 @@
 10. Use [IDEA_REGISTER.md](./IDEA_REGISTER.md) to recover owner-confirmed directions and open research opportunities.
 11. Use [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md) when multiple platforms, domains or features are being developed in parallel.
 
+## Current repository state — 2026-12-14
+
+- DEV `main`: `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91` (PR #357 merge).
+- Post-merge RetailOS CI #3655: PASS.
+- Auth Worker DEV deployment #25: PASS; `/ready` passed.
+- Supabase DEV AUTH migration `20261214080000`: applied; live RPC definitions/grants verified.
+- Current parallel workstreams and branch drift: [AI_HANDOFF.md](./AI_HANDOFF.md); coordination rules: [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md).
+- AUTH canonical technical tree: [docs/retailos-auth/README.md](../retailos-auth/README.md).
+
 ## Historical PS-08 continuation snapshot — 2026-12-06
 
 - PR #291 / PS-08A+B merged into DEV `main` at `063fbfff15ab457eb2db38b256f88934886ba938`; owner reports deployment smoke check without visible regression.
@@ -81,7 +90,7 @@
 - **PS-04 — documented:** source-grounded navigation taxonomy, Desktop rail, Mobile dock/Feature shortcuts, Module Library, quick actions, persistent-action ownership, Journey handoff and acceptance matrix. Documentation-only; no runtime migration.
 - **PS-05 — documented:** source-grounded typography/icon composition audit, existing DS-01 role foundations, shared Icon/MotionIcon boundaries, semantic icon roles and responsive/accessibility acceptance. Documentation-only; no source migration.
 
-**Current repository state (verified 2026-12-14):** `main` at `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91` (PR #357 merge). PR #357 exact-head and post-merge CI passed; Auth Worker DEV deployment #25 and the scoped password-change migration are verified. Use `IMPLEMENTATION_STATUS.md` and `AI_HANDOFF.md` for repository-wide state and concurrent workstream routing; domain status files own detailed state.
+**Historical repository baseline (2026-12-03):** `main` at `15310f876529ec1462b811e2acf5c89f4e5a5929` (PR #271 merge). Use the current repository state above for live branch/CI/deployment claims.
 - **SH-01 and camera capability enforcement — merged:** SH-01 PR #193 merged at `58d478cf6e8d6e5277c7ca2b60b274731670dfd0`; follow-up PR #195 closed the Stocktake Mobile-only camera policy gap at `a64a49fe516b03cc7c8641a6e23c54a3391a6887`. Exact-head CI #1948 and #1968 passed on their respective PR heads. Physical-device acceptance remains PW-01; CSS ownership migration remains CSS-01. See [SH-01_SHELL_PRESENTATION_OWNERSHIP.md](./SH-01_SHELL_PRESENTATION_OWNERSHIP.md) and [PLATFORM_CAPABILITY_MATRIX.md](./PLATFORM_CAPABILITY_MATRIX.md).
 - **UI-04 feature presentation migration — complete:** UI-04A–F are merged. UI-04F closure is PR #191; exact-head CI #1909 passed with 9 browser tests. See [UI_UX_PHASE_04_FEATURE_PRESENTATION.md](./UI_UX_PHASE_04_FEATURE_PRESENTATION.md).
 - **AUDIT-03 CSS & Design Foundation — static audit complete:** PR #185 is merged; AUDIT-03A production CSS delivery baseline remains proposed. No source cleanup is implied.
