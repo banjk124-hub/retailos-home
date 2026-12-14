@@ -1,7 +1,7 @@
 # Hamper & Product Workspace — Integrated Technical Workstream
 
 **Status:** Active owner-directed workstream; source audit and technical documentation are underway. Existing Hamper source from PR #339 is already merged; HMP issues are assessed individually.
-**Current documentation baseline reviewed:** DEV `main` at `06a81ae51d498cf66e0bae4f4a4d5f82dfb98507` (2026-12-14).
+**Current documentation baseline reviewed:** DEV `main` after HMP-RD-01 merge `5d9cb4abb53b11fb2b7c78f26c505edd03e2b839` (2026-12-15).
 **Technical authority:** [Hamper documentation tree](./hamper/README.md).
 **Scope:** Hamper domain, product discovery/picking, product-row identity, data quality/readiness, local cache and processing lifecycle, Working State, UI/UX and mobile Dock. Cross-cutting proposals must reconcile with the existing RetailOS Data, PCR-01, ED, Journey, PS, Supabase and ADR-045 owners.
 **Authority:** This document owns this workstream's scope, sequencing, dependencies, phase acceptance and continuation checkpoint. It does not replace the owning cross-app/domain contracts or assert that proposed architecture is already implemented.
@@ -198,7 +198,7 @@ ED must design the complete Hamper experience, not merely reskin existing cards 
 - PCR-01 governs when data-backed values are valid; ED owns how their appearance and transition are choreographed. Motion must not fake readiness or delay valid data.
 - Shared mechanisms are options, not constraints or a reuse quota. Feature-specific or new mechanisms are valid when their ownership and lifecycle are explicit.
 
-Creative direction and detailed layouts require source/runtime discovery and owner review. This roadmap is not blanket authorization to impose one visual treatment.
+**RD-02 design record:** [ED_EXPERIENCE_ARCHITECTURE.md](./hamper/ED_EXPERIENCE_ARCHITECTURE.md) now specifies the complete surface map, Desktop/Mobile compositions, visual language, motion choreography, ED ↔ PCR-01 boundary and cross-surface overlap audit. It is a proposed architecture based on source inspection; browser/device visual acceptance remains open. RD-03 must map data validity and lifecycle to these journeys and may raise explicit feasibility corrections. This roadmap is not blanket authorization to impose one visual treatment.
 
 **Exit evidence:** approved experience architecture, responsive interaction/state matrices, ED/PCR-01/PS/Journey reconciliation, browser tests and appropriate device/accessibility acceptance.
 
@@ -338,15 +338,15 @@ An issue/milestone is closed only when:
 
 ## 7. Current continuation checkpoint
 
-**Program state:** HMP-RD-01 is the first delivery gate for the owner-confirmed Collection/Gift Set workflow. PR #339 source rebuild and PR #356 technical documentation remain historical implementation baselines, not frozen business requirements.
+**Program state:** HMP-RD-01 is merged at `5d9cb4abb53b11fb2b7c78f26c505edd03e2b839`; exact-head CI #3712 / run `49400347854` passed on `bb6089e5d7d291bc822fb3e5f6914285de13bf50`. HMP-RD-02 ED architecture is documented in [ED_EXPERIENCE_ARCHITECTURE.md](./hamper/ED_EXPERIENCE_ARCHITECTURE.md) on branch `hamper/rd-02-ed-experience-architecture`; PR and exact-head CI are the current delivery gate. PR #339 source rebuild and PR #356 technical documentation remain historical implementation baselines, not frozen business requirements.
 
-**Current main reviewed:** `61268dd672297e7662f4d6ec54f33f971ffd3cd7` (2026-12-14).
+**Current main reviewed:** `5d9cb4abb53b11fb2b7c78f26c505edd03e2b839` (2026-12-15).
 
 **Verified implementation baseline:** Seasonal normalized cache; Hamper Feature Cache and row diff; employee-keyed single Working State; App-scoped saved-Hamper cache; explicit save/archive RPCs with revision/idempotency; private Broadcast/Replay; DEV migrations through `20261213100000`. These are current source observations, not proof that the new domain is implemented.
 
 **Current target:** Display/Customer Pick Collections; multiple Gift Sets; Product Lines; multiple device-local Working Drafts; explicit atomic commit; post-commit realtime and authoritative cache reconciliation. Catalog is the landing view. POS bundle-code integration remains deferred.
 
-**Next:** complete HMP-RD-01, then HMP-RD-02 full ED experience architecture and HMP-RD-03 PCR-01 mapping against the same contract. Keep the Seasonal Tết parser issue scoped separately. No Production migration or rollout is implied by documentation PRs.
+**Next:** close HMP-RD-02 with exact-head CI and owner review; then HMP-RD-03 maps data validity, multiple local drafts, LKG, commit and reconciliation to the same ED journeys. Keep the Seasonal Tết parser issue scoped separately. No Production migration or rollout is implied by documentation PRs.
 
 ## 8. Owner-directed re-sequencing — 2026-12-14
 
