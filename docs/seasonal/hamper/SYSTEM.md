@@ -36,10 +36,12 @@ When an employee session exists, `src/App.tsx` starts `startSharedDatasetEventBr
 
 Seasonal consumes committed Shared Cache. Hamper listens for Seasonal derived-cache events, reads the Seasonal snapshot and writes its projection. The route hydrates from the Hamper Feature Cache and may request `ton-gia` reconciliation when active.
 
-## Processing model decision
+## Processing model direction
 
-Current source has two domain-owned processors and per-processor lifecycle controls. There is no universal Feature Processing Runtime or central scheduler.
+Current source has two domain-owned processors and per-processor lifecycle controls. `startSharedDatasetConsumer` provides common app/session lifecycle mechanics (startup, invalidation, authoritative reread, per-consumer serialization/coalescing, foreground/online reconciliation and capped retry). It does **not** schedule CPU work across features, allocate Workers or manage a global resource budget.
 
-HMP-06 is an evidence-gated decision, not an instruction to build a coordinator. Options remain open: independent feature-owned processors; a feature-local/group coordinator; or shared execution mechanics only if measured cross-feature contention, duplicate work, starvation or lifecycle complexity justifies it. A shared layer may own execution mechanics only; each Feature retains its business calculations, output schema, Working State and acceptance. A central business dependency engine is not authorized.
+Owner direction (2026-12-14): design an app-wide **Processing Orchestration** layer for execution mechanics. It may manage task admission, foreground relevance/priority, bounded concurrency, device-load/resource budgets, Main Thread scheduling/yielding, Worker dispatch, cancellation, backpressure, retry/recovery coordination and observability. It must not own feature input semantics, business calculations, transformation logic, output schemas, Feature Cache/Working State or business dependency rules. Each Feature keeps its own processor and may choose a Worker-capable or main-thread implementation through a narrow task contract. The orchestration layer is not a universal business calculation engine.
+
+This is an architecture direction to audit and design, not a claim that the runtime already exists. HMP-06's next deliverable is a source-grounded architecture proposal and workload evidence before implementation.
 
 One App is one store. AUTH supplies identity/session and security, not a feature permission engine. Saved Hamper is not stock reservation, checkout, order or inventory transaction. Temporary Working Basket is local-only and must not reuse saved-Hamper Realtime. PWA release and data snapshot release remain separate.
