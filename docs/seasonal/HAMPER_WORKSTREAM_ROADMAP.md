@@ -10,7 +10,7 @@
 
 ## 1. Purpose and operating intent
 
-Deliver one coherent Product Explorer → Working Basket → Saved Hamper experience, backed by correct snapshot identity and a bounded, recoverable processing architecture. Preserve the existing RetailOS platform and business contracts. Replace obsolete paths when a successor is accepted and migrated; do not leave parallel implementations, duplicate sources of truth or unbounded cache layers.
+The target business flow is intentionally open for owner rediscovery. Do not treat the current Product Explorer → Working Basket → Saved Hamper draft as approved or permanent. Preserve working platform contracts while evaluating the complete new business description through ED and PCR-01.
 
 The work is deliberately ordered by dependency. UI changes must not precede the data and domain contracts they depend on. Conversely, cross-cutting architecture must not become a reason to block all product work indefinitely: each milestone is bounded, reviewable and independently closable.
 
@@ -53,9 +53,9 @@ Requirements:
 
 **Exit evidence:** complete owner-described selection/continuity flow, observed data examples, behavior comparison and regression fixtures. No upstream ETL tracing is required; no resolver change is authorized before flow rediscovery.
 
-#### HMP-02 — Data Quality, Row Quarantine and Dataset Rejection
+#### HMP-02 — Seasonal Tết Input Handling (scoped)
 
-Define field-semantic validation from the app's actual input contract. Empty optional fields are not automatically invalid. Isolate row-level defects where safe rather than rejecting an otherwise usable dataset.
+This item is limited to the confirmed all-or-nothing parser behavior in `src/features/seasonal/data/seasonalCatalogCache.ts`. It is not an app-wide validation/quarantine mandate. First confirm the intended Seasonal Tết behavior for malformed rows; do not generalize its rules to other Features.
 
 Required data classes:
 - **Valid row:** eligible for the pickable catalog.
@@ -64,11 +64,11 @@ Required data classes:
 
 A single isolated bad row must not automatically discard all otherwise safe rows when it can be quarantined. Preserve raw values, source location/row metadata and reason codes. Do not silently drop rows, invent values or invent arbitrary error thresholds. Define safe partial-commit semantics and whether accepted rows plus quarantine diagnostics are committed atomically.
 
-**Exit evidence:** validation matrix by field/condition, quarantine representation, dataset rejection rules, atomicity/recovery policy and tests.
+**Exit evidence:** representative Seasonal input fixtures and a focused decision on safe row isolation versus explicit parse rejection, with last-known-good recovery tests. No generic quarantine infrastructure is implied.
 
-#### HMP-03 — Snapshot Readiness and Freshness Gate
+#### HMP-03 — Seasonal Tết Status Integration (reassess after flow rediscovery)
 
-Define when catalog data is safe for each action, integrating PCR-01 and the owning Data contracts.
+The current source has Seasonal processor diagnostics, but the existing Hamper workspace does not consume them as an explicit source-processing gate. Reassess whether the redesigned workflow needs this integration. Do not define a generic readiness evaluator or assume the old draft/save actions remain.
 
 Requirements:
 - Distinguish current source, stale Last Known Good, active processing, failed/unsafe processing and valid committed Feature output.
@@ -80,7 +80,7 @@ Requirements:
 - ED transitions proceed on their own trigger timeline. PCR-01 controls when data-backed values/actions are valid; neither clock waits for the other.
 - ED transitions may proceed in parallel with processing; animation must neither delay nor fake readiness.
 
-**Exit evidence:** action-to-input dependency matrix, partial/quarantined/LKG/processing/failed tests, PCR-01 integration and user-visible state rules.
+**Exit evidence:** only after the complete flow is described: identify the actual affected action, its data requirements and the ED/PCR-01 response. No app-wide readiness contract.
 
 ### Stage B — Cache ownership and processing architecture
 
@@ -121,21 +121,11 @@ Distinguish Shared Cache existence, Feature Cache existence and Feature Cache co
 
 **Exit evidence:** cold/warm sequence diagrams, compatibility matrix, invalidation rules, retention limits and tests for first install, return, offline, missing output and processor upgrade.
 
-#### HMP-06 — App-wide Processing Orchestration
+#### HMP-06 — Processing execution review (no platform scheduler decision)
 
-Owner direction (2026-12-14): design a shared execution-mechanics layer for all current and future Features. Current source uses separate Seasonal and Hamper processors plus a shared per-consumer lifecycle helper. These do not provide cross-feature task scheduling or global resource allocation. The design must preserve feature-owned processors while coordinating when/how their work consumes device resources.
+Current source contains Feature-owned processors and `sharedDatasetConsumer` lifecycle mechanics. No current benchmark or observed app-wide bottleneck justifies a generic task scheduler, Worker pool, priority system or cross-feature resource coordinator. Keep execution choices Feature-owned. A Worker or shared helper may be introduced for a specific measured need, but this is not a platform workstream or prerequisite for business-flow redesign.
 
-Candidate responsibilities to audit/design:
-- Task priority and foreground relevance, including promotion of work needed by the currently opened feature.
-- Bounded concurrency, fairness, device-load/resource budgets and protection against memory/CPU saturation.
-- Main Thread execution budgets and cooperative yielding for work that stays on the UI thread.
-- Worker pool/adapter for serializable compute tasks where transfer overhead and browser support justify it.
-- Cancellation, backpressure, superseded-task coalescing, failure isolation and bounded recovery.
-- Stale-result protection and observability of queue wait/execution/resource behavior.
-
-The orchestrator owns execution mechanics only. It does not choose data, define feature dependencies/business meaning, perform calculations, own output/cache schemas or Working State, or make readiness/business decisions. Each Feature retains its own processor and commit validation. `sharedDatasetConsumer` remains the lifecycle/invalidation adapter and is not replaced by the orchestrator. Worker use is task-specific, not mandatory.
-
-**Exit evidence:** app-wide task inventory and CPU/memory/latency profile; Main Thread blocking baseline; task class and serialization matrix; scheduler/Worker API proposal; priority/fairness model; concurrency/resource budget; cancellation/backpressure/recovery semantics; failure isolation; benchmark and regression plan.
+**Exit evidence:** none at platform level. Reopen only when a concrete workload demonstrates a repeatable performance or reliability problem and a focused design is justified.
 
 #### HMP-07 — Processing Identity, Output Identity and Concurrency Safety
 
@@ -152,7 +142,7 @@ Requirements:
 - Same valid input content + same processor/output schema reuses valid output instead of recalculating indefinitely.
 - Coalesce work when a newer source supersedes in-flight work.
 - Prevent an older result from overwriting a newer committed result.
-- Bound work per processor and across tabs. The app-wide orchestrator must enforce a cross-feature resource budget; per-consumer `running` guards are not a cross-tab lock.
+- Bound work per processor and across tabs. Use the existing feature-specific concurrency and stale-commit protections appropriate to the affected workflow; do not assume a global resource scheduler.
 - Keep cache cardinality bounded; do not retain unlimited historical outputs without an explicit business requirement.
 - Make idempotency, monotonic commit ordering and stale-result rejection testable.
 
@@ -182,7 +172,7 @@ Temporary Working Basket is device-local only:
 
 ### Stage D — Product discovery and experience
 
-#### HMP-10 — Product Explorer and Product Picking Flow
+#### HMP-10 — Product Explorer and Product Picking Flow (subject to business-flow rediscovery)
 
 Implement the approved workflow direction: explore products first, optionally build a local basket, then choose a saved business purpose. Product browsing must remain useful without creating a Hamper. Product detail, search, filtering and barcode lookup use the canonical ready catalog. Draft conversion must preserve all valid selections and entered fields.
 
@@ -190,7 +180,7 @@ Implement the approved workflow direction: explore products first, optionally bu
 
 #### HMP-11 — UI/UX, Navigation, Interaction and Motion
 
-Redesign the relevant experience in coordination with the existing Experience Design (ED), Presentation System (PS), Journey/Shell and PCR-01 contracts.
+Do not treat the current Product Explorer-first target as a fixed requirement. Once the owner provides the complete business flow, evaluate and organize it with full ED and PCR-01 together; preserve freedom to replace, extend or create feature-specific experience and processing patterns.
 
 Scope includes:
 - Page / Tab / View / Overlay hierarchy.
