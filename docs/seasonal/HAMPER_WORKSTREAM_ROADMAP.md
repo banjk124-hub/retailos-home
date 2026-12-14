@@ -10,29 +10,34 @@
 
 ## 1. Purpose and operating intent
 
-The target business flow is intentionally open for owner rediscovery. Do not treat the current Product Explorer → Working Basket → Saved Hamper draft as approved or permanent. Preserve working platform contracts while evaluating the complete new business description through ED and PCR-01.
+The current owner-confirmed business flow is defined in [Hamper BUSINESS_DOMAIN_CONTRACT](./hamper/BUSINESS_DOMAIN_CONTRACT.md). That contract supersedes the earlier provisional Operational / Customer Consultation / Temporary Working Basket model and the Product Explorer → Temporary Working Basket → convert flow.
 
-The work is deliberately ordered by dependency. UI changes must not precede the data and domain contracts they depend on. Conversely, cross-cutting architecture must not become a reason to block all product work indefinitely: each milestone is bounded, reviewable and independently closable.
+The implementation target is:
+- Catalog-first product discovery; browsing/detail inspection alone does not create a draft.
+- Two Collection types only: Display and Customer.
+- Customer planning fields: name, phone, planned set count and budget per set.
+- A Collection contains multiple Gift Sets; each Gift Set represents one composition and may have a quantity of identical physical sets.
+- Product Lines belong to a Gift Set and carry quantity per set.
+- Planned set count and actual set count remain independent.
+- Multiple independent local Working Drafts are supported.
+- A successful explicit commit creates/updates the authoritative shared Collection. Only then may a realtime change event be emitted.
+- Receiving devices reconcile committed cache against the authoritative source; drafts are never replicated through this channel.
+- POS bundle barcode/checkout integration is deferred. Hamper does not reserve stock, issue stock or create sales orders.
 
-### Owner-confirmed business model
+### Delivery sequence
 
-There are three distinct states/purposes:
+1. **HMP-RD-01 — Domain & Business Contract:** canonical vocabulary, invariants, lifecycle, pricing layers and acceptance requirements.
+2. **HMP-RD-02 — ED Experience Architecture:** full surface/layout/visual grammar and interaction choreography; desktop and mobile are distinct compositions.
+3. **HMP-RD-03 — PCR-01 Data Architecture:** map valid data, cache, local drafts, commit and reconciliation to the same journeys.
+4. **HMP-RD-04 — Persistence & Integration:** schema/migration, transaction, RPC, RLS, revision, idempotency and replicated-cache contract.
+5. **HMP-RD-05 — Feature Implementation:** bounded vertical slices with focused tests.
+6. **HMP-RD-06 — End-to-end Acceptance:** multi-draft, multi-set, pricing, offline/recovery, commit, archive, realtime and device acceptance.
 
-1. **Operational / Display Hamper** — a saved hamper used by staff to prepare products for display/hand-over. It currently has no checkout barcode. Barcode/code generation for checkout is a later business decision after the operational process is settled.
-2. **Customer Consultation Hamper** — a saved proposal used by staff to advise a customer. Customer details are optional. One consultation/customer may contain multiple hamper sets; do not model one customer as exactly one hamper.
-3. **Temporary Working Basket** — a local-only temporary selection for product reference. It is not a saved Hamper, is not persisted to Cloud and is not synchronized across devices.
+RD-02 and RD-03 must both use the RD-01 domain contract. They may proceed as separate PRs in sequence, but neither may redefine the business entities or weaken the state boundaries. RD-04 must wait until the domain and data-to-experience mapping are stable.
 
-Saved Hampers synchronize through the existing controlled persistence/RPC/realtime path, subject to verified current contracts. Temporary Working Basket remains local to the device.
+Each PR is an independently verifiable unit. The next dependent PR is not opened until the current PR has exact-head CI and its scope-specific acceptance evidence. Browser, database or physical-device checks that cannot be executed in the current environment must remain explicit gates rather than being reported as passed.
 
-### Owner-confirmed product workflow direction
-
-Product discovery must not require creating a Hamper first. The target direction is:
-
-`Product Explorer → optional Temporary Working Basket → convert/save as Operational Hamper or Customer Consultation Hamper`
-
-The Explorer supports product search, filters, product detail and barcode lookup. Draft-to-saved conversion preserves selected rows, quantities and entered information. The exact navigation and interaction design remains subject to ED/PS source audit and owner review.
-
----
+The ED and PCR-01 clocks are related but not interchangeable. ED owns the full experience, including visual hierarchy, navigation, gesture, feedback, motion physics, progressive reveal and surface transitions. PCR-01 owns data validity, last-known-good continuity, Working Draft preservation, background processing and the timing of valid data-backed updates. Neither is reduced to a checklist for the other.
 
 ## 2. The 12 issues, in dependency order
 
