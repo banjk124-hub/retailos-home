@@ -7,6 +7,8 @@
 **Concurrent workstreams:** see [AI_HANDOFF.md](./AI_HANDOFF.md) and [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md).  
 **Authority:** this file is the repository-wide status summary; domain trees own detailed implementation state and acceptance.
 
+> **Historical-section rule:** the dated workstream records below preserve earlier baselines. Treat them as historical evidence unless they are explicitly reverified against current `main`; use the top snapshot, `AI_HANDOFF.md` and the owning domain status for current continuation.
+
 # Historical implementation snapshot — 2026-12-05 (PS-08 Home Experience active)
 
 **Repository:** `banjk124-hub/retailos-home`  
