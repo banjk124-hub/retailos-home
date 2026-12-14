@@ -13,7 +13,7 @@
 10. Use [IDEA_REGISTER.md](./IDEA_REGISTER.md) to recover owner-confirmed directions and open research opportunities.
 11. Use [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md) when multiple platforms, domains or features are being developed in parallel.
 
-## Current PS-08 continuation — 2026-12-06
+## Historical PS-08 continuation snapshot — 2026-12-06
 
 - PR #291 / PS-08A+B merged into DEV `main` at `063fbfff15ab457eb2db38b256f88934886ba938`; owner reports deployment smoke check without visible regression.
 - Active PS-08C branch: `feat/ps-08c-home-composition`, based on the merge commit above.
@@ -69,7 +69,7 @@
 - The route-independent Feature Cache lifecycle is a required cross-cutting contract: app/session-scoped Feature-owned consumers, persisted processed-input identity, idempotent startup/change reconciliation, no recompute when inputs are unchanged, localized live business-state/UI updates and impact-scoped deduplicated alerts. Canonical details: [PCR-01 feature data continuity contract](PCR_01_PROGRESSIVE_CONTENT_REVEAL.md#feature-data-continuity-contract) and `docs/retailos-data/SYSTEM.md` §8.1–8.2. This does not create a central Feature scheduler; ED remains the full experience-design discipline.
 - Current data lifecycle gaps and SL-01..SL-07 acceptance are recorded in `docs/retailos-data/LIFECYCLE.md`.
 
-## Current technical workstreams
+## Historical technical workstream snapshot — 2026-12-03
 
 - **DS-00 — merged:** source audit completed at `13e810f`; PR #264 merged as `110632ce1f7e0bef6a01d4ad4a5339726542a514`.
 - **DS-01 — merged:** PR #265 merged at `2a77ae9`; exact-head CI #2455 passed. The owner accepts the Typography Specimen without manual inspection. Manual offline and physical-device QA remain distinct, unclaimed evidence. See [DS_01_TYPOGRAPHY_BRAND.md](./DS_01_TYPOGRAPHY_BRAND.md).
@@ -109,7 +109,7 @@ For a new experience:
 
 Existing source audits and blueprints remain evidence about the implementation at their recorded baseline, not prescribed target designs. Do not treat an audit's suggested layout, token, component or phase as an owner-approved creative decision.
 
-## Current Presentation System continuation
+## Historical Presentation System continuation snapshot — 2026-12-06
 
 - PS-06A1–A5: whole-app source-grounded background/surface, Shell/navigation/overlay, Page/workflow/readiness and platform audit.
 - PS-06B: creative direction exploration; three directions compared and Contextual Retail Workspace recommended as a proposal, not an owner-approved art direction.
@@ -133,7 +133,7 @@ Historical audits, retired proposals, phase records and session logs preserve ev
 - **PCR-01 — Baseline Standard:** `PCR_01_PROGRESSIVE_CONTENT_REVEAL.md` governs data validity/readiness at the UI boundary, non-blocking continuity, last-known-good content, Feature output commits and localized updates. ED's independent navigation/interaction timelines are defined in `docs/experience-design/EXPERIENCE-ENGINE.md`. PCR-01 does not prescribe a motion engine or require Page transitions to wait for data.
 - Apply PCR-01 alongside the relevant DS, PS and feature/domain contracts whenever changing dynamic content presentation.
 
-## Current presentation continuation
+## Historical presentation continuation snapshot — 2026-12-06
 
 - PS-06E owner decisions are resolved in `PS_06_PAGE_WORKFLOW_PRESENTATION.md` §E0.8: Contextual Retail Workspace; Desktop rail + Mobile dock; PS-07 prototype/evaluation authorized; PS-08 migration not authorized.
 - PS-07 current report: `PS_07_RUNTIME_PROTOTYPE_EVALUATION.md`.
@@ -141,7 +141,7 @@ Historical audits, retired proposals, phase records and session logs preserve ev
 - Verification: `scripts/test-ps-07-prototype.mjs`, `playwright.ps07.config.ts`, `tests/ps-07/prototype.spec.ts`; CI workflow: `.github/workflows/ci.yml`.
 - Static audit/feature tracing, production rendered baseline capture and automated prototype Chromium verification are complete. Comparative visual review recommends Contextual as primary; physical-device/native keyboard, representative-user task, accessibility, full Import workflow, Journey/overlay motion and performance acceptance remain pending. Owner review and PS-08 migration approval are separate gates.
 
-## PS-08 current implementation status — 2026-12-06
+## Historical PS-08 implementation snapshot — 2026-12-06
 
 - PS-08A Navigation Presentation and PS-08B Shell Layout & Scroll Contract are implemented on `feat/ps-08-home-experience`, Draft PR #291.
 - Exact-head RetailOS CI #2852 / run `47639263158` passed on HEAD `d4ba776652be4a1d1b870a7ed5c8d5e4fbd451b7`. Runtime artifact `15982962473`; bundle artifact `15983022161`.
