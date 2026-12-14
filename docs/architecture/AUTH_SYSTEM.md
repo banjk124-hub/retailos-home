@@ -107,11 +107,12 @@ Temporary passwords:
 - Worker verifies asymmetric ES256/RS256 JWTs locally against Supabase JWKS, including issuer, audience, role and standard time/subject claims. Unknown key IDs trigger one bounded JWKS refresh.
 - Legacy HS256 tokens use the Supabase Auth user endpoint; no shared JWT signing secret is stored in the Worker.
 - JWT signature validity alone is not sufficient after session revocation: an access token can remain cryptographically valid until expiry.
-- Migration `20261204141751_retailos_live_auth_session_check.sql` adds `public.retailos_is_session_live(p_user_id, p_session_id)`.
+- Migration `20261204141751_retailos_live_auth_session_check.sql` adds `public.retailos_is_session_live(p_user_id, p_session_id)` for operational access.
 - The RPC is SECURITY DEFINER with an empty search path; execute permission is revoked from PUBLIC, anon and authenticated, and granted only to service_role.
 - It returns true only when the session row matches the user, the employee is active, forced password change is complete and the session was created at or after `credential_updated_at`.
-- Worker requires this live-session check for `/auth/me`, password change and Owner account-management operations. RPC errors fail closed.
-- Operational-data RLS continues to enforce its own session/credential-epoch checks. The Worker RPC closes the separate service-role route gap.
+- The first-password-change endpoint uses the separately scoped `retailos_is_password_change_session_live` RPC. It preserves user/session matching, active-account and credential-epoch checks, but does not require `must_change_password = false`; it is used only by `/auth/change-password`.
+- All other Worker protected routes continue using `retailos_is_session_live` unchanged. RPC errors fail closed.
+- Operational-data RLS continues to enforce its own session/credential-epoch checks. Neither RPC relaxes operational-data authorization.
 
 ### Multi-device policy
 
