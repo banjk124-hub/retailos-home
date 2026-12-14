@@ -666,6 +666,33 @@ test("current employee endpoint returns only the verified caller profile", async
 });
 
 
+test("forced-password-change employees remain blocked from the operational current-user endpoint", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    calls.push(url);
+    if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
+    if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
+      user_id: USER_ID, employee_code: "20286233", display_name: "Staff",
+      department_id: "fmcg", role: "employee", position_code: "staff", employment_type: "full_time",
+      status: "active", must_change_password: true,
+    }]);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(false);
+    throw new Error(`unexpected request: ${url}`);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://auth.example/auth/me", {
+      headers: { origin: ORIGIN, authorization: `Bearer ${TEST_HS256_TOKEN}` },
+    }), makeEnv());
+    assert.equal(response.status, 401);
+    assert.equal(calls.some((url) => url.endsWith("/rest/v1/rpc/retailos_is_session_live")), true);
+    assert.equal(calls.some((url) => url.endsWith("/rest/v1/rpc/retailos_is_password_change_session_live")), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("first-use password change verifies the temporary password and rotates the session epoch", async () => {
   const originalFetch = globalThis.fetch;
   const calls = [];
