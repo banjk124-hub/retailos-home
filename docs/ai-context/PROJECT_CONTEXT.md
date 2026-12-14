@@ -31,6 +31,16 @@ Presentation triggers, navigation entry points, UI ownership and UX sequences ma
 
 DS-02 semantic color foundations and DS-01 Be Vietnam Pro remain the current shared starting points unless a concrete screen-level gap justifies a deliberate, reconciled extension or replacement. The supplied app image is a composition/material reference, not a RetailOS palette or business-content template.
 
+## Current owner direction — ED, PCR-01 and Design Intelligence (2026-12-14)
+
+- Every new capability, feature, workflow, Page family or materially changed user-facing experience must pass through ED discovery at initialization, starting from the business description. ED must proactively evaluate the complete experience: Page/Tab/View/Overlay, landing/entry/exit, forward and reverse/back transitions, navigation, composition, information hierarchy, controls, interaction, state feedback, visual language, motion, platform differences and recovery.
+- PCR-01 must be reviewed at the same intake for every capability. Its complete data/business-clock continuity contract applies where data-bearing behavior exists. A genuinely non-data slice records that PCR data continuity is not applicable; do not invent datasets, cache, sync or progress UI.
+- Preserve the complete existing ED and PCR-01 scope. Design Intelligence only adds research, source provenance, knowledge preservation and additional creative options.
+- RetailOS must have recognizable whole-product coherence without forcing identical screens or mandatory reuse of shared components. Spacing/rhythm, flow, semantic color, typography, surface/material, borders, backgrounds, shaders/VFX, iconography, motion and controls may be expressed differently by feature when the workflow warrants it.
+- Features may reuse, extend, combine, replace or create feature-local patterns and mechanisms. Shared promotion is a separate evidence-based decision, not a prerequisite for local innovation.
+- External sources such as 21st.dev and ThreeUI are research inputs, not automatic code adoption or blanket licenses. Verify access, item-level rights, attribution, compatibility and runtime cost before reuse.
+
+
 ## Decision classification
 
 - **Technical invariants:** stable data, identity, persistence, lifecycle, API, deployment, accessibility and compatibility contracts. Change only through evidence and an approved migration.

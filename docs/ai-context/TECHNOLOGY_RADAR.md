@@ -77,6 +77,13 @@ This table records observed baseline and current disposition only. It does not g
 
 Every REJECT/DEFER record must state why it was not selected and what new evidence would justify reopening. Do not repeatedly re-propose a rejected option without that trigger and new evidence.
 
+## External design-reference ecosystem — research only
+
+The external UI/UX and graphics source catalog is maintained in [Design Intelligence SOURCE_CATALOG](../experience-design/knowledge/SOURCE_CATALOG.md). 21st.dev, ThreeUI, React Bits, Aceternity UI, Magic UI, Radix, shadcn registries, Motion for React and React Three Fiber are research candidates, not adopted technologies by virtue of appearing there.
+
+Use [RESEARCH_PROTOCOL](../experience-design/knowledge/RESEARCH_PROTOCOL.md) to extract experience principles. Use [PROVENANCE_AND_ADOPTION](../experience-design/knowledge/PROVENANCE_AND_ADOPTION.md) to verify access, license, attribution and source restrictions. Only a concrete implementation technology decision belongs in this radar; visual inspiration or a design pattern alone does not create a dependency decision.
+
+
 ## 7. Radar maintenance
 
 - Update when a decision is made, not for every passing mention of a technology.

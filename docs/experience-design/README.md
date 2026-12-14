@@ -15,6 +15,24 @@ For any new or materially changed user-facing feature, perform baseline experien
 
 The requester supplies the business need. The agent is responsible for translating it into the experience proposal. Do not require the requester to name UX disciplines, navigation patterns, interaction patterns, animation techniques, libraries or implementation technologies.
 
+## Mandatory feature initialization — ED + PCR-01
+
+Every new capability, feature, workflow, Page family or materially changed user-facing experience enters through ED discovery from the business description. This is mandatory even when the request does not use the words “ED” or “UI/UX”. The requester describes the business need; ED discovers the appropriate experience rather than waiting for a screen specification.
+
+At initialization, assess at minimum:
+- Page / Tab / View / Overlay architecture and why each surface exists.
+- Entry, landing/arrival, exit, back/return and reverse transition behavior.
+- Navigation handoff, context retention, interrupted/repeated navigation and responsive/platform differences.
+- Information hierarchy, layout, content density, spacing and visual flow.
+- Control choice (including button family and input affordance), action semantics, focus and interaction states.
+- Immediate acknowledgement, business-result feedback, validation, confirmation, undo and error/recovery.
+- Visual expression: color, typography, iconography, surface/material, border, depth, background, imagery, shader/VFX and motion where relevant.
+- Whole-product coherence alongside the feature's own operational character.
+
+PCR-01 is reviewed in the same intake for every capability. Trace its data/business-clock implications where data-bearing behavior exists; record a clear not-applicable boundary where it does not. Do not create fake data requirements, progress UI or background processing to satisfy a checklist. Preserve the complete canonical PCR-01 contract.
+
+External references may expand the solution space. Use [Design Intelligence Knowledge](./knowledge/README.md) and the `retailos-experience-research` Skill when external research, source adaptation or broader visual-language work is involved.
+
 ## Non-negotiable operating principles
 
 1. **Parallel design:** business logic, workflow and experience are analyzed together from the start.
@@ -80,6 +98,7 @@ Start here, then load only the references relevant to the feature:
 | Platform, architecture and data truth | [PLATFORM_CAPABILITY_MATRIX.md](../ai-context/PLATFORM_CAPABILITY_MATRIX.md), [ARCHITECTURE.md](../ai-context/ARCHITECTURE.md), relevant domain/data contracts and current source |
 | Runtime and release safety | [PWA_RUNTIME_RELEASE.md](../ai-context/PWA_RUNTIME_RELEASE.md) and the relevant operational contracts |
 
+External reference research, provenance, original patterns and whole-product coherence are documented in [Design Intelligence Knowledge](./knowledge/README.md).
 Existing repository documents remain authoritative for their owned concerns. ED does not silently replace their authority, but it may create feature-local design systems, components, choreography controllers or motion engines when the experience requires them. These are not automatically promoted to shared infrastructure; shared promotion follows evidence and governance.
 
 ## Per-feature output

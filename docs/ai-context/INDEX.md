@@ -31,6 +31,14 @@
 - See `PS_08_HOME_SOURCE_AUDIT.md` §9 for exact scope, tests and remaining acceptance gates.
 - No departmental Production promotion is included.
 
+## Experience Design intelligence — 2026-12-14
+
+- Every new capability or materially changed user-facing experience starts with ED discovery from the business description and a PCR-01 applicability assessment. This is not a late styling pass. Canonical entry: [ED README](../experience-design/README.md) and [ED Workflow](../experience-design/WORKFLOW.md).
+- ED remains the full experience discipline; PCR-01 remains the full data-to-experience continuity contract. Neither is replaced or narrowed by the external research workstream.
+- [Design Intelligence Knowledge](../experience-design/knowledge/README.md) records source provenance, research method, original patterns and whole-product coherence with feature-local expression. Load `.github/skills/retailos-experience-research/SKILL.md` for external reference-led tasks.
+- Initial source catalog includes 21st.dev, ThreeUI, React Bits, Aceternity UI, Magic UI, Radix, shadcn registries, Motion for React, React Three Fiber, Apple HIG and WCAG. These are research candidates/reference sources, not approved dependencies or blanket licenses.
+
+
 ## Canonical ownership
 | Concern | Owner |
 |---|---|

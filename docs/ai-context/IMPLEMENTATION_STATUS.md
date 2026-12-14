@@ -52,6 +52,18 @@
 - P07-E field-validation gaps remain: Import rollback/recovery/export gating; keyboard/focus/contrast/screen-reader review; physical iPhone/Android; representative-user task observation; runtime performance profiling. These are not waived.
 - P07-F owner review is pending. PS-08 production migration is not authorized. No production source/runtime changes are part of PR #275.
 
+## Design Intelligence / ED + PCR-01 knowledge — 2026-12-14
+
+- PR #359 is open on `docs/design-intelligence-ed-pcr`, based on DEV main `47275416ae09158afda281ee58511e1ea640e7d3`.
+- Added the Design Intelligence knowledge area: source catalog, research protocol, original pattern library, whole-product visual-language governance and provenance/adoption controls.
+- Added `retailos-experience-research` TASK Skill and integrated it into AGENTS, Product Skill, AI capability routing/evaluation, INDEX, Documentation Catalog/Authority, Technology Radar, Knowledge Preservation Map and AI Changelog.
+- Extended ED initialization so every new capability is framed from business description, with Page/Tab/View/Overlay, landing/entry/exit/back, transitions, controls, interactions, feedback, visual language and platform behavior assessed early.
+- Extended PCR-01 only with a mandatory applicability intake. Its existing full data/business-clock contract, acceptance criteria and Feature continuity rules remain intact. Non-data slices explicitly record not-applicable rather than inventing data work.
+- Whole-product coherence is documented as identity/semantic/craft continuity without requiring identical components. Feature-local composition, surface/material, iconography, motion, shader/VFX and engine choices remain valid.
+- Scope is documentation/AI Skill only. No application source, runtime, dependency, data contract implementation, Worker, Supabase, ETL or deployment changed.
+- Exact-head CI, Markdown/link validation and owner review are pending. Do not report this workstream as merged or runtime-accepted.
+
+
 ## Current whole-application state
 
 **PS-06A–D checkpoint (documentation branch, not yet merged):** A1–A5 audit, B0–B7 creative exploration, C0–C10 representative Page blueprints and D0–D8 cross-page coherence/migration planning are documented in `PS_06_PAGE_WORKFLOW_PRESENTATION.md`. Contextual Retail Workspace remains recommended but not owner-approved. No runtime prototype, computed-style/runtime/device validation or source migration is claimed.
