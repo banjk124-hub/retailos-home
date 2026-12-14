@@ -10,9 +10,9 @@ Tài liệu chuẩn để hiểu, triển khai và kiểm chứng tầng cung c�
 | [LIFECYCLE.md](./LIFECYCLE.md) | DP-01..DP-06: yêu cầu, trạng thái source, acceptance và thứ tự triển khai |
 | [DATA_MAP.md](./DATA_MAP.md) | Inventory/schema của publisher hiện tại; không phải giới hạn dataset của platform |
 | [OPERATIONS.md](./OPERATIONS.md) | Cloud/ETL/Worker/R2/IndexedDB, API, runbook và trạng thái kiểm chứng |
-| [INPUT_VALIDATION.md](./INPUT_VALIDATION.md) | App-side dataset/row/field validation, quarantine and safe partial processing |
-| [PROCESSING_ORCHESTRATION.md](./PROCESSING_ORCHESTRATION.md) | App-wide task scheduling, Main Thread/Worker execution and resource governance |
-| [READINESS.md](./READINESS.md) | Action-scoped readiness across source, freshness, validation and output validity |
+| [INPUT_VALIDATION.md](./INPUT_VALIDATION.md) | Seasonal Tết parser audit and feature-specific input handling |
+
+| [READINESS.md](./READINESS.md) | Seasonal Tết processor-status integration notes |
 | [AUDIT_2026-12-10.md](./AUDIT_2026-12-10.md) | Bằng chứng source audit, giới hạn hiện tại và các vấn đề cần xử lý |
 
 **Thứ tự đọc:** README → SYSTEM → LIFECYCLE → DATA_MAP → OPERATIONS. Audit là bằng chứng nền, không thay thế trạng thái source mới nhất.
@@ -54,9 +54,9 @@ PCR-01 là hợp đồng trình bày tính liên tục khi dữ liệu thay đ�
 
 ## Ranh giới ngoài phạm vi và phần được bổ sung
 
-Không xây central business dependency registry, universal recalculation engine hay Feature Cache coordinator. Theo owner direction ngày 2026-12-14, app-wide **Processing Orchestration** thuộc phạm vi nền tảng và cần được thiết kế riêng để điều phối tài nguyên thực thi giữa các Feature (priority, bounded concurrency, load-aware scheduling, Main Thread budget, Worker dispatch, cancellation/backpressure/recovery). Tầng này không sở hữu business logic hoặc Feature Cache. Shared Cache consumer vẫn là lifecycle/invalidation primitive; không đồng nhất nó với execution scheduler. Các quyết định riêng về Supabase Realtime cho Snapshot, network polling hoặc Web Push không thay đổi.
+Không xây central business dependency registry, universal recalculation engine hay Feature Cache coordinator. Không có bằng chứng hiện tại để xây dựng app-wide Processing Orchestration, Worker pool hoặc hệ thống ưu tiên tài nguyên giữa các Feature. Mỗi Feature tiếp tục sở hữu cách xử lý và quyết định dùng Main Thread/Worker theo nhu cầu có bằng chứng. Shared Cache consumer vẫn là lifecycle/invalidation primitive hiện có; không đồng nhất nó với execution scheduler. Các quyết định riêng về Supabase Realtime cho Snapshot, network polling hoặc Web Push không thay đổi.
 
-**Lưu ý về Feature processing:** Mọi Feature có derived Feature Cache phải tuân thủ lifecycle app/session-scoped độc lập route, processed-input identity, idempotent reconciliation và last-known-good tại [PCR-01](../ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md#feature-data-continuity-contract) và [SYSTEM §8](./SYSTEM.md#8-feature-and-presentation-boundary). Dùng `startSharedDatasetConsumer` làm mặc định cho invalidation/reconciliation lifecycle; mỗi Feature vẫn tự khai báo input, source identity, processor, business calculation, Feature Cache và Working State. Tầng này tách biệt với Processing Orchestration, nơi điều phối tài nguyên thực thi dùng chung.
+**Lưu ý về Feature processing:** Mọi Feature có derived Feature Cache phải tuân thủ lifecycle app/session-scoped độc lập route, processed-input identity, idempotent reconciliation và last-known-good tại [PCR-01](../ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md#feature-data-continuity-contract) và [SYSTEM §8](./SYSTEM.md#8-feature-and-presentation-boundary). Dùng `startSharedDatasetConsumer` làm mặc định cho invalidation/reconciliation lifecycle; mỗi Feature vẫn tự khai báo input, source identity, processor, business calculation, Feature Cache và Working State. Không mặc định tồn tại một tầng điều phối thực thi dùng chung.
 
 ## Quy tắc thay đổi
 
@@ -68,14 +68,6 @@ Không xây central business dependency registry, universal recalculation engine
 6. DEV verification, merge, deploy và Production promotion là các gate riêng.
 
 
-## Processing Orchestration — owner-directed design work (2026-12-14)
+## Feature-owned processing
 
-The next cross-feature data/runtime foundation is a shared execution-mechanics layer. It must coordinate work, not centralize feature processing. Each Feature continues to own its inputs, processor, business rules, output persistence, cache identity and readiness. The detailed boundary and candidate responsibilities are in [SYSTEM.md §12](./SYSTEM.md#12-processing-orchestration-boundary-owner-direction-2026-12-14). Implementation is not yet present or approved by this documentation update; source audit, workload evidence and API design are the next steps.
-
-
-## App-wide foundation work
-
-- [INPUT_VALIDATION.md](./INPUT_VALIDATION.md) defines resilient app-side validation and quarantine without centralizing business schemas.
-- [PROCESSING_ORCHESTRATION.md](./PROCESSING_ORCHESTRATION.md) defines shared execution scheduling while preserving Feature-owned processors.
-- [READINESS.md](./READINESS.md) defines action-scoped data readiness and its ED/PCR-01 boundary.
-- [SYSTEM.md §12](./SYSTEM.md#12-processing-orchestration-boundary-owner-direction-2026-12-14) owns the orchestration boundary. These are design/audit contracts; no runtime implementation is claimed.
+Các Feature có thể dùng processor, cache, Worker hoặc cơ chế xử lý riêng phù hợp với nghiệp vụ và bằng chứng hiệu năng. Chỉ xem xét chia sẻ cơ chế khi một vấn đề cụ thể được đo lường và chứng minh; không tạo scheduler, Worker pool hoặc priority system cấp app trước nhu cầu.
