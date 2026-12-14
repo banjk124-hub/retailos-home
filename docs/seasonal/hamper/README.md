@@ -39,7 +39,7 @@ The detailed domain contract deliberately leaves physical schema/RPC design, dis
 - One RetailOS App represents one store; no SITE/tenant partition inside this App without a separate owner decision.
 - Data Platform Shared Local Cache owns committed source snapshots; Seasonal owns normalized row-preserving derived rows; Hamper owns price/search projection, local Working State and saved-Hamper workflow.
 - Supabase stores explicitly saved shared Hamper state and mutation idempotency; it is not the routine product-catalog read path.
-- Cloudflare distributes source snapshots; it is not the Hamper database or Temporary Working Basket transport.
+- Cloudflare distributes source snapshots; it is not the Hamper database or local Working Draft transport.
 - AUTH establishes employee identity/session across devices with separate per-device sessions and protects trusted data boundaries. It does not define Hamper business purposes or feature permissions.
 - RLS/session/RPC checks protect data access; they are not a business permission matrix.
 - Background processing is silent. Last-known-good remains until a valid replacement commits.
