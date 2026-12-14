@@ -13,6 +13,7 @@ AUTH is a shared platform domain. Multiple product/platform workstreams may cons
 | Supabase operational data | `private.retailos_can_access_operational_data()`, credential epoch | DB RLS owns data authorization; AUTH owns identity/session state | Employee schema, epoch, forced-change flag, grants or RLS change |
 | Stocktake / Import / features | Shared `EmployeeSession` presentation contract | Feature owns business behavior; AUTH does not grant module permissions | Shared identity fields or legacy compatibility fields change |
 | PWA Runtime | Auth session and app startup/restore boundary | AUTH owns session validation; PWA owns update/offline continuity | Startup, refresh or logout timing changes |
+| Experience Design (Login) | Employee identity/profile contract and login outcomes | AUTH owns identity/session; ED owns workflow, composition, interaction and motion | Login flow or visual behavior changes without changing identity semantics |
 | Desktop / Mobile / Tablet | Shared employee identity, potentially distinct UX | AUTH identity is shared; ED/platform shell owns presentation | Platform-specific login UX changes |
 
 ## Source paths
