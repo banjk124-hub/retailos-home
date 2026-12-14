@@ -26,6 +26,7 @@
 - PR #357 is merged; Worker DEV deployment #25 and Supabase DEV migration/grants are verified.
 - First-password-change end-to-end test with an approved disposable DEV employee is still pending.
 - AUTH-FINDING-001: PWA and Worker special-character allowlists differ. Do not silently assume parity.
+- AUTH-FINDING-002: Owner account directory data persists in IndexedDB across logout; decide shared-device/offline retention policy before changing cache behavior.
 - Full AUTH tree: [`docs/retailos-auth/README.md`](../retailos-auth/README.md). Detailed status and next action live there.
 
 ## Handoff protocol
