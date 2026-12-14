@@ -2,7 +2,7 @@
 
 **Status:** Proposed feature experience architecture; documentation-only in this PR.  
 **Depends on:** HMP-RD-01, merged at `5d9cb4abb53b11fb2b7c78f26c505edd03e2b839`.  
-**Authority:** [BUSINESS_DOMAIN_CONTRACT.md](./BUSINESS_DOMAIN_CONTRACT.md) defines business truth. [EXPERIENCE-ENGINE.md](../../../experience-design/EXPERIENCE-ENGINE.md), ED Workflow, Design System, Presentation System, Journey and PCR-01 define cross-app constraints.  
+**Authority:** [BUSINESS_DOMAIN_CONTRACT.md](./BUSINESS_DOMAIN_CONTRACT.md) defines business truth. [EXPERIENCE-ENGINE.md](../../experience-design/EXPERIENCE-ENGINE.md), ED Workflow, Design System, Presentation System, Journey and PCR-01 define cross-app constraints.  
 **Scope:** Information architecture, surfaces, desktop/mobile compositions, visual language, interaction contracts, motion physics, journey choreography, overlap audit and acceptance criteria.  
 **Non-scope:** Application source implementation, SQL/schema/RPC/RLS, physical persistence design, pricing-policy decisions, POS bundle-code/checkout, production rollout. Those belong to RD-03 onward or a separately approved business decision.
 
