@@ -1,6 +1,6 @@
 # RetailOS Auth Worker
 
-> **Current AUTH specification:** See [docs/architecture/AUTH_SYSTEM.md](../../docs/architecture/AUTH_SYSTEM.md) for the consolidated system contract and closeout. This README is operational setup/reference; older intermediate status notes below are historical where they conflict with that specification.
+> **Canonical AUTH specification:** Read [docs/retailos-auth/README.md](../../docs/retailos-auth/README.md) for domain architecture, security, API, lifecycle, current status and acceptance. This file is limited to Worker-local setup and operational reference.
 
 This Worker is the trusted boundary between the public PWA and Supabase Auth Admin APIs.
 
@@ -142,4 +142,4 @@ The Worker and first-password-change UI now enforce an 8–128 character policy 
 
 Normal PWA logout explicitly uses `scope: local` and signs out only the current device. Password change uses `scope=global`; account reset/suspension/activation rotate `credential_updated_at`, which invalidates older sessions at protected boundaries. RetailOS supports independent sessions across devices and has no device inventory/list/revoke UI or separate device registry.
 
-**Live-session enforcement:** migration `20261204141751_retailos_live_auth_session_check.sql` adds service-role-only RPC `public.retailos_is_session_live(user_id, session_id)`. Worker `/auth/me`, password change and Owner account-management routes require this RPC to confirm the session row is live, account is active, forced password change is complete and session creation is not older than `credential_updated_at`. The check fails closed. The migration is applied in DEV and the Worker update has been deployed. See AUTH_SYSTEM.md for verified closeout evidence.
+**Live-session enforcement:** `/auth/me` and Owner account-management routes use strict service-role-only RPC `public.retailos_is_session_live(user_id, session_id)`. Only `POST /auth/change-password` uses `public.retailos_is_password_change_session_live`, added by migration `20261214080000_employee_first_password_session_check.sql`; it preserves user/session, active-account and credential-epoch checks while allowing mandatory password change. Both RPCs are applied in DEV and grants were verified 2026-12-14. See `docs/retailos-auth/SESSION_SECURITY.md` and `DATABASE_SECURITY.md` for the canonical contract.
