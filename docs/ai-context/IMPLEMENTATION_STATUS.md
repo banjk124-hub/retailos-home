@@ -14,7 +14,7 @@
 - Supabase DEV Hamper migrations through `20261213100000` are applied; Production untouched.
 - Automated tests do not close authenticated two-device or physical-device acceptance.
 - HMP-01/02/03/07 have source-review gaps; full three-purpose domain and Product Explorer-first flow are not implemented.
-- PR #356 is the current documentation review track; branch is now synchronized with current main (0 commits behind, mergeable). Current-head CI #3673 is running; review/merge must wait for its result and owner approval.
+- PR #356 is the current documentation review track; branch is synchronized with current main (0 commits behind). Exact-head CI must be green before review/merge; recheck live PR state. Owner approval is required.
 - Details: [Hamper technical tree](../seasonal/hamper/README.md), [workstream roadmap](../seasonal/HAMPER_WORKSTREAM_ROADMAP.md).
 
 ## Current AUTH platform role

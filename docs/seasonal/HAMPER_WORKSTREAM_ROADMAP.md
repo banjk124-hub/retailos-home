@@ -347,7 +347,7 @@ An issue/milestone is closed only when:
 **Program state:** PR #339 source is already merged; current priority is source-grounded review and technical documentation, not assuming all HMP issues are unimplemented.
 
 **Current main:** `47275416ae09158afda281ee58511e1ea640e7d3` (PR #358 merge).  
-**PR #356:** remains open. The branch has now been synchronized against current main; GitHub compare reports 0 commits behind and mergeable. Current-head CI #3673 is running. Original head `6871d8be30ffbb0d71bac80d75f186e126478174` and CI #3652 are historical only. Recheck live PR head/CI before merge.
+**PR #356:** remains open. The branch has been synchronized against current main; GitHub compare reports 0 commits behind. Original head `6871d8be30ffbb0d71bac80d75f186e126478174` and CI #3652 are historical only. Verify exact-head CI and live mergeability before merge.
 
 **Verified implementation:** Seasonal normalized cache; Hamper Feature Cache and row diff; employee Working State; App-scoped saved-Hamper cache; explicit save/archive RPCs with revision/idempotency; private Broadcast/Replay; DEV migrations through `20261213100000`.
 

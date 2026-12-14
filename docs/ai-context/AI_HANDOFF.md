@@ -10,7 +10,7 @@
 
 | Track | Verified state | Next handoff |
 |---|---|---|
-| Hamper / Product Workspace | PR #356 open, non-draft. Branch has been synchronized against current main; compare reports 0 commits behind and mergeable. Current-head CI #3673 is running. Original head `6871d8b` and CI #3652 are historical only. PR #339 source is already merged. | Current priority: complete exact-head CI, inspect final docs diff and present for owner review. Do not merge automatically. Canonical detail: [Hamper README](../seasonal/hamper/README.md). |
+| Hamper / Product Workspace | PR #356 open, non-draft. Branch synchronized against current main; compare reports 0 commits behind. Original head `6871d8b` and CI #3652 are historical only. PR #339 source is already merged. | Current priority: verify CI is green on the exact live PR head, inspect final docs diff and present for owner review. Recheck live GitHub state before merge; do not merge automatically. Canonical detail: [Hamper README](../seasonal/hamper/README.md). |
 | AUTH platform documentation | PR #358 merged at `47275416ae09158afda281ee58511e1ea640e7d3`; AUTH tree is on main. | No active AUTH code work is scheduled. AUTH supplies employee identity/session across devices and app/data security; it does not own feature business permissions. Keep findings in its domain tree until explicitly prioritized. |
 | DP-06 Snapshot Retention | PR #337 merged 2026-12-11 | Closed for its documented scope. |
 | Snapshot on-demand cache | PR #322 open/non-draft; last updated 2026-12-08; `mergeable=false`; base `8bbc6b7` | Treat as blocked until revalidated against current main and owner confirms continuation. |
