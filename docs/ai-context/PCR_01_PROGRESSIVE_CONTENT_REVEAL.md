@@ -291,6 +291,23 @@ Mọi triển khai mới hoặc chỉnh sửa có data-backed content phải đ�
 
 Nếu một giải pháp không đáp ứng PCR-01, phải giải thích rõ ranh giới và phương án bảo toàn dữ liệu/continuity. Không được dùng PCR-01 làm lý do trì hoãn Page motion hoặc ép feature dùng một engine.
 
+## Feature initialization applicability — ED/PCR-01 intake extension
+
+PCR-01 is reviewed alongside ED when any new capability, workflow or materially changed user-facing experience is initialized. This ensures that the data/business-clock boundary is considered before the experience model is finalized; it does not turn PCR-01 into a universal UI checklist or change its ownership.
+
+At intake, record whether the proposed capability:
+- consumes existing or newly delivered data;
+- derives business outputs or Feature Cache;
+- has a last-known-good/offline state or active Working State;
+- depends on valid commit/version/change signals;
+- can change data-backed content while a Page, Tab, View or Overlay is active;
+- needs a business-impact warning when an operation becomes unsafe or unavailable.
+
+If the slice has no data-bearing behavior, record **PCR data continuity: not applicable for this slice** and continue with ED. Do not invent datasets, cache layers, sync behavior, loading/progress indicators or data-driven animation. If data is added later, reassess PCR-01 before that behavior is implemented.
+
+This intake extension does not replace or reduce any existing PCR-01 principle, requirement, acceptance criterion or Feature data continuity contract. ED remains responsible for the complete experience, including page type, landing/arrival, navigation, both directions of transition, controls, interaction, feedback, visual expression and motion. PCR-01 remains responsible for data validity, timing, continuity and truthful data-backed presentation.
+
+
 ## 11. Định hướng dài hạn
 
 PCR-01 hướng RetailOS đến data-to-experience:
