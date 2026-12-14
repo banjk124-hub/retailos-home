@@ -217,7 +217,7 @@ Audit and resolve as part of the responsive experience, not as an isolated CSS p
 |---|---|---|---|
 | M1 — Seasonal input audit | HMP-02 | Confirm Seasonal parser behavior and safe failure/recovery for real malformed-input cases | Seasonal fixtures; LKG preserved |
 | M2 — Cache lifecycle | HMP-04..05 | Canonical ownership and cold/warm lifecycle | No duplicate source of truth; bounded cache policy |
-| M3 — Processing Orchestration | HMP-06 + app-wide foundation | Shared execution scheduling, priority, bounded resources and Worker/Main Thread adapters | Measured responsiveness, fairness, cancellation and stale-result protection |
+| M3 — Feature processing review | HMP-06 | Revisit only a concrete, measured Feature-specific performance/reliability issue | Evidence and scoped regression tests |
 | M4 — Domain state | HMP-08..09 | Explicit saved purposes and local Working State | Schema/lifecycle and conversion/discard behavior verified |
 | M5 — Product workflow | HMP-10 | Product Explorer-first flow | End-to-end flow and product identity verified |
 | M6 — Experience | HMP-11..12 | UI/UX and mobile Dock correction | Responsive, accessibility and no-occlusion acceptance |
@@ -227,7 +227,7 @@ Dependency flow:
 
 `Seasonal parser concern (if change is justified) → owner re-describes complete business flow → full ED + PCR-01 evaluation → revised domain/experience/data design`. Reassess remaining HMP items against that flow; do not retain old sequencing by default.
 
-HMP-06 and HMP-07 share an integration boundary but retain separate responsibilities; HMP-07 correctness is required regardless of scheduler behavior. HMP-11 and HMP-12 may share implementation, but HMP-12 retains a distinct acceptance item. Discovery/research may overlap when it does not depend on an unresolved contract; implementation must respect the dependency gates.
+HMP-06 and HMP-07 are separate concerns; Feature-level stale-result correctness remains necessary regardless of execution mechanism. HMP-11 and HMP-12 may share implementation, but HMP-12 retains a distinct acceptance item. Discovery/research may overlap when it does not depend on an unresolved contract; implementation must respect the dependency gates.
 
 ---
 
@@ -321,7 +321,7 @@ An issue/milestone is closed only when:
 2. **Replace, do not layer.** Prefer modifying/migrating the existing owner over adding another manager, cache, registry or UI path.
 3. **Consumer-first retirement.** Trace all consumers before removing old code/schema/docs. Migrate consumers, add regression coverage, then delete the obsolete active path.
 4. **Compatibility is explicit and temporary.** If old local records need migration, specify schema version, conversion, fallback, expiry/removal condition and test. Do not keep permanent dual-read/dual-write by default.
-5. **No silent data remapping or loss.** Ambiguous identity requires re-selection; invalid rows are quarantined; failed dataset replacement preserves Last Known Good.
+5. **No silent data remapping or loss.** Identity behavior must follow the owner-confirmed business flow; do not infer defects from GOLDCODE/BARCODE patterns. Failed dataset replacement preserves Last Known Good.
 6. **Bounded resource use.** Define concurrency, memory, retry, cache cardinality and retention. No unbounded background processing or cache history.
 7. **No infrastructure by habit.** Preserve ADR-045; add Cloud, realtime, Worker or external service only for a demonstrated requirement and measured cost/benefit.
 8. **No scope laundering.** A proposed architecture is not accepted merely because it appears in a roadmap. Record design decisions and obtain owner approval at the relevant gates.
@@ -331,7 +331,7 @@ An issue/milestone is closed only when:
 
 ## 7. Current continuation checkpoint
 
-**Program state:** PR #339 source is already merged. The owner has redirected immediate work to app-wide Data Input & Validation and Processing Orchestration before re-describing the complete Hamper business flow.
+**Program state:** PR #339 source is already merged. The owner has narrowed the immediate data concern to the Seasonal Tết parser and will re-describe the complete Hamper business flow before further domain/experience decisions.
 
 **Current main reviewed:** `06a81ae51d498cf66e0bae4f4a4d5f82dfb98507` (2026-12-14). 
 **PR #356:** merged at `8c1a1101b04e3e40815865c04d85744a60fcdaf7`; exact-head CI #3689 / run `49279870909` passed on `fe02e9f635dbb811c91abb50281e55c835a1484b`. The branch had been reconciled with main before merge.
