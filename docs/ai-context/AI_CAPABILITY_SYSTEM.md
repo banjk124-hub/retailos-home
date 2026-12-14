@@ -40,7 +40,6 @@ Provides repeatable task workflows and quality gates:
 - `.github/skills/retailos-audit/SKILL.md`: source-grounded read-only audit.
 - `.github/skills/retailos-technical-research/SKILL.md`: current evidence and technical option evaluation.
 - `.github/skills/retailos-experience-research/SKILL.md`: external UI/UX, visual-language, interaction, motion and graphics research; adapts knowledge through ED/PCR-01 without owning product facts.
-- `.github/skills/retailos-technical-research/SKILL.md`: current evidence and technical option evaluation.
 - `.github/skills/retailos-implementation/SKILL.md`: approved change workflow, implementation and regression verification.
 - `AI_CAPABILITY_EVALUATION.md`: scenario-based acceptance checks for the AI workflow.
 
@@ -56,7 +55,6 @@ Use a small, composable skill taxonomy:
 |---|---|---|
 | CORE | Shared reasoning, safety, complexity and evidence rules | `retailos-core` |
 | TASK | Reusable workflow for a class of work | `retailos-audit`, `retailos-technical-research`, `retailos-experience-research`, `retailos-implementation` |
-| TASK | Reusable workflow for a class of work | `retailos-audit`, `retailos-technical-research`, `retailos-implementation` |
 | DOMAIN | Deep knowledge/workflow for a bounded RetailOS subsystem | Add only when repeated work proves a distinct domain skill is useful; canonical domain contracts remain in `docs/ai-context/` |
 
 Every skill must declare its identity, scope, required knowledge, reasoning approach, workflow, decision rules, constraints, validation and output contract. Keep each skill focused. A skill should orchestrate canonical knowledge, not duplicate it.
