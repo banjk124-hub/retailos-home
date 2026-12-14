@@ -4,7 +4,7 @@
 
 The repository contains `scripts/STEP_7_SNAPSHOT_PUBLISHER.gs`, which publishes the `TỒN GIÁ` sheet as dataset `ton-gia`. The publisher reads a separate spreadsheet documented in [RetailOS Data Map](../../retailos-data/DATA_MAP.md).
 
-This workstream does not require upstream RAW/ETL lineage tracing. The current task is to make the app's input handling resilient and preserve the observed retail behavior. Do not infer a permanent product identity from the publisher's snapshot-local row metadata.
+Upstream RAW/ETL lineage tracing is out of scope. The current parser audit is limited to the Seasonal Tết input behavior. Do not infer a permanent product identity from the publisher's snapshot-local row metadata.
 
 ## Pipeline
 
@@ -50,4 +50,4 @@ Hamper reads only `GIÁ BÁN HIỂN THỊ` (column 11), never falls back to `GI�
 
 **HMP-FINDING-002 — row quarantine absent.** Parser throws on malformed row width or missing GOLDCODE/name. It has no quarantine output preserving raw row, provenance and validation reason. HMP-02 remains open.
 
-HMP-01 is deferred to business-flow rediscovery; upstream ETL tracing is explicitly out of scope. HMP-02 is the immediate data-input priority: distinguish dataset/schema failure from row-level defects, preserve raw row/provenance/reason in quarantine, and continue processing unaffected safe rows where integrity permits. Missing optional values are not errors by default. Keep the 11-column publisher contract unchanged.
+HMP-01 is deferred to business-flow rediscovery; upstream ETL tracing is explicitly out of scope. The only confirmed parser issue is the Seasonal Tết parser's all-or-nothing handling of malformed row shapes and required values. Reassess a focused handling change against actual Seasonal business requirements. Do not introduce app-wide quarantine or validation infrastructure. Keep the 11-column publisher contract unchanged.
