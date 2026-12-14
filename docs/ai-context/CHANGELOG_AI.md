@@ -10,6 +10,18 @@
 
 Use append-only entries. Each entry must say what was actually changed and tested.
 
+## 2026-12-14 — Design Intelligence, ED/PCR-01 intake and experience research Skill
+
+- Intent: extend RetailOS's ability to learn from external UI/UX, interaction, visual-language, motion and graphics references while preserving the complete existing ED and PCR-01 contracts.
+- Files: added `docs/experience-design/knowledge/` source catalog, research protocol, pattern library, visual-language governance and provenance/adoption guide; added `.github/skills/retailos-experience-research/SKILL.md`.
+- Integration: extended ED README/WORKFLOW with mandatory feature initialization from business description, ED/PCR-01 intake, product coherence vs feature-local expression and source provenance; extended PCR-01 with an applicability assessment that does not replace or narrow existing requirements. Updated AGENTS, Product Skill, INDEX, Documentation Catalog/Authority, Technology Radar and AI capability system/evaluation.
+- Owner direction preserved: every new capability is assessed through ED and PCR-01 at initialization; ED remains the full experience discipline; PCR-01 remains the complete data/business-clock continuity contract. Coherence is not component uniformity. Features may reuse, extend, combine or invent local mechanisms; shared promotion is separate.
+- External research baseline: 21st.dev, ThreeUI, React Bits, Aceternity UI, Magic UI, Radix, shadcn registries, Motion for React, React Three Fiber, Apple HIG and WCAG are catalogued as research/reference candidates, not blanket dependencies or approved code sources. Rights/access restrictions are recorded.
+- Scope: documentation and AI Skill only. No application source, runtime, dependency, data contract implementation, Worker, Supabase, deployment or Production changes.
+- Checks: repository source/ED/PCR-01 documents inspected on DEV main baseline; branch/PR exact-head CI and link/diff checks remain to be reported after review.
+- Unverified: 21st.dev MCP is not assumed connected; gated ThreeUI source is not inspected; item-level license verification remains required before any code/asset reuse. No navigation prototype or production design direction is approved by this documentation change.
+- Risks / rollback: revert this isolated documentation/Skill branch if workflow conflicts emerge; existing ED/PCR-01 canonical content remains preserved and can be reviewed by diff.
+
 ## Template
 ### YYYY-MM-DD — Short title
 - Intent:
