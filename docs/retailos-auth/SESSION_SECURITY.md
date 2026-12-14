@@ -19,7 +19,7 @@ JWT signature validity alone is not sufficient after revocation; protected route
 
 Both are SECURITY DEFINER with `search_path = ''`; execute is revoked from `PUBLIC`, `anon`, `authenticated` and granted to `service_role`. PR #357 did not relax the strict operational RPC.
 
-The second RPC is used only by `POST /auth/change-password`. Never reuse it for `/auth/me`, account management or data access.
+The second RPC is used only by `POST /auth/change-password`. The PWA currently invokes this endpoint from the mandatory first-change UI, but the Worker endpoint itself does not require `must_change_password = true`; it allows an active employee with a live session to change their own password after revalidating the current password. Never reuse this RPC for `/auth/me`, account management or data access.
 
 ## Credential epoch and revocation
 
