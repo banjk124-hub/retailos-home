@@ -8,11 +8,11 @@
 | Issue | State | Evidence / remaining |
 |---|---|---|
 | HMP-01 Row Identity | **Review after flow rediscovery** | Snapshot-local row IDs/diff exist. Repeated GOLDCODE and changed BARCODE are observed business data, not automatic errors. Existing resolver behavior is not changed until the complete selection/draft/save flow is re-described. Upstream ETL lineage is out of scope. |
-| HMP-02 Input Quality | **Not implemented** | Parser currently rejects the whole parse on malformed row width or missing GOLDCODE/name. No row-level quarantine retaining raw values, provenance and reason. Missing optional values must remain valid unless field semantics prove otherwise. |
-| HMP-03 Readiness | **Partial** | LKG/cache identity and processor diagnostics exist. No complete action-scoped readiness contract is wired into the workspace. See [RetailOS Data Readiness](../../retailos-data/READINESS.md); distinguish safe partial catalog use from actions that require blocked data. |
+| HMP-02 Seasonal Input Handling | **Audit confirmed; behavior decision pending** | Seasonal parser rejects the whole parse on malformed row width or missing GOLDCODE/name. This is a Seasonal-specific concern; no generic quarantine framework is approved. |
+| HMP-03 Status Integration | **Reassess after flow rediscovery** | Seasonal processor diagnostics exist; the current workspace does not consume them as an explicit source-processing gate. Do not infer requirements from the old draft flow. |
 | HMP-04 Cache ownership | **Implemented foundation** | Data Platform → Seasonal Derived Cache → Hamper Feature Cache → Working State are separate owners. |
 | HMP-05 Lifecycle | **Partial** | App-runtime processors, cache hydration, identity checks, bounded retry, first-snapshot initialization and recovery tests exist; full reinstall/warm/offline acceptance remains. |
-| HMP-06 Processing Orchestration | **Owner direction accepted; design/audit required** | Current source has per-feature processors and `sharedDatasetConsumer` lifecycle mechanics, but no app-wide execution scheduler or Worker pool. Design a shared execution-mechanics layer for priority, bounded concurrency, load-aware dispatch and Worker/Main Thread adapters. Feature business processors, calculations, output schemas and Working State remain Feature-owned. |
+| HMP-06 Processing | **Feature-owned; no platform scheduler planned** | No measured app-wide bottleneck justifies a generic scheduler or Worker pool. Keep current Feature-specific processing and lifecycle mechanisms; revisit only for a concrete measured need. |
 | HMP-07 Concurrency | **Partial** | Source/schema/processor identities, row diff and per-tab guards exist. Same-release/date stale commit ordering across tabs not fully guarded; HMP-FINDING-003. |
 | HMP-08 Domain model | **Partial** | Current schema models saved Tết Hampers/items. Operational/Consultation purposes and Consultation-to-many-Hampers relationship not implemented. |
 | HMP-09 Working State | **Partial** | Employee-keyed local Working State, autosave, account-switch recovery and mutation journal exist. Standalone local-only Temporary Working Basket not modeled. |
@@ -34,21 +34,19 @@ Both public Hamper tables have RLS enabled. Authenticated SELECT is allowed; dir
 
 ## Revised next sequence (owner direction, 2026-12-14)
 
-1. **Data Input & Validation:** audit every app-side input boundary; classify dataset/schema failures versus row-level defects; design row quarantine, safe partial processing, provenance and atomic last-known-good commit. Do not reject a complete dataset because one isolated row is malformed when safe isolation is possible.
-2. **Processing Orchestration:** audit CPU-heavy and concurrent work across the app; design a shared execution-mechanics layer with foreground relevance, priority, bounded concurrency, device-load awareness, Main Thread budget, Worker dispatch, cancellation/backpressure and recovery. Keep feature business processing independent.
-3. **Readiness & Diagnostics:** define action-scoped readiness and data-quality impact; wire source/processor states to the affected feature actions without blocking unrelated UI or ED transitions.
-4. Reassess HMP-01 resolver/identity only after the owner re-describes the full business flow. Do not treat repeated GOLDCODE or barcode changes as defects by default.
-5. Owner re-describes the complete Hamper/Product Workspace flow; evaluate the new model simultaneously through full ED and PCR-01.
-6. Reconcile HMP-07 concurrency findings against the selected orchestration boundary; retain the separate source-commit ordering guard regardless of scheduler choice.
-7. Complete authenticated two-device, offline/reconnect, tablet and physical mobile acceptance at the appropriate later gates.
+1. Keep current data-layer mechanisms stable; address only confirmed, necessary Seasonal Tết input behavior after validating representative cases.
+2. Do not build app-wide Processing Orchestration, scheduler, Worker pool or generic readiness/validation frameworks without concrete evidence.
+3. Wait for the owner to re-describe the complete business flow. Do not assume the current Product Explorer, draft resolver, Working Basket or save flow will remain.
+4. Evaluate and organize the entire described business process through full ED and PCR-01 concurrently. Both remain complete disciplines: ED covers experience, navigation and interaction; PCR-01 connects data validity, processing and presentation continuity. Feature-specific or shared patterns may be selected based on the actual design, not imposed in advance.
+5. Reassess HMP-07 concurrency and other roadmap items against the new business flow rather than preserving obsolete sequencing.
 
 No app source, migration, Worker or Production setting changed in this documentation review.
 
 
-## Owner direction — Data Input & Processing Orchestration (2026-12-14)
+## Owner direction — scope correction (2026-12-14)
 
-- The immediate foundation is app-wide input resilience and execution orchestration, not upstream ETL tracing or incremental repair of the old Hamper draft workflow.
-- Row-level defects should be isolated with quarantine and diagnostics where safe; one missing optional value or one malformed row must not automatically invalidate all other usable records. Structural dataset/schema corruption remains a dataset-level rejection and must preserve last-known-good.
-- A shared Processing Orchestration layer is now an owner-directed architecture task. It coordinates execution resources and scheduling only; each feature keeps its processor, business rules, transformations, output/cache schema and acceptance.
-- The existing `startSharedDatasetConsumer` remains the data invalidation/lifecycle primitive unless audit shows a specific gap. It is not itself a Worker scheduler and should not be replaced by one.
-- The current Hamper draft resolver and draft model are not frozen requirements; revisit them after full business-flow rediscovery.
+- The only currently confirmed input-handling concern is the Seasonal Tết parser's all-or-nothing behavior. Any change must remain scoped to that Feature unless separate evidence establishes another need.
+- No platform-wide validation/quarantine system, Processing Orchestration, scheduler, Worker pool or global readiness evaluator is authorized by current evidence.
+- `startSharedDatasetConsumer` remains the existing lifecycle/invalidation primitive; do not replace it or reinterpret it as an execution scheduler.
+- Repeated GOLDCODE values, changed BARCODE values and distinct source rows are not automatic defects. Upstream ETL tracing is out of scope.
+- The current draft resolver and business flow are not frozen. Wait for the complete business-flow description, then apply full ED and PCR-01 together.
