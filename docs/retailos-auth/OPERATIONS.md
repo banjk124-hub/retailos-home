@@ -34,7 +34,7 @@ Both bindings are required by `/ready`. Login/password change fail closed when r
 
 - `GET /health`: Worker liveness.
 - `GET /ready`: required variables, HMAC secret length and rate-limit binding checks; does not return secret values.
-- Workflow deploys on pushes to `main` changing `workers/retailos-auth/**` or the workflow, and supports manual dispatch.
+- Workflow deploys on pushes to `main` or the explicitly configured remediation branch `fix/auth-hardening-readiness` when `workers/retailos-auth/**` or the workflow changes; it also supports manual dispatch.
 - Workflow validates secrets, deploys via Wrangler and retries `/ready` until success or timeout.
 - PR #357 merge triggered DEV Auth Worker deployment #25; deploy job and readiness passed.
 
