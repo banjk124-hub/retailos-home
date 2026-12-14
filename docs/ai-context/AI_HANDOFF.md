@@ -60,9 +60,7 @@ For every active track, preserve exact branch/head/base, owned paths, consumed/p
 **Evidence rule:** source changes, CI, merged-MAIN DEV runtime and Production promotion are separate gates. Do not report unrun checks as passed.
 
 
-## Historical repository handoff snapshot — 2026-12-05
-
-## Historical repository handoff baseline
+## Historical repository handoff baseline — 2026-12-05
 
 **Repository:** `banjk124-hub/retailos-home`  
 **Verified DEV main:** `7ec7d5232482ba4a21855694bd91e8afda10b3b1` (PR #290 / DS-03E merged)  
@@ -100,7 +98,7 @@ For every active track, preserve exact branch/head/base, owned paths, consumed/p
 - **Owner-confirmed data architecture (ADR-045):** RetailOS is frontend-first and Snapshot-driven. Prefer device-side business logic, feature-owned IndexedDB/local persistence and Offline continuity; keep the last-known-good Snapshot usable when disconnected. Classify each dataset/workflow as local-only, Snapshot-distributed, eventual-sync, server-authoritative or realtime only when justified. Backend is a narrow control plane for trusted Auth/authorization, privileged mutations/audit, justified RQ dispatch, Snapshot/version publication and device update signals. Realtime carries small change/version signals, not whole datasets; avoid broad subscriptions and polling. Separate data refresh from application release. Evaluate current Free-tier quotas, egress, storage, invocation limits, pause behavior, reliability and total operating cost before provider expansion. Remote writes require idempotency, bounded retry/backoff, conflict/recovery rules and server confirmation. See `ARCHITECTURE.md` ADR-045.
 - The development environment and separate departmental Production environment remain distinct. Merge, deploy and Production promotion are separate approval gates.
 
-## Verified repository state
+## Historical verified repository state — 2026-12-05
 
 - Current `main`: `16f7f8fc53b89a7d636c2d9700e01041075d1205` (PR #272 merge).
 - PR #268 merged DS-03B/03C. PR-head CI #2527 / run `46916168045` passed (27/27 Playwright tests); post-merge CI #2528 / run `46921210873` and Pages deployment run `46921210853` succeeded.
@@ -147,7 +145,7 @@ The repository contains instructions, Skills, project Knowledge and evaluation s
 
 HARNESS-A findings HAR-01–HAR-07 remain the audit baseline. HA-00 should explore alternatives for Control Plane, Knowledge Retrieval, Capability Discovery, Execution Orchestration, Governance, Observability and Evaluation while preserving intellectual freedom and avoiding premature vector databases, additional Skills or runtime frameworks.
 
-## Current Presentation System continuation
+## Historical Presentation System continuation
 
 - PS-01 whole-app presentation/ownership audit, PS-02 geometry grammar and PS-03 surface/depth/effects contract are merged to `main` through PR #271.
 - PS-04 Navigation, Dock & Persistent Actions: `PS_04_NAVIGATION_DOCK_PERSISTENT_ACTIONS.md`.
@@ -187,7 +185,7 @@ At every handoff record: repository/branch/SHA (volatile GitHub state, rechecked
 
 - **Owner art-direction decision (2026-12-03):** Contextual approved as primary presentation; Quiet restraint for data-heavy workspaces; selective Command density for frequent Desktop operations. Add restrained cinematic supermarket imagery as supporting context, using DS-02 semantic palette and DS-01 Be Vietnam Pro roles. Use coherent purposeful iconography, defined component states and soft, short, performant motion; avoid blanket orange/yellow tokens, generic stock art, emoji placeholders, heavy glass/blur and decorative animation. This closes the art-direction choice only; physical-device, accessibility, representative-user, Import rollback/recovery/export-gating and runtime-performance gates remain open. PS-08 production migration is not authorized.
 
-## PS-07 current handoff (2026-12-03)
+## Historical PS-07 handoff (2026-12-03)
 
 - Current continuation is PR #275, branch `design/ps-07-source-audit`, reconciled against main after PR #274 merged at `bcb9511bd6c1ec633a1ff456ae766a83d7f78bc1`.
 - Owner authority: Contextual Retail Workspace is the approved working direction; PS-07 prototype/evaluation is authorized; PS-08 production source migration is not authorized; DS-03 remains paused unless measured evidence proves a semantic gap.
@@ -199,7 +197,7 @@ At every handoff record: repository/branch/SHA (volatile GitHub state, rechecked
 - Physical iPhone/Android, representative-user task observation, keyboard/screen-reader evaluation and performance profiling remain separate open evidence gates. P07-F owner selection remains pending; PS-08 production migration is not authorized.
 
 
-## PS-07 source implementation — owner authorized (2026-12-03)
+## Historical PS-07 source implementation — owner authorized (2026-12-03)
 
 The owner directed that review happen on the actual RetailOS source build, not through a separately deployed prototype. This explicitly supersedes the earlier restriction against source migration for the bounded implementation on PR #275. Implement directly on `design/ps-07-source-audit`; do not merge or deploy.
 
@@ -213,7 +211,7 @@ Next: implement Home composition, then Library and feature workspaces in bounded
 - **Latest PS-07 source slice:** commit `7ea603986fbdcbef3b16b7028e0dc2930e2f2ad2` refines Home canvas, topbar, spotlight, notice panel, Library card elevation, mobile stacking and reduced-motion feedback. Combined with the prior Shell/Dock slice, this is the first direct source implementation on PR #275. Generated cinematic supermarket image is not yet integrated as a repo asset. Check exact-head CI before reporting pass.
 
 
-## PS-07 continuation handoff — 2026-12-03
+## Historical PS-07 continuation handoff — 2026-12-03
 
 Current branch: design/ps-07-source-audit, PR #275. Latest observed head at handoff: 9ff688456f7e3596c69d1146a45b4c1314754462.
 
@@ -229,7 +227,7 @@ Still open:
 - Do not merge or deploy. Preserve business, navigation, scanner, Import/Export and PWA lifecycle contracts.
 
  
-## Active PS-07 handoff — Login completion only (2026-12-03)
+## Historical PS-07 handoff — Login completion only (2026-12-03)
  
 PR #275 has already merged into `main` at `a61a740389f65b81353ef91862e1eb4d1a936505`. Continue only on `feat/ps-07-login-finish` under Draft PR #276: https://github.com/banjk124-hub/retailos-home/pull/276. The earlier instruction to keep PR #275 Draft/Open is superseded by the actual GitHub merge state; do not attempt to rewrite or reverse that merge.
  
