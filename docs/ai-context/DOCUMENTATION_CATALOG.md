@@ -145,6 +145,29 @@ The following records were added after the historical inventory baseline above; 
 
 | `docs/ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md` | Application-wide progressive content readiness, reveal sequencing, data-driven visualization, non-blocking interaction, continuity, runtime and reduced-motion requirements | Baseline application experience standard; presentation contract, not proof of current runtime implementation |
 
+
+
+## Domain tree and coordination additions — 2026-12-14
+
+| Path | Primary responsibility | Classification / disposition |
+|---|---|---|
+| `docs/retailos-auth/README.md` | AUTH entry point, reading routes and protected invariants | Canonical AUTH domain entry |
+| `docs/retailos-auth/SYSTEM.md` | AUTH architecture, trust boundaries and runtime flows | Canonical AUTH architecture |
+| `docs/retailos-auth/IDENTITY_ACCESS.md` | Employee identity bridge, system roles and organizational attributes | Canonical identity/access contract |
+| `docs/retailos-auth/SESSION_SECURITY.md` | JWT, session epoch, live-session RPCs, password and offline boundaries | Canonical session/security contract; contains open policy finding |
+| `docs/retailos-auth/ACCOUNT_LIFECYCLE.md` | Owner bootstrap, provisioning, reset, suspend, activate and delete | Canonical account lifecycle |
+| `docs/retailos-auth/API_CONTRACT.md` | Auth Worker endpoints, request shapes and authorization | Canonical API contract |
+| `docs/retailos-auth/CLIENT_INTEGRATION.md` | PWA login, session restore, identity persistence and account UI | Canonical client integration |
+| `docs/retailos-auth/DATABASE_SECURITY.md` | Supabase AUTH tables, RLS, RPCs, grants and migrations | Canonical DB/security contract; DEV evidence dated |
+| `docs/retailos-auth/OPERATIONS.md` | DEV Worker config, secrets, rate limits, deployment and readiness | AUTH DEV operations; no Production authority |
+| `docs/retailos-auth/TESTING_ACCEPTANCE.md` | Automated tests, CI evidence and runtime acceptance gates | AUTH validation authority |
+| `docs/retailos-auth/INTEGRATION_MAP.md` | AUTH consumers and cross-domain handoff | AUTH integration authority |
+| `docs/retailos-auth/IMPLEMENTATION_STATUS.md` | Current AUTH implementation, DEV deployment/database state and open findings | Volatile domain status |
+| `docs/retailos-auth/HISTORY.md` | AUTH milestones, PRs, migrations and rationale | AUTH-specific history |
+| `docs/ai-context/WORKSTREAM_COORDINATION.md` | Parallel workstream model, branch ownership, integration order and handoff | Shared cross-domain coordination contract |
+| `docs/architecture/AUTH_SYSTEM.md` | Legacy AUTH system-summary location | Pointer to canonical AUTH tree; not independent specification |
+| `workers/retailos-auth/README.md` | Worker-local setup and operational commands | Worker operations guide; domain tree owns system/API contracts |
+
 ## Classification rules
 
 - **Current authority:** owns a clearly defined concern and can guide work within that scope.
