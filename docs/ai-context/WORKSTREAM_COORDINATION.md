@@ -105,7 +105,7 @@ Point-in-time inventory only; not every open PR is necessarily active.
 
 | Track | Observed state | Coordination note |
 |---|---|---|
-| AUTH domain tree | PR #358 open on branch `docs/auth-domain-tree-coordination`, based on `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91` | Current documentation workstream; verify the live PR head SHA before review/merge |
+| AUTH domain tree | PR #358 open/mergeable on `docs/auth-domain-tree-coordination`, based on `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91`; exact-head CI #3667 PASS | No review threads submitted; owner review before merge. Verify live PR head SHA before action. |
 | Hamper program docs | PR #356 open/non-draft; branch `docs/hamper-program-continuity`, base `badeb7e` | Recent parallel docs track; main advanced after PR #357, rebase/review before integration |
 | DP-06 Snapshot Retention | PR #337 merged 2026-12-11 | Completed; not current handoff |
 | Snapshot on-demand cache | PR #322 open/non-draft; last updated 2026-12-08; GitHub reports `mergeable=false`; base `8bbc6b7` | Unconfirmed/blocked until revalidated and rebased |
