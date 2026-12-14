@@ -42,9 +42,9 @@ Keep states separate: source implemented → automated test covered → CI verif
 
 ## Current owner priorities (2026-12-14)
 
-1. App-wide Data Input & Validation: row-level quarantine and safe partial processing without discarding otherwise usable data.
-2. App-wide Processing Orchestration: execution priority, bounded concurrency, load-aware scheduling and Worker/Main Thread dispatch; feature processors and business logic remain feature-owned.
-3. Action-scoped readiness and diagnostics.
+1. App-wide Data Input & Validation: row-level quarantine and safe partial processing without discarding otherwise usable data ([design](../../retailos-data/INPUT_VALIDATION.md)).
+2. App-wide Processing Orchestration: execution priority, bounded concurrency, load-aware scheduling and Worker/Main Thread dispatch; feature processors and business logic remain feature-owned ([design](../../retailos-data/PROCESSING_ORCHESTRATION.md)).
+3. Action-scoped readiness and diagnostics ([design](../../retailos-data/READINESS.md)).
 4. Full Hamper/Product Workspace business-flow rediscovery, evaluated concurrently through full ED and PCR-01. Current draft behavior is not a frozen requirement.
 
 Repeated GOLDCODE values and BARCODE changes are not automatic data-quality failures. Upstream ETL tracing is out of scope. See [DATA_PIPELINE.md](./DATA_PIPELINE.md), [SYSTEM.md](./SYSTEM.md) and [workstream roadmap](../HAMPER_WORKSTREAM_ROADMAP.md).
