@@ -6,7 +6,7 @@
 | Area | Source location | Inspect first | Canonical knowledge / validation |
 |---|---|---|---|
 | App composition | `src/App.tsx`, `src/main.tsx` | providers, boot sequence, route/screen composition | Trace app lifecycle and current route tree. |
-| Authentication | `src/features/auth/` | components, screens, services, types | Auth/session and employee identity are protected. |
+| Authentication | `src/features/auth/`, `src/shared/domain/employee.ts`, `workers/retailos-auth/`, `supabase/migrations/*employee*` | LoginExperience, employeeAuthGateway, sessionProfileValidation, App/Shell/Journey/feature EmployeeSession consumers, Auth Worker routes, tests and DB security | Read [docs/retailos-auth/README.md](../retailos-auth/README.md) first. AUTH owns employee identity/session/account lifecycle; module permission remains separate. |
 | Home and module catalog | `src/features/home/` | HomeScreen, moduleRegistry, homeStateStore, snapshotNoticeRules, `hooks/useHome*` | HomeScreen composes focused navigation, snapshot, calendar, lookup, feedback, push, update-count and viewport hooks; preserve stable module IDs, registry semantics and truthful readiness. See [UI_UX_PHASE_02_HOME_OWNERSHIP.md](./UI_UX_PHASE_02_HOME_OWNERSHIP.md). |
 | Data architecture & operations | `docs/retailos-data/` | Read `README.md` first, then `SYSTEM.md`, `LIFECYCLE.md`, `DATA_MAP.md`, `OPERATIONS.md` | Canonical data knowledge tree: Cloud Snapshot, device Shared Cache, dataset/dependency map and operational evidence. Do not infer implementation from target lifecycle phases. |
 | Data access runtime | `src/features/data/` | moduleDataService, snapshotReleaseRuntime, exportFormats | Trace actual IndexedDB/cache/event behavior; reconcile with `docs/retailos-data/`. |

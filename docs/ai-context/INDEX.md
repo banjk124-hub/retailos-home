@@ -6,13 +6,23 @@
 3. `RETAILOS_PRODUCT_SKILL.md` — product principles, experience discovery, creative exploration and delivery workflow.
 4. `PROJECT_CONTEXT.md` — durable product/repository facts and current owner direction.
 5. `IMPLEMENTATION_STATUS.md` — verified implementation state and open gates.
-6. `AI_HANDOFF.md` — current continuation point.
+6. `AI_HANDOFF.md` — repository-wide handoff register for multiple concurrent workstreams.
 7. Load only task-specific domain contracts and relevant decision history.
 8. Use [DOCUMENTATION_CATALOG.md](./DOCUMENTATION_CATALOG.md) for the complete repository documentation inventory and [DOCUMENTATION_AUTHORITY.md](./DOCUMENTATION_AUTHORITY.md) for authority/conflict resolution.
 9. Use [KNOWLEDGE_PRESERVATION_MAP.md](./KNOWLEDGE_PRESERVATION_MAP.md) to distinguish current Knowledge, History, proposals and continuity records.
 10. Use [IDEA_REGISTER.md](./IDEA_REGISTER.md) to recover owner-confirmed directions and open research opportunities.
+11. Use [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md) when multiple platforms, domains or features are being developed in parallel.
 
-## Current PS-08 continuation — 2026-12-06
+## Current repository state — 2026-12-14
+
+- DEV `main`: `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91` (PR #357 merge).
+- Post-merge RetailOS CI #3655: PASS.
+- Auth Worker DEV deployment #25: PASS; `/ready` passed.
+- Supabase DEV AUTH migration `20261214080000`: applied; live RPC definitions/grants verified.
+- Current parallel workstreams and branch drift: [AI_HANDOFF.md](./AI_HANDOFF.md); coordination rules: [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md).
+- AUTH canonical technical tree: [docs/retailos-auth/README.md](../retailos-auth/README.md); documentation PR #358 is open/mergeable and awaiting owner review. Recheck live PR head and CI before merge.
+
+## Historical PS-08 continuation snapshot — 2026-12-06
 
 - PR #291 / PS-08A+B merged into DEV `main` at `063fbfff15ab457eb2db38b256f88934886ba938`; owner reports deployment smoke check without visible regression.
 - Active PS-08C branch: `feat/ps-08c-home-composition`, based on the merge commit above.
@@ -33,6 +43,7 @@
 | Shell & presentation ownership | SH-01_SHELL_PRESENTATION_OWNERSHIP.md |
 | Documentation inventory and role classification | DOCUMENTATION_CATALOG.md |
 | Documentation authority and conflict resolution | DOCUMENTATION_AUTHORITY.md |
+| Concurrent workstream coordination and handoff | WORKSTREAM_COORDINATION.md |
 | Knowledge/history provenance and continuity | KNOWLEDGE_PRESERVATION_MAP.md |
 | Owner-confirmed directions and open ideas | IDEA_REGISTER.md |
 | Architecture ADRs and technical invariants | ARCHITECTURE.md |
@@ -49,7 +60,7 @@
 | Cross-feature acceptance | ACCEPTANCE_CHECKLIST.md |
 | PWA release lifecycle | PWA_RUNTIME_RELEASE.md |
 | RetailOS Data architecture and lifecycle | [docs/retailos-data/README.md](../retailos-data/README.md) — SYSTEM, LIFECYCLE (SL-01..07), DATA_MAP, OPERATIONS |
-| Employee Auth and DEV hardening/readiness | [AUTH_PROVISIONED_ACCOUNTS.md](../architecture/AUTH_PROVISIONED_ACCOUNTS.md) / [AUTH_HARDENING_READINESS.md](../architecture/AUTH_HARDENING_READINESS.md) |
+| Employee Auth, session security and account lifecycle | [docs/retailos-auth/README.md](../retailos-auth/README.md) — canonical AUTH domain tree |
 | Scanner contracts/history | SCANNER_ENGINE.md / SCANNER_HISTORY.md |
 | Existing Overlay architecture / scroll-lock lifecycle | UI_OVERLAY_ARCHITECTURE.md |
 | Unified System Journey / exit confirmation roadmap | JRN_06_SYSTEM_JOURNEY_ROADMAP.md |
@@ -67,7 +78,7 @@
 - The route-independent Feature Cache lifecycle is a required cross-cutting contract: app/session-scoped Feature-owned consumers, persisted processed-input identity, idempotent startup/change reconciliation, no recompute when inputs are unchanged, localized live business-state/UI updates and impact-scoped deduplicated alerts. Canonical details: [PCR-01 feature data continuity contract](PCR_01_PROGRESSIVE_CONTENT_REVEAL.md#feature-data-continuity-contract) and `docs/retailos-data/SYSTEM.md` §8.1–8.2. This does not create a central Feature scheduler; ED remains the full experience-design discipline.
 - Current data lifecycle gaps and SL-01..SL-07 acceptance are recorded in `docs/retailos-data/LIFECYCLE.md`.
 
-## Current technical workstreams
+## Historical technical workstream snapshot — 2026-12-03
 
 - **DS-00 — merged:** source audit completed at `13e810f`; PR #264 merged as `110632ce1f7e0bef6a01d4ad4a5339726542a514`.
 - **DS-01 — merged:** PR #265 merged at `2a77ae9`; exact-head CI #2455 passed. The owner accepts the Typography Specimen without manual inspection. Manual offline and physical-device QA remain distinct, unclaimed evidence. See [DS_01_TYPOGRAPHY_BRAND.md](./DS_01_TYPOGRAPHY_BRAND.md).
@@ -79,7 +90,7 @@
 - **PS-04 — documented:** source-grounded navigation taxonomy, Desktop rail, Mobile dock/Feature shortcuts, Module Library, quick actions, persistent-action ownership, Journey handoff and acceptance matrix. Documentation-only; no runtime migration.
 - **PS-05 — documented:** source-grounded typography/icon composition audit, existing DS-01 role foundations, shared Icon/MotionIcon boundaries, semantic icon roles and responsive/accessibility acceptance. Documentation-only; no source migration.
 
-**Current repository state (verified 2026-12-03):** `main` at `15310f876529ec1462b811e2acf5c89f4e5a5929` (PR #271 merge). PR #271 integrated PS-01/02/03; PRs #259–#261 contain the latest merged Stocktake Import application work. PR #258 is closed unmerged and superseded; do not revive its branch. `IMPLEMENTATION_STATUS.md` and `AI_HANDOFF.md` are the volatile whole-repository status/continuation authorities. Domain status files describe their owning capability but must not become the app-wide roadmap.
+**Historical repository baseline (2026-12-03):** `main` at `15310f876529ec1462b811e2acf5c89f4e5a5929` (PR #271 merge). Use the current repository state above for live branch/CI/deployment claims.
 - **SH-01 and camera capability enforcement — merged:** SH-01 PR #193 merged at `58d478cf6e8d6e5277c7ca2b60b274731670dfd0`; follow-up PR #195 closed the Stocktake Mobile-only camera policy gap at `a64a49fe516b03cc7c8641a6e23c54a3391a6887`. Exact-head CI #1948 and #1968 passed on their respective PR heads. Physical-device acceptance remains PW-01; CSS ownership migration remains CSS-01. See [SH-01_SHELL_PRESENTATION_OWNERSHIP.md](./SH-01_SHELL_PRESENTATION_OWNERSHIP.md) and [PLATFORM_CAPABILITY_MATRIX.md](./PLATFORM_CAPABILITY_MATRIX.md).
 - **UI-04 feature presentation migration — complete:** UI-04A–F are merged. UI-04F closure is PR #191; exact-head CI #1909 passed with 9 browser tests. See [UI_UX_PHASE_04_FEATURE_PRESENTATION.md](./UI_UX_PHASE_04_FEATURE_PRESENTATION.md).
 - **AUDIT-03 CSS & Design Foundation — static audit complete:** PR #185 is merged; AUDIT-03A production CSS delivery baseline remains proposed. No source cleanup is implied.
@@ -91,9 +102,9 @@
 ## Whole-application workstream governance
 
 - Product, architecture, Harness Engineering, application source, tests, deployment and documentation are one connected RetailOS system. No feature-specific status file may redefine the global roadmap or current AI workstream.
-- Use `IMPLEMENTATION_STATUS.md` for verified app-wide implementation state, `ROADMAP.md` for cross-app sequencing, and `AI_HANDOFF.md` for the single current continuation point.
-- Domain contracts (Scanner, Stocktake, Stocktake Import, PWA, Journey, overlays, platform capabilities and others) own detailed behavior and acceptance criteria only within their domain.
-- Reconcile cross-domain dependencies before changing shared contracts. Keep historical phase records immutable as evidence; update the current status owners rather than rewriting history.
+- Use `IMPLEMENTATION_STATUS.md` for the app-wide verified snapshot, `ROADMAP.md` for cross-app sequencing, and `AI_HANDOFF.md` as the register for multiple concurrent workstreams. Each domain tree owns its detailed status and continuation.
+- Domain contracts (AUTH, Data Platform, Scanner, Stocktake, Stocktake Import, PWA, Journey, overlays, platform capabilities and others) own detailed behavior, implementation state and acceptance criteria only within their domain.
+- Reconcile cross-domain dependencies before changing shared contracts. Keep historical phase records immutable as evidence; update current status owners rather than rewriting history. Multiple tracks may proceed concurrently when branch ownership, contracts, dependencies and integration order are explicit.
 
 ## Experience governance
 There is no active global visual-style specification. Previous M0 art-direction requirements are superseded by owner direction recorded in DECISIONS.md and the current Product Skill. The former UI_UX_M0_GOVERNING_SPEC.md is retained as a historical record with a supersession notice; it is not an active constraint or acceptance authority.
@@ -107,7 +118,7 @@ For a new experience:
 
 Existing source audits and blueprints remain evidence about the implementation at their recorded baseline, not prescribed target designs. Do not treat an audit's suggested layout, token, component or phase as an owner-approved creative decision.
 
-## Current Presentation System continuation
+## Historical Presentation System continuation snapshot — 2026-12-06
 
 - PS-06A1–A5: whole-app source-grounded background/surface, Shell/navigation/overlay, Page/workflow/readiness and platform audit.
 - PS-06B: creative direction exploration; three directions compared and Contextual Retail Workspace recommended as a proposal, not an owner-approved art direction.
@@ -124,14 +135,14 @@ Historical audits, retired proposals, phase records and session logs preserve ev
 - Read owning domain contracts before protected changes.
 - Check DECISIONS, ARCHITECTURE, DEPRECATION and TECHNOLOGY_RADAR before material changes.
 - Load only the context needed for the current task; do not bulk-load the archive.
-- Keep one current status and one current handoff.
+- Keep one repository-wide status snapshot and one coordination handoff, while allowing multiple domain-owned status files and concurrent workstream handoffs.
 
 ## Progressive Content Reveal standard
 
 - **PCR-01 — Baseline Standard:** `PCR_01_PROGRESSIVE_CONTENT_REVEAL.md` governs data validity/readiness at the UI boundary, non-blocking continuity, last-known-good content, Feature output commits and localized updates. ED's independent navigation/interaction timelines are defined in `docs/experience-design/EXPERIENCE-ENGINE.md`. PCR-01 does not prescribe a motion engine or require Page transitions to wait for data.
 - Apply PCR-01 alongside the relevant DS, PS and feature/domain contracts whenever changing dynamic content presentation.
 
-## Current presentation continuation
+## Historical presentation continuation snapshot — 2026-12-06
 
 - PS-06E owner decisions are resolved in `PS_06_PAGE_WORKFLOW_PRESENTATION.md` §E0.8: Contextual Retail Workspace; Desktop rail + Mobile dock; PS-07 prototype/evaluation authorized; PS-08 migration not authorized.
 - PS-07 current report: `PS_07_RUNTIME_PROTOTYPE_EVALUATION.md`.
@@ -139,7 +150,7 @@ Historical audits, retired proposals, phase records and session logs preserve ev
 - Verification: `scripts/test-ps-07-prototype.mjs`, `playwright.ps07.config.ts`, `tests/ps-07/prototype.spec.ts`; CI workflow: `.github/workflows/ci.yml`.
 - Static audit/feature tracing, production rendered baseline capture and automated prototype Chromium verification are complete. Comparative visual review recommends Contextual as primary; physical-device/native keyboard, representative-user task, accessibility, full Import workflow, Journey/overlay motion and performance acceptance remain pending. Owner review and PS-08 migration approval are separate gates.
 
-## PS-08 current implementation status — 2026-12-06
+## Historical PS-08 implementation snapshot — 2026-12-06
 
 - PS-08A Navigation Presentation and PS-08B Shell Layout & Scroll Contract are implemented on `feat/ps-08-home-experience`, Draft PR #291.
 - Exact-head RetailOS CI #2852 / run `47639263158` passed on HEAD `d4ba776652be4a1d1b870a7ed5c8d5e4fbd451b7`. Runtime artifact `15982962473`; bundle artifact `15983022161`.

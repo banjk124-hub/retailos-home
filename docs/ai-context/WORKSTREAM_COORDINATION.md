@@ -1,0 +1,128 @@
+# RetailOS Workstream Coordination & Handoff Protocol
+
+**Owner:** Repository-wide engineering coordination  
+**Scope:** Parallel platform, domain and feature workstreams across one RetailOS repository.  
+**Status:** Active shared contract.
+
+## 1. One product, multiple concurrent tracks
+
+RetailOS is one connected product and architecture, but engineering is not restricted to one active feature at a time. Two or three or more workstreams may proceed concurrently across platforms, shared infrastructure and business features when ownership boundaries and dependencies are explicit.
+
+Typical lanes:
+- **Platform:** PWA runtime, Cloudflare Workers, Supabase schema/security, Shared Cache, scanner platform, build/deployment.
+- **Domain:** AUTH, Data Platform, Journey, Scanner, Design System, Presentation System.
+- **Feature:** Stocktake, Stocktake Import, Seasonal/Hamper, account management and retail workflows.
+- **Experience:** ED, platform-specific interaction and visual composition.
+
+These lanes are connected, not isolated projects.
+
+## 2. Documentation ownership
+
+| Layer | Owns | Must not become |
+|---|---|---|
+| Shared Context (`docs/ai-context/`) | Whole-product facts, cross-domain decisions, navigation, repo-wide status and concurrent workstream routing | A copy of every domain specification |
+| Domain tree (`docs/<domain>/`) | Domain architecture, contracts, AS-IS implementation, tests, status, history and cross-domain interfaces | A competing whole-app roadmap |
+| Feature/module docs | Feature business behavior, workflows, data inputs/outputs and feature acceptance | Authority over shared platform contracts |
+| Source/tests/migrations/runtime | Actual implementation and observed behavior | Implicit product intent when source is defective |
+| PR/CI/deployment records | Exact change set and evidence at a commit | Permanent technical specification |
+
+Each independently owned business capability, feature/module or platform service should have its own documentation tree when it has a distinct workflow, lifecycle, technical contract, status or downstream consumers. The tree granularity is the product capability/function, not every individual source-code function or UI component. Small helpers and components stay documented inside their owning capability tree. Start with an entry `README.md` and, as applicable, give the tree its own architecture/contract, implementation status, testing/acceptance, integration map and history; add API, data, security, operations or UX documents where that capability needs them. Shared Context indexes and coordinates these trees without copying their detailed contracts.
+
+## 3. Shared status versus domain status
+
+- `IMPLEMENTATION_STATUS.md` is the repository-wide verified snapshot; it summarizes major states and gates.
+- `AI_HANDOFF.md` is the coordination register for multiple workstreams, not a single-task lock.
+- Each domain `IMPLEMENTATION_STATUS.md` owns detailed domain status and acceptance.
+- Each domain `HISTORY.md` preserves technical milestones and rationale.
+- `INDEX.md` routes context; `DOCUMENTATION_AUTHORITY.md` resolves ownership.
+- A domain may have multiple simultaneous workstreams. Open PR/branch state alone does not prove active work.
+
+## 4. Required workstream record
+
+Every active track records:
+
+| Field | Required content |
+|---|---|
+| ID / name | Stable identifier, e.g. AUTH-TREE, DP-06, HMP-01 |
+| Lane | Platform, domain, feature or experience |
+| Objective | Concrete outcome and scope |
+| Owner / executor | Contract owner and current implementer |
+| Branch / PR | Exact branch, PR and head SHA |
+| Base | Exact main/integration SHA and ahead/behind drift |
+| Owned paths | Files/modules the track may change |
+| Consumed contracts | APIs, types, schemas, events, design or lifecycle contracts |
+| Produced contracts | What downstream tracks may consume |
+| Dependencies | Upstream work and integration order |
+| State | Active, blocked, review, parked, merged, deployed, runtime-verified |
+| Evidence | Tests, CI, deployment, database and runtime evidence |
+| Gaps | Unknowns, acceptance gates and risks |
+| Next action | One executable next step |
+| Handoff target | Receiving track/owner and needed context |
+
+Do not mark done because code is committed or a PR is open. Separate source, tests, CI, merge, deploy, database apply and runtime verification.
+
+## 5. Parallel execution rules
+
+1. Establish a named baseline; record branch base SHA and do not assume `main` stayed still.
+2. Declare path ownership; prefer non-overlapping paths. If tracks must edit one shared file, designate one contract owner and serialize.
+3. Consume canonical contracts; do not copy or fork APIs/types/schemas into feature docs.
+4. Independent work may proceed in parallel when shared contracts are unchanged.
+5. Make dependency edges explicit. If Worker code requires a new DB RPC, apply the DB migration before relying on that Worker. If an API response changes, list every client/Worker consumer.
+6. Merge bounded PRs in dependency order; rebase dependent branches and rerun affected contract tests after shared-contract changes.
+7. Recheck base/head, changed files and CI before merge. A branch based on old main is not automatically safe.
+8. Do not combine unrelated workstreams into one PR unless the dependency is real and reviewable.
+9. Keep Shared Context concise; detailed implementation belongs to the owning domain.
+
+## 6. Standard handoff package
+
+At each workstream boundary, provide:
+- What changed and why.
+- Branch, head SHA, base SHA and PR.
+- Changed/consumed contracts, schemas, types and invariants.
+- Downstream consumers and expected impact.
+- Exact tests/CI and result; deployment/database/runtime state separately.
+- Known gaps, unverified cases, risks and rollback.
+- One next action and exact starting point.
+- What not to repeat: completed audits, accepted decisions and failed approaches.
+
+The receiving track reads the domain entry point, verifies branch/commit and updates its own status when it changes.
+
+## 7. Integration/release gates
+
+Before merging shared contracts:
+- Compare branch base with current `main`.
+- Inspect all changed files and consumers.
+- Verify compatibility or document a deliberate breaking migration.
+- Run domain and cross-domain contract tests.
+- Check automatic deployment triggers.
+- Apply required DB/schema changes in correct environment.
+- Verify deployed service and dependent consumers.
+- Record Production separately; DEV success is not Production approval.
+
+## 8. Observed parallel state — 2026-12-14
+
+Point-in-time inventory only; not every open PR is necessarily active.
+
+| Track | Observed state | Coordination note |
+|---|---|---|
+| AUTH domain tree | PR #358 open/mergeable on `docs/auth-domain-tree-coordination`, based on `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91` | No review threads submitted; owner review before merge. CI/head SHA are live PR state and must be rechecked immediately before merge. |
+| Hamper program docs | PR #356 open/non-draft; branch `docs/hamper-program-continuity`, base `badeb7e` | Recent parallel docs track; main advanced after PR #357, rebase/review before integration |
+| DP-06 Snapshot Retention | PR #337 merged 2026-12-11 | Completed; not current handoff |
+| Snapshot on-demand cache | PR #322 open/non-draft; last updated 2026-12-08; GitHub reports `mergeable=false`; base `8bbc6b7` | Unconfirmed/blocked until revalidated and rebased |
+| Data sample repository | PR #303 Draft; last updated 2026-12-08; base `03ce3f1` | Parked until explicitly resumed |
+| Journey/CSS legacy PRs | #233, #229 and #204 remain open with November update dates | Parked pending owner reconfirmation |
+| PS-08 | Multiple historical branches exist; no matching open PR in current open-PR list | Revalidate purpose, head and acceptance before resuming |
+
+## 9. State vocabulary
+
+- **Active:** owner/executor, objective, branch and next action verified.
+- **Blocked:** waiting on named dependency/decision.
+- **Review:** implementation ready for diff/CI/acceptance review.
+- **Parked:** intentionally not advancing; preserve branch and rationale.
+- **Merged:** source on main; deployment/runtime may remain.
+- **DEV Deployed:** target DEV service has matching code/config.
+- **Database Applied:** migration applied in named environment.
+- **Runtime Verified:** actual end-to-end behavior exercised.
+- **Closed:** all gates for stated scope complete.
+
+Never infer a later state from an earlier one.

@@ -23,7 +23,7 @@ Start with `docs/ai-context/INDEX.md`, `docs/ai-context/PROJECT_CONTEXT.md`, `do
 
 ## Mandatory workflow
 1. Define the user, task, context, desired outcome, scope and non-goals.
-2. Verify current repository, branch, commit, working diff, relevant source, tests and CI state.
+2. Verify current repository, branch, commit, working diff, relevant source, tests and CI state. If multiple workstreams run concurrently, read `docs/ai-context/WORKSTREAM_COORDINATION.md` and record branch/base, owned paths, consumed/produced contracts, dependencies and handoff.
 3. Separate technical invariants, product principles, creative decisions, verified facts, assumptions and open questions.
 4. For experience work, explore more than one materially different direction when the problem warrants it. Do not begin by forcing the request into existing components or tokens.
 5. Present concepts/prototypes as proposals until the owner explicitly approves a direction.
@@ -86,7 +86,7 @@ For every Feature deriving data from Shared Cache, use `src/features/data/shared
 Before changing application source, runtime dependencies, build/deploy configuration or preparing a release, read `docs/ai-context/PWA_RUNTIME_RELEASE.md`. Preserve BUILD_ID, consent-before-download, separate activation consent, safe handoff, integrity verification, rollback and production deployment boundaries. Data-only refresh must not trigger an application release. Development Pages is not a production preview target.
 
 ## Documentation ownership
-Use `docs/ai-context/INDEX.md` as the navigation map. Product Skill owns product/experience workflow; ARCHITECTURE owns architecture ADRs and technical invariants; DECISIONS owns product/cross-domain decisions; domain contracts own subsystem details; component governance owns reuse contracts; ROADMAP owns future work; IMPLEMENTATION_STATUS owns verified state; AI_HANDOFF owns the continuation point. Do not create competing authorities.
+Use `docs/ai-context/INDEX.md` as the navigation map. Product Skill owns product/experience workflow; ARCHITECTURE owns architecture ADRs and technical invariants; DECISIONS owns product/cross-domain decisions; domain contracts own subsystem details; component governance owns reuse contracts; ROADMAP owns future work; IMPLEMENTATION_STATUS owns the repository-wide verified snapshot; AI_HANDOFF coordinates multiple concurrent tracks; each domain tree owns detailed status and handoff. Do not create competing authorities.
 
 ## Completion report
 Report objective, scope, files changed, decisions, evidence, tests actually run, untested paths, risks, rollback and next action. Never imply that a proposal is approved or that unrun checks passed.

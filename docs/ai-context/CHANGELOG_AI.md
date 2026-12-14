@@ -1,5 +1,13 @@
 # AI implementation log
 
+## 2026-12-14 — AUTH first-login repair and documentation governance
+
+- Intent: repair first-login password-change session validation, then establish an independently owned AUTH documentation tree and shared coordination for concurrent platform/domain/feature work.
+- Source: PR #357 added service-role-only `retailos_is_password_change_session_live`; only `/auth/change-password` uses it. Strict operational session RPC remains unchanged.
+- Evidence: PR #357 merged at `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91`; PR-head CI #3654 and post-merge CI #3655 passed. Auth Worker DEV deployment #25 and `/ready` passed. Supabase DEV migration `20261214080000` applied; live RPC definitions/grants checked.
+- Documentation: added `docs/retailos-auth/` architecture, identity, session, lifecycle, API, client, DB security, operations, testing, integration, status and history documents; added shared `WORKSTREAM_COORDINATION.md`; reconciled INDEX, authority, catalog, project map, AGENTS, status, handoff and legacy AUTH pointers. Documentation PR #358 is open/mergeable and awaiting owner review; recheck live exact-head CI before merge.
+- Open: real first-login runtime acceptance and AUTH-FINDING-001 password special-character allowlist mismatch. Production remains untouched.
+
 Use append-only entries. Each entry must say what was actually changed and tested.
 
 ## Template

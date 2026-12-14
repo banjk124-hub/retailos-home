@@ -407,7 +407,7 @@ Persistent defer across reload/reopen; no download before consent; no auto-activ
 
 ### Context
 
-RetailOS currently has an App-owned authentication journey (Login → Identity → Home), Home section navigation, Home-owned quick overlays and two operational workflows. Stocktake and Stocktake Import are still mounted inside HomeScreen. Treating all of these as one undifferentiated navigation state would mix authentication, page destinations, in-page sections and transient overlays.
+RetailOS currently has an App-owned authentication journey (Login → Identity → Home), Home section navigation, Home-owned quick overlays and two operational workflows. Stocktake and Stocktake Import are still mounted inside HomeScreen. Treating all of these as one undifferentiated navigation state would mix authentication, page destinations, in-page sections and transient overlays. The detailed employee identity/session, Auth Worker, account lifecycle and Supabase security contract is owned by [the AUTH domain tree](../retailos-auth/README.md); this ADR owns only the cross-app App/Journey boundary.
 
 ### Decision
 

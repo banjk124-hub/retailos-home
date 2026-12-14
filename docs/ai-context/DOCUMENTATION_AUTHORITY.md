@@ -1,7 +1,7 @@
 # Documentation Authority & Conflict Resolution
 
 **Owner:** Repository documentation governance  
-**Baseline:** `main` at `7e4e0d11fc3abdb5995fdde050eb407e95031197`  
+**Last reconciled:** `main` at `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91` (2026-12-14)  
 **Status:** Active governance map, established by DOC-A
 
 ## 1. Core rule
@@ -16,15 +16,16 @@ Authority is **concern-scoped**, not a single ranking in which one file override
 | Product principles and experience/creative workflow | `RETAILOS_PRODUCT_SKILL.md` plus explicit current owner direction | `DECISIONS.md`, `PROJECT_CONTEXT.md` | Domain implementation details |
 | Owner-confirmed product/cross-domain decisions | `DECISIONS.md` | `PROJECT_CONTEXT.md`, relevant ADR/domain contracts | Detailed implementation status |
 | Architecture decisions and technical invariants | `ARCHITECTURE.md` | Domain contracts, source/tests | Product styling preference or live PR status |
-| Subsystem behavior and protected domain boundaries | Owning domain contract (e.g. Scanner, PWA, Journey, Stocktake Import) | Source, tests, audit records | Other domains or global project status |
+| Subsystem behavior and protected domain boundaries | Owning domain tree/contract (e.g. AUTH, RetailOS Data, Scanner, PWA, Journey, Stocktake Import) | Source, tests, migrations, CI and runtime evidence | Other domains or global project status |
 | RetailOS data architecture, Snapshot lifecycle, dataset policy and data operations | `docs/retailos-data/README.md` routes to `SYSTEM.md`, `LIFECYCLE.md`, `DATA_MAP.md`, `OPERATIONS.md` | ADR-045, PCR-01, source/tests and observed runtime | `docs/ai-context/` navigation/status summaries; target phases are not implementation proof |
 | Progressive content readiness, reveal sequencing and motion presentation | `PCR_01_PROGRESSIVE_CONTENT_REVEAL.md` (PCR-01) | DS/PS contracts, owning feature/domain contracts | Proof of current runtime implementation or authorization for source changes |
 | Implemented behavior | Current source, tests, configuration and observed runtime | Domain contract and implementation evidence | Product intent if source is known to be wrong |
 | Current branch, commit, PR, CI and deployment | Live GitHub state | `IMPLEMENTATION_STATUS.md` | Historical audit or handoff checkpoint |
 | Current project snapshot and acceptance gaps | `IMPLEMENTATION_STATUS.md`, reconciled with live evidence | `INDEX.md` | Future scope |
-| Next continuation point | `AI_HANDOFF.md` | `ROADMAP.md`, active workstream records | Implementation truth |
+| Repository-wide workstream coordination and handoff routing | `AI_HANDOFF.md` + `WORKSTREAM_COORDINATION.md` | Domain `IMPLEMENTATION_STATUS.md` and active PR/CI records | Detailed domain contract or implementation truth |
 | Future work and sequencing | `ROADMAP.md` and owner-approved workstream roadmaps | Decision records | Current implementation state |
 | Navigation and selective context loading | `INDEX.md` | `DOCUMENTATION_CATALOG.md` | Detailed policy or implementation |
+| Concurrent workstream ownership, branch coordination and handoff | `WORKSTREAM_COORDINATION.md` | `AI_HANDOFF.md`, domain status files, PR/CI evidence | Domain technical contracts or implementation truth |
 | Complete document inventory | `DOCUMENTATION_CATALOG.md` | Git tree at recorded baseline | Authority over the content it catalogs |
 | Knowledge/history provenance and preservation | `KNOWLEDGE_PRESERVATION_MAP.md` | Owning documents, source and evidence | Replacing domain facts |
 | Durable proposed/accepted/deferred ideas | `IDEA_REGISTER.md` | Decision records, research and conversation capture | Approval to implement |

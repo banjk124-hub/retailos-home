@@ -19,7 +19,7 @@ The repository is the durable project memory. Knowledge and History are formed f
 | History | What happened, when, why, and what was learned | `CHANGELOG_AI.md`, `SESSION_LOG.md`, phase reports, `SCANNER_HISTORY.md`, Git/PR history |
 | Ideas & Opportunities | Valuable directions not yet fully decided or implemented | `IDEA_REGISTER.md`, `TECHNOLOGY_RADAR.md`, `ROADMAP.md` |
 | Skills | Reusable methods for recurring business capabilities and classes of work | `.github/skills/*/SKILL.md` |
-| Current Continuity | What is active now and where to resume | `IMPLEMENTATION_STATUS.md`, `AI_HANDOFF.md` |
+| Current Continuity | Repository-wide verified snapshot, concurrent tracks and domain-specific next actions | `IMPLEMENTATION_STATUS.md`, `AI_HANDOFF.md`, `WORKSTREAM_COORDINATION.md`, domain `IMPLEMENTATION_STATUS.md` files |
 
 A Skill may point to Knowledge and use History, but it must not duplicate them as its own fact store. Skills are designed from the total business-capability needs of RetailOS, not generated one-to-one from document filenames.
 
@@ -52,9 +52,9 @@ Do not promote an inference, external research result or untested prototype into
 - Owner-confirmed direction that affects future work must be captured in `DECISIONS.md`, `PROJECT_CONTEXT.md`, a domain contract or `IDEA_REGISTER.md`, depending on its role.
 - Unimplemented but valuable ideas must remain discoverable; do not convert every idea into a task or Skill.
 - Rejected alternatives and failed experiments retain their reason and reconsideration conditions.
-- `AI_HANDOFF.md` contains only the current continuation point. It is not a transcript or long-term archive.
+- `AI_HANDOFF.md` is the repository-wide coordination register for multiple concurrent workstreams, not a single-task lock or transcript. Each domain status/handoff owns detailed continuation; `WORKSTREAM_COORDINATION.md` defines how tracks share contracts and hand off.
 - `SESSION_LOG.md` records concise chronological events. It does not replace technical specifications or the current handoff.
-- Before closing a workstream, record completed work, exact evidence, remaining unknowns and next action.
+- Before closing a workstream, record completed work, exact evidence, remaining unknowns and next action. For parallel work, record branch/base, owned paths, consumers, dependencies, integration order and receiving track.
 
 ## 6. Existing preservation sources
 

@@ -9,9 +9,9 @@
 - Product intent: an OS-like operational workspace with retail-specific workflows and meaning; not an AppSheet reskin or generic admin dashboard.
 - Development is source-first and cost-conscious. Preserve the current lightweight PWA architecture unless a measured requirement justifies a change.
 - Current source and domain contracts are authoritative for implemented behavior. Documentation status and historical audit claims must be revalidated against the current branch before use.
-- The repository contains established auth/session, module registry, snapshot/cache/offline, scanner, stocktake, import/export, overlay and PWA update/release boundaries. Consult their domain contracts before touching them.
+- The repository contains established auth/session, module registry, snapshot/cache/offline, scanner, stocktake, import/export, overlay and PWA update/release boundaries. Consult their domain contracts before touching them. AUTH's canonical tree is `docs/retailos-auth/README.md`; employee identity/session is distinct from module-level business permission.
 - Scanner stabilization SC-00–SC-05 is closed. UI presentation work must not reopen scanner engine internals without a reproducible defect, measured bottleneck or new requirement.
-- Development work occurs on isolated branches. Merge, deployment and production-account transfer are separate explicit approval gates.
+- Development work occurs on isolated branches. Multiple platform/domain/feature tracks may proceed concurrently when branch ownership, contracts, dependencies and handoffs are explicit; see `WORKSTREAM_COORDINATION.md`. Merge, deployment and production-account transfer are separate explicit approval gates.
 
 ## Owner-confirmed platform experience direction
 

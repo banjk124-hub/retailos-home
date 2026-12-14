@@ -1,8 +1,8 @@
 # AUTH hardening readiness — historical record
 
-> **Superseded:** The consolidated and current AUTH system specification, change summary and closeout status are maintained in [AUTH_SYSTEM.md](./AUTH_SYSTEM.md). Use that document as the single source of truth.
+> **Superseded:** The current AUTH specification and status are maintained in [the AUTH domain tree](../retailos-auth/README.md). Use that tree as the single source of truth.
 
-This file previously tracked staged AUTH hardening readiness and historical remediation checkpoints. Its pending items and intermediate statuses are historical and must not be interpreted as current blockers. Current workstream status: **CLOSED / accepted for DEV scope on 2026-12-04**.
+This file previously tracked staged AUTH hardening readiness and historical remediation checkpoints. Its pending items and intermediate statuses are historical and must not be interpreted as current blockers. Historical workstream status at the 2026-12-04 closeout was CLOSED for its stated scope. PR #357 reopened a narrow first-login repair on 2026-12-14; use `docs/retailos-auth/IMPLEMENTATION_STATUS.md` for current state.
 
 Key implementation history retained:
 - AUTH Foundation: PR #278.
