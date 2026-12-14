@@ -11,7 +11,7 @@
 
 | Track | Verified state | Next handoff |
 |---|---|---|
-| AUTH domain tree | PR #358 open on `docs/auth-domain-tree-coordination`, based on `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91`; final documentation additions include all `EmployeeSession` consumers and test fixtures | Finish exact-head CI and review the 29-file documentation diff; then merge. Afterward resolve AUTH-FINDING-001 and run real DEV first-login acceptance. Canonical detail: [AUTH README](../retailos-auth/README.md). |
+| AUTH domain tree | PR #358 open/mergeable on `docs/auth-domain-tree-coordination`, based on `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91`; exact-head CI #3667 / run `49201911104` PASS; no submitted reviews or review threads | Owner review of the 32-file documentation diff; merge only after approval. Then resolve AUTH-FINDING-001/002 and run real DEV first-login acceptance. Canonical detail: [AUTH README](../retailos-auth/README.md). |
 | Hamper program documentation | PR #356 open, non-draft; branch `docs/hamper-program-continuity`, based on `badeb7e` | Rebase/review against current `main` before integration; coordinate ED/PCR/Data contracts. |
 | DP-06 Snapshot Retention | PR #337 merged 2026-12-11 | Closed for its documented scope; do not keep it as the current handoff. |
 | Snapshot on-demand cache | PR #322 open, non-draft; last updated 2026-12-08; GitHub reports `mergeable=false`; base `8bbc6b7` | Treat as unconfirmed/blocked until branch is revalidated against current `main` and owner confirms continuation. |
