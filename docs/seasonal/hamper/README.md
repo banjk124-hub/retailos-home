@@ -6,7 +6,7 @@ This is the technical authority for Hamper and its evolution toward Product Work
 
 | Document | Responsibility |
 |---|---|
-| [SYSTEM.md](./SYSTEM.md) | Runtime architecture and component ownership |
+| [BUSINESS_DOMAIN_CONTRACT.md](./BUSINESS_DOMAIN_CONTRACT.md) | Current owner-confirmed business vocabulary, state boundaries, pricing semantics and acceptance contract |\n| [SYSTEM.md](./SYSTEM.md) | Runtime architecture and component ownership |
 | [DATA_PIPELINE.md](./DATA_PIPELINE.md) | TỒN GIÁ, Seasonal normalization, identity and validation |
 | [LOCAL_STATE.md](./LOCAL_STATE.md) | IndexedDB, caches, Working State and lifecycle |
 | [PERSISTENCE_SYNC.md](./PERSISTENCE_SYNC.md) | Supabase schema/RPC/RLS and saved-Hamper sync |
@@ -16,15 +16,23 @@ This is the technical authority for Hamper and its evolution toward Product Work
 | [TESTING_ACCEPTANCE.md](./TESTING_ACCEPTANCE.md) | Automated coverage, CI/DEV evidence and runtime gates |
 | [HISTORY.md](./HISTORY.md) | Append-only decisions and progress |
 
-## Owner-confirmed business model
+## Current owner-confirmed business model
 
-1. **Operational / Display Hamper:** saved list for product display/preparation or hand-over; not stock reservation, stock issue or sales order. Checkout barcode generation is deferred.
-2. **Customer Consultation Hamper:** saved consultation proposal. Customer details are optional; one consultation/customer may contain multiple Hamper sets.
-3. **Temporary Working Basket:** device-local temporary selection; not a saved Hamper, not Cloud-persisted and not synchronized across devices.
+The canonical domain contract is [BUSINESS_DOMAIN_CONTRACT.md](./BUSINESS_DOMAIN_CONTRACT.md). It supersedes the earlier provisional three-purpose model and Temporary Working Basket conversion flow.
 
-The previously documented Product Explorer / Temporary Working Basket / saved-Hamper target is provisional, not an approved or frozen business flow. The owner will re-describe the complete process before the next domain model and experience are selected.
+- **Display Collection:** staff-prepared product collection for display or hand-over. No stock reservation, stock issue, sales order or POS bundle barcode is implied.
+- **Customer Collection:** one customer planning context with required name, phone, planned set count and expected budget per set. One collection can contain multiple Gift Sets.
+- **Gift Set:** one distinct composition. Repeated identical physical sets are represented by `set_quantity`; different compositions are separate Gift Sets.
+- **Product Line:** a catalog row within a Gift Set with `quantity_per_set`, independent from `set_quantity`.
+- **Working Draft:** multiple independent, device-local unfinished drafts; no realtime or cloud commit on autosave.
+- **Committed Collection:** atomically saved shared record with revision and idempotency protection.
+- **Replicated Cache:** per-device projection updated only after a successful commit event and reconciled against the authoritative committed source.
 
-**Implementation distinction:** current merged code provides the Tết saved-Hamper workflow and employee-scoped local Working State/draft. It does not yet implement the complete three-purpose model, a separate Consultation entity or a standalone Temporary Working Basket.
+Catalog is the Hamper entry view. Browsing and inspecting products do not create a draft; the first Add action creates or targets the intended Working Draft and Gift Set.
+
+The detailed domain contract deliberately leaves physical schema/RPC design, discount policy and price-refresh policy to dependent PRs. POS bundle-code integration remains deferred.
+
+**Current source distinction:** the merged implementation still uses the previous flat saved-Hamper model and single employee-keyed Working State. The new model is a target contract, not an implemented feature.
 
 ## Cross-domain invariants
 
