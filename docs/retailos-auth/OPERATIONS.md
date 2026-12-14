@@ -17,7 +17,8 @@ This is personal DEV only. Production requires separate Worker, Supabase project
 
 Non-secret runtime variables are in `wrangler.toml`: Supabase URL, publishable key, allowed origins and rate-limit bindings.
 
-Server-side secrets provisioned through GitHub Environment / Cloudflare:
+GitHub Environment `retailos-auth-dev` contains deployment credentials and Worker secrets:
+- `CLOUDFLARE_API_TOKEN` — GitHub Actions deploy credential only; scoped to DEV Workers Scripts Edit.
 - `SUPABASE_SECRET_KEY`
 - `AUTH_IDENTITY_HMAC_SECRET` (minimum 32 characters; stable across deployments)
 
