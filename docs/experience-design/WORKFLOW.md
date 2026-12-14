@@ -99,11 +99,9 @@ Design the experience as one coherent system. Decide the following based on the 
 7. **Feedback model:** define state response for every important control/content element; decide when to morph an existing icon/label/control, update a local surface, use inline feedback or open an overlay. Avoid default text insertion/layout shifts.
 8. **Platform model:** capability and distinct Desktop/Mobile composition, navigation, information density, input, transition geometry and interaction. Do not equate responsive layout with feature parity.
 9. **Content model:** real Vietnamese labels, realistic values, units, dates, status vocabulary, empty/error copy and data density.
+10. **Data-to-experience boundary:** trace source readiness → valid commit/change signal → Feature-owned calculation/cache/Working State → affected rendered content under PCR-01. Keep this data clock separate from ED's navigation and interaction timelines.
 11. **Whole-product coherence and feature expression:** identify the product-level identity/quality principles that should remain recognizable, then define the feature's own visual language. Explicitly consider spacing/rhythm, flow, semantic color, typography, surfaces/materials, border/depth, backgrounds, imagery, shaders/VFX, iconography and motion. Do not equate coherence with reusing the same component or visual treatment.
 12. **Reference and knowledge provenance:** when using external examples, record what was actually inspected, source/version/author, access and license status, what principle is being adapted, and what must not be copied.
-
-
-10. **Data-to-experience boundary:** trace source readiness → valid commit/change signal → Feature-owned calculation/cache/Working State → affected rendered content under PCR-01. Keep this data clock separate from ED's navigation and interaction timelines.
 
 Choose the strongest set of patterns for the workflow. A feature may use shared foundations, extend them, or create a feature-local composition, component family, visual language or motion engine. Seasonal is not required to use every shared mechanism. If a feature-local solution later proves reusable, propose a separate promotion decision.
 
@@ -175,7 +173,6 @@ Before implementation, map the proposal to the actual system:
 - PWA install/update/release contracts, security, privacy, licensing and maintenance.
 - External reference provenance, source/item license, attribution, account/paid access, usage restrictions and whether the actual source was inspected or only a preview.
 - Whole-product coherence versus feature-local expression; avoid both arbitrary inconsistency and forced component uniformity.
-- PWA install/update/release contracts, security, privacy, licensing and maintenance.
 - Migration, existing consumers, rollback and regression scope.
 
 A prototype that depends on fake state, unavailable APIs or incompatible lifecycle must be revised before implementation. Do not add a dependency or shared platform service without demonstrated need. A feature-local engine, component or visual system is allowed when it solves a real experience requirement; document its scope, owner, lifecycle and non-goals. Shared promotion remains a separate governed decision.
