@@ -6,7 +6,7 @@
 - Post-merge RetailOS CI #3655 passed. Automatic Auth Worker DEV deployment #25 passed `/ready`.
 - Verified Supabase DEV migration `20261214080000_employee_first_password_session_check` is applied; live RPC definitions and service-role-only grants were inspected.
 - Reconciled AUTH source, PWA integration, Data Worker service binding, Supabase schema/RLS, deployment workflow and stale Shared Context references.
-- Created the AUTH domain tree and shared multi-workstream coordination protocol. Opened documentation PR #358; exact-head CI #3667 passed and the PR is awaiting owner review. Real first-login acceptance remains pending; Production untouched.
+- Created the AUTH domain tree and shared multi-workstream coordination protocol. Opened documentation PR #358; it is open/mergeable and awaiting owner review. Exact-head CI must be rechecked from live PR state before merge. Real first-login acceptance remains pending; Production untouched.
 
 
 This file records concise cross-project session milestones only. Scanner-specific implementation details, phase history, incidents and validation evidence live in [SCANNER_HISTORY.md](./SCANNER_HISTORY.md). Current Scanner contracts live in [SCANNER_ENGINE.md](./SCANNER_ENGINE.md).
