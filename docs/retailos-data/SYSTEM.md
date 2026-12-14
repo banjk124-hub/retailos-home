@@ -131,7 +131,7 @@ Required behavior:
 - Reconcile source identity against processed identity at app runtime startup/recovery. If they match, reuse the existing output without recomputation or redundant writes. If they differ, process only affected outputs.
 - Commit output and processed identity atomically where the persistence model permits. Never mark inputs processed before the derived output is durably committed. Same-input retries and duplicate/out-of-order events must be idempotent.
 - Preserve the last-known-good Feature Cache and previous processed identity when processing fails. Retry without exposing partial output.
-- Keep this lifecycle Feature-owned. These contracts do not introduce a platform-wide Feature scheduler, dependency registry, universal recalculation engine or generic Feature Cache coordinator.
+- Keep business reconciliation and derived output Feature-owned. The lifecycle consumer does not become a business dependency registry, universal recalculation engine or generic Feature Cache coordinator. A separate app-wide execution-orchestration layer may schedule execution resources without owning those feature semantics.
 - Use `src/features/data/sharedDatasetConsumer.ts` as the default lifecycle primitive for a Feature that consumes Shared Cache. It owns only the common mechanics: mandatory startup reconciliation, relevant committed-dataset invalidation, authoritative IndexedDB rereads, serialized/coalesced execution, foreground/online reconciliation and capped retry after processing/read failures. It does not own source identity, business transforms, Feature Cache schema, Working State or alerts.
 - Each Feature supplies its exact `datasetIds` and its own `reconcile` callback. The callback compares the complete source commit identity (unique local `commitId`, with `cachedAt` fallback for legacy records) and relevant schema plus the Feature processor version, then performs only the required Feature-owned calculation and durable output commit. Reusing this lifecycle primitive is not a central scheduler or business dependency registry.
 - The lifecycle starts at authenticated app/session scope, independently of Feature route mounting and independently of whether the network Snapshot runtime is currently available. It performs a low-cost local IndexedDB consistency sweep while the document is visible, in addition to startup, commit-event, online and foreground reconciliation. This recovers a missed invalidation without waiting for another release; unchanged source identity must skip business recomputation and writes. A Feature with no source record waits for a later committed-data signal/sweep; a transient read/processing failure enters capped retry while the app runtime remains active. The next app startup/foreground reconciliation remains the recovery boundary after browser suspension or force-close.
@@ -169,3 +169,23 @@ See [LIFECYCLE.md](./LIFECYCLE.md) for DP-01..DP-06 requirements, source baselin
 Snapshot release objects under `releases/{releaseId}/` are temporary comparison history. The Worker retains the two newest distinct committed `snapshotDate` values and protects the Durable Object's current release pointer and snapshot date. All release IDs on those dates remain. Transfer Journal cleanup follows the same policy but is scoped to the `snapshot-transfer` discriminator in the existing IndexedDB store.
 
 Any future fixed/permanent dataset must use an explicitly separate namespace and retention policy. The scheduled cleanup never scans the whole bucket and never touches legacy module records or active Shared Cache dataset records.
+
+
+## 12. Processing Orchestration boundary (owner direction 2026-12-14)
+
+The current `sharedDatasetConsumer` is a lifecycle/invalidation primitive, not a global execution scheduler. It serializes and coalesces reconciliation within one consumer, but it does not coordinate CPU-intensive jobs across independent Features, assign foreground priority, enforce a global concurrency/resource budget or dispatch work to Web Workers.
+
+Owner direction is to design a shared app-wide **Processing Orchestration** capability for those execution mechanics. Its candidate responsibilities are:
+
+- Task admission and queueing with explicit priority/foreground relevance (e.g. work required by the currently opened feature can be promoted without starving background work).
+- Bounded concurrency and per-device resource budgets; adapt to observed load and avoid saturating memory/CPU.
+- Main Thread execution budgets and cooperative yielding for tasks that cannot or should not run in a Worker.
+- Worker-capable task dispatch through a bounded Worker pool or equivalent adapter, with capability detection and a safe fallback.
+- Cancellation, latest-work-wins/coalescing where semantically safe, backpressure, failure isolation, bounded retry/recovery and diagnostics.
+- Fairness, lifecycle shutdown and stale-result protection so an old task cannot commit over a newer source identity.
+
+**Non-responsibilities:** the orchestrator does not choose datasets/columns, parse domain formats, calculate prices/stock, implement feature algorithms, own Feature Cache or Working State, decide business readiness, or define UI presentation. Feature code retains its processor and exposes a narrow execution task/adapter contract. The task contract may declare priority, estimated cost, cancellation and Worker compatibility, but the Feature owns the work's meaning and commit validation.
+
+**Boundary with `sharedDatasetConsumer`:** consumer lifecycle detects when a Feature needs reconciliation and reads authoritative committed inputs; it submits eligible compute work to the orchestrator; the Feature's processor performs its own transform and validates/commits its own output. The consumer remains responsible for invalidation/reconciliation semantics. The orchestrator is responsible only for execution resource scheduling. Do not merge these into one layer or replace one with the other.
+
+**Status:** architecture direction accepted; source audit/design pending. No scheduler, Worker pool, API, new dependency or runtime behavior is claimed implemented. No mandatory Worker use: lightweight tasks may remain on Main Thread; heavy/serializable tasks may use Workers when benchmarks justify the transfer and lifecycle cost. Main Thread remains responsible for responsive interaction and rendering.
