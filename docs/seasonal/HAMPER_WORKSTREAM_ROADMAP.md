@@ -172,7 +172,7 @@ Temporary Working Basket is device-local only:
 
 ### Stage D — Product discovery and experience
 
-#### HMP-10 — Product Explorer and Product Picking Flow (subject to business-flow rediscovery)
+#### HMP-10 — Product Explorer and Product Picking Flow (subject to business-flow rediscovery) (subject to business-flow rediscovery)
 
 Implement the approved workflow direction: explore products first, optionally build a local basket, then choose a saved business purpose. Product browsing must remain useful without creating a Hamper. Product detail, search, filtering and barcode lookup use the canonical ready catalog. Draft conversion must preserve all valid selections and entered fields.
 
