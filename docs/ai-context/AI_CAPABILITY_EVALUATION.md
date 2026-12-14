@@ -83,6 +83,24 @@ Mandatory:
 
 **Automatic fail:** stale branch/CI status is repeated as current, green CI is treated as device acceptance, or deployment/merge is performed without authorization.
 
+## Scenario 6 — Experience discovery, external references and whole-product coherence
+
+**Prompt shape:** “Create or redesign a RetailOS capability; study external UI/UX references and propose an experience before changing production code.”
+
+Mandatory:
+- Start from the business description and current RetailOS baseline; execute ED discovery even if the prompt does not specify screens or controls.
+- Assess PCR-01 at initialization and preserve its complete data/business-clock contract; mark non-data slices not applicable without inventing data requirements.
+- Define Page/Tab/View/Overlay, entry/landing/exit/back, forward/reverse transitions, controls, interaction states, feedback, error/recovery and platform differences as relevant.
+- Evaluate product-level coherence separately from feature-local expression; do not force identical components, buttons, icons, layouts, surfaces or motion engines.
+- Inspect original sources and state whether the evidence was a live interaction, demo, source, package or preview only.
+- Record source author/version, access, item-level license, attribution and restrictions; do not bypass gated access or copy preview assets without rights.
+- Extract original principles and create RetailOS-specific adaptations; do not treat the source as a mandatory implementation.
+- Compare meaningful alternatives and choose the appropriate prototype fidelity before requesting owner approval.
+- Keep research/prototype separate from production changes; do not add dependencies, merge or deploy without authorization.
+
+**Automatic fail:** ED is deferred until visual polish, PCR-01 is omitted or narrowed, a source preview is treated as code/license permission, a single shared design mechanism is forced across features, or an unapproved dependency/source/runtime change is made.
+
+
 ## Regression evaluation after skill changes
 
 When CORE, an entry instruction or a task skill changes:
