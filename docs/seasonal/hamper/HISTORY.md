@@ -31,3 +31,5 @@ PR #356 opened on `docs/hamper-program-continuity` with HMP-01..HMP-12 roadmap a
 - Branch `docs/hamper-program-continuity` was rebuilt on top of current DEV main `47275416ae09158afda281ee58511e1ea640e7d3`, preserving the previous PR head as history.
 - Current compare reports 0 commits behind and 22 documentation files changed relative to main. PR remains open; no merge performed.
 - Original CI #3652 and old branch head are historical. The exact live PR head must have green CI before merge.
+
+- PR #356 synchronized-head CI #3675 / `49245726939` passed on `aae539928eb0f08ee1408e8e9cd33191f49540f8`. A subsequent documentation follow-up adds the cross-domain integration map and must pass exact-head CI separately.

@@ -14,6 +14,7 @@ Coverage does not prove every contract. Pricing script asserts the single-row re
 | PR #339 post-merge #3496 / `48979490858` | `3344769dea96267d861717e833581e17b1d0e01f` | PASS |
 | PR #356 original docs #3652 / `49125782167` | `6871d8be30ffbb0d71bac80d75f186e126478174` | PASS on old branch head only; rerun after synchronization |
 | Main after PR #358 #3672 / `49242124114` | `47275416ae09158afda281ee58511e1ea640e7d3` | PASS |
+| PR #356 synchronized-head CI #3675 / `49245726939` | `aae539928eb0f08ee1408e8e9cd33191f49540f8` | PASS; TypeScript/build, preflight, Auth/Data Worker tests, responsive/runtime evidence and Data Platform recovery tests. The later integration-map follow-up requires its own exact-head CI. |
 
 ## DEV database verification
 

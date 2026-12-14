@@ -197,3 +197,5 @@ The inventory covers tracked Markdown files at the recorded Git tree. It does no
 | `docs/seasonal/hamper/IMPLEMENTATION_STATUS.md` | HMP-01..12 status and source findings | Volatile feature status |
 | `docs/seasonal/hamper/TESTING_ACCEPTANCE.md` | Tests, CI, DEV evidence and remaining acceptance | Evidence/acceptance authority |
 | `docs/seasonal/hamper/HISTORY.md` | Append-only decisions and workstream history | Historical continuity |
+
+| `docs/seasonal/hamper/INTEGRATION_MAP.md` | ADR-043/045, Data Platform, Seasonal, Journey/Shell, ED/PS/PCR-01, AUTH and Cloud boundaries | Cross-domain integration contract |

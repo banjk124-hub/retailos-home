@@ -16,7 +16,7 @@
 | HMP-07 Concurrency | **Partial** | Source/schema/processor identities, row diff and per-tab guards exist. Same-release/date stale commit ordering across tabs not fully guarded; HMP-FINDING-003. |
 | HMP-08 Domain model | **Partial** | Current schema models saved Tết Hampers/items. Operational/Consultation purposes and Consultation-to-many-Hampers relationship not implemented. |
 | HMP-09 Working State | **Partial** | Employee-keyed local Working State, autosave, account-switch recovery and mutation journal exist. Standalone local-only Temporary Working Basket not modeled. |
-| HMP-10 Product Explorer | **Not implemented** | Current picking is inside Builder. Explorer-first browsing/conversion remain target scope. |
+| HMP-10 Product Explorer | **Not implemented as an independent entry point** | Current picking/search is inside the Tết Hamper Builder. A standalone Explorer-first workflow and conversion remain target scope. |
 | HMP-11 Experience | **Partial** | Library/Builder, detail sheet and mobile/desktop compositions exist. Product Explorer, consultation, tablet and full ED/device acceptance remain. |
 | HMP-12 Dock occlusion | **Open** | Needs geometry audit, no-occlusion assertions and iOS/Android evidence. |
 
@@ -30,7 +30,7 @@
 
 ## Verified DEV database facts
 
-Both public Hamper tables have RLS enabled. Active operational employee SELECT policies call `private.retailos_can_access_operational_data()`. Anonymous SELECT/public RPC EXECUTE are denied. Public wrappers are SECURITY INVOKER; private mutation implementations SECURITY DEFINER with fixed search path. Migration `20261213100000` removed unique `(hamper_id, goldcode)`; duplicate GOLDCODE item rows are valid. DEV ledger does not establish Production state.
+Both public Hamper tables have RLS enabled. Authenticated SELECT is allowed; direct authenticated INSERT/UPDATE/DELETE are denied. Active operational employee SELECT policies call `private.retailos_can_access_operational_data()`. Anonymous SELECT/public RPC EXECUTE are denied. Public wrappers are SECURITY INVOKER; private mutation implementations SECURITY DEFINER with fixed search path. Migration `20261213100000` removed unique `(hamper_id, goldcode)`; duplicate GOLDCODE item rows are valid. DEV ledger does not establish Production state.
 
 ## Next sequence
 

@@ -155,7 +155,7 @@ Requirements:
 - Same valid input content + same processor/output schema reuses valid output instead of recalculating indefinitely.
 - Coalesce work when a newer source supersedes in-flight work.
 - Prevent an older result from overwriting a newer committed result.
-- Bound cross-feature and cross-tab concurrency; per-consumer `running` guards are not a global resource budget.
+- Bound work per processor and across tabs; decide whether a cross-feature resource budget is needed from measured concurrent workloads. Per-consumer `running` guards are not a cross-tab lock.
 - Keep cache cardinality bounded; do not retain unlimited historical outputs without an explicit business requirement.
 - Make idempotency, monotonic commit ordering and stale-result rejection testable.
 
@@ -240,7 +240,7 @@ Dependency flow:
 
 `HMP-01 → HMP-02 → HMP-03 → HMP-04 → HMP-05; HMP-06 and HMP-07 may be investigated independently, with HMP-07 correctness required regardless of HMP-06 outcome; then HMP-08 + HMP-09 → HMP-10 → HMP-11 + HMP-12 → M7`
 
-HMP-06 and HMP-07 are designed together. HMP-11 and HMP-12 may share implementation, but HMP-12 retains a distinct acceptance item. Discovery/research may overlap when it does not depend on an unresolved contract; implementation must respect the dependency gates.
+HMP-06 and HMP-07 share an integration boundary but may be investigated independently; HMP-07 correctness is required regardless of whether a coordinator is selected. HMP-11 and HMP-12 may share implementation, but HMP-12 retains a distinct acceptance item. Discovery/research may overlap when it does not depend on an unresolved contract; implementation must respect the dependency gates.
 
 ---
 

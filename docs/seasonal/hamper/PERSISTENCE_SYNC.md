@@ -13,7 +13,7 @@ Supabase DEV project `vaqljqzriyhcdudpfupk` has applied Hamper migrations throug
 - `private.tet_hamper_mutations`: idempotency ledger.
 - Migration `20261213100000` removes uniqueness on `(hamper_id, goldcode)`; multiple independent item rows may share GOLDCODE.
 
-Both public Hamper tables have RLS enabled. Active operational employee SELECT policies call `private.retailos_can_access_operational_data()`; archived rows are excluded. Anonymous SELECT and public RPC EXECUTE are false. Public save/archive/snapshot RPCs are SECURITY INVOKER wrappers; private mutation implementations are SECURITY DEFINER with fixed empty search path and invoked through the public boundary.
+Both public Hamper tables have RLS enabled. Live DEV grants show `authenticated` SELECT is allowed, but direct authenticated INSERT/UPDATE/DELETE are denied; anonymous SELECT is denied. Active operational employee SELECT policies call `private.retailos_can_access_operational_data()`; archived rows are excluded. Anonymous public RPC EXECUTE is false. Public save/archive/snapshot RPCs are SECURITY INVOKER wrappers; private mutation implementations are SECURITY DEFINER with fixed empty search path and invoked through the public boundary.
 
 This is identity/session and data-security enforcement, not a module-level business permission matrix.
 
