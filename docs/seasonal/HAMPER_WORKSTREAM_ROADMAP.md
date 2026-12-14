@@ -139,7 +139,7 @@ The orchestrator owns execution mechanics only. It does not choose data, define 
 
 #### HMP-07 — Processing Identity, Output Identity and Concurrency Safety
 
-Design independently of whether HMP-06 selects local, grouped or shared execution. A coordinator is not a prerequisite for correct identity and stale-result protection.
+Source/output identity and stale-result correctness are required independently of scheduler implementation. The Processing Orchestrator does not replace Feature-level source identity or commit validation.
 
 Distinguish:
 - `commitId`: identity of a particular local commit/event transaction.
@@ -152,7 +152,7 @@ Requirements:
 - Same valid input content + same processor/output schema reuses valid output instead of recalculating indefinitely.
 - Coalesce work when a newer source supersedes in-flight work.
 - Prevent an older result from overwriting a newer committed result.
-- Bound work per processor and across tabs; decide whether a cross-feature resource budget is needed from measured concurrent workloads. Per-consumer `running` guards are not a cross-tab lock.
+- Bound work per processor and across tabs. The app-wide orchestrator must enforce a cross-feature resource budget; per-consumer `running` guards are not a cross-tab lock.
 - Keep cache cardinality bounded; do not retain unlimited historical outputs without an explicit business requirement.
 - Make idempotency, monotonic commit ordering and stale-result rejection testable.
 
@@ -237,7 +237,7 @@ Dependency flow:
 
 `Input audit/validation → Processing Orchestration design → action-scoped readiness → full owner-described business flow + ED/PCR-01 → revised domain/experience implementation`. HMP-07 source-commit ordering correctness remains independently required; it is not solved automatically by adding a scheduler.
 
-HMP-06 and HMP-07 share an integration boundary but may be investigated independently; HMP-07 correctness is required regardless of whether a coordinator is selected. HMP-11 and HMP-12 may share implementation, but HMP-12 retains a distinct acceptance item. Discovery/research may overlap when it does not depend on an unresolved contract; implementation must respect the dependency gates.
+HMP-06 and HMP-07 share an integration boundary but retain separate responsibilities; HMP-07 correctness is required regardless of scheduler behavior. HMP-11 and HMP-12 may share implementation, but HMP-12 retains a distinct acceptance item. Discovery/research may overlap when it does not depend on an unresolved contract; implementation must respect the dependency gates.
 
 ---
 
@@ -262,7 +262,7 @@ This workstream must reuse and reconcile the current owners rather than create p
 
 The Feature Processing Runtime proposal is cross-feature execution infrastructure. It does **not** own business logic, feature schemas, feature calculations or Cloud synchronization policy. RetailOS Data remains owner of Snapshot distribution and Shared Cache commit. Features own their derived business outputs and domain persistence. PCR-01 owns the data-to-experience readiness contract; ED owns experience timing and interaction.
 
-Do not introduce a second release manager, shared-cache implementation, feature scheduler, router, overlay manager, motion engine, realtime channel or global business store. Any proposed shared capability must first identify its current owner, consumers, gaps and replacement/deprecation path.
+Do not introduce a second release manager, shared-cache implementation, duplicate consumer-lifecycle manager, router, overlay manager, motion engine, realtime channel or global business store. The owner-directed Processing Orchestrator is the shared execution scheduler; it must remain separate from lifecycle invalidation and must not become a business dependency engine. Any proposed shared capability must first identify its current owner, consumers, gaps and replacement/deprecation path.
 
 ### Existing work to preserve and revalidate
 
@@ -348,25 +348,13 @@ An issue/milestone is closed only when:
 
 **Verified implementation:** Seasonal normalized cache; Hamper Feature Cache and row diff; employee Working State; App-scoped saved-Hamper cache; explicit save/archive RPCs with revision/idempotency; private Broadcast/Replay; DEV migrations through `20261213100000`.
 
-**Review focus:** HMP-01 lineage/resolver, HMP-02 quarantine, HMP-03 readiness/freshness, HMP-07 stale source-commit concurrency and gap between current saved Tết Hamper workflow and three-purpose Product Workspace. See [IMPLEMENTATION_STATUS](./hamper/IMPLEMENTATION_STATUS.md).
+**Review focus:** app-wide input validation/quarantine, Processing Orchestration, action-scoped readiness, HMP-07 source-commit concurrency and the gap between current saved Tết Hamper workflow and the eventual Product Workspace flow. See [Hamper implementation status](./hamper/IMPLEMENTATION_STATUS.md) and the RetailOS Data designs.
 
 **Owner constraints:** Temporary Working Basket is local-only. ED may select shared, feature-local or combined mechanisms; PCR-01 governs data validity/continuity, not a universal UI/animation engine. No code, database or Production changes are authorized by this documentation update.
 
 **Next:** complete the source-wide input-boundary inventory and representative task performance baseline; refine the two app-wide design contracts before any runtime implementation.
 
 
-## 5. Owner-directed re-sequencing — 2026-12-14
+## 8. Owner-directed re-sequencing — 2026-12-14
 
-The immediate execution order is no longer to close product identity or rebuild the old draft flow first. Prioritize the shared foundations:
-
-1. **Data Input & Validation:** audit source-consuming app boundaries; distinguish dataset/schema failures from row-level errors; design quarantine, safe partial processing, provenance and last-known-good commit semantics.
-2. **Processing Orchestration:** audit all app work that can compete for Main Thread/CPU/memory; design shared task scheduling, priority, bounded concurrency, load-aware dispatch and Worker adapters without moving feature business logic into the platform.
-3. **Readiness & Diagnostics:** define action-scoped readiness based on valid available outputs and the impact of missing/quarantined fields/rows. A partial catalog may support some actions while other actions remain blocked.
-4. **Full business-flow rediscovery:** owner will re-describe the complete Hamper/Product Workspace flow. Apply full ED and PCR-01 concurrently from that description; do not preserve the current draft model as a mandatory target.
-
-HMP-01 resolver details are deferred until step 4. HMP-02/03 and HMP-06 are promoted as the immediate platform foundation. This is a sequencing update, not a claim of implementation or Production authorization.
-
-
-## Owner-directed re-sequencing — 2026-12-14
-
-The detailed app-wide designs now live in the RetailOS Data tree: [INPUT_VALIDATION.md](../retailos-data/INPUT_VALIDATION.md) and [PROCESSING_ORCHESTRATION.md](../retailos-data/PROCESSING_ORCHESTRATION.md). HMP-02/HMP-06 are the immediate platform foundation. HMP-03 is action-scoped, not a global gate. HMP-01 resolver and the current draft model are deferred until the owner re-describes the complete business flow. ED and PCR-01 must be applied together to that new description, not treated as a later UI pass.
+The detailed app-wide designs now live in the RetailOS Data tree: [INPUT_VALIDATION.md](../retailos-data/INPUT_VALIDATION.md), [PROCESSING_ORCHESTRATION.md](../retailos-data/PROCESSING_ORCHESTRATION.md) and [READINESS.md](../retailos-data/READINESS.md). HMP-02/HMP-06 and the app-wide readiness contract are the immediate foundation. HMP-03 is action-scoped, not a global gate. HMP-01 resolver and the current draft model are deferred until the owner re-describes the complete business flow. ED and PCR-01 must be applied together to that new description, not treated as a later UI pass.
