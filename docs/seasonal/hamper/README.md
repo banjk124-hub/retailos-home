@@ -10,7 +10,7 @@ This is the technical authority for Hamper and its evolution toward Product Work
 | [DATA_PIPELINE.md](./DATA_PIPELINE.md) | TỒN GIÁ, Seasonal normalization, identity and validation |
 | [LOCAL_STATE.md](./LOCAL_STATE.md) | IndexedDB, caches, Working State and lifecycle |
 | [PERSISTENCE_SYNC.md](./PERSISTENCE_SYNC.md) | Supabase schema/RPC/RLS and saved-Hamper sync |
-| [EXPERIENCE.md](./EXPERIENCE.md) | Product Explorer direction and ED/PCR-01 |
+| [EXPERIENCE.md](./EXPERIENCE.md) | Historical experience baseline; current target is defined by BUSINESS_DOMAIN_CONTRACT.md and the RD-02 ED architecture |
 | [INTEGRATION_MAP.md](./INTEGRATION_MAP.md) | ADR-043/045, Data, Journey/Shell, ED/PS/PCR-01, AUTH and Cloud boundaries |
 | [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md) | HMP status and source-review findings |
 | [TESTING_ACCEPTANCE.md](./TESTING_ACCEPTANCE.md) | Automated coverage, CI/DEV evidence and runtime gates |
@@ -52,7 +52,7 @@ Keep states separate: source implemented → automated test covered → CI verif
 
 1. Keep existing Data Platform, Shared Cache and Feature Cache mechanisms stable; do not add generic orchestration or validation infrastructure without evidence.
 2. The Seasonal Tết parser's all-or-nothing handling of malformed rows is a confirmed, feature-specific issue to evaluate; it does not define validation rules for other Features.
-3. Wait for the complete business-flow re-description. Do not assume the current draft, Product Explorer or Working Basket model will survive.
+3. Use BUSINESS_DOMAIN_CONTRACT.md as the current business authority; earlier Product Explorer/Working Basket and Customer Consultation models are superseded.
 4. Apply full ED and PCR-01 together to the complete business description. ED remains responsible for the full experience and interaction design; PCR-01 remains integrated with data and background processing. Neither is reduced to a UI-only or data-only checklist.
 
 Repeated GOLDCODE values and BARCODE changes are not automatic data-quality failures. Upstream ETL tracing is out of scope. Feature-specific or shared patterns may be used when justified by the new flow.
