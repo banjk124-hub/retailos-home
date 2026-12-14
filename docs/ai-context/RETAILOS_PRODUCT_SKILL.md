@@ -70,6 +70,17 @@ For meaningful UI/UX work, use this sequence. Scale the depth to the task; do no
 
 For routine, narrowly scoped fixes with an already-approved local direction, proceed directly after checking source and acceptance criteria. Do not ask for approval of every implementation detail.
 
+## 3B. Mandatory ED/PCR-01 intake and product visual language
+
+For every new capability, workflow, Page family or materially changed user-facing experience, begin with ED discovery from the business description. This is not conditional on the requester naming UI/UX. ED must evaluate the full experience surface: Page/Tab/View/Overlay, landing/arrival, entry/exit and reverse/back transitions, navigation/context, information hierarchy, layout/spacing/flow, control selection, interaction states, feedback, visual treatment, motion, platform differences and recovery.
+
+Review PCR-01 alongside ED at initialization. Apply its complete data/business-clock contract to data-bearing behavior. If the current slice has no data-bearing behavior, explicitly record that PCR continuity is not applicable rather than inventing data requirements. Never use PCR-01 as a substitute for ED or reduce its existing scope.
+
+Whole-product coherence is achieved through recognizable identity, semantic clarity, typographic and spacing discipline, quality of craft, continuity and accessibility—not mandatory reuse of the same components. Every feature may express its operational purpose through its own composition, density, surface/material, border, background, shader/VFX, iconography, controls, motion and engine. Reuse, extension, combination, local creation and later shared promotion are all valid choices when justified by the workflow and evidence.
+
+For external reference-led work, use `retailos-experience-research` and `docs/experience-design/knowledge/`. Distinguish observed behavior, extracted principles, source code, preview media, licenses and adoption decisions. External references can inspire new shared capabilities or feature-local inventions; they do not become constraints by default.
+
+
 ## 3A. Owner-confirmed execution direction — screen-by-screen experience rebuild (2026-12-05)
 
 The owner explicitly authorizes a more ambitious, screen-by-screen DS + PS execution model:
