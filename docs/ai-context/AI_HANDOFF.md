@@ -1,8 +1,8 @@
 # Current handoff — parallel RetailOS workstreams (2026-12-14)
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Verified DEV `main`:** `5c7761e3f0affded8a608a1575df7a292c5da931` (PR #359 merge).  
-**Post-merge RetailOS CI:** run `49278562880` — PASS.  
+**Verified DEV `main`:** `8c1a1101b04e3e40815865c04d85744a60fcdaf7` (PR #356 merge).  
+**Post-merge RetailOS CI:** PR #359 run `49278562880` — PASS; PR #356 merge run `49280374399` was in progress at this handoff snapshot.  
 **Supabase DEV:** AUTH migration `20261214080000` and Hamper migrations through `20261213100000` appear in the applied ledger; Hamper schema/RLS/RPC boundaries were inspected read-only.  
 **Coordination model:** multiple tracks may proceed concurrently; this file is the shared routing register, not a single-workstream lock. Read [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md).
 
@@ -35,6 +35,14 @@
 - Scope: Design Intelligence knowledge base, `retailos-experience-research` Skill, full-function audit/replacement/supplement method, ED intake integration, PCR-01 applicability intake and documentation governance.
 - This is documentation/Skill capability only. No application code, dependency, Worker, Supabase, ETL or deployment change was part of PR #359.
 - Intended first application: Navigation Design Exploration in research-only mode; compare alternatives before any source change.
+
+## Hamper / Product Workspace — merged PR #356
+
+- PR #356 merged into DEV `main` at `8c1a1101b04e3e40815865c04d85744a60fcdaf7` after branch reconciliation with PR #359.
+- Final PR head `fe02e9f635dbb811c91abb50281e55c835a1484b`; exact-head CI #3689 / run `49279870909` passed. Post-merge main CI run `49280374399` was in progress when this handoff was updated.
+- Scope integrated: HMP-01..12 roadmap, Hamper technical documentation tree, source-grounded findings, ED/PCR-01 and Data/AUTH/Cloud integration boundaries. The final difference against main was documentation-only; AUTH Worker/migration changes were already present on main.
+- DEV read-only database review confirmed RLS on `tet_hampers` and `tet_hamper_items`, authenticated SELECT only (no direct authenticated writes), anonymous SELECT denied, public mutation RPC wrappers as SECURITY INVOKER and private mutation implementations as SECURITY DEFINER with empty search path.
+- Next: close HMP-01 RAW/ETL lineage and resolver identity; design HMP-02 row quarantine; define HMP-03 source readiness; add HMP-07 same-release source-commit ordering/race protection. Two-device and physical-device acceptance remain separate; Production untouched.
 
 ## Handoff protocol
 
