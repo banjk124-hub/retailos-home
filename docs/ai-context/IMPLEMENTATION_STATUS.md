@@ -13,7 +13,7 @@
 - Source contains Seasonal normalized cache, Hamper Feature Cache, row-level diff, employee-local Working State, App-scoped saved-Hamper cache, explicit revision/idempotency mutations and private Broadcast/Replay.
 - Supabase DEV Hamper migrations through `20261213100000` are applied; Production untouched.
 - Automated tests do not close authenticated two-device or physical-device acceptance.
-- Hamper owner priorities were re-sequenced: app-wide input validation/quarantine, app-wide Processing Orchestration and action-scoped readiness precede full business-flow rediscovery. Repeated GOLDCODE/BARCODE changes are not automatic data defects; upstream ETL tracing is out of scope.
+- Hamper's previous app-wide validation/orchestration/readiness proposal was superseded by the owner's scope correction. The only confirmed input concern is the Seasonal Tết parser; no generic scheduler or validation framework is currently justified. Full business-flow rediscovery with ED + PCR-01 is next.
 - PR #356 merged at `8c1a1101b04e3e40815865c04d85744a60fcdaf7`; final head `fe02e9f635dbb811c91abb50281e55c835a1484b`, exact-head CI #3689 passed. The documentation establishes HMP-01..12 and the current source/DEV evidence baseline.
 - Details: [Hamper technical tree](../seasonal/hamper/README.md), [workstream roadmap](../seasonal/HAMPER_WORKSTREAM_ROADMAP.md).
 
@@ -435,9 +435,9 @@ This is not whole-app completion. Home, Library, Import/Stocktake, Login, Settin
 The canonical execution plan is now DP-01..DP-06 in [docs/retailos-data/LIFECYCLE.md](../retailos-data/LIFECYCLE.md). Previous references to SL-04 dependency registry/scheduler and SL-05 generic multi-output Feature processing are not Data Platform requirements and must not be used as blockers. Feature input selection, field filtering, joins, calculations, Feature Cache, Working State, page/dashboard/report composition and PCR-01 transitions remain Feature/Presentation-owned. PR #324's HTTP discovery replacement is being reverted in favor of MAIN WebSocket behavior; see [AUDIT_2026-12-09.md](../retailos-data/AUDIT_2026-12-09.md) for source findings and remaining DP gaps. Re-run exact-head CI and verify DEV runtime after restoration; no Production deployment is included.
 
 
-## Owner-directed data foundation — audit/design in progress (2026-12-14)
+## Owner-directed data-layer scope correction — 2026-12-14
 
-- Source audit confirms `sharedDatasetConsumer` is a lifecycle/invalidation helper with per-consumer serialization, not a cross-feature execution scheduler.
-- No app-owned dedicated Web Worker execution runtime was found in the inspected source search. Seasonal parse/fingerprint and Hamper diff work execute in the page runtime; Stocktake Import parses OOXML in-browser; scanner decode/image preparation remain Main Thread under a separate scanner contract.
-- New design authorities: [Data Input & Validation](../retailos-data/INPUT_VALIDATION.md) and [Processing Orchestration](../retailos-data/PROCESSING_ORCHESTRATION.md). These are design proposals, not implementation claims.
-- Feature processors, business rules, Feature Cache/Working State and action-specific readiness remain Feature-owned. ED and PCR-01 remain full, linked disciplines for the upcoming complete business-flow rediscovery.
+- The only confirmed input-handling concern is the Seasonal Tết parser's all-or-nothing behavior for malformed rows. See [Seasonal Tết input audit](../retailos-data/INPUT_VALIDATION.md); this is not a platform-wide validation framework.
+- No current evidence justifies app-wide Processing Orchestration, a scheduler, Worker pool or cross-feature priority/resource system. Feature-specific processing remains the default; revisit only for a measured, concrete need.
+- `sharedDatasetConsumer` remains the existing lifecycle/invalidation primitive. It is not a scheduler and should not be replaced.
+- Hamper's current draft and target business flow are not frozen. After the owner describes the complete flow, apply full ED and PCR-01 concurrently across experience, data and background processing.
