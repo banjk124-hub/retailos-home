@@ -25,32 +25,32 @@ Before changing the parser, define the Seasonal Tết behavior for each observed
 - Missing or invalid field: decide based on that field's actual use in Seasonal Tết; do not assume every missing value invalidates the row.
 - Blank row: retain the existing skip behavior unless evidence shows otherwise.
 
-Do not treat repeated GOLDCODE values, changed BARCODE values, renamed products or distinct source rows as defects by themselves. Preserve source multiplicity and the observed retail semantics. Do not deduplicate, aggregate, quarantine or force re-selection based only on those patterns.
+Do not treat repeated GOLDCODE values, changed BARCODE values, renamed products or distinct source rows as defects by themselves. Preserve source multiplicity and observed retail semantics. Do not deduplicate, aggregate, quarantine or force re-selection based only on those patterns.
 
 ## 3. Design constraints
 
 - Keep validation close to the Seasonal parser that understands this input shape and its consumers.
-- If row isolation is safe, preserve enough source-row context and a clear reason for diagnostics; do not silently discard nonblank malformed input.
+- If row isolation is safe, preserve source-row context and a clear reason for diagnostics; do not silently discard nonblank malformed input.
 - If partial parsing would make the resulting catalog misleading or unsafe, reject the Seasonal derived output explicitly.
 - Preserve the last-known-good derived catalog when a replacement cannot be safely produced and committed.
-- Do not add a platform-wide quarantine store, shared validation engine, universal error taxonomy or generic ingestion API as part of this work.
+- Do not add a platform-wide quarantine store, shared validation engine, universal error taxonomy or generic ingestion API.
 - Do not change the publisher's 11-column contract or trace upstream ETL for this task.
 - Keep Hamper projection and business semantics outside the Seasonal parser.
 
-## 4. Relationship to existing platform contracts
+## 4. Existing platform boundary
 
-The Data Platform remains responsible for snapshot integrity and atomic Shared Cache publication. `sharedDatasetConsumer` remains the existing lifecycle/invalidation and reconciliation primitive; it is not a task scheduler and does not need replacement for this parser issue.
+Data Platform remains responsible for snapshot integrity and atomic Shared Cache publication. `sharedDatasetConsumer` remains the existing lifecycle/invalidation and reconciliation primitive; it is not a task scheduler and does not need replacement for this parser issue.
 
-Seasonal owns its derived parsing decision and diagnostics. Any data-backed content transition remains subject to PCR-01, while ED owns the complete experience and interaction response. Neither requires a universal validation implementation.
+Seasonal owns its derived parsing decision and diagnostics. Data-backed content transitions remain subject to PCR-01, while ED owns the complete experience and interaction response. Neither requires a universal validation implementation.
 
 ## 5. Next step and acceptance
 
-Do not implement a generic framework. First confirm representative malformed Seasonal input examples and the intended Tết behavior. A focused change is acceptable only when it demonstrates:
+Do not implement a generic framework. First confirm representative malformed Seasonal input examples and intended Tết behavior. A focused change is acceptable only when it demonstrates:
 
 1. Valid rows remain correctly represented.
 2. Invalid rows are either safely isolated with actionable diagnostics or cause an explicit parse rejection.
 3. Repeated GOLDCODE/BARCODE patterns and distinct source rows remain intact.
 4. Failed replacement does not destroy the last-known-good derived catalog.
-5. Tests cover the actual Seasonal input cases and recovery behavior.
+5. Tests cover actual Seasonal input cases and recovery behavior.
 
 Other Features retain their own input and recovery semantics. Revisit them only when a concrete source audit demonstrates a problem.
