@@ -1,6 +1,6 @@
 # Hamper & Product Workspace
 
-**Baseline:** DEV main `8c1a1101b04e3e40815865c04d85744a60fcdaf7` (2026-12-14). PR #339 rebuild is merged. Production rollout is not claimed.
+**Baseline reviewed:** DEV `main` `06a81ae51d498cf66e0bae4f4a4d5f82dfb98507` (2026-12-14). PR #339 rebuild is merged. Production rollout is not claimed.
 
 This is the technical authority for Hamper and its evolution toward Product Workspace. [HAMPER_WORKSTREAM_ROADMAP.md](../HAMPER_WORKSTREAM_ROADMAP.md) owns HMP-01..12 sequencing; this tree owns technical facts, status, evidence and gaps.
 
@@ -38,3 +38,13 @@ Target flow: `Product Explorer → optional Temporary Working Basket → convert
 - ED owns experience/interaction timelines. PCR-01 governs when data-backed content is valid to replace. Neither prescribes one CSS framework, animation engine or visual template.
 
 Keep states separate: source implemented → automated test covered → CI verified → DEV deployed → database applied → runtime verified → Production approved/deployed.
+
+
+## Current owner priorities (2026-12-14)
+
+1. App-wide Data Input & Validation: row-level quarantine and safe partial processing without discarding otherwise usable data.
+2. App-wide Processing Orchestration: execution priority, bounded concurrency, load-aware scheduling and Worker/Main Thread dispatch; feature processors and business logic remain feature-owned.
+3. Action-scoped readiness and diagnostics.
+4. Full Hamper/Product Workspace business-flow rediscovery, evaluated concurrently through full ED and PCR-01. Current draft behavior is not a frozen requirement.
+
+Repeated GOLDCODE values and BARCODE changes are not automatic data-quality failures. Upstream ETL tracing is out of scope. See [DATA_PIPELINE.md](./DATA_PIPELINE.md), [SYSTEM.md](./SYSTEM.md) and [workstream roadmap](../HAMPER_WORKSTREAM_ROADMAP.md).
