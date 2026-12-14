@@ -67,7 +67,7 @@
 | Durable facts / future work / navigation | PROJECT_CONTEXT.md / ROADMAP.md / PROJECT_MAP.md |
 | Cross-feature acceptance | ACCEPTANCE_CHECKLIST.md |
 | PWA release lifecycle | PWA_RUNTIME_RELEASE.md |
-| RetailOS Data architecture and lifecycle | [docs/retailos-data/README.md](../retailos-data/README.md) — SYSTEM, LIFECYCLE (SL-01..07), DATA_MAP, OPERATIONS |
+| RetailOS Data architecture, lifecycle, input validation, readiness and execution orchestration | [docs/retailos-data/README.md](../retailos-data/README.md) — SYSTEM, LIFECYCLE, DATA_MAP, OPERATIONS, INPUT_VALIDATION, READINESS, PROCESSING_ORCHESTRATION |
 | Employee Auth, session security and account lifecycle | [docs/retailos-auth/README.md](../retailos-auth/README.md) — canonical AUTH domain tree |
 | Scanner contracts/history | SCANNER_ENGINE.md / SCANNER_HISTORY.md |
 | Existing Overlay architecture / scroll-lock lifecycle | UI_OVERLAY_ARCHITECTURE.md |
