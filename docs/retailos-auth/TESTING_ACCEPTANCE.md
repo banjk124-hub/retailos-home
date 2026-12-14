@@ -46,4 +46,13 @@ Do not use real employee accounts for lifecycle testing without explicit approva
 
 ## Cross-boundary regression checks
 
-When AUTH changes, select relevant Auth Worker security tests, Data Worker contract tests (`AUTH_SERVICE` and `/v1/ws-check`), browser login/responsive tests, session-resilience tests and App startup/offline restore tests. Check current package scripts/CI wiring before claiming a test ran.
+When AUTH changes, select relevant suites and fixtures:
+- `workers/retailos-auth/test/index.test.js` — Auth Worker security/API contracts.
+- Data Worker contract tests — `AUTH_SERVICE` binding and `/v1/ws-check` behavior.
+- `tests/browser/auth-fixtures.ts` — browser Auth session/profile fixture.
+- `tests/browser/login-responsive.spec.ts` — Login, successful local session handoff and responsive states.
+- `tests/browser/jrn-06d-integration-regression.spec.ts` — App-owned logout and session cleanup.
+- `tests/browser/runtime-evidence.spec.ts` — runtime authenticated-session setup/evidence.
+- App startup/offline restore and account-management tests where present.
+
+Check current package scripts and CI wiring before claiming a test ran.
