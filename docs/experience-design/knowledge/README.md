@@ -42,6 +42,10 @@ Use the intake and workflow in [ED Workflow](../WORKFLOW.md). For an external-re
 
 Do not copy entire third-party catalogs, descriptions, previews, source bundles or assets into the repository. Preserve concise original analysis, exact source links, relevant version/date and permission status.
 
+## Functional audit capability
+
+Design Intelligence is not limited to collecting inspiration for new screens. It must be able to audit an existing RetailOS function as a complete user-facing and technical vertical slice, uncover opportunities and weaknesses across the journey, and recommend item-level Keep, Tune, Extend, Replace, Supplement, Create local or Retire decisions. Audit coverage includes experience, visual language, interactions, transitions, implementation ownership, state/data boundaries, platform behavior, accessibility, performance and connected consumers. Replacements and retirement require impact, migration, regression and rollback evidence. See [Research Protocol](./RESEARCH_PROTOCOL.md).
+
 ## Research-to-product lifecycle
 
 1. **Frame:** understand the business job and current RetailOS baseline.
