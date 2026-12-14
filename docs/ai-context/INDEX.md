@@ -20,7 +20,7 @@
 - PR #357 AUTH first-login repair and PR #358 AUTH documentation/coordination tree are merged. AUTH is supporting identity/session/security infrastructure, not the current business workstream.
 - Supabase DEV AUTH migration `20261214080000` and Hamper migrations through `20261213100000` are applied; Hamper tables/RLS/RPC boundaries were inspected read-only.
 - Current workstream and branch state: [AI_HANDOFF.md](./AI_HANDOFF.md); parallel execution rules: [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md).
-- Hamper/Product Workspace technical authority: [docs/seasonal/hamper/README.md](../seasonal/hamper/README.md); roadmap: [HAMPER_WORKSTREAM_ROADMAP.md](../seasonal/HAMPER_WORKSTREAM_ROADMAP.md). PR #356 is merged. Current owner-directed foundation work is app-wide [Input Validation](../retailos-data/INPUT_VALIDATION.md) and [Processing Orchestration](../retailos-data/PROCESSING_ORCHESTRATION.md), followed by full business-flow rediscovery with ED + PCR-01.
+- Hamper/Product Workspace technical authority: [docs/seasonal/hamper/README.md](../seasonal/hamper/README.md); roadmap: [HAMPER_WORKSTREAM_ROADMAP.md](../seasonal/HAMPER_WORKSTREAM_ROADMAP.md). PR #356 is merged. Current confirmed data concern is the Seasonal Tết parser behavior; generic orchestration/validation infrastructure is not planned. The next business step is complete flow rediscovery with full ED + PCR-01.
 
 ## Historical PS-08 continuation snapshot — 2026-12-06
 
@@ -67,7 +67,7 @@
 | Durable facts / future work / navigation | PROJECT_CONTEXT.md / ROADMAP.md / PROJECT_MAP.md |
 | Cross-feature acceptance | ACCEPTANCE_CHECKLIST.md |
 | PWA release lifecycle | PWA_RUNTIME_RELEASE.md |
-| RetailOS Data architecture, lifecycle, input validation, readiness and execution orchestration | [docs/retailos-data/README.md](../retailos-data/README.md) — SYSTEM, LIFECYCLE, DATA_MAP, OPERATIONS, INPUT_VALIDATION, READINESS, PROCESSING_ORCHESTRATION |
+| RetailOS Data architecture and lifecycle | [docs/retailos-data/README.md](../retailos-data/README.md) — SYSTEM, LIFECYCLE, DATA_MAP, OPERATIONS; Seasonal Tết-specific notes: INPUT_VALIDATION, READINESS |
 | Employee Auth, session security and account lifecycle | [docs/retailos-auth/README.md](../retailos-auth/README.md) — canonical AUTH domain tree |
 | Scanner contracts/history | SCANNER_ENGINE.md / SCANNER_HISTORY.md |
 | Existing Overlay architecture / scroll-lock lifecycle | UI_OVERLAY_ARCHITECTURE.md |
@@ -83,7 +83,7 @@
 - `docs/retailos-data/README.md` is the dedicated data-system tree and reading entry point. It owns data architecture, Snapshot/Shared Cache lifecycle, dataset/consumer mapping and data operations.
 - ADR-045 in `ARCHITECTURE.md` remains the owner-confirmed cross-app architecture decision; the data tree translates it into domain-specific contracts and evidence, not a competing ADR.
 - PCR-01 v1.2 is the data-to-experience contract linking Data Platform and Feature output to ED presentation: silent background processing, valid committed outputs, last-known-good continuity, Working State preservation and localized content updates. ED owns Page/Tab/View/Overlay navigation, interaction feedback, element choreography and experience timelines; these start from their triggers and do not wait for data readiness. The experience and data clocks may overlap but must not be conflated. PCR-01 does not define Cloud sync correctness or Feature calculation correctness.
-- The route-independent Feature Cache lifecycle is a required cross-cutting contract: app/session-scoped Feature-owned consumers, persisted processed-input identity, idempotent startup/change reconciliation, no recompute when inputs are unchanged, localized live business-state/UI updates and impact-scoped deduplicated alerts. Canonical details: [PCR-01 feature data continuity contract](PCR_01_PROGRESSIVE_CONTENT_REVEAL.md#feature-data-continuity-contract) and `docs/retailos-data/SYSTEM.md` §8.1–8.2. This lifecycle is distinct from the newly owner-directed Processing Orchestration layer, which schedules execution resources only; it does not own feature business logic. ED remains the full experience-design discipline.
+- The route-independent Feature Cache lifecycle is a required cross-cutting contract: app/session-scoped Feature-owned consumers, persisted processed-input identity, idempotent startup/change reconciliation, no recompute when inputs are unchanged, localized live business-state/UI updates and impact-scoped deduplicated alerts. Canonical details: [PCR-01 feature data continuity contract](PCR_01_PROGRESSIVE_CONTENT_REVEAL.md#feature-data-continuity-contract) and `docs/retailos-data/SYSTEM.md` §8.1–8.2. This lifecycle remains separate from each Feature's own processing implementation; no app-wide scheduler is currently justified. ED remains the full experience-design discipline.
 - Current data lifecycle gaps and SL-01..SL-07 acceptance are recorded in `docs/retailos-data/LIFECYCLE.md`.
 
 ## Historical technical workstream snapshot — 2026-12-03
