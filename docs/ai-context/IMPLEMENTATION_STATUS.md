@@ -1,7 +1,7 @@
 # Current implementation status — repository-wide snapshot (2026-12-14)
 
-**Verified DEV `main`:** `47275416ae09158afda281ee58511e1ea640e7d3` (PR #358 merge).  
-**Post-merge CI:** RetailOS CI #3672 / run `49242124114` — PASS.  
+**Verified DEV `main`:** `5c7761e3f0affded8a608a1575df7a292c5da931` (PR #358 merge).  
+**Post-merge CI:** RetailOS CI post-merge run `49278562880` — PASS.  
 **Supabase DEV:** AUTH migration `20261214080000` and Hamper migrations through `20261213100000` are applied; Hamper RLS/RPC boundary inspected read-only.  
 **Authority:** repository-wide summary; domain trees own detailed implementation state and acceptance.
 
@@ -14,7 +14,7 @@
 - Supabase DEV Hamper migrations through `20261213100000` are applied; Production untouched.
 - Automated tests do not close authenticated two-device or physical-device acceptance.
 - HMP-01/02/03/07 have source-review gaps; full three-purpose domain and Product Explorer-first flow are not implemented.
-- PR #356 is the current documentation review track; branch is synchronized with current main (0 commits behind). Exact-head CI must be green before review/merge; recheck live PR state. Owner approval is required.
+- PR #356 is the current Hamper documentation review track; branch reconciled with current main via merge commit `93484e54021ca172539efadbf72d0e464316f1f0` (0 commits behind). Exact-head CI on the reconciled head is pending.
 - Details: [Hamper technical tree](../seasonal/hamper/README.md), [workstream roadmap](../seasonal/HAMPER_WORKSTREAM_ROADMAP.md).
 
 ## Current AUTH platform role
@@ -67,7 +67,7 @@ AUTH is supporting employee identity/session across devices and protection of ap
 
 ## Design Intelligence / ED + PCR-01 knowledge — 2026-12-14
 
-- PR #359 is open on `docs/design-intelligence-ed-pcr`, based on DEV main `47275416ae09158afda281ee58511e1ea640e7d3`.
+- PR #359 merged into DEV main at `5c7761e3f0affded8a608a1575df7a292c5da931`; Design Intelligence knowledge and the experience-research Skill are available.
 - Added the Design Intelligence knowledge area: source catalog, research protocol, original pattern library, whole-product visual-language governance and provenance/adoption controls.
 - Added `retailos-experience-research` TASK Skill and integrated it into AGENTS, Product Skill, AI capability routing/evaluation, INDEX, Documentation Catalog/Authority, Technology Radar, Knowledge Preservation Map and AI Changelog.
 - Extended ED initialization so every new capability is framed from business description, with Page/Tab/View/Overlay, landing/entry/exit/back, transitions, controls, interactions, feedback, visual language and platform behavior assessed early.
