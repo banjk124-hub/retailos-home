@@ -392,6 +392,7 @@ This is not whole-app completion. Home, Library, Import/Stocktake, Login, Settin
 - Strict operational session validation remains unchanged. Only `POST /auth/change-password` uses the scoped first-password-change RPC.
 - Real employee first-login/password-change runtime acceptance remains open. Production remains untouched.
 - Open finding AUTH-FINDING-001: PWA and Worker special-character password allowlists differ. See AUTH domain status for source paths and next action.
+- Review-required AUTH-FINDING-002: Owner account-directory cache persists in IndexedDB across logout; offline continuity versus shared-device privacy needs an explicit policy decision.
 - AUTH is one concurrent domain workstream; detailed state and handoff remain in the AUTH tree, while `AI_HANDOFF.md` coordinates it with other tracks.
 
 ## Data lifecycle architecture correction — 2026-12-09
