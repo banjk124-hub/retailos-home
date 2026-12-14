@@ -14,11 +14,14 @@ Coverage does not prove every contract. Pricing script asserts the single-row re
 | PR #339 post-merge #3496 / `48979490858` | `3344769dea96267d861717e833581e17b1d0e01f` | PASS |
 | PR #356 original docs #3652 / `49125782167` | `6871d8be30ffbb0d71bac80d75f186e126478174` | PASS on old branch head only; historical evidence |
 | Main after PR #358 #3672 / `49242124114` | `47275416ae09158afda281ee58511e1ea640e7d3` | PASS; historical main baseline |
-| Main after PR #359 / `49278562880` | `5c7761e3f0affded8a608a1575df7a292c5da931` | PASS; current main baseline |
-| PR #356 reconciled head #3687 / `49279637448` | `c7534d340a047af047d1e98c4689058dfd7828e0` | IN PROGRESS; exact-head result required before merge |
+| Main after PR #359 / `49278562880` | `5c7761e3f0affded8a608a1575df7a292c5da931` | PASS; historical main baseline before PR #356 |
+| PR #356 reconciled head #3687 / `49279637448` | `c7534d340a047af047d1e98c4689058dfd7828e0` | Superseded before completion by later documentation edits; not used as merge evidence |
 | PR #356 synchronized head #3675 / `49245726939` | `aae539928eb0f08ee1408e8e9cd33191f49540f8` | PASS; pre-integration-map documentation head |
 | PR #356 integration-map head #3676 / `49246234249` | `fa8650bd3c646e3fe2a47a3ebd1d23b2d062ee93` | PASS; pre-final historical-text correction. Always require green CI on the latest live PR head before merge. |
 | PR #356 synchronized-head CI #3675 / `49245726939` | `aae539928eb0f08ee1408e8e9cd33191f49540f8` | PASS; TypeScript/build, preflight, Auth/Data Worker tests, responsive/runtime evidence and Data Platform recovery tests. The later integration-map follow-up requires its own exact-head CI. |
+
+| PR #356 final exact-head #3689 / `49279870909` | `fe02e9f635dbb811c91abb50281e55c835a1484b` | PASS; preflight, Auth/Data Worker, responsive/runtime evidence and Data Platform IndexedDB/recovery tests |
+| PR #356 post-merge main #3690 / `49280374399` | `8c1a1101b04e3e40815865c04d85744a60fcdaf7` | IN PROGRESS at this handoff snapshot |
 
 ## DEV database verification
 
