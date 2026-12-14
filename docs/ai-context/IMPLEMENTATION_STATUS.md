@@ -14,7 +14,7 @@
 - Supabase DEV Hamper migrations through `20261213100000` are applied; Production untouched.
 - Automated tests do not close authenticated two-device or physical-device acceptance.
 - HMP-01/02/03/07 have source-review gaps; full three-purpose domain and Product Explorer-first flow are not implemented.
-- PR #356 is the current Hamper documentation review track; branch reconciled with current main via merge commit `93484e54021ca172539efadbf72d0e464316f1f0` (0 commits behind). Exact-head CI on the reconciled head is pending.
+- PR #356 merged at `8c1a1101b04e3e40815865c04d85744a60fcdaf7`; final head `fe02e9f635dbb811c91abb50281e55c835a1484b`, exact-head CI #3689 passed. The documentation establishes HMP-01..12 and the current source/DEV evidence baseline.
 - Details: [Hamper technical tree](../seasonal/hamper/README.md), [workstream roadmap](../seasonal/HAMPER_WORKSTREAM_ROADMAP.md).
 
 ## Current AUTH platform role
