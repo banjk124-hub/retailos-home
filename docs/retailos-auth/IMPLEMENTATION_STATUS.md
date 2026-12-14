@@ -36,7 +36,7 @@
 ### AUTH-FINDING-001 — Password special-character policy mismatch
 
 - State: Open; source reconciliation required.
-- Worker `isValidEmployeePassword()` accepts `!@$%*_- ` (without trailing space).
+- Worker `isValidEmployeePassword()` accepts `!@$%*_-`.
 - PWA `LoginExperience.tsx` accepts `!@#$%^&*()_+=-`.
 - Impact: UI may accept a password that Worker rejects.
 - Next: decide canonical symbol set, align PWA, Worker, tests and Supabase DEV Auth strength configuration.
