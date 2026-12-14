@@ -1,16 +1,18 @@
 # Hamper & Product Workspace
 
-**Baseline reviewed:** DEV `main` `06a81ae51d498cf66e0bae4f4a4d5f82dfb98507` (2026-12-14). PR #339 rebuild is merged. Production rollout is not claimed.
+**Baseline reviewed:** DEV `main` after HMP-RD-01 merge `5d9cb4abb53b11fb2b7c78f26c505edd03e2b839` (2026-12-15). PR #339 rebuild is merged. Production rollout is not claimed.
 
 This is the technical authority for Hamper and its evolution toward Product Workspace. [HAMPER_WORKSTREAM_ROADMAP.md](../HAMPER_WORKSTREAM_ROADMAP.md) owns HMP-01..12 sequencing; this tree owns technical facts, status, evidence and gaps.
 
 | Document | Responsibility |
 |---|---|
-| [BUSINESS_DOMAIN_CONTRACT.md](./BUSINESS_DOMAIN_CONTRACT.md) | Current owner-confirmed business vocabulary, state boundaries, pricing semantics and acceptance contract |\n| [SYSTEM.md](./SYSTEM.md) | Runtime architecture and component ownership |
+| [BUSINESS_DOMAIN_CONTRACT.md](./BUSINESS_DOMAIN_CONTRACT.md) | Current owner-confirmed business vocabulary, state boundaries, pricing semantics and acceptance contract |
+| [ED_EXPERIENCE_ARCHITECTURE.md](./ED_EXPERIENCE_ARCHITECTURE.md) | HMP-RD-02 complete experience architecture: surfaces, journeys, desktop/mobile composition, visual language, motion and overlap audit |
+| [SYSTEM.md](./SYSTEM.md) | Runtime architecture and component ownership |
 | [DATA_PIPELINE.md](./DATA_PIPELINE.md) | TỒN GIÁ, Seasonal normalization, identity and validation |
 | [LOCAL_STATE.md](./LOCAL_STATE.md) | IndexedDB, caches, Working State and lifecycle |
 | [PERSISTENCE_SYNC.md](./PERSISTENCE_SYNC.md) | Supabase schema/RPC/RLS and saved-Hamper sync |
-| [EXPERIENCE.md](./EXPERIENCE.md) | Historical experience baseline; current target is defined by BUSINESS_DOMAIN_CONTRACT.md and the RD-02 ED architecture |
+| [EXPERIENCE.md](./EXPERIENCE.md) | Historical experience baseline; current target is defined by BUSINESS_DOMAIN_CONTRACT.md and ED_EXPERIENCE_ARCHITECTURE.md |
 | [INTEGRATION_MAP.md](./INTEGRATION_MAP.md) | ADR-043/045, Data, Journey/Shell, ED/PS/PCR-01, AUTH and Cloud boundaries |
 | [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md) | HMP status and source-review findings |
 | [TESTING_ACCEPTANCE.md](./TESTING_ACCEPTANCE.md) | Automated coverage, CI/DEV evidence and runtime gates |
@@ -34,6 +36,12 @@ The detailed domain contract deliberately leaves physical schema/RPC design, dis
 
 **Current source distinction:** the merged implementation still uses the previous flat saved-Hamper model and single employee-keyed Working State. The new model is a target contract, not an implemented feature.
 
+## RD-02 experience direction
+
+[ED_EXPERIENCE_ARCHITECTURE.md](./ED_EXPERIENCE_ARCHITECTURE.md) is the design authority for the redesigned experience. It separates Catalog, Product Detail, Add Destination, Draft Library, Gift Set Editor, Collection Review, Picked Gift Baskets and Collection Detail. It also specifies separate Desktop/Mobile compositions, a mobile Product Detail preview landing state, feature-specific motion choreography, ED ↔ PCR-01 boundaries and a cross-surface overlap/no-occlusion audit.
+
+RD-02 is documentation-only. It does not claim source implementation, browser visual acceptance, physical-device validation, schema changes or Production rollout. RD-03 must map data validity, local draft lifecycle and committed-state reconciliation to the exact RD-02 journeys before persistence or implementation work begins.
+
 ## Cross-domain invariants
 
 - One RetailOS App represents one store; no SITE/tenant partition inside this App without a separate owner decision.
@@ -47,12 +55,12 @@ The detailed domain contract deliberately leaves physical schema/RPC design, dis
 
 Keep states separate: source implemented → automated test covered → CI verified → DEV deployed → database applied → runtime verified → Production approved/deployed.
 
-
-## Current owner direction (2026-12-14)
+## Current owner direction (2026-12-15)
 
 1. Keep existing Data Platform, Shared Cache and Feature Cache mechanisms stable; do not add generic orchestration or validation infrastructure without evidence.
 2. The Seasonal Tết parser's all-or-nothing handling of malformed rows is a confirmed, feature-specific issue to evaluate; it does not define validation rules for other Features.
 3. Use BUSINESS_DOMAIN_CONTRACT.md as the current business authority; earlier Product Explorer/Working Basket and Customer Consultation models are superseded.
 4. Apply full ED and PCR-01 together to the complete business description. ED remains responsible for the full experience and interaction design; PCR-01 remains integrated with data and background processing. Neither is reduced to a UI-only or data-only checklist.
+5. Use ED_EXPERIENCE_ARCHITECTURE.md as the HMP-RD-02 experience authority. RD-03 must preserve its journeys while mapping source validity and lifecycle; it may identify infeasible states and propose explicit corrections rather than silently weakening the experience.
 
 Repeated GOLDCODE values and BARCODE changes are not automatic data-quality failures. Upstream ETL tracing is out of scope. Feature-specific or shared patterns may be used when justified by the new flow.
