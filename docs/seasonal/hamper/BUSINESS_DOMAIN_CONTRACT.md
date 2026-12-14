@@ -38,7 +38,7 @@ Required properties:
 - committed revision when shared;
 - one or more Gift Sets when committed.
 
-The former user-facing concept of “saved gift baskets” is now the **Picked Collections** list. Avoid retaining “Temporary Working Basket” as a third business purpose.
+The former user-facing concept of “saved gift baskets” is now the **Picked Gift Baskets** list. The domain record is called a Pick Collection; the UI list label should use the staff-facing term “Picked Gift Baskets”. Avoid retaining “Temporary Working Basket” as a third business purpose.
 
 ### 2.2 Collection type
 
