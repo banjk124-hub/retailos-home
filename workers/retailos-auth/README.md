@@ -113,7 +113,9 @@ DEV already contains the single provisioned Owner identity and its employee prof
 - `GET /auth/me` — verifies the current Supabase access token and returns the caller's current employee profile.
 - `POST /auth/bootstrap` — one-time Owner creation, protected by the bootstrap secret.
 - `POST /auth/change-password` — requires the current temporary/current password, revokes existing sessions, updates the password and forces a fresh sign-in.
+- `GET /admin/accounts/revision` — Owner-only account-directory revision check.
 - `GET /admin/accounts` — list accounts for Owner.
+- `POST /admin/accounts/batch` — Owner-only batch create/update/suspend/activate (1–50 rows).
 - `POST /admin/accounts` — Owner provisions ordinary employee accounts with a position (`sm`, `dsm`, `tl`, `hs`, `staff`) and, for Staff only, a required employment type (`full_time` or `part_time`). Owner creation is bootstrap-only. Returns a one-time temporary password.
 - `PATCH /admin/accounts/:userId` — update display name, department, organizational position and Staff employment type; Owner only.
 - `DELETE /admin/accounts/:userId` — permanently delete a non-Owner Supabase Auth identity and its cascading employee profile; audit details retain an identity snapshot.
@@ -138,7 +140,7 @@ Asymmetric Supabase JWTs are verified locally against the project's JWKS endpoin
 
 ## Password policy and multi-device behavior
 
-The Worker and first-password-change UI now enforce an 8–128 character policy requiring lowercase, uppercase, digit and at least one symbol from `!@#$%^&*()_+-=`. The new password must differ from the current/temporary password. The existing 20-character cryptographically random temporary-password generator is unchanged. DEV Supabase Auth password-strength settings have been aligned to the same minimum length and required character classes.
+The intended policy is 8–128 characters, requiring lowercase, uppercase, digit and a special character; the new password must differ from the current/temporary password. **Current source mismatch:** Worker `isValidEmployeePassword()` accepts symbols from `!@$%*_-`, while `LoginExperience.tsx` accepts the broader set `!@#$%^&*()_+=-`. Some values accepted by the UI may be rejected by Worker. Supabase DEV Auth strength configuration has not been re-verified against one canonical symbol set. Track as AUTH-FINDING-001 in `docs/retailos-auth/IMPLEMENTATION_STATUS.md`; do not treat the policies as aligned until fixed and tested. The 20-character cryptographically random temporary-password generator is unchanged.
 
 Normal PWA logout explicitly uses `scope: local` and signs out only the current device. Password change uses `scope=global`; account reset/suspension/activation rotate `credential_updated_at`, which invalidates older sessions at protected boundaries. RetailOS supports independent sessions across devices and has no device inventory/list/revoke UI or separate device registry.
 
