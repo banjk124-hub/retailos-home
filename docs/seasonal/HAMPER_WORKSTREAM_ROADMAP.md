@@ -188,7 +188,7 @@ Catalog is the Hamper landing view. Product browsing/search/filter/barcode looku
 
 ED must design the complete Hamper experience, not merely reskin existing cards or arrange screens. Scope includes:
 - Page / Tab / View / Overlay hierarchy.
-- Catalog-first discovery, Product Detail, Draft Library, Gift Set Editor, Collection Review, Picked Collections and Collection Detail.
+- Catalog-first discovery, Product Detail, Draft Library, Gift Set Editor, Collection Review, Picked Gift Baskets and Collection Detail.
 - Full surface hierarchy: app background, feature surface, panels, cards, sheets and dialogs; depth and transitions between layers.
 - Layout composition, spacing rhythm, density, typography, iconography and component grammar. Reduce repeated cards, redundant labels, noisy text and generic icon/component reuse.
 - Arrival/landing states, focus transfer, gesture response, interruption, reverse/exit and return-to-origin continuity.
