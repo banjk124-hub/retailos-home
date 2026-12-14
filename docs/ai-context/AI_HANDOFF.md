@@ -1,4 +1,40 @@
-# Current handoff — Data Platform DP-06 Snapshot Retention (2026-12-11)
+# Current handoff — parallel RetailOS workstreams (2026-12-14)
+
+**Repository:** `banjk124-hub/retailos-home`  
+**Verified DEV `main`:** `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91` (PR #357 merge).  
+**Post-merge RetailOS CI:** #3655 / run `49198409876` — PASS.  
+**Auth Worker DEV deployment:** #25 / run `49198410033` — PASS; `/ready` passed.  
+**Supabase DEV:** AUTH migration `20261214080000` applied; live RPC definitions and grants verified.  
+**Coordination model:** multiple tracks may proceed concurrently; this file is the shared routing register, not a single-workstream lock. Read [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md).
+
+## Current / observed workstream register
+
+| Track | Verified state | Next handoff |
+|---|---|---|
+| AUTH domain tree | Active documentation branch `docs/auth-domain-tree-coordination`, based on `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91` | Complete tree review/CI/merge; then resolve AUTH-FINDING-001 and run real DEV first-login acceptance. Canonical detail: [AUTH README](../retailos-auth/README.md). |
+| Hamper program documentation | PR #356 open, non-draft; branch `docs/hamper-program-continuity`, based on `badeb7e` | Rebase/review against current `main` before integration; coordinate ED/PCR/Data contracts. |
+| DP-06 Snapshot Retention | PR #337 merged 2026-12-11 | Closed for its documented scope; do not keep it as the current handoff. |
+| Snapshot on-demand cache | PR #322 open, non-draft; last updated 2026-12-08; GitHub reports `mergeable=false`; base `8bbc6b7` | Treat as unconfirmed/blocked until branch is revalidated against current `main` and owner confirms continuation. |
+| Data sample repository | PR #303 remains Draft; last updated 2026-12-08; base `03ce3f1` | Parked until explicitly resumed and rebased. |
+| Journey / CSS legacy branches | PRs #233, #229 and #204 remain open with November update dates | Parked pending owner reconfirmation; do not infer active work from open PR state. |
+| PS-08 Home | Historical PS-08 branches exist; no matching open PR appeared in current open-PR list | Revalidate branch purpose, source baseline and acceptance before treating as active. |
+
+**Rule:** Open PRs and branches are inventory, not proof of active work. Recheck live state before resuming or merging.
+
+## AUTH continuation — current
+
+- PR #357 is merged; Worker DEV deployment #25 and Supabase DEV migration/grants are verified.
+- First-password-change end-to-end test with an approved disposable DEV employee is still pending.
+- AUTH-FINDING-001: PWA and Worker special-character allowlists differ. Do not silently assume parity.
+- Full AUTH tree: [`docs/retailos-auth/README.md`](../retailos-auth/README.md). Detailed status and next action live there.
+
+## Handoff protocol
+
+For every active track, preserve exact branch/head/base, owned paths, consumed/produced contracts, dependencies, tests/CI, deployment/database/runtime evidence, remaining gaps and one next action. Before merging a shared-contract change, rebase dependent tracks and rerun relevant cross-domain tests. Use [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md).
+
+---
+
+## Historical DP-06 handoff snapshot — closed by PR #337
 
 **Repository:** `banjk124-hub/retailos-home`  
 **Verified DEV MAIN parent:** `42984ecd268b85f6bbf2142300378cdebb4ea244` (PR #336).  
@@ -23,14 +59,17 @@
 
 **Evidence rule:** source changes, CI, merged-MAIN DEV runtime and Production promotion are separate gates. Do not report unrun checks as passed.
 
-# AI handoff — RetailOS
+
+## Historical repository handoff snapshot — 2026-12-05
+
+## Historical repository handoff baseline
 
 **Repository:** `banjk124-hub/retailos-home`  
 **Verified DEV main:** `7ec7d5232482ba4a21855694bd91e8afda10b3b1` (PR #290 / DS-03E merged)  
 **Post-merge CI:** RetailOS CI #2843 / run `47475653275` succeeded for TypeScript and production builds.  
 **Active branch:** `feat/ps-08-home-experience`, based on the verified main commit.
 
-## Current continuation — PS-08 Authenticated Home
+## Historical continuation record — PS-08 Authenticated Home (2026-12-05)
 
 1. **Complete:** static Home source ownership/cascade map is recorded in `PS_08_HOME_SOURCE_AUDIT.md`. Do not repeat the static inventory; next capture property-level computed styles and CDP matched rules on the exact baseline.
 2. Study shipped Home/workspace patterns and complete flows; translate only useful hierarchy, mixed-surface, navigation and interaction decisions to RetailOS.
@@ -72,7 +111,7 @@
 - Pages deploy success is not proof of departmental Production promotion or physical-device acceptance.
 - The latest application changes are scoped to Stocktake Import. They do not establish a new whole-app architecture or change Stocktake core, Scanner, auth, remote sync or PWA runtime contracts.
 
-## Workstream status and continuation
+## Historical workstream status snapshot — 2026-12-05
 
 | Workstream | State | Continuation |
 |---|---|---|
@@ -206,23 +245,13 @@ Follow-up source changes:
  
 Preserve employee lookup, local authentication result semantics, session persistence (identity fields only; never persist employee code), Journey handoff, scanner/camera, Import/Export, IndexedDB and PWA lifecycle.
 
-## AUTH implementation and authority — current baseline (2026-12-04)
+## AUTH domain handoff — 2026-12-14
 
-- Current system roles are only `owner` and `employee`. Owner is the singleton account authority. All other accounts are `employee`; organizational position and Staff employment type are separate profile attributes, not system permissions.
-- DEV Owner bootstrap is complete. Preserve the existing Owner; never bootstrap again or recreate the identity.
-- AUTH-05A/05B PR #285 and AUTH-05C PR #286 are merged. DEV Worker is deployed and readiness verified. Post-merge CI #2798 passed.
-- PR #287 is the current documentation-only AUTH closeout/policy PR. It records the password-policy decision, multi-device behavior and a newly discovered P1 live-session validation gap.
-- The current password implementation still enforces 12 characters. Owner target is 8–128 characters with lowercase + uppercase + digit + special character; Worker, Supabase Auth settings and UI implementation are pending.
-- Multi-device sessions are allowed by default. Logout is current-device only (`scope: local`); password change/security revocation is account-wide. No device inventory or per-device revoke UI exists today.
-- P1: Worker locally verifies asymmetric JWTs but does not confirm the session remains live before privileged service-role operations. Resolve and test before AUTH closeout.
-- Canonical records: [AUTH_PROVISIONED_ACCOUNTS.md](../architecture/AUTH_PROVISIONED_ACCOUNTS.md) and [AUTH_HARDENING_READINESS.md](../architecture/AUTH_HARDENING_READINESS.md).
-- Do not use real employee accounts for lifecycle testing. Use a separately approved disposable DEV identity only. No Production changes without explicit approval.
+AUTH's canonical detail is [`docs/retailos-auth/README.md`](../retailos-auth/README.md); Shared Context no longer duplicates the AUTH specification.
 
-## AUTH policy update — 2026-12-04 (current owner direction)
-
-- Employee-defined password is implemented in Worker and first-password-change UI: 8–128 characters, lowercase + uppercase + digit + symbol from `!@#$%^&*()_+-=`, and must differ from current/temporary password. Temporary passwords remain 20 cryptographically random characters. DEV Supabase Auth Dashboard strength settings still need alignment before Worker deployment.
-- Multi-device: allow one employee account to hold independent sessions on multiple devices by default. Normal logout is current-device only (`scope: local`); password change/reset, suspension and security incident response are account-wide revocation events.
-- Supabase Free does not count each device as a separate MAU; default active sessions are unlimited. Built-in session timebox, inactivity timeout and single-session controls are Pro+ only. More devices may increase request/egress volume but do not inherently require Pro.
-- RetailOS does not yet have device inventory or per-device revoke UI. Do not add it merely to support multi-device login.
-- P1 remediation implemented in PR #287: service-role-only `retailos_is_session_live` RPC checks the `auth.sessions` row, active account, forced-password-change state and credential epoch. Worker `/auth/me`, password change and Owner account-management routes fail closed when the session is revoked. Migration must be applied and verified in DEV before Worker deployment.
-- Canonical detail: `docs/architecture/AUTH_PROVISIONED_ACCOUNTS.md`, sections 17–18.
+- PR #357 merged at `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91`; exact-head CI #3654 and post-merge CI #3655 passed.
+- Auth Worker DEV deployment #25 succeeded and `/ready` passed.
+- Supabase DEV migration `20261214080000` is applied; live RPC definitions and grants were verified.
+- Actual employee first-login/password-change runtime acceptance remains open.
+- AUTH-FINDING-001: Worker and PWA special-character allowlists differ. Next code PR must reconcile the canonical policy across UI, Worker, tests and Supabase settings.
+- Keep strict `retailos_is_session_live` for operational access. Only `/auth/change-password` uses the scoped password-change RPC.
