@@ -8,6 +8,7 @@
 - DEV evidence: Hamper migrations through `20261213100000` applied; RLS/RPC boundary inspected read-only. PR #339 CI #3495 and post-merge #3496 passed. Two-device/physical-device acceptance pending. Production untouched.
 - Documentation: establish `docs/seasonal/hamper/`; reconcile roadmap, Seasonal/Hamper history, ED experience and Shared Context. No app source, migration, Worker or Production setting changed.
 - Owner direction: Temporary Working Basket is device-local only; ED may reuse, extend, combine or create feature-local mechanisms; PCR-01 governs data validity/continuity, not a universal presentation engine. AUTH remains supporting identity/session/security infrastructure.
+- Final reconciliation: removed the obsolete proposal to synchronize Temporary Working Basket across one employee's devices from historical Hamper/ED records; added the explicit ADR-043/045, Journey/Shell, Data Platform, ED/PS/PCR-01, AUTH and Cloud integration map.
 
 ## 2026-12-14 — AUTH first-login repair and documentation governance
 
