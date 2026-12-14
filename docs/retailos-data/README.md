@@ -51,7 +51,7 @@ PCR-01 là hợp đồng trình bày tính liên tục khi dữ liệu thay đ�
 
 ## Không nằm trong phạm vi
 
-Không xây central Feature scheduler, dependency registry, universal recalculation engine, Feature Cache coordinator, Supabase Realtime cho Snapshot, network polling hoặc bắt buộc Web Push. Shared Cache consumer được phép đối soát định kỳ dữ liệu IndexedDB cục bộ khi app đang visible; đây không phải polling Cloud/API. WebSocket chỉ tồn tại trong thời gian app runtime active, không phải kết nối chạy sau khi app đóng. Không triển khai business logic vào Worker/Shared Cache. Feature-specific cache/recompute/integration sẽ làm cùng từng Feature khi có yêu cầu thực tế.
+Không xây central business dependency registry, universal recalculation engine hay Feature Cache coordinator. Tuy nhiên, theo owner direction ngày 2026-12-14, cần audit và thiết kế một **Processing Orchestration** layer dùng chung để điều phối tài nguyên thực thi giữa các Feature (priority, bounded concurrency, load-aware scheduling, Main Thread budget, Worker dispatch, cancellation/backpressure/recovery). Tầng này không sở hữu business logic hoặc Feature Cache. Shared Cache consumer vẫn là lifecycle/invalidation primitive; không đồng nhất nó với execution scheduler. Không thay đổi các quyết định riêng về Supabase Realtime cho Snapshot, network polling hoặc Web Push.
 
 **Lưu ý về Feature processing:** Không có central scheduler không đồng nghĩa với việc Feature chỉ xử lý khi mở màn hình. Mọi Feature có derived Feature Cache phải tuân thủ hợp đồng consumer app/session-scoped độc lập route, processed-input identity, idempotent reconciliation và last-known-good tại [PCR-01](../ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md#feature-data-continuity-contract) và [SYSTEM §8](./SYSTEM.md#8-feature-and-presentation-boundary). Dùng `startSharedDatasetConsumer` làm mặc định cho lifecycle chung; mỗi Feature vẫn tự khai báo input, source identity, processor, business calculation, Feature Cache và Working State. Helper này không phải scheduler hay business coordinator.
 
@@ -63,3 +63,8 @@ Không xây central Feature scheduler, dependency registry, universal recalculat
 4. Không xóa hoặc thay thế hành vi legacy khi chưa trace caller và migration.
 5. Không đưa trạng thái kỹ thuật pipeline lên UI nhân viên.
 6. DEV verification, merge, deploy và Production promotion là các gate riêng.
+
+
+## Processing Orchestration — owner-directed design work (2026-12-14)
+
+The next cross-feature data/runtime foundation is a shared execution-mechanics layer. It must coordinate work, not centralize feature processing. Each Feature continues to own its inputs, processor, business rules, output persistence, cache identity and readiness. The detailed boundary and candidate responsibilities are in [SYSTEM.md §12](./SYSTEM.md#12-processing-orchestration-boundary-owner-direction-2026-12-14). Implementation is not yet present or approved by this documentation update; source audit, workload evidence and API design are the next steps.
