@@ -41,6 +41,16 @@ Account Management checks `/admin/accounts/revision` before fetching `/admin/acc
 
 Temporary passwords are displayed once after create/reset. The UI instructs Owner to transfer them through a safe internal channel; do not persist or log them.
 
-## Cross-feature contract
+## Cross-feature contract and consumers
+
+`EmployeeSession` is Auth-owned identity semantics exposed as a shared domain contract in `src/shared/domain/employee.ts`. It is consumed by:
+- `src/App.tsx` — app-level employee/session state.
+- `src/platform/journey/journeyPageRegistry.tsx` — authenticated Page props.
+- `src/platform/shell/AuthenticatedAppShell.tsx` — authenticated Shell props.
+- `src/features/home/HomeScreen.tsx` — Home employee context.
+- `src/features/stocktake/components/StocktakeModule.tsx` and `StocktakePresentation.tsx` — Stocktake context/presentation.
+- `src/features/stocktake-import/components/StocktakeImportModule.tsx` — Import context.
+
+`DepartmentId` is shared through `src/shared/domain/department.ts`; labels/configuration are resolved through `src/shared/config/departments.ts`. Stocktake and Stocktake Import also consume `LOCAL_EMPLOYEE_DIRECTORY` from the legacy `employeeDirectory.ts` as local export/operation data; this directory is not the AUTH identity source and does not authorize server access.
 
 `EmployeeSession` is a shared identity/presentation contract, not a permission token. Keep system role, position, department and employee-code semantics stable; inspect all consumers before changing fields or persistence.
