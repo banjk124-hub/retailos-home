@@ -2,7 +2,7 @@
 
 **Status:** Source audit; no generic readiness engine or new runtime contract is proposed.
 **Baseline inspected:** DEV `main` `06a81ae51d498cf66e0bae4f4a4d5f82dfb98507` (2026-12-14).
-**Scope:** Existing Seasonal processor diagnostics and their relationship to the current Tết workflow. This document does not define readiness for every RetailOS Feature.
+**Scope:** Existing Seasonal processor diagnostics and their relationship to the current Tết workflow. This does not define readiness for every RetailOS Feature.
 
 ## 1. Source audit
 
@@ -11,11 +11,11 @@
 - The inspected Hamper workspace does not use `getSeasonalProcessorStatus()` as an explicit source-processing gate.
 - Existing Hamper checks for catalog metadata, price/stock and conflicts are feature-specific checks, not proof of a complete readiness model.
 
-## 2. What this evidence means
+## 2. Meaning of the evidence
 
-There is a visible integration gap between existing Seasonal processor diagnostics and the current Tết workspace. That gap should be evaluated against the actual actions in the current feature. It does not justify a shared app-wide readiness evaluator.
+There is a visible integration gap between existing Seasonal processor diagnostics and the current Tết workspace. That gap should be evaluated against the actual actions in the feature. It does not justify a shared app-wide readiness evaluator.
 
-Do not assume that every screen must wait for all processing to finish. Navigation and interaction remain governed by ED. PCR-01 governs the validity and continuity of data-backed content. The Feature defines what its particular operation needs.
+Do not assume every screen must wait for all processing to finish. Navigation and interaction remain governed by ED. PCR-01 governs validity and continuity of data-backed content. The Feature defines what its particular operation needs.
 
 ## 3. Bounded next step
 
@@ -26,7 +26,7 @@ Until then:
 - Do not add a universal readiness schema, evaluator, registry or cross-feature gate.
 - Do not block unrelated navigation or interactions merely because a processor is working or degraded.
 - Do not infer new save/pick requirements from the old Hamper draft flow.
-- Preserve last-known-good content according to the existing PCR-01 and Feature contracts.
+- Preserve last-known-good content according to existing PCR-01 and Feature contracts.
 
 ## 4. Acceptance for any later change
 
