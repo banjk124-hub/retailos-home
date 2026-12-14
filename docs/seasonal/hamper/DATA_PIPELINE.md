@@ -4,7 +4,7 @@
 
 The repository contains `scripts/STEP_7_SNAPSHOT_PUBLISHER.gs`, which publishes the `TỒN GIÁ` sheet as dataset `ton-gia`. The publisher reads a separate spreadsheet documented in [RetailOS Data Map](../../retailos-data/DATA_MAP.md).
 
-The upstream RAW/workbook collection and complete Apps Script ETL chain are not fully represented in this repository. Full RAW → ETL → TỒN GIÁ lineage is not verified. Do not infer an upstream stable row ID from publisher output.
+This workstream does not require upstream RAW/ETL lineage tracing. The current task is to make the app's input handling resilient and preserve the observed retail behavior. Do not infer a permanent product identity from the publisher's snapshot-local row metadata.
 
 ## Pipeline
 
@@ -30,7 +30,9 @@ All original cells remain in `sourceColumns`; GOLDCODE/BARCODE remain strings an
 
 ## Seasonal validation and identity
 
-`parseSeasonalCatalogRows()` requires exact header count/order. Blank rows are skipped. A non-array row, wrong row width, missing GOLDCODE or missing product name throws and fails the whole parse. Invalid stock becomes `null`; invalid image becomes `null`. Price belongs to Hamper.
+`parseSeasonalCatalogRows()` currently requires exact header count/order. Blank rows are skipped. A non-array row, wrong row width, missing GOLDCODE or missing product name throws and fails the whole parse. Invalid stock becomes `null`; invalid image becomes `null`. Price belongs to Hamper.
+
+**Owner clarification (2026-12-14):** repeated GOLDCODE values are part of the observed catalog behavior and must not be treated as invalid by themselves. In the common case, repeated codes have the same selling price and barcode differences can reflect code changes; where rows represent genuinely distinct variants (e.g. apparel size/type), they are already represented as separate rows and may also have different names. AppSheet's long-running use has not shown a material business failure from this pattern. Do not aggregate, quarantine, reject or force re-selection solely because GOLDCODE repeats or BARCODE changes. Preserve distinct source rows and evaluate continuity against the actual re-described workflow. A changed name/barcode alone is not proof of a new product or a corrupt row.
 
 Snapshot-local row IDs: one row per GOLDCODE → `gold:<GOLDCODE>`; multiple rows with unique pair → `gold-bar:<GOLDCODE>:<BARCODE>`; repeated/blank BARCODE in a multi-row group → `ambiguous:<GOLDCODE>:<sourceRowNumber>`.
 
@@ -44,8 +46,8 @@ Hamper reads only `GIÁ BÁN HIỂN THỊ` (column 11), never falls back to `GI�
 
 ## Findings
 
-**HMP-FINDING-001 — draft resolver can remap without checking stored barcode.** `resolveHamperDraftProduct()` returns the sole current row for a GOLDCODE before checking stored barcode/identity mode. `scripts/test-tet-hamper-pricing.mjs` explicitly expects a previously pair-identified draft to resolve to the sole current row even if its barcode differs. This conflicts with the no-guessing requirement when continuity cannot be proven. Decide the safe transition rule, then change resolver/tests together. No code/test changed in this review.
+**HMP-FINDING-001 — resolver behavior requires business-flow rediscovery, not an assumed defect.** The current resolver returns the sole current row for a GOLDCODE before checking stored barcode/identity mode, and an existing test expects this behavior when a formerly pair-identified draft encounters one remaining row. Owner clarification confirms that GOLDCODE/BARCODE changes commonly occur without a meaningful business-product change and that the draft model itself may be replaced by the redesigned workflow. Do not change this resolver or its tests in isolation. Reassess identity continuity only after the owner re-describes the complete Product Explorer / selection / save flow.
 
 **HMP-FINDING-002 — row quarantine absent.** Parser throws on malformed row width or missing GOLDCODE/name. It has no quarantine output preserving raw row, provenance and validation reason. HMP-02 remains open.
 
-HMP-01 requires full upstream lineage, observed duplicates, stable/unstable discriminator analysis, safe resolver behavior and migration impact. HMP-02 requires validation matrix, valid/quarantined/rejected classification, atomicity, provenance and tests. Do not change the 11-column publisher contract before tracing ETL and consumers.
+HMP-01 is deferred to business-flow rediscovery; upstream ETL tracing is explicitly out of scope. HMP-02 is the immediate data-input priority: distinguish dataset/schema failure from row-level defects, preserve raw row/provenance/reason in quarantine, and continue processing unaffected safe rows where integrity permits. Missing optional values are not errors by default. Keep the 11-column publisher contract unchanged.
