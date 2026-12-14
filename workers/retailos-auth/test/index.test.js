@@ -698,8 +698,8 @@ test("first-use password change verifies the temporary password and rotates the 
   const calls = [];
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
-    if (url.endsWith("/rest/v1/rpc/retailos_is_password_change_session_live")) return Response.json(true);
     calls.push({ url, init });
+    if (url.endsWith("/rest/v1/rpc/retailos_is_password_change_session_live")) return Response.json(true);
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
     if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
       user_id: USER_ID, employee_code: "20286233", display_name: "Staff",
