@@ -12,6 +12,26 @@ The agent is responsible for discovering and translating the experience—not wa
 - Make routine design and implementation decisions autonomously. Ask only for missing facts or consequential choices that cannot safely be inferred.
 - Never present a proposal, generated visual, prototype or passing build as owner approval or runtime proof.
 
+## Stage 0 — Mandatory feature initialization and ED/PCR-01 intake
+
+Run this stage whenever a new capability, feature, workflow, Page family or materially changed user-facing experience is initialized. The owner may provide only a business description; ED is responsible for discovering the experience implications. Do not wait for a separate UI request or for business logic to be implemented.
+
+Create a concise intake record containing:
+- Business objective, employee job, users, operational context, success and non-goals.
+- Initial Page/Tab/View/Overlay hypothesis and entry/exit/return context.
+- Landing/arrival and departure behavior; forward and reverse/back transition questions.
+- Likely interaction/control families, action semantics and expected immediate/business feedback.
+- Content hierarchy, information density, visual character and platform differences.
+- Unknowns requiring source inspection, external research, prototype or owner decision.
+- PCR-01 applicability: data sources, authority, readiness, valid commit/change signal, Feature-owned calculation/cache, Working State, offline/last-known-good continuity and user-visible business impact—or an explicit not-applicable reason for this slice.
+
+This is an initial assessment, not a premature UI specification. Revise it as source and workflow evidence emerge. The complete ED and PCR-01 contracts remain authoritative.
+
+A feature may begin with a local concept or a new mechanism if existing RetailOS patterns do not fit. Do not force it into current components, tokens or engines. Conversely, do not create a new shared foundation without demonstrated need. When external examples can materially improve the result, invoke the [Design Intelligence Research Protocol](./knowledge/RESEARCH_PROTOCOL.md) and `retailos-experience-research` Skill.
+
+**Output:** an ED/PCR-01 intake frame with known facts, hypotheses, data applicability and unresolved experience decisions.
+
+
 ## Stage 1 — Frame the business problem and operating context
 
 Inspect the request, current feature, source, relevant documentation, data/state contracts and available runtime evidence.
@@ -79,6 +99,10 @@ Design the experience as one coherent system. Decide the following based on the 
 7. **Feedback model:** define state response for every important control/content element; decide when to morph an existing icon/label/control, update a local surface, use inline feedback or open an overlay. Avoid default text insertion/layout shifts.
 8. **Platform model:** capability and distinct Desktop/Mobile composition, navigation, information density, input, transition geometry and interaction. Do not equate responsive layout with feature parity.
 9. **Content model:** real Vietnamese labels, realistic values, units, dates, status vocabulary, empty/error copy and data density.
+11. **Whole-product coherence and feature expression:** identify the product-level identity/quality principles that should remain recognizable, then define the feature's own visual language. Explicitly consider spacing/rhythm, flow, semantic color, typography, surfaces/materials, border/depth, backgrounds, imagery, shaders/VFX, iconography and motion. Do not equate coherence with reusing the same component or visual treatment.
+12. **Reference and knowledge provenance:** when using external examples, record what was actually inspected, source/version/author, access and license status, what principle is being adapted, and what must not be copied.
+
+
 10. **Data-to-experience boundary:** trace source readiness → valid commit/change signal → Feature-owned calculation/cache/Working State → affected rendered content under PCR-01. Keep this data clock separate from ED's navigation and interaction timelines.
 
 Choose the strongest set of patterns for the workflow. A feature may use shared foundations, extend them, or create a feature-local composition, component family, visual language or motion engine. Seasonal is not required to use every shared mechanism. If a feature-local solution later proves reusable, propose a separate promotion decision.
@@ -148,6 +172,9 @@ Before implementation, map the proposal to the actual system:
 - Browser APIs, platform capability, camera/scanner/keyboard/touch and OS lifecycle where relevant.
 - Accessibility: semantic structure, keyboard, focus order, screen reader, contrast, target size and reduced motion.
 - Performance: bundle impact, CPU/GPU, memory, layout/paint cost, animation frame stability and lower-end device fallback.
+- PWA install/update/release contracts, security, privacy, licensing and maintenance.
+- External reference provenance, source/item license, attribution, account/paid access, usage restrictions and whether the actual source was inspected or only a preview.
+- Whole-product coherence versus feature-local expression; avoid both arbitrary inconsistency and forced component uniformity.
 - PWA install/update/release contracts, security, privacy, licensing and maintenance.
 - Migration, existing consumers, rollback and regression scope.
 
