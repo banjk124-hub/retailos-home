@@ -72,13 +72,15 @@ Define when catalog data is safe for each action, integrating PCR-01 and the own
 
 Requirements:
 - Distinguish current source, stale Last Known Good, active processing, failed/unsafe processing and valid committed Feature output.
-- While relevant source processing/reconciliation is active, block product lookup/selection used to build a Hamper and block save. Do not expose a false-ready catalog.
-- Once processing finishes and the required output is valid, enable the feature immediately; do not add an unnecessary long wait or loading sequence.
-- On returning to an open/parked Hamper, detect actual source changes and reconcile the Working State.
-- Last Known Good may remain visible under policy, but it is not automatically eligible for a business mutation when readiness is unsafe.
+- Do not apply a global ready/not-ready switch to the entire Feature. Determine which data and fields each action actually requires.
+- A partial but valid catalog may support browsing or lookup while individual rows/actions that depend on missing or invalid fields remain unavailable.
+- One quarantined row or missing optional value must not block unrelated valid rows, navigation or other actions.
+- Last Known Good may remain available under policy; its freshness and action eligibility must be explicit rather than assumed.
+- A save/mutation is blocked only when its required business inputs are missing, stale beyond policy or unsafe; do not block it merely because unrelated rows are quarantined.
+- ED transitions proceed on their own trigger timeline. PCR-01 controls when data-backed values/actions are valid; neither clock waits for the other.
 - ED transitions may proceed in parallel with processing; animation must neither delay nor fake readiness.
 
-**Exit evidence:** explicit action/readiness matrix, PCR-01 integration, stale/active/failed/new-source tests and user-visible state rules.
+**Exit evidence:** action-to-input dependency matrix, partial/quarantined/LKG/processing/failed tests, PCR-01 integration and user-visible state rules.
 
 ### Stage B — Cache ownership and processing architecture
 
@@ -223,9 +225,9 @@ Audit and resolve as part of the responsive experience, not as an isolated CSS p
 
 | Milestone | Issues | Primary outcome | Gate |
 |---|---|---|---|
-| M1 — Data correctness | HMP-01..03 | Identity, validation and readiness contracts | Source lineage and data safety proven |
+| M1 — Data input resilience | HMP-02 + input foundation | Row/field quarantine, safe partial processing and dataset rejection | Mixed valid/invalid fixtures; LKG preserved |
 | M2 — Cache lifecycle | HMP-04..05 | Canonical ownership and cold/warm lifecycle | No duplicate source of truth; bounded cache policy |
-| M3 — Processing model | HMP-06..07 | Evidence-based execution model plus identity/concurrency safety | Correctness, stale-result protection and bounded resources verified; no coordinator assumed |
+| M3 — Processing Orchestration | HMP-06 + app-wide foundation | Shared execution scheduling, priority, bounded resources and Worker/Main Thread adapters | Measured responsiveness, fairness, cancellation and stale-result protection |
 | M4 — Domain state | HMP-08..09 | Explicit saved purposes and local Working State | Schema/lifecycle and conversion/discard behavior verified |
 | M5 — Product workflow | HMP-10 | Product Explorer-first flow | End-to-end flow and product identity verified |
 | M6 — Experience | HMP-11..12 | UI/UX and mobile Dock correction | Responsive, accessibility and no-occlusion acceptance |
@@ -233,7 +235,7 @@ Audit and resolve as part of the responsive experience, not as an isolated CSS p
 
 Dependency flow:
 
-`HMP-01 → HMP-02 → HMP-03 → HMP-04 → HMP-05; HMP-06 and HMP-07 may be investigated independently, with HMP-07 correctness required regardless of HMP-06 outcome; then HMP-08 + HMP-09 → HMP-10 → HMP-11 + HMP-12 → M7`
+`Input audit/validation → Processing Orchestration design → action-scoped readiness → full owner-described business flow + ED/PCR-01 → revised domain/experience implementation`. HMP-07 source-commit ordering correctness remains independently required; it is not solved automatically by adding a scheduler.
 
 HMP-06 and HMP-07 share an integration boundary but may be investigated independently; HMP-07 correctness is required regardless of whether a coordinator is selected. HMP-11 and HMP-12 may share implementation, but HMP-12 retains a distinct acceptance item. Discovery/research may overlap when it does not depend on an unresolved contract; implementation must respect the dependency gates.
 
@@ -245,7 +247,7 @@ This workstream must reuse and reconcile the current owners rather than create p
 
 | Existing owner / contract | Required integration |
 |---|---|
-| ETL / Apps Script / Tồn Giá publisher | Trace actual upstream lineage and preserve current output compatibility until impact is proven |
+| STEP7 Publisher / Tồn Giá | Preserve the current 11-column output contract; upstream RAW/ETL tracing is out of scope for this workstream |
 | ADR-045 | Frontend-first, Snapshot-driven, local-first, cost-aware; classify each data flow before adding Cloud/Realtime |
 | RetailOS Data / Shared Local Cache | Canonical snapshot source, release/transfer/atomic commit and cache lifecycle |
 | Seasonal Shared Derived Cache | Shared Seasonal-derived data owner; verify current implementation and consumers |
@@ -339,9 +341,9 @@ An issue/milestone is closed only when:
 
 ## 7. Current continuation checkpoint
 
-**Program state:** PR #339 source is already merged; current priority is source-grounded review and technical documentation, not assuming all HMP issues are unimplemented.
+**Program state:** PR #339 source is already merged. The owner has redirected immediate work to app-wide Data Input & Validation and Processing Orchestration before re-describing the complete Hamper business flow.
 
-**Current main:** `8c1a1101b04e3e40815865c04d85744a60fcdaf7` (PR #358 merge).  
+**Current main reviewed:** `06a81ae51d498cf66e0bae4f4a4d5f82dfb98507` (2026-12-14). 
 **PR #356:** merged at `8c1a1101b04e3e40815865c04d85744a60fcdaf7`; exact-head CI #3689 / run `49279870909` passed on `fe02e9f635dbb811c91abb50281e55c835a1484b`. The branch had been reconciled with main before merge.
 
 **Verified implementation:** Seasonal normalized cache; Hamper Feature Cache and row diff; employee Working State; App-scoped saved-Hamper cache; explicit save/archive RPCs with revision/idempotency; private Broadcast/Replay; DEV migrations through `20261213100000`.
@@ -350,7 +352,7 @@ An issue/milestone is closed only when:
 
 **Owner constraints:** Temporary Working Basket is local-only. ED may select shared, feature-local or combined mechanisms; PCR-01 governs data validity/continuity, not a universal UI/animation engine. No code, database or Production changes are authorized by this documentation update.
 
-**Next:** continue with HMP-01 lineage/resolver and HMP-02 quarantine design using the verified source baseline; follow HMP-03/HMP-07 gates before implementation.
+**Next:** complete the source-wide input-boundary inventory and representative task performance baseline; refine the two app-wide design contracts before any runtime implementation.
 
 
 ## 5. Owner-directed re-sequencing — 2026-12-14
@@ -363,3 +365,8 @@ The immediate execution order is no longer to close product identity or rebuild 
 4. **Full business-flow rediscovery:** owner will re-describe the complete Hamper/Product Workspace flow. Apply full ED and PCR-01 concurrently from that description; do not preserve the current draft model as a mandatory target.
 
 HMP-01 resolver details are deferred until step 4. HMP-02/03 and HMP-06 are promoted as the immediate platform foundation. This is a sequencing update, not a claim of implementation or Production authorization.
+
+
+## Owner-directed re-sequencing — 2026-12-14
+
+The detailed app-wide designs now live in the RetailOS Data tree: [INPUT_VALIDATION.md](../retailos-data/INPUT_VALIDATION.md) and [PROCESSING_ORCHESTRATION.md](../retailos-data/PROCESSING_ORCHESTRATION.md). HMP-02/HMP-06 are the immediate platform foundation. HMP-03 is action-scoped, not a global gate. HMP-01 resolver and the current draft model are deferred until the owner re-describes the complete business flow. ED and PCR-01 must be applied together to that new description, not treated as a later UI pass.
