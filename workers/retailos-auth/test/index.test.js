@@ -449,7 +449,7 @@ test("password policy accepts the 8-character minimum only when all required cha
         department_id: "fmcg", role: "employee", position_code: "staff", employment_type: "full_time",
         status: "active", must_change_password: true,
       }]);
-      if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
+      if (url.endsWith("/rest/v1/rpc/retailos_is_password_change_session_live")) return Response.json(true);
       throw new Error("password validation must reject before credential verification");
     };
     const response = await worker.fetch(new Request("https://auth.example/auth/change-password", {
@@ -475,7 +475,7 @@ test("password change rejects the current password before global sign-out", asyn
       department_id: "fmcg", role: "employee", position_code: "staff", employment_type: "full_time",
       status: "active", must_change_password: true,
     }]);
-    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_password_change_session_live")) return Response.json(true);
     throw new Error("same-password request must stop before upstream credential verification");
   };
   try {
@@ -525,7 +525,7 @@ test("password change refuses a wrong current credential", async () => {
   const urls = [];
   globalThis.fetch = async (input) => {
     const url = String(input);
-    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_password_change_session_live")) return Response.json(true);
     urls.push(url);
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
     if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
@@ -671,7 +671,7 @@ test("first-use password change verifies the temporary password and rotates the 
   const calls = [];
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
-    if (url.endsWith("/rest/v1/rpc/retailos_is_session_live")) return Response.json(true);
+    if (url.endsWith("/rest/v1/rpc/retailos_is_password_change_session_live")) return Response.json(true);
     calls.push({ url, init });
     if (url.endsWith("/auth/v1/user")) return Response.json({ id: USER_ID });
     if (url.includes("/rest/v1/employee_accounts?select=")) return Response.json([{
@@ -716,6 +716,8 @@ test("first-use password change verifies the temporary password and rotates the 
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { success: true, reauthenticate: true });
     assert.equal(calls.some((call) => call.url.includes("/auth/v1/logout?scope=global")), true);
+    assert.equal(calls.some((call) => call.url.endsWith("/rest/v1/rpc/retailos_is_password_change_session_live")), true);
+    assert.equal(calls.some((call) => call.url.endsWith("/rest/v1/rpc/retailos_is_session_live")), false);
   } finally {
     globalThis.fetch = originalFetch;
   }
