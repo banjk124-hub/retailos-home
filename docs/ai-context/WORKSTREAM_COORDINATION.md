@@ -26,7 +26,7 @@ These lanes are connected, not isolated projects.
 | Source/tests/migrations/runtime | Actual implementation and observed behavior | Implicit product intent when source is defective |
 | PR/CI/deployment records | Exact change set and evidence at a commit | Permanent technical specification |
 
-Create a domain tree when a subsystem has multiple technical layers, lifecycle, security/data contracts, several consumers or ongoing work that needs handoff. Start with an entry README; split files by distinct responsibility, not by arbitrary size.
+Each independently owned business capability, feature/module or platform service should have its own documentation tree when it has a distinct workflow, lifecycle, technical contract, status or downstream consumers. The tree granularity is the product capability/function, not every individual source-code function or UI component. Small helpers and components stay documented inside their owning capability tree. Start with an entry `README.md` and, as applicable, give the tree its own architecture/contract, implementation status, testing/acceptance, integration map and history; add API, data, security, operations or UX documents where that capability needs them. Shared Context indexes and coordinates these trees without copying their detailed contracts.
 
 ## 3. Shared status versus domain status
 
