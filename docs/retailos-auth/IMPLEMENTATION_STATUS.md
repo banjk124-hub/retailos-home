@@ -42,6 +42,14 @@
 - Next: decide canonical symbol set, align PWA, Worker, tests and Supabase DEV Auth strength configuration.
 - No code fix is included in this documentation-tree work.
 
+### AUTH-FINDING-002 — Owner directory cache retention on shared devices
+
+- **State:** Review Required; policy decision needed, not a confirmed exploit.
+- `employeeAccountDirectoryCache.ts` stores employee code, name, department, system role, position, employment type, status, forced-password flag and creation date in IndexedDB `retailos-auth-device-cache`.
+- `App.handleLogout` clears the Auth session and other local session/module state but does not clear this Owner directory cache; `AccountManagementView` can reuse it for offline/stale display.
+- **Trade-off:** retaining it supports offline Owner access; clearing it on logout reduces residual employee-directory data on shared devices.
+- **Next:** decide the intended shared-device/offline retention policy, then implement bounded retention/clear behavior and regression tests only after owner approval.
+
 ## Remaining runtime acceptance
 
 1. Use an approved disposable DEV employee with a temporary password.
