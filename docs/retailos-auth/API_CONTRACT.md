@@ -12,7 +12,7 @@
 | POST | `/auth/login` | Public, rate-limited | Employee code/password; returns Supabase session and employee profile |
 | GET | `/auth/me` | Bearer session | Strict live-session check; returns profile or 401 |
 | POST | `/auth/bootstrap` | One-time bootstrap secret | Creates singleton Owner only if none exists; DEV bootstrap complete |
-| POST | `/auth/change-password` | Bearer session | Scoped password-change RPC, current-password check, global sign-out, password update, epoch rotation and audit |
+| POST | `/auth/change-password` | Bearer session; rate-limited | Scoped password-change RPC, current-password revalidation, global sign-out, password update, epoch rotation and audit. PWA currently exposes it in the mandatory first-change flow; Worker also permits an authenticated employee to change their own password with the current password. |
 | GET | `/admin/accounts/revision` | Active Owner + strict session | Monotonic directory revision |
 | GET | `/admin/accounts` | Active Owner + strict session | Employee account directory |
 | POST | `/admin/accounts` | Active Owner + strict session | Create employee; return temporary password once |
