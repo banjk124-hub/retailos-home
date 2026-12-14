@@ -59,10 +59,10 @@ This item is limited to the confirmed all-or-nothing parser behavior in `src/fea
 
 Required data classes:
 - **Valid row:** eligible for the pickable catalog.
-- **Quarantined row:** raw values and identity/provenance retained, with explicit validation reason; excluded from picking until resolved.
+- **Potential row isolation:** consider only if actual Seasonal Tết cases show it is safe and useful; do not create a general quarantine contract or infer picking rules from the old workflow.
 - **Rejected dataset:** dataset-level structural/schema/integrity failure; do not replace Last Known Good.
 
-A single isolated bad row must not automatically discard all otherwise safe rows when it can be quarantined. Preserve raw values, source location/row metadata and reason codes. Do not silently drop rows, invent values or invent arbitrary error thresholds. Define safe partial-commit semantics and whether accepted rows plus quarantine diagnostics are committed atomically.
+The current parser's all-or-nothing behavior is confirmed. Whether a malformed row can be isolated safely is still a business/technical decision for Seasonal Tết; do not assume partial commit is always correct. Preserve last-known-good output if parsing/replacement fails. Do not invent field requirements or error thresholds.
 
 **Exit evidence:** representative Seasonal input fixtures and a focused decision on safe row isolation versus explicit parse rejection, with last-known-good recovery tests. No generic quarantine infrastructure is implied.
 
@@ -74,9 +74,9 @@ Requirements:
 - Distinguish current source, stale Last Known Good, active processing, failed/unsafe processing and valid committed Feature output.
 - Do not apply a global ready/not-ready switch to the entire Feature. Determine which data and fields each action actually requires.
 - A partial but valid catalog may support browsing or lookup while individual rows/actions that depend on missing or invalid fields remain unavailable.
-- One quarantined row or missing optional value must not block unrelated valid rows, navigation or other actions.
+Do not infer a universal quarantine/readiness rule from the current parser issue. Any partial-data behavior must be justified by the actual Seasonal action and data semantics.
 - Last Known Good may remain available under policy; its freshness and action eligibility must be explicit rather than assumed.
-- A save/mutation is blocked only when its required business inputs are missing, stale beyond policy or unsafe; do not block it merely because unrelated rows are quarantined.
+Do not preserve old save/mutation gates as requirements before the complete business flow is re-described.
 - ED transitions proceed on their own trigger timeline. PCR-01 controls when data-backed values/actions are valid; neither clock waits for the other.
 - ED transitions may proceed in parallel with processing; animation must neither delay nor fake readiness.
 
@@ -129,7 +129,7 @@ Current source contains Feature-owned processors and `sharedDatasetConsumer` lif
 
 #### HMP-07 — Processing Identity, Output Identity and Concurrency Safety
 
-Source/output identity and stale-result correctness are required independently of scheduler implementation. The Processing Orchestrator does not replace Feature-level source identity or commit validation.
+Source/output identity and stale-result correctness remain Feature-specific correctness concerns. No scheduler/orchestrator is assumed.
 
 Distinguish:
 - `commitId`: identity of a particular local commit/event transaction.
@@ -215,7 +215,7 @@ Audit and resolve as part of the responsive experience, not as an isolated CSS p
 
 | Milestone | Issues | Primary outcome | Gate |
 |---|---|---|---|
-| M1 — Data input resilience | HMP-02 + input foundation | Row/field quarantine, safe partial processing and dataset rejection | Mixed valid/invalid fixtures; LKG preserved |
+| M1 — Seasonal input audit | HMP-02 | Confirm Seasonal parser behavior and safe failure/recovery for real malformed-input cases | Seasonal fixtures; LKG preserved |
 | M2 — Cache lifecycle | HMP-04..05 | Canonical ownership and cold/warm lifecycle | No duplicate source of truth; bounded cache policy |
 | M3 — Processing Orchestration | HMP-06 + app-wide foundation | Shared execution scheduling, priority, bounded resources and Worker/Main Thread adapters | Measured responsiveness, fairness, cancellation and stale-result protection |
 | M4 — Domain state | HMP-08..09 | Explicit saved purposes and local Working State | Schema/lifecycle and conversion/discard behavior verified |
@@ -225,7 +225,7 @@ Audit and resolve as part of the responsive experience, not as an isolated CSS p
 
 Dependency flow:
 
-`Input audit/validation → Processing Orchestration design → action-scoped readiness → full owner-described business flow + ED/PCR-01 → revised domain/experience implementation`. HMP-07 source-commit ordering correctness remains independently required; it is not solved automatically by adding a scheduler.
+`Seasonal parser concern (if change is justified) → owner re-describes complete business flow → full ED + PCR-01 evaluation → revised domain/experience/data design`. Reassess remaining HMP items against that flow; do not retain old sequencing by default.
 
 HMP-06 and HMP-07 share an integration boundary but retain separate responsibilities; HMP-07 correctness is required regardless of scheduler behavior. HMP-11 and HMP-12 may share implementation, but HMP-12 retains a distinct acceptance item. Discovery/research may overlap when it does not depend on an unresolved contract; implementation must respect the dependency gates.
 
@@ -252,7 +252,7 @@ This workstream must reuse and reconcile the current owners rather than create p
 
 The Feature Processing Runtime proposal is cross-feature execution infrastructure. It does **not** own business logic, feature schemas, feature calculations or Cloud synchronization policy. RetailOS Data remains owner of Snapshot distribution and Shared Cache commit. Features own their derived business outputs and domain persistence. PCR-01 owns the data-to-experience readiness contract; ED owns experience timing and interaction.
 
-Do not introduce a second release manager, shared-cache implementation, duplicate consumer-lifecycle manager, router, overlay manager, motion engine, realtime channel or global business store. The owner-directed Processing Orchestrator is the shared execution scheduler; it must remain separate from lifecycle invalidation and must not become a business dependency engine. Any proposed shared capability must first identify its current owner, consumers, gaps and replacement/deprecation path.
+Do not introduce a second release manager, shared-cache implementation, duplicate consumer-lifecycle manager, router, overlay manager, motion engine, realtime channel or global business store. No shared execution scheduler is currently planned. Any proposed shared capability must first identify its current owner, consumers, a concrete evidenced gap and a replacement/deprecation path.
 
 ### Existing work to preserve and revalidate
 
@@ -338,7 +338,7 @@ An issue/milestone is closed only when:
 
 **Verified implementation:** Seasonal normalized cache; Hamper Feature Cache and row diff; employee Working State; App-scoped saved-Hamper cache; explicit save/archive RPCs with revision/idempotency; private Broadcast/Replay; DEV migrations through `20261213100000`.
 
-**Review focus:** app-wide input validation/quarantine, Processing Orchestration, action-scoped readiness, HMP-07 source-commit concurrency and the gap between current saved Tết Hamper workflow and the eventual Product Workspace flow. See [Hamper implementation status](./hamper/IMPLEMENTATION_STATUS.md) and the RetailOS Data designs.
+**Review focus:** the confirmed Seasonal Tết parser behavior and the need to rediscover the complete business flow. Do not assume the current saved-Hamper workflow or draft model is retained. See [Hamper implementation status](./hamper/IMPLEMENTATION_STATUS.md) and the feature-scoped data notes.
 
 **Owner constraints:** Temporary Working Basket is local-only. ED may select shared, feature-local or combined mechanisms; PCR-01 governs data validity/continuity, not a universal UI/animation engine. No code, database or Production changes are authorized by this documentation update.
 
@@ -347,4 +347,4 @@ An issue/milestone is closed only when:
 
 ## 8. Owner-directed re-sequencing — 2026-12-14
 
-The detailed app-wide designs now live in the RetailOS Data tree: [INPUT_VALIDATION.md](../retailos-data/INPUT_VALIDATION.md), [PROCESSING_ORCHESTRATION.md](../retailos-data/PROCESSING_ORCHESTRATION.md) and [READINESS.md](../retailos-data/READINESS.md). HMP-02/HMP-06 and the app-wide readiness contract are the immediate foundation. HMP-03 is action-scoped, not a global gate. HMP-01 resolver and the current draft model are deferred until the owner re-describes the complete business flow. ED and PCR-01 must be applied together to that new description, not treated as a later UI pass.
+The data notes in the RetailOS Data tree are now limited to the Seasonal Tết parser audit and its existing processor-status integration. They do not define app-wide validation, orchestration or readiness contracts. The current Hamper resolver and draft model are deferred until the owner re-describes the complete business flow. ED and PCR-01 must be applied together to that description, not treated as a later UI pass.
