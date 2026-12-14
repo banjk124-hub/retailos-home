@@ -1,6 +1,8 @@
 # Seasonal Shared Derived Cache
 
-**Status:** P3 implementation branch. Source data remains in Data Platform Shared Local Cache. No Cloudflare or Supabase schema, API, or Realtime change is part of this layer.
+**Status:** P3 source implementation merged in PR #339 and present on DEV main. Exact-head CI #3495 and post-merge CI #3496 passed; authenticated multi-device acceptance remains separate. Source data remains in Data Platform Shared Local Cache. No Cloudflare or Supabase schema, API or Realtime change is part of this derived-cache layer.
+
+**Hamper consumer:** see [Hamper technical tree](./hamper/README.md). Seasonal owns normalized source rows; Hamper owns its price/search projection.
 
 ## 1. Ownership and data path
 
@@ -104,13 +106,14 @@ The Tết product catalog and Hamper Kit are not activated by P3. They may consu
 
 ## 8. P3 acceptance
 
-- [ ] Exact-head CI and production build pass.
-- [ ] Duplicate GOLDCODE rows remain distinct through Seasonal cache and Hamper projection.
-- [ ] Same release/date with a different Shared Cache commit reprocesses.
-- [ ] Same processed identity skips recomputation and writes.
-- [ ] Changed input updates only changed row records; new/removed rows are reconciled.
-- [ ] Older or malformed input retains last-known-good cache.
-- [ ] Fresh install builds the derived cache from the committed Shared Local Cache.
-- [ ] Two tabs converge through local Shared Cache invalidation without polling.
-- [ ] Hamper Working State remains untouched by catalog refresh.
-- [ ] P4 diagnostics and broader reinstall/multi-device/account acceptance remain separate gates.
+- [x] Source implementation is merged on DEV main; PR #339 exact-head CI #3495 and post-merge CI #3496 passed.
+- [x] Duplicate GOLDCODE rows remain distinct in Seasonal cache and Hamper projection fixtures.
+- [x] Same release/date with a different Shared Cache commit triggers reprocessing.
+- [x] Same processed identity skips redundant recomputation/writes.
+- [x] Changed input is reconciled at row level; added/removed rows are tracked.
+- [x] Older source and failed/malformed processing retain last-known-good derived cache.
+- [x] First Snapshot commit initializes the derived cache in automated browser coverage.
+- [x] Two tabs receive local Shared Cache invalidation without polling in automated coverage.
+- [x] Hamper Working State is preserved by catalog refresh in automated coverage.
+- [ ] Authenticated physical-device cold/warm reinstall and account acceptance remain separate gates.
+- [ ] Row quarantine is not part of the current parser; see HMP-02.

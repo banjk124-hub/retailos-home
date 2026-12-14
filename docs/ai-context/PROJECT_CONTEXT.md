@@ -31,6 +31,14 @@ Presentation triggers, navigation entry points, UI ownership and UX sequences ma
 
 DS-02 semantic color foundations and DS-01 Be Vietnam Pro remain the current shared starting points unless a concrete screen-level gap justifies a deliberate, reconciled extension or replacement. The supplied app image is a composition/material reference, not a RetailOS palette or business-content template.
 
+## Owner-confirmed Hamper / Product Workspace direction
+
+- Product discovery should not require creating a Hamper first: `Product Explorer → optional Temporary Working Basket → convert/save as Operational Hamper or Customer Consultation Hamper`.
+- Operational/Display Hamper and Customer Consultation Hamper are distinct saved purposes. Customer details are optional; one consultation may contain multiple Hamper sets. Checkout barcode generation remains deferred.
+- Temporary Working Basket is device-local only: no Cloud persistence and no cross-device sync.
+- Current merged source implements Tết saved-Hamper workflow and employee-local Working State, not the full three-purpose domain or Product Explorer-first journey. See `docs/seasonal/hamper/README.md`.
+- AUTH is identity/session and app/data security infrastructure. Each device has its own authenticated session. It is not the owner of feature-level business permissions or Hamper workflow rules.
+
 ## Decision classification
 
 - **Technical invariants:** stable data, identity, persistence, lifecycle, API, deployment, accessibility and compatibility contracts. Change only through evidence and an approved migration.

@@ -1,6 +1,8 @@
 # Tết — Hamper tự chọn
 
-**Status:** P3 Seasonal Shared Derived Cache integration in progress. Existing Hamper saved-list DEV workflow remains separate. Production has not been changed.
+**Status:** Historical Tết Hamper business/workflow record. P3 Seasonal and Hamper cache source is merged on DEV main; see [Hamper technical tree](./hamper/README.md) for current contracts/status. Production has not changed.
+
+> **Supersession note (2026-12-14):** Section 7's earlier metadata-only Broadcast and receiver-side list/detail reload description is superseded by PR #339 full committed-state payload + Replay + App-scoped local-cache implementation. Current authority: [PERSISTENCE_SYNC.md](./hamper/PERSISTENCE_SYNC.md).
 
 ## 1. Scope
 
@@ -79,12 +81,9 @@ Supabase is the canonical persistence for shared hamper records and their saved 
 
 ## 7. Realtime and notification policy
 
-- One private Realtime Broadcast topic: tet-hampers.
-- The database emits one small hamper.changed message from the parent-row trigger. The message is delivered after transaction commit and contains only hamper ID, revision, action and timestamp, plus the Realtime-generated message ID.
-- Supabase creates the daily realtime.messages partition window when the first WebSocket client successfully joins a channel. Until a client has connected, database sends can be dropped because no listener exists; this is a cold-start lifecycle, not a reason to create partitions manually. The Feature surfaces a degraded-connection notice and reconciles the list when it reconnects. See the [Supabase troubleshooting guidance](https://supabase.com/kb/troubleshooting/realtime-warn-sending-broadcast-message).
-- No broadcast for reads, opening a hamper, typing, quantity changes in an unsaved draft or product snapshot refresh.
-- A receiving client reloads the shared list and the affected saved hamper. If the current draft is dirty, it is preserved and marked as having a remote update; no remote payload overwrites it.
-- Reconnect/subscription recovery performs one list reconciliation. There is no polling, Presence, push notification or second snapshot-sync mechanism in this phase.
+The earlier metadata-only event and receiver-side list/detail reload model is historical. The merged implementation uses one private `tet-hampers` topic with Replay, revision-aware local cache updates and full committed Hamper snapshots where payload size permits. Oversized/incomplete payloads request one bounded full-snapshot reconciliation. Dirty Working State is preserved and surfaced as a conflict. No broadcast occurs for typing, draft edits, quantity changes or product-catalog refresh.
+
+See [PERSISTENCE_SYNC.md](./hamper/PERSISTENCE_SYNC.md) for current RPC, RLS, Broadcast, Replay and recovery contract.
 
 ## 8. Experience and platform behavior
 
@@ -149,15 +148,6 @@ sequenceDiagram
 The diagrams describe two separate paths: snapshot refresh changes the local product view; shared hamper save changes the canonical hamper record. Neither path transfers the full product dataset through Realtime.
 
 
-## 11. Acceptance status
+## 11. Acceptance status — historical snapshot
 
-- [x] Tết destinations and Hamper self-select workflow implemented.
-- [x] Pricing parser and stock validation covered by regression tests.
-- [x] Supabase DEV migrations applied; local migration versions aligned with remote DEV history.
-- [x] Authenticated rollback transaction verified: RLS read, direct-write denial, create, idempotency, revision increment/conflict and atomic item replacement.
-- [x] GitHub Actions run 3194 completed successfully, including preflight, Auth/Data Worker tests, Playwright responsive/runtime evidence and IndexedDB/recovery tests.
-- [x] Cloudflare Pages DEV preview deployed for `feat/tet-hamper-self-select`.
-- [ ] First authenticated WebSocket channel join and live private Broadcast delivery. Supabase initializes the daily message partitions on that first successful connection.
-- [ ] Employee browser acceptance using a real DEV login, including two-device conflict and price-change scenarios.
-- [ ] Confirm whether the DEV/Production Supabase project is single-store or multi-store. If multi-store, add site-level ownership and RLS before Production.
-- [ ] Merge and Production rollout are intentionally not performed in this workstream.
+Earlier checkboxes represented the pre-rebuild implementation and are not the current completion record. Current source/CI/DEV evidence and outstanding acceptance live in [Hamper IMPLEMENTATION_STATUS](./hamper/IMPLEMENTATION_STATUS.md) and [TESTING_ACCEPTANCE](./hamper/TESTING_ACCEPTANCE.md).

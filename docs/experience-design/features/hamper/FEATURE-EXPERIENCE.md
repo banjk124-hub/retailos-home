@@ -1,10 +1,9 @@
 # Hamper tự chọn — Feature Experience Record
 
-**Trạng thái:** Đã triển khai cấu trúc trải nghiệm và kiến trúc local-first trên branch; chưa nghiệm thu runtime.  
-**Định hướng đã chốt:** Một App = một cửa hàng; shared data/cache của Hamper thuộc phạm vi App, không phân chia SITE bên trong App; Working State thuộc nhân viên trên thiết bị. Supabase nhận mutation đã chốt và phát tín hiệu đồng bộ; Local Cache là đường đọc thường ngày. ED/PCR-01 chi phối toàn bộ data-to-experience lifecycle.  
-**Branch:** fix/ham-01-feature-cache-ham-02-working-state  
-**PR:** #339 — Draft; chưa merge.  
-**Production:** chưa thay đổi.
+**Status:** Historical Experience Design record for PR #339. Current implementation and HMP status live in [Hamper technical tree](../../../seasonal/hamper/README.md). Runtime/device acceptance remains separate.  
+**Current source:** PR #339 merged at `3344769dea96267d861717e833581e17b1d0e01f`.  
+**Owner direction:** One App = one store; saved-Hamper cache is App-scoped; Working State is employee-local; Temporary Working Basket is device-local only. Supabase is for explicitly committed shared Hamper mutations, not draft/search/catalog reads.  
+**Production:** unchanged.
 
 ## 1. Business frame
 
@@ -20,7 +19,7 @@
 - Nhân viên có thể bị gián đoạn, chuyển màn hình, reload, mất mạng hoặc tiếp tục trên thiết bị khác.
 - Danh mục sản phẩm lấy từ dataset ton-gia đã commit trong Data Platform Shared Local Cache.
 - Feature Cache giữ danh mục đã parse; Working State giữ bản nháp của nhân viên trên thiết bị.
-- App/session-scoped Seasonal processor dùng `startSharedDatasetConsumer` để chuẩn hóa `ton-gia` vào Seasonal Shared Derived Cache; Hamper project các row này vào Feature Cache riêng. Active workspace reread cache mới mà không reset Working State. Giỏ tạm đồng bộ giữa các thiết bị của cùng nhân viên là phạm vi riêng, chưa được triển khai trong P3.
+- App/session-scoped Seasonal processor dùng `startSharedDatasetConsumer` để chuẩn hóa `ton-gia` vào Seasonal Shared Derived Cache; Hamper project các row này vào Feature Cache riêng. Active workspace reread cache mới mà không reset Working State. **Superseded owner decision (2026-12-14):** Temporary Working Basket is local-only, is not persisted to Cloud and is not synchronized across devices. The older proposal to sync a temporary basket between devices of the same employee is no longer current. Existing employee-scoped Working State is separate.
 - Hamper đã lưu là dữ liệu dùng chung; không phải giao dịch kho và không thay đổi tồn.
 
 ## 3. Baseline đã rà soát
@@ -99,7 +98,7 @@ Tại commit 8331a58f26f539bcd7652d21ba4fa491df0d3bb9:
 
 ### Local persistence
 
-IndexedDB riêng của Hamper, database version 2:
+IndexedDB riêng của Hamper, current database version 3 (version 2 is historical):
 - catalog: danh mục ton-gia đã parse và release metadata.
 - working-state: bản nháp theo authenticated user.
 - shared-cache: summary, detail và Replay cursor dùng chung trong phạm vi App.

@@ -1,10 +1,9 @@
 # Hamper — Kiến trúc đích và trạng thái triển khai
 
-**Trạng thái:** Rebuild đang thực hiện; chưa đủ điều kiện merge hoặc triển khai Production.  
-**Branch:** fix/ham-01-feature-cache-ham-02-working-state  
-**PR:** #339 — Draft.  
-**Baseline đã rà soát:** 8331a58f26f539bcd7652d21ba4fa491df0d3bb9.  
-**Môi trường:** Chỉ thay đổi branch và Supabase DEV; Production chưa bị tác động.
+**Classification:** Historical rebuild architecture record; preserved for implementation history.  
+**Current source:** PR #339 merged at `3344769dea96267d861717e833581e17b1d0e01f`; current main baseline `47275416ae09158afda281ee58511e1ea640e7d3`.  
+**Current authority:** [Hamper technical tree](./hamper/README.md), especially [SYSTEM](./hamper/SYSTEM.md), [LOCAL_STATE](./hamper/LOCAL_STATE.md), [PERSISTENCE_SYNC](./hamper/PERSISTENCE_SYNC.md) and [IMPLEMENTATION_STATUS](./hamper/IMPLEMENTATION_STATUS.md).  
+**Historical warning:** PR #339 Draft state, IndexedDB version 2, migration-pending notes and old acceptance checkboxes below are historical, not current main status. Production remains untouched.
 
 ## 1. Quyết định kiến trúc
 

@@ -1,0 +1,26 @@
+# Hamper Workstream History
+
+Append-only. Current facts live in [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md).
+
+## 2026-12-14 — PR #356 review
+
+- Owner priority: after PR #357 merge, review PR #356 against new main and expand Hamper technical documentation. AUTH is supporting identity/session/security infrastructure, not the active business workstream.
+- Main baseline: `47275416ae09158afda281ee58511e1ea640e7d3`, after PR #358 merge.
+- PR #356 original base `badeb7e`, old head `6871d8b`; original CI #3652 passed on that old head.
+- PR #339 had already merged rebuild at `3344769dea96267d861717e833581e17b1d0e01f`; HMP-01..09 cannot be described as wholly unimplemented.
+- Source includes Seasonal normalized cache, Hamper projection/diff, local Working State, App-scoped saved cache, revision/idempotency mutation and private Broadcast/Replay.
+- Review recorded resolver identity, quarantine, readiness and same-release commit-ordering gaps. No app source/migration changed.
+- Supabase DEV Hamper ledger and live tables/RLS/RPC inspected read-only. Production untouched.
+- ED/PCR-01: ED interaction/navigation timelines are independent of PCR data-validity. Shared mechanisms are options, not reuse quota; feature-local/combined mechanisms remain valid.
+
+## 2026-12-13 — PR #339 merged
+
+PR #339 merged at `3344769dea96267d861717e833581e17b1d0e01f`. Exact-head CI #3495 passed on `2441bbad9e6dd35dc51dd0f1b707f0a7fb0c1398`; post-merge CI #3496 passed. Automated success did not close authenticated two-device or physical-device acceptance.
+
+## 2026-12-13 — PR #355 ED/PCR-01 contract merged
+
+PR #355 merged at `badeb7e35cca6da619ee760c1d2940eb39392e5d`. ED supports constructive critique, feature-local experience systems and combined technologies. PCR-01 v1.2 defines data readiness/validity at UI boundary; it does not prescribe an experience engine.
+
+## 2026-12-14 — PR #356 documentation track
+
+PR #356 opened on `docs/hamper-program-continuity` with HMP-01..HMP-12 roadmap and Shared Context updates. Its initial baseline `badeb7e` became stale after PR #357/#358 merges. This review expands the workstream into a technical tree and reconciles source/tests/DEV evidence.

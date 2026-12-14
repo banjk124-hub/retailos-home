@@ -1,7 +1,7 @@
 # Documentation Authority & Conflict Resolution
 
 **Owner:** Repository documentation governance  
-**Last reconciled:** `main` at `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91` (2026-12-14)  
+**Last reconciled:** `main` at `47275416ae09158afda281ee58511e1ea640e7d3` (2026-12-14)  
 **Status:** Active governance map, established by DOC-A
 
 ## 1. Core rule
@@ -17,6 +17,7 @@ Authority is **concern-scoped**, not a single ranking in which one file override
 | Owner-confirmed product/cross-domain decisions | `DECISIONS.md` | `PROJECT_CONTEXT.md`, relevant ADR/domain contracts | Detailed implementation status |
 | Architecture decisions and technical invariants | `ARCHITECTURE.md` | Domain contracts, source/tests | Product styling preference or live PR status |
 | Subsystem behavior and protected domain boundaries | Owning domain tree/contract (e.g. AUTH, RetailOS Data, Scanner, PWA, Journey, Stocktake Import) | Source, tests, migrations, CI and runtime evidence | Other domains or global project status |
+| Feature business model, workflow, feature-owned cache/state and acceptance | Owning feature tree (e.g. `docs/seasonal/hamper/README.md`) | Feature roadmap, ED record, source/tests and runtime evidence | Shared platform contract or whole-app roadmap |
 | RetailOS data architecture, Snapshot lifecycle, dataset policy and data operations | `docs/retailos-data/README.md` routes to `SYSTEM.md`, `LIFECYCLE.md`, `DATA_MAP.md`, `OPERATIONS.md` | ADR-045, PCR-01, source/tests and observed runtime | `docs/ai-context/` navigation/status summaries; target phases are not implementation proof |
 | Progressive content readiness, reveal sequencing and motion presentation | `PCR_01_PROGRESSIVE_CONTENT_REVEAL.md` (PCR-01) | DS/PS contracts, owning feature/domain contracts | Proof of current runtime implementation or authorization for source changes |
 | Implemented behavior | Current source, tests, configuration and observed runtime | Domain contract and implementation evidence | Product intent if source is known to be wrong |

@@ -1,33 +1,31 @@
 # Current handoff — parallel RetailOS workstreams (2026-12-14)
 
 **Repository:** `banjk124-hub/retailos-home`  
-**Verified DEV `main`:** `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91` (PR #357 merge).  
-**Post-merge RetailOS CI:** #3655 / run `49198409876` — PASS.  
-**Auth Worker DEV deployment:** #25 / run `49198410033` — PASS; `/ready` passed.  
-**Supabase DEV:** AUTH migration `20261214080000` applied; live RPC definitions and grants verified.  
+**Verified DEV `main`:** `47275416ae09158afda281ee58511e1ea640e7d3` (PR #358 merge).  
+**Post-merge RetailOS CI:** #3672 / run `49242124114` — PASS.  
+**Supabase DEV:** AUTH migration `20261214080000` and Hamper migrations through `20261213100000` appear in the applied ledger; Hamper schema/RLS/RPC boundaries were inspected read-only.  
 **Coordination model:** multiple tracks may proceed concurrently; this file is the shared routing register, not a single-workstream lock. Read [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md).
 
 ## Current / observed workstream register
 
 | Track | Verified state | Next handoff |
 |---|---|---|
-| AUTH domain tree | PR #358 open/mergeable on `docs/auth-domain-tree-coordination`, based on `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91`; no submitted reviews or review threads | Owner review of the documentation diff. Read the live PR head SHA and CI checks immediately before merge; merge only after approval. Then resolve AUTH-FINDING-001/002 and run real DEV first-login acceptance. Canonical detail: [AUTH README](../retailos-auth/README.md). |
-| Hamper program documentation | PR #356 open, non-draft; branch `docs/hamper-program-continuity`, based on `badeb7e` | Rebase/review against current `main` before integration; coordinate ED/PCR/Data contracts. |
-| DP-06 Snapshot Retention | PR #337 merged 2026-12-11 | Closed for its documented scope; do not keep it as the current handoff. |
-| Snapshot on-demand cache | PR #322 open, non-draft; last updated 2026-12-08; GitHub reports `mergeable=false`; base `8bbc6b7` | Treat as unconfirmed/blocked until branch is revalidated against current `main` and owner confirms continuation. |
-| Data sample repository | PR #303 remains Draft; last updated 2026-12-08; base `03ce3f1` | Parked until explicitly resumed and rebased. |
-| Journey / CSS legacy branches | PRs #233, #229 and #204 remain open with November update dates | Parked pending owner reconfirmation; do not infer active work from open PR state. |
-| PS-08 Home | Historical PS-08 branches exist; no matching open PR appeared in current open-PR list | Revalidate branch purpose, source baseline and acceptance before treating as active. |
+| Hamper / Product Workspace | PR #356 open, non-draft. Original base `badeb7e`, original head `6871d8b`; 76 commits behind current main and non-mergeable. Original CI #3652 passed only on that old head. PR #339 source is already merged. | Current priority: synchronize/review PR #356 against `4727541`, expand technical tree, rerun exact-head CI and present docs diff for owner review. Do not merge automatically. Canonical detail: [Hamper README](../seasonal/hamper/README.md). |
+| AUTH platform documentation | PR #358 merged at `47275416ae09158afda281ee58511e1ea640e7d3`; AUTH tree is on main. | No active AUTH code work is scheduled. AUTH supplies employee identity/session across devices and app/data security; it does not own feature business permissions. Keep findings in its domain tree until explicitly prioritized. |
+| DP-06 Snapshot Retention | PR #337 merged 2026-12-11 | Closed for its documented scope. |
+| Snapshot on-demand cache | PR #322 open/non-draft; last updated 2026-12-08; `mergeable=false`; base `8bbc6b7` | Treat as blocked until revalidated against current main and owner confirms continuation. |
+| Data sample repository | PR #303 Draft; last updated 2026-12-08; base `03ce3f1` | Parked until explicitly resumed and rebased. |
+| Journey / CSS legacy branches | PRs #233, #229 and #204 remain open with November update dates | Parked pending owner reconfirmation. |
+| PS-08 Home | Historical branches exist; no matching open PR in current open-PR list | Revalidate purpose, head and acceptance before resuming. |
 
 **Rule:** Open PRs and branches are inventory, not proof of active work. Recheck live state before resuming or merging.
 
-## AUTH continuation — current
+## AUTH platform role — supporting infrastructure
 
-- PR #357 is merged; Worker DEV deployment #25 and Supabase DEV migration/grants are verified.
-- First-password-change end-to-end test with an approved disposable DEV employee is still pending.
-- AUTH-FINDING-001: PWA and Worker special-character allowlists differ. Do not silently assume parity.
-- AUTH-FINDING-002: Owner account directory data persists in IndexedDB across logout; decide shared-device/offline retention policy before changing cache behavior.
-- Full AUTH tree: [`docs/retailos-auth/README.md`](../retailos-auth/README.md). Detailed status and next action live there.
+- AUTH provides employee identity/session, allows the same employee account to authenticate on multiple devices with separate device sessions, and protects app/data boundaries from external or invalid callers.
+- It is not a business workflow, product feature permission matrix or central business authorization model.
+- Hamper business purpose and workflow remain owned by the Hamper feature. Database RLS/session checks protect the data boundary; they do not define feature business UX.
+- Detailed implementation/finding history remains in [AUTH technical tree](../retailos-auth/README.md). No AUTH continuation is prioritized here.
 
 ## Handoff protocol
 
