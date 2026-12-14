@@ -44,10 +44,10 @@ PR #356 opened on `docs/hamper-program-continuity` with HMP-01..HMP-12 roadmap a
 - PR #356 exact-head CI #3676 / `49246234249` passed on `fa8650bd3c646e3fe2a47a3ebd1d23b2d062ee93`. A final documentation correction then removed an obsolete cross-device Temporary Working Basket proposal from historical records; the latest PR head must pass its own CI before merge.
 
 
-## 2026-12-14 — Data Input, Processing Orchestration and business-flow reset
+## 2026-12-14 — Scope correction and business-flow reset
 
-Owner clarified that upstream ETL lineage tracing is not required. Repeated GOLDCODE values, BARCODE changes and distinct product rows are normal observed catalog patterns; do not treat them as automatic identity or quality defects. The existing draft resolver is not a frozen requirement and will be reassessed after the complete business flow is re-described.
+Owner clarified that upstream ETL lineage tracing is not required. Repeated GOLDCODE values, BARCODE changes and distinct product rows are normal observed catalog patterns; do not treat them as automatic identity or quality defects. The existing draft resolver and draft model are not frozen requirements and will be reassessed only after the complete business flow is re-described.
 
-Immediate priorities are app-wide Data Input & Validation (row quarantine, safe partial processing, dataset-level rejection, last-known-good preservation), a shared Processing Orchestration layer (priority, bounded concurrency, load-aware scheduling, Main Thread/Worker execution, cancellation/backpressure/recovery) and action-scoped readiness. The orchestrator owns execution mechanics only; feature-specific processors, calculations, cache schemas, Working State and business rules remain feature-owned. Full ED and PCR-01 are applied concurrently when the owner re-describes the complete Hamper/Product Workspace flow.
+The confirmed input-handling concern is specific to the Seasonal Tết parser, whose current all-or-nothing behavior can fail on an isolated malformed row. This does not authorize a platform-wide validation/quarantine framework. No current evidence justifies a generic app-wide Processing Orchestration, scheduler or Worker pool. Keep Shared Cache and `sharedDatasetConsumer` as existing mechanisms. Apply full ED and PCR-01 together when the owner re-describes the complete business flow.
 
-This entry records owner direction and sequencing. It does not claim source implementation, runtime validation, CI, deployment or Production rollout.
+This entry records scope correction only; it does not claim implementation, runtime validation, CI, deployment or Production rollout.
