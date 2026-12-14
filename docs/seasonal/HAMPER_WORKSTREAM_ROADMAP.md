@@ -1,7 +1,7 @@
 # Hamper & Product Workspace — Integrated Technical Workstream
 
 **Status:** Active owner-directed workstream; source audit and technical documentation are underway. Existing Hamper source from PR #339 is already merged; HMP issues are assessed individually.
-**Current documentation baseline:** DEV `main` at `5c7761e3f0affded8a608a1575df7a292c5da931` (PR #358 merge, 2026-12-14).
+**Current documentation baseline:** DEV `main` at `8c1a1101b04e3e40815865c04d85744a60fcdaf7` (PR #358 merge, 2026-12-14).
 **Technical authority:** [Hamper documentation tree](./hamper/README.md).
 **Scope:** Hamper domain, product discovery/picking, product-row identity, data quality/readiness, local cache and processing lifecycle, Working State, UI/UX and mobile Dock. Cross-cutting proposals must reconcile with the existing RetailOS Data, PCR-01, ED, Journey, PS, Supabase and ADR-045 owners.
 **Authority:** This document owns this workstream's scope, sequencing, dependencies, phase acceptance and continuation checkpoint. It does not replace the owning cross-app/domain contracts or assert that proposed architecture is already implemented.
@@ -346,8 +346,8 @@ An issue/milestone is closed only when:
 
 **Program state:** PR #339 source is already merged; current priority is source-grounded review and technical documentation, not assuming all HMP issues are unimplemented.
 
-**Current main:** `5c7761e3f0affded8a608a1575df7a292c5da931` (PR #358 merge).  
-**PR #356:** remains open. The branch was reconciled with current `main` after PR #359 via merge commit `93484e54021ca172539efadbf72d0e464316f1f0`; GitHub compare reports 0 commits behind. Original head `6871d8be30ffbb0d71bac80d75f186e126478174` and CI #3652 are historical only. Exact-head CI on the reconciled branch is pending.
+**Current main:** `8c1a1101b04e3e40815865c04d85744a60fcdaf7` (PR #358 merge).  
+**PR #356:** merged at `8c1a1101b04e3e40815865c04d85744a60fcdaf7`; exact-head CI #3689 / run `49279870909` passed on `fe02e9f635dbb811c91abb50281e55c835a1484b`. The branch had been reconciled with main before merge.
 
 **Verified implementation:** Seasonal normalized cache; Hamper Feature Cache and row diff; employee Working State; App-scoped saved-Hamper cache; explicit save/archive RPCs with revision/idempotency; private Broadcast/Replay; DEV migrations through `20261213100000`.
 
@@ -355,4 +355,4 @@ An issue/milestone is closed only when:
 
 **Owner constraints:** Temporary Working Basket is local-only. ED may select shared, feature-local or combined mechanisms; PCR-01 governs data validity/continuity, not a universal UI/animation engine. No code, database or Production changes are authorized by this documentation update.
 
-**Next:** verify exact-head CI on the reconciled PR #356 head, inspect the final docs diff and merge after required checks pass.
+**Next:** continue with HMP-01 lineage/resolver and HMP-02 quarantine design using the verified source baseline; follow HMP-03/HMP-07 gates before implementation.
