@@ -18,6 +18,7 @@ The repository is the durable project memory. Knowledge and History are formed f
 | Implementation Evidence | What source/tests/runtime demonstrate at a particular baseline | Source, tests, CI artifacts, audit/implementation records |
 | History | What happened, when, why, and what was learned | `CHANGELOG_AI.md`, `SESSION_LOG.md`, phase reports, `SCANNER_HISTORY.md`, Git/PR history |
 | Ideas & Opportunities | Valuable directions not yet fully decided or implemented | `IDEA_REGISTER.md`, `TECHNOLOGY_RADAR.md`, `ROADMAP.md` |
+| Experience design knowledge | External source provenance, original patterns, research methods and whole-product visual language | `docs/experience-design/knowledge/` |
 | Skills | Reusable methods for recurring business capabilities and classes of work | `.github/skills/*/SKILL.md` |
 | Current Continuity | Repository-wide verified snapshot, concurrent tracks and domain-specific next actions | `IMPLEMENTATION_STATUS.md`, `AI_HANDOFF.md`, `WORKSTREAM_COORDINATION.md`, domain `IMPLEMENTATION_STATUS.md` files |
 
@@ -67,6 +68,7 @@ Do not promote an inference, external research result or untested prototype into
 | JRN/AUDIT/CSS/UI phase records | Baseline-specific investigation and implementation evidence |
 | `CHANGELOG_AI.md` | Chronological implementation changes |
 | `SESSION_LOG.md` | Concise work/session history |
+| `docs/experience-design/knowledge/` | External design source catalog, research protocol, original patterns, visual-language governance and rights/adoption records |
 | `TECHNOLOGY_RADAR.md` | Technology candidates, research status and adoption decisions |
 | `IDEA_REGISTER.md` | High-value ideas, opportunities and unresolved hypotheses |
 | Git commits, PRs and CI | Exact historical code changes and verification records |
