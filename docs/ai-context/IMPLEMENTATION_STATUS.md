@@ -1,19 +1,13 @@
-# Current implementation status — Data Platform DP-06 Snapshot Retention (2026-12-11)
+# Current implementation status — repository-wide snapshot (2026-12-14)
 
-**Verified DEV MAIN:** `42984ecd268b85f6bbf2142300378cdebb4ea244` (PR #336).  
-**Active branch:** `feat/dp-06-snapshot-retention`, PR #337, based on the verified DEV MAIN above.  
-**Scope:** two-date retention across local Transfer Journal and Cloudflare R2. No feature-specific dependency registry, business calculations, Seasonal Tết integration or employee-facing transfer UI.
+**Verified DEV `main`:** `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91` (PR #357 merge).  
+**Post-merge CI:** RetailOS CI #3655 / run `49198409876` — PASS.  
+**Auth Worker DEV:** deployment #25 / run `49198410033` — PASS; `/ready` passed.  
+**Supabase DEV:** AUTH migration `20261214080000` applied; live function definitions and grants verified.  
+**Concurrent workstreams:** see [AI_HANDOFF.md](./AI_HANDOFF.md) and [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md).  
+**Authority:** this file is the repository-wide status summary; domain trees own detailed implementation state and acceptance.
 
-## Current DP status
-
-- DP-01..DP-05: source foundations and hardening are merged. WebSocket release signaling, durable transfer recovery, transactional cache commit, generic Shared Cache and isolated Shared Cache event remain in place.
-- DP-06 local: pruning is scoped to `recordType: snapshot-transfer`; active Shared Cache dataset dates anchor the window; two newest distinct dates are retained; recent pending/downloading/downloaded/verified records are protected by a 15-minute lease.
-- DP-06 cloud: daily DEV Worker Cron reads SnapshotHub's authoritative latest pointer, paginates only `releases/`, retains all release IDs on the two newest committed dates, and protects ambiguous metadata groups. No permanent-data prefix is touched.
-- **Pending:** exact-head PR #337 CI, merged-MAIN DEV runtime verification and confirmation that the scheduled DEV cleanup deletes only expired R2 release objects.
-- Production remains untouched. Do not claim DP-06 complete until the CI and DEV runtime gates pass.
-
-
-# Current verified implementation status — 2026-12-05 (PS-08 Home Experience active)
+# Historical implementation snapshot — 2026-12-05 (PS-08 Home baseline) (PS-08 Home Experience active)
 
 **Repository:** `banjk124-hub/retailos-home`  
 **Verified DEV main:** `7ec7d5232482ba4a21855694bd91e8afda10b3b1` (PR #290 / DS-03E merge)  
@@ -389,16 +383,16 @@ This is not whole-app completion. Home, Library, Import/Stocktake, Login, Settin
 **Remaining Login acceptance:** review all new screenshots/states; validate contrast in Light/Dark contexts against DS-02; check keyboard/focus and screen-reader semantics; record physical iPhone/Android safe-area/keyboard checks as open unless actually performed; owner must accept the rendered Login result. Only then proceed to Home.
 
 
-## AUTH — current closeout and policy status (2026-12-04)
+## AUTH — current domain state (2026-12-14)
 
-- AUTH-05A/05B PR #285 and AUTH-05C PR #286 are merged. DEV Worker readiness is verified; post-merge CI run #2798 passed.
-- PR #287 now includes documentation, password policy source/UI changes, live-session migration and Worker tests; DEV Auth settings and migration verification remain pre-deployment gates.
-- Password source implementation in PR #287 now enforces 8–128 characters, lowercase + uppercase + digit + symbol from `!@#$%^&*()_+-=` in Worker and UI. DEV Supabase Auth Dashboard settings still need alignment before deployment.
-- Multi-device login is allowed by default. Normal logout uses local session scope; password change/security events are intended to revoke all sessions. RetailOS has no device inventory or per-device revoke UI.
-- P1 source remediation in PR #287 adds a service-role-only live-session RPC and requires it for `/auth/me`, password change and Owner account-management routes. Apply migration to DEV and verify before Worker deployment.
-- Remaining acceptance: direct DEV Owner Login → Identity → Home → module → logout; disposable DEV employee lifecycle and RBAC tests; no real employee mutation and no Production changes.
-- Canonical details: [AUTH_PROVISIONED_ACCOUNTS.md](../architecture/AUTH_PROVISIONED_ACCOUNTS.md), [AUTH_HARDENING_READINESS.md](../architecture/AUTH_HARDENING_READINESS.md), [AI_HANDOFF.md](./AI_HANDOFF.md).
-
+- Canonical technical authority: [`docs/retailos-auth/README.md`](../retailos-auth/README.md). The previous single-file closeout is now a navigation pointer, not a competing specification.
+- PR #357 merged to `main` at `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91`. Exact-head CI #3654 and post-merge CI #3655 passed.
+- Auth Worker DEV deployment #25 succeeded; the deployment workflow's `/ready` gate passed.
+- Supabase DEV migration `20261214080000_employee_first_password_session_check` is applied. Live inspection verified both session RPC definitions and service-role-only grants.
+- Strict operational session validation remains unchanged. Only `POST /auth/change-password` uses the scoped first-password-change RPC.
+- Real employee first-login/password-change runtime acceptance remains open. Production remains untouched.
+- Open finding AUTH-FINDING-001: PWA and Worker special-character password allowlists differ. See AUTH domain status for source paths and next action.
+- AUTH is one concurrent domain workstream; detailed state and handoff remain in the AUTH tree, while `AI_HANDOFF.md` coordinates it with other tracks.
 
 ## Data lifecycle architecture correction — 2026-12-09
 
