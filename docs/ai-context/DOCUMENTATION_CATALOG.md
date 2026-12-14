@@ -166,6 +166,8 @@ The following records were added after the historical inventory baseline above; 
 | `docs/retailos-auth/HISTORY.md` | AUTH milestones, PRs, migrations and rationale | AUTH-specific history |
 | `docs/ai-context/WORKSTREAM_COORDINATION.md` | Parallel workstream model, branch ownership, integration order and handoff | Shared cross-domain coordination contract |
 | `docs/architecture/AUTH_SYSTEM.md` | Legacy AUTH system-summary location | Pointer to canonical AUTH tree; not independent specification |
+| `docs/architecture/AUTH_PROVISIONED_ACCOUNTS.md` | Provisioned employee account model and original implementation history | Historical pointer; current contract lives in AUTH tree |
+| `docs/architecture/AUTH_HARDENING_READINESS.md` | Staged AUTH hardening/readiness checkpoints | Historical record; current state lives in AUTH tree |
 | `workers/retailos-auth/README.md` | Worker-local setup and operational commands | Worker operations guide; domain tree owns system/API contracts |
 
 ## Classification rules
