@@ -36,12 +36,10 @@ When an employee session exists, `src/App.tsx` starts `startSharedDatasetEventBr
 
 Seasonal consumes committed Shared Cache. Hamper listens for Seasonal derived-cache events, reads the Seasonal snapshot and writes its projection. The route hydrates from the Hamper Feature Cache and may request `ton-gia` reconciliation when active.
 
-## Processing model direction
+## Processing model and current boundary
 
-Current source has two domain-owned processors and per-processor lifecycle controls. `startSharedDatasetConsumer` provides common app/session lifecycle mechanics (startup, invalidation, authoritative reread, per-consumer serialization/coalescing, foreground/online reconciliation and capped retry). It does **not** schedule CPU work across features, allocate Workers or manage a global resource budget.
+Current source has domain-owned processors and per-consumer lifecycle controls. `startSharedDatasetConsumer` provides startup, invalidation, authoritative reread, per-consumer serialization/coalescing, foreground/online reconciliation and capped retry. It is not a global task scheduler.
 
-Owner direction (2026-12-14): design an app-wide **Processing Orchestration** layer for execution mechanics. It may manage task admission, foreground relevance/priority, bounded concurrency, device-load/resource budgets, Main Thread scheduling/yielding, Worker dispatch, cancellation, backpressure, retry/recovery coordination and observability. It must not own feature input semantics, business calculations, transformation logic, output schemas, Feature Cache/Working State or business dependency rules. Each Feature keeps its own processor and may choose a Worker-capable or main-thread implementation through a narrow task contract. The orchestration layer is not a universal business calculation engine.
+There is no current evidence requiring an app-wide scheduler, Worker pool, priority system or resource orchestrator. Keep feature processing and execution choices scoped to the relevant workflow. A Worker or shared helper may be introduced if a concrete workload demonstrates a need; it is not a prerequisite or default.
 
-This is an architecture direction to audit and design, not a claim that the runtime already exists. HMP-06's next deliverable is a source-grounded architecture proposal and workload evidence before implementation.
-
-One App is one store. AUTH supplies identity/session and security, not a feature permission engine. Saved Hamper is not stock reservation, checkout, order or inventory transaction. Temporary Working Basket is local-only and must not reuse saved-Hamper Realtime. PWA release and data snapshot release remain separate.
+The complete Hamper/Product Workspace business flow is pending owner re-description. Do not assume the current draft model or target flow is retained. Apply full ED and PCR-01 concurrently to the new business description; preserve the ability to create feature-specific experience, data and processing patterns where justified.
