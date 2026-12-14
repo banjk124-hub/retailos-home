@@ -20,7 +20,7 @@
 - Auth Worker DEV deployment #25: PASS; `/ready` passed.
 - Supabase DEV AUTH migration `20261214080000`: applied; live RPC definitions/grants verified.
 - Current parallel workstreams and branch drift: [AI_HANDOFF.md](./AI_HANDOFF.md); coordination rules: [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md).
-- AUTH canonical technical tree: [docs/retailos-auth/README.md](../retailos-auth/README.md).
+- AUTH canonical technical tree: [docs/retailos-auth/README.md](../retailos-auth/README.md); documentation PR #358 is open for review.
 
 ## Historical PS-08 continuation snapshot — 2026-12-06
 
