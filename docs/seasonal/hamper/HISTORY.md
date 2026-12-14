@@ -33,3 +33,5 @@ PR #356 opened on `docs/hamper-program-continuity` with HMP-01..HMP-12 roadmap a
 - Original CI #3652 and old branch head are historical. The exact live PR head must have green CI before merge.
 
 - PR #356 synchronized-head CI #3675 / `49245726939` passed on `aae539928eb0f08ee1408e8e9cd33191f49540f8`. A subsequent documentation follow-up adds the cross-domain integration map and must pass exact-head CI separately.
+
+- PR #356 exact-head CI #3676 / `49246234249` passed on `fa8650bd3c646e3fe2a47a3ebd1d23b2d062ee93`. A final documentation correction then removed an obsolete cross-device Temporary Working Basket proposal from historical records; the latest PR head must pass its own CI before merge.

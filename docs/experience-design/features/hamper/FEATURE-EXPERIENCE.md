@@ -219,7 +219,7 @@ Hamper không còn parse trực tiếp source `ton-gia` từ Shared Local Cache.
 
 Tài liệu contract: [Seasonal Shared Derived Cache](../../../seasonal/SEASONAL_SHARED_DERIVED_CACHE.md).
 
-Giỏ tạm có thể được đồng bộ riêng giữa các thiết bị của cùng một nhân viên theo quyết định mới. Nó không được phát vào topic dùng chung cho nhân viên khác và chưa thuộc P3; cần thiết kế persistence/revision/restore riêng trước khi triển khai.
+**Superseded proposal:** Temporary Working Basket is device-local only, is not persisted to Cloud and is not synchronized across devices, including devices belonging to the same employee. It is separate from employee-scoped Working State.
 
 
 ## P4 — Local data health visibility

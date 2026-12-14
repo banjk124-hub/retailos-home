@@ -346,12 +346,12 @@ No Supabase migration has been applied and no Production deployment has been per
 - Home refreshes from Shared Cache commit, Seasonal derived-cache and processor-status events, plus pageshow/visibility/online lifecycle. No timer/polling or cloud request is added.
 - Diagnostics persistence is best-effort and cannot block catalog commit.
 
-### Temporary basket ownership boundary (follow-on scope)
+### Temporary Working Basket — current owner decision (2026-12-14)
 
-- A finalized Hamper remains store-shared across employees under the existing shared-basket contract.
-- An unfinalized temporary basket is employee-scoped: it may synchronize between devices of the same employee, but must not be visible or broadcast to other employees.
-- Do not reuse the store-wide finalized-Hamper Realtime audience for temporary state. Its persistence, authorization/RLS and notification channel must be designed separately and remain small/event-driven.
-- This is an explicit ownership constraint for the next temporary-basket implementation scope; P3 Derived Cache and this P4 status work do not create a temporary-session table or consume Supabase Realtime quota.
+- Temporary Working Basket is device-local only.
+- It is not persisted to Cloud and is not synchronized across devices, including devices belonging to the same employee.
+- It is separate from employee-scoped Working State used to recover an unsaved Hamper edit.
+- This supersedes the earlier proposal in this historical rebuild record to synchronize a temporary basket between an employee's devices.
 
 ### P4 acceptance
 - [x] Home source and Seasonal status hooks plus local diagnostics store.

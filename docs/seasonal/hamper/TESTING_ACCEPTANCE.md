@@ -12,8 +12,10 @@ Coverage does not prove every contract. Pricing script asserts the single-row re
 |---|---|---|
 | PR #339 exact-head #3495 / `48978982905` | `2441bbad9e6dd35dc51dd0f1b707f0a7fb0c1398` | PASS; preflight, Auth/Data Worker, Pages browser and Data Platform/Hamper runtime tests |
 | PR #339 post-merge #3496 / `48979490858` | `3344769dea96267d861717e833581e17b1d0e01f` | PASS |
-| PR #356 original docs #3652 / `49125782167` | `6871d8be30ffbb0d71bac80d75f186e126478174` | PASS on old branch head only; rerun after synchronization |
+| PR #356 original docs #3652 / `49125782167` | `6871d8be30ffbb0d71bac80d75f186e126478174` | PASS on old branch head only; historical evidence |
 | Main after PR #358 #3672 / `49242124114` | `47275416ae09158afda281ee58511e1ea640e7d3` | PASS |
+| PR #356 synchronized head #3675 / `49245726939` | `aae539928eb0f08ee1408e8e9cd33191f49540f8` | PASS; pre-integration-map documentation head |
+| PR #356 integration-map head #3676 / `49246234249` | `fa8650bd3c646e3fe2a47a3ebd1d23b2d062ee93` | PASS; pre-final historical-text correction. Always require green CI on the latest live PR head before merge. |
 | PR #356 synchronized-head CI #3675 / `49245726939` | `aae539928eb0f08ee1408e8e9cd33191f49540f8` | PASS; TypeScript/build, preflight, Auth/Data Worker tests, responsive/runtime evidence and Data Platform recovery tests. The later integration-map follow-up requires its own exact-head CI. |
 
 ## DEV database verification
