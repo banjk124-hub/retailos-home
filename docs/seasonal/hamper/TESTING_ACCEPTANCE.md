@@ -1,0 +1,48 @@
+# Hamper Testing & Acceptance
+
+Relevant automated files: `tests/browser/hamper-local-cache.spec.ts`, `tests/browser/hamper-account-switch.spec.ts`, `tests/browser/hamper-presentation.spec.ts`, `scripts/test-seasonal-tet-data.mjs`, `scripts/test-tet-hamper-pricing.mjs`.
+
+The local-cache suite covers older catalog rejection/LKG, employee draft persistence/isolation, independent cache lifecycles, App-scoped saved cache, revision guard, legacy cache migration, full snapshot bootstrap, archive removal, IndexedDB abort/account-switch recovery, multi-tab stale revision behavior, duplicate GOLDCODE rows, pending mutation recovery, malformed shared-cache repair, Seasonal first install/retry/same-release new commit, row-level diff, identity multiplicity transitions, processor-version changes and metadata-only updates.
+
+Coverage does not prove every contract. Pricing script asserts the single-row resolver behavior in HMP-FINDING-001. No quarantine acceptance exists. No explicit same-release/date stale source-commit interleaving test exists.
+
+## CI evidence
+
+| Run | Commit | Result |
+|---|---|---|
+| PR #339 exact-head #3495 / `48978982905` | `2441bbad9e6dd35dc51dd0f1b707f0a7fb0c1398` | PASS; preflight, Auth/Data Worker, Pages browser and Data Platform/Hamper runtime tests |
+| PR #339 post-merge #3496 / `48979490858` | `3344769dea96267d861717e833581e17b1d0e01f` | PASS |
+| PR #356 original docs #3652 / `49125782167` | `6871d8be30ffbb0d71bac80d75f186e126478174` | PASS on old branch head only; historical evidence |
+| Main after PR #358 #3672 / `49242124114` | `47275416ae09158afda281ee58511e1ea640e7d3` | PASS; historical main baseline |
+| Main after PR #359 / `49278562880` | `5c7761e3f0affded8a608a1575df7a292c5da931` | PASS; current main baseline |
+| PR #356 reconciled head #3687 / `49279637448` | `c7534d340a047af047d1e98c4689058dfd7828e0` | IN PROGRESS; exact-head result required before merge |
+| PR #356 synchronized head #3675 / `49245726939` | `aae539928eb0f08ee1408e8e9cd33191f49540f8` | PASS; pre-integration-map documentation head |
+| PR #356 integration-map head #3676 / `49246234249` | `fa8650bd3c646e3fe2a47a3ebd1d23b2d062ee93` | PASS; pre-final historical-text correction. Always require green CI on the latest live PR head before merge. |
+| PR #356 synchronized-head CI #3675 / `49245726939` | `aae539928eb0f08ee1408e8e9cd33191f49540f8` | PASS; TypeScript/build, preflight, Auth/Data Worker tests, responsive/runtime evidence and Data Platform recovery tests. The later integration-map follow-up requires its own exact-head CI. |
+
+## DEV database verification
+
+Read-only inspection on 2026-12-14 confirmed Hamper migrations through `20261213100000`, both public Hamper tables with RLS, active operational employee SELECT policies, anonymous SELECT/RPC denial, public wrapper/private implementation security modes and duplicate GOLDCODE item rows allowed after uniqueness migration.
+
+This is database-state verification, not authenticated browser/two-device acceptance. Production was not queried or changed.
+
+## Required runtime acceptance
+
+- [ ] Fresh install: Snapshot, Seasonal projection and Hamper projection become available in order.
+- [ ] Warm start: LKG is immediately usable; unchanged identity avoids redundant work.
+- [ ] Same release/date with changed source commit reconciles only affected output.
+- [ ] Stale same-release source commit cannot overwrite newer Feature Cache across tabs.
+- [ ] Ambiguous row transitions require re-selection when continuity cannot be proven.
+- [ ] Isolated malformed rows are quarantined; structural failure rejects dataset and preserves LKG.
+- [ ] Processing/stale/failed readiness gates control lookup, selection and save.
+- [ ] Dirty Working State survives refresh, navigation, reload and account switch.
+- [ ] Temporary Working Basket remains local-only and converts without losing selections/quantities.
+- [ ] Saved Hamper create/update/archive works across two authenticated DEV devices.
+- [ ] Broadcast/Replay, offline/reconnect, stale events and revision conflicts work.
+- [ ] Subsequent saved-Hamper reads use local cache; no per-detail network read.
+- [ ] Price/promotion/stock changes are surfaced; stock is not reserved/decremented.
+- [ ] Mobile, Tablet and Desktop are independently usable.
+- [ ] Dock does not obscure actionable content; test iOS Safari and Android Chrome.
+- [ ] Keyboard, focus, reduced motion, screen reader and accessibility checks pass.
+
+Do not mark complete from source presence alone. Record exact commit, tests, CI, database environment, runtime device/session evidence, untested paths and risks. DEV and Production are separate gates.

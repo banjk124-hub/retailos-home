@@ -101,17 +101,16 @@ Before merging shared contracts:
 
 ## 8. Observed parallel state — 2026-12-14
 
-Point-in-time inventory only; not every open PR is necessarily active.
-
-| Track | Observed state | Coordination note |
+| Track | Observed state | Coordination |
 |---|---|---|
-| AUTH domain tree | PR #358 open/mergeable on `docs/auth-domain-tree-coordination`, based on `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91` | No review threads submitted; owner review before merge. CI/head SHA are live PR state and must be rechecked immediately before merge. |
-| Hamper program docs | PR #356 open/non-draft; branch `docs/hamper-program-continuity`, base `badeb7e` | Recent parallel docs track; main advanced after PR #357, rebase/review before integration |
-| DP-06 Snapshot Retention | PR #337 merged 2026-12-11 | Completed; not current handoff |
-| Snapshot on-demand cache | PR #322 open/non-draft; last updated 2026-12-08; GitHub reports `mergeable=false`; base `8bbc6b7` | Unconfirmed/blocked until revalidated and rebased |
-| Data sample repository | PR #303 Draft; last updated 2026-12-08; base `03ce3f1` | Parked until explicitly resumed |
-| Journey/CSS legacy PRs | #233, #229 and #204 remain open with November update dates | Parked pending owner reconfirmation |
-| PS-08 | Multiple historical branches exist; no matching open PR in current open-PR list | Revalidate purpose, head and acceptance before resuming |
+| AUTH documentation/platform | PR #358 merged at `4727541`; AUTH tree is current on main. | Supporting identity/session/security infrastructure. No active AUTH code task in current handoff; do not turn it into a business workstream or feature permission matrix. |
+| Hamper / Product Workspace | PR #356 open/non-draft. Branch reconciled with current main via merge commit `93484e54021ca172539efadbf72d0e464316f1f0`; compare reports 0 commits behind. Exact-head CI is pending; original base/head and CI #3652 are historical. PR #339 source already merged. | Current priority. Verify exact-head CI and inspect the final source-grounded docs diff; merge after required checks pass. |
+| DP-06 Snapshot Retention | PR #337 merged 2026-12-11 | Completed; not current handoff. |
+| Snapshot on-demand cache | PR #322 open/non-draft; last updated 2026-12-08; `mergeable=false`; base `8bbc6b7` | Unconfirmed/blocked until revalidated and rebased. |
+| Data sample repository | PR #303 Draft; last updated 2026-12-08; base `03ce3f1` | Parked until explicitly resumed. |
+| Journey/CSS legacy PRs | #233, #229 and #204 remain open with November update dates | Parked pending owner reconfirmation. |
+| PS-08 | Historical branches exist; no matching open PR in current open-PR list | Revalidate purpose, head and acceptance before resuming. |
+
 
 ## 9. State vocabulary
 

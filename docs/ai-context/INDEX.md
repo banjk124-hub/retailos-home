@@ -15,12 +15,12 @@
 
 ## Current repository state — 2026-12-14
 
-- DEV `main`: `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91` (PR #357 merge).
-- Post-merge RetailOS CI #3655: PASS.
-- Auth Worker DEV deployment #25: PASS; `/ready` passed.
-- Supabase DEV AUTH migration `20261214080000`: applied; live RPC definitions/grants verified.
-- Current parallel workstreams and branch drift: [AI_HANDOFF.md](./AI_HANDOFF.md); coordination rules: [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md).
-- AUTH canonical technical tree: [docs/retailos-auth/README.md](../retailos-auth/README.md); documentation PR #358 is open/mergeable and awaiting owner review. Recheck live PR head and CI before merge.
+- DEV `main`: `47275416ae09158afda281ee58511e1ea640e7d3` (PR #358 merge).
+- Main CI #3672 / run `49242124114`: PASS.
+- PR #357 AUTH first-login repair and PR #358 AUTH documentation/coordination tree are merged. AUTH is supporting identity/session/security infrastructure, not the current business workstream.
+- Supabase DEV AUTH migration `20261214080000` and Hamper migrations through `20261213100000` are applied; Hamper tables/RLS/RPC boundaries were inspected read-only.
+- Current workstream and branch state: [AI_HANDOFF.md](./AI_HANDOFF.md); parallel execution rules: [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md).
+- Hamper/Product Workspace technical authority: [docs/seasonal/hamper/README.md](../seasonal/hamper/README.md); roadmap: [HAMPER_WORKSTREAM_ROADMAP.md](../seasonal/HAMPER_WORKSTREAM_ROADMAP.md); PR #356 remains the active documentation review track.
 
 ## Historical PS-08 continuation snapshot — 2026-12-06
 
