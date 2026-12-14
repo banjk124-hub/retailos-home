@@ -12,6 +12,7 @@ Tài liệu chuẩn để hiểu, triển khai và kiểm chứng tầng cung c�
 | [OPERATIONS.md](./OPERATIONS.md) | Cloud/ETL/Worker/R2/IndexedDB, API, runbook và trạng thái kiểm chứng |
 | [INPUT_VALIDATION.md](./INPUT_VALIDATION.md) | App-side dataset/row/field validation, quarantine and safe partial processing |
 | [PROCESSING_ORCHESTRATION.md](./PROCESSING_ORCHESTRATION.md) | App-wide task scheduling, Main Thread/Worker execution and resource governance |
+| [READINESS.md](./READINESS.md) | Action-scoped readiness across source, freshness, validation and output validity |
 | [AUDIT_2026-12-10.md](./AUDIT_2026-12-10.md) | Bằng chứng source audit, giới hạn hiện tại và các vấn đề cần xử lý |
 
 **Thứ tự đọc:** README → SYSTEM → LIFECYCLE → DATA_MAP → OPERATIONS. Audit là bằng chứng nền, không thay thế trạng thái source mới nhất.
@@ -76,4 +77,5 @@ The next cross-feature data/runtime foundation is a shared execution-mechanics l
 
 - [INPUT_VALIDATION.md](./INPUT_VALIDATION.md) defines resilient app-side validation and quarantine without centralizing business schemas.
 - [PROCESSING_ORCHESTRATION.md](./PROCESSING_ORCHESTRATION.md) defines shared execution scheduling while preserving Feature-owned processors.
+- [READINESS.md](./READINESS.md) defines action-scoped data readiness and its ED/PCR-01 boundary.
 - [SYSTEM.md §12](./SYSTEM.md#12-processing-orchestration-boundary-owner-direction-2026-12-14) owns the orchestration boundary. These are design/audit contracts; no runtime implementation is claimed.
