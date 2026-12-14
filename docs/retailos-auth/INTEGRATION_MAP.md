@@ -18,7 +18,9 @@ AUTH is a shared platform domain. Multiple product/platform workstreams may cons
 
 ## Source paths
 
-- PWA: `src/features/auth/`, `src/App.tsx`, `src/shared/domain/employee.ts`.
+- PWA: `src/features/auth/`, `src/App.tsx`, `src/shared/domain/employee.ts`, `src/shared/domain/department.ts`, `src/shared/config/departments.ts`.
+- EmployeeSession consumers: `src/platform/journey/journeyPageRegistry.tsx`, `src/platform/shell/AuthenticatedAppShell.tsx`, `src/features/home/HomeScreen.tsx`, Stocktake `StocktakeModule.tsx`/`StocktakePresentation.tsx`, and Stocktake Import `StocktakeImportModule.tsx`.
+- Legacy local employee directory consumers: Stocktake and Stocktake Import; this is not the server identity or authorization source.
 - Auth Worker: `workers/retailos-auth/`.
 - Data Worker: `workers/retailos-data/index.js`, `workers/retailos-data/wrangler.toml`.
 - Database: `supabase/migrations/*employee*`, `supabase/migrations/*auth_session*`.
