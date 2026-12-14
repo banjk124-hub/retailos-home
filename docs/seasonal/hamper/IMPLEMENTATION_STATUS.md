@@ -24,7 +24,7 @@
 
 **HMP-FINDING-001 — resolver requires new business context.** Existing resolver and test intentionally permit a previously pair-identified selection to resolve to the sole current row for the same GOLDCODE. Given observed catalog behavior and the possibility that the current draft model will be replaced, this is not classified as a confirmed defect. Revisit after full flow rediscovery; no code/test change made.
 
-**HMP-FINDING-002 — quarantine absent.** Seasonal parser throws on malformed row shape or missing GOLDCODE/name; no quarantine record preserves raw values/provenance/reason.
+**HMP-FINDING-002 — Seasonal parser is all-or-nothing.** Seasonal parser throws on malformed row shape or missing GOLDCODE/name. This is a feature-specific observation; no generic quarantine framework is approved.
 
 **HMP-FINDING-003 — same-release source-commit race needs guard/test.** `commitHamperCatalogCache()` rejects older snapshot dates and older same-day releases when release IDs differ and publication timestamps establish order. It detects source-commit identity changes for recomputation, but write freshness guard does not compare source-commit ordering when release ID/date are unchanged. Separate tabs can process independently; IndexedDB serializes transactions but does not establish source-commit order. Add interleaving test before claiming HMP-07 complete.
 
