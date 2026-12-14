@@ -1,13 +1,26 @@
 # Current implementation status — repository-wide snapshot (2026-12-14)
 
-**Verified DEV `main`:** `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91` (PR #357 merge).  
-**Post-merge CI:** RetailOS CI #3655 / run `49198409876` — PASS.  
-**Auth Worker DEV:** deployment #25 / run `49198410033` — PASS; `/ready` passed.  
-**Supabase DEV:** AUTH migration `20261214080000` applied; live function definitions and grants verified.  
-**Concurrent workstreams:** see [AI_HANDOFF.md](./AI_HANDOFF.md) and [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md).  
-**Authority:** this file is the repository-wide status summary; domain trees own detailed implementation state and acceptance.
+**Verified DEV `main`:** `47275416ae09158afda281ee58511e1ea640e7d3` (PR #358 merge).  
+**Post-merge CI:** RetailOS CI #3672 / run `49242124114` — PASS.  
+**Supabase DEV:** AUTH migration `20261214080000` and Hamper migrations through `20261213100000` are applied; Hamper RLS/RPC boundary inspected read-only.  
+**Authority:** repository-wide summary; domain trees own detailed implementation state and acceptance.
 
-> **Historical-section rule:** the dated workstream records below preserve earlier baselines. Treat them as historical evidence unless they are explicitly reverified against current `main`; use the top snapshot, `AI_HANDOFF.md` and the owning domain status for current continuation.
+> **Historical-section rule:** dated records below preserve earlier baselines. Treat them as historical unless reverified against current main.
+
+## Current Hamper / Product Workspace snapshot
+
+- PR #339 rebuild merged at `3344769dea96267d861717e833581e17b1d0e01f`; exact-head CI #3495 and post-merge CI #3496 passed.
+- Source contains Seasonal normalized cache, Hamper Feature Cache, row-level diff, employee-local Working State, App-scoped saved-Hamper cache, explicit revision/idempotency mutations and private Broadcast/Replay.
+- Supabase DEV Hamper migrations through `20261213100000` are applied; Production untouched.
+- Automated tests do not close authenticated two-device or physical-device acceptance.
+- HMP-01/02/03/07 have source-review gaps; full three-purpose domain and Product Explorer-first flow are not implemented.
+- PR #356 is the current documentation review track; branch is synchronized with current main (0 commits behind). Exact-head CI must be green before review/merge; recheck live PR state. Owner approval is required.
+- Details: [Hamper technical tree](../seasonal/hamper/README.md), [workstream roadmap](../seasonal/HAMPER_WORKSTREAM_ROADMAP.md).
+
+## Current AUTH platform role
+
+AUTH is supporting employee identity/session across devices and protection of app/data boundaries. Each device has its own session. AUTH is not the current business workstream and does not define feature-level business permissions. Details remain in [AUTH technical tree](../retailos-auth/README.md).
+
 
 # Historical implementation snapshot — 2026-12-05 (PS-08 Home Experience active)
 

@@ -196,3 +196,19 @@ The following records were added after the historical inventory baseline above; 
 ## Inventory limitations
 
 The inventory covers tracked Markdown files at the recorded Git tree. It does not claim to inventory every non-Markdown artifact, external Figma/Canva asset, GitHub discussion, connected app record or local uncommitted file. Those sources require their own retrieval and provenance when a task depends on them.
+
+## 2026-12-14 — Hamper / Product Workspace technical tree
+
+| Path | Responsibility | Classification |
+|---|---|---|
+| `docs/seasonal/hamper/README.md` | Hamper technical entry point, business model and authority | Current feature authority |
+| `docs/seasonal/hamper/SYSTEM.md` | Runtime architecture and component ownership | Current implementation map |
+| `docs/seasonal/hamper/DATA_PIPELINE.md` | TỒN GIÁ, Seasonal normalization, row identity and validation | Current data contract and findings |
+| `docs/seasonal/hamper/LOCAL_STATE.md` | IndexedDB, cache, Working State and lifecycle | Current local-state contract |
+| `docs/seasonal/hamper/PERSISTENCE_SYNC.md` | Supabase schema/RPC/RLS and saved-Hamper sync | Current DEV contract; runtime acceptance separate |
+| `docs/seasonal/hamper/EXPERIENCE.md` | Product Workspace direction and ED/PCR-01 | Owner-confirmed experience direction |
+| `docs/seasonal/hamper/IMPLEMENTATION_STATUS.md` | HMP-01..12 status and source findings | Volatile feature status |
+| `docs/seasonal/hamper/TESTING_ACCEPTANCE.md` | Tests, CI, DEV evidence and remaining acceptance | Evidence/acceptance authority |
+| `docs/seasonal/hamper/HISTORY.md` | Append-only decisions and workstream history | Historical continuity |
+
+| `docs/seasonal/hamper/INTEGRATION_MAP.md` | ADR-043/045, Data Platform, Seasonal, Journey/Shell, ED/PS/PCR-01, AUTH and Cloud boundaries | Cross-domain integration contract |

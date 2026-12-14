@@ -1,10 +1,9 @@
 # Hamper — Kiến trúc đích và trạng thái triển khai
 
-**Trạng thái:** Rebuild đang thực hiện; chưa đủ điều kiện merge hoặc triển khai Production.  
-**Branch:** fix/ham-01-feature-cache-ham-02-working-state  
-**PR:** #339 — Draft.  
-**Baseline đã rà soát:** 8331a58f26f539bcd7652d21ba4fa491df0d3bb9.  
-**Môi trường:** Chỉ thay đổi branch và Supabase DEV; Production chưa bị tác động.
+**Classification:** Historical rebuild architecture record; preserved for implementation history.  
+**Current source:** PR #339 merged at `3344769dea96267d861717e833581e17b1d0e01f`; current main baseline `47275416ae09158afda281ee58511e1ea640e7d3`.  
+**Current authority:** [Hamper technical tree](./hamper/README.md), especially [SYSTEM](./hamper/SYSTEM.md), [LOCAL_STATE](./hamper/LOCAL_STATE.md), [PERSISTENCE_SYNC](./hamper/PERSISTENCE_SYNC.md) and [IMPLEMENTATION_STATUS](./hamper/IMPLEMENTATION_STATUS.md).  
+**Historical warning:** PR #339 Draft state, IndexedDB version 2, migration-pending notes and old acceptance checkboxes below are historical, not current main status. Production remains untouched.
 
 ## 1. Quyết định kiến trúc
 
@@ -347,12 +346,12 @@ No Supabase migration has been applied and no Production deployment has been per
 - Home refreshes from Shared Cache commit, Seasonal derived-cache and processor-status events, plus pageshow/visibility/online lifecycle. No timer/polling or cloud request is added.
 - Diagnostics persistence is best-effort and cannot block catalog commit.
 
-### Temporary basket ownership boundary (follow-on scope)
+### Temporary Working Basket — current owner decision (2026-12-14)
 
-- A finalized Hamper remains store-shared across employees under the existing shared-basket contract.
-- An unfinalized temporary basket is employee-scoped: it may synchronize between devices of the same employee, but must not be visible or broadcast to other employees.
-- Do not reuse the store-wide finalized-Hamper Realtime audience for temporary state. Its persistence, authorization/RLS and notification channel must be designed separately and remain small/event-driven.
-- This is an explicit ownership constraint for the next temporary-basket implementation scope; P3 Derived Cache and this P4 status work do not create a temporary-session table or consume Supabase Realtime quota.
+- Temporary Working Basket is device-local only.
+- It is not persisted to Cloud and is not synchronized across devices, including devices belonging to the same employee.
+- It is separate from employee-scoped Working State used to recover an unsaved Hamper edit.
+- This supersedes the earlier proposal in this historical rebuild record to synchronize a temporary basket between an employee's devices.
 
 ### P4 acceptance
 - [x] Home source and Seasonal status hooks plus local diagnostics store.

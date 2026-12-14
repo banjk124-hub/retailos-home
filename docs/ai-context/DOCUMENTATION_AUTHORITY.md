@@ -1,7 +1,7 @@
 # Documentation Authority & Conflict Resolution
 
 **Owner:** Repository documentation governance  
-**Last reconciled:** `main` at `a12511119a99ccd8c8f0eb0b0dde37e1e921fc91` (2026-12-14)  
+**Last reconciled:** `main` at `5c7761e3f0affded8a608a1575df7a292c5da931` (2026-12-14)  
 **Status:** Active governance map, established by DOC-A
 
 ## 1. Core rule
@@ -17,6 +17,7 @@ Authority is **concern-scoped**, not a single ranking in which one file override
 | Owner-confirmed product/cross-domain decisions | `DECISIONS.md` | `PROJECT_CONTEXT.md`, relevant ADR/domain contracts | Detailed implementation status |
 | Architecture decisions and technical invariants | `ARCHITECTURE.md` | Domain contracts, source/tests | Product styling preference or live PR status |
 | Subsystem behavior and protected domain boundaries | Owning domain tree/contract (e.g. AUTH, RetailOS Data, Scanner, PWA, Journey, Stocktake Import) | Source, tests, migrations, CI and runtime evidence | Other domains or global project status |
+| Feature business model, workflow, feature-owned cache/state and acceptance | Owning feature tree (e.g. `docs/seasonal/hamper/README.md`) | Feature roadmap, ED record, source/tests and runtime evidence | Shared platform contract or whole-app roadmap |
 | RetailOS data architecture, Snapshot lifecycle, dataset policy and data operations | `docs/retailos-data/README.md` routes to `SYSTEM.md`, `LIFECYCLE.md`, `DATA_MAP.md`, `OPERATIONS.md` | ADR-045, PCR-01, source/tests and observed runtime | `docs/ai-context/` navigation/status summaries; target phases are not implementation proof |
 | Complete experience workflow, composition, interaction, navigation, visual language and motion | `docs/experience-design/README.md`, `WORKFLOW.md`, `EXPERIENCE-ENGINE.md` | Product Skill, feature experience records, Design Intelligence knowledge | PCR-01 data continuity or domain business rules |
 | External design-source provenance, research method and original experience patterns | `docs/experience-design/knowledge/` | `retailos-experience-research` Skill, official source terms, feature records | Product fact authority, blanket license approval or dependency adoption |
