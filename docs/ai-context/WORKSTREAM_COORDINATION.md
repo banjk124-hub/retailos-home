@@ -104,7 +104,7 @@ Before merging shared contracts:
 | Track | Observed state | Coordination |
 |---|---|---|
 | AUTH documentation/platform | PR #358 merged at `4727541`; AUTH tree is current on main. | Supporting identity/session/security infrastructure. No active AUTH code task in current handoff; do not turn it into a business workstream or feature permission matrix. |
-| Hamper / Product Workspace | PR #356 open/non-draft. Original branch base `badeb7e`, head `6871d8b`, 76 commits behind main and non-mergeable. Original CI #3652 passed on old head only. PR #339 source already merged. | Current priority. Synchronize against main, review source/docs, establish technical tree, update status/contracts, rerun exact-head CI, then request owner review. |
+| Hamper / Product Workspace | PR #356 open/non-draft. Branch synchronized against current main; compare reports 0 behind and mergeable. Current-head CI #3673 is running. Original base/head and CI #3652 are historical. PR #339 source already merged. | Current priority. Complete exact-head CI, inspect final source-grounded docs and request owner review. Do not merge without approval. |
 | DP-06 Snapshot Retention | PR #337 merged 2026-12-11 | Completed; not current handoff. |
 | Snapshot on-demand cache | PR #322 open/non-draft; last updated 2026-12-08; `mergeable=false`; base `8bbc6b7` | Unconfirmed/blocked until revalidated and rebased. |
 | Data sample repository | PR #303 Draft; last updated 2026-12-08; base `03ce3f1` | Parked until explicitly resumed. |
