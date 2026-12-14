@@ -10,7 +10,7 @@
 
 | Track | Verified state | Next handoff |
 |---|---|---|
-| Hamper / Product Workspace | PR #356 open, non-draft. Branch is being reconciled with the PR #359 merge; original head `6871d8b` and CI #3652 are historical only. PR #339 source is already merged. | Verify exact-head CI and final docs diff after branch reconciliation, then merge only after checks pass. Canonical detail: [Hamper README](../seasonal/hamper/README.md). |
+| Hamper / Product Workspace | PR #356 open, non-draft. Branch reconciled with current main at merge commit `93484e54021ca172539efadbf72d0e464316f1f0`; compare reports 0 commits behind. Original head `6871d8b` and CI #3652 are historical only. Exact-head CI is pending. PR #339 source is already merged. | Verify exact-head CI and final docs diff after branch reconciliation, then merge only after checks pass. Canonical detail: [Hamper README](../seasonal/hamper/README.md). |
 | AUTH platform documentation | PR #358 merged at `47275416ae09158afda281ee58511e1ea640e7d3`; AUTH tree is on main. | No active AUTH code work is scheduled. AUTH supplies employee identity/session across devices and app/data security; it does not own feature business permissions. Keep findings in its domain tree until explicitly prioritized. |
 | Design Intelligence / ED + PCR-01 | PR #359 merged at `5c7761e`; exact-head CI #3683 passed and post-merge main CI run `49278562880` passed | Use the new research Skill for full-feature audits and Navigation Design Exploration; no code/runtime adoption was included. Canonical entry: [Design Intelligence](../experience-design/knowledge/README.md). |
 | DP-06 Snapshot Retention | PR #337 merged 2026-12-11 | Closed for its documented scope. |
