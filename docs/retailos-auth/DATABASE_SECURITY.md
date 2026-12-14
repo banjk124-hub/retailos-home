@@ -9,7 +9,7 @@
 |---|---|---|
 | `public.employee_accounts` | Employee profile, system role, department, status, forced-password flag, credential epoch, position and employment type | RLS enabled; authenticated users SELECT only their own active row; writes via Worker/service role |
 | `public.account_audit_log` | Privileged account lifecycle audit | RLS enabled; explicit deny for anon/authenticated; Worker writes |
-| `public.account_directory_revision` | Singleton monotonic directory freshness revision | RLS enabled; no anon/authenticated grants; service_role SELECT |
+| `public.account_directory_revision` | Singleton monotonic directory freshness revision | RLS enabled; no anon/authenticated grants; service_role-only access |
 
 Credentials and sessions remain in Supabase Auth (`auth.users`, `auth.sessions`), not in the RetailOS profile table.
 
