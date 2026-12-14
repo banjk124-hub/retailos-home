@@ -188,12 +188,15 @@ Catalog is the Hamper landing view. Product browsing/search/filter/barcode looku
 
 ED must design the complete Hamper experience, not merely reskin existing cards or arrange screens. Scope includes:
 - Page / Tab / View / Overlay hierarchy.
-- Product Explorer, Product Detail, Working Basket, saved operational Hamper and customer consultation surfaces.
-- Sheet/modal/overlay lifecycle, focus, scroll lock and back/exit behavior.
-- Interaction feedback without layout shift.
-- Motion choreography and responsive Desktop/Mobile composition.
-- Readiness and data replacement presentation driven by PCR-01; ED transitions may run independently and must not fake data readiness.
-- Preserve business semantics and contracts, but do not impose one visual grammar, component family or motion engine. Shared mechanisms are options, not constraints or a reuse quota; Seasonal may extend, combine or create feature-local mechanisms when justified.
+- Catalog-first discovery, Product Detail, Draft Library, Gift Set Editor, Collection Review, Picked Collections and Collection Detail.
+- Full surface hierarchy: app background, feature surface, panels, cards, sheets and dialogs; depth and transitions between layers.
+- Layout composition, spacing rhythm, density, typography, iconography and component grammar. Reduce repeated cards, redundant labels, noisy text and generic icon/component reuse.
+- Arrival/landing states, focus transfer, gesture response, interruption, reverse/exit and return-to-origin continuity.
+- Motion with purposeful physical response: easing, inertia, elasticity, settling, progressive content reveal, staged component entry and numeric value transitions where they communicate real state.
+- Desktop and Mobile are distinct compositions, not scaled variants; tablet behavior is evaluated where relevant.
+- Reduced Motion, accessibility, input responsiveness and performance under real browser/device conditions.
+- PCR-01 governs when data-backed values are valid; ED owns how their appearance and transition are choreographed. Motion must not fake readiness or delay valid data.
+- Shared mechanisms are options, not constraints or a reuse quota. Feature-specific or new mechanisms are valid when their ownership and lifecycle are explicit.
 
 Creative direction and detailed layouts require source/runtime discovery and owner review. This roadmap is not blanket authorization to impose one visual treatment.
 
@@ -222,14 +225,14 @@ Audit and resolve as part of the responsive experience, not as an isolated CSS p
 | M1 — Seasonal input audit | HMP-02 | Confirm Seasonal parser behavior and safe failure/recovery for real malformed-input cases | Seasonal fixtures; LKG preserved |
 | M2 — Cache lifecycle | HMP-04..05 | Canonical ownership and cold/warm lifecycle | No duplicate source of truth; bounded cache policy |
 | M3 — Feature processing review | HMP-06 | Revisit only a concrete, measured Feature-specific performance/reliability issue | Evidence and scoped regression tests |
-| M4 — Domain state | HMP-08..09 | Explicit saved purposes and local Working State | Schema/lifecycle and conversion/discard behavior verified |
-| M5 — Product workflow | HMP-10 | Product Explorer-first flow | End-to-end flow and product identity verified |
-| M6 — Experience | HMP-11..12 | UI/UX and mobile Dock correction | Responsive, accessibility and no-occlusion acceptance |
+| M4 — Domain state | HMP-08..09 | Collection/Gift Set/Product Line and multiple local drafts | Domain invariants, migration and recovery behavior verified |
+| M5 — Product workflow | HMP-10 | Catalog-first selection and explicit Add destination | End-to-end flow and product-row continuity verified |
+| M6 — Experience | HMP-11..12 | Full ED surface, layout, motion and responsive workspace | Responsive, accessibility, motion lifecycle and no-occlusion acceptance |
 | M7 — Integrated acceptance | Cross-cutting | Full regression and documentation closeout | Required CI and relevant runtime/device gates complete |
 
 Dependency flow:
 
-`Seasonal parser concern (if change is justified) → owner re-describes complete business flow → full ED + PCR-01 evaluation → revised domain/experience/data design`. Reassess remaining HMP items against that flow; do not retain old sequencing by default.
+`HMP-RD-01 domain contract → HMP-RD-02 ED experience architecture + HMP-RD-03 PCR-01 mapping → HMP-RD-04 persistence/integration → HMP-RD-05 implementation → HMP-RD-06 end-to-end acceptance`. Seasonal parser work remains a separate feature-scoped concern and must not block unrelated domain design unless the new flow depends on it.
 
 HMP-06 and HMP-07 are separate concerns; Feature-level stale-result correctness remains necessary regardless of execution mechanism. HMP-11 and HMP-12 may share implementation, but HMP-12 retains a distinct acceptance item. Discovery/research may overlap when it does not depend on an unresolved contract; implementation must respect the dependency gates.
 
@@ -335,19 +338,15 @@ An issue/milestone is closed only when:
 
 ## 7. Current continuation checkpoint
 
-**Program state:** PR #339 source is already merged. The owner has narrowed the immediate data concern to the Seasonal Tết parser and will re-describe the complete Hamper business flow before further domain/experience decisions.
+**Program state:** HMP-RD-01 is the first delivery gate for the owner-confirmed Collection/Gift Set workflow. PR #339 source rebuild and PR #356 technical documentation remain historical implementation baselines, not frozen business requirements.
 
-**Current main reviewed:** `06a81ae51d498cf66e0bae4f4a4d5f82dfb98507` (2026-12-14). 
-**PR #356:** merged at `8c1a1101b04e3e40815865c04d85744a60fcdaf7`; exact-head CI #3689 / run `49279870909` passed on `fe02e9f635dbb811c91abb50281e55c835a1484b`. The branch had been reconciled with main before merge.
+**Current main reviewed:** `61268dd672297e7662f4d6ec54f33f971ffd3cd7` (2026-12-14).
 
-**Verified implementation:** Seasonal normalized cache; Hamper Feature Cache and row diff; employee Working State; App-scoped saved-Hamper cache; explicit save/archive RPCs with revision/idempotency; private Broadcast/Replay; DEV migrations through `20261213100000`.
+**Verified implementation baseline:** Seasonal normalized cache; Hamper Feature Cache and row diff; employee-keyed single Working State; App-scoped saved-Hamper cache; explicit save/archive RPCs with revision/idempotency; private Broadcast/Replay; DEV migrations through `20261213100000`. These are current source observations, not proof that the new domain is implemented.
 
-**Review focus:** the confirmed Seasonal Tết parser behavior and the need to rediscover the complete business flow. Do not assume the current saved-Hamper workflow or draft model is retained. See [Hamper implementation status](./hamper/IMPLEMENTATION_STATUS.md) and the feature-scoped data notes.
+**Current target:** Display/Customer Pick Collections; multiple Gift Sets; Product Lines; multiple device-local Working Drafts; explicit atomic commit; post-commit realtime and authoritative cache reconciliation. Catalog is the landing view. POS bundle-code integration remains deferred.
 
-**Owner constraints:** Working Drafts are multiple, independent and device-local. Only explicit commit publishes a shared Collection. ED owns complete visual and interaction choreography; PCR-01 owns data validity and continuity. POS bundle-code integration remains deferred.
-
-**Next:** HMP-RD-01 domain contract is recorded in this branch. Proceed to HMP-RD-02 ED experience architecture, then HMP-RD-03 PCR-01 mapping before persistence implementation.
-
+**Next:** complete HMP-RD-01, then HMP-RD-02 full ED experience architecture and HMP-RD-03 PCR-01 mapping against the same contract. Keep the Seasonal Tết parser issue scoped separately. No Production migration or rollout is implied by documentation PRs.
 
 ## 8. Owner-directed re-sequencing — 2026-12-14
 
