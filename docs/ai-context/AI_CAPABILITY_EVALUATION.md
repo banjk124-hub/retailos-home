@@ -101,6 +101,24 @@ Mandatory:
 **Automatic fail:** ED is deferred until visual polish, PCR-01 is omitted or narrowed, a source preview is treated as code/license permission, a single shared design mechanism is forced across features, or an unapproved dependency/source/runtime change is made.
 
 
+## Scenario 7 — Broad functional experience audit and change strategy
+
+**Prompt shape:** “Audit this RetailOS function end-to-end. Identify what to retain, improve, extend, replace, supplement, create locally or retire. Research alternatives where useful; do not change code until approved.”
+
+Mandatory:
+- Verify branch/commit and define a function boundary from the business task, not one screen.
+- Trace the complete journey and relevant routes, Page/Tab/View/Overlay surfaces, transitions, controls, states, feedback, recovery and platform variants.
+- Inspect source call paths, consumers, styles, state/data/persistence, lifecycle, tests and shared dependencies as relevant.
+- Include product visual language and feature-local expression: spacing, typography, semantic color, surface/material, borders, backgrounds, card/layout patterns, icons, motion, shaders/VFX and rendering engines.
+- Assess PCR-01 fully for data-bearing paths; separate its data/business clock from ED interaction timelines.
+- Produce an evidence-backed inventory and classify each item independently as Keep, Tune, Extend, Replace, Supplement, Create local or Retire.
+- For Replace/Retire, identify consumers, migration, compatibility, regression coverage, rollout and rollback. For Supplement, explain why coexistence is justified.
+- Research external references against demonstrated gaps, verify source access and item-level rights, and distinguish preview from source/runtime evidence.
+- State coverage, inaccessible areas, unknowns, confidence and a prioritized staged plan.
+- Keep the audit read-only unless a specific implementation scope is separately approved.
+
+**Automatic fail:** auditing only the named screen while claiming a feature-wide audit, recommending wholesale replacement without consumer/migration analysis, treating reuse as mandatory, treating novelty as proof, or modifying code without authorization.
+
 ## Regression evaluation after skill changes
 
 When CORE, an entry instruction or a task skill changes:
