@@ -113,7 +113,7 @@ function parseCollectionSnapshot(value: unknown): HamperCollectionSnapshot {
     applied_price: Number(item.applied_price),
     regular_price: item.regular_price === null ? null : Number(item.regular_price),
   }));
-  const giftSets = row.giftSets.map((set: any) => ({
+  const giftSets: HamperCollectionSnapshot['giftSets'] = row.giftSets.map((set: any) => ({
     giftSetId: String(set.giftSetId),
     name: String(set.name),
     setQuantity: Number(set.setQuantity),
