@@ -785,8 +785,8 @@ export async function saveHamperWorkingState(
       if (verified !== 2) return;
       if (!isValidWorkingState(legacyRead.result, record.userId) ||
           legacyRead.result.updatedAt !== record.updatedAt ||
-          draftRead.result?.localRevision !== migrated.localRevision ||
-          draftRead.result?.updatedAt !== migrated.updatedAt) {
+          !Number.isSafeInteger(draftRead.result?.localRevision) ||
+          draftRead.result?.updatedAt !== record.updatedAt) {
         reject(new Error('Xác minh đồng bộ Working State và Multi-Draft thất bại.'));
         return;
       }
