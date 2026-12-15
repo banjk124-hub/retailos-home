@@ -23,6 +23,15 @@ const hamperModalFocus = read("src/features/seasonal/hamper/useModalFocus.ts");
 const hamperLocalStore = read("src/features/seasonal/hamper/hamperLocalStore.ts");
 const hamperRepository = read("src/features/seasonal/hamper/hamperRepository.ts");
 const hamperSync = read("src/features/seasonal/hamper/hamperSync.ts");
+const hamperDraftStore = read("src/features/seasonal/hamper/hamperDraftStore.ts");
+const hamperCollectionSync = read("src/features/seasonal/hamper/hamperCollectionSync.ts");
+const hamperNestedMigration = read("supabase/migrations/20261215163200_tet_hamper_nested_collection_persistence.sql");
+const hamperNestedCompatMigration = read("supabase/migrations/20261215163236_tet_hamper_nested_legacy_compatibility_and_invalidation.sql");
+const hamperCustomerConstraintMigration = read("supabase/migrations/20261215163253_tet_hamper_customer_collection_constraint_hardening.sql");
+const hamperMutationActorIndexMigration = read("supabase/migrations/20261215163323_tet_hamper_collection_mutation_actor_index.sql");
+const hamperNestedReadMigration = read("supabase/migrations/20261215163415_tet_hamper_collection_read_legacy_projection_compatibility.sql");
+const hamperNestedSqlTest = read("supabase/tests/hamper_nested_collection_contract.sql");
+
 const hamperCss = read("src/features/seasonal/hamper/hamperBuilder.css");
 const motionSheet = read("src/shared/motion/MotionSheet.tsx");
 const motionSheetPresence = read("src/shared/motion/useMotionSheetPresence.ts");
@@ -486,4 +495,32 @@ assert.match(runtime, /await markSnapshotTransfersCommitted\(release\.releaseId,
 assert.match(runtime, /dataset\.snapshotDate === release\.snapshotDate/);
 assert.match(runtime, /dataset\.data\.slice\(1\)\.every\(\(row\) => Array\.isArray\(row\) && row\.length === expected\.columns\)/,
   "Read-back must verify every row width.");
+
+assert.match(hamperLocalStore, /working-drafts/);
+assert.match(hamperLocalStore, /active-working-drafts/);
+assert.match(hamperDraftStore, /resolveHamperWorkingDraftCommitIntent/);
+assert.match(hamperDraftStore, /HAMper_COMMIT_INTENT_UNRESOLVED/);
+assert.match(hamperRepository, /commit_tet_hamper_collection/);
+assert.match(hamperRepository, /get_tet_hamper_collection_sync_snapshot/);
+assert.match(hamperSync, /event: 'collection.changed'/);
+assert.match(hamperCollectionSync, /getSavedHamperCollection\(client, payload\.collectionId\)/,
+  "A Realtime payload is only an invalidation hint; committed cache content must come from an authoritative RPC.");
+assert.match(hamperCollectionSync, /commitHamperSharedDetail/);
+assert.match(hamperCollectionSync, /commitHamperSharedSnapshot/);
+assert.doesNotMatch(hamperCollectionSync, /payload\.collection\s*\|\|\s*payload\.hamper/,
+  "The nested subscriber must never trust event payloads as Collection state.");
+assert.match(app, /startHamperCollectionSync/);
+assert.match(hamperNestedMigration, /create table public\.tet_hamper_gift_sets/);
+assert.match(hamperNestedMigration, /create table public\.tet_hamper_product_lines/);
+assert.match(hamperNestedMigration, /extensions\.digest/);
+assert.match(hamperNestedMigration, /tet_hamper_collection_mutations/);
+assert.match(hamperNestedCompatMigration, /HAMPer_CLIENT_UPGRADE_REQUIRED/);
+assert.match(hamperNestedCompatMigration, /collection\.changed/);
+assert.match(hamperNestedCompatMigration, /tet-hamper-collections/);
+assert.match(hamperCustomerConstraintMigration, /customer_name is not null/);
+assert.match(hamperMutationActorIndexMigration, /actor_user_id/);
+assert.match(hamperNestedReadMigration, /'giftSets'/);
+assert.match(hamperNestedReadMigration, /'items'/);
+assert.match(hamperNestedSqlTest, /GOLDCODE uniqueness was reintroduced/);
+
 console.log("RetailOS operational snapshot release contracts passed.");
