@@ -1122,7 +1122,7 @@ export function useHamperWorkspace({
 
       if (draftStillMatchesCommittedPayload) {
         try {
-          await clearHamperWorkingState(userId);
+          await clearHamperWorkingState(userId, { confirmedCommit: true });
           setLocalDraftError('');
         } catch {
           setLocalDraftError('Bộ quà đã được lưu. Bản nháp cũ vẫn còn trên thiết bị; hãy mở bộ quà vừa lưu thay vì tạo thêm từ bản nháp này.');
