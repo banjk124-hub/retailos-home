@@ -1,0 +1,323 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { supabaseClient } from '../../auth/services/supabaseClient';
+import { HAMPER_CATALOG_CACHE_UPDATED_EVENT, startHamperCatalogSync } from './hamperCatalogSync';
+import {
+  getHamperCatalogCache,
+  getHamperWorkingState,
+  type HamperCatalogRecord,
+} from './hamperLocalStore';
+import {
+  activateHamperWorkingDraft,
+  createHamperWorkingDraft,
+  deleteHamperWorkingDraft,
+  getHamperDraftMigrationStatus,
+  listHamperWorkingDrafts,
+  saveHamperWorkingDraft,
+  type HamperDraftCollection,
+  type HamperDraftGiftSet,
+  type HamperDraftRecord,
+} from './hamperDraftStore';
+import {
+  captureHamperPriceBaseline,
+  getHamperCatalogRowId,
+  searchHamperProducts,
+  type HamperProduct,
+} from './hamperPricing';
+
+type CatalogMeta = { releaseId: string; snapshotDate: string };
+
+function defaultGiftSet(name = 'Bộ quà 01'): HamperDraftGiftSet {
+  return { giftSetId: crypto.randomUUID(), name, setQuantity: 1, lines: [] };
+}
+
+function createCollection(name: string, type: 'display' | 'customer', customer: HamperDraftCollection['customer']): HamperDraftCollection {
+  return { collectionType: type, name: name.trim() || 'Bộ quà mới', customer, giftSets: [defaultGiftSet()] };
+}
+
+export function useHamperCatalogDrafts() {
+  const [userId, setUserId] = useState<string | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [catalog, setCatalog] = useState<HamperProduct[]>([]);
+  const [catalogMeta, setCatalogMeta] = useState<CatalogMeta | null>(null);
+  const [drafts, setDrafts] = useState<HamperDraftRecord[]>([]);
+  const [activeDraft, setActiveDraft] = useState<HamperDraftRecord | null>(null);
+  const [selectedGiftSetId, setSelectedGiftSetId] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [detailProduct, setDetailProduct] = useState<HamperProduct | null>(null);
+  const [pendingQuantity, setPendingQuantity] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [catalogReady, setCatalogReady] = useState(false);
+  const [draftsReady, setDraftsReady] = useState(false);
+  const [draftPanelOpen, setDraftPanelOpen] = useState(false);
+  const [destinationOpen, setDestinationOpen] = useState(false);
+  const [pendingProduct, setPendingProduct] = useState<HamperProduct | null>(null);
+  const [migrationWarning, setMigrationWarning] = useState('');
+  const operationRef = useRef(false);
+
+  const refreshCatalog = useCallback(async () => {
+    try {
+      const cached = await getHamperCatalogCache();
+      if (!cached) return;
+      setCatalog(cached.products);
+      setCatalogMeta({ releaseId: cached.releaseId, snapshotDate: cached.snapshotDate });
+      setCatalogReady(true);
+    } catch (cause) {
+      console.warn('[Hamper] Could not read last-known-good catalog.', cause);
+    }
+  }, []);
+
+  const refreshDrafts = useCallback(async (ownerId = userId) => {
+    if (!ownerId) { setDrafts([]); setActiveDraft(null); setDraftsReady(true); return; }
+    try {
+      const [records, migration] = await Promise.all([
+        listHamperWorkingDrafts(ownerId),
+        getHamperDraftMigrationStatus(ownerId),
+      ]);
+      setDrafts(records);
+      setActiveDraft((current) => current ? records.find((draft) => draft.draftId === current.draftId) ?? null : null);
+      if (migration?.status === 'needs-recovery') {
+        setMigrationWarning('Có bản nháp cũ cần khôi phục. Dữ liệu gốc vẫn được giữ nguyên; chưa tự động ghi đè.');
+      } else if (migration?.status === 'migrated' && migration.migratedDraftId) {
+        setNotice('Đã khôi phục bản nháp trước đây vào thư viện bản nháp trên thiết bị.');
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Không thể đọc thư viện bản nháp.');
+    } finally {
+      setDraftsReady(true);
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    let alive = true;
+    const client = supabaseClient;
+    if (!client) { setAuthReady(true); return () => { alive = false; }; }
+    void client.auth.getSession().then(({ data, error: sessionError }) => {
+      if (!alive) return;
+      if (sessionError) setError('Không thể xác định phiên nhân viên. Hãy đăng nhập lại.');
+      setUserId(data.session?.user.id ?? null);
+      setAuthReady(true);
+    });
+    const { data } = client.auth.onAuthStateChange((_event, session) => {
+      if (!alive) return;
+      setUserId(session?.user.id ?? null);
+      setDraftsReady(false);
+      setDrafts([]);
+      setActiveDraft(null);
+    });
+    return () => { alive = false; data.subscription.unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    void refreshCatalog();
+    const stop = startHamperCatalogSync();
+    const handleUpdate = () => { if (alive) void refreshCatalog(); };
+    window.addEventListener(HAMPER_CATALOG_CACHE_UPDATED_EVENT, handleUpdate);
+    return () => {
+      alive = false;
+      stop();
+      window.removeEventListener(HAMPER_CATALOG_CACHE_UPDATED_EVENT, handleUpdate);
+    };
+  }, [refreshCatalog]);
+
+  useEffect(() => {
+    if (!authReady) return;
+    void refreshDrafts(userId);
+  }, [authReady, userId, refreshDrafts]);
+
+  const results = useMemo(
+    () => searchHamperProducts(catalog, query, 60),
+    [catalog, query],
+  );
+
+  const openProduct = useCallback((product: HamperProduct) => {
+    setPendingProduct(product);
+    setPendingQuantity(1);
+    setDetailProduct(product);
+  }, []);
+
+  const closeProduct = useCallback(() => {
+    setDetailProduct(null);
+    setPendingQuantity(1);
+  }, []);
+
+  const persistExistingDraft = useCallback(async (
+    draft: HamperDraftRecord,
+    collection: HamperDraftCollection,
+    giftSetId: string,
+    product: HamperProduct,
+    quantityPerSet: number,
+  ) => {
+    if (!userId) throw new Error('Phiên nhân viên không hợp lệ. Hãy đăng nhập lại.');
+    const set = collection.giftSets.find((item) => item.giftSetId === giftSetId);
+    if (!set) throw new Error('Bộ quà đích không còn tồn tại. Hãy chọn lại đích đến.');
+    const rowId = getHamperCatalogRowId(product, catalog);
+    const existing = set.lines.find((line) => line.catalogRowId === rowId);
+    const nextCollection: HamperDraftCollection = {
+      ...collection,
+      giftSets: collection.giftSets.map((item) => item.giftSetId !== giftSetId ? item : {
+        ...item,
+        lines: existing
+          ? item.lines.map((line) => line.lineId === existing.lineId
+            ? { ...line, quantityPerSet: Math.min(999, line.quantityPerSet + quantityPerSet) }
+            : line)
+          : [...item.lines, {
+            lineId: crypto.randomUUID(),
+            goldcode: product.goldcode,
+            barcode: product.barcode,
+            catalogRowId: rowId,
+            catalogIdentityMode: product.catalogIdentityMode,
+            quantityPerSet,
+            priceBaseline: captureHamperPriceBaseline(product, catalogMeta?.releaseId ?? '', catalogMeta?.snapshotDate ?? ''),
+          }],
+      }),
+    };
+    const saved = await saveHamperWorkingDraft({
+      ownerId: userId,
+      draftId: draft.draftId,
+      expectedLocalRevision: draft.localRevision,
+      collection: nextCollection,
+    });
+    await activateHamperWorkingDraft(userId, saved.draftId);
+    setActiveDraft(saved);
+    setSelectedGiftSetId(giftSetId);
+    await refreshDrafts(userId);
+    setNotice('Đã thêm sản phẩm vào ' + set.name + '. Bản nháp được lưu trên thiết bị này.');
+  }, [catalog, catalogMeta, refreshDrafts, userId]);
+
+  const addToDestination = useCallback(async (input: {
+    draftId?: string;
+    giftSetId?: string;
+    createType?: 'display' | 'customer';
+    collectionName?: string;
+    customer?: HamperDraftCollection['customer'];
+    giftSetName?: string;
+  }) => {
+    if (!pendingProduct || !userId || operationRef.current) return;
+    const product = pendingProduct;
+    if (!product.price.valid || product.price.appliedPrice === null || product.stock === null || product.stock <= 0 || product.catalogIdentityAmbiguous) {
+      setError('Sản phẩm chưa đủ thông tin giá, tồn hoặc danh tính để thêm an toàn.');
+      return;
+    }
+    if (!Number.isSafeInteger(pendingQuantity) || pendingQuantity < 1 || pendingQuantity > 999 || pendingQuantity > product.stock) {
+      setError('Số lượng trong một bộ phải là số nguyên dương và không vượt tồn hiện tại.');
+      return;
+    }
+    operationRef.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      if (input.createType) {
+        const collection = createCollection(input.collectionName ?? '', input.createType, input.createType === 'customer' ? input.customer ?? null : null);
+        const firstSet = collection.giftSets[0];
+        firstSet.name = input.giftSetName?.trim() || 'Bộ quà 01';
+        firstSet.lines.push({
+          lineId: crypto.randomUUID(),
+          goldcode: product.goldcode,
+          barcode: product.barcode,
+          catalogRowId: getHamperCatalogRowId(product, catalog),
+          catalogIdentityMode: product.catalogIdentityMode,
+          quantityPerSet: pendingQuantity,
+          priceBaseline: captureHamperPriceBaseline(product, catalogMeta?.releaseId ?? '', catalogMeta?.snapshotDate ?? ''),
+        });
+        const created = await createHamperWorkingDraft({ ownerId: userId, collection });
+        setActiveDraft(created);
+        setSelectedGiftSetId(firstSet.giftSetId);
+        await refreshDrafts(userId);
+        setNotice('Đã tạo bản nháp và thêm sản phẩm đầu tiên. Bản nháp chỉ lưu trên thiết bị này.');
+      } else if (input.draftId) {
+        const draft = drafts.find((item) => item.draftId === input.draftId) ??
+          await import('./hamperDraftStore').then(({ getHamperWorkingDraft }) => getHamperWorkingDraft(userId, input.draftId!));
+        if (!draft) throw new Error('Không tìm thấy bản nháp được chọn.');
+        let collection = draft.collection;
+        let targetId = input.giftSetId;
+        if (!targetId) {
+          const firstSet = defaultGiftSet();
+          collection = { ...collection, giftSets: [...collection.giftSets, firstSet] };
+          targetId = firstSet.giftSetId;
+        }
+        await persistExistingDraft(draft, collection, targetId, product, pendingQuantity);
+      } else {
+        throw new Error('Chưa xác định bộ quà đích.');
+      }
+      setDestinationOpen(false);
+      setDraftPanelOpen(true);
+      closeProduct();
+      await refreshDrafts(userId);
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'Không thể lưu sản phẩm vào bản nháp.';
+      if (message.includes('LOCAL_REVISION_CONFLICT')) await refreshDrafts(userId);
+      setError(message);
+    } finally {
+      operationRef.current = false;
+      setBusy(false);
+    }
+  }, [catalog, catalogMeta, closeProduct, drafts, pendingProduct, pendingQuantity, persistExistingDraft, refreshDrafts, userId]);
+
+  const requestAdd = useCallback((product: HamperProduct) => {
+    setPendingProduct(product);
+    setDestinationOpen(true);
+  }, []);
+
+  const resumeDraft = useCallback(async (draftId: string) => {
+    if (!userId) return;
+    try {
+      const draft = drafts.find((item) => item.draftId === draftId);
+      if (!draft) throw new Error('Không tìm thấy bản nháp.');
+      await activateHamperWorkingDraft(userId, draftId);
+      setActiveDraft(draft);
+      setSelectedGiftSetId(draft.collection.giftSets[0]?.giftSetId ?? null);
+      setDraftPanelOpen(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Không thể mở bản nháp.');
+    }
+  }, [drafts, userId]);
+
+  const removeDraft = useCallback(async (draftId: string) => {
+    if (!userId) return;
+    const draft = drafts.find((item) => item.draftId === draftId);
+    if (draft?.commitIntent) { setError('Bản nháp đang có giao dịch lưu chưa xác định; không thể xóa.'); return; }
+    try {
+      await deleteHamperWorkingDraft(userId, draftId);
+      setDrafts((current) => current.filter((item) => item.draftId !== draftId));
+      if (activeDraft?.draftId === draftId) setActiveDraft(null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Không thể xóa bản nháp.');
+    }
+  }, [activeDraft, drafts, userId]);
+
+  const updateDraftCollection = useCallback(async (collection: HamperDraftCollection) => {
+    if (!activeDraft || !userId || busy || operationRef.current) return;
+    operationRef.current = true;
+    setBusy(true);
+    try {
+      const saved = await saveHamperWorkingDraft({
+        ownerId: userId,
+        draftId: activeDraft.draftId,
+        expectedLocalRevision: activeDraft.localRevision,
+        collection,
+      });
+      setActiveDraft(saved);
+      await refreshDrafts(userId);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Không thể lưu thay đổi bản nháp.');
+      await refreshDrafts(userId);
+    } finally {
+      operationRef.current = false;
+      setBusy(false);
+    }
+  }, [activeDraft, busy, refreshDrafts, userId]);
+
+  const selectedGiftSet = activeDraft?.collection.giftSets.find((item) => item.giftSetId === selectedGiftSetId) ?? null;
+
+  return {
+    userId, authReady, catalog, catalogMeta, catalogReady, results, query, setQuery,
+    drafts, activeDraft, selectedGiftSet, selectedGiftSetId, setSelectedGiftSetId,
+    detailProduct, pendingQuantity, setPendingQuantity, openProduct, closeProduct,
+    destinationOpen, setDestinationOpen, pendingProduct, requestAdd, addToDestination,
+    busy, error, setError, notice, setNotice, draftsReady, draftPanelOpen, setDraftPanelOpen,
+    migrationWarning, refreshDrafts, resumeDraft, removeDraft, updateDraftCollection,
+  };
+}
