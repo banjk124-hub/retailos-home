@@ -3,7 +3,7 @@
 **Baseline reviewed:** DEV `main` `69ebf12b378c118390e0f0f1d96be2e1c90e01fd`, after HMP-RD-03 merge, 2026-12-15. RD-04 persistence design is based on this exact baseline.  
 **Source:** PR #339 merged at `3344769dea96267d861717e833581e17b1d0e01f`.  
 **CI:** PR-head #3495 / `48978982905` passed on `2441bbad9e6dd35dc51dd0f1b707f0a7fb0c1398`; post-merge #3496 / `48979490858` passed.  
-**Database:** Hamper migrations through `20261213100000` appear in DEV ledger; live schema inspected read-only. Production untouched. Two-device/physical-device acceptance not claimed.
+**Database:** DEV Hamper migrations through `20261215170119` are applied. Nested tables, RLS, grants and RPC security boundaries were queried directly; Production untouched. Two-device/physical-device acceptance not claimed.
 
 | Issue | State | Evidence / remaining |
 |---|---|---|
@@ -78,4 +78,4 @@ No app source, migration, Worker, Supabase DEV/Production data or Production set
 - RLS/grants verified: child tables RLS-enabled, authenticated SELECT-only, no anonymous commit execution, public wrappers SECURITY INVOKER, private implementations SECURITY DEFINER with operational-session checks.
 - Supabase advisors: no unindexed foreign key after adding the mutation actor index; unused Product Line GOLDCODE index removed. Existing private-ledger RLS-without-policy INFO and leaked-password-protection WARN remain; neither is a new Hamper public-data exposure. Archived RPC reads return a privacy-safe tombstone without customer/Product Line content.
 - The legacy flat table remains a temporary read projection. Legacy v1 RPC writes dual-write the nested read model and send nested + legacy invalidation-only events; old flat write/archive RPCs are fenced after a Collection reaches schema version 2.
-- Exact-head CI for PR #364 remains the current gate. Two-device/physical-device acceptance remains RD-06. Production has not been inspected or changed.
+- PR #364 exact-head CI #3824 / run `49601832379` passed on `99095c50733ae58764be9317cc02eee424b84562`; 46 browser tests passed. PR is ready for review, not merged. Two-device/physical-device acceptance remains RD-06. Production has not been inspected or changed.
