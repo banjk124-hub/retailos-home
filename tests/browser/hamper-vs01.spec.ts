@@ -3,14 +3,6 @@ import { expect, test } from '@playwright/test';
 const fixture = '/tests/fixtures/hamper-vs01.html';
 
 test('HMP-RD-05 VS-01 preserves catalog context, creates independent local drafts and isolates employee ownership', async ({ page, context }) => {
-  await page.goto('/');
-  await page.evaluate(() => new Promise<void>((resolve, reject) => {
-    const request = indexedDB.deleteDatabase('retailos-hamper-feature');
-    request.onsuccess = () => resolve();
-    request.onerror = () => reject(request.error ?? new Error('Could not reset Hamper feature database.'));
-    request.onblocked = () => reject(new Error('Hamper feature database reset was blocked.'));
-  }));
-
   await page.addInitScript(() => {
     const encode = (value: string) => btoa(value).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
     const ownerId = sessionStorage.getItem('hamper-test-owner') || 'employee-a';
@@ -51,7 +43,7 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(fixture);
+  await page.goto(fixture + '?reset=1');
   await expect(page.locator('#ready')).toHaveText('ready');
   await expect(page.getByRole('heading', { name: 'Danh mục sản phẩm' })).toBeVisible();
 
