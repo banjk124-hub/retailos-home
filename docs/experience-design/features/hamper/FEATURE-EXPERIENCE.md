@@ -1,6 +1,6 @@
 # Hamper tự chọn — Feature Experience Record
 
-**Status:** Historical Experience Design record for PR #339. Current implementation and HMP status live in [Hamper technical tree](../../../seasonal/hamper/README.md). Runtime/device acceptance remains separate.  
+**Status:** Historical PR #339 baseline plus current HMP-RD-05 VS-01 implementation record. The current experience authority is [ED_EXPERIENCE_ARCHITECTURE.md](../../../seasonal/hamper/ED_EXPERIENCE_ARCHITECTURE.md); the current implementation status is [RD05_FEATURE_IMPLEMENTATION.md](../../../seasonal/hamper/RD05_FEATURE_IMPLEMENTATION.md). Runtime/device acceptance remains separate.  
 **Current source:** PR #339 merged at `3344769dea96267d861717e833581e17b1d0e01f`.  
 **Owner direction:** One App = one store; saved-Hamper cache is App-scoped; Working State is employee-local; Temporary Working Basket is device-local only. Supabase is for explicitly committed shared Hamper mutations, not draft/search/catalog reads.  
 **Production:** unchanged.
@@ -225,3 +225,70 @@ Tài liệu contract: [Seasonal Shared Derived Cache](../../../seasonal/SEASONAL
 ## P4 — Local data health visibility
 
 Home's statusline now separates Shared Cache release availability from Seasonal processor health. The first indicator reads committed source datasets; the second reads Seasonal Derived Cache metadata and local processor diagnostics. Neither uses the legacy module snapshot cache as a proxy, and neither requires a cloud request. See [Home Shared Data Status](../../../home/HOME_SHARED_DATA_STATUS.md).
+
+
+---
+
+## 12. Current ED implementation — HMP-RD-05 VS-01 (PR #365)
+
+**Implementation branch:** `hamper/rd-05-feature-implementation`  
+**Current feature entry:** `src/features/seasonal/hamper/HamperBuilder.tsx` → `HamperCatalogExperience.tsx`  
+**Status:** Implemented in source; CI, browser and device acceptance pending. This section supersedes the historical UI composition above wherever they conflict.
+
+### 12.1 Surface and journey ownership
+
+| Surface | Level / presentation | Job | Mutation boundary |
+|---|---|---|---|
+| Catalog | Default feature View | Discover, search and inspect source-backed products | Read-only |
+| Product Detail | Desktop contextual inspector / mobile bottom sheet | Verify product identity, price, stock and pending quantity per Gift Set | Transient intent only |
+| Add Destination | Contextual decision Overlay | Choose an existing local Draft/Gift Set or create Display/Customer Collection | Explicit Add transaction |
+| Draft Inspector | Desktop contextual side panel / mobile bottom sheet | Confirm the selected local Draft, Gift Set and Product Lines | Local Working Draft only |
+
+Draft Library is available through the Draft Inspector when no draft is active. It is not the committed Picked library.
+
+### 12.2 Layout and responsive composition
+
+- **Desktop:** Catalog occupies the dominant column. Product Detail or Draft Inspector occupies the contextual secondary column; there is no permanently competing selected-products basket.
+- **Mobile:** Catalog is a single-column discovery surface. Product Detail and Draft Inspector are separate bottom-sheet contexts. The catalog remains mounted beneath contextual surfaces so query and scroll continuity are preserved.
+- **Tablet:** Current CSS uses an intermediate two-column threshold but has not passed device/viewport acceptance. Re-evaluate split view versus one primary surface with contextual inspector; do not infer tablet acceptance from desktop CSS.
+- **No occlusion:** Detail and destination surfaces keep dismissal and primary actions reachable; keyboard/safe-area and real-device geometry remain acceptance items.
+
+### 12.3 Visual language, color, typography and material
+
+- **Visual concept:** Retail atelier / gift workbench. The composition is editorial and operational: calm discovery canvas, deliberate product rows, strong product identity and price hierarchy, and a focused contextual inspector.
+- **Product coherence:** Use RetailOS brand red and semantic status colors, neutral surface hierarchy, canonical spacing/radius/elevation tokens and the existing UI font roles. No independent global theme or Hamper-specific typography scale is introduced.
+- **Feature expression:** Restrained warm emphasis is expressed through a local semantic color mix and the composition—not a hardcoded parallel palette. The discovery motif is a feature-local graphic element, not a global brand asset.
+- **Color semantics:** Price is the primary monetary signal; promotion is secondary; stock, unresolved identity, validation and error use their semantic status roles. Color is not the sole carrier of meaning.
+- **Typography:** Be Vietnam Pro / RetailOS UI font inheritance; title, section label, product name, price, stock metadata and identifiers use distinct existing type roles. Numeric prices and quantities use tabular numeric treatment where supported.
+- **Spacing and geometry:** Existing `--space-*`, `--radius-*`, `--font-*`, `--line-height-*`, `--letter-spacing-*` and `--elevation-*` tokens remain the system baseline.
+- **Iconography:** Existing RetailOS Icon renderer and Lucide semantic glyphs; no emoji-only control semantics.
+- **Surface/depth:** Shared Surface and MotionSheet primitives; restrained elevation and layered surfaces rather than a blanket glass effect.
+
+### 12.4 Interaction and motion
+
+- Catalog result selection opens Detail; the row itself does not create a Draft.
+- Quantity is explicitly labeled “Số lượng trong một bộ” and remains pending until Add.
+- Add opens Destination; the destination names the actual local Draft and Gift Set.
+- First Add creates the nested local Collection, first Gift Set and Product Line; the active catalog context is retained.
+- MotionButton acknowledges controls; MotionCascade stages the workspace; MotionSheet owns the mobile Detail presentation. Reduced-motion preference suppresses non-essential movement.
+- Focus enters the active contextual surface and returns to the initiating context on close. Destination takes focus ownership while open.
+- Local persistence completes independently of motion; no success is shown before the durable draft operation resolves.
+
+### 12.5 PCR-01 integration
+
+- App/session runtime owns the Seasonal and Hamper cache processors. The feature route reads the committed LKG Feature Cache and listens to the post-commit catalog cache event; it does not start a duplicate processor.
+- Catalog background refresh is silent. Existing catalog content remains available while a newer valid projection is prepared.
+- Product Detail and quantity intent are presentation state; they do not mutate Working Draft.
+- Explicit Add is the boundary that writes a durable owner-scoped Working Draft through `hamperDraftStore`.
+- Draft save is local-only. No Supabase draft mutation, Realtime event or cross-device Working Draft synchronization is performed.
+- The price baseline is captured on Add. A missing/unresolved current row retains its captured baseline and is visibly marked; it is not silently converted to zero.
+- No Supabase schema, RPC, RLS or Production change is part of VS-01.
+
+### 12.6 Decisions still open
+
+- Tablet split-view geometry and keyboard behavior.
+- Product Detail gesture interruption/drag-to-expand behavior on physical iOS and Android devices.
+- Automated authenticated route tests for lazy draft creation and no remote mutation.
+- Multi-tab concurrent edit behavior beyond the local revision conflict guard.
+- Consumer audit and final retirement of old single-draft UI and persistence paths.
+
