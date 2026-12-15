@@ -272,7 +272,13 @@ assert.match(hamperWorkspace, /payload\?\.hamperId/,
   "Realtime invalidation must read the Supabase Broadcast payload envelope.");
 assert.match(hamperWorkspace, /setConflict\(true\)/,
   "A remote update to the active draft must be surfaced as a revision conflict.");
-assert.match(hamperLocalStore, /DATABASE_VERSION = 3/);
+assert.match(hamperLocalStore, /DATABASE_VERSION = 4/);
+assert.match(hamperLocalStore, /WORKING_DRAFTS_STORE = 'working-drafts'/);
+assert.match(hamperLocalStore, /ACTIVE_WORKING_DRAFT_STORE = 'active-working-drafts'/);
+assert.match(hamperLocalStore, /WORKING_DRAFT_MIGRATIONS_STORE = 'working-draft-migrations'/);
+assert.match(hamperLocalStore, /event\.oldVersion < 4/);
+assert.match(hamperLocalStore, /legacy-line:/,
+  "The v3→v4 migration must preserve legacy Product Line identity or derive a stable migration-only key.");
 assert.match(hamperLocalStore, /MUTATION_JOURNAL_STORE = 'mutation-journal'/);
 assert.match(hamperLocalStore, /SHARED_CACHE_STORE = 'shared-cache'/);
 assert.match(hamperLocalStore, /HAMPER_SHARED_CACHE_SCOPE = 'app'/,
