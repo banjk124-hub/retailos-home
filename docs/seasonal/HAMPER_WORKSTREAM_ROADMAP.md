@@ -1,7 +1,7 @@
 # Hamper & Product Workspace — Integrated Technical Workstream
 
 **Status:** Active owner-directed workstream; source audit and technical documentation are underway. Existing Hamper source from PR #339 is already merged; HMP issues are assessed individually.
-**Current documentation baseline reviewed:** DEV `main` after HMP-RD-02 merge `4ecdefaa12c5818f5406f0c25858b90f6076b2b1` (2026-12-15).
+**Current documentation baseline reviewed:** DEV `main` after HMP-RD-03 merge `69ebf12b378c118390e0f0f1d96be2e1c90e01fd` (2026-12-15).
 **Technical authority:** [Hamper documentation tree](./hamper/README.md).
 **Scope:** Hamper domain, product discovery/picking, product-row identity, data quality/readiness, local cache and processing lifecycle, Working State, UI/UX and mobile Dock. Cross-cutting proposals must reconcile with the existing RetailOS Data, PCR-01, ED, Journey, PS, Supabase and ADR-045 owners.
 **Authority:** This document owns this workstream's scope, sequencing, dependencies, phase acceptance and continuation checkpoint. It does not replace the owning cross-app/domain contracts or assert that proposed architecture is already implemented.
@@ -338,15 +338,15 @@ An issue/milestone is closed only when:
 
 ## 7. Current continuation checkpoint
 
-**Program state:** HMP-RD-01 is merged at `5d9cb4abb53b11fb2b7c78f26c505edd03e2b839`. HMP-RD-02 PR #362 is merged at `4ecdefaa12c5818f5406f0c25858b90f6076b2b1`; exact-head CI #3715 / run `49401545632` passed on `530dcafe8c17f34b5aa5df23ed1ce0087260eeef`. HMP-RD-03 PR #363 is merged at `69ebf12b378c118390e0f0f1d96be2e1c90e01fd`. HMP-RD-04 is active on branch `hamper/rd-04-persistence-integration`; its physical persistence contract is documented in [RD04_PERSISTENCE_INTEGRATION.md](./hamper/RD04_PERSISTENCE_INTEGRATION.md). PR #339 source rebuild and PR #356 technical documentation remain historical implementation baselines, not frozen business requirements.
+**Program state:** HMP-RD-01 through HMP-RD-03 are merged. HMP-RD-04 is active in PR #364 on `hamper/rd-04-persistence-integration`. IndexedDB v4 multi-draft foundation, nested Supabase schema/RPC/RLS and app-scoped authoritative reconciliation are implemented; DEV migrations `20261215163200` through `20261215163415` are applied and verified. Exact-head CI is the remaining RD-04 gate. PR #339 source rebuild and PR #356 technical documentation remain historical implementation baselines, not frozen business requirements.
 
 **Current main reviewed:** `69ebf12b378c118390e0f0f1d96be2e1c90e01fd` (2026-12-15).
 
-**Verified implementation baseline:** Seasonal normalized cache; Hamper Feature Cache and row diff; employee-keyed single Working State; App-scoped saved-Hamper cache; explicit save/archive RPCs with revision/idempotency; private Broadcast/Replay; DEV migrations through `20261213100000`. These are current source observations, not proof that the new domain is implemented.
+**Verified implementation baseline:** Seasonal normalized cache; Hamper Feature Cache and row diff; IndexedDB v4 multi-draft stores and legacy bridge; nested Collection/Gift Set/Product Line tables and RPCs in DEV; app-scoped Collection invalidation subscriber; authoritative reconciliation; temporary flat read projection and schema-version fence. The legacy route/UI has not yet been switched to the nested model.
 
 **Current target:** Display/Customer Pick Collections; multiple Gift Sets; Product Lines; multiple device-local Working Drafts; explicit atomic commit; post-commit realtime and authoritative cache reconciliation. Catalog is the landing view. POS bundle-code integration remains deferred.
 
-**Next:** complete HMP-RD-04 implementation: IndexedDB v4 multi-draft migration/APIs, nested Collection/Gift Set/Product Line migration and RPC/RLS, payload-bound idempotency, and authoritative reconciliation. Then RD-05 implements the full experience against the persistence contract; RD-06 runs integrated two-device/offline/physical-device acceptance. Keep the Seasonal Tết parser issue scoped separately. Production migration or rollout requires separate approval.
+**Next:** complete exact-head CI and final review for PR #364, then merge only after all required checks pass. RD-05 switches the redesigned experience to the nested repository contract and retires the legacy mirror after consumer migration. RD-06 runs integrated two-device/offline/physical-device acceptance. Keep the Seasonal Tết parser issue scoped separately. Production migration or rollout requires separate approval.
 
 ## 8. Owner-directed re-sequencing — 2026-12-14
 
