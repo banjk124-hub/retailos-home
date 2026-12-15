@@ -1,8 +1,16 @@
-import { createElement } from 'react';
+import { createElement, useEffect, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import HamperCatalogExperience from '../../src/features/seasonal/hamper/HamperCatalogExperience';
+import { MotionProvider } from '../../src/shared/motion';
 import { supabaseClient } from '../../src/features/auth/services/supabaseClient';
 import { commitHamperCatalogCache } from '../../src/features/seasonal/hamper/hamperLocalStore';
+
+function FixtureReady({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    document.getElementById('ready')!.textContent = 'ready';
+  }, []);
+  return children;
+}
 
 async function start() {
   if (!supabaseClient) throw new Error('Supabase auth client is not configured in the browser fixture.');
@@ -50,12 +58,13 @@ async function start() {
     }],
   });
 
-  createRoot(document.getElementById('root')!).render(createElement(HamperCatalogExperience, {
-    isOffline: false,
-    employeeName: 'Nhân viên thử',
-    onBack: () => undefined,
-  }));
-  document.getElementById('ready')!.textContent = 'ready';
+  createRoot(document.getElementById('root')!).render(createElement(MotionProvider, null,
+    createElement(FixtureReady, null, createElement(HamperCatalogExperience, {
+      isOffline: false,
+      employeeName: 'Nhân viên thử',
+      onBack: () => undefined,
+    })),
+  ));
 }
 
 void start().catch((error) => {
