@@ -185,7 +185,7 @@
 .hamper-vs01__no-results { min-height: 220px; }
 .hamper-vs01__mobile-detail { display: none; }
 .hamper-vs01__destination-layer { align-items: center; display: flex; inset: 0; justify-content: center; padding: var(--space-5); position: fixed; z-index: 1200; }
-.hamper-vs01__destination-backdrop { background: rgba(20, 24, 30, .42); background: color-mix(in srgb, var(--color-text-primary) 42%, transparent); border: 0; inset: 0; position: absolute; }
+.hamper-vs01__destination-backdrop { background: var(--color-surface-inverse); opacity: .48; border: 0; inset: 0; position: absolute; }
 .hamper-vs01__destination, .hamper-vs01__confirm { animation: hamper-vs01-arrive 220ms cubic-bezier(.2,.8,.2,1) both; background: var(--hamper-paper); border: 1px solid var(--hamper-line); border-radius: var(--radius-2xl); box-shadow: var(--elevation-4); max-height: min(88dvh, 820px); max-width: 620px; overflow: auto; position: relative; width: min(100%, 620px); }
 .hamper-vs01__destination > header { align-items: start; display: flex; gap: var(--space-3); justify-content: space-between; padding: var(--space-5) var(--space-5) var(--space-3); }
 .hamper-vs01__destination > header h2, .hamper-vs01__confirm h2 { font-size: var(--font-size-section-title); margin: 0; }
@@ -238,7 +238,7 @@
   .hamper-vs01__discovery h3 { font-size: var(--font-size-component-title); }
   .hamper-vs01__discovery p { font-size: var(--font-size-meta); margin-bottom: 0; }
   .hamper-vs01__mobile-detail { display: block; inset: 0; position: fixed; z-index: 1100; }
-  .hamper-vs01__mobile-detail-backdrop { background: rgba(20, 24, 30, .38); background: color-mix(in srgb, var(--color-text-primary) 38%, transparent); inset: 0; position: absolute; }
+  .hamper-vs01__mobile-detail-backdrop { background: var(--color-surface-inverse); opacity: .42; inset: 0; position: absolute; }
   .hamper-vs01__mobile-detail-sheet { background: var(--hamper-paper); border-radius: var(--radius-2xl) var(--radius-2xl) 0 0; bottom: 0; left: 0; max-height: 88dvh; overflow: auto; position: absolute; right: 0; }
   .hamper-vs01__mobile-detail-sheet .hamper-vs01__detail-art { min-height: 150px; }
   .hamper-vs01__mobile-detail-sheet .hamper-vs01__detail-art .hamper-vs01__product-image { height: 160px; }
