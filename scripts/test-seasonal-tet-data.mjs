@@ -25,6 +25,8 @@ const hamperRepository = read("src/features/seasonal/hamper/hamperRepository.ts"
 const hamperSync = read("src/features/seasonal/hamper/hamperSync.ts");
 const hamperDraftStore = read("src/features/seasonal/hamper/hamperDraftStore.ts");
 const hamperCollectionSync = read("src/features/seasonal/hamper/hamperCollectionSync.ts");
+const hamperCommitCoordinator = read("src/features/seasonal/hamper/hamperCommitCoordinator.ts");
+const hamperCommitCoordinatorTest = read("tests/browser/hamper-commit-coordinator.spec.ts");
 const hamperNestedMigration = read("supabase/migrations/20261215163200_tet_hamper_nested_collection_persistence.sql");
 const hamperNestedCompatMigration = read("supabase/migrations/20261215163236_tet_hamper_nested_legacy_compatibility_and_invalidation.sql");
 const hamperCustomerConstraintMigration = read("supabase/migrations/20261215163253_tet_hamper_customer_collection_constraint_hardening.sql");
@@ -484,6 +486,15 @@ assert.match(runtime, /dataset\.data\.slice\(1\)\.every\(\(row\) => Array\.isArr
 assert.match(hamperLocalStore, /working-drafts/);
 assert.match(hamperLocalStore, /active-working-drafts/);
 assert.match(hamperDraftStore, /resolveHamperWorkingDraftCommitIntent/);
+assert.match(hamperDraftStore, /rejectHamperWorkingDraftCommitIntent/);
+assert.match(hamperDraftStore, /intent\.collectionId === null/);
+assert.match(hamperCommitCoordinator, /commitSavedHamperCollection/);
+assert.match(hamperCommitCoordinator, /getSavedHamperCollection/);
+assert.match(hamperCommitCoordinator, /resolveHamperWorkingDraftCommitIntent/);
+assert.match(hamperCommitCoordinator, /rejectHamperWorkingDraftCommitIntent/);
+assert.match(hamperCommitCoordinator, /payloadFingerprint/);
+assert.match(hamperCommitCoordinatorTest, /same request ID/);
+assert.match(hamperCommitCoordinatorTest, /network outcome unknown/);
 assert.match(hamperDraftStore, /HAMper_COMMIT_INTENT_UNRESOLVED/);
 assert.match(hamperRepository, /commit_tet_hamper_collection/);
 assert.match(hamperRepository, /get_tet_hamper_collection_sync_snapshot/);
