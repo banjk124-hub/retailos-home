@@ -510,6 +510,10 @@ assert.match(hamperCollectionSync, /getSavedHamperCollection\(client, payload\.c
   "A Realtime payload is only an invalidation hint; committed cache content must come from an authoritative RPC.");
 assert.match(hamperCollectionSync, /commitHamperSharedDetail/);
 assert.match(hamperCollectionSync, /commitHamperSharedSnapshot/);
+assert.match(hamperWorkspace, /HAMPER_COLLECTION_CACHE_UPDATED_EVENT/);
+assert.match(hamperWorkspace, /getSavedHamperCollection\(client, hamperId\)/);
+assert.doesNotMatch(hamperWorkspace, /subscribeToHamperChanges/);
+assert.doesNotMatch(hamperWorkspace, /payload\.hamper/);
 assert.doesNotMatch(hamperCollectionSync, /payload\.collection\s*\|\|\s*payload\.hamper/,
   "The nested subscriber must never trust event payloads as Collection state.");
 assert.match(app, /startHamperCollectionSync/);
