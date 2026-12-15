@@ -45,15 +45,17 @@
 
 Both public Hamper tables have RLS enabled. Authenticated SELECT is allowed; direct authenticated INSERT/UPDATE/DELETE are denied. Active operational employee SELECT policies call `private.retailos_can_access_operational_data()`. Anonymous SELECT/public RPC EXECUTE are denied. Public wrappers are SECURITY INVOKER; private mutation implementations SECURITY DEFINER with fixed search path. Migration `20261213100000` removed unique `(hamper_id, goldcode)`; duplicate GOLDCODE item rows are valid. DEV ledger does not establish Production state.
 
-## Revised next sequence (owner direction, 2026-12-14)
+## Historical sequence (2026-12-14; superseded by RD-01 through RD-03)
 
-1. Keep current data-layer mechanisms stable; address only confirmed, necessary Seasonal Tết input behavior after validating representative cases.
-2. Do not build app-wide Processing Orchestration, scheduler, Worker pool or generic readiness/validation frameworks without concrete evidence.
-3. Wait for the owner to re-describe the complete business flow. Do not assume the current Product Explorer, draft resolver, Working Basket or save flow will remain.
-4. Evaluate and organize the entire described business process through full ED and PCR-01 concurrently. Both remain complete disciplines: ED covers experience, navigation and interaction; PCR-01 connects data validity, processing and presentation continuity. Feature-specific or shared patterns may be selected based on the actual design, not imposed in advance.
-5. Reassess HMP-07 concurrency and other roadmap items against the new business flow rather than preserving obsolete sequencing.
+The sequence below records the pre-reset status and is retained for audit history. It is not the current implementation direction.
 
-No app source, migration, Worker or Production setting changed in this documentation review.
+- Preserve current Data Platform, Shared Cache and Feature Cache mechanisms; address only the confirmed Seasonal Tết parser behavior within its own scope.
+- Do not add app-wide Processing Orchestration, scheduler, Worker pool or generic readiness/validation frameworks without concrete evidence.
+- The owner subsequently supplied the complete Collection/Gift Set business flow. HMP-RD-01 now owns the business contract, HMP-RD-02 owns the experience architecture and HMP-RD-03 maps those journeys to PCR-01 data/cache/lifecycle contracts.
+- The current legacy resolver and draft model remain implementation inputs to reassess, not requirements to preserve. Any row continuity change must respect observed repeated GOLDCODE/BARCODE patterns and the RD-01 Product Line identity contract.
+- Next dependency is HMP-RD-04 physical persistence and integration, gated by RD-03 exact-head CI and explicit resolution or deferral of its open decisions.
+
+No app source, migration, Worker, Supabase DEV/Production data or Production setting changed in this documentation review.
 
 
 ## Owner direction — scope correction (2026-12-14)
@@ -62,4 +64,4 @@ No app source, migration, Worker or Production setting changed in this documenta
 - No platform-wide validation/quarantine system, Processing Orchestration, scheduler, Worker pool or global readiness evaluator is authorized by current evidence.
 - `startSharedDatasetConsumer` remains the existing lifecycle/invalidation primitive; do not replace it or reinterpret it as an execution scheduler.
 - Repeated GOLDCODE values, changed BARCODE values and distinct source rows are not automatic defects. Upstream ETL tracing is out of scope.
-- The current draft resolver and business flow are not frozen. Wait for the complete business-flow description, then apply full ED and PCR-01 together.
+- The old draft resolver and flow are implementation details to reassess against the owner-confirmed RD-01 contract; they must not constrain the new Collection/Gift Set design.
