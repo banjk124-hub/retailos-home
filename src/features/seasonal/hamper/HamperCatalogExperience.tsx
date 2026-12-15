@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Check, ChevronRight, CircleAlert, ClipboardList, Minus, PackagePlus, Plus, Search, ShoppingBag, ShoppingBasket, Trash2, X, Camera } from 'lucide-react';
 import { Icon } from '../../../shared/icons';
-import { MotionButton, MotionCascade, MotionSheet } from '../../../shared/motion';
+import { MotionButton, MotionCascade, MotionSheet, useMotionSheetPresence } from '../../../shared/motion';
 import { Surface } from '../../../shared/components/surface/Surface';
 import BarcodeScanner from '../../scanner/components/BarcodeScanner';
 import { isScannerSupportedDevice } from '../../scanner/integration';
@@ -47,6 +47,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
   const [deleteTarget, setDeleteTarget] = useState<HamperDraftRecord | null>(null);
   const [showCreateDestination, setShowCreateDestination] = useState(false);
   const [showDraftList, setShowDraftList] = useState(false);
+  const [retainedDetailProduct, setRetainedDetailProduct] = useState<HamperProduct | null>(null);
 
   const activeSet = vm.selectedGiftSet;
   const activeLines = useMemo(() => (activeSet?.lines ?? []).map((line) => ({
@@ -57,7 +58,9 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
     const price = item.product?.price.valid ? item.product.price.appliedPrice : item.line.priceBaseline?.appliedPrice ?? null;
     return sum + (price ?? 0) * item.line.quantityPerSet;
   }, 0);
-  const destinationRef = useModalFocus<HTMLElement>(vm.destinationOpen, () => vm.setDestinationOpen(false));\n  const deleteDialogRef = useModalFocus<HTMLElement>(Boolean(deleteTarget), () => setDeleteTarget(null));
+  const destinationRef = useModalFocus<HTMLElement>(vm.destinationOpen, () => vm.setDestinationOpen(false));
+  const detailMotion = useMotionSheetPresence(Boolean(vm.detailProduct), vm.closeProduct);
+  useEffect(() => { if (vm.detailProduct) setRetainedDetailProduct(vm.detailProduct); }, [vm.detailProduct]);\n  const deleteDialogRef = useModalFocus<HTMLElement>(Boolean(deleteTarget), () => setDeleteTarget(null));
 
   const openDestination = (product: HamperProduct) => {
     vm.requestAdd(product);
@@ -299,11 +302,11 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
         </aside>
       </MotionCascade>
 
-      {vm.detailProduct && (
+      {detailMotion.isPresent && retainedDetailProduct && (
         <div className="hamper-vs01__mobile-detail">
-          <div className="hamper-vs01__mobile-detail-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) vm.closeProduct(); }} />
-          <MotionSheet className="hamper-vs01__mobile-detail-sheet" role="dialog" aria-modal="true" aria-label="Chi tiết sản phẩm">
-            <ProductDetail product={vm.detailProduct} quantity={vm.pendingQuantity} setQuantity={vm.setPendingQuantity} onClose={vm.closeProduct} onAdd={() => openDestination(vm.detailProduct!)} busy={vm.busy} canAdd={vm.authReady && Boolean(vm.userId)} modal={!vm.destinationOpen} />
+          <div className="hamper-vs01__mobile-detail-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) detailMotion.requestClose(); }} />
+          <MotionSheet className="hamper-vs01__mobile-detail-sheet" role="dialog" aria-modal="true" aria-label="Chi tiết sản phẩm" exiting={detailMotion.isExiting} onAnimationEnd={detailMotion.onAnimationEnd}>
+            <ProductDetail product={retainedDetailProduct} quantity={vm.pendingQuantity} setQuantity={vm.setPendingQuantity} onClose={detailMotion.requestClose} onAdd={() => openDestination(retainedDetailProduct)} busy={vm.busy} canAdd={vm.authReady && Boolean(vm.userId)} modal={!vm.destinationOpen} />
           </MotionSheet>
         </div>
       )}
