@@ -706,8 +706,9 @@ export function useHamperWorkspace({
         const current = selectedRef.current;
         if (!current) return;
         const summary = index.entries.find((entry) => entry.id === current.id);
+        const localMutationPending = Boolean(pendingSaveMutationRef.current || pendingServerCommitRef.current);
         if (!summary) {
-          if (dirtyRef.current) {
+          if (dirtyRef.current || localMutationPending) {
             setConflict(true);
             setNotice('Bộ quà đã được lưu trữ trên thiết bị khác. Bản đang làm vẫn được giữ nguyên để đối chiếu.');
             return;
@@ -728,7 +729,7 @@ export function useHamperWorkspace({
           return;
         }
         if (summary.revision <= current.revision) return;
-        if (dirtyRef.current) {
+        if (dirtyRef.current || localMutationPending) {
           setConflict(true);
           setNotice('Bộ quà vừa được cập nhật trên thiết bị khác. Phần bạn đang làm vẫn được giữ nguyên.');
           return;
