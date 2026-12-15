@@ -1,6 +1,6 @@
 # HMP-RD-04 — Persistence & Integration
 
-**Status:** Implementation is in progress on PR #364. IndexedDB v4 multi-draft foundation, nested Supabase schema/RPC/RLS, legacy backfill, app-scoped invalidation subscriber and DEV transactional verification are implemented. Exact-head CI and RD-05 consumer cutover remain open; Production is untouched.  
+**Status:** RD-04 implementation is complete on PR #364 and ready for review. Exact-head CI #3824 / run `49601832379` passed on `99095c50733ae58764be9317cc02eee424b84562`; all 46 browser tests passed. DEV migrations through `20261215170119` are applied and verified. RD-05 UI cutover and RD-06 two-device/physical-device acceptance remain separate phases; Production is untouched.  
 **Baseline:** DEV `main` after HMP-RD-03 merge `69ebf12b378c118390e0f0f1d96be2e1c90e01fd` (2026-12-15).  
 **Depends on:** [BUSINESS_DOMAIN_CONTRACT.md](./BUSINESS_DOMAIN_CONTRACT.md), [ED_EXPERIENCE_ARCHITECTURE.md](./ED_EXPERIENCE_ARCHITECTURE.md), [PCR01_DATA_ARCHITECTURE.md](./PCR01_DATA_ARCHITECTURE.md).  
 **Scope:** Physical IndexedDB multi-draft storage, local schema migration, committed Collection/Gift Set/Product Line relational model, RPC transaction boundary, RLS/grants, idempotency, commit recovery, Realtime invalidation and authoritative reconciliation.  
@@ -437,7 +437,7 @@ The plain SQL contract test at `supabase/tests/hamper_nested_collection_contract
 
 ### Remaining boundary
 
-- PR #364 source integration and CI are still pending.
+- PR #364 source integration is implemented; exact-head CI #3824 / run `49601832379` passed on `99095c50733ae58764be9317cc02eee424b84562` (46 browser tests passed). The PR is ready for review, not merged.
 - The old Hamper workspace remains the current UI consumer. RD-05 must switch the feature to the new nested repository contract and remove the temporary legacy mirror only after all consumers are migrated.
 - App-scoped Realtime subscriber is in place for nested invalidation; two-device browser and physical-device behavior remain RD-06 acceptance.
 - Production schema/data have not been inspected or changed.
