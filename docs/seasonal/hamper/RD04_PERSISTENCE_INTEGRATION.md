@@ -39,6 +39,11 @@ Verified on the merged baseline:
 
 The earlier migration that removed GOLDCODE uniqueness is already on `main`. RD-04 must not reintroduce uniqueness on `(collection_id, goldcode)`, `(gift_set_id, goldcode)` or a catalog-row key.
 
+### 2.1 Read-only DEV database verification (2026-12-15)
+
+Inspected the DEV PROTOTYPE project `vaqljqzriyhcdudpfupk` read-only; no SQL was applied. The live migration ledger includes Hamper migrations through `20261213100000_tet_hamper_allow_duplicate_goldcode_rows`, followed by `20261214080000_employee_first_password_session_check`. Current DEV counts are one `tet_hampers` parent, three `tet_hamper_items` rows and three `private.tet_hamper_mutations` rows. Both public Hamper tables have RLS enabled. The current policies allow authenticated operational employees to SELECT active parents and their children; `authenticated` has SELECT grants only, while the mutation ledger remains in `private`. Public mutation/read wrappers are `SECURITY INVOKER`; private save/archive implementations are `SECURITY DEFINER` with an empty `search_path`. RD-04 must preserve this boundary, not broaden direct client DML. Production was not inspected or changed.
+
+
 ## 3. IndexedDB v4 target
 
 ### 3.1 Object stores
@@ -56,6 +61,8 @@ Keep the existing database name. Increment the IndexedDB database version from 3
 | `mutation-journal` | `key` | Existing | Existing pending archive/remote mutation recovery; extend only when the new commit intent needs a separate journal record. |
 
 The browser origin already scopes IndexedDB to a device installation. Do not add a cloud device registry or sync draft contents between devices.
+
+During the compatibility window, the existing v3 `saveHamperWorkingState` API mirrors its legacy single-draft write into the `legacy:<userId>` record in the new store in the same IndexedDB transaction. The old clear path removes only that legacy record and its pointer; it does not delete independent Draft IDs. Clearing is blocked for unresolved commit intents unless the existing server-commit path explicitly confirms success. This prevents the old workspace from silently making the migrated v4 copy stale before RD-05 switches the UI.
 
 ### 3.2 Draft aggregate
 
