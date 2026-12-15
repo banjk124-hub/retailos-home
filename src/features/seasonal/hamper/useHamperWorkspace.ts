@@ -1027,31 +1027,38 @@ export function useHamperWorkspace({
       serverCommitted = true;
       const userId = pendingCommit?.userId ?? workspaceUserId ?? (await client.auth.getSession()).data.session?.user.id ?? '';
       if (!userId) throw new Error('Không xác định được nhân viên để cập nhật bản lưu trên thiết bị.');
-      const localItems = submittedItems.map((item, index) => ({
-        ...item,
-        id: savedResult.id + ':' + index,
-        hamper_id: savedResult.id,
-      })) as SavedHamperItem[];
-      const saved: SavedHamper = pendingCommit?.saved ?? {
-        id: savedResult.id,
-        name: savedResult.name,
-        revision: Number(savedResult.revision),
-        status: savedResult.status,
-        created_at: selectedHamper?.created_at ?? savedResult.updated_at,
-        updated_at: savedResult.updated_at,
-        items: localItems,
-      };
-      if (!pendingCommit) pendingServerCommitRef.current = { saved, userId, fingerprint: submittedFingerprint, items: submittedItems };
+      const authoritativeSaved = await getSavedHamperCollection(client, savedResult.id);
+      if (!authoritativeSaved) throw new Error('Không thể đọc lại Collection sau khi máy chủ xác nhận lưu.');
+      const saved: SavedHamper = authoritativeSaved;
+      if (!pendingCommit) {
+        pendingServerCommitRef.current = {
+          saved,
+          userId,
+          fingerprint: submittedFingerprint,
+          items: submittedItems,
+        };
+      }
       const draftStillMatchesCommittedPayload = submittedFingerprint === fingerprint;
 
-      // The RPC response and submitted payload are authoritative for this device.
-      // Persist them locally instead of issuing read-after-write list/detail queries.
+      // A successful mutation response is not copied into shared cache. Read the
+      // committed aggregate first so the nested Gift Set/Product Line model stays intact.
       await commitHamperSharedDetail(HAMPER_SHARED_CACHE_SCOPE, saved);
       const updatedIndex = await getHamperSharedIndex(HAMPER_SHARED_CACHE_SCOPE);
       if (updatedIndex && (!workspaceUserId || workspaceUserId === userId)) {
         setSharedHampers(updatedIndex.entries.map((entry) => ({ ...entry, items: [] })));
       }
       requestIdRef.current = null;
+
+      if (saved.schemaVersion === 2) {
+        setConflict(true);
+        setNotice('Bộ quà đã được nâng cấp sang cấu trúc Collection mới trên thiết bị khác. Bản làm việc cũ được giữ nguyên, không tự động làm phẳng Gift Set.');
+        setDirty(true);
+        dirtyRef.current = true;
+        setLocalDraftSaved(true);
+        pendingServerCommitRef.current = null;
+        pendingSaveMutationRef.current = null;
+        return;
+      }
 
       if (draftStillMatchesCommittedPayload) {
         try {
