@@ -49,10 +49,13 @@ test('HMP-RD-04 migrates one v3 employee draft and supports isolated multi-draft
       name: 'Bản nháp legacy',
       giftSets: [{
         setQuantity: 1,
-        lines: [{ lineId: 'legacy-line-1', goldcode: '000123', quantityPerSet: 2 }],
+        lines: [{ goldcode: '000123', quantityPerSet: 2 }],
       }],
     },
   });
+
+  expect(migrated[0].collection.giftSets[0].giftSetId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  expect(migrated[0].collection.giftSets[0].lines[0].lineId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
 
   const legacyMirror = await page.evaluate(async () => {
     const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
@@ -71,7 +74,7 @@ test('HMP-RD-04 migrates one v3 employee draft and supports isolated multi-draft
       collectionType: 'customer',
       name: 'Khách A',
       customer: { customerName: 'Khách A', customerPhone: '0900000000', plannedSetCount: 5, budgetPerSet: 500000 },
-      giftSets: [{ giftSetId: 'gift-set-b', name: 'Set B', setQuantity: 2, lines: [] }],
+      giftSets: [{ giftSetId: '33333333-3333-4333-8333-333333333333', name: 'Set B', setQuantity: 2, lines: [] }],
     },
   }));
   expect(second.localRevision).toBe(0);
