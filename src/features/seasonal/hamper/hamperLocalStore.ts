@@ -178,7 +178,7 @@ function openDatabase(): Promise<IDBDatabase> {
             activeStore.put({ ownerId: legacy.userId, draftId: migrated.draftId, updatedAt: now });
             migrationStore.put({
               ownerId: legacy.userId,
-              status: legacy.pendingMutation && !legacy.pendingMutation.hamperId ? 'needs-recovery' : 'migrated',
+              status: legacy.pendingMutation ? 'needs-recovery' : 'migrated',
               migratedDraftId: migrated.draftId,
               legacyRecordRetained: true,
               updatedAt: now,
@@ -663,7 +663,7 @@ export async function saveHamperWorkingState(
         const draftWrite = drafts.put(migrated);
         const migrationWrite = migrations.put({
           ownerId: record.userId,
-          status: record.pendingMutation && !record.pendingMutation.hamperId ? 'needs-recovery' : 'migrated',
+          status: record.pendingMutation ? 'needs-recovery' : 'migrated',
           migratedDraftId: draftId,
           legacyRecordRetained: true,
           updatedAt: now,
