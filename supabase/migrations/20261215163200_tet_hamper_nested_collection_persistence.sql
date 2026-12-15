@@ -380,3 +380,29 @@ grant execute on function public.archive_tet_hamper_collection(uuid,bigint,uuid)
 
 -- Temporary compatibility projection: the flat table is kept in sync by nested commits.
 -- The legacy save/archive implementations are fenced for schema_version 2 in the follow-up migration.
+
+
+-- Transitional fail-closed replacement; the immediately following migration restores
+-- the legacy implementation with a schema_version guard for version-1 records.
+create or replace function private.save_tet_hamper_impl(
+  p_hamper_id uuid,p_expected_revision bigint,p_request_id uuid,p_name text,p_items jsonb
+)
+returns jsonb language plpgsql security definer set search_path=''
+as $function$
+declare v_actor_id uuid; v_hamper public.tet_hampers%rowtype;
+begin
+  v_actor_id:=(select auth.uid());
+  if v_actor_id is null or not (select private.retailos_can_access_operational_data()) then
+    raise exception 'Operational employee session required.' using errcode='42501';
+  end if;
+  if p_request_id is null or p_expected_revision is null or p_expected_revision<0 then
+    raise exception 'A mutation request ID and non-negative expected revision are required.' using errcode='22023';
+  end if;
+  if p_hamper_id is not null then
+    select * into v_hamper from public.tet_hampers where id=p_hamper_id and status='active' for update;
+    if not found then raise exception 'Hamper does not exist or is no longer active.' using errcode='P0002'; end if;
+    if v_hamper.schema_version>=2 then raise exception 'HAMPer_CLIENT_UPGRADE_REQUIRED' using errcode='55000'; end if;
+  end if;
+  raise exception 'HAMPer_LEGACY_WRITE_DISABLED_DURING_NESTED_CUTOVER' using errcode='55000';
+end;
+$function$;
