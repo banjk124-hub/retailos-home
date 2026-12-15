@@ -32,6 +32,7 @@ const hamperMutationActorIndexMigration = read("supabase/migrations/202612151633
 const hamperNestedReadMigration = read("supabase/migrations/20261215163415_tet_hamper_collection_read_legacy_projection_compatibility.sql");
 const hamperLegacyNestedProjectionMigration = read("supabase/migrations/20261215164314_tet_hamper_legacy_rpc_nested_projection.sql");
 const hamperArchiveTombstoneMigration = read("supabase/migrations/20261215164554_tet_hamper_archive_tombstone_and_index_cleanup.sql");
+const hamperLegacyBroadcastMigration = read("supabase/migrations/20261215164720_tet_hamper_legacy_broadcast_invalidation_only.sql");
 const hamperLegacyProjectionMigration = read("supabase/migrations/20261215164314_tet_hamper_legacy_rpc_nested_projection.sql");
 const hamperNestedSqlTest = read("supabase/tests/hamper_nested_collection_contract.sql");
 
@@ -517,6 +518,9 @@ assert.doesNotMatch(hamperLegacyNestedProjectionMigration, /Duplicate GOLDCODE e
 assert.match(hamperArchiveTombstoneMigration, /customer',null/);
 assert.match(hamperArchiveTombstoneMigration, /drop index if exists public\.tet_hamper_product_lines_goldcode_idx/);
 assert.match(hamperArchiveTombstoneMigration, /Archived rows are reconciliation tombstones/);
+assert.match(hamperLegacyBroadcastMigration, /requiresSnapshot/);
+assert.match(hamperLegacyBroadcastMigration, /collection\.changed/);
+assert.doesNotMatch(hamperLegacyBroadcastMigration, /jsonb_agg/);
 assert.match(hamperLegacyProjectionMigration, /tet_hamper_collections_receive_private_broadcast/);
 assert.match(hamperLegacyProjectionMigration, /tet_hamper_product_lines/);
 assert.doesNotMatch(hamperLegacyProjectionMigration, /Duplicate GOLDCODE entries must be merged/);
