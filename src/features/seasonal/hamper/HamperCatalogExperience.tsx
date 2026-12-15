@@ -70,7 +70,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
-  const deleteDialogRef = useModalFocus<HTMLElement>(Boolean(deleteTarget), () => setDeleteTarget(null));
+  const deleteDialogRef = useModalFocus<HTMLElement>(Boolean(deleteTarget), () => setDeleteTarget(null));\n  const draftPanelRef = useModalFocus<HTMLElement>(isMobileViewport && vm.draftPanelOpen, () => vm.setDraftPanelOpen(false));
 
   const openDestination = (product: HamperProduct) => {
     vm.requestAdd(product);
@@ -265,7 +265,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
         </main>
 
         {vm.draftPanelOpen && <button type="button" className="hamper-vs01__draft-backdrop" aria-label="Đóng bảng bản nháp" onClick={() => vm.setDraftPanelOpen(false)} />}
-        <aside aria-label="Bảng thông tin và bản nháp" className={'hamper-vs01__inspector' + (vm.draftPanelOpen ? ' is-draft' : '')}>
+        <aside ref={draftPanelRef} aria-label="Bảng thông tin và bản nháp" role={isMobileViewport && vm.draftPanelOpen ? 'dialog' : undefined} aria-modal={isMobileViewport && vm.draftPanelOpen ? true : undefined} tabIndex={isMobileViewport && vm.draftPanelOpen ? -1 : undefined} className={'hamper-vs01__inspector' + (vm.draftPanelOpen ? ' is-draft' : '')}>
           {vm.draftPanelOpen ? (
             <section className="hamper-vs01__draft-inspector">
               <header><div><span className="hamper-vs01__section-kicker">02 / CÔNG VIỆC CỦA BẠN</span><h2>{vm.activeDraft ? 'Bộ quà đang làm' : 'Bản nháp trên thiết bị'}</h2></div><button type="button" className="hamper-vs01__icon-button" onClick={() => vm.setDraftPanelOpen(false)} aria-label="Đóng bảng bản nháp"><Icon icon={X} size={18} /></button></header>
@@ -317,7 +317,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
         <div className="hamper-vs01__mobile-detail">
           <div className="hamper-vs01__mobile-detail-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) detailMotion.requestClose(); }} />
           <MotionSheet className="hamper-vs01__mobile-detail-sheet" exiting={detailMotion.isExiting} onAnimationEnd={detailMotion.onAnimationEnd}>
-            <ProductDetail product={retainedDetailProduct} quantity={vm.pendingQuantity} setQuantity={vm.setPendingQuantity} onClose={detailMotion.requestClose} onAdd={() => openDestination(retainedDetailProduct)} busy={vm.busy} canAdd={vm.authReady && Boolean(vm.userId)} modal={!vm.destinationOpen} />
+            <ProductDetail product={retainedDetailProduct} quantity={vm.pendingQuantity} setQuantity={vm.setPendingQuantity} onClose={detailMotion.requestClose} onAdd={() => openDestination(retainedDetailProduct)} busy={vm.busy} canAdd={vm.authReady && Boolean(vm.userId)} modal={!vm.destinationOpen && !vm.draftPanelOpen} />
           </MotionSheet>
         </div>
       )}
