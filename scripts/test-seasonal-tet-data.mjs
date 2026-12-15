@@ -531,6 +531,7 @@ assert.match(hamperLegacyNestedProjectionMigration, /insert into public.tet_hamp
 assert.doesNotMatch(hamperLegacyNestedProjectionMigration, /Duplicate GOLDCODE entries must be merged/);
 assert.match(hamperArchiveTombstoneMigration, /customer',null/);
 assert.match(hamperArchiveTombstoneMigration, /drop index if exists public\.tet_hamper_product_lines_goldcode_idx/);
+assert.match(hamperArchiveTombstoneMigration, /Archived rows are reconciliation tombstones/);
 assert.match(hamperLegacyProjectionMigration, /tet_hamper_collections_receive_private_broadcast/);
 assert.match(hamperLegacyProjectionMigration, /tet_hamper_product_lines/);
 assert.doesNotMatch(hamperLegacyProjectionMigration, /Duplicate GOLDCODE entries must be merged/);
