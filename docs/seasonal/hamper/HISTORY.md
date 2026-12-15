@@ -1,6 +1,8 @@
 # Hamper Workstream History
 
-Append-only. Current facts live in [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md).\n\n## 2026-12-15 — HMP-RD-03 PCR-01 Data Architecture
+Append-only. Current facts live in [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md).
+
+## 2026-12-15 — HMP-RD-03 PCR-01 Data Architecture
 
 - HMP-RD-02 PR #362 merged at `4ecdefaa12c5818f5406f0c25858b90f6076b2b1`; exact-head CI #3715 / run `49401545632` passed on `530dcafe8c17f34b5aa5df23ed1ce0087260eeef`.
 - Started HMP-RD-03 on `hamper/rd-03-pcr01-data-architecture`, based on the merged RD-02 `main`.
@@ -22,7 +24,7 @@ Append-only. Current facts live in [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_S
 - Included a cross-surface action-ownership and no-occlusion audit. Explicitly separated verified source facts from proposed design and unperformed browser/physical-device checks.
 - Documentation-only: no application source, CSS, tests, SQL, Supabase DEV/Production data, Worker or deployment changed.
 - RD-03 remains the next dependency and must map valid data, local drafts, cache/LKG, commit and reconciliation to these exact journeys before persistence/implementation work.
-- This entry does not claim browser visual or physical-device acceptance. Exact-head CI for the RD-02 PR remains pending until GitHub reports completion.
+- This entry does not claim browser visual or physical-device acceptance. RD-02 exact-head CI #3715 / run `49401545632` passed on `530dcafe8c17f34b5aa5df23ed1ce0087260eeef`.
 
 ## 2026-12-14 — PR #356 review
 
