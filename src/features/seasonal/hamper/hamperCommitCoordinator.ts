@@ -11,6 +11,7 @@ import {
   rejectHamperWorkingDraftCommitIntent,
   resolveHamperWorkingDraftCommitIntent,
   saveHamperWorkingDraft,
+  type HamperDraftCollection,
 } from './hamperDraftStore';
 import {
   commitSavedHamperCollection,
@@ -39,34 +40,7 @@ async function fingerprintPayload(payload: HamperCollectionCommitPayload): Promi
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function buildCommitPayload(collection: {
-  collectionType: 'display' | 'customer';
-  name: string;
-  customer: { customerName: string; customerPhone: string; plannedSetCount: number; budgetPerSet: number } | null;
-  giftSets: Array<{
-    giftSetId: string;
-    name: string;
-    setQuantity: number;
-    lines: Array<{
-      lineId: string;
-      goldcode: string;
-      barcode: string;
-      catalogRowId?: string;
-      catalogIdentityMode?: 'goldcode' | 'goldcode-barcode' | 'legacy-barcode';
-      quantityPerSet: number;
-      savedItem?: {
-        product_name: string;
-        image_url: string | null;
-        applied_price: number;
-        regular_price: number | null;
-        promotion_label: string | null;
-        raw_display_price: string;
-        snapshot_release_id: string;
-        snapshot_date: string;
-      };
-    }>;
-  }>;
-}): HamperCollectionCommitPayload {
+function buildCommitPayload(collection: HamperDraftCollection): HamperCollectionCommitPayload {
   if (collection.collectionType === 'customer' && !collection.customer) {
     throw new Error('Customer Collection cần đủ thông tin khách hàng trước khi commit.');
   }
