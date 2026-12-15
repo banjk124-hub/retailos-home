@@ -153,7 +153,7 @@
 .hamper-vs01__draft-line .hamper-vs01__product-image, .hamper-vs01__draft-line .hamper-vs01__product-placeholder { width: 48px; }
 .hamper-vs01__draft-line-info { display: grid; gap: 4px; min-width: 0; }
 .hamper-vs01__draft-line-info > strong { font-size: var(--font-size-meta); line-height: 1.4; }
-.hamper-vs01__draft-line-info > small { color: var(--color-text-secondary); font-size: var(--font-size-label); }
+.hamper-vs01__draft-line-info > small { color: var(--color-text-secondary); font-size: var(--font-size-label); }\n.hamper-vs01__line-warning { color: var(--color-status-warning); font-size: var(--font-size-label); font-style: normal; line-height: 1.4; }
 .hamper-vs01__draft-line-info .hamper-vs01__stepper { justify-self: start; margin-top: var(--space-1); }
 .hamper-vs01__draft-line-info .hamper-vs01__stepper span { color: var(--color-text-muted); font-size: var(--font-size-label); padding-right: var(--space-2); }
 .hamper-vs01__set-total { align-items: center; background: var(--hamper-soft); display: flex; justify-content: space-between; margin: var(--space-3) var(--space-4) 0; padding: var(--space-3); }
@@ -229,7 +229,7 @@
   .hamper-vs01__product-price { font-size: var(--font-size-description); }
   .hamper-vs01__product-add { min-width: 38px; padding-inline: 0; width: 38px; }
   .hamper-vs01__product-add span { display: none; }
-  .hamper-vs01__inspector { display: none; }
+  .hamper-vs01__inspector { display: none; }\n  .hamper-vs01__inspector.is-draft { background: var(--hamper-paper); border-radius: var(--radius-2xl) var(--radius-2xl) 0 0; bottom: 0; display: block; inset-inline: 0; max-height: 86dvh; min-height: 0; overflow: auto; position: fixed; top: auto; z-index: 1000; }
   .hamper-vs01__discovery { gap: var(--space-3); grid-template-columns: 88px minmax(0, 1fr); min-height: 210px; padding: var(--space-4); }
   .hamper-vs01__discovery-art { max-width: 84px; }
   .hamper-vs01__discovery-art span { font-size: 1.4rem; }
