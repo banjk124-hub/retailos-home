@@ -695,87 +695,29 @@ export function useHamperWorkspace({
   }, [isPageActive, loadCatalog]);
 
   useEffect(() => {
-    if (!client || !isPageActive || accountSwitchBlocked) return;
-    let channel: ReturnType<typeof subscribeToHamperChanges> | null = null;
+    if (!isPageActive || accountSwitchBlocked) return;
     let cancelled = false;
-    let replayedMessages = 0;
-    let reconciliationStarted = false;
-    const authListener = client.auth.onAuthStateChange((_event, session) => {
-      if (session?.access_token) client.realtime.setAuth(session.access_token);
-    });
 
-    const handleBroadcast = (message: HamperBroadcastMessage, userId: string) => {
-      const payload = message.payload;
-      const hamperId = payload?.hamperId;
-      if (!hamperId || typeof payload.revision !== 'number') {
-        if (!reconciliationStarted) {
-          reconciliationStarted = true;
-          void loadSharedHampers(true, userId);
+    const refreshFromCommittedCache = async () => {
+      try {
+        const index = await getHamperSharedIndex(HAMPER_SHARED_CACHE_SCOPE);
+        if (cancelled || !index) return;
+        if (!workspaceUserId || workspaceUserId) {
+          setSharedHampers(index.entries.map((entry) => ({ ...entry, items: [] })));
+          setSharedListReady(true);
         }
-        return;
-      }
 
-      const replayed = message.meta?.replayed === true;
-      const eventTimestamp = typeof payload.updatedAt === 'string' ? Date.parse(payload.updatedAt) : NaN;
-      const eventAt = replayed || !Number.isFinite(eventTimestamp) ? undefined : eventTimestamp - 3000;
-      const hasFullSnapshot = Boolean(
-        payload.hamper &&
-        payload.hamper.id === hamperId &&
-        payload.hamper.revision === payload.revision &&
-        payload.hamper.status === payload.status
-      );
-
-      if (
-        typeof payload.name === 'string' &&
-        (payload.status === 'active' || payload.status === 'archived') &&
-        typeof payload.createdAt === 'string' &&
-        typeof payload.updatedAt === 'string'
-      ) {
-        const summary: HamperSharedSummary = {
-          id: hamperId,
-          name: payload.name,
-          revision: payload.revision,
-          status: payload.status,
-          created_at: payload.createdAt,
-          updated_at: payload.updatedAt,
-          ...(typeof payload.itemCount === 'number' ? { itemCount: payload.itemCount } : {}),
-        };
-        const writeSnapshot = payload.status === 'active' && hasFullSnapshot
-          ? commitHamperSharedDetail(HAMPER_SHARED_CACHE_SCOPE, payload.hamper!)
-          : Promise.resolve();
-        void writeSnapshot
-          .then(() => upsertHamperSharedSummary(HAMPER_SHARED_CACHE_SCOPE, summary, eventAt))
-          .then(async () => {
-            const index = await getHamperSharedIndex(HAMPER_SHARED_CACHE_SCOPE);
-            if (index && (!workspaceUserId || workspaceUserId === userId)) {
-              setSharedHampers(index.entries.map((entry) => ({ ...entry, items: [] })));
-            }
-          })
-          .catch(() => {
-            // Keep the last-known-good cache; a single full snapshot reconciliation repairs the gap.
-            if (!reconciliationStarted) {
-              reconciliationStarted = true;
-              void loadSharedHampers(true, userId);
-            }
-          });
-      } else if (!reconciliationStarted) {
-        reconciliationStarted = true;
-        void loadSharedHampers(true, userId);
-      }
-
-      if ((payload.requiresSnapshot || (payload.status === 'active' && !hasFullSnapshot)) && !reconciliationStarted) {
-        reconciliationStarted = true;
-        void loadSharedHampers(true, userId);
-      }
-
-      const current = selectedRef.current;
-      if (current?.id === hamperId && payload.revision > current.revision) {
-        if (dirtyRef.current) {
-          setConflict(true);
-          setNotice('Bộ quà này vừa được người khác thay đổi. Phần bạn đang làm vẫn được giữ nguyên.');
-        } else if (payload.status === 'archived') {
-          if (workspaceUserId === userId) {
-            void clearHamperWorkingState(userId).catch(() => {
+        const current = selectedRef.current;
+        if (!current) return;
+        const summary = index.entries.find((entry) => entry.id === current.id);
+        if (!summary) {
+          if (dirtyRef.current) {
+            setConflict(true);
+            setNotice('Bộ quà đã được lưu trữ trên thiết bị khác. Bản đang làm vẫn được giữ nguyên để đối chiếu.');
+            return;
+          }
+          if (workspaceUserId) {
+            await clearHamperWorkingState(workspaceUserId).catch(() => {
               setLocalDraftError('Bộ quà đã được lưu trữ trên thiết bị khác nhưng bản làm việc cũ chưa thể xóa khỏi thiết bị này.');
             });
           }
@@ -786,75 +728,41 @@ export function useHamperWorkspace({
           setDirty(false);
           dirtyRef.current = false;
           setWorkspaceView('library');
-          setNotice('Bộ quà đã được xóa khỏi thư viện trên thiết bị khác.');
-        } else if (hasFullSnapshot) {
-          selectHamper(payload.hamper as SavedHamper);
-        } else if (!reconciliationStarted) {
-          reconciliationStarted = true;
-          void loadSharedHampers(true, userId);
+          setNotice('Bộ quà đã được lưu trữ trên thiết bị khác.');
+          return;
         }
-      }
-
-      if (replayed) {
-        replayedMessages += 1;
-        if (replayedMessages >= 100 && !reconciliationStarted) {
-          reconciliationStarted = true;
-          void loadSharedHampers(true, userId);
+        if (summary.revision <= current.revision) return;
+        if (dirtyRef.current) {
+          setConflict(true);
+          setNotice('Bộ quà vừa được cập nhật trên thiết bị khác. Phần bạn đang làm vẫn được giữ nguyên.');
+          return;
         }
+        const detail = await getHamperSharedDetail(HAMPER_SHARED_CACHE_SCOPE, current.id);
+        if (!detail || detail.revision < summary.revision) {
+          setConflict(true);
+          setNotice('Cache đang đối chiếu bản cập nhật mới. Hãy mở lại sau khi hoàn tất đồng bộ.');
+          return;
+        }
+        if (detail.schemaVersion === 2) {
+          setConflict(true);
+          setNotice('Bộ quà đã chuyển sang cấu trúc Collection mới. Workspace cũ không được phép làm phẳng Gift Set.');
+          return;
+        }
+        selectHamper(detail);
+      } catch {
+        // App-scoped reconciliation owns retries and preserves Last Known Good.
       }
     };
 
-    void (async () => {
-      const { data, error: sessionError } = await client.auth.getSession();
-      if (cancelled) return;
-      if (sessionError || !data.session) {
-        setSharedListReady(true);
-        setError('Đăng nhập để xem danh sách bộ quà đã lưu.');
-        return;
-      }
-      const userId = data.session.user.id;
-      client.realtime.setAuth(data.session.access_token);
-
-      let replaySince = Date.now() - 3000;
-      try {
-        const cachedIndex = await getHamperSharedIndex(HAMPER_SHARED_CACHE_SCOPE);
-        if (cachedIndex) {
-          replaySince = cachedIndex.lastEventAt || replaySince;
-          // A valid cache hit is the primary read path: hydrate the library immediately
-          // instead of waiting for a Realtime event that may never arrive.
-          if (!workspaceUserId || workspaceUserId === userId) {
-            setSharedHampers(cachedIndex.entries.map((entry) => ({ ...entry, items: [] })));
-            setSharedListReady(true);
-          }
-        }
-        const replayExpired = !cachedIndex || cachedIndex.lastEventAt === 0 ||
-          Date.now() - cachedIndex.lastEventAt >= 3 * 24 * 60 * 60 * 1000;
-        if (replayExpired) {
-          replaySince = Date.now() - 3000;
-          await loadSharedHampers(true, userId, replaySince);
-        }
-      } catch {
-        // If IndexedDB cannot be read, attempt an authorized online reconciliation.
-        // loadSharedHampers also exposes a usable offline/error state when that is impossible.
-        replaySince = Date.now() - 3000;
-        await loadSharedHampers(true, userId, replaySince);
-      }
-      if (cancelled) return;
-
-      // The cache remains the read path; this channel only delivers committed-change signals.
-      channel = subscribeToHamperChanges(
-        client,
-        replaySince,
-        (message) => handleBroadcast(message, userId),
-      );
-    })();
+    const handleCollectionCacheUpdated = () => { void refreshFromCommittedCache(); };
+    window.addEventListener(HAMPER_COLLECTION_CACHE_UPDATED_EVENT, handleCollectionCacheUpdated);
+    void loadSharedHampers(false);
 
     return () => {
       cancelled = true;
-      authListener.data.subscription.unsubscribe();
-      if (channel) void client.removeChannel(channel);
+      window.removeEventListener(HAMPER_COLLECTION_CACHE_UPDATED_EVENT, handleCollectionCacheUpdated);
     };
-  }, [client, isPageActive, accountSwitchBlocked, loadHamperDetails, loadSharedHampers, selectHamper, upsertHamperSharedSummary, workspaceUserId]);
+  }, [isPageActive, accountSwitchBlocked, loadSharedHampers, selectHamper, workspaceUserId]);
 
   useEffect(() => {
     const handleOnline = () => {
