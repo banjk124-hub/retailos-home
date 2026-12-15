@@ -15,7 +15,6 @@ import { HAMPER_CATALOG_CACHE_UPDATED_EVENT } from './hamperCatalogSync';
 import { HAMPER_COLLECTION_CACHE_UPDATED_EVENT } from './hamperCollectionSync';
 import { requestSharedDatasetReconciliation } from '../../data/sharedDatasetConsumer';
 import {
-  getSavedHamperSyncSnapshot,
   getSavedHamperCollectionSyncSnapshot,
   getSavedHamperCollection,
   saveSavedHamper,
