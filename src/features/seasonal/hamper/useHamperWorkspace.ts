@@ -307,8 +307,7 @@ export function useHamperWorkspace({
         return null;
       }
     } catch {
-      // Preserve the in-memory view; online recovery is a single full-snapshot bootstrap, not a detail read.
-      // Keep the last-known-good UI silent while one full snapshot recovery is attempted.
+      // Preserve the in-memory view if local cache metadata cannot be read; the authoritative detail RPC below is the recovery path.
     }
     if ((isOffline || !navigator.onLine) && !cached) {
       setError('Bộ quà này chưa có trên thiết bị. Kết nối mạng để mở.');
