@@ -80,6 +80,12 @@ begin
   if position('tet-hamper-collections' in pg_get_functiondef('private.broadcast_tet_hamper_change()'::regprocedure))=0 then
     raise exception 'Nested Collection private topic is missing';
   end if;
+  if position('requiresSnapshot' in pg_get_functiondef('private.broadcast_tet_hamper_change()'::regprocedure))=0 then
+    raise exception 'Legacy Realtime event must explicitly request authoritative snapshot reconciliation';
+  end if;
+  if position('jsonb_agg' in pg_get_functiondef('private.broadcast_tet_hamper_change()'::regprocedure))>0 then
+    raise exception 'Realtime trigger must not build a pre-child-write snapshot';
+  end if;
   if position('customer' || chr(39) || ',null' in pg_get_functiondef('private.tet_hamper_collection_json(uuid)'::regprocedure))=0 then
     raise exception 'Archived Collection tombstone must not expose customer details';
   end if;
