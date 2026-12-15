@@ -132,10 +132,13 @@ export function useHamperCatalogDrafts() {
       setSelectedGiftSetId(null);
       setDetailProduct(null);
       setPendingProduct(null);
+      setPendingQuantity(1);
       setDestinationOpen(false);
       setDraftPanelOpen(false);
       setError('');
       setNotice('');
+      setMigrationWarning('');
+      migrationNoticeShownRef.current = false;
     });
     return () => { alive = false; data.subscription.unsubscribe(); };
   }, []);
