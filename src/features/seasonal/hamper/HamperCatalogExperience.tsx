@@ -47,7 +47,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
   const [deleteTarget, setDeleteTarget] = useState<HamperDraftRecord | null>(null);
   const [showCreateDestination, setShowCreateDestination] = useState(false);
   const [showDraftList, setShowDraftList] = useState(false);
-  const [retainedDetailProduct, setRetainedDetailProduct] = useState<HamperProduct | null>(null);
+  const [retainedDetailProduct, setRetainedDetailProduct] = useState<HamperProduct | null>(null);\n  const [isMobileViewport, setIsMobileViewport] = useState(false);
 
   const activeSet = vm.selectedGiftSet;
   const activeLines = useMemo(() => (activeSet?.lines ?? []).map((line) => ({
@@ -61,7 +61,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
   const destinationMotion = useMotionSheetPresence(vm.destinationOpen, () => vm.setDestinationOpen(false));
   const destinationRef = useModalFocus<HTMLElement>(destinationMotion.isPresent && !destinationMotion.isExiting, destinationMotion.requestClose);
   const detailMotion = useMotionSheetPresence(Boolean(vm.detailProduct), vm.closeProduct);
-  useEffect(() => { if (vm.detailProduct) setRetainedDetailProduct(vm.detailProduct); }, [vm.detailProduct]);
+  useEffect(() => { if (vm.detailProduct) setRetainedDetailProduct(vm.detailProduct); }, [vm.detailProduct]);\n  useEffect(() => {\n    const media = window.matchMedia('(max-width: 760px)');\n    const update = () => setIsMobileViewport(media.matches);\n    update();\n    media.addEventListener('change', update);\n    return () => media.removeEventListener('change', update);\n  }, []);
   const deleteDialogRef = useModalFocus<HTMLElement>(Boolean(deleteTarget), () => setDeleteTarget(null));
 
   const openDestination = (product: HamperProduct) => {
@@ -305,7 +305,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
         </aside>
       </MotionCascade>
 
-      {detailMotion.isPresent && retainedDetailProduct && (
+      {isMobileViewport && detailMotion.isPresent && retainedDetailProduct && (
         <div className="hamper-vs01__mobile-detail">
           <div className="hamper-vs01__mobile-detail-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) detailMotion.requestClose(); }} />
           <MotionSheet className="hamper-vs01__mobile-detail-sheet" exiting={detailMotion.isExiting} onAnimationEnd={detailMotion.onAnimationEnd}>
