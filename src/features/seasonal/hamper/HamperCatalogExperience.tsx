@@ -12,7 +12,9 @@ import type { HamperDraftCollection, HamperDraftRecord } from './hamperDraftStor
 import './hamper-vs01.css';
 
 type Props = { isOffline: boolean; isPageActive?: boolean; employeeName: string; onBack: () => void };
-type DestinationType = 'display' | 'customer';\n\nfunction normalizeCustomerPhone(value: string): string {
+type DestinationType = 'display' | 'customer';
+
+function normalizeCustomerPhone(value: string): string {
   return value.replace(/[\u0000-\u001F\u007F]/g, '').replace(/\s+/g, ' ').trim();
 }
 
