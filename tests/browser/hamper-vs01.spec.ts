@@ -71,6 +71,7 @@ test('HMP-RD-05 VS-01 browses read-only, adds explicitly to a local multi-draft 
   await expect(detail).toBeVisible();
   await expect(page.getByRole('button', { name: 'Đóng chi tiết' })).toBeFocused();
   await page.getByRole('button', { name: 'Tăng số lượng' }).click();
+  await expect(page.getByText(/Số lượng dự kiến cao hơn tồn hiện tại/)).toBeVisible();
 
   const afterInspection = await page.evaluate(async () => {
     const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
@@ -128,6 +129,7 @@ test('HMP-RD-05 VS-01 browses read-only, adds explicitly to a local multi-draft 
   await page.getByRole('button', { name: /Bản nháp/ }).click();
   await expect(page.getByRole('heading', { name: 'Bộ quà đang làm' })).toBeVisible();
   await expect(page.getByText('Bộ quà thử nghiệm')).toBeVisible();
+  await expect(page.getByText(/Tồn hiện tại không còn đáp ứng số lượng trong một bộ/)).toBeVisible();
 
   const active = await page.evaluate(async () => {
     const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
