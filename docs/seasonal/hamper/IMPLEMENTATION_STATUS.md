@@ -1,6 +1,6 @@
 # Hamper Implementation Status
 
-**Baseline reviewed:** DEV `main` `06a81ae51d498cf66e0bae4f4a4d5f82dfb98507`, 2026-12-14. This is the latest repository commit inspected for this documentation pass; no new CI or runtime result is claimed for it.  
+**Baseline reviewed:** DEV `main` `4ecdefaa12c5818f5406f0c25858b90f6076b2b1`, after HMP-RD-02 merge, 2026-12-15. RD-03 source audit is against this exact baseline.  
 **Source:** PR #339 merged at `3344769dea96267d861717e833581e17b1d0e01f`.  
 **CI:** PR-head #3495 / `48978982905` passed on `2441bbad9e6dd35dc51dd0f1b707f0a7fb0c1398`; post-merge #3496 / `48979490858` passed.  
 **Database:** Hamper migrations through `20261213100000` appear in DEV ledger; live schema inspected read-only. Production untouched. Two-device/physical-device acceptance not claimed.
@@ -14,11 +14,24 @@
 | HMP-05 Lifecycle | **Partial** | App-runtime processors, cache hydration, identity checks, bounded retry, first-snapshot initialization and recovery tests exist; full reinstall/warm/offline acceptance remains. |
 | HMP-06 Processing | **Feature-owned; no platform scheduler planned** | No measured app-wide bottleneck justifies a generic scheduler or Worker pool. Keep current Feature-specific processing and lifecycle mechanisms; revisit only for a concrete measured need. |
 | HMP-07 Concurrency | **Partial** | Source/schema/processor identities, row diff and per-tab guards exist. Same-release/date stale commit ordering across tabs not fully guarded; HMP-FINDING-003. |
-| HMP-08 Domain model | **Partial** | Current schema models saved Tết Hampers/items. Operational/Consultation purposes and Consultation-to-many-Hampers relationship not implemented. |
-| HMP-09 Working State | **Partial** | Employee-keyed local Working State, autosave, account-switch recovery and mutation journal exist. Standalone local-only Temporary Working Basket not modeled. |
-| HMP-10 Product Explorer | **Not implemented as an independent entry point** | Current picking/search is inside the Tết Hamper Builder. A standalone Explorer-first workflow and conversion remain target scope. |
-| HMP-11 Experience | **Partial** | Library/Builder, detail sheet and mobile/desktop compositions exist. Product Explorer, consultation, tablet and full ED/device acceptance remain. |
+| HMP-08 Domain model | **Contract defined; persistence pending** | RD-01 defines Display/Customer Pick Collections, Gift Sets, Product Lines and separate quantity dimensions. Current flat Hamper schema does not implement the nested model. |
+| HMP-09 Working State | **Current source mismatch confirmed; target specified in RD-03** | Existing IndexedDB store has one record keyed by employee userId and switching clears/replaces it. RD-03 specifies one local aggregate per draft_id; implementation/migration remains open. |
+| HMP-10 Catalog-first journey | **Architecture defined; source implementation pending** | RD-02 makes Catalog the landing view and Product Detail read-only until explicit Add. Existing catalog/search behavior is reusable but remains embedded in the legacy builder. |
+| HMP-11 Experience | **RD-02 architecture merged; implementation pending** | Full surface, desktop/mobile composition, visual language, motion choreography and overlap audit are documented. Browser/physical-device acceptance remains open. |
 | HMP-12 Dock occlusion | **Open** | Needs geometry audit, no-occlusion assertions and iOS/Android evidence. |
+
+## RD-03 PCR-01 source audit (2026-12-15)
+
+- **Baseline:** `4ecdefaa12c5818f5406f0c25858b90f6076b2b1` (HMP-RD-02 merge).
+- **Catalog lifecycle:** `src/App.tsx` starts Shared Cache bridge, Seasonal sync and Hamper catalog sync for the authenticated App runtime; Hamper projection is not route-gated. Preserve this.
+- **Working State:** `hamperLocalStore.ts` uses `working-state` with keyPath `userId`; `useHamperWorkspace.ts` holds one selected Hamper/name/flat line array and clears it when starting/switching. Multiple independent drafts are not implemented.
+- **Committed cache:** App-scoped index/detail and Replay cursor exist. Existing revision guards, full snapshot bootstrap, mutation journal and idempotent RPC are reusable foundations.
+- **Realtime mismatch:** subscription is currently owned by `useHamperWorkspace` while the route is active. Target is an authenticated App/session-scoped feature subscriber that updates committed cache while the route is unmounted.
+- **Authority mismatch:** current Broadcast handler can apply a complete payload snapshot directly. RD-01 target requires event-as-invalidation and authoritative source reconciliation before cache replacement.
+- **Price/stock:** applied-price projection, baseline comparison and source provenance exist. Price-drift acknowledgement and grouped stock validation are not owner-decided.
+- **Physical schema:** current flat `tet_hampers` / `tet_hamper_items` cannot represent the new nested aggregate. RD-04 must define the migration.
+
+**RD-03 architecture status:** [PCR01_DATA_ARCHITECTURE.md](./PCR01_DATA_ARCHITECTURE.md) is proposed and documentation-only. No multi-draft, nested persistence, app-scoped committed subscriber or authoritative-event reconciliation has been implemented.
 
 ## Findings
 
