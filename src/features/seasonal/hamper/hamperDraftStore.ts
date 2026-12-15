@@ -408,7 +408,7 @@ export async function rejectHamperWorkingDraftCommitIntent(input: {
   requestId: string;
   sqlState: string;
 }): Promise<HamperDraftRecord> {
-  if (!/^[0-9A-Z]{5}$/.test(input.sqlState)) {
+  if (!/^(?:[0-9A-Z]{5}|PGRST[0-9]{3})$/.test(input.sqlState)) {
     throw new Error('Only a definitive PostgreSQL SQLSTATE can release a commit intent.');
   }
   let rejected: HamperDraftRecord | undefined;
