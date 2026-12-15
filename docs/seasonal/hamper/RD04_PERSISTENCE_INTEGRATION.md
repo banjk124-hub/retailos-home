@@ -347,7 +347,7 @@ No customer details, Gift Set/Product Line payload or draft content is broadcast
 8. If Replay history is missing/expired or the cursor is not trustworthy, use the full authoritative sync snapshot once; do not poll continuously.
 9. Reconcile at authenticated App/session scope, not only while the Hamper route is mounted. Preserve the existing app-scoped cache/consumer lifecycle; this is a feature subscriber, not a new global scheduler.
 
-Realtime Replay became generally available on 2026-12-11 and can persist/replay messages from more send paths, but this workstream does not require enabling a new persistence mechanism or changing Replay retention. The committed database remains authoritative. See [Realtime Replay GA](https://supabase.com/changelog/realtime-replay-ga).
+Realtime Replay became generally available on 2026-12-11. Current Supabase documentation lists 72-hour retention and a maximum of 100 replayed messages per request; the subscriber falls back to one authoritative full snapshot when the cursor expires or the replay cap is reached. The committed database remains authoritative. See [Realtime limits](https://supabase.com/docs/guides/realtime/limits) and [Realtime Replay GA](https://supabase.com/changelog/realtime-replay-ga).
 
 ## 9. Migration and rollout order
 
@@ -376,7 +376,8 @@ DEV migration versions `20261215163200` through `20261215164554` are applied and
 | Multi-tab draft policy | Optimistic local revision conflict; no automatic merge. Product/UI conflict resolution belongs to RD-05. |
 | Archive/history visibility and retention | Preserve current archive model; define history read/retention before permanent-delete behavior. |
 | Product-row continuity across snapshot changes | Stable local `line_id`; source row identity remains provenance, not permanent identity. |
-| Idempotency-ledger retention | Keep until offline/retry recovery window is established; do not guess a TTL. |
+| Idempotency-ledger retention | Keep until offline/retry recovery window is established; no TTL is applied. |
+| Realtime Replay retention | Use Supabase's documented 72-hour window and 100-message replay cap; if the cache cursor is older or the cap is reached, perform one authoritative full snapshot. No app-owned event history is added. |
 
 ## 11. RD-04 exit criteria
 
