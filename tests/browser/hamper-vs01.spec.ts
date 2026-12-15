@@ -47,6 +47,30 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   await expect(page.locator('#ready')).toHaveText('ready');
   await expect(page.getByRole('heading', { name: 'Danh mục sản phẩm' })).toBeVisible();
 
+  const presentationEvidence = await page.evaluate(() => {
+    const collectRules = (rules: CSSRuleList): string[] => Array.from(rules).flatMap((rule) => {
+      const nested = 'cssRules' in rule && rule.cssRules ? collectRules(rule.cssRules) : [];
+      return [rule.cssText, ...nested];
+    });
+    const rules = Array.from(document.styleSheets).flatMap((sheet) => {
+      try { return collectRules(sheet.cssRules); } catch { return []; }
+    }).join('\\n');
+    return {
+      hasColorMixSupportRule: rules.includes('@supports (color: color-mix(in srgb, red 8%, white))'),
+      hasMobileBreakpoint: rules.includes('@media (max-width: 760px)'),
+      hasMotionKeyframes: rules.includes('@keyframes hamper-vs01-arrive'),
+      hasLineWarningRule: rules.includes('.hamper-vs01__line-warning'),
+      mobileWorkspaceDisplay: getComputedStyle(document.querySelector('.hamper-vs01__workspace')!).display,
+    };
+  });
+  expect(presentationEvidence).toMatchObject({
+    hasColorMixSupportRule: true,
+    hasMobileBreakpoint: true,
+    hasMotionKeyframes: true,
+    hasLineWarningRule: true,
+    mobileWorkspaceDisplay: 'block',
+  });
+
   const listDrafts = async (ownerId: string) => page.evaluate(async (id) => {
     const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
     return store.listHamperWorkingDrafts(id);
