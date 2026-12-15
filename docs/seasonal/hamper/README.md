@@ -35,7 +35,7 @@ Catalog is the Hamper entry view. Browsing and inspecting products do not create
 
 The detailed domain contract deliberately leaves physical schema/RPC design, discount policy and price-refresh policy to dependent PRs. POS bundle-code integration remains deferred.
 
-**Current source distinction:** the merged implementation still uses the previous flat saved-Hamper model and single employee-keyed Working State. The new nested Collection/Gift Set/Product Line model and multiple independent drafts are target contracts, not implemented features.
+**Current source distinction:** PR #364 implements the IndexedDB v4 multi-draft foundation, nested Supabase persistence/RPC contract and app-scoped authoritative reconciliation. The existing Hamper route/UI is still the legacy consumer; RD-05 must switch the journeys to the new nested repository contract before the new model is employee-facing.
 
 ## RD-02 experience direction
 
@@ -73,4 +73,12 @@ Keep states separate: source implemented → automated test covered → CI verif
 5. Use ED_EXPERIENCE_ARCHITECTURE.md as the HMP-RD-02 experience authority. RD-03 must preserve its journeys while mapping source validity and lifecycle; it may identify infeasible states and propose explicit corrections rather than silently weakening the experience.
 
 Repeated GOLDCODE values and BARCODE changes are not automatic data-quality failures. Upstream ETL tracing is out of scope. Feature-specific or shared patterns may be used when justified by the new flow.
-\n\n## RD-04 persistence and integration\n\n[RD04_PERSISTENCE_INTEGRATION.md](./RD04_PERSISTENCE_INTEGRATION.md) defines the physical target and migration sequence. It preserves the current flat tables during transition, backfills legacy rows as one Display Collection / Gift Set, keeps GOLDCODE non-unique, and separates local draft revisions from committed Collection revisions. The document is the persistence/migration contract. IndexedDB v4 migration and local multi-draft APIs are being implemented on draft PR #364; Supabase SQL migration, DEV runtime verification and Production change are not yet claimed.\n
+\n\n## RD-04 persistence and integration
+
+[RD04_PERSISTENCE_INTEGRATION.md](./RD04_PERSISTENCE_INTEGRATION.md) is the physical persistence and integration authority.
+
+PR #364 is active on `hamper/rd-04-persistence-integration`. It implements IndexedDB v4 stores and multi-draft APIs, v3 migration with UUID-safe nested identities, local commit-intent recovery, nested repository RPC wrappers, and an app/session-scoped Realtime invalidation subscriber that fetches authoritative Collection state before committing the local Replicated Cache.
+
+DEV PROTOTYPE has applied migration versions `20261215163200` through `20261215163415`. Backfill and SQL contract assertions passed. An authenticated transaction test covered create, idempotency, payload mismatch, update/revision conflict, archive and authoritative snapshot behavior; the test transaction was rolled back. RLS/grants and Supabase advisors were checked. Production remains untouched.
+
+**Remaining RD-04 gates:** exact-head PR CI, final source review and documentation closeout. RD-05 must then integrate the new repository into the redesigned UI and retire the temporary legacy mirror only after all old consumers have been migrated. Two-device/physical-device acceptance belongs to RD-06.
