@@ -78,6 +78,7 @@ Repeated GOLDCODE values and BARCODE changes are not automatic data-quality fail
 [RD04_PERSISTENCE_INTEGRATION.md](./RD04_PERSISTENCE_INTEGRATION.md) is the physical persistence and integration authority.
 
 PR #364 is active on `hamper/rd-04-persistence-integration`. It implements IndexedDB v4 stores and multi-draft APIs, v3 migration with UUID-safe nested identities, local commit-intent recovery, nested repository RPC wrappers, and an app/session-scoped Realtime invalidation subscriber that fetches authoritative Collection state before committing the local Replicated Cache.
+The `hamperCommitCoordinator.ts` integration path now binds these layers: stable local payload fingerprint → persisted request intent → idempotent server RPC → authoritative read → cache commit → local intent resolution. Unknown outcomes retry with the same request ID; superseded revisions preserve the Draft.
 
 DEV PROTOTYPE has applied migration versions `20261215163200` through `20261215163415`. Backfill and SQL contract assertions passed. An authenticated transaction test covered create, idempotency, payload mismatch, update/revision conflict, archive and authoritative snapshot behavior; the test transaction was rolled back. RLS/grants and Supabase advisors were checked. Production remains untouched.
 
