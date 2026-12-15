@@ -5,6 +5,7 @@ const DATABASE_NAME = 'retailos-hamper-feature';
 const DATABASE_VERSION = 4;
 const DRAFTS_STORE = 'working-drafts';
 const ACTIVE_STORE = 'active-working-drafts';
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export type HamperDraftLine = {
   lineId: string;
@@ -86,10 +87,10 @@ function validCollection(collection: HamperDraftCollection): boolean {
         !Number.isSafeInteger(customer.budgetPerSet) || customer.budgetPerSet < 0) return false;
   }
   return collection.giftSets.every((set) =>
-    Boolean(set && typeof set.giftSetId === 'string' && set.giftSetId &&
+    Boolean(set && typeof set.giftSetId === 'string' && UUID_PATTERN.test(set.giftSetId) &&
       typeof set.name === 'string' && set.name.trim() &&
       Number.isSafeInteger(set.setQuantity) && set.setQuantity > 0 && Array.isArray(set.lines) &&
-      set.lines.every((line) => Boolean(line && typeof line.lineId === 'string' && line.lineId &&
+      set.lines.every((line) => Boolean(line && typeof line.lineId === 'string' && UUID_PATTERN.test(line.lineId) &&
         typeof line.goldcode === 'string' && line.goldcode.trim() &&
         typeof line.barcode === 'string' && Number.isSafeInteger(line.quantityPerSet) && line.quantityPerSet > 0 && line.quantityPerSet <= 999)))
   );
