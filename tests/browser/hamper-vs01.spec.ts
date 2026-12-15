@@ -93,7 +93,7 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   await expect(detail.locator('img')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Đóng chi tiết' })).toBeFocused();
   await page.getByRole('button', { name: 'Tăng số lượng' }).click();
-  await expect(page.getByText(/Số lượng dự kiến cao hơn tồn hiện tại/)).toBeVisible();
+  await expect(detail.getByText(/Số lượng dự kiến cao hơn tồn hiện tại/)).toBeVisible();
   expect(await listDrafts('employee-a')).toHaveLength(0);
 
   await page.keyboard.press('Escape');
