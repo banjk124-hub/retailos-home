@@ -8,6 +8,7 @@ import {
   activateHamperWorkingDraft,
   createHamperWorkingDraft,
   deleteHamperWorkingDraft,
+  getActiveHamperWorkingDraft,
   getHamperDraftMigrationStatus,
   listHamperWorkingDrafts,
   saveHamperWorkingDraft,
@@ -53,6 +54,7 @@ export function useHamperCatalogDrafts() {
   const [pendingProduct, setPendingProduct] = useState<HamperProduct | null>(null);
   const [migrationWarning, setMigrationWarning] = useState('');
   const operationRef = useRef(false);
+  const migrationNoticeShownRef = useRef(false);
 
   const refreshCatalog = useCallback(async () => {
     try {
@@ -69,15 +71,18 @@ export function useHamperCatalogDrafts() {
   const refreshDrafts = useCallback(async (ownerId = userId) => {
     if (!ownerId) { setDrafts([]); setActiveDraft(null); setDraftsReady(true); return; }
     try {
-      const [records, migration] = await Promise.all([
+      const [records, activeRecord, migration] = await Promise.all([
         listHamperWorkingDrafts(ownerId),
+        getActiveHamperWorkingDraft(ownerId),
         getHamperDraftMigrationStatus(ownerId),
       ]);
       setDrafts(records);
-      setActiveDraft((current) => current ? records.find((draft) => draft.draftId === current.draftId) ?? null : null);
+      setActiveDraft((current) => activeRecord ?? (current ? records.find((draft) => draft.draftId === current.draftId) ?? null : null));
+      if (activeRecord) setSelectedGiftSetId((current) => current && activeRecord.collection.giftSets.some((set) => set.giftSetId === current) ? current : activeRecord.collection.giftSets[0]?.giftSetId ?? null);
       if (migration?.status === 'needs-recovery') {
         setMigrationWarning('Có bản nháp cũ cần khôi phục. Dữ liệu gốc vẫn được giữ nguyên; chưa tự động ghi đè.');
-      } else if (migration?.status === 'migrated' && migration.migratedDraftId) {
+      } else if (migration?.status === 'migrated' && migration.migratedDraftId && !migrationNoticeShownRef.current) {
+        migrationNoticeShownRef.current = true;
         setNotice('Đã khôi phục bản nháp trước đây vào thư viện bản nháp trên thiết bị.');
       }
     } catch (cause) {
@@ -153,6 +158,9 @@ export function useHamperCatalogDrafts() {
     if (!set) throw new Error('Bộ quà đích không còn tồn tại. Hãy chọn lại đích đến.');
     const rowId = getHamperCatalogRowId(product, catalog);
     const existing = set.lines.find((line) => line.catalogRowId === rowId);
+    if (existing && existing.quantityPerSet + quantityPerSet > Math.min(999, product.stock ?? 0)) {
+      throw new Error('Tổng số lượng dòng này trong một bộ vượt tồn hiện tại.');
+    }
     const nextCollection: HamperDraftCollection = {
       ...collection,
       giftSets: collection.giftSets.map((item) => item.giftSetId !== giftSetId ? item : {
