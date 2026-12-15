@@ -1,7 +1,7 @@
 # Hamper & Product Workspace — Integrated Technical Workstream
 
 **Status:** Active owner-directed workstream; source audit and technical documentation are underway. Existing Hamper source from PR #339 is already merged; HMP issues are assessed individually.
-**Current documentation baseline reviewed:** DEV `main` after HMP-RD-01 merge `5d9cb4abb53b11fb2b7c78f26c505edd03e2b839` (2026-12-15).
+**Current documentation baseline reviewed:** DEV `main` after HMP-RD-02 merge `4ecdefaa12c5818f5406f0c25858b90f6076b2b1` (2026-12-15).
 **Technical authority:** [Hamper documentation tree](./hamper/README.md).
 **Scope:** Hamper domain, product discovery/picking, product-row identity, data quality/readiness, local cache and processing lifecycle, Working State, UI/UX and mobile Dock. Cross-cutting proposals must reconcile with the existing RetailOS Data, PCR-01, ED, Journey, PS, Supabase and ADR-045 owners.
 **Authority:** This document owns this workstream's scope, sequencing, dependencies, phase acceptance and continuation checkpoint. It does not replace the owning cross-app/domain contracts or assert that proposed architecture is already implemented.
@@ -28,7 +28,7 @@ The implementation target is:
 
 1. **HMP-RD-01 — Domain & Business Contract:** canonical vocabulary, invariants, lifecycle, pricing layers and acceptance requirements.
 2. **HMP-RD-02 — ED Experience Architecture:** full surface/layout/visual grammar and interaction choreography; desktop and mobile are distinct compositions.
-3. **HMP-RD-03 — PCR-01 Data Architecture:** map valid data, cache, local drafts, commit and reconciliation to the same journeys.
+3. **HMP-RD-03 — PCR-01 Data Architecture:** [PCR01_DATA_ARCHITECTURE.md](./hamper/PCR01_DATA_ARCHITECTURE.md) maps valid data, cache, local drafts, commit and reconciliation to the same journeys. Exact-head CI is the current delivery gate.
 4. **HMP-RD-04 — Persistence & Integration:** schema/migration, transaction, RPC, RLS, revision, idempotency and replicated-cache contract.
 5. **HMP-RD-05 — Feature Implementation:** bounded vertical slices with focused tests.
 6. **HMP-RD-06 — End-to-end Acceptance:** multi-draft, multi-set, pricing, offline/recovery, commit, archive, realtime and device acceptance.
@@ -338,15 +338,15 @@ An issue/milestone is closed only when:
 
 ## 7. Current continuation checkpoint
 
-**Program state:** HMP-RD-01 is merged at `5d9cb4abb53b11fb2b7c78f26c505edd03e2b839`; exact-head CI #3712 / run `49400347854` passed on `bb6089e5d7d291bc822fb3e5f6914285de13bf50`. HMP-RD-02 ED architecture is documented in [ED_EXPERIENCE_ARCHITECTURE.md](./hamper/ED_EXPERIENCE_ARCHITECTURE.md) on branch `hamper/rd-02-ed-experience-architecture`; PR and exact-head CI are the current delivery gate. PR #339 source rebuild and PR #356 technical documentation remain historical implementation baselines, not frozen business requirements.
+**Program state:** HMP-RD-01 is merged at `5d9cb4abb53b11fb2b7c78f26c505edd03e2b839`. HMP-RD-02 PR #362 is merged at `4ecdefaa12c5818f5406f0c25858b90f6076b2b1`; exact-head CI #3715 / run `49401545632` passed on `530dcafe8c17f34b5aa5df23ed1ce0087260eeef`. HMP-RD-03 PCR-01 mapping is documented in [PCR01_DATA_ARCHITECTURE.md](./hamper/PCR01_DATA_ARCHITECTURE.md) on branch `hamper/rd-03-pcr01-data-architecture`; exact-head CI is pending. PR #339 source rebuild and PR #356 technical documentation remain historical implementation baselines, not frozen business requirements.
 
-**Current main reviewed:** `5d9cb4abb53b11fb2b7c78f26c505edd03e2b839` (2026-12-15).
+**Current main reviewed:** `4ecdefaa12c5818f5406f0c25858b90f6076b2b1` (2026-12-15).
 
 **Verified implementation baseline:** Seasonal normalized cache; Hamper Feature Cache and row diff; employee-keyed single Working State; App-scoped saved-Hamper cache; explicit save/archive RPCs with revision/idempotency; private Broadcast/Replay; DEV migrations through `20261213100000`. These are current source observations, not proof that the new domain is implemented.
 
 **Current target:** Display/Customer Pick Collections; multiple Gift Sets; Product Lines; multiple device-local Working Drafts; explicit atomic commit; post-commit realtime and authoritative cache reconciliation. Catalog is the landing view. POS bundle-code integration remains deferred.
 
-**Next:** close HMP-RD-02 with exact-head CI and owner review; then HMP-RD-03 maps data validity, multiple local drafts, LKG, commit and reconciliation to the same ED journeys. Keep the Seasonal Tết parser issue scoped separately. No Production migration or rollout is implied by documentation PRs.
+**Next:** close HMP-RD-03 with exact-head CI and owner review; then HMP-RD-04 defines physical IndexedDB/Supabase schema, RPC, RLS, idempotency and authoritative committed-cache reconciliation. Resolve or explicitly defer RD-03 open decisions before schema implementation. Keep the Seasonal Tết parser issue scoped separately. No Production migration or rollout is implied by documentation PRs.
 
 ## 8. Owner-directed re-sequencing — 2026-12-14
 
