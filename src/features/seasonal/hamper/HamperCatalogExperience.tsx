@@ -12,7 +12,7 @@ import type { HamperDraftCollection, HamperDraftRecord } from './hamperDraftStor
 import './hamper-vs01.css';
 
 type Props = { isOffline: boolean; isPageActive?: boolean; employeeName: string; onBack: () => void };
-type DestinationType = 'display' | 'customer';
+type DestinationType = 'display' | 'customer';\n\nfunction normalizeCustomerPhone(value: string): string {\n  return value.replace(/[\\u0000-\\u001F\\u007F]/g, '').replace(/\\s+/g, ' ').trim();\n}
 
 function ProductArtwork({ product }: { product: HamperProduct }) {
   return product.imageUrl
@@ -85,7 +85,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
   const submitDestination = async () => {
     if (!vm.pendingProduct) return;
     if (showCreateDestination) {
-      if (destinationType === 'customer' && (!customerName.trim() || !customerPhone.trim() ||
+      if (destinationType === 'customer' && (!customerName.trim() || !normalizeCustomerPhone(customerPhone) ||
           !Number.isSafeInteger(Number(plannedSetCount)) || Number(plannedSetCount) < 1 ||
           !Number.isSafeInteger(Number(budgetPerSet)) || Number(budgetPerSet) < 0)) {
         vm.setError('Vui lòng nhập đủ tên, số điện thoại, số bộ dự kiến và ngân sách mỗi bộ.');
@@ -97,7 +97,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
         giftSetName,
         customer: destinationType === 'customer' ? {
           customerName: customerName.trim(),
-          customerPhone: customerPhone.trim(),
+          customerPhone: normalizeCustomerPhone(customerPhone),
           plannedSetCount: Number(plannedSetCount),
           budgetPerSet: Number(budgetPerSet),
         } : null,
