@@ -6,8 +6,9 @@ import { commitHamperCatalogCache } from '../../src/features/seasonal/hamper/ham
 
 async function start() {
   if (!supabaseClient) throw new Error('Supabase auth client is not configured in the browser fixture.');
+  const expectedOwnerId = sessionStorage.getItem('hamper-test-owner') || 'employee-a';
   const { data, error } = await supabaseClient.auth.getSession();
-  if (error || data.session?.user.id !== 'employee-a') {
+  if (error || data.session?.user.id !== expectedOwnerId) {
     throw new Error('The fixture employee session was not restored from local storage.');
   }
 
