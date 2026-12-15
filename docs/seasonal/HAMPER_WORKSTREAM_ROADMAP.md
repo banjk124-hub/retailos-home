@@ -338,7 +338,7 @@ An issue/milestone is closed only when:
 
 ## 7. Current continuation checkpoint
 
-**Program state:** HMP-RD-01 through HMP-RD-03 are merged. HMP-RD-04 is active in PR #364 on `hamper/rd-04-persistence-integration`. IndexedDB v4 multi-draft foundation, nested Supabase schema/RPC/RLS and app-scoped authoritative reconciliation are implemented; DEV migrations `20261215163200` through `20261215163415` are applied and verified. Exact-head CI is the remaining RD-04 gate. PR #339 source rebuild and PR #356 technical documentation remain historical implementation baselines, not frozen business requirements.
+**Program state:** HMP-RD-01 through HMP-RD-03 are merged. HMP-RD-04 is active in PR #364 on `hamper/rd-04-persistence-integration`. IndexedDB v4 multi-draft foundation, nested Supabase schema/RPC/RLS and app-scoped authoritative reconciliation are implemented; DEV migrations `20261215163200` through `20261215164554` are applied and verified. Exact-head CI is the remaining RD-04 gate. PR #339 source rebuild and PR #356 technical documentation remain historical implementation baselines, not frozen business requirements.
 
 **Current main reviewed:** `69ebf12b378c118390e0f0f1d96be2e1c90e01fd` (2026-12-15).
 
