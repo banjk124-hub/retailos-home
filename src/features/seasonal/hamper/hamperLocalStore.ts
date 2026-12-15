@@ -33,6 +33,31 @@ export type HamperSavedItemSnapshot = {
   snapshot_date: string;
 };
 
+export type HamperCommittedProductLine = {
+  lineId: string;
+  catalogRowId: string | null;
+  catalogIdentityMode: HamperCatalogIdentityMode | 'legacy-barcode' | null;
+  goldcode: string;
+  barcode: string;
+  productName: string;
+  imageUrl: string | null;
+  quantityPerSet: number;
+  appliedPrice: number;
+  regularPrice: number | null;
+  promotionLabel: string | null;
+  rawDisplayPrice: string;
+  snapshotReleaseId: string;
+  snapshotDate: string;
+};
+
+export type HamperCommittedGiftSet = {
+  giftSetId: string;
+  name: string;
+  setQuantity: number;
+  sortOrder: number;
+  lines: HamperCommittedProductLine[];
+};
+
 export type HamperSavedSnapshot = {
   id: string;
   name: string;
@@ -41,6 +66,15 @@ export type HamperSavedSnapshot = {
   created_at: string;
   updated_at: string;
   items: HamperSavedItemSnapshot[];
+  collectionType?: 'display' | 'customer';
+  customer?: {
+    customerName: string;
+    customerPhone: string;
+    plannedSetCount: number;
+    budgetPerSet: number;
+  } | null;
+  schemaVersion?: number;
+  giftSets?: HamperCommittedGiftSet[];
 };
 
 export type HamperDraftItemSnapshot = {
@@ -397,7 +431,34 @@ function isValidSavedHamper(value: unknown): value is HamperSavedSnapshot {
     typeof hamper.updated_at === 'string' &&
     Array.isArray(hamper.items) && hamper.items.every(isValidSavedItem) &&
     hamper.items.every((item) => item.hamper_id === hamper.id) &&
-    new Set(hamper.items.map((item) => item.id)).size === hamper.items.length;
+    new Set(hamper.items.map((item) => item.id)).size === hamper.items.length &&
+    (hamper.schemaVersion === undefined ||
+      (hamper.schemaVersion === 2 &&
+       (hamper.collectionType === 'display' || hamper.collectionType === 'customer') &&
+       (hamper.collectionType === 'display'
+         ? hamper.customer === null
+         : Boolean(hamper.customer &&
+             typeof hamper.customer.customerName === 'string' && hamper.customer.customerName.trim() &&
+             typeof hamper.customer.customerPhone === 'string' && hamper.customer.customerPhone.trim() &&
+             Number.isSafeInteger(hamper.customer.plannedSetCount) && hamper.customer.plannedSetCount > 0 &&
+             Number.isSafeInteger(hamper.customer.budgetPerSet) && hamper.customer.budgetPerSet >= 0)) &&
+       Array.isArray(hamper.giftSets) &&
+       hamper.giftSets.every((set) => Boolean(set && typeof set.giftSetId === 'string' &&
+         typeof set.name === 'string' && set.name.trim() &&
+         Number.isSafeInteger(set.setQuantity) && set.setQuantity > 0 &&
+         Number.isSafeInteger(set.sortOrder) && set.sortOrder >= 0 &&
+         Array.isArray(set.lines) && set.lines.every((line) => Boolean(line &&
+           typeof line.lineId === 'string' && typeof line.goldcode === 'string' && line.goldcode.trim() &&
+           typeof line.barcode === 'string' && typeof line.productName === 'string' && line.productName.trim() &&
+           (line.imageUrl === null || (typeof line.imageUrl === 'string' && /^https?:\\/\\//i.test(line.imageUrl))) &&
+           Number.isSafeInteger(line.quantityPerSet) && line.quantityPerSet >= 1 && line.quantityPerSet <= 999 &&
+           Number.isSafeInteger(line.appliedPrice) && line.appliedPrice > 0 &&
+           (line.regularPrice === null || (Number.isSafeInteger(line.regularPrice) && line.regularPrice > line.appliedPrice)) &&
+           (line.promotionLabel === null || typeof line.promotionLabel === 'string') &&
+           typeof line.rawDisplayPrice === 'string' && line.rawDisplayPrice.length > 0 &&
+           typeof line.snapshotReleaseId === 'string' && line.snapshotReleaseId.length > 0 &&
+           typeof line.snapshotDate === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(line.snapshotDate)))) &&
+       new Set(hamper.giftSets.map((set) => set.giftSetId)).size === hamper.giftSets.length));
 }
 
 function isValidPriceBaseline(value: unknown): value is HamperPriceBaseline {
