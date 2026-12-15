@@ -83,7 +83,7 @@ test('HMP-RD-04 migrates one v3 employee draft and supports isolated multi-draft
     return (window as any).__hamperDraftStore.save({
       ownerId: 'employee-a',
       draftId: legacy.draftId,
-      expectedLocalRevision: 0,
+      expectedLocalRevision: 1,
       collection: {
         ...legacy.collection,
         giftSets: [{ ...legacy.collection.giftSets[0], setQuantity: 3 }],
