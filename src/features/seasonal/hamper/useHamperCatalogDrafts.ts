@@ -200,7 +200,8 @@ export function useHamperCatalogDrafts() {
     customer?: HamperDraftCollection['customer'];
     giftSetName?: string;
   }) => {
-    if (!pendingProduct || !userId || operationRef.current) return;
+    if (!pendingProduct || operationRef.current) return;
+    if (!userId) { setError('Cần phiên đăng nhập nhân viên hợp lệ để tạo bản nháp.'); return; }
     const product = pendingProduct;
     if (!product.price.valid || product.price.appliedPrice === null || product.stock === null || product.stock <= 0 || product.catalogIdentityAmbiguous) {
       setError('Sản phẩm chưa đủ thông tin giá, tồn hoặc danh tính để thêm an toàn.');
