@@ -146,6 +146,39 @@ function transact<T>(
   }).finally(() => database.close()));
 }
 
+export type HamperDraftMigrationStatus = {
+  ownerId: string;
+  status: 'migrated' | 'needs-recovery';
+  migratedDraftId?: string;
+  legacyRecordRetained: true;
+  updatedAt: string;
+};
+
+export async function getHamperDraftMigrationStatus(ownerId: string): Promise<HamperDraftMigrationStatus | undefined> {
+  if (!ownerId.trim()) return undefined;
+  const database = await openDatabase(ownerId);
+  try {
+    return await new Promise((resolve, reject) => {
+      const transaction = database.transaction('working-draft-migrations', 'readonly');
+      const request = transaction.objectStore('working-draft-migrations').get(ownerId);
+      request.onerror = () => reject(request.error ?? new Error('Không thể đọc trạng thái chuyển đổi bản nháp.'));
+      request.onsuccess = () => {
+        const value = request.result as HamperDraftMigrationStatus | undefined;
+        if (value === undefined) { resolve(undefined); return; }
+        if (value.ownerId !== ownerId || !['migrated', 'needs-recovery'].includes(value.status) ||
+            value.legacyRecordRetained !== true || typeof value.updatedAt !== 'string') {
+          reject(new Error('Trạng thái chuyển đổi bản nháp không hợp lệ.'));
+          return;
+        }
+        resolve(value);
+      };
+      transaction.onerror = () => reject(transaction.error ?? new Error('Không thể đọc trạng thái chuyển đổi bản nháp.'));
+    });
+  } finally {
+    database.close();
+  }
+}
+
 export async function listHamperWorkingDrafts(ownerId: string): Promise<HamperDraftRecord[]> {
   if (!ownerId.trim()) return [];
   return transact(ownerId, 'readonly', (drafts, _active, resolve, reject) => {
