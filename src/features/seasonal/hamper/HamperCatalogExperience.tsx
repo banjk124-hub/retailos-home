@@ -256,7 +256,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
                       </span>
                     </span>
                   </button>
-                  <MotionButton variant="brand" type="button" className="hamper-vs01__product-add" disabled={!product.price.valid || product.stock === null || product.stock <= 0 || Boolean(product.catalogIdentityAmbiguous)} onClick={() => vm.openProduct(product)}>
+                  <MotionButton variant="brand" type="button" className="hamper-vs01__product-add" disabled={!product.price.valid || Boolean(product.catalogIdentityAmbiguous)} onClick={() => vm.openProduct(product)}>
                     <Icon icon={Plus} size={17} /><span>Chọn</span>
                   </MotionButton>
                 </Surface>
@@ -376,7 +376,7 @@ function ProductDetail({ product, quantity, setQuantity, onClose, onAdd, busy, c
   onClose: () => void; onAdd: () => void; busy: boolean; canAdd: boolean; modal?: boolean;
 }) {
   const dialogRef = useModalFocus<HTMLElement>(Boolean(modal), onClose);
-  const canAdd = sessionCanAdd && product.price.valid && product.price.appliedPrice !== null && product.stock !== null && product.stock > 0 && !product.catalogIdentityAmbiguous;
+  const canAdd = sessionCanAdd && product.price.valid && product.price.appliedPrice !== null && !product.catalogIdentityAmbiguous;
   return (
     <section ref={dialogRef} className="hamper-vs01__detail" role={modal ? 'dialog' : undefined} aria-modal={modal || undefined} aria-label={modal ? 'Chi tiết sản phẩm' : undefined} tabIndex={modal ? -1 : undefined}>
       <header><span className="hamper-vs01__section-kicker">THÔNG TIN SẢN PHẨM</span><button type="button" className="hamper-vs01__icon-button" onClick={onClose} aria-label="Đóng chi tiết"><Icon icon={X} size={19} /></button></header>
@@ -388,8 +388,8 @@ function ProductDetail({ product, quantity, setQuantity, onClose, onAdd, busy, c
         <div className={'hamper-vs01__stock' + (product.stock === null || product.stock <= 0 ? ' is-low' : '')}><span>{product.stock === null ? 'Chưa xác định tồn' : product.stock <= 0 ? 'Hiện đã hết hàng' : 'Tồn hiện tại'}</span><strong>{product.stock === null ? '—' : new Intl.NumberFormat('vi-VN').format(product.stock)}</strong></div>
         <dl className="hamper-vs01__identifiers"><div><dt>Mã hàng</dt><dd>{product.goldcode}</dd></div><div><dt>Mã vạch</dt><dd>{product.barcode || 'Chưa có'}</dd></div></dl>
         {product.catalogIdentityAmbiguous && <p className="hamper-vs01__warning">Không thể phân biệt an toàn dòng hàng này trong danh mục hiện tại.</p>}
-        <div className="hamper-vs01__quantity"><div><span>Số lượng trong một bộ</span><small>Đây là số lượng của dòng sản phẩm trong mỗi Gift Set.</small></div><div className="hamper-vs01__stepper"><button type="button" aria-label="Giảm số lượng" disabled={quantity <= 1} onClick={() => setQuantity(Math.max(1, quantity - 1))}><Icon icon={Minus} size={15} /></button><b>{quantity}</b><button type="button" aria-label="Tăng số lượng" disabled={!product.stock || quantity >= Math.min(999, product.stock)} onClick={() => setQuantity(Math.min(999, product.stock ?? 999, quantity + 1))}><Icon icon={Plus} size={15} /></button></div></div>
-        <MotionButton variant="brand" type="button" className="hamper-vs01__detail-add" disabled={!canAdd || busy || quantity > (product.stock ?? 0)} onClick={onAdd}><Icon icon={PackagePlus} size={18} /> Thêm vào bộ quà</MotionButton>
+        <div className="hamper-vs01__quantity"><div><span>Số lượng trong một bộ</span><small>Đây là số lượng của dòng sản phẩm trong mỗi Gift Set.</small></div><div className="hamper-vs01__stepper"><button type="button" aria-label="Giảm số lượng" disabled={quantity <= 1} onClick={() => setQuantity(Math.max(1, quantity - 1))}><Icon icon={Minus} size={15} /></button><b>{quantity}</b><button type="button" aria-label="Tăng số lượng" disabled={quantity >= 999} onClick={() => setQuantity(Math.min(999, quantity + 1))}><Icon icon={Plus} size={15} /></button></div></div>
+        <MotionButton variant="brand" type="button" className="hamper-vs01__detail-add" disabled={!canAdd || busy || quantity > 999} onClick={onAdd}><Icon icon={PackagePlus} size={18} /> Thêm vào bộ quà</MotionButton>
       </div>
     </section>
   );
