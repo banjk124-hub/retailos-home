@@ -284,7 +284,7 @@ assert.match(hamperCollectionSync, /72 \* 60 \* 60 \* 1000/);
 assert.match(hamperCollectionSync, /Date\.parse\(payload\.updatedAt\)/);
 assert.match(hamperCollectionSync, /upsertHamperSharedSummary\(HAMPER_SHARED_CACHE_SCOPE, summary, eventAt\)/);
 assert.match(hamperCollectionSync, /commitHamperSharedDetail/);
-assert.match(hamperWorkspace, /setSharedHampers\(cachedIndex\.entries\.map\(\(entry\) => \(\{ \.\.\.entry, items: \[\] \}\)\)\)/,
+assert.match(hamperWorkspace, /if \(cachedIndex\) applyEntries\(cachedIndex\.entries\)/,
   "A valid shared-list cache hit must hydrate the library before the app-scoped subscriber catches up.");
 assert.match(hamperWorkspace, /setSharedListReady\(true\)/);
 assert.match(hamperWorkspace, /getSavedHamperCollectionSyncSnapshot\(client\)/);
