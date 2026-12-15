@@ -80,6 +80,12 @@ begin
   if position('tet-hamper-collections' in pg_get_functiondef('private.broadcast_tet_hamper_change()'::regprocedure))=0 then
     raise exception 'Nested Collection private topic is missing';
   end if;
+  if position('customer',null' in pg_get_functiondef('private.tet_hamper_collection_json(uuid)'::regprocedure))=0 then
+    raise exception 'Archived Collection tombstone must not expose customer details';
+  end if;
+  if exists (
+    select 1 from pg_indexes where schemaname='public' and indexname='tet_hamper_product_lines_goldcode_idx'
+  ) then raise exception 'Unused Product Line GOLDCODE index remains'; end if;
   if not exists (
     select 1 from pg_policies
     where schemaname='realtime' and tablename='messages'
