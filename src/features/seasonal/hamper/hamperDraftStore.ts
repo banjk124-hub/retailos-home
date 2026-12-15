@@ -78,14 +78,17 @@ function validCollection(collection: HamperDraftCollection): boolean {
   if (collection.collectionType === 'display' && collection.customer !== null) return false;
   if (collection.collectionType === 'customer') {
     const customer = collection.customer;
-    if (!customer || !customer.customerName.trim() || !customer.customerPhone.trim() ||
+    if (!customer || typeof customer.customerName !== 'string' || !customer.customerName.trim() ||
+        typeof customer.customerPhone !== 'string' || !customer.customerPhone.trim() ||
         !Number.isSafeInteger(customer.plannedSetCount) || customer.plannedSetCount < 1 ||
         !Number.isSafeInteger(customer.budgetPerSet) || customer.budgetPerSet < 0) return false;
   }
   return collection.giftSets.every((set) =>
-    Boolean(set && set.giftSetId && set.name.trim() &&
+    Boolean(set && typeof set.giftSetId === 'string' && set.giftSetId &&
+      typeof set.name === 'string' && set.name.trim() &&
       Number.isSafeInteger(set.setQuantity) && set.setQuantity > 0 && Array.isArray(set.lines) &&
-      set.lines.every((line) => Boolean(line && line.lineId && line.goldcode.trim() &&
+      set.lines.every((line) => Boolean(line && typeof line.lineId === 'string' && line.lineId &&
+        typeof line.goldcode === 'string' && line.goldcode.trim() &&
         typeof line.barcode === 'string' && Number.isSafeInteger(line.quantityPerSet) && line.quantityPerSet > 0)))
   );
 }
@@ -216,6 +219,10 @@ export async function getActiveHamperWorkingDraft(ownerId: string): Promise<Hamp
     pointerRequest.onsuccess = () => {
       const pointer = pointerRequest.result as ActiveDraftRecord | undefined;
       if (!pointer) { resolve(undefined); return; }
+      if (pointer.ownerId !== ownerId || typeof pointer.draftId !== 'string' || !pointer.draftId) {
+        reject(new Error('Con trỏ bản nháp đang mở không hợp lệ.'));
+        return;
+      }
       const draftRequest = drafts.get(pointer.draftId);
       draftRequest.onerror = () => reject(draftRequest.error ?? new Error('Không thể khôi phục bản nháp đang mở.'));
       draftRequest.onsuccess = () => {
@@ -298,6 +305,7 @@ export async function saveHamperWorkingDraft(input: {
         localRevision: current.localRevision + 1,
         updatedAt: now,
       };
+      if (!validDraft(next, input.ownerId)) { reject(new Error('Bản nháp sau chỉnh sửa không hợp lệ.')); return; }
       const write = drafts.put(next);
       write.onerror = () => reject(write.error ?? new Error('Không thể lưu bản nháp Hamper.'));
       write.onsuccess = () => {
