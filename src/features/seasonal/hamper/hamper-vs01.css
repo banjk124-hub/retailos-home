@@ -58,7 +58,7 @@
 .hamper-vs01__scan { flex: 0 0 auto; }
 .hamper-vs01__search {
   align-items: center; background: var(--hamper-paper); border: 1px solid var(--hamper-line);
-  border-radius: var(--radius-xl); box-shadow: var(--shadow-subtle); color: var(--color-text-secondary);
+  border-radius: var(--radius-xl); box-shadow: var(--elevation-1); color: var(--color-text-secondary);
   display: flex; gap: var(--space-3); min-height: 58px; padding: 0 var(--space-4);
 }
 .hamper-vs01__search:focus-within { border-color: var(--color-brand-primary); box-shadow: 0 0 0 3px var(--brand-focus-ring); }
@@ -186,13 +186,13 @@
 .hamper-vs01__mobile-detail { display: none; }
 .hamper-vs01__destination-layer { align-items: center; display: flex; inset: 0; justify-content: center; padding: var(--space-5); position: fixed; z-index: 1200; }
 .hamper-vs01__destination-backdrop { background: color-mix(in srgb, var(--color-text-primary) 42%, transparent); border: 0; inset: 0; position: absolute; }
-.hamper-vs01__destination, .hamper-vs01__confirm { background: var(--hamper-paper); border: 1px solid var(--hamper-line); border-radius: var(--radius-2xl); box-shadow: var(--shadow-floating); max-height: min(88dvh, 820px); max-width: 620px; overflow: auto; position: relative; width: min(100%, 620px); }
+.hamper-vs01__destination, .hamper-vs01__confirm { background: var(--hamper-paper); border: 1px solid var(--hamper-line); border-radius: var(--radius-2xl); box-shadow: var(--elevation-4); max-height: min(88dvh, 820px); max-width: 620px; overflow: auto; position: relative; width: min(100%, 620px); }
 .hamper-vs01__destination > header { align-items: start; display: flex; gap: var(--space-3); justify-content: space-between; padding: var(--space-5) var(--space-5) var(--space-3); }
 .hamper-vs01__destination > header h2, .hamper-vs01__confirm h2 { font-size: var(--font-size-section-title); margin: 0; }
 .hamper-vs01__destination > header p, .hamper-vs01__confirm p { color: var(--color-text-secondary); font-size: var(--font-size-meta); line-height: 1.5; margin: var(--space-2) 0 0; }
 .hamper-vs01__destination-tabs, .hamper-vs01__type-switch { background: var(--hamper-soft); border-radius: var(--radius-lg); display: flex; gap: 3px; margin: 0 var(--space-5) var(--space-3); padding: 3px; }
 .hamper-vs01__destination-tabs button, .hamper-vs01__type-switch button { background: transparent; border: 0; border-radius: var(--radius-md); color: var(--color-text-secondary); cursor: pointer; flex: 1; min-height: 40px; padding: var(--space-2); }
-.hamper-vs01__destination-tabs button.is-active, .hamper-vs01__type-switch button.is-active { background: var(--hamper-paper); box-shadow: var(--shadow-subtle); color: var(--color-text-primary); font-weight: var(--font-weight-status); }
+.hamper-vs01__destination-tabs button.is-active, .hamper-vs01__type-switch button.is-active { background: var(--hamper-paper); box-shadow: var(--elevation-1); color: var(--color-text-primary); font-weight: var(--font-weight-status); }
 .hamper-vs01__destination-existing { max-height: 380px; overflow: auto; padding: 0 var(--space-5); }
 .hamper-vs01__destination-draft { border: 1px solid var(--hamper-line); border-radius: var(--radius-lg); margin-bottom: var(--space-2); padding: var(--space-2); }
 .hamper-vs01__destination-draft.is-selected { border-color: var(--color-brand-primary); background: var(--hamper-accent-wash); }
