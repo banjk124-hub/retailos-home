@@ -12,6 +12,16 @@ async function start() {
     throw new Error('The fixture employee session was not restored from local storage.');
   }
 
+  if (new URLSearchParams(location.search).get('reset') === '1') {
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.deleteDatabase('retailos-hamper-feature');
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error ?? new Error('Could not reset Hamper feature database.'));
+      request.onblocked = () => reject(new Error('Hamper feature database reset was blocked.'));
+    });
+    history.replaceState({}, '', location.pathname);
+  }
+
   await commitHamperCatalogCache({
     releaseId: 'vs01-fixture-release',
     snapshotDate: '2026-12-15',
