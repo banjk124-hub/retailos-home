@@ -79,9 +79,20 @@ export function startHamperCollectionSync(client: SupabaseClient | null): () => 
       return;
     }
 
+    const eventTimestamp = typeof payload.updatedAt === 'string' ? Date.parse(payload.updatedAt) : NaN;
+    // Keep a small replay overlap. The timestamp advances only the replay cursor; it never
+    // supplies Collection content or authority.
+    const eventAt = Number.isFinite(eventTimestamp)
+      ? Math.max(0, Math.min(Date.now(), eventTimestamp) - 3_000)
+      : Date.now() - 3_000;
     const index = await getHamperSharedIndex(HAMPER_SHARED_CACHE_SCOPE);
     const current = index?.entries.find((entry) => entry.id === payload.collectionId);
-    if (current && current.revision >= Number(payload.revision)) return;
+    if (current && current.revision >= Number(payload.revision)) {
+      await upsertHamperSharedSummary(HAMPER_SHARED_CACHE_SCOPE, current, eventAt);
+      if (message.meta?.replayed) replayedCount += 1;
+      if (replayedCount >= 100) await reconcileSnapshot();
+      return;
+    }
 
     const authoritative = await getSavedHamperCollection(client, payload.collectionId);
     if (!authoritative) {
@@ -94,8 +105,6 @@ export function startHamperCollectionSync(client: SupabaseClient | null): () => 
       throw new Error('Authoritative Collection revision is behind the invalidation event.');
     }
 
-    const eventTime = typeof payload.updatedAt === 'string' ? Date.parse(payload.updatedAt) : NaN;
-    const eventAt = Number.isFinite(eventTime) ? eventTime : undefined;
     const summary: HamperSharedSummary = {
       id: authoritative.id,
       name: authoritative.name,
