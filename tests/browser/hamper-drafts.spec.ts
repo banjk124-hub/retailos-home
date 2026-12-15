@@ -1,0 +1,114 @@
+import { expect, test } from '@playwright/test';
+
+test('HMP-RD-04 migrates one v3 employee draft and supports isolated multi-draft persistence', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const remove = indexedDB.deleteDatabase('retailos-hamper-feature');
+    remove.onsuccess = () => {
+      const request = indexedDB.open('retailos-hamper-feature', 3);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        db.createObjectStore('catalog', { keyPath: 'key' });
+        db.createObjectStore('working-state', { keyPath: 'userId' });
+        db.createObjectStore('shared-cache', { keyPath: 'key' });
+        db.createObjectStore('mutation-journal', { keyPath: 'key' });
+      };
+      request.onerror = () => reject(request.error ?? new Error('Could not create v3 fixture database.'));
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction('working-state', 'readwrite');
+        tx.objectStore('working-state').put({
+          userId: 'employee-a',
+          schemaVersion: 1,
+          selectedHamper: null,
+          hamperName: 'Bản nháp legacy',
+          draftItems: [{ lineId: 'legacy-line-1', goldcode: '000123', barcode: '893000123', quantity: 2 }],
+          dirty: true,
+          updatedAt: '2026-12-15T10:00:00.000Z',
+        });
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => reject(tx.error ?? new Error('Could not seed v3 draft.'));
+      };
+    };
+    remove.onerror = () => reject(remove.error ?? new Error('Could not reset fixture database.'));
+    remove.onblocked = () => reject(new Error('Fixture database reset was blocked.'));
+  }));
+
+  await page.goto('/tests/fixtures/hamper-draft-store.html');
+  await expect(page.locator('#ready')).toHaveText('ready');
+
+  const migrated = await page.evaluate(async () => (window as any).__hamperDraftStore.list('employee-a'));
+  expect(migrated).toHaveLength(1);
+  expect(migrated[0]).toMatchObject({
+    draftId: 'legacy:employee-a',
+    ownerId: 'employee-a',
+    localRevision: 0,
+    baseCollectionId: null,
+    collection: {
+      collectionType: 'display',
+      name: 'Bản nháp legacy',
+      giftSets: [{
+        setQuantity: 1,
+        lines: [{ lineId: 'legacy-line-1', goldcode: '000123', quantityPerSet: 2 }],
+      }],
+    },
+  });
+
+  const second = await page.evaluate(async () => (window as any).__hamperDraftStore.create({
+    ownerId: 'employee-a',
+    collection: {
+      collectionType: 'customer',
+      name: 'Khách A',
+      customer: { customerName: 'Khách A', customerPhone: '0900000000', plannedSetCount: 5, budgetPerSet: 500000 },
+      giftSets: [{ giftSetId: 'gift-set-b', name: 'Set B', setQuantity: 2, lines: [] }],
+    },
+  }));
+  expect(second.localRevision).toBe(0);
+  await expect.poll(async () => page.evaluate(async () => (window as any).__hamperDraftStore.list('employee-a').then((rows: unknown[]) => rows.length))).toBe(2);
+
+  const saved = await page.evaluate(async () => {
+    const rows = await (window as any).__hamperDraftStore.list('employee-a');
+    const legacy = rows.find((row: any) => row.draftId === 'legacy:employee-a');
+    return (window as any).__hamperDraftStore.save({
+      ownerId: 'employee-a',
+      draftId: legacy.draftId,
+      expectedLocalRevision: 0,
+      collection: {
+        ...legacy.collection,
+        giftSets: [{ ...legacy.collection.giftSets[0], setQuantity: 3 }],
+      },
+    });
+  });
+  expect(saved.localRevision).toBe(1);
+  expect(saved.collection.giftSets[0].setQuantity).toBe(3);
+
+  const staleWrite = await page.evaluate(async () => {
+    try {
+      await (window as any).__hamperDraftStore.save({
+        ownerId: 'employee-a',
+        draftId: 'legacy:employee-a',
+        expectedLocalRevision: 0,
+        collection: {
+          collectionType: 'display',
+          name: 'stale',
+          customer: null,
+          giftSets: [],
+        },
+      });
+      return 'unexpected-success';
+    } catch (error) {
+      return String((error as Error).message);
+    }
+  });
+  expect(staleWrite).toContain('LOCAL_REVISION_CONFLICT');
+
+  await page.evaluate(async (draftId) => (window as any).__hamperDraftStore.activate('employee-a', draftId), second.draftId);
+  const active = await page.evaluate(async () => (window as any).__hamperDraftStore.getActive('employee-a'));
+  expect(active.draftId).toBe(second.draftId);
+
+  await page.evaluate(async () => (window as any).__hamperDraftStore.remove('employee-a', 'legacy:employee-a'));
+  const remaining = await page.evaluate(async () => (window as any).__hamperDraftStore.list('employee-a'));
+  expect(remaining.map((row: any) => row.draftId)).toEqual([second.draftId]);
+  const otherEmployee = await page.evaluate(async () => (window as any).__hamperDraftStore.list('employee-b'));
+  expect(otherEmployee).toEqual([]);
+});
