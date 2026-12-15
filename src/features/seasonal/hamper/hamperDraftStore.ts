@@ -10,8 +10,9 @@ export type HamperDraftLine = {
   goldcode: string;
   barcode: string;
   catalogRowId?: string;
+  catalogIdentityMode?: string;
   quantityPerSet: number;
-  savedPriceSnapshot?: unknown;
+  savedItem?: unknown;
   priceBaseline?: unknown;
 };
 
@@ -74,7 +75,7 @@ function openDatabase(ownerId: string): Promise<IDBDatabase> {
 
 function validCollection(collection: HamperDraftCollection): boolean {
   if (!collection || (collection.collectionType !== 'display' && collection.collectionType !== 'customer') ||
-      typeof collection.name !== 'string' || !collection.name.trim() || !Array.isArray(collection.giftSets)) return false;
+      typeof collection.name !== 'string' || !collection.name.trim() || collection.name.length > 80 || !Array.isArray(collection.giftSets)) return false;
   if (collection.collectionType === 'display' && collection.customer !== null) return false;
   if (collection.collectionType === 'customer') {
     const customer = collection.customer;
@@ -89,7 +90,7 @@ function validCollection(collection: HamperDraftCollection): boolean {
       Number.isSafeInteger(set.setQuantity) && set.setQuantity > 0 && Array.isArray(set.lines) &&
       set.lines.every((line) => Boolean(line && typeof line.lineId === 'string' && line.lineId &&
         typeof line.goldcode === 'string' && line.goldcode.trim() &&
-        typeof line.barcode === 'string' && Number.isSafeInteger(line.quantityPerSet) && line.quantityPerSet > 0)))
+        typeof line.barcode === 'string' && Number.isSafeInteger(line.quantityPerSet) && line.quantityPerSet > 0 && line.quantityPerSet <= 999)))
   );
 }
 
