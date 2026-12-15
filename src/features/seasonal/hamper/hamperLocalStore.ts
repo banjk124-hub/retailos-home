@@ -466,7 +466,7 @@ function isValidSavedHamper(value: unknown): value is HamperSavedSnapshot {
     new Set(hamper.items.map((item) => item.id)).size === hamper.items.length;
   if (!validBase) return false;
   if (hamper.schemaVersion === undefined) return true;
-  if (hamper.schemaVersion !== 2 ||
+  if ((hamper.schemaVersion !== 1 && hamper.schemaVersion !== 2) ||
       (hamper.collectionType !== 'display' && hamper.collectionType !== 'customer') ||
       !Array.isArray(hamper.giftSets) ||
       !hamper.giftSets.every(isValidCommittedGiftSet) ||
