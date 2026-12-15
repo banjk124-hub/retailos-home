@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabaseClient } from '../../auth/services/supabaseClient';
-import { HAMPER_CATALOG_CACHE_UPDATED_EVENT, startHamperCatalogSync } from './hamperCatalogSync';
+import { HAMPER_CATALOG_CACHE_UPDATED_EVENT } from './hamperCatalogSync';
 import {
   getHamperCatalogCache,
 } from './hamperLocalStore';
@@ -115,12 +115,10 @@ export function useHamperCatalogDrafts() {
   useEffect(() => {
     let alive = true;
     void refreshCatalog();
-    const stop = startHamperCatalogSync();
     const handleUpdate = () => { if (alive) void refreshCatalog(); };
     window.addEventListener(HAMPER_CATALOG_CACHE_UPDATED_EVENT, handleUpdate);
     return () => {
       alive = false;
-      stop();
       window.removeEventListener(HAMPER_CATALOG_CACHE_UPDATED_EVENT, handleUpdate);
     };
   }, [refreshCatalog]);
