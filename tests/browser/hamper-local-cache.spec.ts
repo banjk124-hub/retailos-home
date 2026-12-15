@@ -699,7 +699,7 @@ test('HAM-A repairs malformed shared index and detail records from the authorita
       lastEventAt: Date.parse(createdAt),
     });
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('retailos-hamper-feature', 3);
+      const request = indexedDB.open('retailos-hamper-feature', 4);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });

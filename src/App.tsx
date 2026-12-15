@@ -10,6 +10,7 @@ import { validateEmployeeSession } from './features/auth/services/sessionProfile
 import { supabaseClient } from './features/auth/services/supabaseClient';
 import { clearCachedModuleData, startSharedDatasetEventBridge } from './features/data/moduleDataService';
 import { startHamperCatalogSync } from './features/seasonal/hamper/hamperCatalogSync';
+import { startHamperCollectionSync } from './features/seasonal/hamper/hamperCollectionSync';
 import { startSeasonalCatalogSync } from './features/seasonal/data/seasonalCatalogSync';
 import { startSnapshotReleaseRuntime } from './features/data/snapshotReleaseRuntime';
 import type { EmployeeSession } from './shared/domain/employee';
@@ -247,6 +248,7 @@ export default function App() {
     const stopDatasetEventBridge = startSharedDatasetEventBridge();
     const stopSeasonalCatalogSync = startSeasonalCatalogSync();
     const stopHamperCatalogSync = startHamperCatalogSync();
+    const stopHamperCollectionSync = startHamperCollectionSync(supabaseClient);
 
     // Snapshot transfer still requires the authenticated Data API token. Keep
     // that network runtime separate from local cache reconciliation.
@@ -267,6 +269,7 @@ export default function App() {
     return () => {
       authSubscription?.unsubscribe();
       runtime?.stop();
+      stopHamperCollectionSync();
       stopHamperCatalogSync();
       stopSeasonalCatalogSync();
       stopDatasetEventBridge();

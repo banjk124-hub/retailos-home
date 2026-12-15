@@ -2,6 +2,13 @@
 
 Append-only. Current facts live in [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md).
 
+## 2026-12-15 — HMP-RD-04 initial discovery checkpoint (superseded)
+
+- HMP-RD-03 PR #363 had merged into DEV `main` at `69ebf12b378c118390e0f0f1d96be2e1c90e01fd`.
+- RD-04 began on `hamper/rd-04-persistence-integration`. Initial source audit found IndexedDB v3 with one employee-keyed `working-state` and flat `tet_hampers` / `tet_hamper_items`.
+- At this initial checkpoint, no RD-04 DDL or source persistence implementation had yet been applied. The implementation and DEV migration entries below supersede that initial state.
+
+
 ## 2026-12-15 — HMP-RD-03 PCR-01 Data Architecture
 
 - HMP-RD-02 PR #362 merged at `4ecdefaa12c5818f5406f0c25858b90f6076b2b1`; exact-head CI #3715 / run `49401545632` passed on `530dcafe8c17f34b5aa5df23ed1ce0087260eeef`.
@@ -71,3 +78,36 @@ Owner clarified that upstream ETL lineage tracing is not required. Repeated GOLD
 The confirmed input-handling concern is specific to the Seasonal Tết parser, whose current all-or-nothing behavior can fail on an isolated malformed row. This does not authorize a platform-wide validation/quarantine framework. No current evidence justifies a generic app-wide Processing Orchestration, scheduler or Worker pool. Keep Shared Cache and `sharedDatasetConsumer` as existing mechanisms. Apply full ED and PCR-01 together when the owner re-describes the complete business flow.
 
 This entry records scope correction only; it does not claim implementation, runtime validation, CI, deployment or Production rollout.
+
+## 2026-12-15 — HMP-RD-04 persistence implementation and DEV integration
+
+- Started/continued PR #364 on `hamper/rd-04-persistence-integration`, based on merged RD-03 main.
+- Implemented IndexedDB v4 multi-draft stores, owner indexes, active pointer, migration diagnostics, v3-to-v4 conversion, UUID-safe Gift Set/Product Line identities, revision-checked writes, per-draft APIs and unresolved commit-intent protection.
+- Added a transactional compatibility bridge from the legacy `saveHamperWorkingState` API into the v4 legacy Draft; legacy clear cannot erase other Draft IDs or unresolved commit outcomes.
+- Added nested repository contracts for Collection/Gift Set/Product Line commit, archive, detail read and full sync snapshot.
+- Added app/session-scoped `collection.changed` subscription. Event payload is an invalidation hint only; the receiver reads authoritative Collection state or a full active snapshot before committing cache.
+- Applied DEV migrations `20261215163200`, `20261215163236`, `20261215163253`, `20261215163323`, `20261215163415` and `20261215164720`. DEV backfill verified one legacy parent, one Gift Set and three Product Lines with no orphan/missing rows. Flat table remains a temporary read projection; legacy writes are fenced after nested schema version 2.
+- SQL contract assertions passed. Authenticated transactional DEV test passed create, idempotent replay, mismatched-payload rejection, snapshot, revision update/conflict, archive and authoritative reconciliation; all test writes were rolled back.
+- Verified child RLS and read-only authenticated grants, anonymous RPC denial, public SECURITY INVOKER wrappers and private SECURITY DEFINER implementation boundary. Supabase advisor has no new unindexed foreign-key finding after actor index addition; existing private-ledger INFO and leaked-password WARN remain.
+- Production was not inspected or changed. Exact-head PR CI remains open; RD-05 UI cutover and RD-06 two-device/physical-device acceptance have not been claimed.
+
+- Follow-up DEV transaction verified the legacy RPC still accepts duplicate GOLDCODE rows, mirrors its v1 rows into one nested Gift Set, publishes the new invalidation topic, and is fenced from overwriting/archiving a schema-v2 Collection. Nested commit preserves duplicate GOLDCODE rows across separate Gift Sets. The entire test transaction was rolled back.
+
+- Added migration `20261215164720` to return privacy-safe archive tombstones and remove an unused Product Line GOLDCODE index. A second authenticated DEV transaction verified legacy duplicate-GOLDCODE dual-write, nested multi-Gift-Set commit, legacy write/archive fencing, and that archived read/commit results omit customer and Product Line payloads. Test transaction rolled back.
+
+- Added migration `20261215164720` to make both nested and legacy Realtime events invalidation-only. Legacy clients receive `requiresSnapshot=true`; this avoids embedding a stale pre-child-write snapshot captured by the parent trigger. DEV SQL contract assertions passed after this migration.
+
+- Added `hamperCommitCoordinator.ts` to orchestrate Working Draft → persisted commit intent → idempotent Collection RPC → authoritative detail read → Replicated Cache → local intent resolution → safe Draft deletion. Create intents support a null Collection ID at revision zero. Unknown network outcomes keep the request ID for retry; definitive SQLSTATE/PGRST errors release the intent; superseded remote revisions retain the Draft.
+- Added browser tests for successful create commit, authoritative cache update, unknown-outcome retry with the same request ID, create-intent resolution and definitive rejection recovery.
+
+## 2026-12-15 — HMP-RD-04 persistence implementation completed for review
+
+- Implemented IndexedDB v4 multi-draft stores, owner-scoped APIs, v3 migration, durable commit intent, local revision fencing and the legacy compatibility bridge.
+- Added nested Collection / Gift Set / Product Line schema, deterministic legacy backfill, atomic commit/archive/read RPCs, payload-bound idempotency, revision checks, archive tombstones and legacy-write fencing.
+- Applied DEV migrations `20261215163200` through `20261215170119`. DEV backfill, SQL contract assertions and authenticated transactional tests passed; test writes were rolled back. Production was not inspected or changed.
+- Verified RLS on nested tables, authenticated SELECT-only grants and operational-employee policies, no anonymous nested-table access, SECURITY INVOKER public RPC wrappers and private SECURITY DEFINER implementation boundary.
+- Added app/session-scoped Realtime invalidation subscriber. Events are hints only; receivers reconcile authoritative detail or full snapshot before publishing the local cache.
+- Added commit coordinator: durable intent, idempotent RPC, authoritative read, Replicated Cache commit, intent resolution and safe local Draft cleanup. Unknown outcomes retain the same request ID.
+- Fixed legacy workspace cleanup so it cannot delete an upgraded/newer multi-draft record. Legacy Working State and v4 mirror are written atomically, then verified in a fresh readonly transaction.
+- Exact-head CI #3824 / run `49601832379` passed on `99095c50733ae58764be9317cc02eee424b84562`; 46 browser tests passed. PR #364 is ready for review and has not been merged.
+- RD-05 remains responsible for the redesigned UI/Draft Library cutover. RD-06 remains responsible for two-device, offline and physical-device acceptance.

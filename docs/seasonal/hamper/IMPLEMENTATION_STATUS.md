@@ -1,9 +1,9 @@
 # Hamper Implementation Status
 
-**Baseline reviewed:** DEV `main` `4ecdefaa12c5818f5406f0c25858b90f6076b2b1`, after HMP-RD-02 merge, 2026-12-15. RD-03 source audit is against this exact baseline.  
+**Baseline reviewed:** DEV `main` `69ebf12b378c118390e0f0f1d96be2e1c90e01fd`, after HMP-RD-03 merge, 2026-12-15. RD-04 persistence design is based on this exact baseline.  
 **Source:** PR #339 merged at `3344769dea96267d861717e833581e17b1d0e01f`.  
 **CI:** PR-head #3495 / `48978982905` passed on `2441bbad9e6dd35dc51dd0f1b707f0a7fb0c1398`; post-merge #3496 / `48979490858` passed.  
-**Database:** Hamper migrations through `20261213100000` appear in DEV ledger; live schema inspected read-only. Production untouched. Two-device/physical-device acceptance not claimed.
+**Database:** DEV Hamper migrations through `20261215170119` are applied. Nested tables, RLS, grants and RPC security boundaries were queried directly; Production untouched. Two-device/physical-device acceptance not claimed.
 
 | Issue | State | Evidence / remaining |
 |---|---|---|
@@ -65,3 +65,17 @@ No app source, migration, Worker, Supabase DEV/Production data or Production set
 - `startSharedDatasetConsumer` remains the existing lifecycle/invalidation primitive; do not replace it or reinterpret it as an execution scheduler.
 - Repeated GOLDCODE values, changed BARCODE values and distinct source rows are not automatic defects. Upstream ETL tracing is out of scope.
 - The old draft resolver and flow are implementation details to reassess against the owner-confirmed RD-01 contract; they must not constrain the new Collection/Gift Set design.
+\n\n## HMP-RD-04 checkpoint — Persistence & Integration (in progress)
+
+- PR #363 (RD-03) merged at `69ebf12b378c118390e0f0f1d96be2e1c90e01fd`.
+- PR #364 is the active RD-04 branch: `hamper/rd-04-persistence-integration`. It contains IndexedDB v4 multi-draft migration/API, Supabase nested Collection/Gift Set/Product Line persistence, repository RPC wrappers and an app/session-scoped authoritative invalidation subscriber.
+- IndexedDB migration converts legacy Gift Set/Product Line identities to server-compatible UUIDs, retains the original v3 record, and preserves unresolved commit uncertainty. The old Working State save path mirrors to the legacy Draft in one IndexedDB transaction during the compatibility window.
+- Local commit intent blocks further edits until the matching request ID, Collection ID and authoritative committed revision are confirmed.
+- `hamperCommitCoordinator.ts` now orchestrates payload fingerprinting, intent persistence, idempotent RPC retry, authoritative detail read, Replicated Cache commit, intent resolution and safe Draft deletion. Unknown transport outcomes keep the same request ID; definitive SQLSTATE/PGRST errors release the intent. Superseded remote revisions preserve the Draft.
+- DEV PROTOTYPE project `vaqljqzriyhcdudpfupk`: applied migrations `20261215163200` through `20261215164720`. Parent + child schema and deterministic legacy backfill are live in DEV only.
+- DEV backfill verified: 1 parent, 1 Gift Set, 3 Product Lines, 3 legacy projection rows; zero missing Gift Sets, orphan lines or unmatched legacy item IDs.
+- DEV SQL contract assertions passed. An authenticated transactional RPC test verified create, idempotent replay, payload mismatch rejection, snapshot, revision conflict, archive and authoritative reconciliation; all test writes were rolled back.
+- RLS/grants verified: child tables RLS-enabled, authenticated SELECT-only, no anonymous commit execution, public wrappers SECURITY INVOKER, private implementations SECURITY DEFINER with operational-session checks.
+- Supabase advisors: no unindexed foreign key after adding the mutation actor index; unused Product Line GOLDCODE index removed. Existing private-ledger RLS-without-policy INFO and leaked-password-protection WARN remain; neither is a new Hamper public-data exposure. Archived RPC reads return a privacy-safe tombstone without customer/Product Line content.
+- The legacy flat table remains a temporary read projection. Legacy v1 RPC writes dual-write the nested read model and send nested + legacy invalidation-only events; old flat write/archive RPCs are fenced after a Collection reaches schema version 2.
+- PR #364 exact-head CI #3824 / run `49601832379` passed on `99095c50733ae58764be9317cc02eee424b84562`; 46 browser tests passed. PR is ready for review, not merged. Two-device/physical-device acceptance remains RD-06. Production has not been inspected or changed.

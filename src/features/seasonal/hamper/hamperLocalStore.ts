@@ -2,9 +2,12 @@ import type { HamperCatalogIdentityMode, HamperPriceBaseline, HamperProduct } fr
 import type { HamperSnapshotDiffSummary } from './hamperSnapshotDiff';
 
 const DATABASE_NAME = 'retailos-hamper-feature';
-const DATABASE_VERSION = 3;
+const DATABASE_VERSION = 4;
 const CATALOG_STORE = 'catalog';
 const WORKING_STATE_STORE = 'working-state';
+const WORKING_DRAFTS_STORE = 'working-drafts';
+const ACTIVE_WORKING_DRAFT_STORE = 'active-working-drafts';
+const WORKING_DRAFT_MIGRATIONS_STORE = 'working-draft-migrations';
 const SHARED_CACHE_STORE = 'shared-cache';
 const MUTATION_JOURNAL_STORE = 'mutation-journal';
 const CATALOG_KEY = 'ton-gia';
@@ -30,6 +33,31 @@ export type HamperSavedItemSnapshot = {
   snapshot_date: string;
 };
 
+export type HamperCommittedProductLine = {
+  lineId: string;
+  catalogRowId: string | null;
+  catalogIdentityMode: HamperCatalogIdentityMode | 'legacy-barcode' | null;
+  goldcode: string;
+  barcode: string;
+  productName: string;
+  imageUrl: string | null;
+  quantityPerSet: number;
+  appliedPrice: number;
+  regularPrice: number | null;
+  promotionLabel: string | null;
+  rawDisplayPrice: string;
+  snapshotReleaseId: string;
+  snapshotDate: string;
+};
+
+export type HamperCommittedGiftSet = {
+  giftSetId: string;
+  name: string;
+  setQuantity: number;
+  sortOrder: number;
+  lines: HamperCommittedProductLine[];
+};
+
 export type HamperSavedSnapshot = {
   id: string;
   name: string;
@@ -38,6 +66,15 @@ export type HamperSavedSnapshot = {
   created_at: string;
   updated_at: string;
   items: HamperSavedItemSnapshot[];
+  collectionType?: 'display' | 'customer';
+  customer?: {
+    customerName: string;
+    customerPhone: string;
+    plannedSetCount: number;
+    budgetPerSet: number;
+  } | null;
+  schemaVersion?: number;
+  giftSets?: HamperCommittedGiftSet[];
 };
 
 export type HamperDraftItemSnapshot = {
@@ -62,6 +99,8 @@ export type HamperPendingSaveMutation = {
   items: Array<Omit<HamperSavedItemSnapshot, 'id' | 'hamper_id'>>;
   fingerprint: string;
 };
+
+type ActiveHamperWorkingDraftRecord = { ownerId: string; draftId: string; updatedAt: string };
 
 export type HamperWorkingState = {
   userId: string;
@@ -98,13 +137,97 @@ function openDatabase(): Promise<IDBDatabase> {
   }
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
-    request.onupgradeneeded = () => {
+    request.onupgradeneeded = (event) => {
       const database = request.result;
       if (!database.objectStoreNames.contains(CATALOG_STORE)) {
         database.createObjectStore(CATALOG_STORE, { keyPath: 'key' });
       }
       if (!database.objectStoreNames.contains(WORKING_STATE_STORE)) {
         database.createObjectStore(WORKING_STATE_STORE, { keyPath: 'userId' });
+      }
+      if (!database.objectStoreNames.contains(WORKING_DRAFTS_STORE)) {
+        const drafts = database.createObjectStore(WORKING_DRAFTS_STORE, { keyPath: 'draftId' });
+        drafts.createIndex('ownerUpdatedAt', ['ownerId', 'updatedAt'], { unique: false });
+        drafts.createIndex('ownerCreatedAt', ['ownerId', 'createdAt'], { unique: false });
+      }
+      if (!database.objectStoreNames.contains(ACTIVE_WORKING_DRAFT_STORE)) {
+        database.createObjectStore(ACTIVE_WORKING_DRAFT_STORE, { keyPath: 'ownerId' });
+      }
+      if (!database.objectStoreNames.contains(WORKING_DRAFT_MIGRATIONS_STORE)) {
+        database.createObjectStore(WORKING_DRAFT_MIGRATIONS_STORE, { keyPath: 'ownerId' });
+      }
+      if (event.oldVersion < 4) {
+        const legacyStore = request.transaction!.objectStore(WORKING_STATE_STORE);
+        const draftsStore = request.transaction!.objectStore(WORKING_DRAFTS_STORE);
+        const activeStore = request.transaction!.objectStore(ACTIVE_WORKING_DRAFT_STORE);
+        const migrationStore = request.transaction!.objectStore(WORKING_DRAFT_MIGRATIONS_STORE);
+        const cursorRequest = legacyStore.openCursor();
+        cursorRequest.onsuccess = () => {
+          const cursor = cursorRequest.result;
+          if (!cursor) return;
+          const legacy = cursor.value as HamperWorkingState;
+          if (legacy && typeof legacy.userId === 'string' && isValidWorkingState(legacy, legacy.userId)) {
+            const now = legacy.updatedAt || new Date().toISOString();
+            const migrated = {
+              draftId: 'legacy:' + legacy.userId,
+              ownerId: legacy.userId,
+              schemaVersion: 1,
+              localRevision: 0,
+              baseCollectionId: legacy.selectedHamper?.id ?? null,
+              baseRemoteRevision: legacy.selectedHamper?.revision ?? null,
+              collection: {
+                collectionType: 'display',
+                name: legacy.hamperName || legacy.selectedHamper?.name || 'Bộ quà chưa đặt tên',
+                customer: null,
+                giftSets: [{
+                  giftSetId: crypto.randomUUID(),
+                  name: 'Gift Set 1',
+                  setQuantity: 1,
+                  lines: legacy.draftItems.map((item) => ({
+                    lineId: crypto.randomUUID(),
+                    goldcode: item.goldcode,
+                    barcode: item.barcode ?? item.savedItem?.barcode ?? '',
+                    ...(item.catalogRowId ? { catalogRowId: item.catalogRowId } : {}),
+                    ...(item.catalogIdentityMode ? { catalogIdentityMode: item.catalogIdentityMode } : {}),
+                    quantityPerSet: item.quantity,
+                    ...(item.savedItem ? { savedItem: item.savedItem } : {}),
+                    ...(item.priceBaseline ? { priceBaseline: item.priceBaseline } : {}),
+                  })),
+                }],
+              },
+              commitIntent: legacy.pendingMutation && legacy.pendingMutation.hamperId ? {
+                requestId: legacy.pendingMutation.requestId,
+                collectionId: legacy.pendingMutation.hamperId,
+                expectedRemoteRevision: legacy.pendingMutation.expectedRevision,
+                payloadFingerprint: legacy.pendingMutation.fingerprint,
+                createdAt: now,
+                outcomeUnknown: true,
+              } : null,
+              createdAt: now,
+              updatedAt: now,
+              lastOpenedAt: now,
+              legacyState: legacy,
+            };
+            draftsStore.put(migrated);
+            activeStore.put({ ownerId: legacy.userId, draftId: migrated.draftId, updatedAt: now });
+            migrationStore.put({
+              ownerId: legacy.userId,
+              status: legacy.pendingMutation ? 'needs-recovery' : 'migrated',
+              migratedDraftId: migrated.draftId,
+              legacyRecordRetained: true,
+              updatedAt: now,
+            });
+          } else {
+            const ownerId = legacy && typeof legacy.userId === 'string' ? legacy.userId : String(cursor.primaryKey);
+            migrationStore.put({
+              ownerId,
+              status: 'needs-recovery',
+              legacyRecordRetained: true,
+              updatedAt: new Date().toISOString(),
+            });
+          }
+          cursor.continue();
+        };
       }
       if (!database.objectStoreNames.contains(SHARED_CACHE_STORE)) {
         database.createObjectStore(SHARED_CACHE_STORE, { keyPath: 'key' });
@@ -117,6 +240,61 @@ function openDatabase(): Promise<IDBDatabase> {
     request.onerror = () => reject(request.error ?? new Error('Không thể mở bộ nhớ cục bộ Hamper.'));
     request.onblocked = () => reject(new Error('Bộ nhớ Hamper đang được nâng cấp ở một tab khác.'));
   });
+}
+
+/** Open/upgrade the feature database without reading a particular employee's legacy record. */
+export async function ensureHamperLocalDatabaseReady(): Promise<void> {
+  const database = await openDatabase();
+  database.close();
+}
+
+function transactWorkingDraftStores<T>(
+  mode: IDBTransactionMode,
+  operation: (
+    legacy: IDBObjectStore,
+    drafts: IDBObjectStore,
+    active: IDBObjectStore,
+    migrations: IDBObjectStore,
+    resolve: (value: T) => void,
+    reject: (error: unknown) => void,
+  ) => void,
+): Promise<T> {
+  return openDatabase().then((database) => new Promise<T>((resolve, reject) => {
+    const transaction = database.transaction(
+      [WORKING_STATE_STORE, WORKING_DRAFTS_STORE, ACTIVE_WORKING_DRAFT_STORE, WORKING_DRAFT_MIGRATIONS_STORE],
+      mode,
+    );
+    let result!: T;
+    let resultReady = false;
+    let settled = false;
+    const fail = (error: unknown) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    };
+    transaction.oncomplete = () => {
+      if (settled) return;
+      if (!resultReady) { fail(new Error('Giao dịch bản nháp kết thúc nhưng chưa xác minh kết quả.')); return; }
+      settled = true;
+      resolve(result);
+    };
+    transaction.onerror = () => fail(transaction.error ?? new Error('Giao dịch bản nháp Hamper thất bại.'));
+    transaction.onabort = () => fail(transaction.error ?? new Error('Giao dịch bản nháp Hamper đã bị hủy.'));
+    const abort = (error: unknown) => { try { transaction.abort(); } catch {} fail(error); };
+    try {
+      operation(
+        transaction.objectStore(WORKING_STATE_STORE),
+        transaction.objectStore(WORKING_DRAFTS_STORE),
+        transaction.objectStore(ACTIVE_WORKING_DRAFT_STORE),
+        transaction.objectStore(WORKING_DRAFT_MIGRATIONS_STORE),
+        (value) => { result = value; resultReady = true; },
+        abort,
+      );
+    } catch (error) {
+      try { transaction.abort(); } catch {}
+      fail(error);
+    }
+  }).finally(() => database.close()));
 }
 
 function transact<T>(
@@ -242,18 +420,68 @@ function isValidSavedItem(value: unknown): value is HamperSavedItemSnapshot {
     typeof item.snapshot_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.snapshot_date);
 }
 
+function isValidCommittedProductLine(value: unknown): value is HamperCommittedProductLine {
+  if (!value || typeof value !== 'object') return false;
+  const line = value as Partial<HamperCommittedProductLine>;
+  return typeof line.lineId === 'string' && line.lineId.length > 0 &&
+    (line.catalogRowId === null || typeof line.catalogRowId === 'string' || line.catalogRowId === undefined) &&
+    (line.catalogIdentityMode === null || line.catalogIdentityMode === undefined ||
+      ['goldcode', 'goldcode-barcode', 'legacy-barcode'].includes(line.catalogIdentityMode)) &&
+    typeof line.goldcode === 'string' && line.goldcode.trim().length > 0 &&
+    typeof line.barcode === 'string' &&
+    typeof line.productName === 'string' && line.productName.trim().length > 0 &&
+    (line.imageUrl === null || (typeof line.imageUrl === 'string' && /^https?:\/\//i.test(line.imageUrl))) &&
+    typeof line.quantityPerSet === 'number' && Number.isSafeInteger(line.quantityPerSet) &&
+    line.quantityPerSet >= 1 && line.quantityPerSet <= 999 &&
+    typeof line.appliedPrice === 'number' && Number.isSafeInteger(line.appliedPrice) && line.appliedPrice > 0 &&
+    (line.regularPrice === null || (typeof line.regularPrice === 'number' &&
+      Number.isSafeInteger(line.regularPrice) && line.regularPrice > (line.appliedPrice ?? 0))) &&
+    (line.promotionLabel === null || typeof line.promotionLabel === 'string') &&
+    typeof line.rawDisplayPrice === 'string' && line.rawDisplayPrice.length > 0 &&
+    typeof line.snapshotReleaseId === 'string' && line.snapshotReleaseId.length > 0 &&
+    typeof line.snapshotDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(line.snapshotDate);
+}
+
+function isValidCommittedGiftSet(value: unknown): value is HamperCommittedGiftSet {
+  if (!value || typeof value !== 'object') return false;
+  const set = value as Partial<HamperCommittedGiftSet>;
+  return typeof set.giftSetId === 'string' && set.giftSetId.length > 0 &&
+    typeof set.name === 'string' && set.name.trim().length > 0 &&
+    typeof set.setQuantity === 'number' && Number.isSafeInteger(set.setQuantity) && set.setQuantity > 0 &&
+    typeof set.sortOrder === 'number' && Number.isSafeInteger(set.sortOrder) && set.sortOrder >= 0 &&
+    Array.isArray(set.lines) && set.lines.every(isValidCommittedProductLine);
+}
+
 function isValidSavedHamper(value: unknown): value is HamperSavedSnapshot {
   if (!value || typeof value !== 'object') return false;
   const hamper = value as Partial<HamperSavedSnapshot>;
-  return typeof hamper.id === 'string' &&
+  const items = hamper.items;
+  if (!Array.isArray(items)) return false;
+  const validBase = typeof hamper.id === 'string' &&
     typeof hamper.name === 'string' &&
     typeof hamper.revision === 'number' && Number.isSafeInteger(hamper.revision) &&
     (hamper.status === 'active' || hamper.status === 'archived') &&
     typeof hamper.created_at === 'string' &&
     typeof hamper.updated_at === 'string' &&
-    Array.isArray(hamper.items) && hamper.items.every(isValidSavedItem) &&
-    hamper.items.every((item) => item.hamper_id === hamper.id) &&
-    new Set(hamper.items.map((item) => item.id)).size === hamper.items.length;
+    items.every(isValidSavedItem) &&
+    items.every((item) => item.hamper_id === hamper.id) &&
+    new Set(items.map((item) => item.id)).size === items.length;
+  if (!validBase) return false;
+  if (hamper.schemaVersion === undefined) return true;
+  if ((hamper.schemaVersion !== 1 && hamper.schemaVersion !== 2) ||
+      (hamper.collectionType !== 'display' && hamper.collectionType !== 'customer') ||
+      !Array.isArray(hamper.giftSets) ||
+      !hamper.giftSets.every(isValidCommittedGiftSet) ||
+      new Set(hamper.giftSets.map((set) => set.giftSetId)).size !== hamper.giftSets.length) return false;
+  if (hamper.status === 'archived' && hamper.customer === null &&
+      items.length === 0 && hamper.giftSets.length === 0) return true;
+  if (hamper.collectionType === 'display') return hamper.customer === null;
+  const customer = hamper.customer;
+  return Boolean(customer &&
+    typeof customer.customerName === 'string' && customer.customerName.trim().length > 0 &&
+    typeof customer.customerPhone === 'string' && customer.customerPhone.trim().length > 0 &&
+    Number.isSafeInteger(customer.plannedSetCount) && customer.plannedSetCount > 0 &&
+    Number.isSafeInteger(customer.budgetPerSet) && customer.budgetPerSet >= 0);
 }
 
 function isValidPriceBaseline(value: unknown): value is HamperPriceBaseline {
@@ -457,33 +685,189 @@ export async function saveHamperWorkingState(
     dirty: true,
     updatedAt: new Date().toISOString(),
   };
-  await transact<void>(WORKING_STATE_STORE, 'readwrite', (store, resolve, reject) => {
-    const request = store.put(record);
-    request.onerror = () => reject(request.error ?? new Error('Không thể lưu bản nháp Hamper.'));
-    request.onsuccess = () => {
-      const readBack = store.get(record.userId);
-      readBack.onerror = () => reject(readBack.error ?? new Error('Không thể xác minh bản nháp Hamper.'));
-      readBack.onsuccess = () => {
-        if (!isValidWorkingState(readBack.result, record.userId) ||
-            readBack.result.updatedAt !== record.updatedAt) {
-          reject(new Error('Xác minh bản nháp Hamper sau khi lưu thất bại.'));
+  const draftId = 'legacy:' + record.userId;
+  await transactWorkingDraftStores<void>('readwrite', (legacy, drafts, active, migrations, resolve, reject) => {
+    const currentRequest = drafts.get(draftId);
+    currentRequest.onerror = () => reject(currentRequest.error ?? new Error('Không thể đọc bản nháp nhiều Draft trước khi cập nhật.'));
+    currentRequest.onsuccess = () => {
+      const current = currentRequest.result as any;
+      if (current?.collection?.collectionType === 'customer' ||
+          (Array.isArray(current?.collection?.giftSets) &&
+            (current.collection.giftSets.length > 1 || current.collection.giftSets.some((set: any) => set.setQuantity !== 1)))) {
+        reject(new Error('Bản nháp đã có cấu trúc Collection/Gift Set mới; không thể ghi đè bằng workspace cũ.'));
+        return;
+      }
+      const now = record.updatedAt;
+      const existingGiftSetId = current?.collection?.giftSets?.[0]?.giftSetId;
+      const giftSetId = typeof existingGiftSetId === 'string' && UUID_PATTERN.test(existingGiftSetId) ? existingGiftSetId : crypto.randomUUID();
+      const existingLines = current?.collection?.giftSets?.[0]?.lines ?? [];
+      const migrated = {
+        draftId,
+        ownerId: record.userId,
+        schemaVersion: 1,
+        localRevision: Number.isSafeInteger(current?.localRevision) ? current.localRevision + 1 : 0,
+        baseCollectionId: record.selectedHamper?.id ?? current?.baseCollectionId ?? null,
+        baseRemoteRevision: record.selectedHamper?.revision ?? current?.baseRemoteRevision ?? null,
+        collection: {
+          collectionType: 'display',
+          name: record.hamperName || record.selectedHamper?.name || 'Bộ quà chưa đặt tên',
+          customer: null,
+          giftSets: [{
+            giftSetId,
+            name: current?.collection?.giftSets?.[0]?.name || 'Gift Set 1',
+            setQuantity: 1,
+            lines: record.draftItems.map((item, index) => ({
+              lineId: typeof item.lineId === 'string' && UUID_PATTERN.test(item.lineId) ? item.lineId :
+                (typeof existingLines[index]?.lineId === 'string' && UUID_PATTERN.test(existingLines[index].lineId) ? existingLines[index].lineId : crypto.randomUUID()),
+              goldcode: item.goldcode,
+              barcode: item.barcode ?? item.savedItem?.barcode ?? '',
+              ...(item.catalogRowId ? { catalogRowId: item.catalogRowId } : {}),
+              ...(item.catalogIdentityMode ? { catalogIdentityMode: item.catalogIdentityMode } : {}),
+              quantityPerSet: item.quantity,
+              ...(item.savedItem ? { savedItem: item.savedItem } : {}),
+              ...(item.priceBaseline ? { priceBaseline: item.priceBaseline } : {}),
+            })),
+          }],
+        },
+        commitIntent: record.pendingMutation?.hamperId ? {
+          requestId: record.pendingMutation.requestId,
+          collectionId: record.pendingMutation.hamperId,
+          expectedRemoteRevision: record.pendingMutation.expectedRevision,
+          payloadFingerprint: record.pendingMutation.fingerprint,
+          createdAt: now,
+          outcomeUnknown: true,
+        } : current?.commitIntent ?? null,
+        createdAt: current?.createdAt || now,
+        updatedAt: now,
+        lastOpenedAt: current?.lastOpenedAt || now,
+        legacyState: record,
+      };
+      const activeRequest = active.get(record.userId);
+      activeRequest.onerror = () => reject(activeRequest.error ?? new Error('Không thể đọc con trỏ Draft đang mở.'));
+      activeRequest.onsuccess = () => {
+        const pointer = activeRequest.result as ActiveHamperWorkingDraftRecord | undefined;
+        const writeRequests: IDBRequest[] = [
+          legacy.put(record),
+          drafts.put(migrated),
+          migrations.put({
+            ownerId: record.userId,
+            status: record.pendingMutation ? 'needs-recovery' : 'migrated',
+            migratedDraftId: draftId,
+            legacyRecordRetained: true,
+            updatedAt: now,
+          }),
+        ];
+        if (!pointer || pointer.draftId === draftId) {
+          writeRequests.push(active.put({ ownerId: record.userId, draftId, updatedAt: now }));
+        }
+
+        let pendingWrites = writeRequests.length;
+        for (const writeRequest of writeRequests) {
+          writeRequest.onerror = () => reject(writeRequest.error ?? new Error('Không thể ghi đồng bộ Working State và Multi-Draft.'));
+          writeRequest.onsuccess = () => {
+            pendingWrites -= 1;
+            if (pendingWrites === 0) resolve();
+          };
+        }
+      };
+    };
+  });
+
+  // Verify the committed multi-store transaction in a fresh readonly
+  // transaction. This avoids depending on transaction activity while
+  // scheduling readback requests from the final write-success callback.
+  await transactWorkingDraftStores<void>('readonly', (legacy, drafts, _active, _migrations, resolve, reject) => {
+    const legacyRead = legacy.get(record.userId);
+    const draftRead = drafts.get(draftId);
+    let verified = 0;
+    const finish = () => {
+      verified += 1;
+      if (verified !== 2) return;
+      if (!isValidWorkingState(legacyRead.result, record.userId) ||
+          legacyRead.result.updatedAt !== record.updatedAt ||
+          !Number.isSafeInteger(draftRead.result?.localRevision) ||
+          draftRead.result?.updatedAt !== record.updatedAt) {
+        reject(new Error('Xác minh đồng bộ Working State và Multi-Draft thất bại.'));
+        return;
+      }
+      resolve();
+    };
+    legacyRead.onerror = () => reject(legacyRead.error ?? new Error('Không thể xác minh Working State cũ.'));
+    draftRead.onerror = () => reject(draftRead.error ?? new Error('Không thể xác minh Multi-Draft.'));
+    legacyRead.onsuccess = finish;
+    draftRead.onsuccess = finish;
+  });
+}
+
+export async function clearHamperWorkingState(userId: string, options: { confirmedCommit?: boolean } = {}): Promise<void> {
+  if (!userId.trim()) return;
+  const draftId = 'legacy:' + userId;
+  await transactWorkingDraftStores<void>('readwrite', (legacy, drafts, active, migrations, resolve, reject) => {
+    const legacyRead = legacy.get(userId);
+    legacyRead.onerror = () => reject(legacyRead.error ?? new Error('Không thể kiểm tra Working State trước khi xóa.'));
+    legacyRead.onsuccess = () => {
+      if (legacyRead.result !== undefined && !isValidWorkingState(legacyRead.result, userId)) {
+        reject(new Error('Working State cũ không hợp lệ; giữ nguyên để phục hồi thủ công.'));
+        return;
+      }
+      if (!options.confirmedCommit && legacyRead.result?.pendingMutation) {
+        reject(new Error('Giao dịch lưu chưa được xác định; giữ nguyên Draft để phục hồi.'));
+        return;
+      }
+      const draftRead = drafts.get(draftId);
+      draftRead.onerror = () => reject(draftRead.error ?? new Error('Không thể kiểm tra Draft legacy trước khi xóa.'));
+      draftRead.onsuccess = () => {
+        const current = draftRead.result;
+        if (!options.confirmedCommit && current?.commitIntent) {
+          reject(new Error('Commit Intent chưa được đối chiếu; giữ nguyên Draft để phục hồi.'));
           return;
         }
-        resolve();
+        const preserveModernDraft = Boolean(current && (
+          current.collection?.collectionType === 'customer' ||
+          (Array.isArray(current.collection?.giftSets) &&
+            (current.collection.giftSets.length > 1 || current.collection.giftSets.some((set: any) => set.setQuantity !== 1)))
+        ));
+        const pointerRead = active.get(userId);
+        pointerRead.onerror = () => reject(pointerRead.error ?? new Error('Không thể đọc con trỏ Draft đang mở.'));
+        pointerRead.onsuccess = () => {
+          const pointer = pointerRead.result as ActiveHamperWorkingDraftRecord | undefined;
+          const requests: IDBRequest[] = [legacy.delete(userId)];
+          if (!preserveModernDraft) {
+            requests.push(drafts.delete(draftId), migrations.delete(userId));
+            if (pointer?.draftId === draftId) requests.push(active.delete(userId));
+          }
+          let completed = 0;
+          const verifyAfterDeletes = () => {
+            const legacyVerify = legacy.get(userId);
+            const draftVerify = drafts.get(draftId);
+            let verified = 0;
+            const finish = () => {
+              verified += 1;
+              if (verified !== 2) return;
+              if (legacyVerify.result !== undefined ||
+                  (preserveModernDraft ? draftVerify.result === undefined : draftVerify.result !== undefined)) {
+                reject(new Error('Xác minh xóa Working State legacy thất bại.'));
+                return;
+              }
+              resolve();
+            };
+            legacyVerify.onerror = () => reject(legacyVerify.error ?? new Error('Không thể xác minh xóa Working State.'));
+            draftVerify.onerror = () => reject(draftVerify.error ?? new Error('Không thể xác minh Draft legacy.'));
+            legacyVerify.onsuccess = finish;
+            draftVerify.onsuccess = finish;
+          };
+          for (const request of requests) {
+            request.onerror = () => reject(request.error ?? new Error('Không thể xóa Working State legacy.'));
+            request.onsuccess = () => {
+              completed += 1;
+              if (completed === requests.length) verifyAfterDeletes();
+            };
+          }
+        };
       };
     };
   });
 }
-
-export async function clearHamperWorkingState(userId: string): Promise<void> {
-  if (!userId.trim()) return;
-  await transact<void>(WORKING_STATE_STORE, 'readwrite', (store, resolve, reject) => {
-    const request = store.delete(userId);
-    request.onerror = () => reject(request.error ?? new Error('Không thể xóa bản nháp Hamper.'));
-    request.onsuccess = () => resolve();
-  });
-}
-
 
 export type HamperPendingArchiveMutation = {
   key: string;

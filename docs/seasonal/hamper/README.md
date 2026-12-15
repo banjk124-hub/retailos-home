@@ -1,6 +1,6 @@
 # Hamper & Product Workspace
 
-**Baseline reviewed:** DEV `main` at HMP-RD-02 merge `4ecdefaa12c5818f5406f0c25858b90f6076b2b1` (2026-12-15). PR #339 rebuild is merged. Production rollout is not claimed.
+**Baseline reviewed:** DEV `main` after HMP-RD-03 merge `69ebf12b378c118390e0f0f1d96be2e1c90e01fd` (2026-12-15). PR #339 rebuild is merged. Production rollout is not claimed.
 
 This is the technical authority for Hamper and its evolution toward Product Workspace. [HAMPER_WORKSTREAM_ROADMAP.md](../HAMPER_WORKSTREAM_ROADMAP.md) owns HMP-01..12 sequencing; this tree owns technical facts, status, evidence and gaps.
 
@@ -9,6 +9,7 @@ This is the technical authority for Hamper and its evolution toward Product Work
 | [BUSINESS_DOMAIN_CONTRACT.md](./BUSINESS_DOMAIN_CONTRACT.md) | Current owner-confirmed business vocabulary, state boundaries, pricing semantics and acceptance contract |
 | [ED_EXPERIENCE_ARCHITECTURE.md](./ED_EXPERIENCE_ARCHITECTURE.md) | HMP-RD-02 complete experience architecture: surfaces, journeys, desktop/mobile composition, visual language, motion and overlap audit |
 | [PCR01_DATA_ARCHITECTURE.md](./PCR01_DATA_ARCHITECTURE.md) | HMP-RD-03 PCR-01 mapping: data ownership/readiness, catalog LKG, multi-draft Working State, commit, Realtime and reconciliation |
+| [RD04_PERSISTENCE_INTEGRATION.md](./RD04_PERSISTENCE_INTEGRATION.md) | HMP-RD-04 physical persistence contract: IndexedDB migration, nested committed schema, RPC/RLS, idempotency and authoritative reconciliation |
 | [SYSTEM.md](./SYSTEM.md) | Runtime architecture and component ownership |
 | [DATA_PIPELINE.md](./DATA_PIPELINE.md) | TỒN GIÁ, Seasonal normalization, identity and validation |
 | [LOCAL_STATE.md](./LOCAL_STATE.md) | IndexedDB, caches, Working State and lifecycle |
@@ -35,7 +36,7 @@ Catalog is the Hamper entry view. Browsing and inspecting products do not create
 
 The detailed domain contract deliberately leaves physical schema/RPC design, discount policy and price-refresh policy to dependent PRs. POS bundle-code integration remains deferred.
 
-**Current source distinction:** the merged implementation still uses the previous flat saved-Hamper model and single employee-keyed Working State. The new nested Collection/Gift Set/Product Line model and multiple independent drafts are target contracts, not implemented features.
+**Current source distinction:** PR #364 implements the IndexedDB v4 multi-draft foundation, nested Supabase persistence/RPC contract and app-scoped authoritative reconciliation. The existing Hamper route/UI is still the legacy consumer; RD-05 must switch the journeys to the new nested repository contract before the new model is employee-facing.
 
 ## RD-02 experience direction
 
@@ -73,3 +74,13 @@ Keep states separate: source implemented → automated test covered → CI verif
 5. Use ED_EXPERIENCE_ARCHITECTURE.md as the HMP-RD-02 experience authority. RD-03 must preserve its journeys while mapping source validity and lifecycle; it may identify infeasible states and propose explicit corrections rather than silently weakening the experience.
 
 Repeated GOLDCODE values and BARCODE changes are not automatic data-quality failures. Upstream ETL tracing is out of scope. Feature-specific or shared patterns may be used when justified by the new flow.
+\n\n## RD-04 persistence and integration
+
+[RD04_PERSISTENCE_INTEGRATION.md](./RD04_PERSISTENCE_INTEGRATION.md) is the physical persistence and integration authority.
+
+PR #364 is active on `hamper/rd-04-persistence-integration`. It implements IndexedDB v4 stores and multi-draft APIs, v3 migration with UUID-safe nested identities, local commit-intent recovery, nested repository RPC wrappers, and an app/session-scoped Realtime invalidation subscriber that fetches authoritative Collection state before committing the local Replicated Cache.
+The `hamperCommitCoordinator.ts` integration path now binds these layers: stable local payload fingerprint → persisted request intent → idempotent server RPC → authoritative read → cache commit → local intent resolution. Unknown outcomes retry with the same request ID; superseded revisions preserve the Draft.
+
+DEV PROTOTYPE has applied migration versions `20261215163200` through `20261215163415`. Backfill and SQL contract assertions passed. An authenticated transaction test covered create, idempotency, payload mismatch, update/revision conflict, archive and authoritative snapshot behavior; the test transaction was rolled back. RLS/grants and Supabase advisors were checked. Production remains untouched.
+
+**Remaining RD-04 gates:** exact-head PR CI, final source review and documentation closeout. RD-05 must then integrate the new repository into the redesigned UI and retire the temporary legacy mirror only after all old consumers have been migrated. Two-device/physical-device acceptance belongs to RD-06.

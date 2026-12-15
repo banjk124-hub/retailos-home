@@ -1,0 +1,1 @@
+create index tet_hamper_collection_mutations_actor_idx on private.tet_hamper_collection_mutations (actor_user_id);
