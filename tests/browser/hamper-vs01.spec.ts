@@ -86,7 +86,9 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   await context.setOffline(true);
   await page.getByRole('button', { name: 'Xác nhận thêm' }).click();
   await expect(page.getByText(/Đã tạo bản nháp và thêm sản phẩm đầu tiên/)).toBeVisible();
-  await expect(page.getByText(/Tồn hiện tại không còn đáp ứng số lượng trong một bộ/)).toBeVisible();
+  await expect(page.locator('.hamper-vs01__draft-inspector').getByText(/Tồn hiện tại không còn đáp ứng số lượng trong một bộ/)).toBeVisible();
+  await expect(page.locator('.hamper-vs01__destination-layer')).toHaveCount(0);
+  await expect(page.locator('.hamper-vs01__mobile-detail')).toHaveCount(0);
 
   const displayDrafts = await listDrafts('employee-a');
   expect(displayDrafts).toHaveLength(1);
