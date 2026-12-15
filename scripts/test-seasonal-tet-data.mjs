@@ -247,8 +247,12 @@ assert.match(hamperDetail, /from '\.\.\/\.\.\/\.\.\/shared\/icons'/);
 assert.match(hamperModalFocus, /event\.key === 'Escape'/);
 assert.match(hamperModalFocus, /event\.key !== 'Tab'/);
 assert.match(hamperModalFocus, /previousFocus\?\.focus\(\)/);
-assert.match(hamperWorkspace, /if \(!client \|\| !isPageActive \|\| accountSwitchBlocked\) return/,
-  "Realtime subscriptions must be scoped to the active Hamper workspace and paused during account-switch recovery.");
+assert.match(hamperWorkspace, /HAMPER_COLLECTION_CACHE_UPDATED_EVENT/,
+  "The legacy route must consume the authenticated app-scoped committed-cache event.");
+assert.doesNotMatch(hamperWorkspace, /subscribeToHamperChanges/,
+  "Realtime ownership belongs to the authenticated App runtime, not the route.");
+assert.match(hamperCollectionSync, /client\.auth\.onAuthStateChange/);
+assert.match(hamperCollectionSync, /REPLAY_RETENTION_MS/);
 assert.match(hamper, /isScannerSupportedDevice/);
 assert.match(hamperWorkspace, /dirtyRef\.current/,
   "Remote updates must preserve a dirty employee Working State.");
