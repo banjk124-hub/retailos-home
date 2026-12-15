@@ -54,6 +54,17 @@ test('HMP-RD-04 migrates one v3 employee draft and supports isolated multi-draft
     },
   });
 
+  const legacyMirror = await page.evaluate(async () => {
+    const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts');
+    const current = await local.getHamperWorkingState('employee-a');
+    await local.saveHamperWorkingState({ ...current, hamperName: 'Bản nháp legacy đã cập nhật' });
+    const drafts: any = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
+    const rows = await drafts.listHamperWorkingDrafts('employee-a');
+    return rows.find((row: any) => row.draftId === 'legacy:employee-a');
+  });
+  expect(legacyMirror.collection.name).toBe('Bản nháp legacy đã cập nhật');
+  expect(legacyMirror.localRevision).toBe(1);
+
   const second = await page.evaluate(async () => (window as any).__hamperDraftStore.create({
     ownerId: 'employee-a',
     collection: {
@@ -79,7 +90,7 @@ test('HMP-RD-04 migrates one v3 employee draft and supports isolated multi-draft
       },
     });
   });
-  expect(saved.localRevision).toBe(1);
+  expect(saved.localRevision).toBe(2);
   expect(saved.collection.giftSets[0].setQuantity).toBe(3);
 
   const staleWrite = await page.evaluate(async () => {
