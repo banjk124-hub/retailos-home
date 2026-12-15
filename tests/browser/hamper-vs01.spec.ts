@@ -42,6 +42,7 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
     }
   });
 
+  await page.route('**/hamper-broken-image.png', (route) => route.fulfill({ status: 404, body: '' }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(fixture + '?reset=1');
   await expect(page.locator('#ready')).toHaveText('ready');
@@ -79,6 +80,7 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   expect(await listDrafts('employee-a')).toHaveLength(0);
 
   const search = page.getByPlaceholder('Tên sản phẩm, mã hàng hoặc mã vạch…');
+  await expect(search).toHaveAttribute('aria-label', 'Tìm sản phẩm');
   await expect(search).toBeEnabled();
   await search.fill('Bơ lạt Anchor');
   const productTrigger = page.getByRole('button', { name: /Bơ lạt Anchor 200G/ }).first();
@@ -87,6 +89,8 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
 
   const detail = page.getByRole('dialog', { name: 'Chi tiết sản phẩm' });
   await expect(detail).toBeVisible();
+  await expect(detail.locator('.hamper-vs01__product-placeholder')).toBeVisible();
+  await expect(detail.locator('img')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Đóng chi tiết' })).toBeFocused();
   await page.getByRole('button', { name: 'Tăng số lượng' }).click();
   await expect(page.getByText(/Số lượng dự kiến cao hơn tồn hiện tại/)).toBeVisible();
@@ -145,6 +149,10 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   await page.getByLabel('Tên khách hàng').fill('Khách hàng A');
   await page.getByLabel('Số điện thoại').fill('0901  234 567');
   await page.getByLabel('Số bộ dự kiến').fill('4');
+  await page.getByLabel('Ngân sách mỗi bộ (₫)').fill('');
+  await page.getByRole('button', { name: 'Xác nhận thêm' }).click();
+  await expect(page.getByRole('alert')).toContainText('Vui lòng nhập đủ tên, số điện thoại, số bộ dự kiến và ngân sách mỗi bộ.');
+  expect(await listDrafts('employee-a')).toHaveLength(1);
   await page.getByLabel('Ngân sách mỗi bộ (₫)').fill('500000');
   await page.getByLabel('Tên bộ quà đầu tiên').fill('Bộ quà khách A');
   await page.getByRole('button', { name: 'Xác nhận thêm' }).click();
@@ -194,4 +202,13 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   });
   expect(active?.draftId).toBe(customerDraft?.draftId);
   expect(remoteMutations).toEqual([]);
+
+  await page.locator('.hamper-vs01__draft-inspector').getByRole('button', { name: 'Đóng bảng bản nháp' }).click();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await search.fill('Bơ lạt Anchor');
+  await productTrigger.click();
+  const desktopDetail = page.locator('.hamper-vs01__inspector .hamper-vs01__detail');
+  await expect(desktopDetail).toBeVisible();
+  await desktopDetail.getByRole('button', { name: 'Đóng chi tiết' }).click();
+  await expect(productTrigger).toBeFocused();
 });
