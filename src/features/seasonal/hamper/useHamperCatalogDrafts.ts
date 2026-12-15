@@ -63,6 +63,7 @@ export function useHamperCatalogDrafts() {
   const operationRef = useRef(false);
   const draftLoadSequenceRef = useRef(0);
   const currentOwnerIdRef = useRef<string | null>(null);
+  const authStateSequenceRef = useRef(0);
   const migrationNoticeShownRef = useRef(false);
 
   const refreshCatalog = useCallback(async () => {
@@ -108,18 +109,23 @@ export function useHamperCatalogDrafts() {
     let alive = true;
     const client = supabaseClient;
     if (!client) { setAuthReady(true); return () => { alive = false; }; }
+    const initialAuthSequence = authStateSequenceRef.current;
     void client.auth.getSession().then(({ data, error: sessionError }) => {
       if (!alive) return;
       if (sessionError) setError('Không thể xác định phiên nhân viên. Hãy đăng nhập lại.');
-      currentOwnerIdRef.current = data.session?.user.id ?? null;
-      setUserId(currentOwnerIdRef.current);
+      if (authStateSequenceRef.current === initialAuthSequence) {
+        currentOwnerIdRef.current = data.session?.user.id ?? null;
+        setUserId(currentOwnerIdRef.current);
+      }
       setAuthReady(true);
     });
     const { data } = client.auth.onAuthStateChange((_event, session) => {
       if (!alive) return;
+      authStateSequenceRef.current += 1;
       draftLoadSequenceRef.current += 1;
       currentOwnerIdRef.current = session?.user.id ?? null;
       setUserId(currentOwnerIdRef.current);
+      setAuthReady(true);
       setDraftsReady(false);
       setDrafts([]);
       setActiveDraft(null);
@@ -258,7 +264,7 @@ export function useHamperCatalogDrafts() {
         setActiveDraft(created);
         setSelectedGiftSetId(firstSet.giftSetId);
         await refreshDrafts(ownerId);
-        setNotice('Đã tạo bản nháp và thêm sản phẩm đầu tiên. Bản nháp chỉ lưu trên thiết bị này.');
+        if (currentOwnerIdRef.current === ownerId) setNotice('Đã tạo bản nháp và thêm sản phẩm đầu tiên. Bản nháp chỉ lưu trên thiết bị này.');
       } else if (input.draftId) {
         const draft = drafts.find((item) => item.draftId === input.draftId) ??
           await import('./hamperDraftStore').then(({ getHamperWorkingDraft }) => getHamperWorkingDraft(ownerId, input.draftId!));
@@ -296,53 +302,61 @@ export function useHamperCatalogDrafts() {
   }, []);
 
   const resumeDraft = useCallback(async (draftId: string) => {
-    if (!userId) return;
+    const ownerId = userId;
+    if (!ownerId || currentOwnerIdRef.current !== ownerId) return;
     try {
       const draft = drafts.find((item) => item.draftId === draftId);
       if (!draft) throw new Error('Không tìm thấy bản nháp.');
-      await activateHamperWorkingDraft(userId, draftId);
+      await activateHamperWorkingDraft(ownerId, draftId);
+      if (currentOwnerIdRef.current !== ownerId) return;
       setActiveDraft(draft);
       setSelectedGiftSetId(draft.collection.giftSets[0]?.giftSetId ?? null);
       setDraftPanelOpen(true);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Không thể mở bản nháp.');
+      if (currentOwnerIdRef.current === ownerId) setError(cause instanceof Error ? cause.message : 'Không thể mở bản nháp.');
     }
-  }, [drafts, userId]);
+  }, [currentOwnerIdRef, drafts, userId]);
 
   const removeDraft = useCallback(async (draftId: string) => {
-    if (!userId) return;
+    const ownerId = userId;
+    if (!ownerId || currentOwnerIdRef.current !== ownerId) return;
     const draft = drafts.find((item) => item.draftId === draftId);
     if (draft?.commitIntent) { setError('Bản nháp đang có giao dịch lưu chưa xác định; không thể xóa.'); return; }
     try {
-      await deleteHamperWorkingDraft(userId, draftId);
+      await deleteHamperWorkingDraft(ownerId, draftId);
+      if (currentOwnerIdRef.current !== ownerId) return;
       setDrafts((current) => current.filter((item) => item.draftId !== draftId));
       if (activeDraft?.draftId === draftId) setActiveDraft(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Không thể xóa bản nháp.');
+      if (currentOwnerIdRef.current === ownerId) setError(cause instanceof Error ? cause.message : 'Không thể xóa bản nháp.');
     }
-  }, [activeDraft, drafts, userId]);
+  }, [activeDraft, currentOwnerIdRef, drafts, userId]);
 
   const updateDraftCollection = useCallback(async (collection: HamperDraftCollection) => {
-    if (!activeDraft || !userId || busy || operationRef.current) return;
+    const ownerId = userId;
+    if (!activeDraft || !ownerId || currentOwnerIdRef.current !== ownerId || busy || operationRef.current) return;
     operationRef.current = true;
     setBusy(true);
     try {
       const saved = await saveHamperWorkingDraft({
-        ownerId: userId,
+        ownerId,
         draftId: activeDraft.draftId,
         expectedLocalRevision: activeDraft.localRevision,
         collection,
       });
+      if (currentOwnerIdRef.current !== ownerId) return;
       setActiveDraft(saved);
-      await refreshDrafts(userId);
+      await refreshDrafts(ownerId);
     } catch (cause) {
-      setError(toDraftError(cause, 'Không thể lưu thay đổi bản nháp.'));
-      await refreshDrafts(userId);
+      if (currentOwnerIdRef.current === ownerId) {
+        setError(toDraftError(cause, 'Không thể lưu thay đổi bản nháp.'));
+        await refreshDrafts(ownerId);
+      }
     } finally {
       operationRef.current = false;
       setBusy(false);
     }
-  }, [activeDraft, busy, refreshDrafts, userId]);
+  }, [activeDraft, busy, currentOwnerIdRef, refreshDrafts, userId]);
 
   const selectedGiftSet = activeDraft?.collection.giftSets.find((item) => item.giftSetId === selectedGiftSetId) ?? null;
 
