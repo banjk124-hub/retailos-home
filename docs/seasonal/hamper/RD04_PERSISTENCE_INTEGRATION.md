@@ -364,7 +364,7 @@ The local and remote migrations are independent but both must be complete before
 9. RD-05 switches repository and app/session subscriber to the new contract; old compatibility paths are removed only after consumer audit and acceptance.
 10. Two-device authenticated DEV, offline/restart, unknown-commit recovery and physical-device checks belong to RD-06. Production migration requires a separate approval.
 
-DEV migration versions `20261215163200` through `20261215164314` are applied and mirrored by SQL files in this branch. Production has not been inspected or changed.
+DEV migration versions `20261215163200` through `20261215164554` are applied and mirrored by SQL files in this branch. Production has not been inspected or changed.
 
 ## 10. Open decisions deliberately not hidden by schema
 
@@ -407,7 +407,7 @@ RD-04 is not complete by documentation alone. RD-05 must not begin until the req
 | `20261215163253` | `tet_hamper_customer_collection_constraint_hardening` | Explicit non-null Customer Collection constraints. |
 | `20261215163323` | `tet_hamper_collection_mutation_actor_index` | Cover mutation-ledger actor FK. |
 | `20261215163415` | `tet_hamper_collection_read_legacy_projection_compatibility` | Return nested aggregate plus flat read projection for existing cache consumers. |
-| `20261215164314` | `tet_hamper_legacy_rpc_nested_projection` | Authorize the private Realtime topic, dual-write legacy v1 RPC mutations into the nested projection, and emit nested invalidation events for both v1 and v2 records. |
+| `20261215164554` | `tet_hamper_legacy_rpc_nested_projection` | Authorize the private Realtime topic, dual-write legacy v1 RPC mutations into the nested projection, and emit nested invalidation events for both v1 and v2 records. |
 
 ### DEV data verification
 
@@ -417,7 +417,7 @@ RD-04 is not complete by documentation alone. RD-05 must not begin until the req
 - Child tables have RLS enabled. `authenticated` can SELECT but cannot INSERT/UPDATE; anonymous cannot execute nested commit; authenticated can execute the public RPC wrapper. The new private Realtime topic has an explicit SELECT policy tied to the operational employee session.
 - Public RPC wrappers are SECURITY INVOKER; private mutation/read implementations are SECURITY DEFINER with fixed empty search path and operational-session validation.
 - No GOLDCODE uniqueness is present on Product Lines. Product Line UUID is the row identity. A DEV transaction confirmed duplicate GOLDCODE rows with distinct BARCODE/Product Line IDs survive both legacy and nested write paths.
-- Supabase security advisor reports the same private-ledger RLS-without-policy INFO pattern as the pre-existing private mutation ledger, plus the pre-existing leaked-password-protection WARN. The new actor FK index removed the new unindexed-FK finding. No new public direct-DML grant was introduced.
+- Supabase security advisor reports private-ledger RLS-without-policy INFO findings (the existing private ledger and new private ledger) plus the pre-existing leaked-password-protection WARN. The new actor FK index removed the unindexed-FK finding. The unused Product Line GOLDCODE index was removed; no new public direct-DML grant was introduced.
 
 ### Transactional RPC verification
 
