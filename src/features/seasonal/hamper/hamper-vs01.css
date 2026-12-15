@@ -92,7 +92,7 @@
 .hamper-vs01__product-meta span { color: var(--color-status-success); font-size: var(--font-size-label); }
 .hamper-vs01__product-meta span.is-low { color: var(--color-status-danger); }
 .hamper-vs01__product-add { align-self: center; min-width: 88px; }
-.hamper-vs01__inspector {
+.hamper-vs01__draft-backdrop { display: none; }\n.hamper-vs01__inspector {
   align-self: start; background: var(--hamper-paper); border: 1px solid var(--hamper-line);
   border-radius: var(--radius-2xl); min-height: 560px; overflow: hidden; position: sticky; top: var(--space-4);
 }
@@ -229,7 +229,7 @@
   .hamper-vs01__product-price { font-size: var(--font-size-description); }
   .hamper-vs01__product-add { min-width: 38px; padding-inline: 0; width: 38px; }
   .hamper-vs01__product-add span { display: none; }
-  .hamper-vs01__inspector { display: none; }\n  .hamper-vs01__inspector.is-draft { background: var(--hamper-paper); border-radius: var(--radius-2xl) var(--radius-2xl) 0 0; bottom: 0; display: block; inset-inline: 0; max-height: 86dvh; min-height: 0; overflow: auto; position: fixed; top: auto; z-index: 1000; }
+  .hamper-vs01__inspector { display: none; }\n  .hamper-vs01__draft-backdrop { background: var(--color-surface-inverse); border: 0; display: block; inset: 0; opacity: .38; position: fixed; z-index: 990; }\n  .hamper-vs01__inspector.is-draft { animation: hamper-vs01-arrive 220ms cubic-bezier(.2,.8,.2,1) both; background: var(--hamper-paper); border-radius: var(--radius-2xl) var(--radius-2xl) 0 0; bottom: 0; display: block; inset-inline: 0; max-height: 86dvh; min-height: 0; overflow: auto; position: fixed; top: auto; z-index: 1000; }
   .hamper-vs01__discovery { gap: var(--space-3); grid-template-columns: 88px minmax(0, 1fr); min-height: 210px; padding: var(--space-4); }
   .hamper-vs01__discovery-art { max-width: 84px; }
   .hamper-vs01__discovery-art span { font-size: 1.4rem; }
