@@ -27,10 +27,12 @@ export type HamperDraftCommitOutcome = {
 };
 
 function stableStringify(value: unknown): string {
-  if (Array.isArray(value)) return \`[\${value.map(stableStringify).join(',')}]\`;
+  if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
   if (value && typeof value === 'object') {
     const record = value as Record<string, unknown>;
-    return \`{\${Object.keys(record).sort().map((key) => \`\${JSON.stringify(key)}:\${stableStringify(record[key])}\`).join(',')}}\`;
+    return '{' + Object.keys(record).sort().map((key) =>
+      JSON.stringify(key) + ':' + stableStringify(record[key])
+    ).join(',') + '}';
   }
   return JSON.stringify(value) ?? 'null';
 }
@@ -58,7 +60,7 @@ function buildCommitPayload(collection: HamperDraftCollection): HamperCollection
       sortOrder,
       lines: set.lines.map((line) => {
         const saved = line.savedItem;
-        if (!saved) throw new Error(\`Product Line \${line.lineId} chưa có snapshot giá và nguồn dữ liệu.\`);
+        if (!saved) throw new Error('Product Line ' + line.lineId + ' chưa có snapshot giá và nguồn dữ liệu.');
         return {
           lineId: line.lineId,
           catalogRowId: line.catalogRowId ?? null,
