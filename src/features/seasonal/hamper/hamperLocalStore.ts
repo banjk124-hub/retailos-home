@@ -698,7 +698,9 @@ export async function saveHamperWorkingState(
         return;
       }
       const now = record.updatedAt;
-      const giftSetId = current?.collection?.giftSets?.[0]?.giftSetId || 'legacy-gift-set:' + record.userId;
+      const existingGiftSetId = current?.collection?.giftSets?.[0]?.giftSetId;
+      const giftSetId = typeof existingGiftSetId === 'string' && UUID_PATTERN.test(existingGiftSetId) ? existingGiftSetId : crypto.randomUUID();
+      const existingLines = current?.collection?.giftSets?.[0]?.lines ?? [];
       const migrated = {
         draftId,
         ownerId: record.userId,
@@ -715,7 +717,8 @@ export async function saveHamperWorkingState(
             name: current?.collection?.giftSets?.[0]?.name || 'Gift Set 1',
             setQuantity: 1,
             lines: record.draftItems.map((item, index) => ({
-              lineId: item.lineId || 'legacy-line:' + record.userId + ':' + index,
+              lineId: typeof item.lineId === 'string' && UUID_PATTERN.test(item.lineId) ? item.lineId :
+                (typeof existingLines[index]?.lineId === 'string' && UUID_PATTERN.test(existingLines[index].lineId) ? existingLines[index].lineId : crypto.randomUUID()),
               goldcode: item.goldcode,
               barcode: item.barcode ?? item.savedItem?.barcode ?? '',
               ...(item.catalogRowId ? { catalogRowId: item.catalogRowId } : {}),
