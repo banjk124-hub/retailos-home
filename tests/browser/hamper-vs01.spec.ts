@@ -111,7 +111,7 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   await page.keyboard.press('Escape');
   await expect(destination).toHaveCount(0);
   const addToGiftSet = page.getByRole('button', { name: 'Thêm vào bộ quà' });
-  await expect(addToGiftSet).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Đóng chi tiết' })).toBeFocused();
   expect(await listDrafts('employee-a')).toHaveLength(0);
   await addToGiftSet.click();
   await expect(destination).toBeVisible();
@@ -187,6 +187,33 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   await page.getByRole('button', { name: 'Xác nhận thêm' }).click();
   await expect(page.getByText(/Đã tạo bản nháp và thêm sản phẩm đầu tiên/)).toBeVisible();
 
+  await page.locator('.hamper-vs01__draft-inspector')
+    .getByRole('button', { name: 'Đóng bảng bản nháp' }).click();
+  await productTrigger.click();
+  await page.getByRole('button', { name: 'Thêm vào bộ quà' }).click();
+  await expect(destination).toBeVisible();
+  const customerDestination = page.locator('.hamper-vs01__draft-list')
+    .getByRole('button', { name: /Bộ quà khách hàng thử nghiệm/ });
+  const displayDestination = page.locator('.hamper-vs01__draft-list')
+    .getByRole('button', { name: /Bộ trưng bày thử nghiệm/ });
+  await expect(customerDestination).toHaveAttribute('aria-pressed', 'true');
+  await expect(displayDestination).toHaveAttribute('aria-pressed', 'false');
+  await displayDestination.click();
+  await expect(displayDestination).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Xác nhận thêm' }).click();
+  await expect(page.getByText(/Đã thêm sản phẩm vào Bộ quà 01/)).toBeVisible();
+  await expect(destination).toHaveCount(0);
+  const displayAfterDestinationSwitch = (await listDrafts('employee-a'))
+    .find((draft) => draft.collection.collectionType === 'display');
+  expect(displayAfterDestinationSwitch?.localRevision).toBe(2);
+  expect(displayAfterDestinationSwitch?.collection.giftSets[0]?.lines.map((line) => ({
+    barcode: line.barcode,
+    quantityPerSet: line.quantityPerSet,
+  }))).toEqual([
+    { barcode: '8930001234567', quantityPerSet: 3 },
+    { barcode: '8930001234568', quantityPerSet: 1 },
+  ]);
+
   const allDrafts = await listDrafts('employee-a');
   expect(allDrafts).toHaveLength(2);
   const customerDraft = allDrafts.find((draft) => draft.collection.collectionType === 'customer');
@@ -224,7 +251,13 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   await expect(page.locator('#ready')).toHaveText('ready');
   await page.getByRole('button', { name: /Bản nháp/ }).click();
   await expect(page.getByRole('heading', { name: 'Bộ quà đang làm' })).toBeVisible();
-  await expect(page.getByText('Bộ quà khách hàng thử nghiệm')).toBeVisible();
+  await expect(page.locator('.hamper-vs01__active-draft-name')).toContainText('Bộ trưng bày thử nghiệm');
+  await page.locator('.hamper-vs01__draft-inspector')
+    .getByRole('button', { name: 'Chuyển sang bản nháp khác' }).click();
+  await page.locator('.hamper-vs01__draft-list')
+    .getByRole('button', { name: /Bộ quà khách hàng thử nghiệm/ }).click();
+  await expect(page.locator('.hamper-vs01__draft-list')).toHaveCount(0);
+  await expect(page.locator('.hamper-vs01__active-draft-name')).toContainText('Bộ quà khách hàng thử nghiệm');
   const active = await page.evaluate(async () => {
     const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
     return store.getActiveHamperWorkingDraft('employee-a');

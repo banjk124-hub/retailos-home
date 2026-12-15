@@ -10,6 +10,7 @@ import {
   deleteHamperWorkingDraft,
   getActiveHamperWorkingDraft,
   getHamperDraftMigrationStatus,
+  getHamperWorkingDraft,
   listHamperWorkingDrafts,
   saveHamperWorkingDraft,
   type HamperDraftCollection,
@@ -306,21 +307,24 @@ export function useHamperCatalogDrafts() {
     setDestinationOpen(true);
   }, []);
 
-  const resumeDraft = useCallback(async (draftId: string) => {
+  const resumeDraft = useCallback(async (draftId: string): Promise<boolean> => {
     const ownerId = userId;
-    if (!ownerId || currentOwnerIdRef.current !== ownerId) return;
+    if (!ownerId || currentOwnerIdRef.current !== ownerId) return false;
     try {
-      const draft = drafts.find((item) => item.draftId === draftId);
-      if (!draft) throw new Error('Không tìm thấy bản nháp.');
       await activateHamperWorkingDraft(ownerId, draftId);
-      if (currentOwnerIdRef.current !== ownerId) return;
+      const draft = await getHamperWorkingDraft(ownerId, draftId);
+      if (!draft) throw new Error('Không tìm thấy bản nháp.');
+      if (currentOwnerIdRef.current !== ownerId) return false;
+      setDrafts((current) => current.map((item) => item.draftId === draftId ? draft : item));
       setActiveDraft(draft);
       setSelectedGiftSetId(draft.collection.giftSets[0]?.giftSetId ?? null);
       setDraftPanelOpen(true);
+      return true;
     } catch (cause) {
       if (currentOwnerIdRef.current === ownerId) setError(cause instanceof Error ? cause.message : 'Không thể mở bản nháp.');
+      return false;
     }
-  }, [currentOwnerIdRef, drafts, userId]);
+  }, [currentOwnerIdRef, userId]);
 
   const removeDraft = useCallback(async (draftId: string) => {
     const ownerId = userId;

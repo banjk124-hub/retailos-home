@@ -64,7 +64,7 @@ Slices are end-to-end capabilities, not screen-only tickets. Each slice must pas
 
 - Catalog is the default landing View and remains read-only.
 - Product Detail is contextual and read-only until explicit Add.
-- Add Destination is shown only when the target draft/Gift Set is ambiguous.
+- Add Destination appears only after explicit Add; a known active draft/Gift Set is preselected, while an unresolved target requires explicit selection or creation.
 - First Add lazily creates the selected Display or Customer Collection draft and first Gift Set; no draft is created by browsing or inspecting.
 - Preserve distinct catalog-row identity; repeated GOLDCODE or changed BARCODE does not silently merge unrelated rows.
 - Quantity per Gift Set and Gift Set set quantity remain separate.
@@ -76,7 +76,7 @@ Slices are end-to-end capabilities, not screen-only tickets. Each slice must pas
 
 ### VS-02 — Draft Library and multiple-draft lifecycle
 
-List, resume, inspect, rename, delete, switch and recover multiple independent drafts. Local delete must not archive a committed Collection. Unresolved commit intent blocks destructive actions. Employee/account isolation and legacy v3 migration must remain safe.
+List, resume, inspect, rename, delete, switch and recover multiple independent drafts. Isolate malformed/corrupt records so one damaged draft cannot block healthy drafts; preserve original data and provide an explicit recovery path. Local delete must not archive a committed Collection. Unresolved commit intent blocks destructive actions. Employee/account isolation and legacy v3 migration must remain safe.
 
 ### VS-03 — Gift Set Editor and Collection Workspace
 
@@ -172,7 +172,8 @@ The feature-local visual language is deliberately expressed through the composit
 - [ ] Automated browser coverage for Catalog → Detail → Destination → Draft persistence and reload.
 - [ ] Authenticated browser verification of owner isolation and no remote draft mutation.
 - [ ] Mobile iOS/Android and tablet geometry, keyboard, focus, interruption and reduced-motion acceptance.
-- [ ] Multi-tab stale-revision behavior and corrupt-draft isolation acceptance.
+- [ ] Multi-tab stale-revision behavior and no-overwrite recovery acceptance.
+- [ ] Corrupt-draft isolation/quarantine (VS-02 recovery gate; no schema change is introduced in VS-01).
 - [ ] Full consumer audit and safe retirement of obsolete single-draft UI/store paths.
 
 **Current status:** implementation is present in PR #365, but VS-01 remains **in progress** until CI and the remaining acceptance gates are verified.

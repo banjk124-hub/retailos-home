@@ -165,9 +165,11 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
   };
 
   const selectDraft = async (draft: HamperDraftRecord) => {
-    await vm.resumeDraft(draft.draftId);
+    const resumed = await vm.resumeDraft(draft.draftId);
+    if (!resumed) return;
     setDestinationDraftId(draft.draftId);
     setDestinationGiftSetId(draft.collection.giftSets[0]?.giftSetId ?? '');
+    setShowDraftList(false);
   };
 
   const renderDraftList = (forDestination = false) => (
