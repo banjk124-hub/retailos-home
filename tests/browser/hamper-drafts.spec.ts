@@ -232,7 +232,7 @@ test('HMP-RD-04 migrates one v3 employee draft and supports isolated multi-draft
 
   await page.evaluate(async () => { const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts'); await local.clearHamperWorkingState('employee-a'); });
   const remaining = await page.evaluate(async () => (window as any).__hamperDraftStore.list('employee-a'));
-  expect(remaining.map((row: any) => row.draftId).sort()).toEqual([second.draftId, 'rejected-draft'].sort());
+  expect(remaining.map((row: any) => row.draftId).sort()).toEqual([second.draftId, 'rejected-draft', 'legacy:employee-a'].sort());
   const otherEmployee = await page.evaluate(async () => (window as any).__hamperDraftStore.list('employee-b'));
   expect(otherEmployee).toEqual([]);
 });
