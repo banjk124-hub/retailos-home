@@ -47,7 +47,8 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
   const [deleteTarget, setDeleteTarget] = useState<HamperDraftRecord | null>(null);
   const [showCreateDestination, setShowCreateDestination] = useState(false);
   const [showDraftList, setShowDraftList] = useState(false);
-  const [retainedDetailProduct, setRetainedDetailProduct] = useState<HamperProduct | null>(null);\n  const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const [retainedDetailProduct, setRetainedDetailProduct] = useState<HamperProduct | null>(null);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
 
   const activeSet = vm.selectedGiftSet;
   const activeLines = useMemo(() => (activeSet?.lines ?? []).map((line) => ({
@@ -61,7 +62,14 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
   const destinationMotion = useMotionSheetPresence(vm.destinationOpen, () => vm.setDestinationOpen(false));
   const destinationRef = useModalFocus<HTMLElement>(destinationMotion.isPresent && !destinationMotion.isExiting, destinationMotion.requestClose);
   const detailMotion = useMotionSheetPresence(Boolean(vm.detailProduct), vm.closeProduct);
-  useEffect(() => { if (vm.detailProduct) setRetainedDetailProduct(vm.detailProduct); }, [vm.detailProduct]);\n  useEffect(() => {\n    const media = window.matchMedia('(max-width: 760px)');\n    const update = () => setIsMobileViewport(media.matches);\n    update();\n    media.addEventListener('change', update);\n    return () => media.removeEventListener('change', update);\n  }, []);
+  useEffect(() => { if (vm.detailProduct) setRetainedDetailProduct(vm.detailProduct); }, [vm.detailProduct]);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 760px)');
+    const update = () => setIsMobileViewport(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
   const deleteDialogRef = useModalFocus<HTMLElement>(Boolean(deleteTarget), () => setDeleteTarget(null));
 
   const openDestination = (product: HamperProduct) => {
