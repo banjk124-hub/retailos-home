@@ -115,7 +115,7 @@ function transact<T>(
 ): Promise<T> {
   return openDatabase(ownerId).then((database) => new Promise<T>((resolve, reject) => {
     const transaction = database.transaction([DRAFTS_STORE, ACTIVE_STORE], mode);
-    let value: T;
+    let value!: T;
     let ready = false;
     let settled = false;
     const fail = (error: unknown) => {
