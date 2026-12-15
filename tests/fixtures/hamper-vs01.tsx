@@ -20,7 +20,7 @@ async function start() {
       goldcode: '000123',
       name: 'Bơ lạt Anchor 200G',
       barcode: '8930001234567',
-      stock: 25,
+      stock: 1,
       imageUrl: null,
       displayPriceRaw: '103500',
       searchText: 'bo lat anchor 200g 000123 8930001234567',
