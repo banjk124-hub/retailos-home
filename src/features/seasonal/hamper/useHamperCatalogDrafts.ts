@@ -136,6 +136,7 @@ export function useHamperCatalogDrafts() {
   );
 
   const openProduct = useCallback((product: HamperProduct) => {
+    setDraftPanelOpen(false);
     setPendingProduct(product);
     setPendingQuantity(1);
     setDetailProduct(product);
