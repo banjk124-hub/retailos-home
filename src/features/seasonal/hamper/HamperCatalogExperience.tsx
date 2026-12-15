@@ -256,7 +256,8 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
           )}
         </main>
 
-        {vm.draftPanelOpen && <button type="button" className="hamper-vs01__draft-backdrop" aria-label="Đóng bảng bản nháp" onClick={() => vm.setDraftPanelOpen(false)} />}\n        <aside aria-label="Bảng thông tin và bản nháp" className={'hamper-vs01__inspector' + (vm.draftPanelOpen ? ' is-draft' : '')}>
+        {vm.draftPanelOpen && <button type="button" className="hamper-vs01__draft-backdrop" aria-label="Đóng bảng bản nháp" onClick={() => vm.setDraftPanelOpen(false)} />}
+        <aside aria-label="Bảng thông tin và bản nháp" className={'hamper-vs01__inspector' + (vm.draftPanelOpen ? ' is-draft' : '')}>
           {vm.draftPanelOpen ? (
             <section className="hamper-vs01__draft-inspector">
               <header><div><span className="hamper-vs01__section-kicker">02 / CÔNG VIỆC CỦA BẠN</span><h2>{vm.activeDraft ? 'Bộ quà đang làm' : 'Bản nháp trên thiết bị'}</h2></div><button type="button" className="hamper-vs01__icon-button" onClick={() => vm.setDraftPanelOpen(false)} aria-label="Đóng bảng bản nháp"><Icon icon={X} size={18} /></button></header>
