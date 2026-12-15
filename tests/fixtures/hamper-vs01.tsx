@@ -41,7 +41,7 @@ async function start() {
       name: 'Bơ lạt Anchor 200G',
       barcode: '8930001234567',
       stock: 1,
-      imageUrl: null,
+      imageUrl: '/hamper-broken-image.png',
       displayPriceRaw: '103500',
       searchText: 'bo lat anchor 200g 000123 8930001234567',
       catalogRowId: 'fixture-row-anchor-200g',
