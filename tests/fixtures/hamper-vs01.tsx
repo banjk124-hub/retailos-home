@@ -1,7 +1,8 @@
 import { createElement, useEffect, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import HamperCatalogExperience from '../../src/features/seasonal/hamper/HamperCatalogExperience';
-import { MotionProvider } from '../../src/shared/motion';
+import { MotionBoundary, MotionProvider } from '../../src/shared/motion';
+import { AppErrorBoundary } from '../../src/shared/components/AppErrorBoundary';
 import { supabaseClient } from '../../src/features/auth/services/supabaseClient';
 import { commitHamperCatalogCache } from '../../src/features/seasonal/hamper/hamperLocalStore';
 
@@ -58,13 +59,20 @@ async function start() {
     }],
   });
 
-  createRoot(document.getElementById('root')!).render(createElement(MotionProvider, null,
-    createElement(FixtureReady, null, createElement(HamperCatalogExperience, {
-      isOffline: false,
-      employeeName: 'Nhân viên thử',
-      onBack: () => undefined,
-    })),
-  ));
+  createRoot(document.getElementById('root')!).render(createElement(AppErrorBoundary, {
+    onError: (error) => {
+      document.getElementById('ready')!.textContent = 'error';
+      document.getElementById('ready')!.setAttribute('data-error', error.message);
+    },
+  }, createElement(MotionProvider, null,
+    createElement(MotionBoundary, null,
+      createElement(FixtureReady, null, createElement(HamperCatalogExperience, {
+        isOffline: false,
+        employeeName: 'Nhân viên thử',
+        onBack: () => undefined,
+      })),
+    ),
+  )));
 }
 
 void start().catch((error) => {
