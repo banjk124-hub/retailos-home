@@ -3,8 +3,6 @@ import { supabaseClient } from '../../auth/services/supabaseClient';
 import { HAMPER_CATALOG_CACHE_UPDATED_EVENT, startHamperCatalogSync } from './hamperCatalogSync';
 import {
   getHamperCatalogCache,
-  getHamperWorkingState,
-  type HamperCatalogRecord,
 } from './hamperLocalStore';
 import {
   activateHamperWorkingDraft,
