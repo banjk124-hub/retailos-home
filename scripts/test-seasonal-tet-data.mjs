@@ -411,7 +411,7 @@ assert.match(hamperMultiRowMigration, /revoke all on function private\.save_tet_
 assert.match(hamperMultiRowMigration, /grant execute on function private\.save_tet_hamper_impl[^\n]*to authenticated/i);
 assert.match(hamperMultiRowMigration, /delete from public\.tet_hamper_items[\s\S]*insert into public\.tet_hamper_items/,
   "Saving remains an atomic full replacement of the selected hamper's line set.");
-assert.match(hamperLocalStore, /new Set\(hamper\.items\.map\(\(item\) => item\.id\)\)/,
+assert.match(hamperLocalStore, /new Set\(items\.map\(\(item\) => item\.id\)\)/,
   "The local committed snapshot validates row UUID identity, not GOLDCODE uniqueness.");
 assert.doesNotMatch(hamperLocalStore, /new Set\(hamper\.items\.map\(\(item\) => item\.goldcode\)\)/);
 assert.doesNotMatch(hamperLocalStore, /new Set\(state\.pendingMutation\.items\.map\(\(item\) => item\.goldcode\)\)/,
