@@ -206,6 +206,12 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
+/** Open/upgrade the feature database without reading a particular employee's legacy record. */
+export async function ensureHamperLocalDatabaseReady(): Promise<void> {
+  const database = await openDatabase();
+  database.close();
+}
+
 function transact<T>(
   storeName: string,
   mode: IDBTransactionMode,
