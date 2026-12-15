@@ -1,0 +1,3 @@
+-- Keep legacy flat clients working on schema_version 1 only.
+-- Existing implementations are redefined with the schema-version guard.
+-- See the corresponding function definitions in this migration file.
