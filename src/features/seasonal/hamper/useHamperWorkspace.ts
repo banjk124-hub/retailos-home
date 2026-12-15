@@ -296,6 +296,10 @@ export function useHamperWorkspace({
         getHamperSharedDetail(HAMPER_SHARED_CACHE_SCOPE, hamperId),
       ]);
       cached = detail;
+      if (cached?.schemaVersion === 2) {
+        setError('Bộ quà này đã dùng cấu trúc Collection mới. Cần mở bằng trải nghiệm Hamper mới để tránh làm phẳng Gift Set.');
+        return null;
+      }
       const summary = index?.entries.find((entry) => entry.id === hamperId);
       if (cached && !force && (!summary || cached.revision >= summary.revision)) return cached;
       if ((isOffline || !navigator.onLine) && cached) return cached;
@@ -348,6 +352,10 @@ export function useHamperWorkspace({
   }, [client, workspaceUserId, isOffline]);
 
   const selectHamper = useCallback((hamper: SavedHamper) => {
+    if (hamper.schemaVersion === 2) {
+      setError('Bộ quà này đã dùng cấu trúc Collection mới. Không thể mở bằng workspace cũ.');
+      return;
+    }
     openRequestRef.current += 1;
     setSelectedHamper(hamper);
     setHamperName(hamper.name);
