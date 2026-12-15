@@ -36,7 +36,7 @@ TD is a continuous work item inside each vertical slice, not a final cleanup pha
 - At VS entry, inspect affected source, existing consumers, data contract, shared primitives, CSS ownership, tests and relevant migrations. At VS exit, repeat the audit against the completed slice.
 - Classify each finding as **Fix now**, **Retain with rationale**, **Defer with exit criteria**, or **Retire with consumer proof**. Record severity, affected layer (code/data/UX/test/docs), owning VS and evidence.
 - Never remove a feature, state, visual treatment, interaction, compatibility path or business invariant merely to satisfy a test. First determine whether the fixture, test expectation, runtime wrapper or implementation is wrong.
-- Tests derive from the approved business contract, ED journey and PCR-01 ownership. They exercise the actual entry adapter and required provider/runtime context, then verify screen states, individual actions, feedback, motion, focus and durable data outcomes.
+- Tests derive from the approved business contract, ED journey and PCR-01 ownership. They exercise the actual entry adapter, production global CSS/font stack, viewport metadata and required provider/runtime context, then verify screen states, individual actions, feedback, motion, focus and durable data outcomes.
 - Legacy-path tests remain regression evidence while legacy consumers exist. Do not count them as acceptance evidence for the replacement experience, and do not delete them until the replacement is proven and the old path has a documented retirement decision.
 - A deferred TD item must have an explicit reason and measurable exit condition; “later cleanup” is not an acceptable disposition.
 
