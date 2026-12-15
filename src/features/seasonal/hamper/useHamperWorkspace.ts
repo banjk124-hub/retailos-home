@@ -1030,14 +1030,12 @@ export function useHamperWorkspace({
       const authoritativeSaved = await getSavedHamperCollection(client, savedResult.id);
       if (!authoritativeSaved) throw new Error('Không thể đọc lại Collection sau khi máy chủ xác nhận lưu.');
       const saved: SavedHamper = authoritativeSaved;
-      if (!pendingCommit) {
-        pendingServerCommitRef.current = {
-          saved,
-          userId,
-          fingerprint: submittedFingerprint,
-          items: submittedItems,
-        };
-      }
+      pendingServerCommitRef.current = {
+        saved,
+        userId,
+        fingerprint: submittedFingerprint,
+        items: submittedItems,
+      };
       const draftStillMatchesCommittedPayload = submittedFingerprint === fingerprint;
 
       // A successful mutation response is not copied into shared cache. Read the
