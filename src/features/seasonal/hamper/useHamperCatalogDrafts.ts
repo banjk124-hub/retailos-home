@@ -54,6 +54,7 @@ export function useHamperCatalogDrafts() {
   const [pendingProduct, setPendingProduct] = useState<HamperProduct | null>(null);
   const [migrationWarning, setMigrationWarning] = useState('');
   const operationRef = useRef(false);
+  const draftLoadSequenceRef = useRef(0);
   const migrationNoticeShownRef = useRef(false);
 
   const refreshCatalog = useCallback(async () => {
@@ -69,6 +70,7 @@ export function useHamperCatalogDrafts() {
   }, []);
 
   const refreshDrafts = useCallback(async (ownerId = userId) => {
+    const sequence = ++draftLoadSequenceRef.current;
     if (!ownerId) { setDrafts([]); setActiveDraft(null); setDraftsReady(true); return; }
     try {
       const [records, activeRecord, migration] = await Promise.all([
@@ -76,6 +78,7 @@ export function useHamperCatalogDrafts() {
         getActiveHamperWorkingDraft(ownerId),
         getHamperDraftMigrationStatus(ownerId),
       ]);
+      if (sequence !== draftLoadSequenceRef.current) return;
       setDrafts(records);
       setActiveDraft((current) => activeRecord ?? (current ? records.find((draft) => draft.draftId === current.draftId) ?? null : null));
       if (activeRecord) setSelectedGiftSetId((current) => current && activeRecord.collection.giftSets.some((set) => set.giftSetId === current) ? current : activeRecord.collection.giftSets[0]?.giftSetId ?? null);
@@ -86,9 +89,9 @@ export function useHamperCatalogDrafts() {
         setNotice('Đã khôi phục bản nháp trước đây vào thư viện bản nháp trên thiết bị.');
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Không thể đọc thư viện bản nháp.');
+      if (sequence === draftLoadSequenceRef.current) setError(cause instanceof Error ? cause.message : 'Không thể đọc thư viện bản nháp.');
     } finally {
-      setDraftsReady(true);
+      if (sequence === draftLoadSequenceRef.current) setDraftsReady(true);
     }
   }, [userId]);
 
@@ -104,6 +107,7 @@ export function useHamperCatalogDrafts() {
     });
     const { data } = client.auth.onAuthStateChange((_event, session) => {
       if (!alive) return;
+      draftLoadSequenceRef.current += 1;
       setUserId(session?.user.id ?? null);
       setDraftsReady(false);
       setDrafts([]);
