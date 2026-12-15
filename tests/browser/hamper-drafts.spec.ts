@@ -75,6 +75,60 @@ test('HMP-RD-04 migrates one v3 employee draft and supports isolated multi-draft
     },
   }));
   expect(second.localRevision).toBe(0);
+
+  const intent = {
+    requestId: '11111111-1111-4111-8111-111111111111',
+    collectionId: '22222222-2222-4222-8222-222222222222',
+    expectedRemoteRevision: 0,
+    payloadFingerprint: 'normalized-payload-fingerprint',
+    createdAt: '2026-12-15T12:00:00.000Z',
+    outcomeUnknown: true,
+  };
+  const pendingCommit = await page.evaluate(async ({ draftId, intent }) => {
+    const store: any = (window as any).__hamperDraftStore;
+    const draft = (await store.list('employee-a')).find((row: any) => row.draftId === draftId);
+    return store.save({
+      ownerId: 'employee-a',
+      draftId,
+      expectedLocalRevision: 0,
+      collection: draft.collection,
+      commitIntent: intent,
+    });
+  }, { draftId: second.draftId, intent });
+  expect(pendingCommit.localRevision).toBe(1);
+  const blockedEdit = await page.evaluate(async (draftId) => {
+    try {
+      const store: any = (window as any).__hamperDraftStore;
+      const draft = await store.getActive('employee-a');
+      await store.save({
+        ownerId: 'employee-a',
+        draftId,
+        expectedLocalRevision: draft.localRevision,
+        collection: draft.collection,
+      });
+      return 'unexpected-success';
+    } catch (error) {
+      return String((error as Error).message);
+    }
+  }, second.draftId);
+  expect(blockedEdit).toContain('COMMIT_INTENT_UNRESOLVED');
+
+  const resolvedCommit = await page.evaluate(async ({ draftId, intent }) => {
+    const store: any = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
+    return store.resolveHamperWorkingDraftCommitIntent({
+      ownerId: 'employee-a',
+      draftId,
+      requestId: intent.requestId,
+      collectionId: intent.collectionId,
+      committedRevision: 1,
+    });
+  }, { draftId: second.draftId, intent });
+  expect(resolvedCommit).toMatchObject({
+    localRevision: 2,
+    baseCollectionId: intent.collectionId,
+    baseRemoteRevision: 1,
+    commitIntent: null,
+  });
   await expect.poll(async () => page.evaluate(async () => (window as any).__hamperDraftStore.list('employee-a').then((rows: unknown[]) => rows.length))).toBe(2);
 
   const saved = await page.evaluate(async () => {
