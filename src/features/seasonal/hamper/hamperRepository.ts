@@ -81,7 +81,7 @@ export type HamperCollectionCommitPayload = {
 export type HamperCollectionSnapshot = HamperSavedSnapshot & {
   collectionType: 'display' | 'customer';
   customer: HamperCollectionCommitPayload['customer'];
-  schemaVersion: 2;
+  schemaVersion: 1 | 2;
   giftSets: Array<{
     giftSetId: string;
     name: string;
@@ -104,7 +104,7 @@ function parseCollectionSnapshot(value: unknown): HamperCollectionSnapshot {
       (row.status !== 'active' && row.status !== 'archived') ||
       typeof row.created_at !== 'string' || typeof row.updated_at !== 'string' ||
       (row.collectionType !== 'display' && row.collectionType !== 'customer') ||
-      row.schemaVersion !== 2 || !Array.isArray(row.items) || !Array.isArray(row.giftSets)) {
+      (row.schemaVersion !== 1 && row.schemaVersion !== 2) || !Array.isArray(row.items) || !Array.isArray(row.giftSets)) {
     throw new Error('Collection authoritative response is incomplete.');
   }
   const items = row.items.map((item: any) => ({
@@ -151,7 +151,7 @@ function parseCollectionSnapshot(value: unknown): HamperCollectionSnapshot {
     items,
     collectionType: row.collectionType,
     customer,
-    schemaVersion: 2,
+    schemaVersion: row.schemaVersion,
     giftSets,
   };
   if (snapshot.collectionType === 'display' && snapshot.customer !== null) {
