@@ -237,6 +237,7 @@ assert.doesNotMatch(hamperDraftExperience, /product\.stock <= 0|pendingQuantity 
 assert.match(hamperDraftExperience, /onAuthStateChange/);
 assert.doesNotMatch(hamperDraftExperience, /client\.rpc\(|startHamperCatalogSync/);
 assert.match(hamperCss, /prefers-reduced-motion: reduce/);
+assert.doesNotMatch(hamperCss, /\\\\n/, "Hamper stylesheet must use real line breaks, not literal \\n sequences.");
 assert.match(hamperCss, /--font-family-ui/);
 assert.match(hamperCss, /--color-brand-primary/);
 assert.match(hamperCss, /--space-/);
