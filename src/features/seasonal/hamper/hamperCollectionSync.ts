@@ -66,6 +66,7 @@ export function startHamperCollectionSync(client: SupabaseClient | null): () => 
       lastEventAt: asOf,
     });
     failureCount = 0;
+    replayedCount = 0;
     clearRetry();
     dispatchUpdated();
   };
