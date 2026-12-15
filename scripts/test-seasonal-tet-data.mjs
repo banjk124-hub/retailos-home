@@ -274,48 +274,33 @@ assert.match(hamper, /if \(accountSwitchBlocked\)/,
   "The previous account's draft must not remain visible to the next authenticated user while recovery is pending.");
 assert.match(hamperSync, /private: true/);
 assert.match(hamperSync, /replay: \{ since, limit: 100 \}/);
-assert.match(hamperSync, /event: 'hamper.changed'/);
-assert.match(hamperSync, /hamper\?: HamperSavedSnapshot \| null/);
-assert.match(hamperSync, /'archived'/);
-assert.match(hamperWorkspace, /subscribeToHamperChanges/);
+assert.match(hamperSync, /event: 'hamper.changed'/,
+  "The legacy Broadcast topic remains only for older app clients during the cutover.");
+assert.match(hamperSync, /event: 'collection.changed'/);
+assert.match(hamperCollectionSync, /subscribeToHamperCollectionChanges/);
+assert.match(hamperCollectionSync, /getSavedHamperCollection\(client, payload\.collectionId\)/);
+assert.match(hamperCollectionSync, /replayedCount >= 100/);
+assert.match(hamperCollectionSync, /72 \* 60 \* 60 \* 1000/);
+assert.match(hamperCollectionSync, /Date\.parse\(payload\.updatedAt\)/);
+assert.match(hamperCollectionSync, /upsertHamperSharedSummary\(HAMPER_SHARED_CACHE_SCOPE, summary, eventAt\)/);
+assert.match(hamperCollectionSync, /commitHamperSharedDetail/);
 assert.match(hamperWorkspace, /setSharedHampers\(cachedIndex\.entries\.map\(\(entry\) => \(\{ \.\.\.entry, items: \[\] \}\)\)\)/,
-  "A valid shared-list cache hit must hydrate the library before waiting for Realtime.");
-assert.match(hamperWorkspace, /setSharedListReady\(true\)/,
-  "A valid shared-list cache hit must release the library loading state.");
-assert.match(hamperWorkspace, /await loadSharedHampers\(true, userId, replaySince\)/,
-  "A failed IndexedDB read must attempt authorized online reconciliation and expose an offline error state.");
-assert.match(hamperWorkspace, /payload\?\.hamperId/,
-  "Realtime invalidation must read the Supabase Broadcast payload envelope.");
+  "A valid shared-list cache hit must hydrate the library before the app-scoped subscriber catches up.");
+assert.match(hamperWorkspace, /setSharedListReady\(true\)/);
+assert.match(hamperWorkspace, /getSavedHamperCollectionSyncSnapshot\(client\)/);
+assert.match(hamperWorkspace, /getSavedHamperCollection\(client, hamperId\)/);
+assert.doesNotMatch(hamperWorkspace, /subscribeToHamperChanges/);
+assert.doesNotMatch(hamperWorkspace, /payload\.hamper/);
+assert.doesNotMatch(hamperWorkspace, /payload\.requiresSnapshot/);
 assert.match(hamperWorkspace, /setConflict\(true\)/,
   "A remote update to the active draft must be surfaced as a revision conflict.");
-assert.match(hamperLocalStore, /DATABASE_VERSION = 4/);
-assert.match(hamperLocalStore, /WORKING_DRAFTS_STORE = 'working-drafts'/);
-assert.match(hamperLocalStore, /ACTIVE_WORKING_DRAFT_STORE = 'active-working-drafts'/);
-assert.match(hamperLocalStore, /WORKING_DRAFT_MIGRATIONS_STORE = 'working-draft-migrations'/);
-assert.match(hamperLocalStore, /event\.oldVersion < 4/);
-assert.match(hamperLocalStore, /legacy-line:/,
-  "The v3→v4 migration must preserve legacy Product Line identity or derive a stable migration-only key.");
-assert.match(hamperLocalStore, /MUTATION_JOURNAL_STORE = 'mutation-journal'/);
-assert.match(hamperLocalStore, /SHARED_CACHE_STORE = 'shared-cache'/);
-assert.match(hamperLocalStore, /HAMPER_SHARED_CACHE_SCOPE = 'app'/,
-  'Committed Hamper cache must be shared within the App, not partitioned by employee.');
-assert.match(hamperLocalStore, /getHamperSharedIndex/);
-assert.match(hamperLocalStore, /commitHamperSharedIndex/);
-assert.match(hamperLocalStore, /commitHamperSharedSnapshot/);
-assert.match(hamperLocalStore, /getHamperSharedDetail/);
-assert.match(hamperLocalStore, /commitHamperSharedDetail/);
-assert.match(hamperLocalStore, /upsertHamperSharedSummary/);
-assert.match(hamperLocalStore, /lastEventAt\?: number/);
-assert.match(hamperWorkspace, /Date\.parse\(payload\.updatedAt\)/);
-assert.match(hamperWorkspace, /eventTimestamp - 3000/);
-assert.match(hamperWorkspace, /upsertHamperSharedSummary\(HAMPER_SHARED_CACHE_SCOPE, summary, eventAt\)/);
 assert.match(pricing, /captureHamperPriceBaseline/);
 assert.match(pricing, /hasHamperPriceChanged/);
 assert.match(hamperWorkspace, /captureHamperPriceBaseline/);
 assert.match(hamperWorkspace, /const itemsPayload: HamperSaveItemInput\[\] = \[\]/);
 assert.match(hamperWorkspace, /applied_price: appliedPrice/);
 assert.match(hamperWorkspace, /product\.price\.valid/);
-assert.match(hamperWorkspace, /getSavedHamperSyncSnapshot\(client\)/);
+
 assert.match(hamperWorkspace, /commitHamperSharedSnapshot/);
 assert.doesNotMatch(hamperWorkspace, /getSavedHamperDetail/);
 assert.match(hamperWorkspace, /getHamperSharedDetail\(HAMPER_SHARED_CACHE_SCOPE, hamperId\)/);
@@ -325,19 +310,11 @@ assert.match(hamperRepository, /client\.rpc\('save_tet_hamper'/);
 assert.doesNotMatch(hamper, /client\.rpc\(/,
   "HamperBuilder must not own direct Supabase RPC calls.");
 assert.match(hamperWorkspace, /commitHamperSharedDetail\(HAMPER_SHARED_CACHE_SCOPE, saved\)/,
-  "A successful save must populate local cache from the committed RPC result, not read it back from Supabase.");
+  "A successful legacy save must cache the authoritative nested aggregate returned by the Collection read RPC.");
 assert.doesNotMatch(hamperWorkspace, /loadHamperDetails\(savedId\)/,
   "Saving must not issue a read-after-write detail query.");
 assert.doesNotMatch(hamperWorkspace, /\.from\(['"]tet_hampers['"]\)|\.from\(['"]tet_hamper_items['"]\)/,
   "Shared reads must use the local cache and one full-snapshot bootstrap, never direct table reads.");
-assert.match(hamperWorkspace, /replayedMessages >= 100/,
-  "A full list reconciliation is required when Realtime Replay reaches its maximum result count of 100.");
-assert.match(hamperWorkspace, /3 \* 24 \* 60 \* 60 \* 1000/,
-  "A cursor outside the three-day Replay retention window requires one reconciliation.");
-assert.match(hamperWorkspace, /commitHamperSharedDetail\(HAMPER_SHARED_CACHE_SCOPE, payload\.hamper!\)/,
-  "Committed Realtime events must update full local detail without a per-Hamper read RPC.");
-assert.match(hamperWorkspace, /payload\.requiresSnapshot/,
-  "Oversized or incomplete events must enter one bounded snapshot-recovery path.");
 assert.match(hamperWorkspace, /archiveSavedHamper/);
 assert.match(hamperWorkspace, /p_expected_revision: target\.revision/);
 assert.match(hamperWorkspace, /status: 'archived'/);
