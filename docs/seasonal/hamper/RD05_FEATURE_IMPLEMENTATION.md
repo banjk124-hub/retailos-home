@@ -102,3 +102,66 @@ Remove obsolete flat builder, single Working State mirrors, duplicate save paths
 - Post-merge CI #3829 / run `49603570649`: PASS on `77000b75e514ef9d6f4f12b58fb4e53de3433c64`.
 - VS-01 is the first implementation slice. It is not complete until code, tests and exact-head CI satisfy its exit gates.
 - RD-06 acceptance remains separate and is not inferred from source presence or CI.
+
+
+## 7. VS-01 implementation record — PR #365
+
+**Implementation status:** source implementation opened in draft PR #365; exact-head CI and browser/runtime acceptance are pending. Do not mark VS-01 complete until the gates below pass.
+
+### 7.1 ED surface and visual-system decisions implemented
+
+| ED discipline | VS-01 implementation |
+|---|---|
+| Surface architecture | Catalog landing View; Product Detail contextual inspector on desktop / bottom sheet on mobile; Add Destination decision overlay; Draft Inspector / local Draft Library panel. |
+| Layout | Desktop catalog + contextual inspector two-column workbench; mobile single-column discovery with independent contextual sheets; tablet still requires explicit acceptance and tuning. |
+| Visual language | Feature-local warm editorial gift-workbench expression, using RetailOS semantic brand red, neutral surfaces and restrained warm emphasis. No separate global theme or token namespace. |
+| Color | Semantic brand, text, surface, border and status tokens; price/stock/validation states remain semantic and are not encoded by decorative color alone. |
+| Typography | Existing RetailOS UI font and type roles; Vietnamese copy, hierarchy, tabular numeric values and source identifiers are differentiated by semantic role. |
+| Spacing / geometry | Existing spacing and radius tokens; catalog rows prioritize image, product name, applied price and stock; detail information is grouped by decision relevance. |
+| Motion | Existing MotionButton / MotionCascade / MotionSheet primitives; contextual detail presentation, localized action acknowledgement and reduced-motion CSS fallback. No data-refresh progress choreography. |
+| Interaction / focus | Product inspection and pending quantity are transient; Add Destination owns the mutation decision; focus is trapped/restored for detail and destination modal contexts. |
+| Responsive behavior | Mobile inspector becomes a bottom sheet; desktop inspector stays in the workbench. Tablet and physical-device geometry are not yet accepted. |
+
+The feature-local visual language is deliberately expressed through the composition and material treatment, not a new hardcoded palette or font. It remains compatible with the RetailOS brand without forcing the generic legacy builder layout.
+
+### 7.2 PCR-01 / persistence behavior implemented
+
+- The feature reads the existing Hamper Feature Cache (LKG) and listens for the app-scoped catalog-cache committed event.
+- The app runtime remains the sole owner of `startHamperCatalogSync()`; the route does not start a duplicate processor or subscription lifecycle.
+- Product Detail and pending quantity do not write to IndexedDB or Supabase.
+- Explicit Add creates a nested Collection + first Gift Set + Product Line, or saves into the selected draft/Gift Set, using `hamperDraftStore` and expected local revision.
+- Active Draft identity is restored from the IndexedDB active-draft pointer while Catalog remains the landing View.
+- No draft autosave RPC, Supabase table mutation, Realtime broadcast, or cross-device draft sync is used.
+- Price baseline is captured at the moment of Add. If current product resolution/price becomes unavailable, the UI retains the saved baseline and indicates the unresolved/current-price condition rather than silently treating the amount as zero.
+- Catalog refresh is independent of the local draft transaction and does not overwrite the Working Draft.
+
+### 7.3 Source changes in PR #365
+
+- `HamperBuilder.tsx` is now the route entry adapter for `HamperCatalogExperience`; the legacy single-draft builder is no longer mounted by the feature route.
+- `HamperCatalogExperience.tsx` owns VS-01 surface composition and task interactions.
+- `useHamperCatalogDrafts.ts` owns Catalog LKG consumption, authenticated owner context and local multi-draft commands.
+- `hamper-vs01.css` owns feature-local composition while consuming canonical RetailOS design tokens.
+- Legacy single-draft files remain in the tree pending a full consumer/test/import audit. Their presence is not approval to keep their behavior in the active route. Do not delete them until migration, tests and all consumers are proven safe to retire.
+- No Supabase migration, RPC, RLS, schema, Production data or deployment was changed in this PR.
+
+### 7.4 VS-01 acceptance status
+
+- [x] Catalog is the default route View.
+- [x] Browse/search/scan/detail inspection does not create a draft.
+- [x] Product Detail owns pending quantity per Gift Set; quantity is not persisted before explicit Add.
+- [x] Add Destination identifies a new Display/Customer Collection or an existing local draft and Gift Set.
+- [x] First Add creates the first Gift Set and Product Line in one draft creation operation.
+- [x] Existing multi-drafts can be selected and a Gift Set destination is explicit.
+- [x] Product row identity and per-line identity are retained; duplicate rows are not merged by GOLDCODE alone.
+- [x] Draft writes use local revision guard and durable IndexedDB store.
+- [x] Feature route does not duplicate the app-scoped catalog processor.
+- [x] Draft path does not call Supabase mutation or emit Realtime.
+- [x] Query and catalog View remain mounted while contextual surfaces are opened/closed.
+- [ ] Exact-head TypeScript and production build CI passes.
+- [ ] Automated browser coverage for Catalog → Detail → Destination → Draft persistence and reload.
+- [ ] Authenticated browser verification of owner isolation and no remote draft mutation.
+- [ ] Mobile iOS/Android and tablet geometry, keyboard, focus, interruption and reduced-motion acceptance.
+- [ ] Multi-tab stale-revision behavior and corrupt-draft isolation acceptance.
+- [ ] Full consumer audit and safe retirement of obsolete single-draft UI/store paths.
+
+**Current status:** implementation is present in PR #365, but VS-01 remains **in progress** until CI and the remaining acceptance gates are verified.
