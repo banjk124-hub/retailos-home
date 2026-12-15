@@ -1,13 +1,13 @@
 # Hamper & Product Workspace
 
-**Baseline reviewed:** DEV `main` after HMP-RD-01 merge `5d9cb4abb53b11fb2b7c78f26c505edd03e2b839` (2026-12-15). PR #339 rebuild is merged. Production rollout is not claimed.
+**Baseline reviewed:** DEV `main` at HMP-RD-02 merge `4ecdefaa12c5818f5406f0c25858b90f6076b2b1` (2026-12-15). PR #339 rebuild is merged. Production rollout is not claimed.
 
 This is the technical authority for Hamper and its evolution toward Product Workspace. [HAMPER_WORKSTREAM_ROADMAP.md](../HAMPER_WORKSTREAM_ROADMAP.md) owns HMP-01..12 sequencing; this tree owns technical facts, status, evidence and gaps.
 
 | Document | Responsibility |
 |---|---|
 | [BUSINESS_DOMAIN_CONTRACT.md](./BUSINESS_DOMAIN_CONTRACT.md) | Current owner-confirmed business vocabulary, state boundaries, pricing semantics and acceptance contract |
-| [ED_EXPERIENCE_ARCHITECTURE.md](./ED_EXPERIENCE_ARCHITECTURE.md) | HMP-RD-02 complete experience architecture: surfaces, journeys, desktop/mobile composition, visual language, motion and overlap audit |
+| [ED_EXPERIENCE_ARCHITECTURE.md](./ED_EXPERIENCE_ARCHITECTURE.md) | HMP-RD-02 complete experience architecture: surfaces, journeys, desktop/mobile composition, visual language, motion and overlap audit |\n| [PCR01_DATA_ARCHITECTURE.md](./PCR01_DATA_ARCHITECTURE.md) | HMP-RD-03 PCR-01 mapping: data ownership/readiness, catalog LKG, multi-draft Working State, commit, Realtime and reconciliation |
 | [SYSTEM.md](./SYSTEM.md) | Runtime architecture and component ownership |
 | [DATA_PIPELINE.md](./DATA_PIPELINE.md) | TỒN GIÁ, Seasonal normalization, identity and validation |
 | [LOCAL_STATE.md](./LOCAL_STATE.md) | IndexedDB, caches, Working State and lifecycle |
@@ -34,7 +34,7 @@ Catalog is the Hamper entry view. Browsing and inspecting products do not create
 
 The detailed domain contract deliberately leaves physical schema/RPC design, discount policy and price-refresh policy to dependent PRs. POS bundle-code integration remains deferred.
 
-**Current source distinction:** the merged implementation still uses the previous flat saved-Hamper model and single employee-keyed Working State. The new model is a target contract, not an implemented feature.
+**Current source distinction:** the merged implementation still uses the previous flat saved-Hamper model and single employee-keyed Working State. The new nested Collection/Gift Set/Product Line model and multiple independent drafts are target contracts, not implemented features.
 
 ## RD-02 experience direction
 
@@ -45,8 +45,8 @@ RD-02 is documentation-only. It does not claim source implementation, browser vi
 ## Cross-domain invariants
 
 - One RetailOS App represents one store; no SITE/tenant partition inside this App without a separate owner decision.
-- Data Platform Shared Local Cache owns committed source snapshots; Seasonal owns normalized row-preserving derived rows; Hamper owns price/search projection, local Working State and saved-Hamper workflow.
-- Supabase stores explicitly saved shared Hamper state and mutation idempotency; it is not the routine product-catalog read path.
+- Data Platform Shared Local Cache owns committed source snapshots; Seasonal owns normalized row-preserving derived rows; Hamper owns price/search projection, local Working Drafts and saved-Collection workflow.
+- Supabase stores explicitly committed shared Collections and mutation idempotency; it is not the routine product-catalog read path.
 - Cloudflare distributes source snapshots; it is not the Hamper database or local Working Draft transport.
 - AUTH establishes employee identity/session across devices with separate per-device sessions and protects trusted data boundaries. It does not define Hamper business purposes or feature permissions.
 - RLS/session/RPC checks protect data access; they are not a business permission matrix.
