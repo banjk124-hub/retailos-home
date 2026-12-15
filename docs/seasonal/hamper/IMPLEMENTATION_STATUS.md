@@ -1,6 +1,6 @@
 # Hamper Implementation Status
 
-**Baseline reviewed:** DEV `main` `06a81ae51d498cf66e0bae4f4a4d5f82dfb98507`, 2026-12-14. This is the latest repository commit inspected for this documentation pass; no new CI or runtime result is claimed for it.  
+**Baseline reviewed:** DEV `main` `4ecdefaa12c5818f5406f0c25858b90f6076b2b1`, after HMP-RD-02 merge, 2026-12-15. RD-03 source audit is against this exact baseline.  
 **Source:** PR #339 merged at `3344769dea96267d861717e833581e17b1d0e01f`.  
 **CI:** PR-head #3495 / `48978982905` passed on `2441bbad9e6dd35dc51dd0f1b707f0a7fb0c1398`; post-merge #3496 / `48979490858` passed.  
 **Database:** Hamper migrations through `20261213100000` appear in DEV ledger; live schema inspected read-only. Production untouched. Two-device/physical-device acceptance not claimed.
@@ -14,11 +14,24 @@
 | HMP-05 Lifecycle | **Partial** | App-runtime processors, cache hydration, identity checks, bounded retry, first-snapshot initialization and recovery tests exist; full reinstall/warm/offline acceptance remains. |
 | HMP-06 Processing | **Feature-owned; no platform scheduler planned** | No measured app-wide bottleneck justifies a generic scheduler or Worker pool. Keep current Feature-specific processing and lifecycle mechanisms; revisit only for a concrete measured need. |
 | HMP-07 Concurrency | **Partial** | Source/schema/processor identities, row diff and per-tab guards exist. Same-release/date stale commit ordering across tabs not fully guarded; HMP-FINDING-003. |
-| HMP-08 Domain model | **Partial** | Current schema models saved Tết Hampers/items. Operational/Consultation purposes and Consultation-to-many-Hampers relationship not implemented. |
-| HMP-09 Working State | **Partial** | Employee-keyed local Working State, autosave, account-switch recovery and mutation journal exist. Standalone local-only Temporary Working Basket not modeled. |
-| HMP-10 Product Explorer | **Not implemented as an independent entry point** | Current picking/search is inside the Tết Hamper Builder. A standalone Explorer-first workflow and conversion remain target scope. |
-| HMP-11 Experience | **Partial** | Library/Builder, detail sheet and mobile/desktop compositions exist. Product Explorer, consultation, tablet and full ED/device acceptance remain. |
+| HMP-08 Domain model | **Contract defined; persistence pending** | RD-01 defines Display/Customer Pick Collections, Gift Sets, Product Lines and separate quantity dimensions. Current flat Hamper schema does not implement the nested model. |
+| HMP-09 Working State | **Current source mismatch confirmed; target specified in RD-03** | Existing IndexedDB store has one record keyed by employee userId and switching clears/replaces it. RD-03 specifies one local aggregate per draft_id; implementation/migration remains open. |
+| HMP-10 Catalog-first journey | **Architecture defined; source implementation pending** | RD-02 makes Catalog the landing view and Product Detail read-only until explicit Add. Existing catalog/search behavior is reusable but remains embedded in the legacy builder. |
+| HMP-11 Experience | **RD-02 architecture merged; implementation pending** | Full surface, desktop/mobile composition, visual language, motion choreography and overlap audit are documented. Browser/physical-device acceptance remains open. |
 | HMP-12 Dock occlusion | **Open** | Needs geometry audit, no-occlusion assertions and iOS/Android evidence. |
+
+## RD-03 PCR-01 source audit (2026-12-15)
+
+- **Baseline:** `4ecdefaa12c5818f5406f0c25858b90f6076b2b1` (HMP-RD-02 merge).
+- **Catalog lifecycle:** `src/App.tsx` starts Shared Cache bridge, Seasonal sync and Hamper catalog sync for the authenticated App runtime; Hamper projection is not route-gated. Preserve this.
+- **Working State:** `hamperLocalStore.ts` uses `working-state` with keyPath `userId`; `useHamperWorkspace.ts` holds one selected Hamper/name/flat line array and clears it when starting/switching. Multiple independent drafts are not implemented.
+- **Committed cache:** App-scoped index/detail and Replay cursor exist. Existing revision guards, full snapshot bootstrap, mutation journal and idempotent RPC are reusable foundations.
+- **Realtime mismatch:** subscription is currently owned by `useHamperWorkspace` while the route is active. Target is an authenticated App/session-scoped feature subscriber that updates committed cache while the route is unmounted.
+- **Authority mismatch:** current Broadcast handler can apply a complete payload snapshot directly. RD-01 target requires event-as-invalidation and authoritative source reconciliation before cache replacement.
+- **Price/stock:** applied-price projection, baseline comparison and source provenance exist. Price-drift acknowledgement and grouped stock validation are not owner-decided.
+- **Physical schema:** current flat `tet_hampers` / `tet_hamper_items` cannot represent the new nested aggregate. RD-04 must define the migration.
+
+**RD-03 architecture status:** [PCR01_DATA_ARCHITECTURE.md](./PCR01_DATA_ARCHITECTURE.md) is proposed and documentation-only. No multi-draft, nested persistence, app-scoped committed subscriber or authoritative-event reconciliation has been implemented.
 
 ## Findings
 
@@ -32,15 +45,17 @@
 
 Both public Hamper tables have RLS enabled. Authenticated SELECT is allowed; direct authenticated INSERT/UPDATE/DELETE are denied. Active operational employee SELECT policies call `private.retailos_can_access_operational_data()`. Anonymous SELECT/public RPC EXECUTE are denied. Public wrappers are SECURITY INVOKER; private mutation implementations SECURITY DEFINER with fixed search path. Migration `20261213100000` removed unique `(hamper_id, goldcode)`; duplicate GOLDCODE item rows are valid. DEV ledger does not establish Production state.
 
-## Revised next sequence (owner direction, 2026-12-14)
+## Historical sequence (2026-12-14; superseded by RD-01 through RD-03)
 
-1. Keep current data-layer mechanisms stable; address only confirmed, necessary Seasonal Tết input behavior after validating representative cases.
-2. Do not build app-wide Processing Orchestration, scheduler, Worker pool or generic readiness/validation frameworks without concrete evidence.
-3. Wait for the owner to re-describe the complete business flow. Do not assume the current Product Explorer, draft resolver, Working Basket or save flow will remain.
-4. Evaluate and organize the entire described business process through full ED and PCR-01 concurrently. Both remain complete disciplines: ED covers experience, navigation and interaction; PCR-01 connects data validity, processing and presentation continuity. Feature-specific or shared patterns may be selected based on the actual design, not imposed in advance.
-5. Reassess HMP-07 concurrency and other roadmap items against the new business flow rather than preserving obsolete sequencing.
+The sequence below records the pre-reset status and is retained for audit history. It is not the current implementation direction.
 
-No app source, migration, Worker or Production setting changed in this documentation review.
+- Preserve current Data Platform, Shared Cache and Feature Cache mechanisms; address only the confirmed Seasonal Tết parser behavior within its own scope.
+- Do not add app-wide Processing Orchestration, scheduler, Worker pool or generic readiness/validation frameworks without concrete evidence.
+- The owner subsequently supplied the complete Collection/Gift Set business flow. HMP-RD-01 now owns the business contract, HMP-RD-02 owns the experience architecture and HMP-RD-03 maps those journeys to PCR-01 data/cache/lifecycle contracts.
+- The current legacy resolver and draft model remain implementation inputs to reassess, not requirements to preserve. Any row continuity change must respect observed repeated GOLDCODE/BARCODE patterns and the RD-01 Product Line identity contract.
+- Next dependency is HMP-RD-04 physical persistence and integration, gated by RD-03 exact-head CI and explicit resolution or deferral of its open decisions.
+
+No app source, migration, Worker, Supabase DEV/Production data or Production setting changed in this documentation review.
 
 
 ## Owner direction — scope correction (2026-12-14)
@@ -49,4 +64,4 @@ No app source, migration, Worker or Production setting changed in this documenta
 - No platform-wide validation/quarantine system, Processing Orchestration, scheduler, Worker pool or global readiness evaluator is authorized by current evidence.
 - `startSharedDatasetConsumer` remains the existing lifecycle/invalidation primitive; do not replace it or reinterpret it as an execution scheduler.
 - Repeated GOLDCODE values, changed BARCODE values and distinct source rows are not automatic defects. Upstream ETL tracing is out of scope.
-- The current draft resolver and business flow are not frozen. Wait for the complete business-flow description, then apply full ED and PCR-01 together.
+- The old draft resolver and flow are implementation details to reassess against the owner-confirmed RD-01 contract; they must not constrain the new Collection/Gift Set design.

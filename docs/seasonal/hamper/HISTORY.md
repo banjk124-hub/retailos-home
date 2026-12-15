@@ -2,6 +2,19 @@
 
 Append-only. Current facts live in [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md).
 
+## 2026-12-15 — HMP-RD-03 PCR-01 Data Architecture
+
+- HMP-RD-02 PR #362 merged at `4ecdefaa12c5818f5406f0c25858b90f6076b2b1`; exact-head CI #3715 / run `49401545632` passed on `530dcafe8c17f34b5aa5df23ed1ce0087260eeef`.
+- Started HMP-RD-03 on `hamper/rd-03-pcr01-data-architecture`, based on the merged RD-02 `main`.
+- Added [PCR01_DATA_ARCHITECTURE.md](./PCR01_DATA_ARCHITECTURE.md), mapping all RD-02 surfaces to selectors, mutation ownership, readiness, failure and recovery behavior.
+- Source audit confirmed the current Working State is one employee-keyed IndexedDB record, not multiple independent drafts. Target design uses one stable local aggregate per `draft_id`, isolated by authenticated owner and device-local storage.
+- Preserved the Data Platform → Seasonal Derived Cache → Hamper Feature Cache path and app/session processor lifecycle. No second catalog parser or Supabase product lookup.
+- Defined durable local draft writes, commit intent/idempotency, expected revision, atomic nested aggregate commit, commit-only event and authoritative receiver reconciliation.
+- Identified a trust-boundary mismatch: current receiver can apply full Broadcast snapshots directly; target treats events as invalidation hints and reconciles current committed source first. Current route-owned Realtime subscription is also a gap for app/session cache replication.
+- Recorded open decisions: price drift acknowledgement, stock validation against repeated-set aggregate demand, product-row continuity, multi-tab draft edit policy, archive history and Replay retention. No assumptions were silently converted into business rules.
+- Documentation-only: no source, IndexedDB schema, SQL, Supabase DEV/Production data, Worker or deployment changed. RD-04 must resolve physical persistence and integration after open decisions are closed or explicitly accepted as deferred.
+- Exact-head CI and PR metadata are pending; no runtime/device acceptance is claimed.
+
 ## 2026-12-15 — HMP-RD-02 ED Experience Architecture
 
 - HMP-RD-01 PR #361 merged at `5d9cb4abb53b11fb2b7c78f26c505edd03e2b839`; exact-head CI #3712 / run `49400347854` completed SUCCESS on `bb6089e5d7d291bc822fb3e5f6914285de13bf50`.
@@ -11,7 +24,7 @@ Append-only. Current facts live in [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_S
 - Included a cross-surface action-ownership and no-occlusion audit. Explicitly separated verified source facts from proposed design and unperformed browser/physical-device checks.
 - Documentation-only: no application source, CSS, tests, SQL, Supabase DEV/Production data, Worker or deployment changed.
 - RD-03 remains the next dependency and must map valid data, local drafts, cache/LKG, commit and reconciliation to these exact journeys before persistence/implementation work.
-- This entry does not claim browser visual or physical-device acceptance. Exact-head CI for the RD-02 PR remains pending until GitHub reports completion.
+- This entry does not claim browser visual or physical-device acceptance. RD-02 exact-head CI #3715 / run `49401545632` passed on `530dcafe8c17f34b5aa5df23ed1ce0087260eeef`.
 
 ## 2026-12-14 — PR #356 review
 
