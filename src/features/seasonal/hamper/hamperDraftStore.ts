@@ -103,11 +103,11 @@ function validDraft(value: unknown, ownerId: string): value is HamperDraftRecord
     draft.ownerId === ownerId && draft.schemaVersion === 1 &&
     Number.isSafeInteger(draft.localRevision) && draft.localRevision >= 0 &&
     (draft.baseCollectionId === null || typeof draft.baseCollectionId === 'string') &&
-    (draft.baseRemoteRevision === null || (Number.isSafeInteger(draft.baseRemoteRevision) && draft.baseRemoteRevision >= 1)) &&
+    (draft.baseCollectionId === null ? draft.baseRemoteRevision === null : (Number.isSafeInteger(draft.baseRemoteRevision) && (draft.baseRemoteRevision ?? 0) >= 1)) &&
     validCollection(draft.collection) &&
     (draft.commitIntent === null || Boolean(draft.commitIntent &&
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(draft.commitIntent.requestId) &&
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(draft.commitIntent.collectionId) &&
+      (draft.commitIntent.collectionId === null ? draft.commitIntent.expectedRemoteRevision === 0 : UUID_PATTERN.test(draft.commitIntent.collectionId)) &&
       Number.isSafeInteger(draft.commitIntent.expectedRemoteRevision) &&
       draft.commitIntent.expectedRemoteRevision >= 0 &&
       typeof draft.commitIntent.payloadFingerprint === 'string' && Boolean(draft.commitIntent.payloadFingerprint) &&
