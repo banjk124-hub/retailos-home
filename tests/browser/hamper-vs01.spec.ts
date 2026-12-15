@@ -197,6 +197,7 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   await productTrigger.click();
   await page.getByRole('button', { name: 'Thêm vào bộ quà' }).click();
   await expect(destination).toBeVisible();
+  await page.screenshot({ path: 'test-results/hamper-vs01-mobile-existing-destination.png', animations: 'disabled' });
   const customerDestination = page.locator('.hamper-vs01__destination-existing')
     .getByRole('button', { name: /Bộ quà khách hàng thử nghiệm/ });
   const displayDestination = page.locator('.hamper-vs01__destination-existing')
@@ -262,7 +263,7 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   await page.locator('.hamper-vs01__draft-inspector')
     .getByRole('button', { name: 'Chuyển sang bản nháp khác' }).click();
   await page.locator('.hamper-vs01__draft-list')
-    .getByRole('button', { name: /Bộ quà khách hàng thử nghiệm/ }).click();
+    .getByRole('button', { name: /Bộ quà khách hàng thử nghiệm Khách hàng/ }).click();
   await expect(page.locator('.hamper-vs01__draft-list')).toHaveCount(0);
   await expect(page.locator('.hamper-vs01__active-draft-name')).toContainText('Bộ quà khách hàng thử nghiệm');
   await page.screenshot({ path: 'test-results/hamper-vs01-resumed-customer-draft.png', animations: 'disabled' });
