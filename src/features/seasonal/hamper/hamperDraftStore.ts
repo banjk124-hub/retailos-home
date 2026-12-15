@@ -1,4 +1,4 @@
-import { getHamperWorkingState } from './hamperLocalStore';
+import { ensureHamperLocalDatabaseReady } from './hamperLocalStore';
 
 const DATABASE_NAME = 'retailos-hamper-feature';
 const DATABASE_VERSION = 4;
@@ -64,7 +64,7 @@ type ActiveDraftRecord = { ownerId: string; draftId: string; updatedAt: string }
 
 function openDatabase(ownerId: string): Promise<IDBDatabase> {
   // The v3→v4 upgrade and legacy-record conversion are owned by hamperLocalStore.
-  return getHamperWorkingState(ownerId).then(() => new Promise((resolve, reject) => {
+  return ensureHamperLocalDatabaseReady().then(() => new Promise((resolve, reject) => {
     const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error ?? new Error('Không thể mở bộ nhớ bản nháp Hamper.'));
@@ -100,10 +100,12 @@ function validDraft(value: unknown, ownerId: string): value is HamperDraftRecord
     (draft.baseRemoteRevision === null || (Number.isSafeInteger(draft.baseRemoteRevision) && draft.baseRemoteRevision >= 1)) &&
     validCollection(draft.collection) &&
     (draft.commitIntent === null || Boolean(draft.commitIntent &&
-      draft.commitIntent.requestId && draft.commitIntent.collectionId &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(draft.commitIntent.requestId) &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(draft.commitIntent.collectionId) &&
       Number.isSafeInteger(draft.commitIntent.expectedRemoteRevision) &&
       draft.commitIntent.expectedRemoteRevision >= 0 &&
-      draft.commitIntent.payloadFingerprint && typeof draft.commitIntent.outcomeUnknown === 'boolean')) &&
+      typeof draft.commitIntent.payloadFingerprint === 'string' && Boolean(draft.commitIntent.payloadFingerprint) &&
+      typeof draft.commitIntent.createdAt === 'string' && typeof draft.commitIntent.outcomeUnknown === 'boolean')) &&
     typeof draft.createdAt === 'string' && typeof draft.updatedAt === 'string' &&
     typeof draft.lastOpenedAt === 'string';
 }
@@ -251,6 +253,10 @@ export async function saveHamperWorkingDraft(input: {
       const current = request.result;
       if (!validDraft(current, input.ownerId)) { reject(new Error('Bản nháp không tồn tại hoặc không thuộc nhân viên hiện tại.')); return; }
       if (current.localRevision !== input.expectedLocalRevision) { reject(new Error('HAMper_LOCAL_REVISION_CONFLICT')); return; }
+      if (current.commitIntent && input.commitIntent === undefined) {
+        reject(new Error('HAMper_COMMIT_INTENT_UNRESOLVED'));
+        return;
+      }
       const now = new Date().toISOString();
       const next: HamperDraftRecord = {
         ...current,
