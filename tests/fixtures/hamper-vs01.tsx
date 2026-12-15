@@ -1,0 +1,54 @@
+import { createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import HamperCatalogExperience from '../../src/features/seasonal/hamper/HamperCatalogExperience';
+import { supabaseClient } from '../../src/features/auth/services/supabaseClient';
+import { commitHamperCatalogCache } from '../../src/features/seasonal/hamper/hamperLocalStore';
+
+async function start() {
+  if (!supabaseClient) throw new Error('Supabase auth client is not configured in the browser fixture.');
+  const { data, error } = await supabaseClient.auth.getSession();
+  if (error || data.session?.user.id !== 'employee-a') {
+    throw new Error('The fixture employee session was not restored from local storage.');
+  }
+
+  await commitHamperCatalogCache({
+    releaseId: 'vs01-fixture-release',
+    snapshotDate: '2026-12-15',
+    publishedAt: '2026-12-15T08:00:00.000Z',
+    products: [{
+      source: 'TỒN GIÁ',
+      goldcode: '000123',
+      name: 'Bơ lạt Anchor 200G',
+      barcode: '8930001234567',
+      stock: 25,
+      imageUrl: null,
+      displayPriceRaw: '103500',
+      searchText: 'bo lat anchor 200g 000123 8930001234567',
+      catalogRowId: 'fixture-row-anchor-200g',
+      catalogIdentityMode: 'goldcode-barcode',
+      catalogIdentityAmbiguous: false,
+      sourceRowNumber: 2,
+      price: {
+        valid: true,
+        appliedPrice: 103500,
+        regularPrice: 110000,
+        promotionLabel: null,
+        savingAmount: 6500,
+        savingPercent: 5.909,
+      },
+    }],
+  });
+
+  createRoot(document.getElementById('root')!).render(createElement(HamperCatalogExperience, {
+    isOffline: false,
+    employeeName: 'Nhân viên thử',
+    onBack: () => undefined,
+  }));
+  document.getElementById('ready')!.textContent = 'ready';
+}
+
+void start().catch((error) => {
+  document.getElementById('ready')!.textContent = 'error';
+  document.getElementById('ready')!.setAttribute('data-error', error instanceof Error ? error.message : String(error));
+  throw error;
+});
