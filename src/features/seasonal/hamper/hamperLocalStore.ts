@@ -762,37 +762,40 @@ export async function saveHamperWorkingState(
         }
 
         let pendingWrites = writeRequests.length;
-        const verifyReadBack = () => {
-          const legacyRead = legacy.get(record.userId);
-          const draftRead = drafts.get(draftId);
-          let verifiedReads = 0;
-          const verify = () => {
-            verifiedReads += 1;
-            if (verifiedReads !== 2) return;
-            if (!isValidWorkingState(legacyRead.result, record.userId) ||
-                legacyRead.result.updatedAt !== record.updatedAt ||
-                draftRead.result?.localRevision !== migrated.localRevision ||
-                draftRead.result?.updatedAt !== migrated.updatedAt) {
-              reject(new Error('Xác minh đồng bộ Working State và Multi-Draft thất bại.'));
-              return;
-            }
-            resolve();
-          };
-          legacyRead.onerror = () => reject(legacyRead.error ?? new Error('Không thể xác minh Working State cũ.'));
-          draftRead.onerror = () => reject(draftRead.error ?? new Error('Không thể xác minh Multi-Draft.'));
-          legacyRead.onsuccess = verify;
-          draftRead.onsuccess = verify;
-        };
-
         for (const writeRequest of writeRequests) {
           writeRequest.onerror = () => reject(writeRequest.error ?? new Error('Không thể ghi đồng bộ Working State và Multi-Draft.'));
           writeRequest.onsuccess = () => {
             pendingWrites -= 1;
-            if (pendingWrites === 0) verifyReadBack();
+            if (pendingWrites === 0) resolve();
           };
         }
       };
     };
+  });
+
+  // Verify the committed multi-store transaction in a fresh readonly
+  // transaction. This avoids depending on transaction activity while
+  // scheduling readback requests from the final write-success callback.
+  await transactWorkingDraftStores<void>('readonly', (legacy, drafts, _active, _migrations, resolve, reject) => {
+    const legacyRead = legacy.get(record.userId);
+    const draftRead = drafts.get(draftId);
+    let verified = 0;
+    const finish = () => {
+      verified += 1;
+      if (verified !== 2) return;
+      if (!isValidWorkingState(legacyRead.result, record.userId) ||
+          legacyRead.result.updatedAt !== record.updatedAt ||
+          draftRead.result?.localRevision !== migrated.localRevision ||
+          draftRead.result?.updatedAt !== migrated.updatedAt) {
+        reject(new Error('Xác minh đồng bộ Working State và Multi-Draft thất bại.'));
+        return;
+      }
+      resolve();
+    };
+    legacyRead.onerror = () => reject(legacyRead.error ?? new Error('Không thể xác minh Working State cũ.'));
+    draftRead.onerror = () => reject(draftRead.error ?? new Error('Không thể xác minh Multi-Draft.'));
+    legacyRead.onsuccess = finish;
+    draftRead.onsuccess = finish;
   });
 }
 
