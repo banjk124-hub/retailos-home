@@ -450,14 +450,14 @@ function isValidSavedHamper(value: unknown): value is HamperSavedSnapshot {
          Array.isArray(set.lines) && set.lines.every((line) => Boolean(line &&
            typeof line.lineId === 'string' && typeof line.goldcode === 'string' && line.goldcode.trim() &&
            typeof line.barcode === 'string' && typeof line.productName === 'string' && line.productName.trim() &&
-           (line.imageUrl === null || (typeof line.imageUrl === 'string' && /^https?:\\/\\//i.test(line.imageUrl))) &&
+           (line.imageUrl === null || (typeof line.imageUrl === 'string' && /^https?:\/\//i.test(line.imageUrl))) &&
            Number.isSafeInteger(line.quantityPerSet) && line.quantityPerSet >= 1 && line.quantityPerSet <= 999 &&
            Number.isSafeInteger(line.appliedPrice) && line.appliedPrice > 0 &&
            (line.regularPrice === null || (Number.isSafeInteger(line.regularPrice) && line.regularPrice > line.appliedPrice)) &&
            (line.promotionLabel === null || typeof line.promotionLabel === 'string') &&
            typeof line.rawDisplayPrice === 'string' && line.rawDisplayPrice.length > 0 &&
            typeof line.snapshotReleaseId === 'string' && line.snapshotReleaseId.length > 0 &&
-           typeof line.snapshotDate === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(line.snapshotDate)))) &&
+           typeof line.snapshotDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(line.snapshotDate)))) &&
        new Set(hamper.giftSets.map((set) => set.giftSetId)).size === hamper.giftSets.length));
 }
 
