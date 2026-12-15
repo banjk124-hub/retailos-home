@@ -1,6 +1,6 @@
 # HMP-RD-04 — Persistence & Integration
 
-**Status:** Persistence design and migration contract; implementation/DEV database application not yet claimed.  
+**Status:** IndexedDB v4 multi-draft foundation is implemented on draft PR #364; Supabase nested schema/RPC/RLS migration and DEV database application remain open. CI is pending; no Production change is claimed.  
 **Baseline:** DEV `main` after HMP-RD-03 merge `69ebf12b378c118390e0f0f1d96be2e1c90e01fd` (2026-12-15).  
 **Depends on:** [BUSINESS_DOMAIN_CONTRACT.md](./BUSINESS_DOMAIN_CONTRACT.md), [ED_EXPERIENCE_ARCHITECTURE.md](./ED_EXPERIENCE_ARCHITECTURE.md), [PCR01_DATA_ARCHITECTURE.md](./PCR01_DATA_ARCHITECTURE.md).  
 **Scope:** Physical IndexedDB multi-draft storage, local schema migration, committed Collection/Gift Set/Product Line relational model, RPC transaction boundary, RLS/grants, idempotency, commit recovery, Realtime invalidation and authoritative reconciliation.  
