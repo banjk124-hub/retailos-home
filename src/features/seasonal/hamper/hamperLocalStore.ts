@@ -183,7 +183,7 @@ function openDatabase(): Promise<IDBDatabase> {
                   giftSetId: crypto.randomUUID(),
                   name: 'Gift Set 1',
                   setQuantity: 1,
-                  lines: legacy.draftItems.map((item, index) => ({
+                  lines: legacy.draftItems.map((item) => ({
                     lineId: crypto.randomUUID(),
                     goldcode: item.goldcode,
                     barcode: item.barcode ?? item.savedItem?.barcode ?? '',
