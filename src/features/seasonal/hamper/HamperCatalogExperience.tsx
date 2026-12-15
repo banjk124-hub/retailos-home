@@ -45,7 +45,8 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
   const [plannedSetCount, setPlannedSetCount] = useState('1');
   const [budgetPerSet, setBudgetPerSet] = useState('0');
   const [deleteTarget, setDeleteTarget] = useState<HamperDraftRecord | null>(null);
-  const [showCreateDestination, setShowCreateDestination] = useState(false);\n  const [showDraftList, setShowDraftList] = useState(false);
+  const [showCreateDestination, setShowCreateDestination] = useState(false);
+  const [showDraftList, setShowDraftList] = useState(false);
 
   const activeSet = vm.selectedGiftSet;
   const activeLines = useMemo(() => (activeSet?.lines ?? []).map((line) => ({
@@ -256,7 +257,8 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
               <header><div><span className="hamper-vs01__section-kicker">02 / CÔNG VIỆC CỦA BẠN</span><h2>{vm.activeDraft ? 'Bộ quà đang làm' : 'Bản nháp trên thiết bị'}</h2></div><button type="button" className="hamper-vs01__icon-button" onClick={() => vm.setDraftPanelOpen(false)} aria-label="Đóng bảng bản nháp"><Icon icon={X} size={18} /></button></header>
               {!vm.draftsReady ? <p className="hamper-vs01__muted">Đang mở bản nháp…</p> : vm.activeDraft && !showDraftList ? (
                 <>
-                  <button type="button" className="hamper-vs01__text-action" onClick={() => setShowDraftList(true)}>Chuyển sang bản nháp khác</button>\n                  <div className="hamper-vs01__active-draft-name"><span>{vm.activeDraft.collection.collectionType === 'customer' ? 'KHÁCH HÀNG' : 'TRƯNG BÀY'}</span><strong>{vm.activeDraft.collection.name}</strong><small>Lưu tự động trên thiết bị này</small></div>
+                  <button type="button" className="hamper-vs01__text-action" onClick={() => setShowDraftList(true)}>Chuyển sang bản nháp khác</button>
+                  <div className="hamper-vs01__active-draft-name"><span>{vm.activeDraft.collection.collectionType === 'customer' ? 'KHÁCH HÀNG' : 'TRƯNG BÀY'}</span><strong>{vm.activeDraft.collection.name}</strong><small>Lưu tự động trên thiết bị này</small></div>
                   <label className="hamper-vs01__field"><span>Bộ quà đang chỉnh sửa</span><select value={vm.selectedGiftSetId ?? ''} onChange={(event) => vm.setSelectedGiftSetId(event.target.value)}>{vm.activeDraft.collection.giftSets.map((set) => <option key={set.giftSetId} value={set.giftSetId}>{set.name}</option>)}</select></label>
                   {activeSet ? (
                     <>
