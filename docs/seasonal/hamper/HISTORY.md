@@ -1,6 +1,17 @@
 # Hamper Workstream History
 
-Append-only. Current facts live in [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md).
+Append-only. Current facts live in [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md).\n\n## 2026-12-15 — HMP-RD-03 PCR-01 Data Architecture
+
+- HMP-RD-02 PR #362 merged at `4ecdefaa12c5818f5406f0c25858b90f6076b2b1`; exact-head CI #3715 / run `49401545632` passed on `530dcafe8c17f34b5aa5df23ed1ce0087260eeef`.
+- Started HMP-RD-03 on `hamper/rd-03-pcr01-data-architecture`, based on the merged RD-02 `main`.
+- Added [PCR01_DATA_ARCHITECTURE.md](./PCR01_DATA_ARCHITECTURE.md), mapping all RD-02 surfaces to selectors, mutation ownership, readiness, failure and recovery behavior.
+- Source audit confirmed the current Working State is one employee-keyed IndexedDB record, not multiple independent drafts. Target design uses one stable local aggregate per `draft_id`, isolated by authenticated owner and device-local storage.
+- Preserved the Data Platform → Seasonal Derived Cache → Hamper Feature Cache path and app/session processor lifecycle. No second catalog parser or Supabase product lookup.
+- Defined durable local draft writes, commit intent/idempotency, expected revision, atomic nested aggregate commit, commit-only event and authoritative receiver reconciliation.
+- Identified a trust-boundary mismatch: current receiver can apply full Broadcast snapshots directly; target treats events as invalidation hints and reconciles current committed source first. Current route-owned Realtime subscription is also a gap for app/session cache replication.
+- Recorded open decisions: price drift acknowledgement, stock validation against repeated-set aggregate demand, product-row continuity, multi-tab draft edit policy, archive history and Replay retention. No assumptions were silently converted into business rules.
+- Documentation-only: no source, IndexedDB schema, SQL, Supabase DEV/Production data, Worker or deployment changed. RD-04 must resolve physical persistence and integration after open decisions are closed or explicitly accepted as deferred.
+- Exact-head CI and PR metadata are pending; no runtime/device acceptance is claimed.
 
 ## 2026-12-15 — HMP-RD-02 ED Experience Architecture
 
