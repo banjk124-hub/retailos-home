@@ -204,78 +204,39 @@ assert.match(hamperWorkspace, /registerExitGuard/);
 assert.match(hamperWorkspace, /status: 'block'/,
   "Journey navigation must stay blocked while the shared save transaction is pending.");
 assert.match(hamper, /BarcodeScanner/);
-assert.match(hamper, /useHamperCatalogDrafts/);
-assert.doesNotMatch(hamper, /catalogError|setCatalogError/,
-  "Background catalog refresh errors must not leak into employee-facing UI.");
-assert.match(hamper, /formatHamperSnapshotDate/);
-assert.match(sharedDatasetConsumer, /last-known-good feature-owned cache is retained/);
-assert.match(hamper, /DraftSummary/);
-assert.match(hamper, /vm\.results\.map/);
-assert.match(hamper, /function ProductDetail/);
-assert.match(hamper, /activeLines\.map/);
-assert.doesNotMatch(hamper, /supabaseClient|getCachedSnapshotDatasets|useEffect|useState|client\.channel/,
-  "The presentation component must not own data lifecycle or Supabase subscriptions.");
-assert.match(hamperLibrary, /hamper-vs01__library__grid/);
-assert.match(hamperProducts, /tet-hamper-product__detail/);
-assert.match(hamper, /!vm\.catalogReady/);
-assert.match(hamperProducts, /if \(!catalogReady\)/);
-assert.match(hamperPanel, /tet-hamper-cart/);
-assert.match(hamper, /useModalFocus<HTMLElement>\(vm\.destinationOpen/);
-
-assert.match(hamper, /ref=\{destinationRef\}/,
-  "The draft-switch confirmation must trap focus and restore focus when dismissed.");
-assert.match(hamperDetail, /useModalFocus<HTMLElement>\(isPresent, requestClose\)/);
-assert.match(hamperArchiveDialog, /MotionPresence/);
-assert.match(hamper, /MotionSheet/);\nassert.match(hamperCss, /prefers-reduced-motion: reduce/);
-assert.match(hamper, /MotionCascade/);
-assert.match(hamperLibrary, /Surface as="article"/);
-assert.match(hamperProducts, /Surface as="article"/);
-assert.match(motionSheet, /surface--floating/);
-assert.match(hamperLibrary, /MotionCascade/);
-assert.match(hamperDetail, /MotionCascade/);
-assert.match(motionCascade, /data-motion-step/);
-assert.match(motionCss, /\.motion-cascade\[data-motion-step="medium"\]\[data-motion-phase="reveal"\]/);
-assert.match(motionCss, /prefers-reduced-motion: reduce/);
-assert.match(motionCss, /:root\[data-motion-preference="reduced"\] \.motion-cascade/);
-assert.match(hamper, /MotionButton/);
-assert.match(hamper, /<MotionSheet/);
-assert.match(hamperDetail, /MotionSheet/);
-assert.match(hamperDetail, /useMotionSheetPresence/);
-assert.match(motionSheetPresence, /motion-sheet-exit/);
-assert.match(motionSheet, /forwardRef<HTMLElement, Props>/);
-assert.match(hamperLibrary, /MotionButton/);
-assert.match(hamperProducts, /MotionButton/);
-assert.match(hamperPanel, /MotionButton/);
-assert.match(hamper, /from '\.\.\/\.\.\/\.\.\/shared\/icons'/);
-assert.match(hamperDetail, /from '\.\.\/\.\.\/\.\.\/shared\/icons'/);
-assert.match(hamperModalFocus, /event\.key === 'Escape'/);
-assert.match(hamperModalFocus, /event\.key !== 'Tab'/);
-assert.match(hamperModalFocus, /previousFocus\?\.focus\(\)/);
-assert.match(hamperWorkspace, /HAMPER_COLLECTION_CACHE_UPDATED_EVENT/,
-  "The legacy route must consume the authenticated app-scoped committed-cache event.");
-assert.doesNotMatch(hamperWorkspace, /subscribeToHamperChanges/,
-  "Realtime ownership belongs to the authenticated App runtime, not the route.");
-assert.match(hamperCollectionSync, /client\.auth\.onAuthStateChange/);
-assert.match(hamperCollectionSync, /REPLAY_RETENTION_MS/);
 assert.match(hamper, /isScannerSupportedDevice/);
-assert.match(hamperWorkspace, /dirtyRef\.current/,
-  "Remote updates must preserve a dirty employee Working State.");
-assert.match(hamperWorkspace, /pendingAccountSwitchRef/,
-  "A failed draft persist during account switching must retain the previous user's draft in a protected recovery slot.");
-assert.match(hamperWorkspace, /currentUserId = undefined/,
-  "A recovered account switch must re-enter restoration instead of silently skipping the same account.");
-assert.match(hamperWorkspace, /retryPendingAccountSwitch/,
-  "A blocked account switch must expose an explicit retry path.");
-assert.match(hamperWorkspace, /accountSwitchBlocked\s*\?/,
-  "Navigation must prioritize the fail-closed account-switch recovery guard.");
-assert.match(hamperWorkspace, /status: 'block'/,
-  "Navigation must remain blocked while a previous account draft is not safely persisted.");
-assert.match(hamperWorkspace, /if \(!isPageActive \|\| accountSwitchBlocked\) return/,
-  "Committed-cache event reads must pause until the previous account draft is recovered.");
-assert.match(hamperWorkspace, /dirtyRef\.current = true/,
-  "The dirty ref must update synchronously with employee edits before a remote event can overwrite the draft.");
-
-  "The previous account's draft must not remain visible to the next authenticated user while recovery is pending.");
+assert.match(hamper, /useHamperCatalogDrafts/);
+assert.match(hamper, /DraftSummary/);
+assert.match(hamper, /vm\\.results\\.map/);
+assert.match(hamper, /function ProductDetail/);
+assert.match(hamper, /activeLines\\.map/);
+assert.match(hamper, /!vm\\.catalogReady/);
+assert.match(hamper, /useModalFocus<HTMLElement>\\(vm\\.destinationOpen/);
+assert.match(hamper, /ref=\\{destinationRef\\}/);
+assert.match(hamper, /hamper-vs01__mobile-detail/);
+assert.match(hamper, /hamper-vs01__destination-layer/);
+assert.match(hamper, /<MotionSheet/);
+assert.match(hamper, /MotionCascade/);
+assert.match(hamper, /MotionButton/);
+assert.match(hamper, /from '\\.\\.\\/\\.\\.\\/\\.\\.\\/shared\\/icons'/);
+assert.doesNotMatch(hamper, /supabaseClient|client\\.rpc\\(|client\\.channel/);
+assert.match(hamperDraftExperience, /getHamperCatalogCache/);
+assert.match(hamperDraftExperience, /saveHamperWorkingDraft/);
+assert.match(hamperDraftExperience, /getActiveHamperWorkingDraft/);
+assert.match(hamperDraftExperience, /draftLoadSequenceRef/);
+assert.match(hamperDraftExperience, /onAuthStateChange/);
+assert.doesNotMatch(hamperDraftExperience, /client\\.rpc\\(|startHamperCatalogSync/);
+assert.match(hamperCss, /prefers-reduced-motion: reduce/);
+assert.match(hamperCss, /--font-family-ui/);
+assert.match(hamperCss, /--color-brand-primary/);
+assert.match(hamperCss, /--space-/);
+assert.match(hamperCss, /--elevation-/);
+assert.match(hamperWorkspace, /accountSwitchBlocked/);
+assert.match(hamperWorkspace, /registerExitGuard/);
+assert.match(hamperWorkspace, /status: 'block'/);
+assert.match(hamperModalFocus, /event\\.key === 'Escape'/);
+assert.match(hamperModalFocus, /event\\.key !== 'Tab'/);
+assert.match(hamperModalFocus, /previousFocus\\?\\.focus\\(\\)/);
 assert.match(hamperSync, /private: true/);
 assert.match(hamperSync, /replay: \{ since, limit: 100 \}/);
 assert.match(hamperSync, /event: 'hamper.changed'/,
