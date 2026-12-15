@@ -70,7 +70,8 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
-  const deleteDialogRef = useModalFocus<HTMLElement>(Boolean(deleteTarget), () => setDeleteTarget(null));\n  const draftPanelRef = useModalFocus<HTMLElement>(isMobileViewport && vm.draftPanelOpen, () => vm.setDraftPanelOpen(false));
+  const deleteDialogRef = useModalFocus<HTMLElement>(Boolean(deleteTarget), () => setDeleteTarget(null));
+  const draftPanelRef = useModalFocus<HTMLElement>(isMobileViewport && vm.draftPanelOpen, () => vm.setDraftPanelOpen(false));
 
   const openDestination = (product: HamperProduct) => {
     vm.requestAdd(product);
