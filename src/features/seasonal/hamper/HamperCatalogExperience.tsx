@@ -5,7 +5,7 @@ import { MotionButton, MotionCascade, MotionSheet } from '../../../shared/motion
 import { Surface } from '../../../shared/components/surface/Surface';
 import BarcodeScanner from '../../scanner/components/BarcodeScanner';
 import { isScannerSupportedDevice } from '../../scanner/integration';
-import { formatHamperMoney, formatHamperSnapshotDate, getHamperCatalogRowId, resolveHamperDraftProduct, type HamperProduct } from './hamperPricing';
+import { formatHamperMoney, formatHamperSnapshotDate, getHamperCatalogRowId, hasHamperPriceChanged, resolveHamperDraftProduct, type HamperProduct } from './hamperPricing';
 import { useHamperCatalogDrafts } from './useHamperCatalogDrafts';
 import { useModalFocus } from './useModalFocus';
 import type { HamperDraftCollection, HamperDraftRecord } from './hamperDraftStore';
@@ -53,7 +53,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
     product: resolveHamperDraftProduct(line, vm.catalog),
   })), [activeSet, vm.catalog]);
   const activeSetTotal = activeLines.reduce((sum, item) => {
-    const price = item.product?.price.appliedPrice;
+    const price = item.product?.price.valid ? item.product.price.appliedPrice : item.line.priceBaseline?.appliedPrice ?? null;
     return sum + (price ?? 0) * item.line.quantityPerSet;
   }, 0);
   const destinationRef = useModalFocus<HTMLElement>(vm.destinationOpen, () => vm.setDestinationOpen(false));
@@ -199,7 +199,6 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
             <Icon icon={Search} size={20} />
             <input value={vm.query} onChange={(event) => vm.setQuery(event.target.value)} disabled={!vm.catalogReady} placeholder="Tên sản phẩm, mã hàng hoặc mã vạch…" />
             {vm.query && <button type="button" aria-label="Xóa tìm kiếm" onClick={() => vm.setQuery('')}><Icon icon={X} size={17} /></button>}
-            <kbd>⌘ K</kbd>
           </label>
 
           {vm.catalogMeta && <div className="hamper-vs01__freshness">Danh mục ngày {formatHamperSnapshotDate(vm.catalogMeta.snapshotDate)} <span>·</span> Giá và tồn được kiểm tra từ dữ liệu đã lưu trên thiết bị</div>}
@@ -267,7 +266,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
                           {activeLines.map(({ line, product }) => (
                             <article className="hamper-vs01__draft-line" key={line.lineId}>
                               {product ? <ProductArtwork product={product} /> : <span className="hamper-vs01__product-placeholder"><Icon icon={ShoppingBasket} size={20} /></span>}
-                              <div className="hamper-vs01__draft-line-info"><strong>{product?.name ?? line.goldcode}</strong><small>{formatHamperMoney(product?.price.appliedPrice ?? line.priceBaseline?.appliedPrice ?? 0)} / sản phẩm</small><div className="hamper-vs01__stepper"><button type="button" aria-label="Giảm số lượng trong một bộ" disabled={line.quantityPerSet <= 1 || vm.busy} onClick={() => changeLineQuantity(line.lineId, -1)}><Icon icon={Minus} size={13} /></button><b>{line.quantityPerSet}</b><button type="button" aria-label="Tăng số lượng trong một bộ" disabled={line.quantityPerSet >= 999 || vm.busy} onClick={() => changeLineQuantity(line.lineId, 1)}><Icon icon={Plus} size={13} /></button><span>trong 1 bộ</span></div></div>
+                              <div className="hamper-vs01__draft-line-info"><strong>{product?.name ?? line.goldcode}</strong><small>{formatHamperMoney(product?.price.valid ? product.price.appliedPrice ?? 0 : line.priceBaseline?.appliedPrice ?? 0)} / sản phẩm</small>{(!product || !product.price.valid) && <em className="hamper-vs01__line-warning">Giá hiện tại chưa xác định · đang giữ giá đã ghi nhận</em>}{product && line.priceBaseline && hasHamperPriceChanged(line.priceBaseline, product) && <em className="hamper-vs01__line-warning">Giá bán đã thay đổi so với lúc thêm</em>}<div className="hamper-vs01__stepper"><button type="button" aria-label="Giảm số lượng trong một bộ" disabled={line.quantityPerSet <= 1 || vm.busy} onClick={() => changeLineQuantity(line.lineId, -1)}><Icon icon={Minus} size={13} /></button><b>{line.quantityPerSet}</b><button type="button" aria-label="Tăng số lượng trong một bộ" disabled={line.quantityPerSet >= 999 || vm.busy} onClick={() => changeLineQuantity(line.lineId, 1)}><Icon icon={Plus} size={13} /></button><span>trong 1 bộ</span></div></div>
                               <button type="button" className="hamper-vs01__icon-button is-danger" aria-label={'Bỏ ' + (product?.name ?? line.goldcode)} onClick={() => removeLine(line.lineId)}><Icon icon={Trash2} size={16} /></button>
                             </article>
                           ))}
