@@ -157,7 +157,8 @@ function parseCollectionSnapshot(value: unknown): HamperCollectionSnapshot {
   if (snapshot.collectionType === 'display' && snapshot.customer !== null) {
     throw new Error('Display Collection unexpectedly contains customer data.');
   }
-  if (snapshot.collectionType === 'customer' && !snapshot.customer) {
+  if (snapshot.collectionType === 'customer' && !snapshot.customer &&
+      !(snapshot.status === 'archived' && snapshot.items.length === 0 && snapshot.giftSets.length === 0)) {
     throw new Error('Customer Collection is missing customer data.');
   }
   if (giftSets.some((set) => !set.giftSetId || !set.name.trim() ||
