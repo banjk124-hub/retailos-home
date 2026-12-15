@@ -272,6 +272,7 @@ export function useHamperCatalogDrafts() {
         const draft = drafts.find((item) => item.draftId === input.draftId) ??
           await import('./hamperDraftStore').then(({ getHamperWorkingDraft }) => getHamperWorkingDraft(ownerId, input.draftId!));
         if (!draft) throw new Error('Không tìm thấy bản nháp được chọn.');
+        if (draft.commitIntent) throw new Error('COMMIT_INTENT_UNRESOLVED');
         let collection = draft.collection;
         let targetId = input.giftSetId;
         if (!targetId) {
@@ -339,6 +340,7 @@ export function useHamperCatalogDrafts() {
   const updateDraftCollection = useCallback(async (collection: HamperDraftCollection) => {
     const ownerId = userId;
     if (!activeDraft || !ownerId || currentOwnerIdRef.current !== ownerId || busy || operationRef.current) return;
+    if (activeDraft.commitIntent) { setError('Bản nháp đang có thao tác lưu chưa xác định kết quả. Cần khôi phục trước khi chỉnh sửa.'); return; }
     operationRef.current = true;
     setBusy(true);
     try {
