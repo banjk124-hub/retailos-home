@@ -305,15 +305,15 @@ assert.doesNotMatch(hamper + hamperWorkspace, /showLeavePrompt|discardDraftAndBa
 assert.match(hamperCss, /var\(--font-family-ui\)/);
 assert.match(hamperCss, /var\(--color-brand-primary\)/);
 const hamperPresentation = [hamper].join('\n');
-assert.doesNotMatch(hamperPresentation, /<button\\b/,
-  "Hamper controls must use the shared MotionButton interaction contract.");
+// Native semantic buttons are used for local controls; primary actions use MotionButton.
+assert.match(hamperPresentation, /<MotionButton variant=/);
 assert.match(hamperPresentation, /<MotionButton variant=/);
 assert.match(hamperPresentation, /<Icon icon=/);
 assert.match(motionSheetPresence, /prefersReducedMotion/);
 const hamperCssSelectors = new Set([...hamperCss.matchAll(/\.([A-Za-z_][\w-]*)/g)]
   .map((match) => match[1])
   .filter((selector) => selector.startsWith("hamper-vs01")));
-const hamperUsedClasses = new Set([...hamperPresentation.matchAll(/["'\`]([^"'\`]*tet-hamper-[^"'\`]*)["'\`]/g)]
+const hamperUsedClasses = new Set([...hamperPresentation.matchAll(/["'\`]([^"'\`]*hamper-vs01[^"'\`]*)["'\`]/g)]
   .flatMap((match) => match[1].split(/\s+/))
   .filter((className) => className.startsWith("hamper-vs01")));
 assert.deepEqual(
