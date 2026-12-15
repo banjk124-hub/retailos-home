@@ -455,15 +455,17 @@ function isValidCommittedGiftSet(value: unknown): value is HamperCommittedGiftSe
 function isValidSavedHamper(value: unknown): value is HamperSavedSnapshot {
   if (!value || typeof value !== 'object') return false;
   const hamper = value as Partial<HamperSavedSnapshot>;
+  const items = hamper.items;
+  if (!Array.isArray(items)) return false;
   const validBase = typeof hamper.id === 'string' &&
     typeof hamper.name === 'string' &&
     typeof hamper.revision === 'number' && Number.isSafeInteger(hamper.revision) &&
     (hamper.status === 'active' || hamper.status === 'archived') &&
     typeof hamper.created_at === 'string' &&
     typeof hamper.updated_at === 'string' &&
-    Array.isArray(hamper.items) && hamper.items.every(isValidSavedItem) &&
-    hamper.items.every((item) => item.hamper_id === hamper.id) &&
-    new Set(hamper.items.map((item) => item.id)).size === hamper.items.length;
+    items.every(isValidSavedItem) &&
+    items.every((item) => item.hamper_id === hamper.id) &&
+    new Set(items.map((item) => item.id)).size === items.length;
   if (!validBase) return false;
   if (hamper.schemaVersion === undefined) return true;
   if ((hamper.schemaVersion !== 1 && hamper.schemaVersion !== 2) ||
@@ -472,7 +474,7 @@ function isValidSavedHamper(value: unknown): value is HamperSavedSnapshot {
       !hamper.giftSets.every(isValidCommittedGiftSet) ||
       new Set(hamper.giftSets.map((set) => set.giftSetId)).size !== hamper.giftSets.length) return false;
   if (hamper.status === 'archived' && hamper.customer === null &&
-      hamper.items.length === 0 && hamper.giftSets.length === 0) return true;
+      items.length === 0 && hamper.giftSets.length === 0) return true;
   if (hamper.collectionType === 'display') return hamper.customer === null;
   const customer = hamper.customer;
   return Boolean(customer &&
