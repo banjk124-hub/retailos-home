@@ -8,7 +8,8 @@ This is the technical authority for Hamper and its evolution toward Product Work
 |---|---|
 | [BUSINESS_DOMAIN_CONTRACT.md](./BUSINESS_DOMAIN_CONTRACT.md) | Current owner-confirmed business vocabulary, state boundaries, pricing semantics and acceptance contract |
 | [ED_EXPERIENCE_ARCHITECTURE.md](./ED_EXPERIENCE_ARCHITECTURE.md) | HMP-RD-02 complete experience architecture: surfaces, journeys, desktop/mobile composition, visual language, motion and overlap audit |
-| [PCR01_DATA_ARCHITECTURE.md](./PCR01_DATA_ARCHITECTURE.md) | HMP-RD-03 PCR-01 mapping: data ownership/readiness, catalog LKG, multi-draft Working State, commit, Realtime and reconciliation |\n| [RD04_PERSISTENCE_INTEGRATION.md](./RD04_PERSISTENCE_INTEGRATION.md) | HMP-RD-04 physical persistence contract: IndexedDB migration, nested committed schema, RPC/RLS, idempotency and authoritative reconciliation |
+| [PCR01_DATA_ARCHITECTURE.md](./PCR01_DATA_ARCHITECTURE.md) | HMP-RD-03 PCR-01 mapping: data ownership/readiness, catalog LKG, multi-draft Working State, commit, Realtime and reconciliation |
+| [RD04_PERSISTENCE_INTEGRATION.md](./RD04_PERSISTENCE_INTEGRATION.md) | HMP-RD-04 physical persistence contract: IndexedDB migration, nested committed schema, RPC/RLS, idempotency and authoritative reconciliation |
 | [SYSTEM.md](./SYSTEM.md) | Runtime architecture and component ownership |
 | [DATA_PIPELINE.md](./DATA_PIPELINE.md) | TỒN GIÁ, Seasonal normalization, identity and validation |
 | [LOCAL_STATE.md](./LOCAL_STATE.md) | IndexedDB, caches, Working State and lifecycle |
