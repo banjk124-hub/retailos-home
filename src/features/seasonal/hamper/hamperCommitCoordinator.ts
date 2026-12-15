@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   commitHamperSharedDetail,
   upsertHamperSharedSummary,
+  HAMPER_SHARED_CACHE_SCOPE,
   type HamperSharedSummary,
 } from './hamperLocalStore';
 import {
@@ -194,11 +195,11 @@ export async function commitHamperWorkingDraft(input: {
     itemCount: authoritative.items.length,
   };
   if (authoritative.status === 'active') {
-    await commitHamperSharedDetail('saved-hampers', authoritative);
+    await commitHamperSharedDetail(HAMPER_SHARED_CACHE_SCOPE, authoritative);
   }
   const eventTimestamp = Date.parse(authoritative.updated_at);
   const eventAt = Number.isFinite(eventTimestamp) ? Math.max(0, Math.min(Date.now(), eventTimestamp) - 3_000) : undefined;
-  await upsertHamperSharedSummary('saved-hampers', summary, eventAt);
+  await upsertHamperSharedSummary(HAMPER_SHARED_CACHE_SCOPE, summary, eventAt);
 
   await resolveHamperWorkingDraftCommitIntent({
     ownerId: input.ownerId,
