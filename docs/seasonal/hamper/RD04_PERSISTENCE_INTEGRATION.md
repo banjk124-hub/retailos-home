@@ -122,6 +122,8 @@ The TypeScript representation may reuse the existing Hamper price/provenance typ
 - A save must supply the revision it read. The IndexedDB read-write transaction compares it with the current record, increments it once and writes the complete aggregate.
 - A stale tab receives an explicit local revision conflict. Do not silently last-write-wins or auto-merge two independent Gift Set edits.
 - The transaction must include the read, revision check, write, and read-back verification. Do not await unrelated promises while an IndexedDB transaction is active.
+- Implemented local API surface: `listHamperWorkingDrafts`, `getHamperWorkingDraft`, `getActiveHamperWorkingDraft`, `createHamperWorkingDraft`, `saveHamperWorkingDraft`, `activateHamperWorkingDraft`, `deleteHamperWorkingDraft` and `getHamperDraftMigrationStatus`.
+- `saveHamperWorkingDraft` may create a commit intent, but while one exists it rejects further edits. `resolveHamperWorkingDraftCommitIntent` clears it only when request ID, Collection ID and committed revision match the persisted intent; call it only after authoritative server reconciliation and local cache commit. Delete rejects unresolved intents.
 - Switching the active pointer never deletes or overwrites another draft.
 - Deleting a draft deletes only its local record and clears the active pointer only if it points to that exact draft.
 - Draft list operations are owner-scoped. A draft owned by another authenticated user must not be returned, activated, overwritten or deleted.
@@ -297,6 +299,7 @@ Before sending the RPC, the client durably writes a commit intent into the draft
 - Do not generate a new request ID for an uncertain attempt.
 - Do not allow the payload to mutate while an unresolved commit intent is pending. Resolve the intent first; a subsequent edit is a new local revision and new commit intent.
 - Clear the local intent only after authoritative confirmation and a verified local cache commit.
+- The local implementation exposes `resolveHamperWorkingDraftCommitIntent`; it requires the same request ID/Collection ID and a committed revision exactly one greater than the expected revision. It also advances the local revision and rebases `baseCollectionId/baseRemoteRevision`.
 
 ## 7. RLS, grants and function security
 
