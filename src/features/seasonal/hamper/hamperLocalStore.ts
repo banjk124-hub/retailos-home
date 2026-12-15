@@ -819,52 +819,46 @@ export async function clearHamperWorkingState(userId: string, options: { confirm
           reject(new Error('Commit Intent chưa được đối chiếu; giữ nguyên Draft để phục hồi.'));
           return;
         }
-        // This API clears only the legacy workspace mirror. If the v4 Draft has
-        // evolved beyond the legacy one-Gift-Set shape, preserve that Draft and
-        // its active pointer; never let a legacy route delete newer work.
         const preserveModernDraft = Boolean(current && (
           current.collection?.collectionType === 'customer' ||
           (Array.isArray(current.collection?.giftSets) &&
             (current.collection.giftSets.length > 1 || current.collection.giftSets.some((set: any) => set.setQuantity !== 1)))
         ));
-        const legacyDelete = legacy.delete(userId);
-        const draftDelete = preserveModernDraft ? null : drafts.delete(draftId);
-        const migrationDelete = preserveModernDraft ? null : migrations.delete(userId);
         const pointerRead = active.get(userId);
         pointerRead.onerror = () => reject(pointerRead.error ?? new Error('Không thể đọc con trỏ Draft đang mở.'));
         pointerRead.onsuccess = () => {
           const pointer = pointerRead.result as ActiveHamperWorkingDraftRecord | undefined;
+          const requests: IDBRequest[] = [legacy.delete(userId)];
+          if (!preserveModernDraft) {
+            requests.push(drafts.delete(draftId), migrations.delete(userId));
+            if (pointer?.draftId === draftId) requests.push(active.delete(userId));
+          }
           let completed = 0;
-          const onDelete = () => {
-            completed += 1;
-            if (completed !== (pointer?.draftId === draftId ? 4 : 3)) return;
+          const verifyAfterDeletes = () => {
             const legacyVerify = legacy.get(userId);
             const draftVerify = drafts.get(draftId);
             let verified = 0;
             const finish = () => {
               verified += 1;
               if (verified !== 2) return;
-              if (legacyVerify.result !== undefined || draftVerify.result !== undefined) {
+              if (legacyVerify.result !== undefined ||
+                  (preserveModernDraft ? draftVerify.result === undefined : draftVerify.result !== undefined)) {
                 reject(new Error('Xác minh xóa Working State legacy thất bại.'));
                 return;
               }
               resolve();
             };
             legacyVerify.onerror = () => reject(legacyVerify.error ?? new Error('Không thể xác minh xóa Working State.'));
-            draftVerify.onerror = () => reject(draftVerify.error ?? new Error('Không thể xác minh xóa Draft legacy.'));
+            draftVerify.onerror = () => reject(draftVerify.error ?? new Error('Không thể xác minh Draft legacy.'));
             legacyVerify.onsuccess = finish;
             draftVerify.onsuccess = finish;
           };
-          legacyDelete.onerror = () => reject(legacyDelete.error ?? new Error('Không thể xóa Working State cũ.'));
-          draftDelete.onerror = () => reject(draftDelete.error ?? new Error('Không thể xóa Draft legacy.'));
-          migrationDelete.onerror = () => reject(migrationDelete.error ?? new Error('Không thể xóa trạng thái migration.'));
-          legacyDelete.onsuccess = onDelete;
-          draftDelete.onsuccess = onDelete;
-          migrationDelete.onsuccess = onDelete;
-          if (pointer?.draftId === draftId) {
-            const pointerDelete = active.delete(userId);
-            pointerDelete.onerror = () => reject(pointerDelete.error ?? new Error('Không thể xóa con trỏ Draft legacy.'));
-            pointerDelete.onsuccess = onDelete;
+          for (const request of requests) {
+            request.onerror = () => reject(request.error ?? new Error('Không thể xóa Working State legacy.'));
+            request.onsuccess = () => {
+              completed += 1;
+              if (completed === requests.length) verifyAfterDeletes();
+            };
           }
         };
       };
