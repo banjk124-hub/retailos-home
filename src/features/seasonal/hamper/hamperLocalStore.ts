@@ -815,18 +815,21 @@ export async function clearHamperWorkingState(userId: string, options: { confirm
       draftRead.onerror = () => reject(draftRead.error ?? new Error('Không thể kiểm tra Draft legacy trước khi xóa.'));
       draftRead.onsuccess = () => {
         const current = draftRead.result;
-        if (current?.collection?.collectionType === 'customer' ||
-            (Array.isArray(current?.collection?.giftSets) && (current.collection.giftSets.length > 1 || current.collection.giftSets.some((set: any) => set.setQuantity !== 1)))) {
-          reject(new Error('Draft đã được nâng cấp sang Collection mới; workspace cũ không được phép xóa.'));
-          return;
-        }
         if (!options.confirmedCommit && current?.commitIntent) {
           reject(new Error('Commit Intent chưa được đối chiếu; giữ nguyên Draft để phục hồi.'));
           return;
         }
+        // This API clears only the legacy workspace mirror. If the v4 Draft has
+        // evolved beyond the legacy one-Gift-Set shape, preserve that Draft and
+        // its active pointer; never let a legacy route delete newer work.
+        const preserveModernDraft = Boolean(current && (
+          current.collection?.collectionType === 'customer' ||
+          (Array.isArray(current.collection?.giftSets) &&
+            (current.collection.giftSets.length > 1 || current.collection.giftSets.some((set: any) => set.setQuantity !== 1)))
+        ));
         const legacyDelete = legacy.delete(userId);
-        const draftDelete = drafts.delete(draftId);
-        const migrationDelete = migrations.delete(userId);
+        const draftDelete = preserveModernDraft ? null : drafts.delete(draftId);
+        const migrationDelete = preserveModernDraft ? null : migrations.delete(userId);
         const pointerRead = active.get(userId);
         pointerRead.onerror = () => reject(pointerRead.error ?? new Error('Không thể đọc con trỏ Draft đang mở.'));
         pointerRead.onsuccess = () => {
