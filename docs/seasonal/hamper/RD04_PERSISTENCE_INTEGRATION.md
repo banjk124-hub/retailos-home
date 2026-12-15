@@ -95,7 +95,7 @@ type HamperWorkingDraft = {
         barcode: string;
         catalogRowId?: string;
         quantityPerSet: number;
-        savedPriceSnapshot?: ProductPriceSnapshot;
+        savedItem?: HamperSavedItemSnapshot;
         priceBaseline?: ProductPriceBaseline;
       }>;
     }>;
@@ -202,7 +202,7 @@ New `public.tet_hamper_product_lines`:
 - `catalog_row_id text null` — optional captured source-row identity/provenance, not a unique constraint.
 - `goldcode text not null`, `barcode text not null default ''`.
 - `product_name text not null`, `image_url text null`.
-- `quantity_per_set integer not null check (quantity_per_set > 0)`.
+- `quantity_per_set integer not null check (quantity_per_set between 1 and 999)`.
 - `applied_price bigint not null check (applied_price > 0)`.
 - `regular_price bigint null`, `promotion_label text null`, `raw_display_price text not null`.
 - `snapshot_release_id text not null`, `snapshot_date date not null`.
