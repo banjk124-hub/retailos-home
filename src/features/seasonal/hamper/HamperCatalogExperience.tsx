@@ -58,9 +58,11 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
     const price = item.product?.price.valid ? item.product.price.appliedPrice : item.line.priceBaseline?.appliedPrice ?? null;
     return sum + (price ?? 0) * item.line.quantityPerSet;
   }, 0);
-  const destinationRef = useModalFocus<HTMLElement>(vm.destinationOpen, () => vm.setDestinationOpen(false));
+  const destinationMotion = useMotionSheetPresence(vm.destinationOpen, () => vm.setDestinationOpen(false));
+  const destinationRef = useModalFocus<HTMLElement>(destinationMotion.isPresent && !destinationMotion.isExiting, destinationMotion.requestClose);
   const detailMotion = useMotionSheetPresence(Boolean(vm.detailProduct), vm.closeProduct);
-  useEffect(() => { if (vm.detailProduct) setRetainedDetailProduct(vm.detailProduct); }, [vm.detailProduct]);\n  const deleteDialogRef = useModalFocus<HTMLElement>(Boolean(deleteTarget), () => setDeleteTarget(null));
+  useEffect(() => { if (vm.detailProduct) setRetainedDetailProduct(vm.detailProduct); }, [vm.detailProduct]);
+  const deleteDialogRef = useModalFocus<HTMLElement>(Boolean(deleteTarget), () => setDeleteTarget(null));
 
   const openDestination = (product: HamperProduct) => {
     vm.requestAdd(product);
@@ -311,10 +313,10 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
         </div>
       )}
 
-      {vm.destinationOpen && vm.pendingProduct && (
+      {destinationMotion.isPresent && vm.pendingProduct && (
         <div className="hamper-vs01__destination-layer">
-          <button type="button" className="hamper-vs01__destination-backdrop" aria-label="Đóng chọn đích đến" onClick={() => vm.setDestinationOpen(false)} />
-          <section ref={destinationRef} className="hamper-vs01__destination" role="dialog" aria-modal="true" aria-labelledby="hamper-destination-title" tabIndex={-1}>
+          <button type="button" className="hamper-vs01__destination-backdrop" aria-label="Đóng chọn đích đến" onClick={destinationMotion.requestClose} />
+          <MotionSheet ref={destinationRef} className="hamper-vs01__destination" role="dialog" aria-modal="true" aria-labelledby="hamper-destination-title" tabIndex={-1} exiting={destinationMotion.isExiting} onAnimationEnd={destinationMotion.onAnimationEnd}>
             <header><div><span className="hamper-vs01__section-kicker">XÁC NHẬN ĐÍCH ĐẾN</span><h2 id="hamper-destination-title">Thêm vào bộ quà nào?</h2><p>{vm.pendingProduct.name} · {vm.pendingQuantity} sản phẩm trong một bộ</p></div><button type="button" className="hamper-vs01__icon-button" onClick={() => vm.setDestinationOpen(false)} aria-label="Đóng"><Icon icon={X} size={18} /></button></header>
             <div className="hamper-vs01__destination-tabs"><button type="button" className={!showCreateDestination ? 'is-active' : ''} onClick={() => setShowCreateDestination(false)}>Bản nháp có sẵn</button><button type="button" className={showCreateDestination ? 'is-active' : ''} onClick={() => setShowCreateDestination(true)}>Tạo bộ quà mới</button></div>
             {showCreateDestination ? (
@@ -342,7 +344,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
               </div>
             )}
             <footer><MotionButton variant="control" type="button" onClick={() => vm.setDestinationOpen(false)}>Để sau</MotionButton><MotionButton variant="brand" type="button" disabled={vm.busy || (!showCreateDestination && !destinationDraftId)} onClick={() => void submitDestination()}>{vm.busy ? 'Đang lưu…' : 'Xác nhận thêm'} <Icon icon={ChevronRight} size={17} /></MotionButton></footer>
-          </section>
+          </MotionSheet>
         </div>
       )}
 
