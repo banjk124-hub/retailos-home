@@ -293,7 +293,7 @@ export async function saveHamperWorkingDraft(input: {
       const current = request.result;
       if (!validDraft(current, input.ownerId)) { reject(new Error('Bản nháp không tồn tại hoặc không thuộc nhân viên hiện tại.')); return; }
       if (current.localRevision !== input.expectedLocalRevision) { reject(new Error('HAMper_LOCAL_REVISION_CONFLICT')); return; }
-      if (current.commitIntent && input.commitIntent === undefined) {
+      if (current.commitIntent) {
         reject(new Error('HAMper_COMMIT_INTENT_UNRESOLVED'));
         return;
       }
@@ -332,6 +332,68 @@ export async function saveHamperWorkingDraft(input: {
   });
   if (!saved) throw new Error('Không thể xác nhận bản nháp đã lưu.');
   return saved;
+}
+
+/** Clear a persisted commit intent only after the authoritative server revision is confirmed. */
+export async function resolveHamperWorkingDraftCommitIntent(input: {
+  ownerId: string;
+  draftId: string;
+  requestId: string;
+  collectionId: string;
+  committedRevision: number;
+}): Promise<HamperDraftRecord> {
+  let resolved: HamperDraftRecord | undefined;
+  await transact<void>(input.ownerId, 'readwrite', (drafts, active, resolve, reject) => {
+    const request = drafts.get(input.draftId);
+    request.onerror = () => reject(request.error ?? new Error('Không thể đọc Draft để đối chiếu commit.'));
+    request.onsuccess = () => {
+      const current = request.result;
+      if (!validDraft(current, input.ownerId)) { reject(new Error('Draft không tồn tại hoặc không thuộc nhân viên hiện tại.')); return; }
+      const intent = current.commitIntent;
+      if (!intent || intent.requestId !== input.requestId || intent.collectionId !== input.collectionId) {
+        reject(new Error('Commit Intent không khớp với giao dịch cần đối chiếu.'));
+        return;
+      }
+      if (input.committedRevision !== intent.expectedRemoteRevision + 1) {
+        reject(new Error('Revision authoritative không khớp với commit intent.'));
+        return;
+      }
+      const now = new Date().toISOString();
+      const next: HamperDraftRecord = {
+        ...current,
+        baseCollectionId: input.collectionId,
+        baseRemoteRevision: input.committedRevision,
+        commitIntent: null,
+        localRevision: current.localRevision + 1,
+        updatedAt: now,
+      };
+      const write = drafts.put(next);
+      write.onerror = () => reject(write.error ?? new Error('Không thể xác nhận commit intent.'));
+      write.onsuccess = () => {
+        const readBack = drafts.get(input.draftId);
+        readBack.onerror = () => reject(readBack.error ?? new Error('Không thể xác minh commit intent đã đối chiếu.'));
+        readBack.onsuccess = () => {
+          if (!validDraft(readBack.result, input.ownerId) || readBack.result.commitIntent !== null ||
+              readBack.result.baseRemoteRevision !== input.committedRevision) {
+            reject(new Error('Xác minh đối chiếu commit intent thất bại.'));
+            return;
+          }
+          resolved = readBack.result;
+          const pointerRequest = active.get(input.ownerId);
+          pointerRequest.onerror = () => reject(pointerRequest.error ?? new Error('Không thể đọc con trỏ Draft.'));
+          pointerRequest.onsuccess = () => {
+            if (pointerRequest.result?.draftId === input.draftId) {
+              const pointer = active.put({ ownerId: input.ownerId, draftId: input.draftId, updatedAt: now } satisfies ActiveDraftRecord);
+              pointer.onerror = () => reject(pointer.error ?? new Error('Không thể cập nhật Draft đang mở.'));
+              pointer.onsuccess = () => resolve();
+            } else resolve();
+          };
+        };
+      };
+    };
+  });
+  if (!resolved) throw new Error('Không thể xác nhận kết quả commit.');
+  return resolved;
 }
 
 export async function activateHamperWorkingDraft(ownerId: string, draftId: string): Promise<void> {
