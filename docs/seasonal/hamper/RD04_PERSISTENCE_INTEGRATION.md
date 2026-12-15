@@ -1,6 +1,6 @@
 # HMP-RD-04 — Persistence & Integration
 
-**Status:** IndexedDB v4 multi-draft foundation is implemented on draft PR #364; Supabase nested schema/RPC/RLS migration and DEV database application remain open. CI is pending; no Production change is claimed.  
+**Status:** Implementation is in progress on PR #364. IndexedDB v4 multi-draft foundation, nested Supabase schema/RPC/RLS, legacy backfill, app-scoped invalidation subscriber and DEV transactional verification are implemented. Exact-head CI and RD-05 consumer cutover remain open; Production is untouched.  
 **Baseline:** DEV `main` after HMP-RD-03 merge `69ebf12b378c118390e0f0f1d96be2e1c90e01fd` (2026-12-15).  
 **Depends on:** [BUSINESS_DOMAIN_CONTRACT.md](./BUSINESS_DOMAIN_CONTRACT.md), [ED_EXPERIENCE_ARCHITECTURE.md](./ED_EXPERIENCE_ARCHITECTURE.md), [PCR01_DATA_ARCHITECTURE.md](./PCR01_DATA_ARCHITECTURE.md).  
 **Scope:** Physical IndexedDB multi-draft storage, local schema migration, committed Collection/Gift Set/Product Line relational model, RPC transaction boundary, RLS/grants, idempotency, commit recovery, Realtime invalidation and authoritative reconciliation.  
@@ -140,7 +140,7 @@ Migration runs in the IndexedDB `onupgradeneeded` transaction.
    - `ownerId = userId`.
    - `baseCollectionId/baseRemoteRevision` come from the legacy selected Hamper when present.
    - Map the legacy flat state to one Display Collection, one Gift Set with `setQuantity = 1`, and one Product Line per existing draft item.
-   - Preserve each old `lineId` when present; otherwise derive a deterministic migration-only line ID from owner + row index.
+   - Assign valid UUIDs to migrated Gift Set and Product Line IDs; the old local line key is not a server entity identity. The generated IDs are persisted once in the v4 upgrade transaction.
    - Map old item `quantity` to `quantityPerSet`; do not map it to `setQuantity`.
    - Preserve the original v3 record inside migration metadata until the new record passes read-back validation.
 4. If the legacy record has a pending save mutation, preserve its request ID, expected revision and fingerprint as an unresolved commit intent. Mark outcome unknown; do not infer whether the server committed.
@@ -178,7 +178,7 @@ Add:
 | `customer_phone` | text nullable | Required for Customer Collection; preserve a normalized/display-safe entered value. |
 | `planned_set_count` | integer nullable | Positive integer for Customer Collection; null for Display Collection. |
 | `budget_per_set` | bigint nullable | Non-negative VND amount for Customer Collection; null for Display Collection. |
-| `schema_version` | smallint | Backfilled to the nested schema version; used to prevent stale flat clients overwriting nested data. |
+| `schema_version` | smallint | Existing rows remain version 1 after deterministic backfill; a successful nested commit upgrades the parent to version 2. The version fence prevents stale flat clients overwriting nested data. |
 
 Preserve current `id`, `name`, `status`, `revision`, `created_by`, `updated_by`, `created_at` and `updated_at`. Do not add unconfirmed address/email/delivery/payment fields.
 
@@ -314,7 +314,7 @@ Apply the following to every new table in exposed `public` schema:
 - Public wrappers are `SECURITY INVOKER`; private mutation implementations may be `SECURITY DEFINER` only when required to perform controlled writes. Such functions must set `search_path = ''`, schema-qualify every object, validate `auth.uid()` and operational access in the function body, and have EXECUTE revoked from `PUBLIC`/client roles unless called through the wrapper.
 - Never authorize from user-editable `user_metadata`; use the existing trusted employee authorization function.
 - Index RLS filter and join columns: parent status, Gift Set `hamper_id`, Product Line `gift_set_id`, actor and ledger request ID.
-- Add pgTAP tests for allowed/denied SELECT, denied direct DML, unauthenticated calls, unauthorized employee calls, cross-owner mutation, stale revision and RPC-only mutation.
+- Add SQL contract assertions for schema/backfill/grants/RLS/function security and execute authenticated transactional RPC tests for idempotency, stale revisions, archive and authoritative reads. DEV currently does not have the pgTAP extension installed.
 
 Supabase changed the default exposure behavior for newly created tables: new public tables are no longer automatically exposed through the Data API by default. Explicit grants and RLS remain part of the contract; do not rely on dashboard defaults. See [Supabase Data API security](https://supabase.com/docs/guides/api/securing-your-api) and [RLS guide](https://supabase.com/docs/guides/database/postgres/row-level-security).
 
@@ -354,7 +354,7 @@ Realtime Replay became generally available on 2026-12-11 and can persist/replay 
 The local and remote migrations are independent but both must be complete before RD-05 switches the UI to the nested model.
 
 1. Review the exact DEV migration ledger and current live schema; Production remains untouched.
-2. Create the SQL migration through the Supabase CLI migration workflow; do not apply schema DDL through an ad-hoc RPC or directly to Production.
+2. Create and apply versioned migrations through the Supabase migration-management workflow; keep the exact SQL files in `supabase/migrations/` synchronized with the DEV ledger. Do not substitute ad-hoc SQL execution or apply to Production.
 3. Add parent columns and child tables; enable RLS and explicit grants in the same migration.
 4. Backfill legacy parents/items deterministically; verify counts, IDs, quantity and amount invariants.
 5. Add nested RPC/read/snapshot functions and new post-commit invalidation event. Preserve the old flat read path temporarily; block old flat writes against nested-version records.
@@ -364,7 +364,7 @@ The local and remote migrations are independent but both must be complete before
 9. RD-05 switches repository and app/session subscriber to the new contract; old compatibility paths are removed only after consumer audit and acceptance.
 10. Two-device authenticated DEV, offline/restart, unknown-commit recovery and physical-device checks belong to RD-06. Production migration requires a separate approval.
 
-The current environment does not establish that any RD-04 SQL migration has been created/applied or that DEV/Production database state has changed.
+DEV migration versions `20261215163200` through `20261215163415` are applied and mirrored by SQL files in this branch. Production has not been inspected or changed.
 
 ## 10. Open decisions deliberately not hidden by schema
 
@@ -380,17 +380,60 @@ The current environment does not establish that any RD-04 SQL migration has been
 
 ## 11. RD-04 exit criteria
 
-- [ ] IndexedDB v4 store/index design and v3 migration implemented and tested.
-- [ ] Multiple drafts are isolated by stable draft ID and employee owner.
-- [ ] Local revision-checked writes and per-draft delete/activate/list/read APIs implemented.
-- [ ] Legacy v3 draft migration preserves pending mutation uncertainty and malformed source records.
-- [ ] Nested Collection/Gift Set/Product Line schema and deterministic legacy backfill implemented in a CLI-generated migration.
-- [ ] No GOLDCODE/BARCODE uniqueness constraint exists.
-- [ ] Nested commit/archive/read/snapshot RPCs are atomic, revision-checked and idempotent with payload fingerprint binding.
-- [ ] RLS, grants, private function boundary and pgTAP allow/deny coverage pass.
-- [ ] Broadcast is a post-commit invalidation hint; receiver fetches authoritative state before cache commit.
-- [ ] App/session-scoped subscriber and cache reconciliation are integrated without replacing existing Shared Cache lifecycle.
-- [ ] Local DB tests, Supabase advisors, full exact-head CI and DEV database verification pass.
-- [ ] Documentation, implementation status and handoff are reconciled; Production untouched.
+- [x] IndexedDB v4 store/index design, v3 migration, owner-scoped APIs and Playwright migration test implemented; exact-head CI remains the final automated gate.
+- [x] Multiple drafts are isolated by stable draft ID and employee owner in the local store contract.
+- [x] Local revision-checked writes and per-draft delete/activate/list/read APIs implemented.
+- [x] Legacy v3 draft migration preserves pending mutation uncertainty and malformed source records; legacy writes are mirrored transactionally during the compatibility window.
+- [x] Nested Collection/Gift Set/Product Line schema and deterministic legacy backfill applied to DEV and synchronized to versioned SQL files.
+- [x] No GOLDCODE/BARCODE uniqueness constraint exists in the nested Product Line model.
+- [x] Nested commit/archive/read/snapshot RPCs are atomic, revision-checked and SHA-256 payload-bound idempotent; authenticated transactional DEV tests passed and were rolled back.
+- [x] RLS, grants and private function boundary verified on DEV; SQL contract assertions passed. (pgTAP is not installed in this DEV project.)
+- [x] Nested Broadcast is a post-commit invalidation hint; the app-scoped receiver fetches authoritative state before cache commit.
+- [x] App/session-scoped subscriber and cache reconciliation are integrated without replacing existing Shared Cache lifecycle.
+- [ ] Exact-head CI passes; DEV schema, SQL contract test, transactional RPC test and Supabase advisors have been checked. Two-device/physical-device acceptance remains RD-06.
+- [ ] Final CI/PR closeout and documentation handoff; Production remains untouched.
 
 RD-04 is not complete by documentation alone. RD-05 must not begin until the required persistence/integration gates above are closed or explicitly re-scoped by the owner.
+
+
+## 12. Implementation checkpoint — DEV verification (2026-12-15)
+
+### Applied DEV migrations
+
+| Version | Migration | Purpose |
+|---|---|---|
+| `20261215163200` | `tet_hamper_nested_collection_persistence` | Parent fields, Gift Set/Product Line tables, RLS/grants, deterministic legacy backfill, nested commit/archive/read/snapshot RPCs and private mutation ledger. |
+| `20261215163236` | `tet_hamper_nested_legacy_compatibility_and_invalidation` | Preserve legacy v1 RPC behavior, fence legacy writes after schema v2, emit nested invalidation-only events. |
+| `20261215163253` | `tet_hamper_customer_collection_constraint_hardening` | Explicit non-null Customer Collection constraints. |
+| `20261215163323` | `tet_hamper_collection_mutation_actor_index` | Cover mutation-ledger actor FK. |
+| `20261215163415` | `tet_hamper_collection_read_legacy_projection_compatibility` | Return nested aggregate plus flat read projection for existing cache consumers. |
+
+### DEV data verification
+
+- Backfill result: 1 parent Collection, 1 Gift Set, 3 Product Lines, 3 legacy flat projection rows.
+- Zero Collections missing a Gift Set; zero orphan Product Lines; zero legacy rows missing a nested Product Line with the same UUID.
+- Existing parent remains `schema_version = 1` until its first nested commit; backfill does not silently claim the new client has migrated.
+- Child tables have RLS enabled. `authenticated` can SELECT but cannot INSERT/UPDATE; anonymous cannot execute nested commit; authenticated can execute the public RPC wrapper.
+- Public RPC wrappers are SECURITY INVOKER; private mutation/read implementations are SECURITY DEFINER with fixed empty search path and operational-session validation.
+- No GOLDCODE uniqueness is present on Product Lines. Product Line UUID is the row identity.
+- Supabase security advisor reports the same private-ledger RLS-without-policy INFO pattern as the pre-existing private mutation ledger, plus the pre-existing leaked-password-protection WARN. The new actor FK index removed the new unindexed-FK finding. No new public direct-DML grant was introduced.
+
+### Transactional RPC verification
+
+A DEV-only SQL transaction used an existing active operational employee session, then rolled back all test writes. Verified:
+1. Create Customer Collection with planned count 5, per-set budget, one Gift Set with `set_quantity = 2`, and one Product Line with `quantity_per_set = 3`.
+2. Repeating the same request ID and payload returns the original result.
+3. Reusing the request ID with a changed payload is rejected.
+4. Full sync snapshot includes the committed active Collection.
+5. Update increments the remote revision once; stale expected revision is rejected.
+6. Archive increments revision, replay is idempotent, authoritative detail returns archived state, and active sync snapshot excludes it.
+7. Nested Gift Set/Product Line values and the flat compatibility projection remain consistent.
+
+The plain SQL contract test at `supabase/tests/hamper_nested_collection_contract.sql` also passed on DEV. Both tests were read-only after rollback; no test Collection remains.
+
+### Remaining boundary
+
+- PR #364 source integration and CI are still pending.
+- The old Hamper workspace remains the current UI consumer. RD-05 must switch the feature to the new nested repository contract and remove the temporary legacy mirror only after all consumers are migrated.
+- App-scoped Realtime subscriber is in place for nested invalidation; two-device browser and physical-device behavior remain RD-06 acceptance.
+- Production schema/data have not been inspected or changed.
