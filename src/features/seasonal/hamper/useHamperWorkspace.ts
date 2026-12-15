@@ -11,11 +11,13 @@ import {
   type HamperPriceBaseline,
   type HamperProduct,
 } from './hamperPricing';
-import { subscribeToHamperChanges, type HamperBroadcastMessage } from './hamperSync';
 import { HAMPER_CATALOG_CACHE_UPDATED_EVENT } from './hamperCatalogSync';
+import { HAMPER_COLLECTION_CACHE_UPDATED_EVENT } from './hamperCollectionSync';
 import { requestSharedDatasetReconciliation } from '../../data/sharedDatasetConsumer';
 import {
   getSavedHamperSyncSnapshot,
+  getSavedHamperCollectionSyncSnapshot,
+  getSavedHamperCollection,
   saveSavedHamper,
   archiveSavedHamper,
   type HamperSaveItemInput,
@@ -227,21 +229,21 @@ export function useHamperWorkspace({
     }
 
     try {
-      const snapshot = await getSavedHamperSyncSnapshot(client);
+      const snapshot = await getSavedHamperCollectionSyncSnapshot(client);
       const snapshotCursor = Date.parse(snapshot.asOf);
-      const summaries: HamperSharedSummary[] = snapshot.hampers.map((hamper) => ({
-        id: hamper.id,
-        name: hamper.name,
-        revision: hamper.revision,
-        status: hamper.status,
-        created_at: hamper.created_at,
-        updated_at: hamper.updated_at,
-        itemCount: hamper.items.length,
+      const summaries: HamperSharedSummary[] = snapshot.collections.map((collection) => ({
+        id: collection.id,
+        name: collection.name,
+        revision: collection.revision,
+        status: collection.status,
+        created_at: collection.created_at,
+        updated_at: collection.updated_at,
+        itemCount: collection.items.length,
       }));
       try {
         await commitHamperSharedSnapshot({
           scopeId: HAMPER_SHARED_CACHE_SCOPE,
-          hampers: snapshot.hampers,
+          hampers: snapshot.collections,
           lastEventAt: snapshotCursor,
         });
       } catch {
