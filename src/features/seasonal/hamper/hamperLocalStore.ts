@@ -420,10 +420,42 @@ function isValidSavedItem(value: unknown): value is HamperSavedItemSnapshot {
     typeof item.snapshot_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.snapshot_date);
 }
 
+function isValidCommittedProductLine(value: unknown): value is HamperCommittedProductLine {
+  if (!value || typeof value !== 'object') return false;
+  const line = value as Partial<HamperCommittedProductLine>;
+  return typeof line.lineId === 'string' && line.lineId.length > 0 &&
+    (line.catalogRowId === null || typeof line.catalogRowId === 'string' || line.catalogRowId === undefined) &&
+    (line.catalogIdentityMode === null || line.catalogIdentityMode === undefined ||
+      ['goldcode', 'goldcode-barcode', 'legacy-barcode'].includes(line.catalogIdentityMode)) &&
+    typeof line.goldcode === 'string' && line.goldcode.trim().length > 0 &&
+    typeof line.barcode === 'string' &&
+    typeof line.productName === 'string' && line.productName.trim().length > 0 &&
+    (line.imageUrl === null || (typeof line.imageUrl === 'string' && /^https?:\/\//i.test(line.imageUrl))) &&
+    typeof line.quantityPerSet === 'number' && Number.isSafeInteger(line.quantityPerSet) &&
+    line.quantityPerSet >= 1 && line.quantityPerSet <= 999 &&
+    typeof line.appliedPrice === 'number' && Number.isSafeInteger(line.appliedPrice) && line.appliedPrice > 0 &&
+    (line.regularPrice === null || (typeof line.regularPrice === 'number' &&
+      Number.isSafeInteger(line.regularPrice) && line.regularPrice > (line.appliedPrice ?? 0))) &&
+    (line.promotionLabel === null || typeof line.promotionLabel === 'string') &&
+    typeof line.rawDisplayPrice === 'string' && line.rawDisplayPrice.length > 0 &&
+    typeof line.snapshotReleaseId === 'string' && line.snapshotReleaseId.length > 0 &&
+    typeof line.snapshotDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(line.snapshotDate);
+}
+
+function isValidCommittedGiftSet(value: unknown): value is HamperCommittedGiftSet {
+  if (!value || typeof value !== 'object') return false;
+  const set = value as Partial<HamperCommittedGiftSet>;
+  return typeof set.giftSetId === 'string' && set.giftSetId.length > 0 &&
+    typeof set.name === 'string' && set.name.trim().length > 0 &&
+    typeof set.setQuantity === 'number' && Number.isSafeInteger(set.setQuantity) && set.setQuantity > 0 &&
+    typeof set.sortOrder === 'number' && Number.isSafeInteger(set.sortOrder) && set.sortOrder >= 0 &&
+    Array.isArray(set.lines) && set.lines.every(isValidCommittedProductLine);
+}
+
 function isValidSavedHamper(value: unknown): value is HamperSavedSnapshot {
   if (!value || typeof value !== 'object') return false;
   const hamper = value as Partial<HamperSavedSnapshot>;
-  return typeof hamper.id === 'string' &&
+  const validBase = typeof hamper.id === 'string' &&
     typeof hamper.name === 'string' &&
     typeof hamper.revision === 'number' && Number.isSafeInteger(hamper.revision) &&
     (hamper.status === 'active' || hamper.status === 'archived') &&
@@ -431,34 +463,21 @@ function isValidSavedHamper(value: unknown): value is HamperSavedSnapshot {
     typeof hamper.updated_at === 'string' &&
     Array.isArray(hamper.items) && hamper.items.every(isValidSavedItem) &&
     hamper.items.every((item) => item.hamper_id === hamper.id) &&
-    new Set(hamper.items.map((item) => item.id)).size === hamper.items.length &&
-    (hamper.schemaVersion === undefined ||
-      (hamper.schemaVersion === 2 &&
-       (hamper.collectionType === 'display' || hamper.collectionType === 'customer') &&
-       (hamper.collectionType === 'display'
-         ? hamper.customer === null
-         : Boolean(hamper.customer &&
-             typeof hamper.customer.customerName === 'string' && hamper.customer.customerName.trim() &&
-             typeof hamper.customer.customerPhone === 'string' && hamper.customer.customerPhone.trim() &&
-             Number.isSafeInteger(hamper.customer.plannedSetCount) && hamper.customer.plannedSetCount > 0 &&
-             Number.isSafeInteger(hamper.customer.budgetPerSet) && hamper.customer.budgetPerSet >= 0)) &&
-       Array.isArray(hamper.giftSets) &&
-       hamper.giftSets.every((set) => Boolean(set && typeof set.giftSetId === 'string' &&
-         typeof set.name === 'string' && set.name.trim() &&
-         Number.isSafeInteger(set.setQuantity) && set.setQuantity > 0 &&
-         Number.isSafeInteger(set.sortOrder) && set.sortOrder >= 0 &&
-         Array.isArray(set.lines) && set.lines.every((line) => Boolean(line &&
-           typeof line.lineId === 'string' && typeof line.goldcode === 'string' && line.goldcode.trim() &&
-           typeof line.barcode === 'string' && typeof line.productName === 'string' && line.productName.trim() &&
-           (line.imageUrl === null || (typeof line.imageUrl === 'string' && /^https?:\/\//i.test(line.imageUrl))) &&
-           Number.isSafeInteger(line.quantityPerSet) && line.quantityPerSet >= 1 && line.quantityPerSet <= 999 &&
-           Number.isSafeInteger(line.appliedPrice) && line.appliedPrice > 0 &&
-           (line.regularPrice === null || (Number.isSafeInteger(line.regularPrice) && line.regularPrice > line.appliedPrice)) &&
-           (line.promotionLabel === null || typeof line.promotionLabel === 'string') &&
-           typeof line.rawDisplayPrice === 'string' && line.rawDisplayPrice.length > 0 &&
-           typeof line.snapshotReleaseId === 'string' && line.snapshotReleaseId.length > 0 &&
-           typeof line.snapshotDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(line.snapshotDate)))) &&
-       new Set(hamper.giftSets.map((set) => set.giftSetId)).size === hamper.giftSets.length));
+    new Set(hamper.items.map((item) => item.id)).size === hamper.items.length;
+  if (!validBase) return false;
+  if (hamper.schemaVersion === undefined) return true;
+  if (hamper.schemaVersion !== 2 ||
+      (hamper.collectionType !== 'display' && hamper.collectionType !== 'customer') ||
+      !Array.isArray(hamper.giftSets) ||
+      !hamper.giftSets.every(isValidCommittedGiftSet) ||
+      new Set(hamper.giftSets.map((set) => set.giftSetId)).size !== hamper.giftSets.length) return false;
+  if (hamper.collectionType === 'display') return hamper.customer === null;
+  const customer = hamper.customer;
+  return Boolean(customer &&
+    typeof customer.customerName === 'string' && customer.customerName.trim().length > 0 &&
+    typeof customer.customerPhone === 'string' && customer.customerPhone.trim().length > 0 &&
+    Number.isSafeInteger(customer.plannedSetCount) && customer.plannedSetCount > 0 &&
+    Number.isSafeInteger(customer.budgetPerSet) && customer.budgetPerSet >= 0);
 }
 
 function isValidPriceBaseline(value: unknown): value is HamperPriceBaseline {
