@@ -1,4 +1,5 @@
-import { ensureHamperLocalDatabaseReady } from './hamperLocalStore';
+import { ensureHamperLocalDatabaseReady, type HamperSavedItemSnapshot, type HamperWorkingState } from './hamperLocalStore';
+import type { HamperCatalogIdentityMode, HamperPriceBaseline } from './hamperPricing';
 
 const DATABASE_NAME = 'retailos-hamper-feature';
 const DATABASE_VERSION = 4;
@@ -10,10 +11,10 @@ export type HamperDraftLine = {
   goldcode: string;
   barcode: string;
   catalogRowId?: string;
-  catalogIdentityMode?: string;
+  catalogIdentityMode?: HamperCatalogIdentityMode | 'legacy-barcode';
   quantityPerSet: number;
-  savedItem?: unknown;
-  priceBaseline?: unknown;
+  savedItem?: HamperSavedItemSnapshot;
+  priceBaseline?: HamperPriceBaseline;
 };
 
 export type HamperDraftGiftSet = {
@@ -58,7 +59,7 @@ export type HamperDraftRecord = {
   createdAt: string;
   updatedAt: string;
   lastOpenedAt: string;
-  legacyState?: unknown;
+  legacyState?: HamperWorkingState;
 };
 
 type ActiveDraftRecord = { ownerId: string; draftId: string; updatedAt: string };
