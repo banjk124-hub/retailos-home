@@ -2,9 +2,12 @@ import type { HamperCatalogIdentityMode, HamperPriceBaseline, HamperProduct } fr
 import type { HamperSnapshotDiffSummary } from './hamperSnapshotDiff';
 
 const DATABASE_NAME = 'retailos-hamper-feature';
-const DATABASE_VERSION = 3;
+const DATABASE_VERSION = 4;
 const CATALOG_STORE = 'catalog';
 const WORKING_STATE_STORE = 'working-state';
+const WORKING_DRAFTS_STORE = 'working-drafts';
+const ACTIVE_WORKING_DRAFT_STORE = 'active-working-drafts';
+const WORKING_DRAFT_MIGRATIONS_STORE = 'working-draft-migrations';
 const SHARED_CACHE_STORE = 'shared-cache';
 const MUTATION_JOURNAL_STORE = 'mutation-journal';
 const CATALOG_KEY = 'ton-gia';
@@ -98,13 +101,97 @@ function openDatabase(): Promise<IDBDatabase> {
   }
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
-    request.onupgradeneeded = () => {
+    request.onupgradeneeded = (event) => {
       const database = request.result;
       if (!database.objectStoreNames.contains(CATALOG_STORE)) {
         database.createObjectStore(CATALOG_STORE, { keyPath: 'key' });
       }
       if (!database.objectStoreNames.contains(WORKING_STATE_STORE)) {
         database.createObjectStore(WORKING_STATE_STORE, { keyPath: 'userId' });
+      }
+      if (!database.objectStoreNames.contains(WORKING_DRAFTS_STORE)) {
+        const drafts = database.createObjectStore(WORKING_DRAFTS_STORE, { keyPath: 'draftId' });
+        drafts.createIndex('ownerUpdatedAt', ['ownerId', 'updatedAt'], { unique: false });
+        drafts.createIndex('ownerCreatedAt', ['ownerId', 'createdAt'], { unique: false });
+      }
+      if (!database.objectStoreNames.contains(ACTIVE_WORKING_DRAFT_STORE)) {
+        database.createObjectStore(ACTIVE_WORKING_DRAFT_STORE, { keyPath: 'ownerId' });
+      }
+      if (!database.objectStoreNames.contains(WORKING_DRAFT_MIGRATIONS_STORE)) {
+        database.createObjectStore(WORKING_DRAFT_MIGRATIONS_STORE, { keyPath: 'ownerId' });
+      }
+      if (event.oldVersion < 4) {
+        const legacyStore = request.transaction!.objectStore(WORKING_STATE_STORE);
+        const draftsStore = request.transaction!.objectStore(WORKING_DRAFTS_STORE);
+        const activeStore = request.transaction!.objectStore(ACTIVE_WORKING_DRAFT_STORE);
+        const migrationStore = request.transaction!.objectStore(WORKING_DRAFT_MIGRATIONS_STORE);
+        const cursorRequest = legacyStore.openCursor();
+        cursorRequest.onsuccess = () => {
+          const cursor = cursorRequest.result;
+          if (!cursor) return;
+          const legacy = cursor.value as HamperWorkingState;
+          if (legacy && typeof legacy.userId === 'string' && isValidWorkingState(legacy, legacy.userId)) {
+            const now = legacy.updatedAt || new Date().toISOString();
+            const migrated = {
+              draftId: 'legacy:' + legacy.userId,
+              ownerId: legacy.userId,
+              schemaVersion: 1,
+              localRevision: 0,
+              baseCollectionId: legacy.selectedHamper?.id ?? null,
+              baseRemoteRevision: legacy.selectedHamper?.revision ?? null,
+              collection: {
+                collectionType: 'display',
+                name: legacy.hamperName || legacy.selectedHamper?.name || 'Bộ quà chưa đặt tên',
+                customer: null,
+                giftSets: [{
+                  giftSetId: 'legacy-gift-set:' + legacy.userId,
+                  name: 'Gift Set 1',
+                  setQuantity: 1,
+                  lines: legacy.draftItems.map((item, index) => ({
+                    lineId: item.lineId || 'legacy-line:' + legacy.userId + ':' + index,
+                    goldcode: item.goldcode,
+                    barcode: item.barcode ?? item.savedItem?.barcode ?? '',
+                    ...(item.catalogRowId ? { catalogRowId: item.catalogRowId } : {}),
+                    ...(item.catalogIdentityMode ? { catalogIdentityMode: item.catalogIdentityMode } : {}),
+                    quantityPerSet: item.quantity,
+                    ...(item.savedItem ? { savedItem: item.savedItem } : {}),
+                    ...(item.priceBaseline ? { priceBaseline: item.priceBaseline } : {}),
+                  })),
+                }],
+              },
+              commitIntent: legacy.pendingMutation && legacy.pendingMutation.hamperId ? {
+                requestId: legacy.pendingMutation.requestId,
+                collectionId: legacy.pendingMutation.hamperId,
+                expectedRemoteRevision: legacy.pendingMutation.expectedRevision,
+                payloadFingerprint: legacy.pendingMutation.fingerprint,
+                createdAt: now,
+                outcomeUnknown: true,
+              } : null,
+              createdAt: now,
+              updatedAt: now,
+              lastOpenedAt: now,
+              legacyState: legacy,
+            };
+            draftsStore.put(migrated);
+            activeStore.put({ ownerId: legacy.userId, draftId: migrated.draftId, updatedAt: now });
+            migrationStore.put({
+              ownerId: legacy.userId,
+              status: legacy.pendingMutation && !legacy.pendingMutation.hamperId ? 'needs-recovery' : 'migrated',
+              migratedDraftId: migrated.draftId,
+              legacyRecordRetained: true,
+              updatedAt: now,
+            });
+          } else {
+            const ownerId = legacy && typeof legacy.userId === 'string' ? legacy.userId : String(cursor.primaryKey);
+            migrationStore.put({
+              ownerId,
+              status: 'needs-recovery',
+              legacyRecordRetained: true,
+              updatedAt: new Date().toISOString(),
+            });
+          }
+          cursor.continue();
+        };
       }
       if (!database.objectStoreNames.contains(SHARED_CACHE_STORE)) {
         database.createObjectStore(SHARED_CACHE_STORE, { keyPath: 'key' });
