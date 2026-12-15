@@ -45,7 +45,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
   const [plannedSetCount, setPlannedSetCount] = useState('1');
   const [budgetPerSet, setBudgetPerSet] = useState('0');
   const [deleteTarget, setDeleteTarget] = useState<HamperDraftRecord | null>(null);
-  const [showCreateDestination, setShowCreateDestination] = useState(false);
+  const [showCreateDestination, setShowCreateDestination] = useState(false);\n  const [showDraftList, setShowDraftList] = useState(false);
 
   const activeSet = vm.selectedGiftSet;
   const activeLines = useMemo(() => (activeSet?.lines ?? []).map((line) => ({
@@ -56,7 +56,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
     const price = item.product?.price.valid ? item.product.price.appliedPrice : item.line.priceBaseline?.appliedPrice ?? null;
     return sum + (price ?? 0) * item.line.quantityPerSet;
   }, 0);
-  const destinationRef = useModalFocus<HTMLElement>(vm.destinationOpen, () => vm.setDestinationOpen(false));
+  const destinationRef = useModalFocus<HTMLElement>(vm.destinationOpen, () => vm.setDestinationOpen(false));\n  const deleteDialogRef = useModalFocus<HTMLElement>(Boolean(deleteTarget), () => setDeleteTarget(null));
 
   const openDestination = (product: HamperProduct) => {
     vm.requestAdd(product);
@@ -254,9 +254,9 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
           {vm.draftPanelOpen ? (
             <section className="hamper-vs01__draft-inspector">
               <header><div><span className="hamper-vs01__section-kicker">02 / CÔNG VIỆC CỦA BẠN</span><h2>{vm.activeDraft ? 'Bộ quà đang làm' : 'Bản nháp trên thiết bị'}</h2></div><button type="button" className="hamper-vs01__icon-button" onClick={() => vm.setDraftPanelOpen(false)} aria-label="Đóng bảng bản nháp"><Icon icon={X} size={18} /></button></header>
-              {!vm.draftsReady ? <p className="hamper-vs01__muted">Đang mở bản nháp…</p> : vm.activeDraft ? (
+              {!vm.draftsReady ? <p className="hamper-vs01__muted">Đang mở bản nháp…</p> : vm.activeDraft && !showDraftList ? (
                 <>
-                  <div className="hamper-vs01__active-draft-name"><span>{vm.activeDraft.collection.collectionType === 'customer' ? 'KHÁCH HÀNG' : 'TRƯNG BÀY'}</span><strong>{vm.activeDraft.collection.name}</strong><small>Lưu tự động trên thiết bị này</small></div>
+                  <button type="button" className="hamper-vs01__text-action" onClick={() => setShowDraftList(true)}>Chuyển sang bản nháp khác</button>\n                  <div className="hamper-vs01__active-draft-name"><span>{vm.activeDraft.collection.collectionType === 'customer' ? 'KHÁCH HÀNG' : 'TRƯNG BÀY'}</span><strong>{vm.activeDraft.collection.name}</strong><small>Lưu tự động trên thiết bị này</small></div>
                   <label className="hamper-vs01__field"><span>Bộ quà đang chỉnh sửa</span><select value={vm.selectedGiftSetId ?? ''} onChange={(event) => vm.setSelectedGiftSetId(event.target.value)}>{vm.activeDraft.collection.giftSets.map((set) => <option key={set.giftSetId} value={set.giftSetId}>{set.name}</option>)}</select></label>
                   {activeSet ? (
                     <>
@@ -266,7 +266,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
                           {activeLines.map(({ line, product }) => (
                             <article className="hamper-vs01__draft-line" key={line.lineId}>
                               {product ? <ProductArtwork product={product} /> : <span className="hamper-vs01__product-placeholder"><Icon icon={ShoppingBasket} size={20} /></span>}
-                              <div className="hamper-vs01__draft-line-info"><strong>{product?.name ?? line.goldcode}</strong><small>{formatHamperMoney(product?.price.valid ? product.price.appliedPrice ?? 0 : line.priceBaseline?.appliedPrice ?? 0)} / sản phẩm</small>{(!product || !product.price.valid) && <em className="hamper-vs01__line-warning">Giá hiện tại chưa xác định · đang giữ giá đã ghi nhận</em>}{product && line.priceBaseline && hasHamperPriceChanged(line.priceBaseline, product) && <em className="hamper-vs01__line-warning">Giá bán đã thay đổi so với lúc thêm</em>}<div className="hamper-vs01__stepper"><button type="button" aria-label="Giảm số lượng trong một bộ" disabled={line.quantityPerSet <= 1 || vm.busy} onClick={() => changeLineQuantity(line.lineId, -1)}><Icon icon={Minus} size={13} /></button><b>{line.quantityPerSet}</b><button type="button" aria-label="Tăng số lượng trong một bộ" disabled={line.quantityPerSet >= 999 || vm.busy} onClick={() => changeLineQuantity(line.lineId, 1)}><Icon icon={Plus} size={13} /></button><span>trong 1 bộ</span></div></div>
+                              <div className="hamper-vs01__draft-line-info"><strong>{product?.name ?? line.goldcode}</strong><small>{formatHamperMoney(product?.price.valid ? product.price.appliedPrice ?? 0 : line.priceBaseline?.appliedPrice ?? 0)} / sản phẩm</small>{(!product || !product.price.valid) && <em className="hamper-vs01__line-warning">Giá hiện tại chưa xác định · đang giữ giá đã ghi nhận</em>}{(!product || product.stock === null || product.stock < line.quantityPerSet) && <em className="hamper-vs01__line-warning">Tồn hiện tại không còn đáp ứng số lượng trong một bộ</em>}{product && line.priceBaseline && hasHamperPriceChanged(line.priceBaseline, product) && <em className="hamper-vs01__line-warning">Giá bán đã thay đổi so với lúc thêm</em>}<div className="hamper-vs01__stepper"><button type="button" aria-label="Giảm số lượng trong một bộ" disabled={line.quantityPerSet <= 1 || vm.busy} onClick={() => changeLineQuantity(line.lineId, -1)}><Icon icon={Minus} size={13} /></button><b>{line.quantityPerSet}</b><button type="button" aria-label="Tăng số lượng trong một bộ" disabled={line.quantityPerSet >= 999 || vm.busy} onClick={() => changeLineQuantity(line.lineId, 1)}><Icon icon={Plus} size={13} /></button><span>trong 1 bộ</span></div></div>
                               <button type="button" className="hamper-vs01__icon-button is-danger" aria-label={'Bỏ ' + (product?.name ?? line.goldcode)} onClick={() => removeLine(line.lineId)}><Icon icon={Trash2} size={16} /></button>
                             </article>
                           ))}
@@ -344,7 +344,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
       {deleteTarget && (
         <div className="hamper-vs01__destination-layer">
           <button type="button" className="hamper-vs01__destination-backdrop" aria-label="Hủy xóa" onClick={() => setDeleteTarget(null)} />
-          <section className="hamper-vs01__confirm" role="alertdialog" aria-modal="true" aria-labelledby="hamper-delete-title">
+          <section ref={deleteDialogRef} className="hamper-vs01__confirm" role="alertdialog" aria-modal="true" aria-labelledby="hamper-delete-title">
             <span className="hamper-vs01__confirm-icon"><Icon icon={Trash2} size={22} /></span><h2 id="hamper-delete-title">Xóa bản nháp này?</h2><p>“{deleteTarget.collection.name}” chỉ bị xóa khỏi thiết bị này. Bộ quà đã lưu chung không bị ảnh hưởng.</p>
             <footer><MotionButton variant="control" type="button" onClick={() => setDeleteTarget(null)}>Giữ lại</MotionButton><MotionButton variant="brand" type="button" onClick={() => { void vm.removeDraft(deleteTarget.draftId); setDeleteTarget(null); }}>Xóa bản nháp</MotionButton></footer>
           </section>
