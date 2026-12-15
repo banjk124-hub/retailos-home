@@ -1,6 +1,6 @@
 # Hamper Implementation Status
 
-**Baseline reviewed:** DEV `main` `4ecdefaa12c5818f5406f0c25858b90f6076b2b1`, after HMP-RD-02 merge, 2026-12-15. RD-03 source audit is against this exact baseline.  
+**Baseline reviewed:** DEV `main` `69ebf12b378c118390e0f0f1d96be2e1c90e01fd`, after HMP-RD-03 merge, 2026-12-15. RD-04 persistence design is based on this exact baseline.  
 **Source:** PR #339 merged at `3344769dea96267d861717e833581e17b1d0e01f`.  
 **CI:** PR-head #3495 / `48978982905` passed on `2441bbad9e6dd35dc51dd0f1b707f0a7fb0c1398`; post-merge #3496 / `48979490858` passed.  
 **Database:** Hamper migrations through `20261213100000` appear in DEV ledger; live schema inspected read-only. Production untouched. Two-device/physical-device acceptance not claimed.
@@ -65,3 +65,4 @@ No app source, migration, Worker, Supabase DEV/Production data or Production set
 - `startSharedDatasetConsumer` remains the existing lifecycle/invalidation primitive; do not replace it or reinterpret it as an execution scheduler.
 - Repeated GOLDCODE values, changed BARCODE values and distinct source rows are not automatic defects. Upstream ETL tracing is out of scope.
 - The old draft resolver and flow are implementation details to reassess against the owner-confirmed RD-01 contract; they must not constrain the new Collection/Gift Set design.
+\n\n## HMP-RD-04 checkpoint — Persistence & Integration (in progress)\n\n- PR #363 (RD-03) is merged at `69ebf12b378c118390e0f0f1d96be2e1c90e01fd`.\n- Branch `hamper/rd-04-persistence-integration` created from the merged main.\n- `RD04_PERSISTENCE_INTEGRATION.md` records the IndexedDB v4 target, v3 lossless migration, nested committed schema, legacy backfill, RPC transaction, idempotency fingerprint, RLS/grants, commit-intent recovery and authoritative reconciliation contract.\n- Verified current IndexedDB database is version 3 and `working-state` is keyed by `userId`; no multi-draft APIs exist in the inspected baseline.\n- Verified current committed schema is flat. Existing migration `20261213100000_tet_hamper_allow_duplicate_goldcode_rows.sql` already allows duplicate GOLDCODE rows.\n- Supabase CLI is unavailable in this environment; no executable migration has been created or applied. No live DEV/Production database state changed.\n- RD-04 is not complete: source implementation, SQL migration, automated tests, CI and DEV verification remain open.\n

@@ -338,15 +338,15 @@ An issue/milestone is closed only when:
 
 ## 7. Current continuation checkpoint
 
-**Program state:** HMP-RD-01 is merged at `5d9cb4abb53b11fb2b7c78f26c505edd03e2b839`. HMP-RD-02 PR #362 is merged at `4ecdefaa12c5818f5406f0c25858b90f6076b2b1`; exact-head CI #3715 / run `49401545632` passed on `530dcafe8c17f34b5aa5df23ed1ce0087260eeef`. HMP-RD-03 PCR-01 mapping is documented in [PCR01_DATA_ARCHITECTURE.md](./hamper/PCR01_DATA_ARCHITECTURE.md) on branch `hamper/rd-03-pcr01-data-architecture`; exact-head CI is pending. PR #339 source rebuild and PR #356 technical documentation remain historical implementation baselines, not frozen business requirements.
+**Program state:** HMP-RD-01 is merged at `5d9cb4abb53b11fb2b7c78f26c505edd03e2b839`. HMP-RD-02 PR #362 is merged at `4ecdefaa12c5818f5406f0c25858b90f6076b2b1`; exact-head CI #3715 / run `49401545632` passed on `530dcafe8c17f34b5aa5df23ed1ce0087260eeef`. HMP-RD-03 PR #363 is merged at `69ebf12b378c118390e0f0f1d96be2e1c90e01fd`. HMP-RD-04 is active on branch `hamper/rd-04-persistence-integration`; its physical persistence contract is documented in [RD04_PERSISTENCE_INTEGRATION.md](./hamper/RD04_PERSISTENCE_INTEGRATION.md). PR #339 source rebuild and PR #356 technical documentation remain historical implementation baselines, not frozen business requirements.
 
-**Current main reviewed:** `4ecdefaa12c5818f5406f0c25858b90f6076b2b1` (2026-12-15).
+**Current main reviewed:** `69ebf12b378c118390e0f0f1d96be2e1c90e01fd` (2026-12-15).
 
 **Verified implementation baseline:** Seasonal normalized cache; Hamper Feature Cache and row diff; employee-keyed single Working State; App-scoped saved-Hamper cache; explicit save/archive RPCs with revision/idempotency; private Broadcast/Replay; DEV migrations through `20261213100000`. These are current source observations, not proof that the new domain is implemented.
 
 **Current target:** Display/Customer Pick Collections; multiple Gift Sets; Product Lines; multiple device-local Working Drafts; explicit atomic commit; post-commit realtime and authoritative cache reconciliation. Catalog is the landing view. POS bundle-code integration remains deferred.
 
-**Next:** close HMP-RD-03 with exact-head CI and owner review; then HMP-RD-04 defines physical IndexedDB/Supabase schema, RPC, RLS, idempotency and authoritative committed-cache reconciliation. Resolve or explicitly defer RD-03 open decisions before schema implementation. Keep the Seasonal Tết parser issue scoped separately. No Production migration or rollout is implied by documentation PRs.
+**Next:** complete HMP-RD-04 implementation: IndexedDB v4 multi-draft migration/APIs, nested Collection/Gift Set/Product Line migration and RPC/RLS, payload-bound idempotency, and authoritative reconciliation. Then RD-05 implements the full experience against the persistence contract; RD-06 runs integrated two-device/offline/physical-device acceptance. Keep the Seasonal Tết parser issue scoped separately. Production migration or rollout requires separate approval.
 
 ## 8. Owner-directed re-sequencing — 2026-12-14
 
