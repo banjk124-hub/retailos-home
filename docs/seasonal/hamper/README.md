@@ -41,7 +41,15 @@ The detailed domain contract deliberately leaves physical schema/RPC design, dis
 
 [ED_EXPERIENCE_ARCHITECTURE.md](./ED_EXPERIENCE_ARCHITECTURE.md) is the design authority for the redesigned experience. It separates Catalog, Product Detail, Add Destination, Draft Library, Gift Set Editor, Collection Review, Picked Gift Baskets and Collection Detail. It also specifies separate Desktop/Mobile compositions, a mobile Product Detail preview landing state, feature-specific motion choreography, ED ↔ PCR-01 boundaries and a cross-surface overlap/no-occlusion audit.
 
-RD-02 is documentation-only. It does not claim source implementation, browser visual acceptance, physical-device validation, schema changes or Production rollout. RD-03 must map data validity, local draft lifecycle and committed-state reconciliation to the exact RD-02 journeys before persistence or implementation work begins.
+PR #362 is merged and its exact-head CI passed. RD-02 is an architecture document; source implementation, browser visual acceptance and physical-device validation remain open.
+
+## RD-03 data direction
+
+[PCR01_DATA_ARCHITECTURE.md](./PCR01_DATA_ARCHITECTURE.md) maps every RD-02 surface to data selectors, allowed mutations, readiness and failure behavior. It preserves the existing Data Platform → Seasonal Derived Cache → Hamper Feature Cache pipeline, defines the local multi-draft aggregate, durable local writes, explicit commit intent, revision/idempotency recovery and commit-only event reconciliation.
+
+Source findings: existing Working State is one record keyed by employee `userId`; catalog derivation already runs from authenticated App runtime; current Broadcast can be applied directly as a cache snapshot, while the target treats it as an invalidation hint and reconciles authoritative committed state. Current route-owned Realtime subscription is a gap for app/session cache replication.
+
+RD-03 is documentation-only. It does not change IndexedDB, source code, SQL, RPC, RLS, Supabase DEV/Production data, Worker or deployment. RD-04 must translate the logical contract into physical persistence and integration after open decisions are resolved or explicitly deferred.
 
 ## Cross-domain invariants
 
