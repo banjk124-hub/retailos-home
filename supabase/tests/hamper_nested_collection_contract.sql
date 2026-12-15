@@ -80,7 +80,7 @@ begin
   if position('tet-hamper-collections' in pg_get_functiondef('private.broadcast_tet_hamper_change()'::regprocedure))=0 then
     raise exception 'Nested Collection private topic is missing';
   end if;
-  if position($needle('private.tet_hamper_collection_json(uuid)'::regprocedure))=0 then
+  if position('customer' || chr(39) || ',null' in pg_get_functiondef('private.tet_hamper_collection_json(uuid)'::regprocedure))=0 then
     raise exception 'Archived Collection tombstone must not expose customer details';
   end if;
   if exists (
