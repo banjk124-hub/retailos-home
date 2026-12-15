@@ -266,8 +266,8 @@ assert.match(hamperWorkspace, /accountSwitchBlocked\s*\?/,
   "Navigation must prioritize the fail-closed account-switch recovery guard.");
 assert.match(hamperWorkspace, /status: 'block'/,
   "Navigation must remain blocked while a previous account draft is not safely persisted.");
-assert.match(hamperWorkspace, /if \(!client \|\| !isPageActive \|\| accountSwitchBlocked\) return/,
-  "Realtime reads must pause until the previous account draft is recovered.");
+assert.match(hamperWorkspace, /if \(!isPageActive \|\| accountSwitchBlocked\) return/,
+  "Committed-cache event reads must pause until the previous account draft is recovered.");
 assert.match(hamperWorkspace, /dirtyRef\.current = true/,
   "The dirty ref must update synchronously with employee edits before a remote event can overwrite the draft.");
 assert.match(hamper, /if \(accountSwitchBlocked\)/,
