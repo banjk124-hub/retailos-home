@@ -1,6 +1,6 @@
 # Hamper — Domain & Business Contract
 
-**Status:** Owner-confirmed business contract; implementation has not started.
+**Status:** Owner-confirmed business authority; implemented progressively through RD-04 and RD-05. Current slice acceptance is tracked in RD-05.
 **Baseline:** \`main\` at \`61268dd672297e7662f4d6ec54f33f971ffd3cd7\`.
 **Scope:** Domain vocabulary, business invariants, Working/Committed/Replicated state boundaries, pricing semantics, commands and acceptance requirements.
 **Supersedes:** The provisional three-purpose model (Operational / Customer Consultation / Temporary Working Basket) and the Product Explorer → Temporary Working Basket → convert flow recorded in earlier Hamper documents. Those are not current requirements.

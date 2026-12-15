@@ -1,6 +1,6 @@
-import { createElement, useEffect, type ReactNode } from 'react';
+import { createElement, StrictMode, useEffect, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import HamperCatalogExperience from '../../src/features/seasonal/hamper/HamperCatalogExperience';
+import HamperBuilder from '../../src/features/seasonal/hamper/HamperBuilder';
 import { MotionBoundary, MotionProvider } from '../../src/shared/motion';
 import { AppErrorBoundary } from '../../src/shared/components/AppErrorBoundary';
 import { supabaseClient } from '../../src/features/auth/services/supabaseClient';
@@ -56,23 +56,45 @@ async function start() {
         savingAmount: 6500,
         savingPercent: 5.909,
       },
+    }, {
+      source: 'TỒN GIÁ',
+      goldcode: '000123',
+      name: 'Bơ lạt Anchor 200G - dòng khác',
+      barcode: '8930001234568',
+      stock: 4,
+      imageUrl: null,
+      displayPriceRaw: '104000',
+      searchText: 'bo lat anchor 200g dong khac 000123 8930001234568',
+      catalogRowId: 'fixture-row-anchor-200g-alt',
+      catalogIdentityMode: 'goldcode-barcode',
+      catalogIdentityAmbiguous: false,
+      sourceRowNumber: 3,
+      price: {
+        valid: true,
+        appliedPrice: 104000,
+        regularPrice: 110000,
+        promotionLabel: null,
+        savingAmount: 6000,
+        savingPercent: 5.455,
+      },
     }],
   });
 
-  createRoot(document.getElementById('root')!).render(createElement(AppErrorBoundary, {
+  createRoot(document.getElementById('root')!).render(createElement(StrictMode, null,
+  createElement(AppErrorBoundary, {
     onError: (error) => {
       document.getElementById('ready')!.textContent = 'error';
       document.getElementById('ready')!.setAttribute('data-error', error.message);
     },
   }, createElement(MotionProvider, null,
     createElement(MotionBoundary, null,
-      createElement(FixtureReady, null, createElement(HamperCatalogExperience, {
+      createElement(FixtureReady, null, createElement(HamperBuilder, {
         isOffline: false,
         employeeName: 'Nhân viên thử',
         onBack: () => undefined,
       })),
     ),
-  )));
+  ))));
 }
 
 void start().catch((error) => {

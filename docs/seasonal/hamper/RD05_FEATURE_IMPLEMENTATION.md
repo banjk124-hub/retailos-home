@@ -1,6 +1,6 @@
 # HMP-RD-05 — Feature Implementation
 
-**Status:** Active — implementation branch opened; vertical-slice execution baseline recorded.
+**Status:** Active — VS-01 implementation and acceptance remediation in progress; VS-02 is gated until VS-01 closes.
 **Branch:** `hamper/rd-05-feature-implementation`
 **Base:** `main` at merge commit `77000b75e514ef9d6f4f12b58fb4e53de3433c64` (PR #364).
 **Scope:** Replace the legacy Hamper experience with the owner-confirmed Pick Collection / Gift Set / Product Line workflow. Every vertical slice must be designed and verified jointly through ED and PCR-01.
@@ -28,6 +28,17 @@ Every slice must include both disciplines before code is changed:
 - Background snapshot/Feature Cache processing remains silent. Never show technical sync/progress UI for PCR-01 background work. Only show a business warning when a concrete operation is unsafe or unavailable.
 - A UI transition never waits for data readiness. A data-backed value changes only after its valid owning cache/transaction commits.
 - No legacy mechanism is kept merely for convenience. Classify each path independently as Keep / Tune / Extend / Replace / Supplement / Create local / Retire, with call-site and consumer evidence. Replacements include migration, compatibility removal and test updates across the full flow.
+
+### 2.1 Technical Debt governance — every VS
+
+TD is a continuous work item inside each vertical slice, not a final cleanup phase.
+
+- At VS entry, inspect affected source, existing consumers, data contract, shared primitives, CSS ownership, tests and relevant migrations. At VS exit, repeat the audit against the completed slice.
+- Classify each finding as **Fix now**, **Retain with rationale**, **Defer with exit criteria**, or **Retire with consumer proof**. Record severity, affected layer (code/data/UX/test/docs), owning VS and evidence.
+- Never remove a feature, state, visual treatment, interaction, compatibility path or business invariant merely to satisfy a test. First determine whether the fixture, test expectation, runtime wrapper or implementation is wrong.
+- Tests derive from the approved business contract, ED journey and PCR-01 ownership. They exercise the actual entry adapter and required provider/runtime context, then verify screen states, individual actions, feedback, motion, focus and durable data outcomes.
+- Legacy-path tests remain regression evidence while legacy consumers exist. Do not count them as acceptance evidence for the replacement experience, and do not delete them until the replacement is proven and the old path has a documented retirement decision.
+- A deferred TD item must have an explicit reason and measurable exit condition; “later cleanup” is not an acceptable disposition.
 
 ## 3. Baseline source findings on RD-05 branch base
 

@@ -1,9 +1,15 @@
 import { useEffect, useRef } from 'react';
 
-export function useModalFocus<T extends HTMLElement = HTMLElement>(isOpen: boolean, onClose: () => void) {
+export function useModalFocus<T extends HTMLElement = HTMLElement>(
+  isOpen: boolean,
+  onClose: () => void,
+  restoreFocus = true,
+) {
   const dialogRef = useRef<T | null>(null);
   const closeRef = useRef(onClose);
+  const restoreFocusRef = useRef(restoreFocus);
   closeRef.current = onClose;
+  restoreFocusRef.current = restoreFocus;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -45,7 +51,7 @@ export function useModalFocus<T extends HTMLElement = HTMLElement>(isOpen: boole
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
-      previousFocus?.focus();
+      if (restoreFocusRef.current) previousFocus?.focus();
     };
   }, [isOpen]);
 

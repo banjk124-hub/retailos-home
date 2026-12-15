@@ -1,6 +1,6 @@
 # Hamper & Product Workspace
 
-**Baseline reviewed:** DEV `main` after HMP-RD-03 merge `69ebf12b378c118390e0f0f1d96be2e1c90e01fd` (2026-12-15). PR #339 rebuild is merged. Production rollout is not claimed.
+**Baseline reviewed:** DEV `main` after HMP-RD-04 merge `77000b75e514ef9d6f4f12b58fb4e53de3433c64` (2026-12-15). HMP-RD-05 is active on `hamper/rd-05-feature-implementation`; Production rollout is not claimed.
 
 This is the technical authority for Hamper and its evolution toward Product Workspace. [HAMPER_WORKSTREAM_ROADMAP.md](../HAMPER_WORKSTREAM_ROADMAP.md) owns HMP-01..12 sequencing; this tree owns technical facts, status, evidence and gaps.
 
@@ -16,7 +16,8 @@ This is the technical authority for Hamper and its evolution toward Product Work
 | [PERSISTENCE_SYNC.md](./PERSISTENCE_SYNC.md) | Supabase schema/RPC/RLS and saved-Hamper sync |
 | [EXPERIENCE.md](./EXPERIENCE.md) | Historical experience baseline; current target is defined by BUSINESS_DOMAIN_CONTRACT.md and ED_EXPERIENCE_ARCHITECTURE.md |
 | [INTEGRATION_MAP.md](./INTEGRATION_MAP.md) | ADR-043/045, Data, Journey/Shell, ED/PS/PCR-01, AUTH and Cloud boundaries |
-| [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md) | HMP status and source-review findings |
+| [RD05_FEATURE_IMPLEMENTATION.md](./RD05_FEATURE_IMPLEMENTATION.md) | Current vertical-slice implementation, ED/PCR-01 gates, TD governance and acceptance status |
+| [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md) | Historical pre-RD-04 source-audit baseline; not current implementation status |
 | [TESTING_ACCEPTANCE.md](./TESTING_ACCEPTANCE.md) | Automated coverage, CI/DEV evidence and runtime gates |
 | [HISTORY.md](./HISTORY.md) | Append-only decisions and progress |
 

@@ -341,7 +341,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
         <div className="hamper-vs01__mobile-detail">
           <div className="hamper-vs01__mobile-detail-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) detailMotion.requestClose(); }} />
           <MotionSheet className="hamper-vs01__mobile-detail-sheet" exiting={detailMotion.isExiting} onAnimationEnd={detailMotion.onAnimationEnd}>
-            <ProductDetail product={retainedDetailProduct} quantity={vm.pendingQuantity} setQuantity={vm.setPendingQuantity} onClose={detailMotion.requestClose} onAdd={() => openDestination(retainedDetailProduct)} busy={vm.busy} canAdd={vm.authReady && Boolean(vm.userId)} modal={!vm.destinationOpen && !vm.draftPanelOpen} />
+            <ProductDetail product={retainedDetailProduct} quantity={vm.pendingQuantity} setQuantity={vm.setPendingQuantity} onClose={detailMotion.requestClose} onAdd={() => openDestination(retainedDetailProduct)} busy={vm.busy} canAdd={vm.authReady && Boolean(vm.userId)} modal={!vm.destinationOpen && !vm.draftPanelOpen} restoreFocus={!vm.destinationOpen && !vm.draftPanelOpen} />
           </MotionSheet>
         </div>
       )}
@@ -394,11 +394,11 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
   );
 }
 
-function ProductDetail({ product, quantity, setQuantity, onClose, onAdd, busy, canAdd: sessionCanAdd, modal = false }: {
+function ProductDetail({ product, quantity, setQuantity, onClose, onAdd, busy, canAdd: sessionCanAdd, modal = false, restoreFocus = true }: {
   product: HamperProduct; quantity: number; setQuantity: (value: number) => void;
-  onClose: () => void; onAdd: () => void; busy: boolean; canAdd: boolean; modal?: boolean;
+  onClose: () => void; onAdd: () => void; busy: boolean; canAdd: boolean; modal?: boolean; restoreFocus?: boolean;
 }) {
-  const dialogRef = useModalFocus<HTMLElement>(Boolean(modal), onClose);
+  const dialogRef = useModalFocus<HTMLElement>(Boolean(modal), onClose, restoreFocus);
   const canAdd = sessionCanAdd && product.price.valid && product.price.appliedPrice !== null && !product.catalogIdentityAmbiguous;
   return (
     <section ref={dialogRef} className="hamper-vs01__detail" role={modal ? 'dialog' : undefined} aria-modal={modal || undefined} aria-label={modal ? 'Chi tiết sản phẩm' : undefined} tabIndex={modal ? -1 : undefined}>

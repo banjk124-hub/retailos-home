@@ -1,6 +1,6 @@
 # HMP-RD-03 — PCR-01 Data Architecture
 
-**Status:** Proposed feature data architecture; documentation-only in this PR.  
+**Status:** HMP-RD-03 architecture baseline merged. Canonical PCR-01 v1.2 remains authoritative; physical integration is recorded in RD-04 and feature acceptance in RD-05.  
 **Depends on:** HMP-RD-01 merged at `5d9cb4abb53b11fb2b7c78f26c505edd03e2b839`; HMP-RD-02 merged at `4ecdefaa12c5818f5406f0c25858b90f6076b2b1`.  
 **Reviewed baseline:** DEV `main` = `4ecdefaa12c5818f5406f0c25858b90f6076b2b1`.  
 **Authority:** [BUSINESS_DOMAIN_CONTRACT.md](./BUSINESS_DOMAIN_CONTRACT.md), [ED_EXPERIENCE_ARCHITECTURE.md](./ED_EXPERIENCE_ARCHITECTURE.md), canonical [PCR-01 v1.2](../../ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md), RetailOS Data Platform contract and existing Hamper source.  
