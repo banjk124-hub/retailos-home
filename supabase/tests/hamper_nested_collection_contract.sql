@@ -80,5 +80,18 @@ begin
   if position('tet-hamper-collections' in pg_get_functiondef('private.broadcast_tet_hamper_change()'::regprocedure))=0 then
     raise exception 'Nested Collection private topic is missing';
   end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname='realtime' and tablename='messages'
+      and policyname='tet_hamper_collections_receive_private_broadcast'
+      and cmd='SELECT'
+  ) then raise exception 'Nested Collection Realtime authorization policy is missing'; end if;
+
+  if position('Duplicate GOLDCODE' in pg_get_functiondef('private.save_tet_hamper_impl(uuid,bigint,uuid,text,jsonb)'::regprocedure))>0 then
+    raise exception 'Legacy RPC must not reintroduce GOLDCODE uniqueness validation';
+  end if;
+  if position('tet_hamper_product_lines' in pg_get_functiondef('private.save_tet_hamper_impl(uuid,bigint,uuid,text,jsonb)'::regprocedure))=0 then
+    raise exception 'Legacy v1 RPC is not dual-writing the nested compatibility projection';
+  end if;
 end;
 $test$;
