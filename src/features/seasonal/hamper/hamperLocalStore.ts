@@ -180,11 +180,11 @@ function openDatabase(): Promise<IDBDatabase> {
                 name: legacy.hamperName || legacy.selectedHamper?.name || 'Bộ quà chưa đặt tên',
                 customer: null,
                 giftSets: [{
-                  giftSetId: 'legacy-gift-set:' + legacy.userId,
+                  giftSetId: crypto.randomUUID(),
                   name: 'Gift Set 1',
                   setQuantity: 1,
                   lines: legacy.draftItems.map((item, index) => ({
-                    lineId: item.lineId || 'legacy-line:' + legacy.userId + ':' + index,
+                    lineId: crypto.randomUUID(),
                     goldcode: item.goldcode,
                     barcode: item.barcode ?? item.savedItem?.barcode ?? '',
                     ...(item.catalogRowId ? { catalogRowId: item.catalogRowId } : {}),
