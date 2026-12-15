@@ -3,14 +3,14 @@
   --hamper-canvas: var(--color-surface-canvas);
   --hamper-line: var(--color-border-subtle);
   --hamper-soft: var(--color-surface-subtle);
-  --hamper-accent-wash: color-mix(in srgb, var(--color-brand-primary) 8%, var(--color-surface-panel));
+  --hamper-accent-wash: var(--color-brand-subtle);
   color: var(--color-text-primary);
   font-family: var(--font-family-ui);
   min-width: 0;
   padding: clamp(var(--space-3), 2vw, var(--space-6));
   padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom, 0px));
 }
-.hamper-vs01 *, .hamper-vs01 *::before, .hamper-vs01 *::after { box-sizing: border-box; }
+.hamper-vs01 *, .hamper-vs01 *::before, .hamper-vs01 *::after { box-sizing: border-box; }\n@supports (color: color-mix(in srgb, red 8%, white)) { .hamper-vs01 { --hamper-accent-wash: color-mix(in srgb, var(--color-brand-primary) 8%, var(--color-surface-panel)); } }
 .hamper-vs01 button, .hamper-vs01 input, .hamper-vs01 select { font: inherit; }
 .hamper-vs01 button { -webkit-tap-highlight-color: transparent; }
 .hamper-vs01 button:focus-visible, .hamper-vs01 input:focus-visible, .hamper-vs01 select:focus-visible {
@@ -185,8 +185,8 @@
 .hamper-vs01__no-results { min-height: 220px; }
 .hamper-vs01__mobile-detail { display: none; }
 .hamper-vs01__destination-layer { align-items: center; display: flex; inset: 0; justify-content: center; padding: var(--space-5); position: fixed; z-index: 1200; }
-.hamper-vs01__destination-backdrop { background: color-mix(in srgb, var(--color-text-primary) 42%, transparent); border: 0; inset: 0; position: absolute; }
-.hamper-vs01__destination, .hamper-vs01__confirm { background: var(--hamper-paper); border: 1px solid var(--hamper-line); border-radius: var(--radius-2xl); box-shadow: var(--elevation-4); max-height: min(88dvh, 820px); max-width: 620px; overflow: auto; position: relative; width: min(100%, 620px); }
+.hamper-vs01__destination-backdrop { background: rgba(20, 24, 30, .42); background: color-mix(in srgb, var(--color-text-primary) 42%, transparent); border: 0; inset: 0; position: absolute; }
+.hamper-vs01__destination, .hamper-vs01__confirm { animation: hamper-vs01-arrive 220ms cubic-bezier(.2,.8,.2,1) both; background: var(--hamper-paper); border: 1px solid var(--hamper-line); border-radius: var(--radius-2xl); box-shadow: var(--elevation-4); max-height: min(88dvh, 820px); max-width: 620px; overflow: auto; position: relative; width: min(100%, 620px); }
 .hamper-vs01__destination > header { align-items: start; display: flex; gap: var(--space-3); justify-content: space-between; padding: var(--space-5) var(--space-5) var(--space-3); }
 .hamper-vs01__destination > header h2, .hamper-vs01__confirm h2 { font-size: var(--font-size-section-title); margin: 0; }
 .hamper-vs01__destination > header p, .hamper-vs01__confirm p { color: var(--color-text-secondary); font-size: var(--font-size-meta); line-height: 1.5; margin: var(--space-2) 0 0; }
@@ -238,7 +238,7 @@
   .hamper-vs01__discovery h3 { font-size: var(--font-size-component-title); }
   .hamper-vs01__discovery p { font-size: var(--font-size-meta); margin-bottom: 0; }
   .hamper-vs01__mobile-detail { display: block; inset: 0; position: fixed; z-index: 1100; }
-  .hamper-vs01__mobile-detail-backdrop { background: color-mix(in srgb, var(--color-text-primary) 38%, transparent); inset: 0; position: absolute; }
+  .hamper-vs01__mobile-detail-backdrop { background: rgba(20, 24, 30, .38); background: color-mix(in srgb, var(--color-text-primary) 38%, transparent); inset: 0; position: absolute; }
   .hamper-vs01__mobile-detail-sheet { background: var(--hamper-paper); border-radius: var(--radius-2xl) var(--radius-2xl) 0 0; bottom: 0; left: 0; max-height: 88dvh; overflow: auto; position: absolute; right: 0; }
   .hamper-vs01__mobile-detail-sheet .hamper-vs01__detail-art { min-height: 150px; }
   .hamper-vs01__mobile-detail-sheet .hamper-vs01__detail-art .hamper-vs01__product-image { height: 160px; }
@@ -251,3 +251,4 @@
 @media (prefers-reduced-motion: reduce) {
   .hamper-vs01 *, .hamper-vs01 *::before, .hamper-vs01 *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+\n@keyframes hamper-vs01-arrive { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }\n@media (prefers-reduced-motion: reduce) { .hamper-vs01__destination, .hamper-vs01__confirm { animation: none; } }\n
