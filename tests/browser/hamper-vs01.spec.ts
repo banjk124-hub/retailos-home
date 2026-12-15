@@ -192,9 +192,9 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   await productTrigger.click();
   await page.getByRole('button', { name: 'Thêm vào bộ quà' }).click();
   await expect(destination).toBeVisible();
-  const customerDestination = page.locator('.hamper-vs01__draft-list')
+  const customerDestination = page.locator('.hamper-vs01__destination-existing')
     .getByRole('button', { name: /Bộ quà khách hàng thử nghiệm/ });
-  const displayDestination = page.locator('.hamper-vs01__draft-list')
+  const displayDestination = page.locator('.hamper-vs01__destination-existing')
     .getByRole('button', { name: /Bộ trưng bày thử nghiệm/ });
   await expect(customerDestination).toHaveAttribute('aria-pressed', 'true');
   await expect(displayDestination).toHaveAttribute('aria-pressed', 'false');
@@ -266,6 +266,7 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   expect(remoteMutations).toEqual([]);
 
   const stalePage = await context.newPage();
+  await stalePage.route('**/hamper-broken-image.png', (route) => route.fulfill({ status: 404, body: '' }));
   await stalePage.setViewportSize({ width: 390, height: 844 });
   await stalePage.goto(fixture);
   await expect(stalePage.locator('#ready')).toHaveText('ready');
@@ -327,9 +328,10 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   await productTrigger.click();
   const reducedMotionSheet = page.locator('.hamper-vs01__mobile-detail-sheet');
   await expect(reducedMotionSheet).toBeVisible();
-  const reducedMotionDurationMs = await reducedMotionSheet.evaluate((element) =>
-    parseFloat(getComputedStyle(element).animationDuration) * 1000,
-  );
+  const reducedMotionDurationMs = await reducedMotionSheet.evaluate((element) => {
+    const duration = getComputedStyle(element).animationDuration.split(',')[0].trim();
+    return duration.endsWith('ms') ? parseFloat(duration) : parseFloat(duration) * 1000;
+  });
   expect(reducedMotionDurationMs).toBeLessThanOrEqual(0.01);
   await page.keyboard.press('Escape');
   await expect(reducedMotionSheet).toHaveCount(0);

@@ -307,22 +307,22 @@ export function useHamperCatalogDrafts() {
     setDestinationOpen(true);
   }, []);
 
-  const resumeDraft = useCallback(async (draftId: string): Promise<boolean> => {
+  const resumeDraft = useCallback(async (draftId: string): Promise<HamperDraftRecord | null> => {
     const ownerId = userId;
-    if (!ownerId || currentOwnerIdRef.current !== ownerId) return false;
+    if (!ownerId || currentOwnerIdRef.current !== ownerId) return null;
     try {
       await activateHamperWorkingDraft(ownerId, draftId);
       const draft = await getHamperWorkingDraft(ownerId, draftId);
       if (!draft) throw new Error('Không tìm thấy bản nháp.');
-      if (currentOwnerIdRef.current !== ownerId) return false;
+      if (currentOwnerIdRef.current !== ownerId) return null;
       setDrafts((current) => current.map((item) => item.draftId === draftId ? draft : item));
       setActiveDraft(draft);
       setSelectedGiftSetId(draft.collection.giftSets[0]?.giftSetId ?? null);
       setDraftPanelOpen(true);
-      return true;
+      return draft;
     } catch (cause) {
       if (currentOwnerIdRef.current === ownerId) setError(cause instanceof Error ? cause.message : 'Không thể mở bản nháp.');
-      return false;
+      return null;
     }
   }, [currentOwnerIdRef, userId]);
 

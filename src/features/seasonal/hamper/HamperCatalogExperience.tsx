@@ -167,8 +167,8 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
   const selectDraft = async (draft: HamperDraftRecord) => {
     const resumed = await vm.resumeDraft(draft.draftId);
     if (!resumed) return;
-    setDestinationDraftId(draft.draftId);
-    setDestinationGiftSetId(draft.collection.giftSets[0]?.giftSetId ?? '');
+    setDestinationDraftId(resumed.draftId);
+    setDestinationGiftSetId(resumed.collection.giftSets[0]?.giftSetId ?? '');
     setShowDraftList(false);
   };
 
