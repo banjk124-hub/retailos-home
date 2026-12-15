@@ -2,6 +2,17 @@
 
 Append-only. Current facts live in [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md).
 
+## 2026-12-15 — HMP-RD-02 ED Experience Architecture
+
+- HMP-RD-01 PR #361 merged at `5d9cb4abb53b11fb2b7c78f26c505edd03e2b839`; exact-head CI #3712 / run `49400347854` completed SUCCESS on `bb6089e5d7d291bc822fb3e5f6914285de13bf50`.
+- Started HMP-RD-02 on branch `hamper/rd-02-ed-experience-architecture`, based on current `main` after RD-01.
+- Added [ED_EXPERIENCE_ARCHITECTURE.md](./ED_EXPERIENCE_ARCHITECTURE.md): complete Catalog-first journey, Product Detail and Add Destination, independent Draft Library, Collection Workspace, Gift Set Editor, Collection Review, Picked Gift Baskets and Collection Detail.
+- Specified separate Desktop/Mobile compositions, Tablet evaluation, Seasonal retail atelier visual direction, role-based typography/iconography, surface/material hierarchy, quantity semantics, staged Product Detail landing/reveal, motion physics, interruption/reduced-motion behavior and ED ↔ PCR-01 boundaries.
+- Included a cross-surface action-ownership and no-occlusion audit. Explicitly separated verified source facts from proposed design and unperformed browser/physical-device checks.
+- Documentation-only: no application source, CSS, tests, SQL, Supabase DEV/Production data, Worker or deployment changed.
+- RD-03 remains the next dependency and must map valid data, local drafts, cache/LKG, commit and reconciliation to these exact journeys before persistence/implementation work.
+- This entry does not claim browser visual or physical-device acceptance. Exact-head CI for the RD-02 PR remains pending until GitHub reports completion.
+
 ## 2026-12-14 — PR #356 review
 
 - Owner priority: after PR #357 merge, review PR #356 against new main and expand Hamper technical documentation. AUTH is supporting identity/session/security infrastructure, not the active business workstream.
@@ -32,17 +43,13 @@ PR #356 opened on `docs/hamper-program-continuity` with HMP-01..HMP-12 roadmap a
 - Final PR #356 head: `fe02e9f635dbb811c91abb50281e55c835a1484b`; exact-head CI #3689 / run `49279870909` passed.
 - PR #356 merged into DEV `main` at `8c1a1101b04e3e40815865c04d85744a60fcdaf7`. Post-merge main CI run #3690 / `49280374399` was in progress at this history update.
 
-
 ## 2026-12-14 — PR #356 branch synchronization (pre-PR #359)
 
 - At that point, branch `docs/hamper-program-continuity` was rebuilt on top of DEV main `47275416ae09158afda281ee58511e1ea640e7d3`, preserving the previous PR head as history. This baseline was superseded by the subsequent PR #359 integration.
 - At that point, compare reported 0 commits behind and 22 documentation files changed relative to main. PR remained open; no merge performed.
 - Original CI #3652 and old branch head are historical. The exact live PR head must have green CI before merge.
-
 - PR #356 synchronized-head CI #3675 / `49245726939` passed on `aae539928eb0f08ee1408e8e9cd33191f49540f8`. A subsequent documentation follow-up adds the cross-domain integration map and must pass exact-head CI separately.
-
 - PR #356 exact-head CI #3676 / `49246234249` passed on `fa8650bd3c646e3fe2a47a3ebd1d23b2d062ee93`. A final documentation correction then removed an obsolete cross-device Temporary Working Basket proposal from historical records; the latest PR head must pass its own CI before merge.
-
 
 ## 2026-12-14 — Scope correction and business-flow reset
 
