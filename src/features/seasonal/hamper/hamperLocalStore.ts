@@ -746,25 +746,29 @@ export async function saveHamperWorkingState(
       activeRequest.onerror = () => reject(activeRequest.error ?? new Error('Không thể đọc con trỏ Draft đang mở.'));
       activeRequest.onsuccess = () => {
         const pointer = activeRequest.result as ActiveHamperWorkingDraftRecord | undefined;
-        const legacyWrite = legacy.put(record);
-        const draftWrite = drafts.put(migrated);
-        const migrationWrite = migrations.put({
-          ownerId: record.userId,
-          status: record.pendingMutation ? 'needs-recovery' : 'migrated',
-          migratedDraftId: draftId,
-          legacyRecordRetained: true,
-          updatedAt: now,
-        });
-        let writes = 0;
-        const onWrite = () => {
-          writes += 1;
-          if (writes !== (pointer?.draftId && pointer.draftId !== draftId ? 3 : 4)) return;
+        const writeRequests: IDBRequest[] = [
+          legacy.put(record),
+          drafts.put(migrated),
+          migrations.put({
+            ownerId: record.userId,
+            status: record.pendingMutation ? 'needs-recovery' : 'migrated',
+            migratedDraftId: draftId,
+            legacyRecordRetained: true,
+            updatedAt: now,
+          }),
+        ];
+        if (!pointer || pointer.draftId === draftId) {
+          writeRequests.push(active.put({ ownerId: record.userId, draftId, updatedAt: now }));
+        }
+
+        let pendingWrites = writeRequests.length;
+        const verifyReadBack = () => {
           const legacyRead = legacy.get(record.userId);
           const draftRead = drafts.get(draftId);
-          let verified = 0;
+          let verifiedReads = 0;
           const verify = () => {
-            verified += 1;
-            if (verified !== 2) return;
+            verifiedReads += 1;
+            if (verifiedReads !== 2) return;
             if (!isValidWorkingState(legacyRead.result, record.userId) ||
                 legacyRead.result.updatedAt !== record.updatedAt ||
                 draftRead.result?.localRevision !== migrated.localRevision ||
@@ -779,16 +783,13 @@ export async function saveHamperWorkingState(
           legacyRead.onsuccess = verify;
           draftRead.onsuccess = verify;
         };
-        legacyWrite.onerror = () => reject(legacyWrite.error ?? new Error('Không thể lưu Working State cũ.'));
-        draftWrite.onerror = () => reject(draftWrite.error ?? new Error('Không thể đồng bộ Multi-Draft.'));
-        migrationWrite.onerror = () => reject(migrationWrite.error ?? new Error('Không thể cập nhật trạng thái migration.'));
-        legacyWrite.onsuccess = onWrite;
-        draftWrite.onsuccess = onWrite;
-        migrationWrite.onsuccess = onWrite;
-        if (!pointer || pointer.draftId === draftId) {
-          const pointerWrite = active.put({ ownerId: record.userId, draftId, updatedAt: now });
-          pointerWrite.onerror = () => reject(pointerWrite.error ?? new Error('Không thể cập nhật Draft đang mở.'));
-          pointerWrite.onsuccess = onWrite;
+
+        for (const writeRequest of writeRequests) {
+          writeRequest.onerror = () => reject(writeRequest.error ?? new Error('Không thể ghi đồng bộ Working State và Multi-Draft.'));
+          writeRequest.onsuccess = () => {
+            pendingWrites -= 1;
+            if (pendingWrites === 0) verifyReadBack();
+          };
         }
       };
     };
