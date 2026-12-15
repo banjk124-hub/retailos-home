@@ -168,8 +168,8 @@ export function useHamperCatalogDrafts() {
     if (!set) throw new Error('Bộ quà đích không còn tồn tại. Hãy chọn lại đích đến.');
     const rowId = getHamperCatalogRowId(product, catalog);
     const existing = set.lines.find((line) => line.catalogRowId === rowId);
-    if (existing && existing.quantityPerSet + quantityPerSet > Math.min(999, product.stock ?? 0)) {
-      throw new Error('Tổng số lượng dòng này trong một bộ vượt tồn hiện tại.');
+    if (existing && existing.quantityPerSet + quantityPerSet > 999) {
+      throw new Error('Số lượng tối đa của một dòng là 999.');
     }
     const nextCollection: HamperDraftCollection = {
       ...collection,
@@ -214,12 +214,12 @@ export function useHamperCatalogDrafts() {
     if (!pendingProduct || operationRef.current) return;
     if (!userId) { setError('Cần phiên đăng nhập nhân viên hợp lệ để tạo bản nháp.'); return; }
     const product = pendingProduct;
-    if (!product.price.valid || product.price.appliedPrice === null || product.stock === null || product.stock <= 0 || product.catalogIdentityAmbiguous) {
-      setError('Sản phẩm chưa đủ thông tin giá, tồn hoặc danh tính để thêm an toàn.');
+    if (!product.price.valid || product.price.appliedPrice === null || product.catalogIdentityAmbiguous) {
+      setError('Sản phẩm chưa đủ thông tin giá hoặc danh tính để thêm an toàn.');
       return;
     }
-    if (!Number.isSafeInteger(pendingQuantity) || pendingQuantity < 1 || pendingQuantity > 999 || pendingQuantity > product.stock) {
-      setError('Số lượng trong một bộ phải là số nguyên dương và không vượt tồn hiện tại.');
+    if (!Number.isSafeInteger(pendingQuantity) || pendingQuantity < 1 || pendingQuantity > 999) {
+      setError('Số lượng trong một bộ phải là số nguyên dương, tối đa 999.');
       return;
     }
     operationRef.current = true;
