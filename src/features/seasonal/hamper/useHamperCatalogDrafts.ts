@@ -29,7 +29,14 @@ function defaultGiftSet(name = 'Bộ quà 01'): HamperDraftGiftSet {
   return { giftSetId: crypto.randomUUID(), name, setQuantity: 1, lines: [] };
 }
 
-function toDraftError(error: unknown, fallback: string): string {\n  const message = error instanceof Error ? error.message : fallback;\n  if (message.includes('LOCAL_REVISION_CONFLICT')) return 'Bản nháp vừa được thay đổi ở một nơi khác. Đã làm mới danh sách; hãy chọn lại bản nháp trước khi tiếp tục.';\n  if (message.includes('COMMIT_INTENT_UNRESOLVED')) return 'Bản nháp đang có thao tác lưu chưa xác định kết quả. Cần khôi phục thao tác đó trước khi chỉnh sửa.';\n  return message || fallback;\n}\n\nfunction createCollection(name: string, type: 'display' | 'customer', customer: HamperDraftCollection['customer']): HamperDraftCollection {
+function toDraftError(error: unknown, fallback: string): string {
+  const message = error instanceof Error ? error.message : fallback;
+  if (message.includes('LOCAL_REVISION_CONFLICT')) return 'Bản nháp vừa được thay đổi ở một nơi khác. Đã làm mới danh sách; hãy chọn lại bản nháp trước khi tiếp tục.';
+  if (message.includes('COMMIT_INTENT_UNRESOLVED')) return 'Bản nháp đang có thao tác lưu chưa xác định kết quả. Cần khôi phục thao tác đó trước khi chỉnh sửa.';
+  return message || fallback;
+}
+
+function createCollection(name: string, type: 'display' | 'customer', customer: HamperDraftCollection['customer']): HamperDraftCollection {
   return { collectionType: type, name: name.trim() || 'Bộ quà mới', customer, giftSets: [defaultGiftSet()] };
 }
 
