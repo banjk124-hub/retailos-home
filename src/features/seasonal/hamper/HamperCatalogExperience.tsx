@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, Check, ChevronDown, ChevronRight, CircleAlert, ClipboardList, Minus, PackagePlus, Plus, Search, ShoppingBag, ShoppingBasket, Trash2, X, Camera } from 'lucide-react';
+import { ArrowLeft, Check, ChevronRight, CircleAlert, ClipboardList, Minus, PackagePlus, Plus, Search, ShoppingBag, ShoppingBasket, Trash2, X, Camera } from 'lucide-react';
 import { Icon } from '../../../shared/icons';
 import { MotionButton, MotionCascade, MotionSheet } from '../../../shared/motion';
 import { Surface } from '../../../shared/components/surface/Surface';
@@ -20,7 +20,7 @@ function ProductArtwork({ product }: { product: HamperProduct }) {
     : <span className="hamper-vs01__product-placeholder"><Icon icon={ShoppingBasket} size={24} /></span>;
 }
 
-function DraftSummary({ draft, catalog }: { draft: HamperDraftRecord; catalog: HamperProduct[] }) {
+function DraftSummary({ draft }: { draft: HamperDraftRecord }) {
   const lineCount = draft.collection.giftSets.reduce((sum, set) => sum + set.lines.length, 0);
   const setCount = draft.collection.giftSets.length;
   const name = draft.collection.name || 'Bộ quà chưa đặt tên';
@@ -32,7 +32,7 @@ function DraftSummary({ draft, catalog }: { draft: HamperDraftRecord; catalog: H
   );
 }
 
-export default function HamperBuilder({ isOffline, employeeName, onBack }: Props) {
+export default function HamperBuilder({ employeeName, onBack }: Props) {
   const vm = useHamperCatalogDrafts();
   const [scannerOpen, setScannerOpen] = useState(false);
   const [destinationDraftId, setDestinationDraftId] = useState('');
@@ -47,8 +47,6 @@ export default function HamperBuilder({ isOffline, employeeName, onBack }: Props
   const [deleteTarget, setDeleteTarget] = useState<HamperDraftRecord | null>(null);
   const [showCreateDestination, setShowCreateDestination] = useState(false);
 
-  const selectedDestination = vm.drafts.find((draft) => draft.draftId === destinationDraftId) ?? null;
-  const selectedDestinationSet = selectedDestination?.collection.giftSets.find((set) => set.giftSetId === destinationGiftSetId) ?? null;
   const activeSet = vm.selectedGiftSet;
   const activeLines = useMemo(() => (activeSet?.lines ?? []).map((line) => ({
     line,
@@ -146,7 +144,7 @@ export default function HamperBuilder({ isOffline, employeeName, onBack }: Props
       ) : vm.drafts.map((draft) => (
         <Surface as="article" variant="raised" className={'hamper-vs01__draft-card' + (vm.activeDraft?.draftId === draft.draftId ? ' is-active' : '')} key={draft.draftId}>
           <button type="button" className="hamper-vs01__draft-main" onClick={() => forDestination ? setDestinationDraftId(draft.draftId) : void selectDraft(draft)}>
-            <DraftSummary draft={draft} catalog={vm.catalog} />
+            <DraftSummary draft={draft} />
             <Icon icon={forDestination && destinationDraftId === draft.draftId ? Check : ChevronRight} size={18} />
           </button>
           {!forDestination && (
@@ -285,7 +283,6 @@ export default function HamperBuilder({ isOffline, employeeName, onBack }: Props
                   {renderDraftList()}
                 </>
               )}
-              {vm.activeDraft && <button type="button" className="hamper-vs01__text-action" onClick={() => { vm.setActiveDraft?.(null); vm.setDraftPanelOpen(false); }}>Đóng bộ quà đang làm</button>}
             </section>
           ) : vm.detailProduct ? (
             <ProductDetail product={vm.detailProduct} quantity={vm.pendingQuantity} setQuantity={vm.setPendingQuantity} onClose={vm.closeProduct} onAdd={() => openDestination(vm.detailProduct!)} busy={vm.busy} />
@@ -333,7 +330,7 @@ export default function HamperBuilder({ isOffline, employeeName, onBack }: Props
                 {vm.drafts.length === 0 ? <div className="hamper-vs01__empty-small"><Icon icon={ClipboardList} size={24} /><strong>Chưa có bản nháp</strong><span>Tạo bộ quà mới để bắt đầu.</span></div> : vm.drafts.map((draft) => (
                   <div className={'hamper-vs01__destination-draft' + (destinationDraftId === draft.draftId ? ' is-selected' : '')} key={draft.draftId}>
                     <button type="button" className="hamper-vs01__destination-draft-main" onClick={() => { setDestinationDraftId(draft.draftId); setDestinationGiftSetId(draft.collection.giftSets[0]?.giftSetId ?? ''); }}>
-                      <DraftSummary draft={draft} catalog={vm.catalog} /><Icon icon={destinationDraftId === draft.draftId ? Check : ChevronRight} size={17} />
+                      <DraftSummary draft={draft} /><Icon icon={destinationDraftId === draft.draftId ? Check : ChevronRight} size={17} />
                     </button>
                     {destinationDraftId === draft.draftId && <label className="hamper-vs01__field"><span>Thêm vào bộ quà</span><select value={destinationGiftSetId} onChange={(event) => setDestinationGiftSetId(event.target.value)}><option value="">Tạo bộ quà mới trong bản nháp</option>{draft.collection.giftSets.map((set) => <option key={set.giftSetId} value={set.giftSetId}>{set.name}</option>)}</select></label>}
                   </div>
