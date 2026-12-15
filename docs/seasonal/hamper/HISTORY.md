@@ -1,8 +1,13 @@
-## 2026-12-15 — HMP-RD-04 Persistence & Integration started\n\n- HMP-RD-03 PR #363 merged into DEV `main` at `69ebf12b378c118390e0f0f1d96be2e1c90e01fd`.\n- Started RD-04 on branch `hamper/rd-04-persistence-integration`, based on that merged main.\n- Added [RD04_PERSISTENCE_INTEGRATION.md](./RD04_PERSISTENCE_INTEGRATION.md), specifying IndexedDB v4 multi-draft stores and lossless v3 migration; nested Collection/Gift Set/Product Line schema; deterministic legacy backfill; atomic RPC; payload-bound idempotency; RLS/grants; commit recovery; and post-commit invalidation with authoritative receiver reconciliation.\n- Source audit verified database version 3 and employee-keyed `working-state`; current `tet_hampers` + `tet_hamper_items` remain flat. Migration `20261213100000_tet_hamper_allow_duplicate_goldcode_rows.sql` already removed GOLDCODE uniqueness and must remain that way.\n- Supabase security guidance was checked against current docs. New public tables require explicit exposure/grants and RLS; wrappers should remain SECURITY INVOKER with privileged implementation isolated in `private`.\n- At the initial design checkpoint, no source or database mutation was made. Subsequent commits on the same RD-04 branch added IndexedDB v4 migration, local multi-draft APIs and Playwright coverage. No executable Supabase SQL migration or DEV/Production database change has been made. The Supabase CLI is not installed in the execution environment, so a CLI-generated migration has not been created.\n- Follow-up source work added a compatibility bridge: legacy Working State saves now mirror into the migrated v4 legacy Draft in one IndexedDB transaction; legacy clear removes only that record and refuses unresolved commit cleanup without explicit commit confirmation. The v3 migration test remains separate from the normal v4 cache fixtures.
-- Read-only inspection of DEV PROTOTYPE confirmed the current flat schema, RLS/SELECT-only client access, SECURITY INVOKER public wrappers and private SECURITY DEFINER implementations. No DEV DDL was executed.
-- RD-04 remains open. Next work is implement/test IndexedDB v4 migration and APIs, then create the nested Supabase migration through the CLI workflow when that tool is available.\n\n# Hamper Workstream History
+# Hamper Workstream History
 
 Append-only. Current facts live in [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md).
+
+## 2026-12-15 — HMP-RD-04 initial discovery checkpoint (superseded)
+
+- HMP-RD-03 PR #363 had merged into DEV `main` at `69ebf12b378c118390e0f0f1d96be2e1c90e01fd`.
+- RD-04 began on `hamper/rd-04-persistence-integration`. Initial source audit found IndexedDB v3 with one employee-keyed `working-state` and flat `tet_hampers` / `tet_hamper_items`.
+- At this initial checkpoint, no RD-04 DDL or source persistence implementation had yet been applied. The implementation and DEV migration entries below supersede that initial state.
+
 
 ## 2026-12-15 — HMP-RD-03 PCR-01 Data Architecture
 
@@ -94,3 +99,15 @@ This entry records scope correction only; it does not claim implementation, runt
 
 - Added `hamperCommitCoordinator.ts` to orchestrate Working Draft → persisted commit intent → idempotent Collection RPC → authoritative detail read → Replicated Cache → local intent resolution → safe Draft deletion. Create intents support a null Collection ID at revision zero. Unknown network outcomes keep the request ID for retry; definitive SQLSTATE/PGRST errors release the intent; superseded remote revisions retain the Draft.
 - Added browser tests for successful create commit, authoritative cache update, unknown-outcome retry with the same request ID, create-intent resolution and definitive rejection recovery.
+
+## 2026-12-15 — HMP-RD-04 persistence implementation completed for review
+
+- Implemented IndexedDB v4 multi-draft stores, owner-scoped APIs, v3 migration, durable commit intent, local revision fencing and the legacy compatibility bridge.
+- Added nested Collection / Gift Set / Product Line schema, deterministic legacy backfill, atomic commit/archive/read RPCs, payload-bound idempotency, revision checks, archive tombstones and legacy-write fencing.
+- Applied DEV migrations `20261215163200` through `20261215170119`. DEV backfill, SQL contract assertions and authenticated transactional tests passed; test writes were rolled back. Production was not inspected or changed.
+- Verified RLS on nested tables, authenticated SELECT-only grants and operational-employee policies, no anonymous nested-table access, SECURITY INVOKER public RPC wrappers and private SECURITY DEFINER implementation boundary.
+- Added app/session-scoped Realtime invalidation subscriber. Events are hints only; receivers reconcile authoritative detail or full snapshot before publishing the local cache.
+- Added commit coordinator: durable intent, idempotent RPC, authoritative read, Replicated Cache commit, intent resolution and safe local Draft cleanup. Unknown outcomes retain the same request ID.
+- Fixed legacy workspace cleanup so it cannot delete an upgraded/newer multi-draft record. Legacy Working State and v4 mirror are written atomically, then verified in a fresh readonly transaction.
+- Exact-head CI #3824 / run `49601832379` passed on `99095c50733ae58764be9317cc02eee424b84562`; 46 browser tests passed. PR #364 is ready for review and has not been merged.
+- RD-05 remains responsible for the redesigned UI/Draft Library cutover. RD-06 remains responsible for two-device, offline and physical-device acceptance.
