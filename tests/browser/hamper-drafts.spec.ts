@@ -81,7 +81,7 @@ test('HMP-RD-04 migrates one v3 employee draft and supports isolated multi-draft
 
   const intent = {
     requestId: '11111111-1111-4111-8111-111111111111',
-    collectionId: '22222222-2222-4222-8222-222222222222',
+    collectionId: null,
     expectedRemoteRevision: 0,
     payloadFingerprint: 'normalized-payload-fingerprint',
     createdAt: '2026-12-15T12:00:00.000Z',
@@ -116,23 +116,79 @@ test('HMP-RD-04 migrates one v3 employee draft and supports isolated multi-draft
   }, second.draftId);
   expect(blockedEdit).toContain('COMMIT_INTENT_UNRESOLVED');
 
-  const resolvedCommit = await page.evaluate(async ({ draftId, intent }) => {
+  const resolvedCollectionId = '22222222-2222-4222-8222-222222222222';
+  const resolvedCommit = await page.evaluate(async ({ draftId, intent, resolvedCollectionId }) => {
     const store: any = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
     return store.resolveHamperWorkingDraftCommitIntent({
       ownerId: 'employee-a',
       draftId,
       requestId: intent.requestId,
-      collectionId: intent.collectionId,
+      collectionId: resolvedCollectionId,
       committedRevision: 1,
     });
-  }, { draftId: second.draftId, intent });
+  }, { draftId: second.draftId, intent, resolvedCollectionId });
   expect(resolvedCommit).toMatchObject({
     localRevision: 2,
-    baseCollectionId: intent.collectionId,
+    baseCollectionId: resolvedCollectionId,
     baseRemoteRevision: 1,
     commitIntent: null,
   });
   await expect.poll(async () => page.evaluate(async () => (window as any).__hamperDraftStore.list('employee-a').then((rows: unknown[]) => rows.length))).toBe(2);
+
+  const rejectedIntent = await page.evaluate(async () => {
+    const store: any = (window as any).__hamperDraftStore;
+    const draft = await store.create({
+      ownerId: 'employee-a',
+      draftId: 'rejected-draft',
+      collection: {
+        collectionType: 'display',
+        name: 'Draft with definitive rejection',
+        customer: null,
+        giftSets: [{ giftSetId: '44444444-4444-4444-8444-444444444444', name: 'Set', setQuantity: 1, lines: [] }],
+      },
+    });
+    return store.save({
+      ownerId: 'employee-a',
+      draftId: draft.draftId,
+      expectedLocalRevision: 0,
+      collection: draft.collection,
+      commitIntent: {
+        requestId: '55555555-5555-4555-8555-555555555555',
+        collectionId: null,
+        expectedRemoteRevision: 0,
+        payloadFingerprint: 'definitive-rejection-fixture',
+        createdAt: '2026-12-15T12:00:00.000Z',
+        outcomeUnknown: true,
+      },
+    });
+  });
+  expect(rejectedIntent.localRevision).toBe(1);
+  const networkErrorGuard = await page.evaluate(async () => {
+    const store: any = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
+    try {
+      await store.rejectHamperWorkingDraftCommitIntent({
+        ownerId: 'employee-a',
+        draftId: 'rejected-draft',
+        requestId: '55555555-5555-4555-8555-555555555555',
+        sqlState: 'FETCH_ERROR',
+      });
+      return 'unexpected-success';
+    } catch (error) {
+      return String((error as Error).message);
+    }
+  });
+  expect(networkErrorGuard).toContain('SQLSTATE');
+  const rejected = await page.evaluate(async () => {
+    const store: any = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
+    return store.rejectHamperWorkingDraftCommitIntent({
+      ownerId: 'employee-a',
+      draftId: 'rejected-draft',
+      requestId: '55555555-5555-4555-8555-555555555555',
+      sqlState: '22023',
+    });
+  });
+  expect(rejected).toMatchObject({ localRevision: 2, commitIntent: null });
+
 
   const saved = await page.evaluate(async () => {
     const rows = await (window as any).__hamperDraftStore.list('employee-a');
@@ -176,7 +232,7 @@ test('HMP-RD-04 migrates one v3 employee draft and supports isolated multi-draft
 
   await page.evaluate(async () => { const local: any = await import('/src/features/seasonal/hamper/hamperLocalStore.ts'); await local.clearHamperWorkingState('employee-a'); });
   const remaining = await page.evaluate(async () => (window as any).__hamperDraftStore.list('employee-a'));
-  expect(remaining.map((row: any) => row.draftId)).toEqual([second.draftId]);
+  expect(remaining.map((row: any) => row.draftId).sort()).toEqual([second.draftId, 'rejected-draft'].sort());
   const otherEmployee = await page.evaluate(async () => (window as any).__hamperDraftStore.list('employee-b'));
   expect(otherEmployee).toEqual([]);
 });
