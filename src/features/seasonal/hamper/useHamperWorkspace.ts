@@ -702,10 +702,8 @@ export function useHamperWorkspace({
       try {
         const index = await getHamperSharedIndex(HAMPER_SHARED_CACHE_SCOPE);
         if (cancelled || !index) return;
-        if (!workspaceUserId || workspaceUserId) {
-          setSharedHampers(index.entries.map((entry) => ({ ...entry, items: [] })));
-          setSharedListReady(true);
-        }
+        setSharedHampers(index.entries.map((entry) => ({ ...entry, items: [] })));
+        setSharedListReady(true);
 
         const current = selectedRef.current;
         if (!current) return;
