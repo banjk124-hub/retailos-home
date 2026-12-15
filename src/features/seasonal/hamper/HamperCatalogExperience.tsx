@@ -278,7 +278,8 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
                 <>
                   <button type="button" className="hamper-vs01__text-action" onClick={() => setShowDraftList(true)}>Chuyển sang bản nháp khác</button>
                   <div className="hamper-vs01__active-draft-name"><span>{vm.activeDraft.collection.collectionType === 'customer' ? 'KHÁCH HÀNG' : 'TRƯNG BÀY'}</span><strong>{vm.activeDraft.collection.name}</strong><small>Lưu tự động trên thiết bị này</small></div>
-                  {vm.activeDraft.commitIntent && <div className="hamper-vs01__notice is-warning" role="status">Bản nháp đang có thao tác lưu chưa xác định. Chỉ xem được cho đến khi khôi phục xong.</div>}\n                  <label className="hamper-vs01__field"><span>Bộ quà đang chỉnh sửa</span><select disabled={Boolean(vm.activeDraft.commitIntent)} value={vm.selectedGiftSetId ?? ''} onChange={(event) => vm.setSelectedGiftSetId(event.target.value)}>{vm.activeDraft.collection.giftSets.map((set) => <option key={set.giftSetId} value={set.giftSetId}>{set.name}</option>)}</select></label>
+                  {vm.activeDraft.commitIntent && <div className="hamper-vs01__notice is-warning" role="status">Bản nháp đang có thao tác lưu chưa xác định. Chỉ xem được cho đến khi khôi phục xong.</div>}
+                  <label className="hamper-vs01__field"><span>Bộ quà đang chỉnh sửa</span><select disabled={Boolean(vm.activeDraft.commitIntent)} value={vm.selectedGiftSetId ?? ''} onChange={(event) => vm.setSelectedGiftSetId(event.target.value)}>{vm.activeDraft.collection.giftSets.map((set) => <option key={set.giftSetId} value={set.giftSetId}>{set.name}</option>)}</select></label>
                   {activeSet ? (
                     <>
                       <div className="hamper-vs01__set-heading"><div><span>BỘ QUÀ</span><h3>{activeSet.name}</h3></div><span>{activeSet.lines.length} dòng</span></div>
