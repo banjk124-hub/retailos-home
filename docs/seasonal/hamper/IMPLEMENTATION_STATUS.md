@@ -71,10 +71,10 @@ No app source, migration, Worker, Supabase DEV/Production data or Production set
 - PR #364 is the active RD-04 branch: `hamper/rd-04-persistence-integration`. It contains IndexedDB v4 multi-draft migration/API, Supabase nested Collection/Gift Set/Product Line persistence, repository RPC wrappers and an app/session-scoped authoritative invalidation subscriber.
 - IndexedDB migration converts legacy Gift Set/Product Line identities to server-compatible UUIDs, retains the original v3 record, and preserves unresolved commit uncertainty. The old Working State save path mirrors to the legacy Draft in one IndexedDB transaction during the compatibility window.
 - Local commit intent blocks further edits until the matching request ID, Collection ID and authoritative committed revision are confirmed.
-- DEV PROTOTYPE project `vaqljqzriyhcdudpfupk`: applied migrations `20261215163200` through `20261215163415`. Parent + child schema and deterministic legacy backfill are live in DEV only.
+- DEV PROTOTYPE project `vaqljqzriyhcdudpfupk`: applied migrations `20261215163200` through `20261215164314`. Parent + child schema and deterministic legacy backfill are live in DEV only.
 - DEV backfill verified: 1 parent, 1 Gift Set, 3 Product Lines, 3 legacy projection rows; zero missing Gift Sets, orphan lines or unmatched legacy item IDs.
 - DEV SQL contract assertions passed. An authenticated transactional RPC test verified create, idempotent replay, payload mismatch rejection, snapshot, revision conflict, archive and authoritative reconciliation; all test writes were rolled back.
 - RLS/grants verified: child tables RLS-enabled, authenticated SELECT-only, no anonymous commit execution, public wrappers SECURITY INVOKER, private implementations SECURITY DEFINER with operational-session checks.
 - Supabase advisors: no new unindexed foreign key after adding the mutation actor index. Existing private-ledger RLS-without-policy INFO and leaked-password-protection WARN remain; neither is a new Hamper public-data exposure.
-- The legacy flat table remains a temporary read projection. Old flat write/archive RPCs are fenced after a Collection reaches schema version 2.
+- The legacy flat table remains a temporary read projection. Legacy v1 RPC writes dual-write the nested read model and send a nested invalidation event; old flat write/archive RPCs are fenced after a Collection reaches schema version 2.
 - Exact-head CI for PR #364 remains the current gate. Two-device/physical-device acceptance remains RD-06. Production has not been inspected or changed.
