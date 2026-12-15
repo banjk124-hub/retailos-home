@@ -161,7 +161,7 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   await expect(page.getByText(/Đã thêm sản phẩm vào Bộ quà 01/)).toBeVisible();
   await expect(destination).toHaveCount(0);
   const displayAfterDuplicate = (await listDrafts('employee-a')).find((draft) => draft.collection.collectionType === 'display');
-  const displayLines = displayAfterDuplicate?.collection.giftSets[0].lines ?? [];
+  const displayLines = displayAfterDuplicate?.collection.giftSets[0]?.lines ?? [];
   expect(displayAfterDuplicate?.localRevision).toBe(1);
   expect(displayLines.map((line) => ({ goldcode: line.goldcode, barcode: line.barcode, catalogRowId: line.catalogRowId }))).toEqual([
     { goldcode: '000123', barcode: '8930001234567', catalogRowId: 'fixture-row-anchor-200g' },
@@ -240,7 +240,7 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
     const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
     return store.getActiveHamperWorkingDraft('employee-a');
   });
-  expect(staleSnapshot).toBeTruthy();
+  if (!staleSnapshot) throw new Error('Expected an active employee draft in the second tab.');
   const externalEdit = await stalePage.evaluate(async (snapshot) => {
     const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
     return store.saveHamperWorkingDraft({
@@ -259,7 +259,7 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
     return store.getHamperWorkingDraft('employee-a', draftId);
   }, staleSnapshot.draftId);
   expect(latestAfterConflict?.collection.name).toBe('Bộ quà khách hàng — cập nhật từ tab B');
-  expect(latestAfterConflict?.collection.giftSets[0].lines[0].quantityPerSet).toBe(1);
+  expect(latestAfterConflict?.collection.giftSets[0]?.lines[0]?.quantityPerSet).toBe(1);
   await expect(page.locator('.hamper-vs01__active-draft-name')).toContainText('Bộ quà khách hàng — cập nhật từ tab B');
   await stalePage.close();
 
