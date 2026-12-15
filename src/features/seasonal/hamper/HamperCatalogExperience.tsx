@@ -307,7 +307,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
       {detailMotion.isPresent && retainedDetailProduct && (
         <div className="hamper-vs01__mobile-detail">
           <div className="hamper-vs01__mobile-detail-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) detailMotion.requestClose(); }} />
-          <MotionSheet className="hamper-vs01__mobile-detail-sheet" role="dialog" aria-modal="true" aria-label="Chi tiết sản phẩm" exiting={detailMotion.isExiting} onAnimationEnd={detailMotion.onAnimationEnd}>
+          <MotionSheet className="hamper-vs01__mobile-detail-sheet" exiting={detailMotion.isExiting} onAnimationEnd={detailMotion.onAnimationEnd}>
             <ProductDetail product={retainedDetailProduct} quantity={vm.pendingQuantity} setQuantity={vm.setPendingQuantity} onClose={detailMotion.requestClose} onAdd={() => openDestination(retainedDetailProduct)} busy={vm.busy} canAdd={vm.authReady && Boolean(vm.userId)} modal={!vm.destinationOpen} />
           </MotionSheet>
         </div>
