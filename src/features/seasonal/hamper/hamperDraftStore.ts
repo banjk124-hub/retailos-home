@@ -41,7 +41,7 @@ export type HamperDraftCollection = {
 
 export type HamperDraftCommitIntent = {
   requestId: string;
-  collectionId: string;
+  collectionId: string | null;
   expectedRemoteRevision: number;
   payloadFingerprint: string;
   createdAt: string;
@@ -353,7 +353,9 @@ export async function resolveHamperWorkingDraftCommitIntent(input: {
       const current = request.result;
       if (!validDraft(current, input.ownerId)) { reject(new Error('Draft không tồn tại hoặc không thuộc nhân viên hiện tại.')); return; }
       const intent = current.commitIntent;
-      if (!intent || intent.requestId !== input.requestId || intent.collectionId !== input.collectionId) {
+      if (!intent || intent.requestId !== input.requestId ||
+          (intent.collectionId !== null && intent.collectionId !== input.collectionId) ||
+          (intent.collectionId === null && intent.expectedRemoteRevision !== 0)) {
         reject(new Error('Commit Intent không khớp với giao dịch cần đối chiếu.'));
         return;
       }
@@ -397,6 +399,61 @@ export async function resolveHamperWorkingDraftCommitIntent(input: {
   });
   if (!resolved) throw new Error('Không thể xác nhận kết quả commit.');
   return resolved;
+}
+
+/** Release a commit intent only when Postgres returned a definitive SQLSTATE error. */
+export async function rejectHamperWorkingDraftCommitIntent(input: {
+  ownerId: string;
+  draftId: string;
+  requestId: string;
+  sqlState: string;
+}): Promise<HamperDraftRecord> {
+  if (!/^[0-9A-Z]{5}$/.test(input.sqlState)) {
+    throw new Error('Only a definitive PostgreSQL SQLSTATE can release a commit intent.');
+  }
+  let rejected: HamperDraftRecord | undefined;
+  await transact<void>(input.ownerId, 'readwrite', (drafts, active, resolve, reject) => {
+    const request = drafts.get(input.draftId);
+    request.onerror = () => reject(request.error ?? new Error('Không thể đọc Draft để giải phóng commit intent.'));
+    request.onsuccess = () => {
+      const current = request.result;
+      if (!validDraft(current, input.ownerId) || current.commitIntent?.requestId !== input.requestId) {
+        reject(new Error('Commit Intent không còn khớp với giao dịch bị từ chối.'));
+        return;
+      }
+      const now = new Date().toISOString();
+      const next: HamperDraftRecord = {
+        ...current,
+        commitIntent: null,
+        localRevision: current.localRevision + 1,
+        updatedAt: now,
+      };
+      const write = drafts.put(next);
+      write.onerror = () => reject(write.error ?? new Error('Không thể giải phóng commit intent đã bị từ chối.'));
+      write.onsuccess = () => {
+        const readBack = drafts.get(input.draftId);
+        readBack.onerror = () => reject(readBack.error ?? new Error('Không thể xác minh commit intent đã được giải phóng.'));
+        readBack.onsuccess = () => {
+          if (!validDraft(readBack.result, input.ownerId) || readBack.result.commitIntent !== null) {
+            reject(new Error('Xác minh giải phóng commit intent thất bại.'));
+            return;
+          }
+          rejected = readBack.result;
+          const pointerRequest = active.get(input.ownerId);
+          pointerRequest.onerror = () => reject(pointerRequest.error ?? new Error('Không thể đọc con trỏ Draft.'));
+          pointerRequest.onsuccess = () => {
+            if (pointerRequest.result?.draftId === input.draftId) {
+              const pointer = active.put({ ownerId: input.ownerId, draftId: input.draftId, updatedAt: now } satisfies ActiveDraftRecord);
+              pointer.onerror = () => reject(pointer.error ?? new Error('Không thể cập nhật Draft đang mở.'));
+              pointer.onsuccess = () => resolve();
+            } else resolve();
+          };
+        };
+      };
+    };
+  });
+  if (!rejected) throw new Error('Không thể giải phóng commit intent.');
+  return rejected;
 }
 
 export async function activateHamperWorkingDraft(ownerId: string, draftId: string): Promise<void> {
