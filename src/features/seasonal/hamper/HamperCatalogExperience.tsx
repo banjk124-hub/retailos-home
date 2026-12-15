@@ -284,7 +284,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
               )}
             </section>
           ) : vm.detailProduct ? (
-            <ProductDetail product={vm.detailProduct} quantity={vm.pendingQuantity} setQuantity={vm.setPendingQuantity} onClose={vm.closeProduct} onAdd={() => openDestination(vm.detailProduct!)} busy={vm.busy} modal={false} />
+            <ProductDetail product={vm.detailProduct} quantity={vm.pendingQuantity} setQuantity={vm.setPendingQuantity} onClose={vm.closeProduct} onAdd={() => openDestination(vm.detailProduct!)} busy={vm.busy} canAdd={vm.authReady && Boolean(vm.userId)} modal={false} />
           ) : (
             <div className="hamper-vs01__inspector-empty">
               <div className="hamper-vs01__inspector-mark">✳</div>
@@ -301,7 +301,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
         <div className="hamper-vs01__mobile-detail">
           <div className="hamper-vs01__mobile-detail-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) vm.closeProduct(); }} />
           <MotionSheet className="hamper-vs01__mobile-detail-sheet" role="dialog" aria-modal="true" aria-label="Chi tiết sản phẩm">
-            <ProductDetail product={vm.detailProduct} quantity={vm.pendingQuantity} setQuantity={vm.setPendingQuantity} onClose={vm.closeProduct} onAdd={() => openDestination(vm.detailProduct!)} busy={vm.busy} modal={!vm.destinationOpen} />
+            <ProductDetail product={vm.detailProduct} quantity={vm.pendingQuantity} setQuantity={vm.setPendingQuantity} onClose={vm.closeProduct} onAdd={() => openDestination(vm.detailProduct!)} busy={vm.busy} canAdd={vm.authReady && Boolean(vm.userId)} modal={!vm.destinationOpen} />
           </MotionSheet>
         </div>
       )}
@@ -354,12 +354,12 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
   );
 }
 
-function ProductDetail({ product, quantity, setQuantity, onClose, onAdd, busy, modal = false }: {
+function ProductDetail({ product, quantity, setQuantity, onClose, onAdd, busy, canAdd: sessionCanAdd, modal = false }: {
   product: HamperProduct; quantity: number; setQuantity: (value: number) => void;
-  onClose: () => void; onAdd: () => void; busy: boolean; modal?: boolean;
+  onClose: () => void; onAdd: () => void; busy: boolean; canAdd: boolean; modal?: boolean;
 }) {
   const dialogRef = useModalFocus<HTMLElement>(Boolean(modal), onClose);
-  const canAdd = product.price.valid && product.price.appliedPrice !== null && product.stock !== null && product.stock > 0 && !product.catalogIdentityAmbiguous;
+  const canAdd = sessionCanAdd && product.price.valid && product.price.appliedPrice !== null && product.stock !== null && product.stock > 0 && !product.catalogIdentityAmbiguous;
   return (
     <section ref={dialogRef} className="hamper-vs01__detail" role={modal ? 'dialog' : undefined} aria-modal={modal || undefined} aria-label={modal ? 'Chi tiết sản phẩm' : undefined} tabIndex={modal ? -1 : undefined}>
       <header><span className="hamper-vs01__section-kicker">THÔNG TIN SẢN PHẨM</span><button type="button" className="hamper-vs01__icon-button" onClick={onClose} aria-label="Đóng chi tiết"><Icon icon={X} size={19} /></button></header>
