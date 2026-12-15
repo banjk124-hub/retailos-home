@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 const fixture = '/tests/fixtures/hamper-vs01.html';
 
 test('HMP-RD-05 VS-01 preserves catalog context, creates independent local drafts and isolates employee ownership', async ({ page, context }) => {
-  await page.addInitScript(() => {
+  await context.addInitScript(() => {
     const encode = (value: string) => btoa(value).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
     const ownerId = sessionStorage.getItem('hamper-test-owner') || 'employee-a';
     const now = Math.floor(Date.now() / 1000);
@@ -35,7 +35,7 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   });
 
   const remoteMutations: string[] = [];
-  page.on('request', (request) => {
+  context.on('request', (request) => {
     if (/\/rest\/v1\/|\/rpc\//.test(request.url()) &&
         ['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) {
       remoteMutations.push(request.method() + ' ' + request.url());
