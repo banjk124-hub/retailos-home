@@ -66,6 +66,8 @@ export type HamperPendingSaveMutation = {
   fingerprint: string;
 };
 
+type ActiveHamperWorkingDraftRecord = { ownerId: string; draftId: string; updatedAt: string };
+
 export type HamperWorkingState = {
   userId: string;
   schemaVersion: number;
@@ -722,7 +724,7 @@ export async function clearHamperWorkingState(userId: string): Promise<void> {
       draftRead.onsuccess = () => {
         const current = draftRead.result;
         if (current?.collection?.collectionType === 'customer' ||
-            (Array.isArray(current?.collection?.giftSets) && current.collection.giftSets.length > 1)) {
+            (Array.isArray(current?.collection?.giftSets) && (current.collection.giftSets.length > 1 || current.collection.giftSets.some((set: any) => set.setQuantity !== 1)))) {
           reject(new Error('Draft đã được nâng cấp sang Collection mới; workspace cũ không được phép xóa.'));
           return;
         }
