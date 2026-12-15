@@ -212,6 +212,55 @@ export async function ensureHamperLocalDatabaseReady(): Promise<void> {
   database.close();
 }
 
+function transactWorkingDraftStores<T>(
+  mode: IDBTransactionMode,
+  operation: (
+    legacy: IDBObjectStore,
+    drafts: IDBObjectStore,
+    active: IDBObjectStore,
+    migrations: IDBObjectStore,
+    resolve: (value: T) => void,
+    reject: (error: unknown) => void,
+  ) => void,
+): Promise<T> {
+  return openDatabase().then((database) => new Promise<T>((resolve, reject) => {
+    const transaction = database.transaction(
+      [WORKING_STATE_STORE, WORKING_DRAFTS_STORE, ACTIVE_WORKING_DRAFT_STORE, WORKING_DRAFT_MIGRATIONS_STORE],
+      mode,
+    );
+    let result!: T;
+    let resultReady = false;
+    let settled = false;
+    const fail = (error: unknown) => {
+      if (settled) return;
+      settled = true;
+      reject(error);
+    };
+    transaction.oncomplete = () => {
+      if (settled) return;
+      if (!resultReady) { fail(new Error('Giao dịch bản nháp kết thúc nhưng chưa xác minh kết quả.')); return; }
+      settled = true;
+      resolve(result);
+    };
+    transaction.onerror = () => fail(transaction.error ?? new Error('Giao dịch bản nháp Hamper thất bại.'));
+    transaction.onabort = () => fail(transaction.error ?? new Error('Giao dịch bản nháp Hamper đã bị hủy.'));
+    const abort = (error: unknown) => { try { transaction.abort(); } catch {} fail(error); };
+    try {
+      operation(
+        transaction.objectStore(WORKING_STATE_STORE),
+        transaction.objectStore(WORKING_DRAFTS_STORE),
+        transaction.objectStore(ACTIVE_WORKING_DRAFT_STORE),
+        transaction.objectStore(WORKING_DRAFT_MIGRATIONS_STORE),
+        (value) => { result = value; resultReady = true; },
+        abort,
+      );
+    } catch (error) {
+      try { transaction.abort(); } catch {}
+      fail(error);
+    }
+  }).finally(() => database.close()));
+}
+
 function transact<T>(
   storeName: string,
   mode: IDBTransactionMode,
@@ -550,19 +599,108 @@ export async function saveHamperWorkingState(
     dirty: true,
     updatedAt: new Date().toISOString(),
   };
-  await transact<void>(WORKING_STATE_STORE, 'readwrite', (store, resolve, reject) => {
-    const request = store.put(record);
-    request.onerror = () => reject(request.error ?? new Error('Không thể lưu bản nháp Hamper.'));
-    request.onsuccess = () => {
-      const readBack = store.get(record.userId);
-      readBack.onerror = () => reject(readBack.error ?? new Error('Không thể xác minh bản nháp Hamper.'));
-      readBack.onsuccess = () => {
-        if (!isValidWorkingState(readBack.result, record.userId) ||
-            readBack.result.updatedAt !== record.updatedAt) {
-          reject(new Error('Xác minh bản nháp Hamper sau khi lưu thất bại.'));
-          return;
+  const draftId = 'legacy:' + record.userId;
+  await transactWorkingDraftStores<void>('readwrite', (legacy, drafts, active, migrations, resolve, reject) => {
+    const currentRequest = drafts.get(draftId);
+    currentRequest.onerror = () => reject(currentRequest.error ?? new Error('Không thể đọc bản nháp nhiều Draft trước khi cập nhật.'));
+    currentRequest.onsuccess = () => {
+      const current = currentRequest.result as any;
+      if (current?.collection?.collectionType === 'customer' ||
+          (Array.isArray(current?.collection?.giftSets) &&
+            (current.collection.giftSets.length > 1 || current.collection.giftSets.some((set: any) => set.setQuantity !== 1)))) {
+        reject(new Error('Bản nháp đã có cấu trúc Collection/Gift Set mới; không thể ghi đè bằng workspace cũ.'));
+        return;
+      }
+      const now = record.updatedAt;
+      const giftSetId = current?.collection?.giftSets?.[0]?.giftSetId || 'legacy-gift-set:' + record.userId;
+      const migrated = {
+        draftId,
+        ownerId: record.userId,
+        schemaVersion: 1,
+        localRevision: Number.isSafeInteger(current?.localRevision) ? current.localRevision + 1 : 0,
+        baseCollectionId: record.selectedHamper?.id ?? current?.baseCollectionId ?? null,
+        baseRemoteRevision: record.selectedHamper?.revision ?? current?.baseRemoteRevision ?? null,
+        collection: {
+          collectionType: 'display',
+          name: record.hamperName || record.selectedHamper?.name || 'Bộ quà chưa đặt tên',
+          customer: null,
+          giftSets: [{
+            giftSetId,
+            name: current?.collection?.giftSets?.[0]?.name || 'Gift Set 1',
+            setQuantity: 1,
+            lines: record.draftItems.map((item, index) => ({
+              lineId: item.lineId || 'legacy-line:' + record.userId + ':' + index,
+              goldcode: item.goldcode,
+              barcode: item.barcode ?? item.savedItem?.barcode ?? '',
+              ...(item.catalogRowId ? { catalogRowId: item.catalogRowId } : {}),
+              ...(item.catalogIdentityMode ? { catalogIdentityMode: item.catalogIdentityMode } : {}),
+              quantityPerSet: item.quantity,
+              ...(item.savedItem ? { savedItem: item.savedItem } : {}),
+              ...(item.priceBaseline ? { priceBaseline: item.priceBaseline } : {}),
+            })),
+          }],
+        },
+        commitIntent: record.pendingMutation?.hamperId ? {
+          requestId: record.pendingMutation.requestId,
+          collectionId: record.pendingMutation.hamperId,
+          expectedRemoteRevision: record.pendingMutation.expectedRevision,
+          payloadFingerprint: record.pendingMutation.fingerprint,
+          createdAt: now,
+          outcomeUnknown: true,
+        } : current?.commitIntent ?? null,
+        createdAt: current?.createdAt || now,
+        updatedAt: now,
+        lastOpenedAt: current?.lastOpenedAt || now,
+        legacyState: record,
+      };
+      const activeRequest = active.get(record.userId);
+      activeRequest.onerror = () => reject(activeRequest.error ?? new Error('Không thể đọc con trỏ Draft đang mở.'));
+      activeRequest.onsuccess = () => {
+        const pointer = activeRequest.result as ActiveHamperWorkingDraftRecord | undefined;
+        const legacyWrite = legacy.put(record);
+        const draftWrite = drafts.put(migrated);
+        const migrationWrite = migrations.put({
+          ownerId: record.userId,
+          status: record.pendingMutation && !record.pendingMutation.hamperId ? 'needs-recovery' : 'migrated',
+          migratedDraftId: draftId,
+          legacyRecordRetained: true,
+          updatedAt: now,
+        });
+        let writes = 0;
+        const onWrite = () => {
+          writes += 1;
+          if (writes !== (pointer?.draftId && pointer.draftId !== draftId ? 3 : 4)) return;
+          const legacyRead = legacy.get(record.userId);
+          const draftRead = drafts.get(draftId);
+          let verified = 0;
+          const verify = () => {
+            verified += 1;
+            if (verified !== 2) return;
+            if (!isValidWorkingState(legacyRead.result, record.userId) ||
+                legacyRead.result.updatedAt !== record.updatedAt ||
+                draftRead.result?.localRevision !== migrated.localRevision ||
+                draftRead.result?.updatedAt !== migrated.updatedAt) {
+              reject(new Error('Xác minh đồng bộ Working State và Multi-Draft thất bại.'));
+              return;
+            }
+            resolve();
+          };
+          legacyRead.onerror = () => reject(legacyRead.error ?? new Error('Không thể xác minh Working State cũ.'));
+          draftRead.onerror = () => reject(draftRead.error ?? new Error('Không thể xác minh Multi-Draft.'));
+          legacyRead.onsuccess = verify;
+          draftRead.onsuccess = verify;
+        };
+        legacyWrite.onerror = () => reject(legacyWrite.error ?? new Error('Không thể lưu Working State cũ.'));
+        draftWrite.onerror = () => reject(draftWrite.error ?? new Error('Không thể đồng bộ Multi-Draft.'));
+        migrationWrite.onerror = () => reject(migrationWrite.error ?? new Error('Không thể cập nhật trạng thái migration.'));
+        legacyWrite.onsuccess = onWrite;
+        draftWrite.onsuccess = onWrite;
+        migrationWrite.onsuccess = onWrite;
+        if (!pointer || pointer.draftId === draftId) {
+          const pointerWrite = active.put({ ownerId: record.userId, draftId, updatedAt: now });
+          pointerWrite.onerror = () => reject(pointerWrite.error ?? new Error('Không thể cập nhật Draft đang mở.'));
+          pointerWrite.onsuccess = onWrite;
         }
-        resolve();
       };
     };
   });
@@ -570,13 +708,68 @@ export async function saveHamperWorkingState(
 
 export async function clearHamperWorkingState(userId: string): Promise<void> {
   if (!userId.trim()) return;
-  await transact<void>(WORKING_STATE_STORE, 'readwrite', (store, resolve, reject) => {
-    const request = store.delete(userId);
-    request.onerror = () => reject(request.error ?? new Error('Không thể xóa bản nháp Hamper.'));
-    request.onsuccess = () => resolve();
+  const draftId = 'legacy:' + userId;
+  await transactWorkingDraftStores<void>('readwrite', (legacy, drafts, active, migrations, resolve, reject) => {
+    const legacyRead = legacy.get(userId);
+    legacyRead.onerror = () => reject(legacyRead.error ?? new Error('Không thể kiểm tra Working State trước khi xóa.'));
+    legacyRead.onsuccess = () => {
+      if (legacyRead.result !== undefined && !isValidWorkingState(legacyRead.result, userId)) {
+        reject(new Error('Working State cũ không hợp lệ; giữ nguyên để phục hồi thủ công.'));
+        return;
+      }
+      const draftRead = drafts.get(draftId);
+      draftRead.onerror = () => reject(draftRead.error ?? new Error('Không thể kiểm tra Draft legacy trước khi xóa.'));
+      draftRead.onsuccess = () => {
+        const current = draftRead.result;
+        if (current?.collection?.collectionType === 'customer' ||
+            (Array.isArray(current?.collection?.giftSets) && current.collection.giftSets.length > 1)) {
+          reject(new Error('Draft đã được nâng cấp sang Collection mới; workspace cũ không được phép xóa.'));
+          return;
+        }
+        const legacyDelete = legacy.delete(userId);
+        const draftDelete = drafts.delete(draftId);
+        const migrationDelete = migrations.delete(userId);
+        const pointerRead = active.get(userId);
+        pointerRead.onerror = () => reject(pointerRead.error ?? new Error('Không thể đọc con trỏ Draft đang mở.'));
+        pointerRead.onsuccess = () => {
+          const pointer = pointerRead.result as ActiveHamperWorkingDraftRecord | undefined;
+          let completed = 0;
+          const onDelete = () => {
+            completed += 1;
+            if (completed !== (pointer?.draftId === draftId ? 4 : 3)) return;
+            const legacyVerify = legacy.get(userId);
+            const draftVerify = drafts.get(draftId);
+            let verified = 0;
+            const finish = () => {
+              verified += 1;
+              if (verified !== 2) return;
+              if (legacyVerify.result !== undefined || draftVerify.result !== undefined) {
+                reject(new Error('Xác minh xóa Working State legacy thất bại.'));
+                return;
+              }
+              resolve();
+            };
+            legacyVerify.onerror = () => reject(legacyVerify.error ?? new Error('Không thể xác minh xóa Working State.'));
+            draftVerify.onerror = () => reject(draftVerify.error ?? new Error('Không thể xác minh xóa Draft legacy.'));
+            legacyVerify.onsuccess = finish;
+            draftVerify.onsuccess = finish;
+          };
+          legacyDelete.onerror = () => reject(legacyDelete.error ?? new Error('Không thể xóa Working State cũ.'));
+          draftDelete.onerror = () => reject(draftDelete.error ?? new Error('Không thể xóa Draft legacy.'));
+          migrationDelete.onerror = () => reject(migrationDelete.error ?? new Error('Không thể xóa trạng thái migration.'));
+          legacyDelete.onsuccess = onDelete;
+          draftDelete.onsuccess = onDelete;
+          migrationDelete.onsuccess = onDelete;
+          if (pointer?.draftId === draftId) {
+            const pointerDelete = active.delete(userId);
+            pointerDelete.onerror = () => reject(pointerDelete.error ?? new Error('Không thể xóa con trỏ Draft legacy.'));
+            pointerDelete.onsuccess = onDelete;
+          }
+        };
+      };
+    };
   });
 }
-
 
 export type HamperPendingArchiveMutation = {
   key: string;
