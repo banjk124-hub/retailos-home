@@ -313,17 +313,36 @@ export function useHamperWorkspace({
     }
 
     try {
-      // A detail miss is repaired through one full cache bootstrap, never a per-Hamper read RPC.
-      await loadSharedHampers(true, userId);
-      const refreshed = await getHamperSharedDetail(HAMPER_SHARED_CACHE_SCOPE, hamperId);
-      if (!refreshed) {
+      const authoritative = await getSavedHamperCollection(client, hamperId);
+      if (!authoritative) {
+        await loadSharedHampers(true, userId);
         setError('Bộ quà này không còn trong thư viện hoặc chưa thể mở. Hãy thử lại sau.');
-        return cached ?? null;
+        return null;
+      }
+      const summary: HamperSharedSummary = {
+        id: authoritative.id,
+        name: authoritative.name,
+        revision: authoritative.revision,
+        status: authoritative.status,
+        created_at: authoritative.created_at,
+        updated_at: authoritative.updated_at,
+        itemCount: authoritative.items.length,
+      };
+      if (authoritative.status === 'archived') {
+        await upsertHamperSharedSummary(HAMPER_SHARED_CACHE_SCOPE, summary);
+        setError('Bộ quà này đã được lưu trữ.');
+        return null;
+      }
+      await commitHamperSharedDetail(HAMPER_SHARED_CACHE_SCOPE, authoritative);
+      await upsertHamperSharedSummary(HAMPER_SHARED_CACHE_SCOPE, summary);
+      if (authoritative.schemaVersion === 2) {
+        setError('Bộ quà này đã dùng cấu trúc Collection mới. Cần mở bằng trải nghiệm Hamper mới để tránh làm phẳng Gift Set.');
+        return null;
       }
       setError('');
-      return refreshed;
+      return authoritative;
     } catch {
-      setError('Không thể mở bộ quà này ngay lúc này. Dữ liệu đã lưu trước đó vẫn được giữ nguyên.');
+      setError('Không thể đối chiếu bộ quà với dữ liệu đã lưu trên máy chủ. Bản cache trước đó vẫn được giữ nguyên.');
       return cached ?? null;
     }
   }, [client, workspaceUserId, isOffline]);
