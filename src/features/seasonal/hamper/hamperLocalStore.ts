@@ -708,7 +708,7 @@ export async function saveHamperWorkingState(
   });
 }
 
-export async function clearHamperWorkingState(userId: string): Promise<void> {
+export async function clearHamperWorkingState(userId: string, options: { confirmedCommit?: boolean } = {}): Promise<void> {
   if (!userId.trim()) return;
   const draftId = 'legacy:' + userId;
   await transactWorkingDraftStores<void>('readwrite', (legacy, drafts, active, migrations, resolve, reject) => {
@@ -719,6 +719,10 @@ export async function clearHamperWorkingState(userId: string): Promise<void> {
         reject(new Error('Working State cũ không hợp lệ; giữ nguyên để phục hồi thủ công.'));
         return;
       }
+      if (!options.confirmedCommit && legacyRead.result?.pendingMutation) {
+        reject(new Error('Giao dịch lưu chưa được xác định; giữ nguyên Draft để phục hồi.'));
+        return;
+      }
       const draftRead = drafts.get(draftId);
       draftRead.onerror = () => reject(draftRead.error ?? new Error('Không thể kiểm tra Draft legacy trước khi xóa.'));
       draftRead.onsuccess = () => {
@@ -726,6 +730,10 @@ export async function clearHamperWorkingState(userId: string): Promise<void> {
         if (current?.collection?.collectionType === 'customer' ||
             (Array.isArray(current?.collection?.giftSets) && (current.collection.giftSets.length > 1 || current.collection.giftSets.some((set: any) => set.setQuantity !== 1)))) {
           reject(new Error('Draft đã được nâng cấp sang Collection mới; workspace cũ không được phép xóa.'));
+          return;
+        }
+        if (!options.confirmedCommit && current?.commitIntent) {
+          reject(new Error('Commit Intent chưa được đối chiếu; giữ nguyên Draft để phục hồi.'));
           return;
         }
         const legacyDelete = legacy.delete(userId);
