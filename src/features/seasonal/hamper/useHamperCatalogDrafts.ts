@@ -290,8 +290,9 @@ export function useHamperCatalogDrafts() {
       await refreshDrafts(ownerId);
     } catch (cause) {
       if (currentOwnerIdRef.current !== ownerId) return;
+      const rawMessage = cause instanceof Error ? cause.message : '';
+      if (rawMessage.includes('LOCAL_REVISION_CONFLICT')) await refreshDrafts(ownerId);
       const message = toDraftError(cause, 'Không thể lưu sản phẩm vào bản nháp.');
-      if (message.includes('LOCAL_REVISION_CONFLICT')) await refreshDrafts(ownerId);
       if (currentOwnerIdRef.current === ownerId) setError(message);
     } finally {
       operationRef.current = false;
