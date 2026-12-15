@@ -30,6 +30,7 @@ const hamperNestedCompatMigration = read("supabase/migrations/20261215163236_tet
 const hamperCustomerConstraintMigration = read("supabase/migrations/20261215163253_tet_hamper_customer_collection_constraint_hardening.sql");
 const hamperMutationActorIndexMigration = read("supabase/migrations/20261215163323_tet_hamper_collection_mutation_actor_index.sql");
 const hamperNestedReadMigration = read("supabase/migrations/20261215163415_tet_hamper_collection_read_legacy_projection_compatibility.sql");
+const hamperLegacyProjectionMigration = read("supabase/migrations/20261215164314_tet_hamper_legacy_rpc_nested_projection.sql");
 const hamperNestedSqlTest = read("supabase/tests/hamper_nested_collection_contract.sql");
 
 const hamperCss = read("src/features/seasonal/hamper/hamperBuilder.css");
@@ -522,5 +523,8 @@ assert.match(hamperMutationActorIndexMigration, /actor_user_id/);
 assert.match(hamperNestedReadMigration, /'giftSets'/);
 assert.match(hamperNestedReadMigration, /'items'/);
 assert.match(hamperNestedSqlTest, /GOLDCODE uniqueness was reintroduced/);
+assert.match(hamperLegacyProjectionMigration, /tet_hamper_collections_receive_private_broadcast/);
+assert.match(hamperLegacyProjectionMigration, /tet_hamper_product_lines/);
+assert.doesNotMatch(hamperLegacyProjectionMigration, /Duplicate GOLDCODE entries must be merged/);
 
 console.log("RetailOS operational snapshot release contracts passed.");
