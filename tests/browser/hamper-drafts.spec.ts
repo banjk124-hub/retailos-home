@@ -261,6 +261,24 @@ test('HMP-RD-04 migrates one v3 employee draft and supports isolated multi-draft
     }
   });
   expect(staleRename).toContain('LOCAL_REVISION_CONFLICT');
+  const staleDelete = await page.evaluate(async () => {
+    const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
+    try {
+      await store.deleteHamperWorkingDraft('employee-a', 'legacy:employee-a', 2);
+      return 'unexpected-success';
+    } catch (error) {
+      return String((error as Error).message);
+    }
+  });
+  expect(staleDelete).toContain('LOCAL_REVISION_CONFLICT');
+  const preservedAfterStaleDelete = await page.evaluate(async () => {
+    const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
+    return store.getHamperWorkingDraft('employee-a', 'legacy:employee-a');
+  });
+  expect(preservedAfterStaleDelete).toMatchObject({
+    localRevision: 3,
+    collection: { name: 'Bản nháp legacy đã đổi tên' },
+  });
 
   await page.evaluate(() => new Promise<void>((resolve, reject) => {
     const request = indexedDB.open('retailos-hamper-feature', 5);
