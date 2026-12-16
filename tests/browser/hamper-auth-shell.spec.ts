@@ -21,11 +21,15 @@ async function seedAuth(page: import('@playwright/test').Page) {
   });
 }
 
-async function openHamperFromRealHome(page: import('@playwright/test').Page) {
+async function openTetFromRealHome(page: import('@playwright/test').Page) {
   const tetLauncher = page.getByRole('button', { name: /Tết.*Không gian nghiệp vụ mùa Tết/ });
   await expect(tetLauncher).toBeVisible();
   await tetLauncher.click();
   await expect(page.getByRole('heading', { name: 'Không gian Tết' })).toBeVisible();
+}
+
+async function openHamperFromRealHome(page: import('@playwright/test').Page) {
+  await openTetFromRealHome(page);
   await page.getByRole('button', { name: /Hamper tự chọn/ }).click();
   await expect(page.locator('.hamper-vs01')).toBeVisible();
 }
@@ -113,16 +117,18 @@ test('02C Hamper scanner suppresses Shell navigation and keeps focus in the full
   await page.goto(fixture + '?reset=1');
   await expect(page.locator('#ready')).toHaveText('ready');
   await expect(page.locator('.journey-page-surface--active')).toHaveAttribute('data-page-key', 'home');
-  await openHamperFromRealHome(page);
+  await openTetFromRealHome(page);
 
-  // Scanner support is a device capability check. Apply the iPhone identity only
-  // after the authenticated Home and Journey have mounted, so it cannot perturb boot.
+  // Scanner support is checked during Hamper render. Apply the iPhone identity
+  // after Home/Journey boot but before entering Hamper, not during app initialization.
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'userAgent', {
       configurable: true,
       get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
     });
   });
+  await page.getByRole('button', { name: /Hamper tự chọn/ }).click();
+  await expect(page.locator('.hamper-vs01')).toBeVisible();
 
   const shellLayer = page.locator('.shell-navigation-transition-layer');
   await expect(shellLayer).toHaveCount(1);
