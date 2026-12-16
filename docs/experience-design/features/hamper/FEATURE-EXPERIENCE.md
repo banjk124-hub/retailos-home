@@ -241,7 +241,7 @@ Home's statusline now separates Shared Cache release availability from Seasonal 
 
 **Implementation branch:** `hamper/rd-05-feature-implementation`  
 **Current feature entry:** `src/features/seasonal/hamper/HamperBuilder.tsx` → `HamperCatalogExperience.tsx`  
-**Status:** VS-01 implementation and browser acceptance complete at commit `f5aa4df92da8e5c75a6d5407bc4f916263e7e0a4`; exact-head CI #3914 / run `49720959555` passed. Physical iOS Safari/Android and camera hardware acceptance remain RD-06. This section supersedes the historical UI composition above wherever they conflict.
+**Status:** VS-01 implementation and browser acceptance complete at commit `d52f51a7f95bafb35b9eac729e8b0364a8486cce`; exact-head CI #3920 / run `49725190942` passed (6 responsive/runtime tests + 47 Data Platform tests, including VS-01). Physical iOS Safari/Android and camera hardware acceptance remain RD-06. This section supersedes the historical UI composition above wherever they conflict.
 
 ### 12.1 Surface and journey ownership
 
