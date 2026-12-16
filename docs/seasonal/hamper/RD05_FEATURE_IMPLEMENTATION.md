@@ -270,3 +270,17 @@ The Catalog-first route's Draft Inspector remains a bounded working surface. VS-
 - **RD-06 — End-to-end acceptance:** multi-draft/multi-set, pricing, offline/recovery, commit, archive, realtime, two-device and physical-device acceptance. This remains a distinct acceptance phase, not a replacement for ED remediation.
 
 **Continuation rule:** do not start VS-03 until ED remediation and agreed VS-01/02 gates close, unless the owner explicitly changes priority. At the start of a later chat, verify current main, read ED-AUDIT-01 and resume ED-RECON-02C, then follow the §11.5 sequence. No merge or Production deployment is implied by this record.
+
+
+## 6. ED remediation continuation — ED-RECON-02C (2026-12-16)
+
+The active 02C implementation is being delivered on PR #367, which now includes application source and browser test changes in addition to the original audit documentation. The scope remains VS-01/VS-02 only.
+
+- Hamper Page modal state now suppresses Persistent Shell Navigation through the existing `useShellNavigationOverlay` contract and acquires the shared `useBodyScrollLock` reference-counted lock.
+- Draft Library child rename/delete dialogs report modal presence to the Page owner; the child retains its own dialog and business-operation state.
+- The local modal focus helper now includes links/contenteditable elements, filters hidden/inert/non-rendered descendants, contains focus when it leaves the dialog and restores only a still-connected trigger.
+- BarcodeScanner now contains focus and routes Escape through its existing close coordinator. The Hamper one-shot result callback no longer immediately unmounts the scanner; the parent waits for the scanner's `onClose` after presentation, camera-release and disposal milestones.
+- VS-02 mobile Draft Library reserves bottom clearance for the fixed Shell Dock and safe area.
+- Added an authenticated Shell/Journey fixture and `hamper-auth-shell.spec.ts`, wired into `playwright.data.config.ts`. The fixture mounts real Shell/Journey/Page Host components and enters Tết → Hamper; isolated feature fixtures remain for domain-focused tests.
+
+**Current verification:** exact-head CI run `49808628225` was started after correcting the preflight assertion that previously expected the obsolete focus-restoration source string. Its final status, browser test result and artifacts must be checked on the latest PR head. 02C remains In Progress until full CI passes and the integrated diff is reviewed. No schema, migration, PCR-01 business mutation boundary, Worker, deployment or Production change is part of this continuation. Physical camera and device acceptance remain distinct from Chromium CI.
