@@ -104,13 +104,14 @@ test('02C authenticated Shell integration keeps Hamper modal ownership, focus an
   await expect(shellLayer).toHaveCount(1);
   await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden');
   await expect(deleteTrigger).toBeFocused();
+  await draftMenu.locator('summary').click();
+  await expect(deleteTrigger).toBeHidden();
 
-  const inspector = page.locator('.hamper-vs02__inspector');
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.evaluate(() => window.scrollTo(0, 0));
   await expect.poll(() => page.evaluate(() => {
-    const panel = document.querySelector('.hamper-vs02__inspector')?.getBoundingClientRect();
+    const content = document.querySelector('.hamper-vs02__main')?.getBoundingClientRect();
     const dock = document.querySelector('.mobile-shell-navigation .liquid-dock')?.getBoundingClientRect();
-    return panel && dock ? panel.bottom <= dock.top : false;
+    return content && dock ? content.top >= dock.bottom : false;
   })).toBe(true);
 });
 
