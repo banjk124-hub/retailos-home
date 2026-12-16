@@ -1,6 +1,6 @@
 # Hamper tự chọn — Feature Experience Record
 
-**Status:** Historical PR #339 baseline plus current HMP-RD-05 VS-01/VS-02 implementation and ED remediation record. VS-01/02 are implemented and merged, but ED realization is Partial / remediation required (ED-AUDIT-01). The current experience authority is [ED_EXPERIENCE_ARCHITECTURE.md](../../../seasonal/hamper/ED_EXPERIENCE_ARCHITECTURE.md); implementation status is [RD05_FEATURE_IMPLEMENTATION.md](../../../seasonal/hamper/RD05_FEATURE_IMPLEMENTATION.md). Runtime/device acceptance remains separate.  
+**Status:** Historical PR #339 baseline plus current HMP-RD-05 VS-01/VS-02 implementation and ED remediation record. VS-01/02 are implemented and merged, but ED realization is Partial / remediation required (ED-AUDIT-01). The current experience authority is [ED_EXPERIENCE_ARCHITECTURE.md](../../../seasonal/hamper/ED_EXPERIENCE_ARCHITECTURE.md), including §13 scope lock for the current VS-01/02-only remediation; implementation status is [RD05_FEATURE_IMPLEMENTATION.md](../../../seasonal/hamper/RD05_FEATURE_IMPLEMENTATION.md). Runtime/device acceptance remains separate.  
 **Current source:** PR #339 merged at `3344769dea96267d861717e833581e17b1d0e01f`.  
 **Owner direction:** One App = one store; saved-Hamper cache is App-scoped; Working State is employee-local; Temporary Working Basket is device-local only. Supabase is for explicitly committed shared Hamper mutations, not draft/search/catalog reads.  
 **Production:** unchanged.
@@ -387,4 +387,4 @@ New source-confirmed constraints:
 
 **Next ED checks:** ED-RECON-02C integrated authenticated-Shell fixture and modal contract; 02D scanner close/focus/scroll lifecycle; 02E mobile Draft Library retrieval; 02F presentation-test observability. Then continue visual, interaction, motion, platform and PCR-01 reconstruction.
 
-**Status:** no source implementation has been performed in this continuation. VS-01/02 remain merged but ED Partial. PCR-01 behavior remains protected; VS-03..VS-06 remain planned/not started.
+**Status:** PR #367 now contains source remediation for Shell/modal ownership, focus and scroll lifecycle, scanner close coordination, mobile Dock clearance, plus authenticated-Shell browser coverage. The integration gate is still in progress; the latest exact-head CI and artifacts must pass before 02C closes. VS-01/02 remain merged but ED Partial. PCR-01 behavior remains protected; VS-03..VS-06 remain planned/not started.
