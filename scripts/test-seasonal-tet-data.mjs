@@ -145,6 +145,8 @@ assert.match(cache, /new BroadcastChannel\(SHARED_DATASETS_CHANNEL_NAME\)/,
 assert.match(cache, /sharedDatasetChannel\?\.postMessage\(detail\)/);
 assert.match(sharedDatasetConsumer, /getCachedSnapshotDatasets\(datasetIds\)/);
 assert.match(sharedDatasetConsumer, /SHARED_DATASETS_UPDATED_EVENT/);
+assert.match(sharedDatasetConsumer, /last-known-good feature-owned cache is retained/,
+  "A failed Shared Cache refresh must retain the last-known-good Feature cache.");
 assert.match(sharedDatasetConsumer, /visibilitychange/);
 assert.doesNotMatch(sharedDatasetConsumer, /setInterval/,
   'Shared Cache recovery must use lifecycle events, not periodic polling.');
@@ -255,6 +257,8 @@ assert.match(hamperSync, /event: 'hamper.changed'/,
   "The legacy Broadcast topic remains only for older app clients during the cutover.");
 assert.match(hamperSync, /event: 'collection.changed'/);
 assert.match(hamperCollectionSync, /subscribeToHamperCollectionChanges/);
+assert.match(hamperCollectionSync, /client\.auth\.onAuthStateChange/);
+assert.match(hamperCollectionSync, /REPLAY_RETENTION_MS/);
 assert.match(hamperCollectionSync, /getSavedHamperCollection\(client, payload\.collectionId\)/);
 assert.match(hamperCollectionSync, /replayedCount >= 100/);
 assert.match(hamperCollectionSync, /72 \* 60 \* 60 \* 1000/);
