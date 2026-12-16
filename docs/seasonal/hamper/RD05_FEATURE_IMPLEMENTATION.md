@@ -1,6 +1,6 @@
 # HMP-RD-05 — Feature Implementation
 
-**Status:** Active — VS-01 implementation and acceptance remediation in progress; VS-02 is gated until VS-01 closes.
+**Status:** VS-01 implementation and automated browser acceptance complete at the current PR head; closeout remains gated on exact-head CI, documentation consistency and owner review. VS-02 must not start until VS-01 is explicitly closed.
 **Branch:** `hamper/rd-05-feature-implementation`
 **Base:** `main` at merge commit `77000b75e514ef9d6f4f12b58fb4e53de3433c64` (PR #364).
 **Scope:** Replace the legacy Hamper experience with the owner-confirmed Pick Collection / Gift Set / Product Line workflow. Every vertical slice must be designed and verified jointly through ED and PCR-01.
