@@ -33,7 +33,7 @@ test('HMP-RD-05 VS-02 isolates corrupt drafts and provides the full owner-scoped
 
   const remoteMutations: string[] = [];
   context.on('request', (request) => {
-    if (\/rest\/v1\/|\/rpc\/).test(request.url()) &&
+    if (/\/rest\/v1\/|\/rpc\//.test(request.url()) &&
         ['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) {
       remoteMutations.push(request.method() + ' ' + request.url());
     }
