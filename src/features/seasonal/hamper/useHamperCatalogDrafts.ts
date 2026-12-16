@@ -235,16 +235,11 @@ export function useHamperCatalogDrafts() {
       draftId: draft.draftId,
       expectedLocalRevision: draft.localRevision,
       collection: nextCollection,
+      lastSelectedGiftSetId: giftSetId,
     });
-    const contextual = await updateHamperWorkingDraftContext({
-      ownerId,
-      draftId: saved.draftId,
-      expectedLocalRevision: saved.localRevision,
-      selectedGiftSetId: giftSetId,
-    });
-    await activateHamperWorkingDraft(ownerId, contextual.draftId);
+    await activateHamperWorkingDraft(ownerId, saved.draftId);
     if (currentOwnerIdRef.current !== ownerId) return;
-    setActiveDraft(contextual);
+    setActiveDraft(saved);
     setSelectedGiftSetIdState(giftSetId);
     await refreshDrafts(ownerId);
     if (currentOwnerIdRef.current === ownerId) setNotice('Đã thêm sản phẩm vào ' + set.name + '. Bản nháp được lưu trên thiết bị này.');
