@@ -7,7 +7,7 @@
 
 - VS-01 and VS-02 are **implemented and merged**, but their **ED realization is Partial / remediation required**. Implementation completion and ED closure are separate states.
 - Canonical ED engineering tree and proactive build-time duties: [ED-ENGINEERING-TREE.md](../../experience-design/ED-ENGINEERING-TREE.md).
-- ED-AUDIT-01 source/documentation + video-correlated forensic findings, expanded in §10 to cover visual language, surface/component craft, motion/rendering, platform and accessibility: (including Shell/overlay root causes) and cross-chat continuation state: [ED_AUDIT_01_FORENSIC_EXPERIENCE_AUDIT.md](./ED_AUDIT_01_FORENSIC_EXPERIENCE_AUDIT.md).
+- ED-AUDIT-01 forensic findings and continuation state, including video-correlated Shell/overlay root causes and expanded §10 coverage of visual language, surface/component craft, motion/rendering, platform and accessibility: [ED_AUDIT_01_FORENSIC_EXPERIENCE_AUDIT.md](./ED_AUDIT_01_FORENSIC_EXPERIENCE_AUDIT.md).
 - Feature-level status and evidence matrix: [FEATURE-EXPERIENCE.md](../../experience-design/features/hamper/FEATURE-EXPERIENCE.md) §§12–14.
 - Continue remediation only within VS-01/VS-02 until ED and acceptance gates close. VS-03..VS-06 remain planned, not started. RD-06 physical-device/two-device acceptance remains future work.
 - PCR-01 data ownership, LKG, explicit Add, local Working Draft, owner isolation, CAS and recovery boundaries are protected during ED remediation.
