@@ -197,12 +197,12 @@ The Catalog-first route's Draft Inspector remains a bounded working surface. VS-
 - [ ] Corrupt-draft isolation/quarantine was outside VS-01; it is implemented and browser-verified in VS-02 (§8).
 - [ ] Physical iOS Safari/Android device and camera hardware acceptance (RD-06).
 
-**Current status:** VS-01 is closed and merged in PR #365. VS-02 implementation, ED/PCR-01 behavior, local recovery boundaries, TD disposition and automated browser acceptance are complete on exact head `2f812418cc0c8fe6a448360d238654941b4353fb`; CI #3955 is green. PR #366 is ready for final review/merge. Physical iOS/Android, camera hardware, device safe-area/keyboard, cross-device and offline/reconnect acceptance remain RD-06.
+**Current status:** VS-01 and VS-02 source implementation and automated browser acceptance are complete and both PRs are merged. VS-02 squash merge is `91875f2cbdab50adb51941d5464221710a215b66`; CI #3955 remains evidence for its tested pre-merge head `2f812418cc0c8fe6a448360d238654941b4353fb`. ED realization is Partial for both slices; see ED-AUDIT-01. Physical iOS/Android, camera hardware, device safe-area/keyboard, cross-device and offline/reconnect acceptance remain RD-06.
 
 
 ## 8. VS-02 implementation record — PR #366
 
-**Implementation status:** Draft Library implementation and automated acceptance are complete at 2f812418cc0c8fe6a448360d238654941b4353fb (CI #3955 / run 49730590617 PASS). PR #366 is ready for final review and merge; no Production deployment is included.
+**Implementation status:** Draft Library implementation and automated acceptance are complete at tested pre-merge head 2f812418cc0c8fe6a448360d238654941b4353fb (CI #3955 / run 49730590617 PASS). PR #366 is squash-merged at 91875f2cbdab50adb51941d5464221710a215b66; no Production deployment is included.
 
 ### 8.1 ED — full Draft Library destination
 
