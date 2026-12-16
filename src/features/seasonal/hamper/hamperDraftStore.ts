@@ -474,6 +474,7 @@ export async function saveHamperWorkingDraft(input: {
   draftId: string;
   expectedLocalRevision: number;
   collection: HamperDraftCollection;
+  lastSelectedGiftSetId?: string | null;
   commitIntent?: HamperDraftCommitIntent | null;
 }): Promise<HamperDraftRecord> {
   if (!validCollection(input.collection)) throw new Error('Nội dung bản nháp Hamper không hợp lệ.');
@@ -489,13 +490,19 @@ export async function saveHamperWorkingDraft(input: {
         reject(new Error('HAMper_COMMIT_INTENT_UNRESOLVED'));
         return;
       }
+      if (input.lastSelectedGiftSetId && !input.collection.giftSets.some((set) => set.giftSetId === input.lastSelectedGiftSetId)) {
+        reject(new Error('Bộ quà được chọn không còn thuộc bản nháp này.'));
+        return;
+      }
       const now = new Date().toISOString();
       const next: HamperDraftRecord = {
         ...current,
         collection: input.collection,
-        lastSelectedGiftSetId: current.lastSelectedGiftSetId && input.collection.giftSets.some((set) => set.giftSetId === current.lastSelectedGiftSetId)
-          ? current.lastSelectedGiftSetId
-          : input.collection.giftSets[0]?.giftSetId ?? null,
+        lastSelectedGiftSetId: input.lastSelectedGiftSetId !== undefined
+          ? input.lastSelectedGiftSetId
+          : current.lastSelectedGiftSetId && input.collection.giftSets.some((set) => set.giftSetId === current.lastSelectedGiftSetId)
+            ? current.lastSelectedGiftSetId
+            : input.collection.giftSets[0]?.giftSetId ?? null,
         commitIntent: input.commitIntent === undefined ? current.commitIntent : input.commitIntent,
         localRevision: current.localRevision + 1,
         updatedAt: now,
