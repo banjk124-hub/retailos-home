@@ -633,7 +633,7 @@ These are explicit unresolved items, not permission to invent behavior.
 - [x] ED/PCR-01 clocks and silent background processing boundary preserved.
 - [x] Open business/technical decisions surfaced explicitly.
 - [ ] RD-04 confirms physical schema/RPC/RLS and migration feasibility.
-- [ ] RD-05 implements and passes automated/browser acceptance.
+- [x] RD-05 VS-01 implements and passes automated/browser acceptance (CI #3920 / run `49725190942`; `hamper-vs01.spec.ts` passed within the 47-test Data Platform suite). Remaining RD-05 vertical slices VS-02..VS-06 are not implied complete.
 - [ ] Two-device authenticated DEV and physical-device acceptance completed.
 
-RD-03 is a data architecture proposal based on source inspection. It does not claim the multi-draft model, nested Collection persistence, app-scoped committed-cache subscriber, new RPC or runtime behavior has been implemented.
+RD-03 is the data architecture baseline. RD-04 implemented the persistence/integration foundation; RD-05 VS-01 now validates the Catalog-to-local-Working-Draft path. Later vertical slices and two-device/physical-device acceptance remain open; this handoff does not claim full RD-05 or end-to-end completion.
