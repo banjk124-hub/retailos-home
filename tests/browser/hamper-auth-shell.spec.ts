@@ -5,24 +5,31 @@ const fixture = '/tests/fixtures/hamper-auth-shell.html';
 test('02C authenticated Shell integration keeps Hamper modal ownership, focus and scroll lifecycle coherent', async ({ page, context }) => {
   await context.addInitScript(() => {
     const encode = (value: string) => btoa(value).replace(/=/g, '').replace(/\\+/g, '-').replace(/\\//g, '_');
-    const ownerId = 'employee-a';
+    const ownerId = sessionStorage.getItem('hamper-test-owner') || 'employee-a';
+    sessionStorage.setItem('hamper-test-owner', ownerId);
     const now = Math.floor(Date.now() / 1000);
     const header = encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
     const payload = encode(JSON.stringify({
       sub: ownerId, aud: 'authenticated', role: 'authenticated',
       email: ownerId + '@example.test', iat: now, exp: now + 3600,
     }));
-    localStorage.setItem('retailos.supabase.auth.v1', JSON.stringify({
-      access_token: header + '.' + payload + '.fixture-signature',
-      token_type: 'bearer', expires_in: 3600, expires_at: now + 3600,
-      refresh_token: 'fixture-refresh-token',
-      user: {
-        id: ownerId, aud: 'authenticated', role: 'authenticated',
-        email: ownerId + '@example.test',
-        app_metadata: { provider: 'email', providers: ['email'] },
-        user_metadata: {}, created_at: new Date().toISOString(),
-      },
-    }));
+    const authStorageKey = 'retailos.supabase.auth.v1';
+    const existing = localStorage.getItem(authStorageKey);
+    let existingOwner: string | undefined;
+    try { existingOwner = existing ? JSON.parse(existing)?.user?.id : undefined; } catch { existingOwner = undefined; }
+    if (existingOwner !== ownerId) {
+      localStorage.setItem(authStorageKey, JSON.stringify({
+        access_token: header + '.' + payload + '.fixture-signature',
+        token_type: 'bearer', expires_in: 3600, expires_at: now + 3600,
+        refresh_token: 'fixture-refresh-token',
+        user: {
+          id: ownerId, aud: 'authenticated', role: 'authenticated',
+          email: ownerId + '@example.test',
+          app_metadata: { provider: 'email', providers: ['email'] },
+          user_metadata: {}, created_at: new Date().toISOString(),
+        },
+      }));
+    }
   });
 
   await page.setViewportSize({ width: 390, height: 844 });
