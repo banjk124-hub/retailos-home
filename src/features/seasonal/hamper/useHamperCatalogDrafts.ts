@@ -257,18 +257,18 @@ export function useHamperCatalogDrafts() {
     collectionName?: string;
     customer?: HamperDraftCollection['customer'];
     giftSetName?: string;
-  }) => {
-    if (!pendingProduct || operationRef.current) return;
+  }): Promise<boolean> => {
+    if (!pendingProduct || operationRef.current) return false;
     const ownerId = userId;
-    if (!ownerId || currentOwnerIdRef.current !== ownerId) { setError('Cần phiên đăng nhập nhân viên hợp lệ để tạo bản nháp.'); return; }
+    if (!ownerId || currentOwnerIdRef.current !== ownerId) { setError('Cần phiên đăng nhập nhân viên hợp lệ để tạo bản nháp.'); return false; }
     const product = pendingProduct;
     if (!product.price.valid || product.price.appliedPrice === null || product.catalogIdentityAmbiguous) {
       setError('Sản phẩm chưa đủ thông tin giá hoặc danh tính để thêm an toàn.');
-      return;
+      return false;
     }
     if (!Number.isSafeInteger(pendingQuantity) || pendingQuantity < 1 || pendingQuantity > 999) {
       setError('Số lượng trong một bộ phải là số nguyên dương, tối đa 999.');
-      return;
+      return false;
     }
     operationRef.current = true;
     setBusy(true);
@@ -289,7 +289,7 @@ export function useHamperCatalogDrafts() {
           priceBaseline: captureHamperPriceBaseline(product, catalogMeta?.releaseId ?? '', catalogMeta?.snapshotDate ?? ''),
         });
         const created = await createHamperWorkingDraft({ ownerId, collection });
-        if (currentOwnerIdRef.current !== ownerId) return;
+        if (currentOwnerIdRef.current !== ownerId) return false;
         setActiveDraft(created);
         setSelectedGiftSetIdState(firstSet.giftSetId);
         await refreshDrafts(ownerId);
@@ -315,12 +315,14 @@ export function useHamperCatalogDrafts() {
       setDraftPanelOpen(true);
       closeProduct();
       await refreshDrafts(ownerId);
+      return true;
     } catch (cause) {
       if (currentOwnerIdRef.current !== ownerId) return;
       const rawMessage = cause instanceof Error ? cause.message : '';
       if (rawMessage.includes('LOCAL_REVISION_CONFLICT')) await refreshDrafts(ownerId);
       const message = toDraftError(cause, 'Không thể lưu sản phẩm vào bản nháp.');
       if (currentOwnerIdRef.current === ownerId) setError(message);
+      return false;
     } finally {
       operationRef.current = false;
       setBusy(false);
