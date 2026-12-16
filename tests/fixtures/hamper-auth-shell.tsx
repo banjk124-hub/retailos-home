@@ -29,6 +29,7 @@ import { ActivePageHost } from '../../src/platform/journey/ActivePageHost';
 import { AuthenticatedShellPresentationRoot } from '../../src/platform/shell/AuthenticatedShellPresentationRoot';
 import { MotionBoundary, MotionProvider } from '../../src/shared/motion';
 import { AppErrorBoundary } from '../../src/shared/components/AppErrorBoundary';
+import { ExperienceBackground } from '../../src/shared/components/ExperienceBackground';
 import { getDepartment } from '../../src/shared/config/departments';
 import type { EmployeeSession } from '../../src/shared/domain/employee';
 import { supabaseClient } from '../../src/features/auth/services/supabaseClient';
@@ -107,18 +108,25 @@ async function start() {
       },
     }, createElement(MotionProvider, null,
       createElement(MotionBoundary, null,
-        createElement(ShellNavigationProvider, null,
-          createElement(JourneyControllerProvider, null,
-            createElement(AuthenticatedShellPresentationRoot, { platform: 'mobile' },
-              createElement(FixtureReady, null,
-                createElement(Fragment, null,
-                  createElement(JourneyControls),
-                  createElement(ActivePageHost, {
-                    employee, department, onLogout: () => undefined,
-                    isEnteringHome: false, isOffline: false, canInstall: false,
-                    onInstall: () => undefined, onBootReady: () => undefined, platform: 'mobile',
-                  }),
-                  createElement(PersistentShellNavigation, { platform: 'mobile' }),
+        createElement('div', { className: 'retailos-scene retailos-scene--authenticated' },
+          createElement(ExperienceBackground, { experience: 'home' }),
+          createElement('div', { className: 'retailos-interface' },
+            createElement(ShellNavigationProvider, null,
+              createElement(JourneyControllerProvider, null,
+                createElement(FixtureReady, null,
+                  createElement(Fragment, null,
+                    createElement(JourneyControls),
+                    createElement(AuthenticatedShellPresentationRoot, { platform: 'mobile' },
+                      createElement(Fragment, null,
+                        createElement(ActivePageHost, {
+                          employee, department, onLogout: () => undefined,
+                          isEnteringHome: false, isOffline: false, canInstall: false,
+                          onInstall: () => undefined, onBootReady: () => undefined, platform: 'mobile',
+                        }),
+                        createElement(PersistentShellNavigation, { platform: 'mobile' }),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
