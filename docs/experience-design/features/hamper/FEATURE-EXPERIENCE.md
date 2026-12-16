@@ -158,7 +158,9 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 - private.tet_hamper_mutations đã bật RLS và thu hồi quyền trực tiếp của PUBLIC/anon/authenticated. Không tạo policy cố ý để giữ deny-by-default; chỉ private SECURITY DEFINER implementation do postgres sở hữu được dùng trong luồng lưu.
 - **Đã chốt:** một App = một cửa hàng; Go! Hồng Ngự 1508 là App độc lập. Không phân chia SITE/store bên trong App, không chia sẻ dữ liệu giữa các App cửa hàng. Authentication dùng để định danh; quyền nghiệp vụ chủ yếu do Frontend điều khiển. RLS/function grants vẫn bảo vệ boundary dữ liệu và từ chối truy cập anonymous.
 
-## 9. Acceptance còn thiếu
+## 9. Acceptance còn thiếu tại baseline PR #339 — lịch sử
+
+Các mục dưới đây ghi nhận gap ở implementation cũ. Không dùng chúng làm trạng thái hiện tại của VS-01; acceptance và bằng chứng theo slice được quản lý trong RD05_FEATURE_IMPLEMENTATION.md.
 
 - [ ] Exact-head CI chạy xanh sau toàn bộ thay đổi hiện tại.
 - [ ] Browser acceptance bằng authenticated employee trên hai thiết bị.
@@ -174,7 +176,9 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 
 **Chưa được coi là hoàn thiện:** CI của commit cũ không thay thế exact-head CI; UI code đã được triển khai nhưng chưa có bằng chứng runtime; scope và hai thiết bị chưa được nghiệm thu.
 
-## 10. ED acceptance — phạm vi kiểm tra toàn diện
+## 10. ED acceptance tại baseline PR #339 — lịch sử
+
+Checklist dưới đây là acceptance baseline của UI cũ. Current ED acceptance phải được đọc theo VS trong RD05_FEATURE_IMPLEMENTATION.md; không suy ra pass từ các checkbox lịch sử.
 
 ### Shared system integration
 - [ ] Typography: role, scale, weight, line-height, truncation và số liệu VND tuân theo DS; không có font/scale riêng của Hamper.
@@ -200,7 +204,9 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 
 **Trạng thái:** Các mục trên là acceptance gates, chưa được coi là đã pass chỉ từ source inspection.
 
-## 11. Source integration status (2026-12-12)
+## 11. Source integration status (2026-12-12) — lịch sử
+
+Đây là trạng thái trước khi HMP-RD-05 thay route sang Catalog-first. Dùng để truy vết quyết định tích hợp cũ, không dùng để mô tả runtime hiện tại.
 
 - Shared cache namespace đã chuyển sang App scope; Working State vẫn employee-scoped. Legacy shared cache user-key được migrate sang App key, giữ index theo cursor mới nhất và detail theo revision cao nhất.
 - Library/bootstrap dùng full snapshot RPC một lần; chi tiết đã cache không gọi per-Hamper read RPC. Realtime Broadcast sau commit mang full snapshot; event vượt budget 180 KiB kích hoạt recovery snapshot.
@@ -235,7 +241,7 @@ Home's statusline now separates Shared Cache release availability from Seasonal 
 
 **Implementation branch:** `hamper/rd-05-feature-implementation`  
 **Current feature entry:** `src/features/seasonal/hamper/HamperBuilder.tsx` → `HamperCatalogExperience.tsx`  
-**Status:** Implemented in source; CI, browser and device acceptance pending. This section supersedes the historical UI composition above wherever they conflict.
+**Status:** VS-01 implementation and browser acceptance complete at commit `f5aa4df92da8e5c75a6d5407bc4f916263e7e0a4`; exact-head CI #3914 / run `49720959555` passed. Physical iOS Safari/Android and camera hardware acceptance remain RD-06. This section supersedes the historical UI composition above wherever they conflict.
 
 ### 12.1 Surface and journey ownership
 
@@ -246,14 +252,14 @@ Home's statusline now separates Shared Cache release availability from Seasonal 
 | Add Destination | Contextual decision Overlay | Choose an existing local Draft/Gift Set or create Display/Customer Collection | Explicit Add transaction |
 | Draft Inspector | Desktop contextual side panel / mobile bottom sheet | Confirm the selected local Draft, Gift Set and Product Lines | Local Working Draft only |
 
-Draft Library is available through the Draft Inspector when no draft is active. It is not the committed Picked library.
+The Draft Inspector exposes only a bounded VS-01 quick-switch surface. It is not the separate full Draft Library View; VS-02 owns that destination and its inspect/rename/delete/recovery lifecycle. It is not the committed Picked library.
 
 ### 12.2 Layout and responsive composition
 
 - **Desktop:** Catalog occupies the dominant column. Product Detail or Draft Inspector occupies the contextual secondary column; there is no permanently competing selected-products basket.
 - **Mobile:** Catalog is a single-column discovery surface. Product Detail and Draft Inspector are separate bottom-sheet contexts. The catalog remains mounted beneath contextual surfaces so query and scroll continuity are preserved.
-- **Tablet:** Current CSS uses an intermediate two-column threshold but has not passed device/viewport acceptance. Re-evaluate split view versus one primary surface with contextual inspector; do not infer tablet acceptance from desktop CSS.
-- **No occlusion:** Detail and destination surfaces keep dismissal and primary actions reachable; keyboard/safe-area and real-device geometry remain acceptance items.
+- **Tablet:** The 900px Playwright viewport composition passed. Physical tablet geometry and interaction remain RD-06; do not infer physical-device acceptance from browser viewport coverage.
+- **No occlusion:** Detail, destination and Draft Inspector keep dismissal and primary actions reachable; keyboard/focus, reduced-motion and mobile safe-area behavior are covered in browser acceptance. Physical device geometry remains RD-06.
 
 ### 12.3 Visual language, color, typography and material
 
