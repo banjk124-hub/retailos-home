@@ -57,6 +57,7 @@ export function useHamperCatalogDrafts() {
   const [notice, setNotice] = useState('');
   const [catalogReady, setCatalogReady] = useState(false);
   const [draftsReady, setDraftsReady] = useState(false);
+  const [authGeneration, setAuthGeneration] = useState(0);
   const [draftPanelOpen, setDraftPanelOpen] = useState(false);
   const [destinationOpen, setDestinationOpen] = useState(false);
   const [pendingProduct, setPendingProduct] = useState<HamperProduct | null>(null);
@@ -145,6 +146,8 @@ export function useHamperCatalogDrafts() {
       setNotice('');
       setMigrationWarning('');
       migrationNoticeShownRef.current = false;
+      // Force a new owner-scoped read even if rapid auth events batch back to the same userId.
+      setAuthGeneration((generation) => generation + 1);
     });
     return () => { alive = false; data.subscription.unsubscribe(); };
   }, []);
@@ -163,7 +166,7 @@ export function useHamperCatalogDrafts() {
   useEffect(() => {
     if (!authReady) return;
     void refreshDrafts(userId);
-  }, [authReady, userId, refreshDrafts]);
+  }, [authReady, userId, refreshDrafts, authGeneration]);
 
   const results = useMemo(
     () => searchHamperProducts(catalog, query, 60),
