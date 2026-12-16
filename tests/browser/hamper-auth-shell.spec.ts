@@ -28,6 +28,7 @@ test('02C authenticated Shell integration keeps Hamper modal ownership, focus an
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(fixture + '?reset=1');
   await expect(page.locator('#ready')).toHaveText('ready');
+  await expect(page.locator('.journey-page-surface--active')).toHaveAttribute('data-page-key', 'home');
   await page.getByTestId('open-tet-page').click();
   await expect(page.getByRole('heading', { name: 'Không gian Tết' })).toBeVisible();
   await page.getByRole('button', { name: /Hamper tự chọn/ }).click();
