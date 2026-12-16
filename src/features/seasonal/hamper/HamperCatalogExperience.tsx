@@ -245,8 +245,8 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
       </header>
 
       {vm.migrationWarning && <div className="hamper-vs01__notice is-warning" role="status"><Icon icon={CircleAlert} size={17} />{vm.migrationWarning}</div>}
-      {vm.error && !destinationMotion.isPresent && <div className="hamper-vs01__notice is-error" role="alert"><span>{vm.error}</span><button type="button" onClick={() => vm.setError('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
-      {vm.notice && <div className="hamper-vs01__notice" role="status"><Icon icon={Check} size={17} />{vm.notice}<button type="button" onClick={() => vm.setNotice('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
+      {vm.error && !destinationMotion.isPresent && !vm.draftPanelOpen && <div className="hamper-vs01__notice is-error" role="alert"><span>{vm.error}</span><button type="button" onClick={() => vm.setError('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
+      {vm.notice && !destinationMotion.isPresent && !vm.draftPanelOpen && <div className="hamper-vs01__notice" role="status"><Icon icon={Check} size={17} />{vm.notice}<button type="button" onClick={() => vm.setNotice('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
 
       {scannerOpen && <BarcodeScanner mode="single" onDetected={(value) => { vm.setQuery(value); setScannerOpen(false); }} onClose={() => setScannerOpen(false)} />}
 
@@ -325,6 +325,8 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
           {vm.draftPanelOpen ? (
             <section className="hamper-vs01__draft-inspector">
               <header><div><span className="hamper-vs01__section-kicker">02 / CÔNG VIỆC CỦA BẠN</span><h2>{vm.activeDraft ? 'Bộ quà đang làm' : 'Bản nháp trên thiết bị'}</h2></div><button type="button" className="hamper-vs01__icon-button" onClick={closeDraftPanel} aria-label="Đóng bảng bản nháp"><Icon icon={X} size={18} /></button></header>
+              {vm.error && !destinationMotion.isPresent && <div className="hamper-vs01__notice is-error" role="alert"><span>{vm.error}</span><button type="button" onClick={() => vm.setError('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
+              {vm.notice && !destinationMotion.isPresent && <div className="hamper-vs01__notice" role="status"><Icon icon={Check} size={17} />{vm.notice}<button type="button" onClick={() => vm.setNotice('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
               {!vm.draftsReady ? <p className="hamper-vs01__muted">Đang mở bản nháp…</p> : vm.activeDraft && !showDraftList ? (
                 <>
                   <button type="button" className="hamper-vs01__text-action" onClick={() => setShowDraftList(true)}>Chuyển sang bản nháp khác</button>
