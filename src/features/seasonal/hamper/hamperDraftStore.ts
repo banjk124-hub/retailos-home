@@ -213,8 +213,6 @@ export async function listHamperDraftLibrary(ownerId: string): Promise<{
       const valid: HamperDraftRecord[] = [];
       const newlyQuarantined: HamperQuarantinedDraftSummary[] = [];
       let existingQuarantine: HamperQuarantinedDraftRecord[] = [];
-      let cursorFinished = false;
-      let quarantineReadFinished = false;
       let settled = false;
       const fail = (error: unknown) => {
         if (settled) return;
@@ -240,7 +238,6 @@ export async function listHamperDraftLibrary(ownerId: string): Promise<{
       quarantineRead.onerror = () => fail(quarantineRead.error ?? new Error('Không thể đọc danh sách bản nháp cần khôi phục.'));
       quarantineRead.onsuccess = () => {
         existingQuarantine = quarantineRead.result as HamperQuarantinedDraftRecord[];
-        quarantineReadFinished = true;
       };
 
       const cursorRequest = draftsStore.index('ownerId').openCursor(IDBKeyRange.only(ownerId));
@@ -248,7 +245,6 @@ export async function listHamperDraftLibrary(ownerId: string): Promise<{
       cursorRequest.onsuccess = () => {
         const cursor = cursorRequest.result;
         if (!cursor) {
-          cursorFinished = true;
           return;
         }
         const record = cursor.value as unknown;
@@ -511,6 +507,26 @@ export async function saveHamperWorkingDraft(input: {
   });
   if (!saved) throw new Error('Không thể xác nhận bản nháp đã lưu.');
   return saved;
+}
+
+
+/** Rename is a local revision-guarded command; it never mutates the committed Collection. */
+export async function renameHamperWorkingDraft(input: {
+  ownerId: string;
+  draftId: string;
+  expectedLocalRevision: number;
+  name: string;
+}): Promise<HamperDraftRecord> {
+  const name = input.name.trim();
+  if (!name || name.length > 80) throw new Error('Tên bản nháp phải có từ 1 đến 80 ký tự.');
+  const current = await getHamperWorkingDraft(input.ownerId, input.draftId);
+  if (!current) throw new Error('Không tìm thấy bản nháp cần đổi tên.');
+  return saveHamperWorkingDraft({
+    ownerId: input.ownerId,
+    draftId: input.draftId,
+    expectedLocalRevision: input.expectedLocalRevision,
+    collection: { ...current.collection, name },
+  });
 }
 
 /** Clear a persisted commit intent only after the authoritative server revision is confirmed. */
