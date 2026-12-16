@@ -1,6 +1,6 @@
 # Hamper & Product Workspace
 
-**Baseline reviewed:** DEV `main` after HMP-RD-04 merge `77000b75e514ef9d6f4f12b58fb4e53de3433c64` (2026-12-15). HMP-RD-05 is active on `hamper/rd-05-feature-implementation`; Production rollout is not claimed.
+**Baseline reviewed:** HMP-RD-04 merge `77000b75e514ef9d6f4f12b58fb4e53de3433c64` plus HMP-RD-05 VS-01 implementation at `d52f51a7f95bafb35b9eac729e8b0364a8486cce` (2026-12-16). PR #365 exact-head CI #3920 passed; VS-01 is ready for owner closure/merge. Production rollout is not claimed.
 
 This is the technical authority for Hamper and its evolution toward Product Workspace. [HAMPER_WORKSTREAM_ROADMAP.md](../HAMPER_WORKSTREAM_ROADMAP.md) owns HMP-01..12 sequencing; this tree owns technical facts, status, evidence and gaps.
 
@@ -37,13 +37,13 @@ Catalog is the Hamper entry view. Browsing and inspecting products do not create
 
 The detailed domain contract deliberately leaves physical schema/RPC design, discount policy and price-refresh policy to dependent PRs. POS bundle-code integration remains deferred.
 
-**Current source distinction:** PR #364 implements the IndexedDB v4 multi-draft foundation, nested Supabase persistence/RPC contract and app-scoped authoritative reconciliation. The existing Hamper route/UI is still the legacy consumer; RD-05 must switch the journeys to the new nested repository contract before the new model is employee-facing.
+**Current source distinction:** PR #364 merged the IndexedDB v4 multi-draft foundation, nested Supabase persistence/RPC contract and app-scoped authoritative reconciliation. HMP-RD-05 VS-01 now replaces the active feature route with the Catalog-first ED journey and local Working Draft flow. Later slices still own the full Draft Library, Gift Set Editor, Collection Review/Commit, Picked library and legacy retirement.
 
 ## RD-02 experience direction
 
 [ED_EXPERIENCE_ARCHITECTURE.md](./ED_EXPERIENCE_ARCHITECTURE.md) is the design authority for the redesigned experience. It separates Catalog, Product Detail, Add Destination, Draft Library, Gift Set Editor, Collection Review, Picked Gift Baskets and Collection Detail. It also specifies separate Desktop/Mobile compositions, a mobile Product Detail preview landing state, feature-specific motion choreography, ED ↔ PCR-01 boundaries and a cross-surface overlap/no-occlusion audit.
 
-PR #362 is merged and its exact-head CI passed. RD-02 is an architecture document; source implementation, browser visual acceptance and physical-device validation remain open.
+PR #362 is merged and its exact-head CI passed. RD-02 remains the experience authority; VS-01 implementation and browser acceptance are complete under PR #365. Remaining feature journeys and physical-device validation are separate later gates.
 
 ## RD-03 data direction
 
@@ -51,7 +51,7 @@ PR #362 is merged and its exact-head CI passed. RD-02 is an architecture documen
 
 Source findings: existing Working State is one record keyed by employee `userId`; catalog derivation already runs from authenticated App runtime; current Broadcast can be applied directly as a cache snapshot, while the target treats it as an invalidation hint and reconciles authoritative committed state. Current route-owned Realtime subscription is a gap for app/session cache replication.
 
-RD-03 is documentation-only. It does not change IndexedDB, source code, SQL, RPC, RLS, Supabase DEV/Production data, Worker or deployment. RD-04 must translate the logical contract into physical persistence and integration after open decisions are resolved or explicitly deferred.
+RD-03 is the PCR-01 data architecture authority. RD-04 translated its approved persistence/integration scope into implementation; RD-05 consumes that foundation. The historical statement that RD-03 was documentation-only describes the architecture phase, not the current runtime.
 
 ## Cross-domain invariants
 
@@ -79,9 +79,9 @@ Repeated GOLDCODE values and BARCODE changes are not automatic data-quality fail
 
 [RD04_PERSISTENCE_INTEGRATION.md](./RD04_PERSISTENCE_INTEGRATION.md) is the physical persistence and integration authority.
 
-PR #364 is active on `hamper/rd-04-persistence-integration`. It implements IndexedDB v4 stores and multi-draft APIs, v3 migration with UUID-safe nested identities, local commit-intent recovery, nested repository RPC wrappers, and an app/session-scoped Realtime invalidation subscriber that fetches authoritative Collection state before committing the local Replicated Cache.
+PR #364 is merged. It implemented IndexedDB v4 stores and multi-draft APIs, v3 migration with UUID-safe nested identities, local commit-intent recovery, nested repository RPC wrappers, and an app/session-scoped Realtime invalidation subscriber that fetches authoritative Collection state before committing the local Replicated Cache.
 The `hamperCommitCoordinator.ts` integration path now binds these layers: stable local payload fingerprint → persisted request intent → idempotent server RPC → authoritative read → cache commit → local intent resolution. Unknown outcomes retry with the same request ID; superseded revisions preserve the Draft.
 
 DEV PROTOTYPE has applied migration versions `20261215163200` through `20261215163415`. Backfill and SQL contract assertions passed. An authenticated transaction test covered create, idempotency, payload mismatch, update/revision conflict, archive and authoritative snapshot behavior; the test transaction was rolled back. RLS/grants and Supabase advisors were checked. Production remains untouched.
 
-**Remaining RD-04 gates:** exact-head PR CI, final source review and documentation closeout. RD-05 must then integrate the new repository into the redesigned UI and retire the temporary legacy mirror only after all old consumers have been migrated. Two-device/physical-device acceptance belongs to RD-06.
+**RD-04 disposition:** Closed and merged in PR #364. The RD-05 integration now proceeds by vertical slice; VS-01 is browser-validated, while remaining journeys and legacy retirement are assigned to VS-02..VS-06. Two-device/physical-device acceptance belongs to RD-06.
