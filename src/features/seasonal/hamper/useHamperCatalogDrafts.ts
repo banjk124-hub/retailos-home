@@ -310,14 +310,14 @@ export function useHamperCatalogDrafts() {
       } else {
         throw new Error('Chưa xác định bộ quà đích.');
       }
-      if (currentOwnerIdRef.current !== ownerId) return;
+      if (currentOwnerIdRef.current !== ownerId) return false;
       setDestinationOpen(false);
       setDraftPanelOpen(true);
       closeProduct();
       await refreshDrafts(ownerId);
       return true;
     } catch (cause) {
-      if (currentOwnerIdRef.current !== ownerId) return;
+      if (currentOwnerIdRef.current !== ownerId) return false;
       const rawMessage = cause instanceof Error ? cause.message : '';
       if (rawMessage.includes('LOCAL_REVISION_CONFLICT')) await refreshDrafts(ownerId);
       const message = toDraftError(cause, 'Không thể lưu sản phẩm vào bản nháp.');
