@@ -1,6 +1,15 @@
 # Hamper & Product Workspace
 
-**Baseline reviewed:** HMP-RD-04 merge `77000b75e514ef9d6f4f12b58fb4e53de3433c64`, VS-01 merge PR #365 and VS-02 implementation at `2f812418cc0c8fe6a448360d238654941b4353fb` (2026-12-16). Exact-head CI #3955 passed; PR #366 is ready for final review/merge. Production rollout is not claimed.
+**Current repository baseline:** DEV `main` post-PR #366 squash merge `91875f2cbdab50adb51941d5464221710a215b66` (2026-12-16). VS-01 PR #365 and VS-02 PR #366 are merged. Their implementation/browser/CI evidence remains recorded per exact tested head; Production rollout is not claimed.
+
+
+## Current ED remediation status — 2026-12-16
+
+- VS-01 and VS-02 are **implemented and merged**, but their **ED realization is Partial / remediation required**. Implementation completion and ED closure are separate states.
+- ED-AUDIT-01 source/documentation forensic findings and cross-chat continuation state: [ED_AUDIT_01_FORENSIC_EXPERIENCE_AUDIT.md](./ED_AUDIT_01_FORENSIC_EXPERIENCE_AUDIT.md).
+- Feature-level status and evidence matrix: [FEATURE-EXPERIENCE.md](../../experience-design/features/hamper/FEATURE-EXPERIENCE.md) §§12–14.
+- Continue remediation only within VS-01/VS-02 until ED and acceptance gates close. VS-03..VS-06 remain planned, not started. RD-06 physical-device/two-device acceptance remains future work.
+- PCR-01 data ownership, LKG, explicit Add, local Working Draft, owner isolation, CAS and recovery boundaries are protected during ED remediation.
 
 This is the technical authority for Hamper and its evolution toward Product Workspace. [HAMPER_WORKSTREAM_ROADMAP.md](../HAMPER_WORKSTREAM_ROADMAP.md) owns HMP-01..12 sequencing; this tree owns technical facts, status, evidence and gaps.
 
