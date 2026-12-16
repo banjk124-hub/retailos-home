@@ -99,13 +99,12 @@ test('02C authenticated Shell integration keeps Hamper modal ownership, focus an
   await expect(deleteTrigger).toBeFocused();
 
   const inspector = page.locator('.hamper-vs02__inspector');
-  await inspector.scrollIntoViewIfNeeded();
-  const dockClearance = await page.evaluate(() => {
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(() => page.evaluate(() => {
     const panel = document.querySelector('.hamper-vs02__inspector')?.getBoundingClientRect();
     const dock = document.querySelector('.mobile-shell-navigation .liquid-dock')?.getBoundingClientRect();
-    return { panelBottom: panel?.bottom ?? 0, dockTop: dock?.top ?? window.innerHeight };
-  });
-  expect(dockClearance.panelBottom).toBeLessThanOrEqual(dockClearance.dockTop);
+    return panel && dock ? panel.bottom <= dock.top : false;
+  })).toBe(true);
 });
 
 test('02C Hamper scanner suppresses Shell navigation and keeps focus in the full-screen surface', async ({ page }) => {
