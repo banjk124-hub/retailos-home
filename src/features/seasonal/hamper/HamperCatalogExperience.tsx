@@ -7,6 +7,7 @@ import BarcodeScanner from '../../scanner/components/BarcodeScanner';
 import { isScannerSupportedDevice } from '../../scanner/integration';
 import { formatHamperMoney, formatHamperSnapshotDate, getHamperCatalogRowId, hasHamperPriceChanged, resolveHamperDraftProduct, type HamperProduct } from './hamperPricing';
 import { useHamperCatalogDrafts } from './useHamperCatalogDrafts';
+import HamperDraftLibraryView from './HamperDraftLibraryView';
 import { useModalFocus } from './useModalFocus';
 import type { HamperDraftCollection, HamperDraftRecord } from './hamperDraftStore';
 import './hamper-vs01.css';
@@ -40,6 +41,8 @@ function DraftSummary({ draft }: { draft: HamperDraftRecord }) {
 
 export default function HamperBuilder({ employeeName, onBack }: Props) {
   const vm = useHamperCatalogDrafts();
+  const [draftLibraryOpen, setDraftLibraryOpen] = useState(false);
+  const [startNewDraft, setStartNewDraft] = useState(false);
   const detailReturnFocusRef = useRef<HTMLElement | null>(null);
   const draftPanelReturnFocusRef = useRef<HTMLElement | null>(null);
   const draftPanelWasOpenRef = useRef(false);
@@ -111,9 +114,10 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
     vm.requestAdd(product);
     setDestinationError('');
     vm.setError('');
-    setDestinationDraftId(vm.activeDraft?.draftId ?? '');
+    setDestinationDraftId(startNewDraft ? '' : vm.activeDraft?.draftId ?? '');
     setDestinationGiftSetId(vm.selectedGiftSetId ?? '');
-    setShowCreateDestination(false);
+    setShowCreateDestination(startNewDraft);
+    setStartNewDraft(false);
     setCollectionName('');
     setGiftSetName('Bộ quà 01');
     setDestinationType('display');
@@ -221,6 +225,39 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
     </div>
   );
 
+  if (draftLibraryOpen) {
+    return (
+      <HamperDraftLibraryView
+        employeeName={employeeName}
+        drafts={vm.drafts}
+        quarantinedDrafts={vm.quarantinedDrafts}
+        draftsReady={vm.draftsReady}
+        activeDraftId={vm.activeDraft?.draftId ?? null}
+        busy={vm.busy}
+        notice={vm.notice}
+        error={vm.error}
+        onDismissNotice={() => vm.setNotice('')}
+        onDismissError={() => vm.setError('')}
+        onBack={() => setDraftLibraryOpen(false)}
+        onCreate={() => {
+          setStartNewDraft(true);
+          vm.setDraftPanelOpen(false);
+          vm.setNotice('Chọn sản phẩm rồi xác nhận “Tạo bộ quà mới” tại bước Add Destination.');
+          setDraftLibraryOpen(false);
+        }}
+        onResume={async (draftId) => {
+          const resumed = await vm.resumeDraft(draftId);
+          if (resumed) setDraftLibraryOpen(false);
+          return resumed;
+        }}
+        onRename={vm.renameDraft}
+        onDelete={vm.removeDraft}
+        onReadQuarantine={vm.readQuarantinedDraft}
+        onRestore={vm.restoreQuarantinedDraft}
+      />
+    );
+  }
+
   return (
     <section className="hamper-vs01" aria-label="Hamper tự chọn">
       <header className="hamper-vs01__header">
@@ -232,14 +269,11 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
         </div>
         <div className="hamper-vs01__header-actions">
           <span className="hamper-vs01__employee">{employeeName}</span>
-          <MotionButton variant="control" type="button" className={vm.draftPanelOpen ? 'is-active' : ''} onClick={() => {
-            if (vm.draftPanelOpen) closeDraftPanel();
-            else {
-              draftPanelReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-              vm.setDraftPanelOpen(true);
-            }
+          <MotionButton variant="control" type="button" className={draftLibraryOpen ? 'is-active' : ''} onClick={() => {
+            vm.setDraftPanelOpen(false);
+            setDraftLibraryOpen(true);
           }}>
-            <Icon icon={ClipboardList} size={17} /> Bản nháp <span className="hamper-vs01__count">{vm.drafts.length}</span>
+            <Icon icon={ClipboardList} size={17} /> Bản nháp <span className="hamper-vs01__count">{vm.drafts.length + vm.quarantinedDrafts.length}</span>
           </MotionButton>
         </div>
       </header>
