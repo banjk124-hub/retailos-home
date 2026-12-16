@@ -1,4 +1,6 @@
-# Hamper Implementation Status
+# Hamper Implementation Status — Historical Pre-RD-04 Audit
+
+**Historical scope:** This file records the source-audit state before HMP-RD-04 and HMP-RD-05. Its issue table and RD-03 findings are retained for audit lineage and must not be treated as current implementation status. RD-01 through RD-04 are closed; current slice implementation and acceptance are tracked in [RD05_FEATURE_IMPLEMENTATION.md](./RD05_FEATURE_IMPLEMENTATION.md), with experience authority in [ED_EXPERIENCE_ARCHITECTURE.md](./ED_EXPERIENCE_ARCHITECTURE.md) and data authority in [PCR01_DATA_ARCHITECTURE.md](./PCR01_DATA_ARCHITECTURE.md).
 
 **Baseline reviewed:** DEV `main` `69ebf12b378c118390e0f0f1d96be2e1c90e01fd`, after HMP-RD-03 merge, 2026-12-15. RD-04 persistence design is based on this exact baseline.  
 **Source:** PR #339 merged at `3344769dea96267d861717e833581e17b1d0e01f`.  
@@ -31,7 +33,7 @@
 - **Price/stock:** applied-price projection, baseline comparison and source provenance exist. Price-drift acknowledgement and grouped stock validation are not owner-decided.
 - **Physical schema:** current flat `tet_hampers` / `tet_hamper_items` cannot represent the new nested aggregate. RD-04 must define the migration.
 
-**RD-03 architecture status:** [PCR01_DATA_ARCHITECTURE.md](./PCR01_DATA_ARCHITECTURE.md) is proposed and documentation-only. No multi-draft, nested persistence, app-scoped committed subscriber or authoritative-event reconciliation has been implemented.
+**RD-03 historical architecture status at the pre-RD-04 audit point:** [PCR01_DATA_ARCHITECTURE.md](./PCR01_DATA_ARCHITECTURE.md) was proposed and documentation-only at that time. RD-04 later implemented the physical persistence/integration layer; see the current RD-05 record for slice status.
 
 ## Findings
 

@@ -16,7 +16,9 @@ concurrency:
 jobs:
   preflight:
     name: TypeScript and production builds
-    runs-on: ubuntu-latest
+    # Pin the supported LTS image: ubuntu-latest moved this job to 26.04,
+    # where Playwright's --with-deps apt update currently fails on the Microsoft repo (HTTP 403).
+    runs-on: ubuntu-24.04
     env:
       VITE_SUPABASE_URL: https://retailos-auth-ci.invalid
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder

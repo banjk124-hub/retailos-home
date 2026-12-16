@@ -1,6 +1,6 @@
 # HMP-RD-02 — Hamper ED Experience Architecture
 
-**Status:** Proposed feature experience architecture; documentation-only in this PR.  
+**Status:** Owner-approved HMP-RD-02 architecture; merged and authoritative for Hamper experience design. Implementation and runtime acceptance are tracked per VS in RD-05.  
 **Depends on:** HMP-RD-01, merged at `5d9cb4abb53b11fb2b7c78f26c505edd03e2b839`.  
 **Authority:** [BUSINESS_DOMAIN_CONTRACT.md](./BUSINESS_DOMAIN_CONTRACT.md) defines business truth. [EXPERIENCE-ENGINE.md](../../experience-design/EXPERIENCE-ENGINE.md), ED Workflow, Design System, Presentation System, Journey and PCR-01 define cross-app constraints.  
 **Scope:** Information architecture, surfaces, desktop/mobile compositions, visual language, interaction contracts, motion physics, journey choreography, overlap audit and acceptance criteria.  
@@ -592,7 +592,7 @@ This PR defines the acceptance contract; it does not claim those runtime checks 
 - [x] ED ↔ PCR-01 ownership boundary specified per journey.
 - [x] Cross-surface overlap and no-occlusion audit included.
 - [x] Source facts separated from proposed experience and unperformed runtime checks.
-- [ ] RD-03 confirms data feasibility and maps the exact data states to these journeys.
-- [ ] RD-05 browser/physical-device implementation acceptance completed.
+- [x] RD-03 confirms data feasibility and maps the exact data states to these journeys (closed in HMP-RD-03; PCR-01 architecture is authoritative).
+- [x] RD-05 VS-01 browser implementation acceptance completed (CI #3920 / run `49725190942`; 6 responsive/runtime tests plus 47 Data Platform tests, including VS-01). Physical-device acceptance is explicitly separate and remains RD-06.
 
-RD-02 is a design architecture contract, not a claim that the new experience is implemented or visually verified.
+RD-02 remains the design architecture contract. The VS-01 browser implementation/acceptance gate is now complete as recorded above; this does not claim physical-device visual/runtime verification, which remains RD-06.

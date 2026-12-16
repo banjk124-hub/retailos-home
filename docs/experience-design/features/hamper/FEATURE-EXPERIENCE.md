@@ -1,6 +1,6 @@
 # Hamper tự chọn — Feature Experience Record
 
-**Status:** Historical Experience Design record for PR #339. Current implementation and HMP status live in [Hamper technical tree](../../../seasonal/hamper/README.md). Runtime/device acceptance remains separate.  
+**Status:** Historical PR #339 baseline plus current HMP-RD-05 VS-01 implementation record. The current experience authority is [ED_EXPERIENCE_ARCHITECTURE.md](../../../seasonal/hamper/ED_EXPERIENCE_ARCHITECTURE.md); the current implementation status is [RD05_FEATURE_IMPLEMENTATION.md](../../../seasonal/hamper/RD05_FEATURE_IMPLEMENTATION.md). Runtime/device acceptance remains separate.  
 **Current source:** PR #339 merged at `3344769dea96267d861717e833581e17b1d0e01f`.  
 **Owner direction:** One App = one store; saved-Hamper cache is App-scoped; Working State is employee-local; Temporary Working Basket is device-local only. Supabase is for explicitly committed shared Hamper mutations, not draft/search/catalog reads.  
 **Production:** unchanged.
@@ -33,9 +33,11 @@ Tại commit 8331a58f26f539bcd7652d21ba4fa491df0d3bb9:
 
 Đây là baseline lịch sử, không phải mô tả cấu trúc hiện tại của branch sau rebuild.
 
-## 4. Cấu trúc đã triển khai
+## 4. Cấu trúc triển khai tại baseline PR #339 — lịch sử
 
-### Thành phần và trách nhiệm
+Phần này ghi lại implementation cũ để bảo toàn lineage và quyết định migration; **không mô tả source hiện tại sau HMP-RD-05**. Kiến trúc trải nghiệm hiện tại thuộc ED_EXPERIENCE_ARCHITECTURE.md; source và acceptance theo từng VS thuộc RD05_FEATURE_IMPLEMENTATION.md.
+
+### Thành phần và trách nhiệm tại baseline cũ
 
 | Thành phần | Trách nhiệm |
 |---|---|
@@ -156,7 +158,9 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 - private.tet_hamper_mutations đã bật RLS và thu hồi quyền trực tiếp của PUBLIC/anon/authenticated. Không tạo policy cố ý để giữ deny-by-default; chỉ private SECURITY DEFINER implementation do postgres sở hữu được dùng trong luồng lưu.
 - **Đã chốt:** một App = một cửa hàng; Go! Hồng Ngự 1508 là App độc lập. Không phân chia SITE/store bên trong App, không chia sẻ dữ liệu giữa các App cửa hàng. Authentication dùng để định danh; quyền nghiệp vụ chủ yếu do Frontend điều khiển. RLS/function grants vẫn bảo vệ boundary dữ liệu và từ chối truy cập anonymous.
 
-## 9. Acceptance còn thiếu
+## 9. Acceptance còn thiếu tại baseline PR #339 — lịch sử
+
+Các mục dưới đây ghi nhận gap ở implementation cũ. Không dùng chúng làm trạng thái hiện tại của VS-01; acceptance và bằng chứng theo slice được quản lý trong RD05_FEATURE_IMPLEMENTATION.md.
 
 - [ ] Exact-head CI chạy xanh sau toàn bộ thay đổi hiện tại.
 - [ ] Browser acceptance bằng authenticated employee trên hai thiết bị.
@@ -172,7 +176,9 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 
 **Chưa được coi là hoàn thiện:** CI của commit cũ không thay thế exact-head CI; UI code đã được triển khai nhưng chưa có bằng chứng runtime; scope và hai thiết bị chưa được nghiệm thu.
 
-## 10. ED acceptance — phạm vi kiểm tra toàn diện
+## 10. ED acceptance tại baseline PR #339 — lịch sử
+
+Checklist dưới đây là acceptance baseline của UI cũ. Current ED acceptance phải được đọc theo VS trong RD05_FEATURE_IMPLEMENTATION.md; không suy ra pass từ các checkbox lịch sử.
 
 ### Shared system integration
 - [ ] Typography: role, scale, weight, line-height, truncation và số liệu VND tuân theo DS; không có font/scale riêng của Hamper.
@@ -198,7 +204,9 @@ Shared cache hiện dùng một object store shared-cache với nhiều record t
 
 **Trạng thái:** Các mục trên là acceptance gates, chưa được coi là đã pass chỉ từ source inspection.
 
-## 11. Source integration status (2026-12-12)
+## 11. Source integration status (2026-12-12) — lịch sử
+
+Đây là trạng thái trước khi HMP-RD-05 thay route sang Catalog-first. Dùng để truy vết quyết định tích hợp cũ, không dùng để mô tả runtime hiện tại.
 
 - Shared cache namespace đã chuyển sang App scope; Working State vẫn employee-scoped. Legacy shared cache user-key được migrate sang App key, giữ index theo cursor mới nhất và detail theo revision cao nhất.
 - Library/bootstrap dùng full snapshot RPC một lần; chi tiết đã cache không gọi per-Hamper read RPC. Realtime Broadcast sau commit mang full snapshot; event vượt budget 180 KiB kích hoạt recovery snapshot.
@@ -225,3 +233,83 @@ Tài liệu contract: [Seasonal Shared Derived Cache](../../../seasonal/SEASONAL
 ## P4 — Local data health visibility
 
 Home's statusline now separates Shared Cache release availability from Seasonal processor health. The first indicator reads committed source datasets; the second reads Seasonal Derived Cache metadata and local processor diagnostics. Neither uses the legacy module snapshot cache as a proxy, and neither requires a cloud request. See [Home Shared Data Status](../../../home/HOME_SHARED_DATA_STATUS.md).
+
+
+---
+
+## 12. Current ED implementation — HMP-RD-05 VS-01 (PR #365)
+
+**Implementation branch:** `hamper/rd-05-feature-implementation`  
+**Current feature entry:** `src/features/seasonal/hamper/HamperBuilder.tsx` → `HamperCatalogExperience.tsx`  
+**Status:** VS-01 implementation and browser acceptance complete at commit `d52f51a7f95bafb35b9eac729e8b0364a8486cce`; exact-head CI #3920 / run `49725190942` passed (6 responsive/runtime tests + 47 Data Platform tests, including VS-01). Physical iOS Safari/Android and camera hardware acceptance remain RD-06. This section supersedes the historical UI composition above wherever they conflict.
+
+### 12.1 Surface and journey ownership
+
+| Surface | Level / presentation | Job | Mutation boundary |
+|---|---|---|---|
+| Catalog | Default feature View | Discover, search and inspect source-backed products | Read-only |
+| Product Detail | Desktop contextual inspector / mobile bottom sheet | Verify product identity, price, stock and pending quantity per Gift Set | Transient intent only |
+| Add Destination | Contextual decision Overlay | Choose an existing local Draft/Gift Set or create Display/Customer Collection | Explicit Add transaction |
+| Draft Inspector | Desktop contextual side panel / mobile bottom sheet | Confirm the selected local Draft, Gift Set and Product Lines | Local Working Draft only |
+
+The Draft Inspector exposes only a bounded VS-01 quick-switch surface. It is not the separate full Draft Library View; VS-02 owns that destination and its inspect/rename/delete/recovery lifecycle. It is not the committed Picked library.
+
+### 12.2 Layout and responsive composition
+
+- **Desktop:** Catalog occupies the dominant column. Product Detail or Draft Inspector occupies the contextual secondary column; there is no permanently competing selected-products basket.
+- **Mobile:** Catalog is a single-column discovery surface. Product Detail and Draft Inspector are separate bottom-sheet contexts. The catalog remains mounted beneath contextual surfaces so query and scroll continuity are preserved.
+- **Tablet:** The 900px Playwright viewport composition passed. Physical tablet geometry and interaction remain RD-06; do not infer physical-device acceptance from browser viewport coverage.
+- **No occlusion:** Detail, destination and Draft Inspector keep dismissal and primary actions reachable; keyboard/focus and reduced-motion are Browser-verified. CSS applies safe-area inset padding to mobile sheets, but actual iOS safe-area/keyboard/camera geometry remains RD-06.
+
+### 12.3 Visual language, color, typography and material
+
+- **Visual concept:** Retail atelier / gift workbench. The composition is editorial and operational: calm discovery canvas, deliberate product rows, strong product identity and price hierarchy, and a focused contextual inspector.
+- **Product coherence:** Use RetailOS brand red and semantic status colors, neutral surface hierarchy, canonical spacing/radius/elevation tokens and the existing UI font roles. No independent global theme or Hamper-specific typography scale is introduced.
+- **Feature expression:** Restrained warm emphasis is expressed through a local semantic color mix and the composition—not a hardcoded parallel palette. The discovery motif is a feature-local graphic element, not a global brand asset.
+- **Color semantics:** Price is the primary monetary signal; promotion is secondary; stock, unresolved identity, validation and error use their semantic status roles. Color is not the sole carrier of meaning.
+- **Typography:** Be Vietnam Pro / RetailOS UI font inheritance; title, section label, product name, price, stock metadata and identifiers use distinct existing type roles. Numeric prices and quantities use tabular numeric treatment where supported.
+- **Spacing and geometry:** Existing `--space-*`, `--radius-*`, `--font-*`, `--line-height-*`, `--letter-spacing-*` and `--elevation-*` tokens remain the system baseline.
+- **Iconography:** Existing RetailOS Icon renderer and Lucide semantic glyphs; no emoji-only control semantics.
+- **Surface/depth:** Shared Surface and MotionSheet primitives; restrained elevation and layered surfaces rather than a blanket glass effect.
+
+### 12.4 Interaction and motion
+
+- Catalog result selection opens Detail; the row itself does not create a Draft.
+- Quantity is explicitly labeled “Số lượng trong một bộ” and remains pending until Add.
+- Add opens Destination; the destination names the actual local Draft and Gift Set.
+- First Add creates the nested local Collection, first Gift Set and Product Line; the active catalog context is retained.
+- MotionButton acknowledges controls; MotionCascade stages the workspace; MotionSheet owns the mobile Detail presentation. Reduced-motion preference suppresses non-essential movement.
+- Focus enters the active contextual surface and returns to the initiating context on close. Destination takes focus ownership while open.
+- Local persistence completes independently of motion; no success is shown before the durable draft operation resolves.
+
+#### 12.4.1 Screen / action / effect acceptance matrix
+
+| Surface / state | Action and expected response | Motion / focus contract | PCR-01 boundary | Evidence state |
+|---|---|---|---|---|
+| Catalog | Enter the feature, search, clear query, select a product row, or invoke barcode scan. Search changes results without resetting query/scroll; selecting a row never creates a draft. | Workspace reveal is staged; row selection opens contextual detail. Background cache refresh does not replay the page. | Read committed Feature Cache/LKG only; no Working Draft write. Scanner handoff changes query only. | Browser: catalog/search/row selection. Physical camera handoff pending. |
+| Product Detail | Inspect identity, current/regular price, promotion, stock and barcode; increment/decrement quantity; close or press Escape. Invalid price/ambiguous identity blocks Add; stock shortage warns but does not reserve stock. | Desktop inspector; mobile sheet. Entry/exit is reversible. Focus returns to initiating context. Reduced motion suppresses non-essential movement. | Quantity is transient intent. No persistence before explicit Add. | Browser: quantity, stock warning, Escape/focus, desktop/tablet presentation and reduced-motion check. Device gestures pending. |
+| Add Destination | Choose an existing draft/Gift Set or create Display/Customer Collection; switch type; validate customer fields; cancel with Escape or confirm. | Destination takes focus ownership. Cancel returns focus to the originating Product Detail context; prior detail remains intact and Add can be resumed. | No draft mutation on open, selection or cancel. Confirm is the only write boundary. | Browser: cancellation, validation and explicit Add; full device geometry pending. |
+| Confirm Add | Confirm an existing or new destination. Disable repeat submission while busy; show success only after IndexedDB transaction/read-back resolves. | Destination exits; Draft Inspector becomes the next contextual surface. Motion must not delay or fake durable success. | Atomic local Working Draft write with owner, revision, row identity and price baseline. No Supabase autosave, RPC or Realtime mutation. | Browser: offline add, baseline capture, owner isolation and no remote mutation. |
+| Draft Inspector | Open/close, select another draft, select Gift Set, adjust/remove Product Line, inspect price/stock drift, delete only after confirmation. | Mobile bottom sheet; desktop contextual inspector. Local row updates must not replay the full workspace. | Local revision guard; stale tab cannot overwrite a newer revision. Unresolved commit intent blocks destructive edits. | Browser: persistence and stale-revision conflict. Full Draft Library lifecycle continues in VS-02. |
+| Empty / warning / error states | Handle empty catalog, empty draft library, invalid price/identity, missing image, low stock, validation failure, offline operation and owner switch. | Use semantic status and a deliberate image placeholder; never rely on color alone or expose raw background sync progress. | LKG and existing drafts remain intact on failed refresh/write; recovery is explicit. | Browser: missing-image fallback, validation, offline save and owner isolation. Device accessibility audit pending. |
+
+**Acceptance boundary:** CI browser tests are evidence for tested viewports and interactions, not physical-device certification. Tablet split-view, safe-area/keyboard behavior, camera lifecycle, touch gestures, interrupted motion, screen-reader behavior and mid-range device performance remain explicit device gates.
+
+### 12.5 PCR-01 integration
+
+- App/session runtime owns the Seasonal and Hamper cache processors. The feature route reads the committed LKG Feature Cache and listens to the post-commit catalog cache event; it does not start a duplicate processor.
+- Catalog background refresh is silent. Existing catalog content remains available while a newer valid projection is prepared.
+- Product Detail and quantity intent are presentation state; they do not mutate Working Draft.
+- Explicit Add is the boundary that writes a durable owner-scoped Working Draft through `hamperDraftStore`.
+- Draft save is local-only. No Supabase draft mutation, Realtime event or cross-device Working Draft synchronization is performed.
+- The price baseline is captured on Add. A missing/unresolved current row retains its captured baseline and is visibly marked; it is not silently converted to zero.
+- No Supabase schema, RPC, RLS or Production change is part of VS-01.
+
+### 12.6 Decisions still open
+
+- Tablet split-view geometry and keyboard behavior.
+- Product Detail gesture interruption/drag-to-expand behavior on physical iOS and Android devices.
+- Automated authenticated route tests for lazy draft creation and no remote mutation.
+- Multi-tab concurrent edit behavior beyond the local revision conflict guard.
+- Consumer audit and final retirement of old single-draft UI and persistence paths.
+
