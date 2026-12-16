@@ -511,3 +511,21 @@ For the current PR #367 source and authenticated fixture:
 
 This reconciliation supersedes the intermediate bottom-clearance experiment described in §12.5. No application padding was added to satisfy a mistaken test assumption. The exact-head CI on the current documentation head remains the closure gate.
 
+
+## 13. ED-RECON-02C closure — exact-head CI #4022 (2026-12-16)
+
+**Closed.** CI #4022 / run `49850802004` completed with conclusion **success** on exact PR head `86b25f26660ebf9ad02cb3109932c1034e9e1735`. All required job steps completed successfully: local-equivalent preflight, TypeScript/production build, Cloudflare Auth Worker security tests, Cloudflare Data Worker contract tests, Playwright Chromium installation, responsive/runtime evidence tests and Data Platform IndexedDB/recovery runtime tests.
+
+The final source diff was reviewed for the 02C changes:
+- Shell modal suppression and shared body-scroll lock are owned by the existing Shell/body-lock contracts.
+- Product Detail focus restoration is gated on the detail presence lifecycle.
+- Draft Library child dialogs report modal ownership to the Page.
+- Scanner remains mounted until its close coordinator completes; the Hamper one-shot callback no longer unmounts it immediately on detection.
+- Scanner focus containment and Escape route through the current close callback.
+- VS-02 mobile list action menu is painted above its Inspector stacking context without a global z-index layer.
+- Authenticated browser coverage enters through the real Home → Tết → Hamper route and verifies modal, Draft Library and scanner behavior.
+- No duplicate feature Dock reserve, schema/migration, PCR-01 mutation boundary, Worker or Production change was introduced.
+
+**Evidence boundary:** the CI run is a complete pass for the required Chromium/worker/build gates. It does not establish physical camera behavior, physical iOS Safari/Android Chrome, screen-reader acceptance, or measured low/mid-range device performance. Those remain explicit downstream acceptance gates.
+
+**Disposition:** 02C is closed. PR #367 is ready to merge after this closure record passes exact-head CI. The next in-scope phase is 02D — Scanner lifecycle acceptance/remediation, still limited to existing VS-01/VS-02 surfaces. Do not start VS-03.
