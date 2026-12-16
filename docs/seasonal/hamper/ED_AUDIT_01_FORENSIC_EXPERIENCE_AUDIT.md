@@ -444,3 +444,19 @@ The following remain runtime-unverified:
 5. Remaining physical camera, iOS/Android, screen-reader and performance checks are explicitly handed to the appropriate later acceptance gate; they must not be falsely marked as browser-complete.
 
 **Current status:** source remediation and integration coverage are committed to PR #367; exact-head CI is pending verification. 02C remains **In Progress**, not Closed. Continue within 02C until its gates close; do not start 02D/VS-03 by assumption.
+
+
+### 12.5 Exact-head CI diagnosis and fixture correction — 2026-12-16
+
+The next exact-head run is now known and must replace the older pending-only note above:
+
+- CI run **#4005 / 49835001434**, head `7d2bb7daa7cc57ddb0646f26554730f400e56670`, completed **FAIL**. Preflight, TypeScript/production build, Auth Worker, Data Worker and responsive/runtime checks passed. Data Platform passed **48/50**.
+- Failure 1: the new authenticated-shell test used `getByRole('button', { name: /Bản nháp/ })`, which matched both the active Draft count control and the “Bản nháp có sẵn” tab. This is an ambiguous test locator, not evidence of a business defect. The test now targets the exact accessible name `Bản nháp có sẵn`.
+- Failure 2: the scanner test did not reach the Tết page heading. Review showed that the fixture injected a synthetic Journey button outside the real Home experience and used `click({ force: true })`; this bypassed real hit-testing and did not validate the actual employee entry path. The fixture now removes that synthetic control and the test clicks the real Home `SeasonalLaunchers` Tết button with normal Playwright hit-testing. The `force` option is removed.
+- The scanner test now applies its iPhone user-agent identity only after the authenticated Home/Journey has mounted. The device-capability simulation therefore cannot affect application boot. This remains a Chromium simulation, not physical iOS acceptance.
+- Corrections are committed as `06e159c99639dd64076b74b4eb89e7546df18982` (real Home entry and exact locator), followed by `25e0274ba77dbad423958323fe335e00182516ed` (remove synthetic fixture navigation trigger). The ED scope-lock addendum is committed as `486cd2f769e85d2a11583c38dcb3fc12c7258878`.
+- CI run **#4006 / 49844688786** was started on the source-correction head `25e0274ba77dbad423958323fe335e00182516ed`; it is not evidence for the later documentation head and must not be used to close the current PR. The latest documentation head must complete the full workflow independently.
+
+**Interpretation:** the earlier synthetic-trigger test was not a valid proof of the actual Home → Tết entry path. The revised test now exercises the real launcher and normal hit testing. Only a passing exact-head run can establish that the current integration path works. Do not claim the Dock issue is fixed until the actual geometry/hit-testing assertions pass.
+
+**Current status:** 02C remains **In Progress**. Run #4005 is failed; run #4006 is a prior-head verification attempt; the latest PR head still requires its own full CI and artifact review.
