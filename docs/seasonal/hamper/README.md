@@ -95,3 +95,16 @@ The `hamperCommitCoordinator.ts` integration path now binds these layers: stable
 DEV PROTOTYPE has applied migration versions `20261215163200` through `20261215163415`. Backfill and SQL contract assertions passed. An authenticated transaction test covered create, idempotency, payload mismatch, update/revision conflict, archive and authoritative snapshot behavior; the test transaction was rolled back. RLS/grants and Supabase advisors were checked. Production remains untouched.
 
 **RD-04 disposition:** Closed and merged in PR #364. RD-05 VS-01 and VS-02 are browser-validated; remaining journeys and legacy retirement are assigned to VS-03..VS-06. Two-device/physical-device acceptance belongs to RD-06.
+
+
+## ED-RECON-02C implementation checkpoint — PR #367
+
+Source remediation is now committed on the existing Draft PR:
+- Hamper blocking overlays coordinate the persistent Shell and the shared reference-counted body-scroll lock.
+- Draft Library rename/delete dialogs report their active lifecycle to the Page owner.
+- Modal focus handling filters hidden/inert controls and restores focus only to a connected trigger.
+- Scanner focus containment and Escape route through its existing close coordinator; Hamper retains the scanner until the camera/presentation close milestones complete.
+- Mobile Draft Library reserves bottom space for the persistent Shell Dock.
+- A new authenticated Shell/Journey fixture and Playwright suite cover the actual Tết → Hamper entry path and key overlay interactions.
+
+**Verification:** the first CI run exposed a stale source-text assertion for the previous focus-restore implementation. The assertion was updated to check the connected-trigger contract. The follow-up exact-head CI run `49808628225` must pass and its Playwright artifacts must be reviewed before ED-RECON-02C is declared complete. No physical camera, iOS/Android, screen-reader or performance acceptance is claimed here.
