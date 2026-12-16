@@ -259,7 +259,7 @@ The Draft Inspector exposes only a bounded VS-01 quick-switch surface. It is not
 - **Desktop:** Catalog occupies the dominant column. Product Detail or Draft Inspector occupies the contextual secondary column; there is no permanently competing selected-products basket.
 - **Mobile:** Catalog is a single-column discovery surface. Product Detail and Draft Inspector are separate bottom-sheet contexts. The catalog remains mounted beneath contextual surfaces so query and scroll continuity are preserved.
 - **Tablet:** The 900px Playwright viewport composition passed. Physical tablet geometry and interaction remain RD-06; do not infer physical-device acceptance from browser viewport coverage.
-- **No occlusion:** Detail, destination and Draft Inspector keep dismissal and primary actions reachable; keyboard/focus, reduced-motion and mobile safe-area behavior are covered in browser acceptance. Physical device geometry remains RD-06.
+- **No occlusion:** Detail, destination and Draft Inspector keep dismissal and primary actions reachable; keyboard/focus and reduced-motion are Browser-verified. CSS applies safe-area inset padding to mobile sheets, but actual iOS safe-area/keyboard/camera geometry remains RD-06.
 
 ### 12.3 Visual language, color, typography and material
 
