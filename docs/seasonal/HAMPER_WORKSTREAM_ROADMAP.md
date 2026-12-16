@@ -355,3 +355,7 @@ The data notes in the RetailOS Data tree are now limited to the Seasonal Tết p
 
 The authenticated Shell fixture currently renders the mobile Dock as top navigation, unlike the earlier supplied recording summarized in the historical forensic observations. The Shell Page owns the top content inset; do not add a second Hamper-specific bottom reserve. VS-02 mobile stacks the Draft list and Inspector; because MotionCascade creates stacking contexts, the list column is explicitly above the Inspector so its action menu remains hit-testable. The authenticated test checks content top against Dock bottom and verifies the real Draft action menu, delete confirmation, Escape and focus restoration. See ED-AUDIT-01 §§12.7–12.8. The earlier active-continuation paragraph above is historical; this §9.1 plus RD05 current status governs the present 02C checkpoint.
 
+
+## 9.2 ED-RECON-02C closure and next checkpoint — 2026-12-16
+
+ED-RECON-02C is closed on PR #367 exact head `86b25f26660ebf9ad02cb3109932c1034e9e1735`; CI #4022 / run `49850802004` passed all required jobs: preflight, TypeScript/production build, Auth Worker, Data Worker, responsive/runtime and IndexedDB/recovery. The source diff was reviewed for the Shell overlay/body-lock contract, modal focus lifecycle, scanner close coordination, VS-02 mobile menu stacking and real authenticated journey coverage. This does not complete ED visual/motion reconstruction or physical device acceptance. Next: 02D Scanner lifecycle acceptance/remediation. VS-03 remains not started.
