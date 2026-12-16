@@ -177,15 +177,15 @@ test('HMP-RD-05 VS-02 isolates corrupt drafts and provides the full owner-scoped
   expect(ownerB).toEqual({ drafts: [], quarantined: [] });
   expect(remoteMutations).toEqual([]);
 
-  await displayCard.getByRole('button', { name: 'Tiếp tục' }).click();
+  const renamedCard = page.locator('.hamper-vs02__draft-card').filter({ hasText: 'Bộ trưng bày đã đổi tên' });
+  await renamedCard.getByRole('button', { name: 'Tiếp tục' }).click();
   await expect(page.locator('.hamper-vs01__active-draft-name')).toContainText('Bộ trưng bày đã đổi tên');
   await expect(page.locator('.hamper-vs01__field select')).toHaveValue(seeded.secondGiftSetId);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: /Bản nháp/ }).click();
   await expect(page.locator('.hamper-vs02__layout')).toHaveCSS('display', 'flex');
-  await page.locator('.hamper-vs02__draft-card').filter({ hasText: 'Bộ trưng bày đã đổi tên' })
-    .getByRole('button', { name: /Bộ trưng bày đã đổi tên/ }).click();
+  await renamedCard.getByRole('button', { name: /Bộ trưng bày đã đổi tên/ }).click();
   await expect(page.locator('.hamper-vs02__inspector-name')).toHaveText('Bộ trưng bày đã đổi tên');
   const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(mobileOverflow).toBe(false);
