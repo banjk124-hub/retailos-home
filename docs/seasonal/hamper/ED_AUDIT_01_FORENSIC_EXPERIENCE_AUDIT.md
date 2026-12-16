@@ -344,3 +344,59 @@ The previous narrow next-step wording in §9.6 is superseded by this coordinated
 8. **ED-ACCEPT-09 — Integrated acceptance:** visual/browser inspection, responsive and platform tests, physical iOS/Android, accessibility, performance and regression.
 
 **Current disposition:** source inspection has exposed additional P1/P2 gaps; this is a deeper audit update, not a declaration that every surface has been inspected in a live runtime or that ED remediation is complete. The next audit increment must continue with exact component/screen inventories and rendered evidence. No source implementation, merge or deployment is authorized by this documentation pass.
+
+
+---
+
+## 11. ED forensic continuation — test observability, modal contract and scanner handoff
+
+This pass inspected the feature browser fixtures, the exact Playwright assertions, shared overlay contracts and the scanner component/lifecycle bridge. It narrows what the existing automated evidence can and cannot establish.
+
+### 11.1 Test architecture and evidence coverage
+
+| ID | Severity | Finding and evidence | Required disposition |
+|---|---|---|---|
+| EA-31 | P1 | **VS-01/02 browser fixtures bypass the authenticated Shell.** `tests/fixtures/hamper-vs01.tsx` mounts `HamperBuilder` directly under `MotionProvider` / `MotionBoundary`; it does not mount `AuthenticatedAppShell`, `ShellNavigationProvider`, `PersistentShellNavigation`, Tết Page or the Journey host. Both VS-01 and VS-02 specs use this fixture. Consequently, these tests cannot detect the observed Shell dock overlap, Shell overlay suppression omission, Page stacking-context boundary or actual modal isolation against persistent navigation. | Add a small integrated authenticated-Shell browser fixture or a full-app Playwright path for the critical overlay journeys. Assert navigation is absent/inert, focus is contained, background cannot be interacted with, scroll is locked, and the correct navigation returns after close. Keep the isolated fixture for fast feature/domain tests. |
+| EA-32 | P2 | **Some presentation assertions test implementation fingerprints, not the experience contract.** VS-01 asserts that a breakpoint string, named keyframe, color-mix support rule and line-warning selector exist, and that mobile workspace display is `block`. It also captures screenshots and does test reduced-motion duration and some focus restoration. The presence of a keyframe does not prove the intended elements animate correctly, timing/order is correct, or motion is interrupted safely. | Retain useful structural checks but add outcome assertions: rendered geometry/occlusion, target hit testing, focus and scroll restoration, transition phase/timing, reduced-motion alternative, and stable state after interruption. Use visual regression with stable fixture data and inspect the captured screenshots rather than treating their creation as acceptance. |
+| EA-33 | P1 | **VS-02 mobile acceptance currently confirms a stacked list/inspector, not a focused mobile retrieval journey.** The spec expects `.hamper-vs02__layout` to become `display:flex`, selected card `aria-pressed=true`, inspector name visible and no horizontal overflow. This exactly validates the current vertical document composition; it does not assert a selected-draft route/surface, back-to-list action, preserved list scroll, keyboard behavior or focus transfer. | Replace the mobile acceptance target with a task-level journey: select → focused detail → Resume or explicit back → return to same list position/selection. Verify desktop keeps the contextual inspector where useful. |
+| EA-34 | P2 | **The Shell contract regression test is source-text based and does not include Hamper as a required overlay owner.** `scripts/test-shell-navigation-contract.mjs` asserts the generic Shell hook and Home/Stocktake scanner integrations, but the checked source assertions do not require Hamper's `scannerOpen` to register with the hook. This leaves the exact omission found in the feature source undetected. | Add a Hamper-specific assertion only after the chosen scanner/overlay lifecycle contract is implemented. Prefer an integration behavior test over a string-only assertion. |
+
+### 11.2 Shared modal and scroll-lock contracts
+
+| ID | Severity | Finding and evidence | Required disposition |
+|---|---|---|---|
+| EA-35 | P1 | **Hamper modal surfaces do not participate in the documented shared body scroll-lock service.** The repository already has `useBodyScrollLock(active)` backed by reference-counted `acquireBodyScrollLock`; `UI_OVERLAY_ARCHITECTURE.md` says modal/backdrop layouts must use this shared service and must not implement independent overflow snapshots. The inspected Hamper experience, `useModalFocus`, Draft Library and `BarcodeScanner` do not import/call this hook. | Assign scroll-lock ownership to the top modal/full-screen owner and acquire/release through the existing shared service. Coordinate nested dialogs so the reference count remains valid. Test iOS body scroll and position restoration on a physical device. |
+| EA-36 | P1 | **Scanner declares modal semantics without a complete modal interaction contract.** `BarcodeScanner` renders `role="dialog"`, `aria-modal="true"` and a labelled heading, but does not use the Hamper focus helper or another focus-scope primitive. Source inspection shows no explicit initial focus, Tab containment or focus restoration in the component. It also lacks Shell suppression and shared body scroll lock. | Treat scanner as a full-screen modal surface: register Shell suppression, acquire body lock, establish focus scope and initial focus, restore focus to the scanner trigger, and coordinate Escape/Back only with the scanner's existing close gate and camera lease lifecycle. Do not bypass camera teardown to satisfy a visual transition. |
+| EA-37 | P2 | **The local modal focus helper is a minimal trap, not a complete reusable focus-scope implementation.** It selects buttons, inputs, selects, textareas and tabindex elements; it does not include anchors or contenteditable elements, nor filter all hidden/inert descendants. It captures the active element, focuses the first match and traps Tab at the endpoints. It is useful for current simple dialogs but its name/usage must not be mistaken for full application modal isolation. | Either constrain and document this helper for the exact simple dialog descendants, or adopt/extend a verified focus-scope primitive for richer dialogs. Keep Shell inertness, scroll lock and stacking as separate ownership concerns. |
+
+### 11.3 Scanner entry, result and exit lifecycle
+
+| ID | Severity | Finding and evidence | Required disposition |
+|---|---|---|---|
+| EA-38 | P1 — verify in runtime | **The one-shot scanner result path appears to unmount before its presentation exit milestone.** In `BarcodeScanner`, the single-result wrapper sets `isClosing=true` and calls the feature's `onDetected`. Hamper's caller immediately executes `setScannerOpen(false)` in that callback. The scanner's `finishClose` / `tryCompleteClose` path expects a presentation animation event plus camera lease release and disposal milestones before calling `onClose`; immediate parent unmount can prevent that presentation event. The scanner hook does invoke asynchronous `session.close()` during effect cleanup, so this is not evidence that the camera is necessarily leaked; it is evidence that the intended coordinated exit callback/animation may be bypassed. | Verify with a real one-shot scan and lifecycle logs. Keep the scanner mounted until its own close coordinator reports completion, then let the feature clear `scannerOpen`. Confirm camera lease release, session disposal, focus return and Shell navigation restoration. Preserve the existing scanner lifecycle contract. |
+| EA-39 | P2 | **Scanner trigger focus return is not explicitly owned by Hamper.** Product Detail captures and restores its trigger, and the Draft panel has a return-focus path. The scanner-open path shown in Hamper does not retain the scanner button as a focus-return target. | Capture the invoking trigger when opening scanner and restore it only after the scanner exit/camera teardown gate has completed and the trigger remains connected. |
+
+### 11.4 Important evidence distinction
+
+The following are now source-confirmed:
+- Hamper browser fixtures mount the feature in isolation and omit the authenticated Shell/Journey navigation layer.
+- VS-01 presentation checks include CSS rule presence and screenshots, while also having meaningful reduced-motion and focus assertions.
+- VS-02 mobile test explicitly validates the vertical list-plus-inspector composition.
+- The shared body scroll-lock service exists and is documented as the modal lock coordinator; the inspected Hamper surfaces and BarcodeScanner do not call its hook.
+- BarcodeScanner has an explicit multi-milestone close coordinator, while the Hamper single-result callback immediately clears the parent's scanner-open state.
+
+The following remain runtime-unverified:
+- Whether the one-shot scan path visibly skips its exit animation on all target browsers.
+- Whether camera teardown always completes safely during the immediate unmount path.
+- Actual background scroll, focus escape, touch hit testing and screen-reader behavior with the full Shell mounted.
+- iOS Safari and Android Chrome behavior under keyboard, safe area, orientation and browser lifecycle changes.
+
+### 11.5 Updated next verification sequence
+
+1. **ED-RECON-02C — Integrated Shell fixture and modal contract:** reproduce scanner, Product Detail, Draft Inspector, Destination and destructive dialog inside the real authenticated Shell.
+2. **ED-RECON-02D — Scanner close/focus/scroll lifecycle:** trace one-shot result, manual close, interrupted close, page hide/show, camera lease release, focus restoration and Shell return.
+3. **ED-RECON-02E — Draft Library mobile retrieval:** prototype focused mobile detail and back-to-list retention; do not accept vertical stacking as the final experience merely because it has no horizontal overflow.
+4. **ED-RECON-02F — Presentation test quality:** convert key assertions from CSS fingerprints into observable task, geometry, accessibility and motion outcomes.
+5. Continue ED-VISUAL-03, ED-INTERACTION-04, ED-MOTION-05, ED-PLATFORM-06 and ED-PCR-07 as the coordinated reconstruction defined in §10.7.
+
+**Current disposition:** this pass extends the forensic evidence; it does not authorize source changes. VS-01/02 remain implementation-complete but ED-partial. No scanner fix, modal refactor, VS-03 work, merge or deployment was performed.
