@@ -77,6 +77,17 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
   const destinationMotion = useMotionSheetPresence(vm.destinationOpen, () => vm.setDestinationOpen(false));
   const destinationRef = useModalFocus<HTMLElement>(destinationMotion.isPresent && !destinationMotion.isExiting, destinationMotion.requestClose);
   const detailMotion = useMotionSheetPresence(Boolean(vm.detailProduct), vm.closeProduct);
+  const detailWasPresentRef = useRef(false);
+  useEffect(() => {
+    if (detailMotion.isPresent) {
+      detailWasPresentRef.current = true;
+      return;
+    }
+    if (!detailWasPresentRef.current) return;
+    detailWasPresentRef.current = false;
+    const target = detailReturnFocusRef.current;
+    if (target?.isConnected) target.focus();
+  }, [detailMotion.isPresent]);
   useEffect(() => { if (vm.detailProduct) setRetainedDetailProduct(vm.detailProduct); }, [vm.detailProduct]);
   useEffect(() => {
     const media = window.matchMedia('(max-width: 760px)');
@@ -420,7 +431,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
         <div className="hamper-vs01__mobile-detail">
           <div className="hamper-vs01__mobile-detail-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) detailMotion.requestClose(); }} />
           <MotionSheet className="hamper-vs01__mobile-detail-sheet" exiting={detailMotion.isExiting} onAnimationEnd={detailMotion.onAnimationEnd}>
-            <ProductDetail product={retainedDetailProduct} quantity={vm.pendingQuantity} setQuantity={vm.setPendingQuantity} onClose={detailMotion.requestClose} onAdd={() => openDestination(retainedDetailProduct)} busy={vm.busy} canAdd={vm.authReady && Boolean(vm.userId)} modal={!vm.destinationOpen && !vm.draftPanelOpen} restoreFocus={!vm.destinationOpen && !vm.draftPanelOpen} />
+            <ProductDetail product={retainedDetailProduct} quantity={vm.pendingQuantity} setQuantity={vm.setPendingQuantity} onClose={detailMotion.requestClose} onAdd={() => openDestination(retainedDetailProduct)} busy={vm.busy} canAdd={vm.authReady && Boolean(vm.userId)} modal={!vm.destinationOpen && !vm.draftPanelOpen} restoreFocus={false} />
           </MotionSheet>
         </div>
       )}
