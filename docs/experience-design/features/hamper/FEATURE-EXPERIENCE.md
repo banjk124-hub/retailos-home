@@ -33,9 +33,11 @@ Tại commit 8331a58f26f539bcd7652d21ba4fa491df0d3bb9:
 
 Đây là baseline lịch sử, không phải mô tả cấu trúc hiện tại của branch sau rebuild.
 
-## 4. Cấu trúc đã triển khai
+## 4. Cấu trúc triển khai tại baseline PR #339 — lịch sử
 
-### Thành phần và trách nhiệm
+Phần này ghi lại implementation cũ để bảo toàn lineage và quyết định migration; **không mô tả source hiện tại sau HMP-RD-05**. Kiến trúc trải nghiệm hiện tại thuộc ED_EXPERIENCE_ARCHITECTURE.md; source và acceptance theo từng VS thuộc RD05_FEATURE_IMPLEMENTATION.md.
+
+### Thành phần và trách nhiệm tại baseline cũ
 
 | Thành phần | Trách nhiệm |
 |---|---|
