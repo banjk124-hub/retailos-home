@@ -38,7 +38,7 @@ function toDraftError(error: unknown, fallback: string): string {
 }
 
 function createCollection(name: string, type: 'display' | 'customer', customer: HamperDraftCollection['customer']): HamperDraftCollection {
-  return { collectionType: type, name: name.trim() || 'Bộ quà mới', customer, giftSets: [defaultGiftSet()] };
+  return { collectionType: type, name: name.trim(), customer, giftSets: [defaultGiftSet()] };
 }
 
 export function useHamperCatalogDrafts() {
@@ -123,10 +123,15 @@ export function useHamperCatalogDrafts() {
     const { data } = client.auth.onAuthStateChange((_event, session) => {
       if (!alive) return;
       authStateSequenceRef.current += 1;
-      draftLoadSequenceRef.current += 1;
-      currentOwnerIdRef.current = session?.user.id ?? null;
-      setUserId(currentOwnerIdRef.current);
+      const nextOwnerId = session?.user.id ?? null;
+      const ownerChanged = currentOwnerIdRef.current !== nextOwnerId;
+      currentOwnerIdRef.current = nextOwnerId;
       setAuthReady(true);
+      // Token refreshes and same-owner SIGNED_IN events are not account switches.
+      // Preserve the employee's active Draft and open ED surface across sibling tabs.
+      if (!ownerChanged) return;
+      draftLoadSequenceRef.current += 1;
+      setUserId(nextOwnerId);
       setDraftsReady(false);
       setDrafts([]);
       setActiveDraft(null);
@@ -251,7 +256,8 @@ export function useHamperCatalogDrafts() {
     setError('');
     try {
       if (input.createType) {
-        const collection = createCollection(input.collectionName ?? '', input.createType, input.createType === 'customer' ? input.customer ?? null : null);
+        if (!input.collectionName?.trim()) throw new Error('Vui lòng nhập tên bộ quà.');
+        const collection = createCollection(input.collectionName, input.createType, input.createType === 'customer' ? input.customer ?? null : null);
         const firstSet = collection.giftSets[0];
         firstSet.name = input.giftSetName?.trim() || 'Bộ quà 01';
         firstSet.lines.push({
