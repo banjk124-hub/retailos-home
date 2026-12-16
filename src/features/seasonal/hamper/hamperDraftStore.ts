@@ -209,6 +209,7 @@ export async function listHamperDraftLibrary(ownerId: string): Promise<{
     return await new Promise((resolve, reject) => {
       const transaction = database.transaction([DRAFTS_STORE, ACTIVE_STORE, QUARANTINE_STORE], 'readwrite');
       const draftsStore = transaction.objectStore(DRAFTS_STORE);
+      const activeStore = transaction.objectStore(ACTIVE_STORE);
       const quarantineStore = transaction.objectStore(QUARANTINE_STORE);
       const valid: HamperDraftRecord[] = [];
       const newlyQuarantined: HamperQuarantinedDraftSummary[] = [];
@@ -233,6 +234,14 @@ export async function listHamperDraftLibrary(ownerId: string): Promise<{
       };
       transaction.onerror = () => fail(transaction.error ?? new Error('Không thể đọc thư viện bản nháp Hamper.'));
       transaction.onabort = () => fail(transaction.error ?? new Error('Giao dịch cách ly bản nháp Hamper bị hủy.'));
+
+      let activeDraftId: string | null = null;
+      const activeRead = activeStore.get(ownerId);
+      activeRead.onerror = () => fail(activeRead.error ?? new Error('Không thể đọc bản nháp đang mở.'));
+      activeRead.onsuccess = () => {
+        const pointer = activeRead.result as ActiveDraftRecord | undefined;
+        activeDraftId = pointer?.ownerId === ownerId && typeof pointer.draftId === 'string' ? pointer.draftId : null;
+      };
 
       const quarantineRead = quarantineStore.index('ownerId').getAll(ownerId);
       quarantineRead.onerror = () => fail(quarantineRead.error ?? new Error('Không thể đọc danh sách bản nháp cần khôi phục.'));
@@ -273,7 +282,13 @@ export async function listHamperDraftLibrary(ownerId: string): Promise<{
           });
           const remove = cursor.delete();
           remove.onerror = () => fail(remove.error ?? new Error('Đã lưu bản sao khôi phục nhưng chưa thể cách ly bản ghi lỗi.'));
-          remove.onsuccess = () => cursor.continue();
+          remove.onsuccess = () => {
+            if (activeDraftId === String(cursor.primaryKey)) {
+              const clearPointer = activeStore.delete(ownerId);
+              clearPointer.onerror = () => fail(clearPointer.error ?? new Error('Không thể làm sạch con trỏ bản nháp đã cách ly.'));
+              clearPointer.onsuccess = () => cursor.continue();
+            } else cursor.continue();
+          };
         };
       };
     });
@@ -401,7 +416,7 @@ export async function getActiveHamperWorkingDraft(ownerId: string): Promise<Hamp
       const draftRequest = drafts.get(pointer.draftId);
       draftRequest.onerror = () => reject(draftRequest.error ?? new Error('Không thể khôi phục bản nháp đang mở.'));
       draftRequest.onsuccess = () => {
-        if (!validDraft(draftRequest.result, ownerId)) { reject(new Error('Bản nháp đang mở không hợp lệ; các bản nháp khác được giữ nguyên.')); return; }
+        if (!validDraft(draftRequest.result, ownerId)) { resolve(undefined); return; }
         resolve(draftRequest.result);
       };
     };
