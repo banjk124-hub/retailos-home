@@ -1,6 +1,6 @@
 # Hamper tự chọn — Feature Experience Record
 
-**Status:** Historical PR #339 baseline plus current HMP-RD-05 VS-01 implementation record. The current experience authority is [ED_EXPERIENCE_ARCHITECTURE.md](../../../seasonal/hamper/ED_EXPERIENCE_ARCHITECTURE.md); the current implementation status is [RD05_FEATURE_IMPLEMENTATION.md](../../../seasonal/hamper/RD05_FEATURE_IMPLEMENTATION.md). Runtime/device acceptance remains separate.  
+**Status:** Historical PR #339 baseline plus current HMP-RD-05 VS-01/VS-02 implementation and ED remediation record. VS-01/02 are implemented and merged, but ED realization is Partial / remediation required (ED-AUDIT-01). The current experience authority is [ED_EXPERIENCE_ARCHITECTURE.md](../../../seasonal/hamper/ED_EXPERIENCE_ARCHITECTURE.md); implementation status is [RD05_FEATURE_IMPLEMENTATION.md](../../../seasonal/hamper/RD05_FEATURE_IMPLEMENTATION.md). Runtime/device acceptance remains separate.  
 **Current source:** PR #339 merged at `3344769dea96267d861717e833581e17b1d0e01f`.  
 **Owner direction:** One App = one store; saved-Hamper cache is App-scoped; Working State is employee-local; Temporary Working Basket is device-local only. Supabase is for explicitly committed shared Hamper mutations, not draft/search/catalog reads.  
 **Production:** unchanged.
