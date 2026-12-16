@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, Check, ChevronRight, CircleAlert, ClipboardList, Minus, PackagePlus, Plus, Search, ShoppingBag, ShoppingBasket, Trash2, X, Camera } from 'lucide-react';
 import { Icon } from '../../../shared/icons';
 import { MotionButton, MotionCascade, MotionSheet, useMotionSheetPresence } from '../../../shared/motion';
@@ -302,7 +303,10 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
       {vm.error && !destinationMotion.isPresent && !vm.draftPanelOpen && <div className="hamper-vs01__notice is-error" role="alert"><span>{vm.error}</span><button type="button" onClick={() => vm.setError('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
       {vm.notice && !destinationMotion.isPresent && !vm.draftPanelOpen && <div className="hamper-vs01__notice" role="status"><Icon icon={Check} size={17} />{vm.notice}<button type="button" onClick={() => vm.setNotice('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
 
-      {scannerOpen && <BarcodeScanner mode="single" onDetected={(value) => { vm.setQuery(value); }} onClose={() => setScannerOpen(false)} />}
+      {scannerOpen && createPortal(
+        <BarcodeScanner mode="single" onDetected={(value) => { vm.setQuery(value); }} onClose={() => setScannerOpen(false)} />,
+        document.body,
+      )}
 
       <MotionCascade as="div" className="hamper-vs01__workspace" step="short">
         <main className="hamper-vs01__catalog">
