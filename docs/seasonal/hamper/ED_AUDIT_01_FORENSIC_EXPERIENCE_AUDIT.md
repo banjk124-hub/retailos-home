@@ -463,3 +463,26 @@ The next exact-head run is now known and must replace the older pending-only not
 
 
 **Follow-up source review and no-debt correction:** the Shell Page already reserves the mobile Feature Dock area through `.app-shell.has-shell-navigation`. The additional 82px added inside `.hamper-vs02` duplicated that owner and was removed in commit `694fec8199b26b071984dfb02d633b633b5928b4`. The integration assertion now scrolls the actual document to its end and measures the inspector against the fixed Dock, rather than relying on `scrollIntoViewIfNeeded`; this is committed in `4999dd96f46c27e64c7273bb1507432dc41b19a6`. Source review also confirmed `isScannerSupportedDevice()` is evaluated during Hamper render, so the iPhone identity is now applied after Home/Tết is mounted but **before** Hamper mounts, in commit `15a6d5731995a7e2e055ba8d2928ad3f23f55f54`. These changes remove duplicate spacing and ensure the device-capability test actually exercises the intended branch.
+
+
+### 12.6 Browser artifact review and corrected Draft Library journey — 2026-12-16
+
+CI #4013 / run `49846696334` on head `4890c18349bb799e0e64ba0f3b550901529f77d7` completed **FAIL** at **49/50 Data Platform tests**. Preflight, Auth Worker, Data Worker, responsive/runtime evidence and the Scanner Shell/focus test passed. The remaining authenticated-shell test failed when it attempted to click `Bản nháp có sẵn`.
+
+The run artifact `retailos-ui-runtime-evidence` (artifact ID `17022092651`) was downloaded and inspected. Its failure screenshot shows the **Active Draft Inspector**, not the Draft Library. In that state, the real navigation action is `Mở thư viện bản nháp`; `Bản nháp có sẵn` belongs to the Add Destination choice surface and was being matched while that previous sheet was exiting. The locator was therefore resolving to a transient, soon-to-be-detached button. This is a wrong-journey test action, not a reason to change the product UI or add a timeout/force click.
+
+**Correction:** the test now clicks the actual Active Draft Inspector action `Mở thư viện bản nháp`, asserts the VS-02 surface is visible, then locates the created Draft card. Commit: `fd85554046cb2113beb7317339fed6b063c9b219`. A fresh exact-head CI run is required; no result is inferred from the prior run.
+
+The same artifact provides the first systematic rendered evidence for the ED audit. Screenshots include:
+- `hamper-vs01-mobile-catalog.png`: empty Catalog state with a large unused content field and generic artwork fallback.
+- `hamper-vs01-mobile-product-detail.png`: Product Detail opens as a near-full-height mobile sheet, with a large neutral image placeholder and a simple identity/price/stock/quantity/action stack.
+- `hamper-vs01-mobile-add-destination.png` and `hamper-vs01-mobile-existing-destination.png`: Add Destination is a second sheet layered over Product Detail; existing Draft destinations are presented as nested cards.
+- `hamper-vs01-mobile-draft-inspector.png`: success notice is inserted into the active Draft flow and shifts the work surface; the current Draft context is visually separate from the Catalog.
+- `hamper-vs02-mobile-library.png`: success and recovery notices precede and push down the Work Queue; the mobile view is a long list-first composition.
+- `hamper-vs01-desktop-inspector.png`: a full-width conflict notice pushes the desktop Catalog down; Catalog and Product Detail inspector use a two-column layout.
+- `hamper-vs02-desktop-library-inspector.png`: desktop Draft Library uses a list plus right inspector, with repeated card grammar and Recovery below.
+- `hamper-vs01-mobile-reduced-motion.png`: static reduced-motion capture only.
+
+These images are **static browser captures**, not proof of animation timing, interaction physics, physical iOS/Android behavior or accessibility acceptance. They establish current composition and layout facts that ED reconstruction must address. The screenshots are from the existing VS-01/VS-02 implementation at the run's source head; the subsequent test-only correction does not change these surfaces.
+
+**Current disposition:** real Home → Tết → Hamper, scanner overlay and responsive/runtime checks pass on the tested head. The authenticated Draft Library path has been corrected in source test code and remains unverified until the next exact-head CI completes. 02C remains In Progress.
