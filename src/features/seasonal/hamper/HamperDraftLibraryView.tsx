@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import {
   AlertTriangle, ArrowLeft, ArchiveRestore, CheckCircle2, ChevronRight,
   Clock3, Download, FileWarning, MoreHorizontal, Pencil, Plus,
@@ -83,7 +83,7 @@ export default function HamperDraftLibraryView({
   const [deleteTarget, setDeleteTarget] = useState<HamperDraftRecord | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [recoveryMessage, setRecoveryMessage] = useState('');
-  const renameDialogRef = useModalFocus<HTMLElement>(Boolean(renameTarget), () => setRenameTarget(null));
+  const renameDialogRef = useModalFocus<HTMLFormElement>(Boolean(renameTarget), () => setRenameTarget(null));
   const deleteDialogRef = useModalFocus<HTMLElement>(Boolean(deleteTarget), () => setDeleteTarget(null));
 
   const selectedDraft = useMemo(
@@ -96,7 +96,7 @@ export default function HamperDraftLibraryView({
     setRenameValue(draft.collection.name);
   };
 
-  const confirmRename = async (event: React.FormEvent<HTMLFormElement>) => {
+  const confirmRename = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!renameTarget || actionBusy) return;
     setActionBusy(true);
@@ -183,7 +183,7 @@ export default function HamperDraftLibraryView({
           <Icon icon={ArrowLeft} size={18} /><span>Danh mục</span>
         </MotionButton>
         <div className="hamper-vs02__heading">
-          <span className="hamper-vs02__eyebrow">HAMPer WORKSPACE · LOCAL LIBRARY</span>
+          <span className="hamper-vs02__eyebrow">HAMPER WORKSPACE · LOCAL LIBRARY</span>
           <h1>Bản nháp trên thiết bị này</h1>
           <p>Công việc chưa hoàn tất chỉ thuộc phiên nhân viên và thiết bị này. Không đồng bộ lên thiết bị khác.</p>
         </div>
@@ -292,7 +292,7 @@ export default function HamperDraftLibraryView({
                   </section>
                 ))}
               </div>
-              <MotionButton variant="brand" type="button" block disabled={busy || actionBusy} onClick={() => void resume(selectedDraft.draftId)}>Tiếp tục bản nháp <Icon icon={ChevronRight} size={17} /></MotionButton>
+              <MotionButton variant="brand" type="button" disabled={busy || actionBusy} onClick={() => void resume(selectedDraft.draftId)}>Tiếp tục bản nháp <Icon icon={ChevronRight} size={17} /></MotionButton>
             </>
           ) : (
             <div className="hamper-vs02__inspector-empty">
@@ -307,7 +307,7 @@ export default function HamperDraftLibraryView({
       {renameTarget && (
         <div className="hamper-vs02__dialog-layer">
           <button type="button" className="hamper-vs02__dialog-backdrop" aria-label="Hủy đổi tên" onClick={() => setRenameTarget(null)} />
-          <form ref={renameDialogRef as React.RefObject<HTMLFormElement>} className="hamper-vs02__dialog" role="dialog" aria-modal="true" aria-labelledby="hamper-vs02-rename-title" onSubmit={(event) => void confirmRename(event)}>
+          <form ref={renameDialogRef} className="hamper-vs02__dialog" role="dialog" aria-modal="true" aria-labelledby="hamper-vs02-rename-title" onSubmit={(event) => void confirmRename(event)}>
             <span className="hamper-vs02__dialog-icon"><Icon icon={Pencil} size={21} /></span>
             <h2 id="hamper-vs02-rename-title">Đổi tên bản nháp</h2>
             <p>Chỉ thay đổi tên của bản nháp cục bộ này. Nội dung Gift Set và Product Line được giữ nguyên.</p>
