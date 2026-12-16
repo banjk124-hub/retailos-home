@@ -399,4 +399,44 @@ test('HMP-RD-04 migrates one v3 employee draft and supports isolated multi-draft
     return store.getHamperQuarantinedDraft('employee-a', quarantineId);
   }, restorableQuarantineId);
   expect(restoredQuarantine).toBeUndefined();
+
+  const contextDraft = await page.evaluate(async () => {
+    const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
+    const firstGiftSetId = crypto.randomUUID();
+    const secondGiftSetId = crypto.randomUUID();
+    const draft = await store.createHamperWorkingDraft({
+      ownerId: 'employee-a',
+      collection: {
+        collectionType: 'display',
+        name: 'Context persistence test',
+        customer: null,
+        giftSets: [
+          { giftSetId: firstGiftSetId, name: 'First', setQuantity: 1, lines: [] },
+          { giftSetId: secondGiftSetId, name: 'Second', setQuantity: 1, lines: [] },
+        ],
+      },
+    });
+    const saved = await store.saveHamperWorkingDraft({
+      ownerId: 'employee-a',
+      draftId: draft.draftId,
+      expectedLocalRevision: draft.localRevision,
+      collection: draft.collection,
+      lastSelectedGiftSetId: secondGiftSetId,
+    });
+    const contextOnly = await store.updateHamperWorkingDraftContext({
+      ownerId: 'employee-a',
+      draftId: saved.draftId,
+      expectedLocalRevision: saved.localRevision,
+      selectedGiftSetId: firstGiftSetId,
+    });
+    return { saved, contextOnly, firstGiftSetId, secondGiftSetId };
+  });
+  expect(contextDraft.saved).toMatchObject({
+    localRevision: 1,
+    lastSelectedGiftSetId: contextDraft.secondGiftSetId,
+  });
+  expect(contextDraft.contextOnly).toMatchObject({
+    localRevision: 1,
+    lastSelectedGiftSetId: contextDraft.firstGiftSetId,
+  });
 });
