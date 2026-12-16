@@ -336,17 +336,16 @@ An issue/milestone is closed only when:
 
 ---
 
-## 7. Current continuation checkpoint
+## 7. Current continuation checkpoint — 2026-12-16
 
-**Program state:** HMP-RD-01 through HMP-RD-03 are merged. HMP-RD-04 is active in PR #364 on `hamper/rd-04-persistence-integration`. IndexedDB v4 multi-draft foundation, nested Supabase schema/RPC/RLS and app-scoped authoritative reconciliation are implemented; DEV migrations `20261215163200` through `20261215164720` are applied and verified. Exact-head CI is the remaining RD-04 gate. PR #339 source rebuild and PR #356 technical documentation remain historical implementation baselines, not frozen business requirements.
+**Verified current main:** 91875f2cbdab50adb51941d5464221710a215b66 (post-PR #366 squash merge).  
+**Program state:** HMP-RD-01 through HMP-RD-04 are closed and merged. HMP-RD-05 VS-01 (PR #365) and VS-02 (PR #366) are implemented and merged. ED realization for both slices is Partial; ED remediation is the active continuation and must close before VS-03. The prior RD-04-active / legacy-route-not-yet-switched status below is historical and superseded.
 
-**Current main reviewed:** `69ebf12b378c118390e0f0f1d96be2e1c90e01fd` (2026-12-15).
+**Verified implementation baseline:** Seasonal normalized cache; Hamper Feature Cache and row diff; IndexedDB v5 multi-draft stores and owner-scoped quarantine/recovery; nested Collection/Gift Set/Product Line persistence and app-scoped authoritative reconciliation. VS-01 owns Catalog → Product Detail → Add Destination → first local Working Draft. VS-02 owns Draft Library, per-Draft context and local recovery. PCR-01 boundaries remain protected. Production rollout is not claimed.
 
-**Verified implementation baseline:** Seasonal normalized cache; Hamper Feature Cache and row diff; IndexedDB v4 multi-draft stores and legacy bridge; nested Collection/Gift Set/Product Line tables and RPCs in DEV; app-scoped Collection invalidation subscriber; authoritative reconciliation; temporary flat read projection and schema-version fence. The legacy route/UI has not yet been switched to the nested model.
+**Active continuation:** [ED-AUDIT-01 — Forensic Experience Audit](./hamper/ED_AUDIT_01_FORENSIC_EXPERIENCE_AUDIT.md). Continue remediation within VS-01/02 only: ED-RECON-02 (surface/navigation/state and Shell/Dock trace), ED-MOTION-03 (element choreography and interaction physics), ED-VISUAL-04 (task-specific composition), ED-PCR-05 (data-truth reconciliation), ED-IMPLEMENT-06 and ED-ACCEPT-07. Do not start VS-03 until the remediation and acceptance gates close, unless the owner explicitly reprioritizes.
 
-**Current target:** Display/Customer Pick Collections; multiple Gift Sets; Product Lines; multiple device-local Working Drafts; explicit atomic commit; post-commit realtime and authoritative cache reconciliation. Catalog is the landing view. POS bundle-code integration remains deferred.
-
-**Next:** complete exact-head CI and final review for PR #364, then merge only after all required checks pass. RD-05 switches the redesigned experience to the nested repository contract and retires the legacy mirror after consumer migration. RD-06 runs integrated two-device/offline/physical-device acceptance. Keep the Seasonal Tết parser issue scoped separately. Production migration or rollout requires separate approval.
+**Future VS goals:** VS-03 Gift Set Editor; VS-04 Collection Review and explicit Commit; VS-05 Picked Gift Baskets and Collection Detail; VS-06 legacy retirement and cross-surface integration. These remain planned and not started. RD-06 remains the integrated two-device/offline/physical-device acceptance phase. Keep Seasonal Tết parser work scoped separately. Production migration or rollout requires separate approval.
 
 ## 8. Owner-directed re-sequencing — 2026-12-14
 
