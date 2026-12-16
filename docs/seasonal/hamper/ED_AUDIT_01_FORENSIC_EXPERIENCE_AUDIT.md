@@ -400,3 +400,47 @@ The following remain runtime-unverified:
 5. Continue ED-VISUAL-03, ED-INTERACTION-04, ED-MOTION-05, ED-PLATFORM-06 and ED-PCR-07 as the coordinated reconstruction defined in §10.7.
 
 **Current disposition:** this pass extends the forensic evidence; it does not authorize source changes. VS-01/02 remain implementation-complete but ED-partial. No scanner fix, modal refactor, VS-03 work, merge or deployment was performed.
+
+
+---
+
+## 12. ED-RECON-02C — integrated Shell and modal remediation checkpoint
+
+**Execution branch:** `docs/hamper-ed-audit-01-handoff` (PR #367).  
+**Scope:** VS-01/VS-02 experience remediation only. No business schema, migration, PCR-01 mutation boundary, Worker, deployment or VS-03 work.
+
+### 12.1 Source changes now present in this PR
+
+| Area | Change | Contract preserved |
+|---|---|---|
+| Hamper overlay owner | `HamperCatalogExperience` now registers blocking overlay state through `useShellNavigationOverlay` and acquires `useBodyScrollLock` for scanner, destination, destructive confirmation, mobile Product Detail/Draft Inspector and Draft Library child dialogs. | Existing Shell owner registry and reference-counted body-lock service remain the only shared owners; no parallel overlay manager. |
+| Draft Library child dialogs | `HamperDraftLibraryView` reports rename/delete modal presence to the Hamper Page owner. | The Library retains ownership of its dialog state and callbacks; the parent only coordinates Shell visibility and scroll lock. |
+| Focus scope | `useModalFocus` now includes links/contenteditable controls, excludes hidden/inert/aria-hidden/non-rendered descendants, handles focus leaving the dialog, and restores only a still-connected trigger. | Existing local feature focus helper remains local; no global focus manager introduced. |
+| Scanner focus and exit | `BarcodeScanner` now captures/restores invoking focus, contains Tab, routes Escape through the existing close coordinator and stays mounted until its own close milestones complete. Hamper no longer clears `scannerOpen` in the immediate one-shot detection callback; it waits for scanner `onClose`. | Camera lease, session disposal and scanner close coordinator remain authoritative; no decoder/camera engine rewrite. |
+| Mobile Draft Library geometry | VS-02 mobile bottom reserve now accounts for the fixed mobile Shell Dock plus safe area. | Existing Dock remains Shell-owned; no duplicate navigation or content mutation. |
+
+### 12.2 Integrated fixture and test coverage added
+
+- Added `tests/fixtures/hamper-auth-shell.html` and `hamper-auth-shell.tsx`. The fixture mounts the real `ShellNavigationProvider`, `JourneyControllerProvider`, `AuthenticatedShellPresentationRoot`, `ActivePageHost`, `PersistentShellNavigation`, Journey registry and actual Tết → Hamper entry path. It keeps the existing isolated VS-01/VS-02 fixture for fast domain tests.
+- Added `tests/browser/hamper-auth-shell.spec.ts` to the Data Platform Playwright configuration.
+- Browser scenarios now exercise: authenticated Home → Tết → Hamper entry; Product Detail modal; Add Destination modal; Escape/exit; Shell suppression/restoration; body scroll lock/release; focus containment/restoration; Draft Library destructive dialog; mobile inspector-to-Dock clearance; scanner full-screen Shell suppression and focus presence.
+- The existing VS-01/VS-02 suites remain in place; this integration fixture supplements rather than replaces them.
+
+### 12.3 Verification state and evidence boundary
+
+- First exact-head CI attempt `49808399659` failed during preflight because `scripts/test-seasonal-tet-data.mjs` still asserted the old source string `previousFocus?.focus()`. The implementation now guards `previousFocus?.isConnected`; the source assertion was updated to verify that connected-trigger contract instead of the obsolete implementation fingerprint.
+- A subsequent exact-head CI run `49808628225` was started after the assertion correction. Its result must be read from the exact current PR head before 02C is marked closed.
+- No local shell, browser or physical-device execution was available during this source-edit pass. Do not claim Playwright scenarios passed until the CI job and its artifacts are inspected.
+- The scanner integration test uses an iPhone user-agent override in Chromium to exercise the feature's device gate; it is not a physical camera test. Camera permission/hardware, iOS Safari and Android Chrome still belong to runtime/device acceptance.
+- No camera leak is inferred from the prior source risk; this change preserves the existing multi-milestone close coordinator and removes the premature parent unmount.
+
+### 12.4 02C closure criteria
+
+02C is not closed until all of the following are true:
+1. Exact-head preflight and TypeScript/production build pass.
+2. Full required RetailOS CI passes, including the new authenticated Shell Playwright suite and existing Data Platform/browser suites.
+3. CI artifacts/logs are reviewed; failures are fixed at their owner and the full workflow reruns on the updated PR head.
+4. The PR diff is reviewed for accidental business/PCR-01/dependency/migration/deployment changes.
+5. Remaining physical camera, iOS/Android, screen-reader and performance checks are explicitly handed to the appropriate later acceptance gate; they must not be falsely marked as browser-complete.
+
+**Current status:** source remediation and integration coverage are committed to PR #367; exact-head CI is pending verification. 02C remains **In Progress**, not Closed. Continue within 02C until its gates close; do not start 02D/VS-03 by assumption.
