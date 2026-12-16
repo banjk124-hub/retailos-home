@@ -107,6 +107,10 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
   const submitDestination = async () => {
     if (!vm.pendingProduct) return;
     if (showCreateDestination) {
+      if (!collectionName.trim()) {
+        vm.setError('Vui lòng nhập tên bộ quà.');
+        return;
+      }
       if (destinationType === 'customer' && (!customerName.trim() || !normalizeCustomerPhone(customerPhone) ||
           !Number.isSafeInteger(Number(plannedSetCount)) || Number(plannedSetCount) < 1 ||
           !budgetPerSet.trim() || !Number.isSafeInteger(Number(budgetPerSet)) || Number(budgetPerSet) < 0)) {
@@ -357,12 +361,12 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
             {showCreateDestination ? (
               <div className="hamper-vs01__destination-form">
                 <div className="hamper-vs01__type-switch"><button type="button" aria-pressed={destinationType === 'display'} className={destinationType === 'display' ? 'is-active' : ''} onClick={() => setDestinationType('display')}>Bộ trưng bày</button><button type="button" aria-pressed={destinationType === 'customer'} className={destinationType === 'customer' ? 'is-active' : ''} onClick={() => setDestinationType('customer')}>Bộ khách hàng</button></div>
-                <label className="hamper-vs01__field"><span>Tên bộ quà</span><input value={collectionName} onChange={(event) => setCollectionName(event.target.value)} maxLength={80} placeholder="Ví dụ: Quà Tết gia đình" /></label>
+                <label className="hamper-vs01__field"><span>Tên bộ quà</span><input required value={collectionName} onChange={(event) => setCollectionName(event.target.value)} maxLength={80} placeholder="Ví dụ: Quà Tết gia đình" /></label>
                 {destinationType === 'customer' && <div className="hamper-vs01__customer-fields">
-                  <label className="hamper-vs01__field"><span>Tên khách hàng</span><input value={customerName} onChange={(event) => setCustomerName(event.target.value)} /></label>
-                  <label className="hamper-vs01__field"><span>Số điện thoại</span><input value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} inputMode="tel" /></label>
-                  <label className="hamper-vs01__field"><span>Số bộ dự kiến</span><input value={plannedSetCount} onChange={(event) => setPlannedSetCount(event.target.value)} inputMode="numeric" /></label>
-                  <label className="hamper-vs01__field"><span>Ngân sách mỗi bộ (₫)</span><input value={budgetPerSet} onChange={(event) => setBudgetPerSet(event.target.value)} inputMode="numeric" /></label>
+                  <label className="hamper-vs01__field"><span>Tên khách hàng</span><input required value={customerName} onChange={(event) => setCustomerName(event.target.value)} /></label>
+                  <label className="hamper-vs01__field"><span>Số điện thoại</span><input required value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} inputMode="tel" /></label>
+                  <label className="hamper-vs01__field"><span>Số bộ dự kiến</span><input required value={plannedSetCount} onChange={(event) => setPlannedSetCount(event.target.value)} inputMode="numeric" /></label>
+                  <label className="hamper-vs01__field"><span>Ngân sách mỗi bộ (₫)</span><input required value={budgetPerSet} onChange={(event) => setBudgetPerSet(event.target.value)} inputMode="numeric" /></label>
                 </div>}
                 <label className="hamper-vs01__field"><span>Tên bộ quà đầu tiên</span><input value={giftSetName} onChange={(event) => setGiftSetName(event.target.value)} maxLength={80} /></label>
               </div>
