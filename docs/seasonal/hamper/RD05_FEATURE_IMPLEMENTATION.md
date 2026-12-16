@@ -1,6 +1,6 @@
 # HMP-RD-05 — Feature Implementation
 
-**Status:** VS-01 implementation, automated acceptance, technical-debt review and documentation closeout are complete at PR #365 head `d52f51a7f95bafb35b9eac729e8b0364a8486cce`. Exact-head CI #3920 / run `49725190942` passed. Owner closure and merge are the remaining administrative actions; VS-02 must not start until the PR is merged.
+**Status:** VS-01 is closed and merged in PR #365 at `60800ab297e3d93d5287424dc9b0b406a8820795`. Final PR head `6f284c1ba7e8343e39925d665c5f3682a9af321b` passed exact-head CI #3924 / run `49726247262`. VS-02 may proceed as the next independent vertical slice.
 **Branch:** `hamper/rd-05-feature-implementation`
 **Base:** `main` at merge commit `77000b75e514ef9d6f4f12b58fb4e53de3433c64` (PR #364).
 **Scope:** Replace the legacy Hamper experience with the owner-confirmed Pick Collection / Gift Set / Product Line workflow. Every vertical slice must be designed and verified jointly through ED and PCR-01.
@@ -114,12 +114,12 @@ Remove obsolete flat builder, single Working State mirrors, duplicate save paths
 - VS-01 implementation and automated acceptance completed at PR #365 head `d52f51a7f95bafb35b9eac729e8b0364a8486cce`; CI #3920 / run `49725190942`: **PASS**.
 - Exact-head CI #3920 passed local-equivalent preflight, Cloudflare Auth Worker security tests, Data Worker contract tests, responsive/runtime evidence (6/6 tests) and Data Platform/IndexedDB/recovery browser suite (47/47 tests), including `hamper-vs01.spec.ts`; total browser tests in those two groups: 53 passed.
 - RD-06 remains separate: physical iOS Safari/Android devices, actual camera hardware, cross-device and offline/reconnect acceptance are not claimed.
-- PR #365 is ready for owner closure and merge; this workstream made no deployment, Supabase migration, Production data or schema change.
+- PR #365 merged at `60800ab297e3d93d5287424dc9b0b406a8820795`; this workstream made no deployment, Supabase migration, Production data or schema change.
 
 
 ## 7. VS-01 implementation record — PR #365
 
-**Implementation status:** VS-01 source implementation, targeted browser acceptance and exact-head CI are complete at `d52f51a7f95bafb35b9eac729e8b0364a8486cce` (CI #3920 / run `49725190942` PASS). PR #365 is ready for owner closure and merge. Physical-device acceptance remains RD-06; no deployment is included.
+**Implementation status:** VS-01 source implementation, targeted browser acceptance and exact-head CI are complete at `6f284c1ba7e8343e39925d665c5f3682a9af321b` (CI #3924 / run `49726247262` PASS). PR #365 merged at `60800ab297e3d93d5287424dc9b0b406a8820795`. Physical-device acceptance remains RD-06; no deployment is included.
 
 ### 7.1 ED surface and visual-system decisions implemented
 
@@ -196,4 +196,4 @@ The Catalog-first route's Draft Inspector is a bounded VS-01 working surface. It
 - [ ] Corrupt-draft isolation/quarantine (VS-02 recovery gate; no schema change is introduced in VS-01).
 - [ ] Physical iOS Safari/Android device and camera hardware acceptance (RD-06).
 
-**Current status:** VS-01 is **closed for scope and acceptance**: implementation, browser evidence, PCR-01 boundaries, ED behavior, TD disposition and technical documentation are reconciled; exact-head CI #3920 is green. Physical iOS/Android, camera hardware, device safe-area/keyboard, cross-device and offline/reconnect acceptance remain RD-06 and do not block this browser-validated VS-01 closure. VS-02 is eligible to begin only after PR #365 is merged.
+**Current status:** VS-01 is **closed and merged**: implementation, browser evidence, PCR-01 boundaries, ED behavior, TD disposition and technical documentation are reconciled; exact-head CI #3924 is green. Physical iOS/Android, camera hardware, device safe-area/keyboard, cross-device and offline/reconnect acceptance remain RD-06 and do not block this browser-validated VS-01 closure. VS-02 is now eligible to begin as the next independent slice.
