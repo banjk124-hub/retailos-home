@@ -116,7 +116,6 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
     setDestinationDraftId(startNewDraft ? '' : vm.activeDraft?.draftId ?? '');
     setDestinationGiftSetId(vm.selectedGiftSetId ?? '');
     setShowCreateDestination(startNewDraft);
-    setStartNewDraft(false);
     setCollectionName('');
     setGiftSetName('Bộ quà 01');
     setDestinationType('display');
@@ -141,7 +140,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
         setDestinationError('Vui lòng nhập đủ tên, số điện thoại, số bộ dự kiến và ngân sách mỗi bộ.');
         return;
       }
-      await vm.addToDestination({
+      const created = await vm.addToDestination({
         createType: destinationType,
         collectionName,
         giftSetName,
@@ -152,17 +151,19 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
           budgetPerSet: Number(budgetPerSet),
         } : null,
       });
+      if (created) setStartNewDraft(false);
       return;
     }
     if (!destinationDraftId) {
       setDestinationError('Chọn một bản nháp hoặc tạo bộ quà mới để tiếp tục.');
       return;
     }
-    await vm.addToDestination({
+    const added = await vm.addToDestination({
       draftId: destinationDraftId,
       giftSetId: destinationGiftSetId || undefined,
       giftSetName,
     });
+    if (added) setStartNewDraft(false);
   };
 
   const changeLineQuantity = (lineId: string, delta: number) => {
@@ -245,7 +246,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
         }}
         onResume={async (draftId) => {
           const resumed = await vm.resumeDraft(draftId);
-          if (resumed) setDraftLibraryOpen(false);
+          if (resumed) { setStartNewDraft(false); setDraftLibraryOpen(false); }
           return resumed;
         }}
         onRename={vm.renameDraft}
@@ -420,7 +421,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
           <MotionSheet ref={destinationRef} className="hamper-vs01__destination" role="dialog" aria-modal="true" aria-labelledby="hamper-destination-title" tabIndex={-1} exiting={destinationMotion.isExiting} onAnimationEnd={destinationMotion.onAnimationEnd}>
             <header><div><span className="hamper-vs01__section-kicker">XÁC NHẬN ĐÍCH ĐẾN</span><h2 id="hamper-destination-title">Thêm vào bộ quà nào?</h2><p>{vm.pendingProduct.name} · {vm.pendingQuantity} sản phẩm trong một bộ</p></div><button type="button" className="hamper-vs01__icon-button" onClick={destinationMotion.requestClose} aria-label="Đóng"><Icon icon={X} size={18} /></button></header>
             {(destinationError || vm.error) && <div className="hamper-vs01__notice is-error" role="alert">{destinationError || vm.error}</div>}
-            <div className="hamper-vs01__destination-tabs"><button type="button" aria-pressed={!showCreateDestination} className={!showCreateDestination ? 'is-active' : ''} onClick={() => setShowCreateDestination(false)}>Bản nháp có sẵn</button><button type="button" aria-pressed={showCreateDestination} className={showCreateDestination ? 'is-active' : ''} onClick={() => setShowCreateDestination(true)}>Tạo bộ quà mới</button></div>
+            <div className="hamper-vs01__destination-tabs"><button type="button" aria-pressed={!showCreateDestination} className={!showCreateDestination ? 'is-active' : ''} onClick={() => { setShowCreateDestination(false); setStartNewDraft(false); }}>Bản nháp có sẵn</button><button type="button" aria-pressed={showCreateDestination} className={showCreateDestination ? 'is-active' : ''} onClick={() => { setShowCreateDestination(true); setStartNewDraft(true); }}>Tạo bộ quà mới</button></div>
             {showCreateDestination ? (
               <div className="hamper-vs01__destination-form">
                 <div className="hamper-vs01__type-switch"><button type="button" aria-pressed={destinationType === 'display'} className={destinationType === 'display' ? 'is-active' : ''} onClick={() => setDestinationType('display')}>Bộ trưng bày</button><button type="button" aria-pressed={destinationType === 'customer'} className={destinationType === 'customer' ? 'is-active' : ''} onClick={() => setDestinationType('customer')}>Bộ khách hàng</button></div>
