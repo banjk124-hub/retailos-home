@@ -294,8 +294,15 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
     });
   }, staleSnapshot);
   expect(externalEdit.localRevision).toBe(staleSnapshot.localRevision + 1);
-  await page.locator('.hamper-vs01__draft-inspector')
-    .getByRole('button', { name: 'Tăng số lượng trong một bộ' }).click();
+  // The Draft Inspector is an explicit surface and may be closed while another tab is active.
+  // Re-open it as an employee action before attempting the stale in-memory edit.
+  const draftInspector = page.locator('.hamper-vs01__draft-inspector');
+  if (!(await draftInspector.isVisible())) {
+    await page.getByRole('button', { name: /Bản nháp/ }).click();
+  }
+  await expect(draftInspector).toBeVisible();
+  await expect(draftInspector.getByRole('button', { name: 'Tăng số lượng trong một bộ' })).toBeVisible();
+  await draftInspector.getByRole('button', { name: 'Tăng số lượng trong một bộ' }).click();
   await expect(page.getByRole('alert')).toContainText('Bản nháp vừa được thay đổi ở một nơi khác.');
   const latestAfterConflict = await stalePage.evaluate(async (draftId) => {
     const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
