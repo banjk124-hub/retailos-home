@@ -486,3 +486,14 @@ The same artifact provides the first systematic rendered evidence for the ED aud
 These images are **static browser captures**, not proof of animation timing, interaction physics, physical iOS/Android behavior or accessibility acceptance. They establish current composition and layout facts that ED reconstruction must address. The screenshots are from the existing VS-01/VS-02 implementation at the run's source head; the subsequent test-only correction does not change these surfaces.
 
 **Current disposition:** real Home → Tết → Hamper, scanner overlay and responsive/runtime checks pass on the tested head. The authenticated Draft Library path has been corrected in source test code and remains unverified until the next exact-head CI completes. 02C remains In Progress.
+
+
+### 12.7 Mobile Draft menu stacking and Shell Dock geometry — 2026-12-16
+
+CI #4017 / run `49847875879` exposed a real mobile interaction defect: after the Draft Library opened, the selected Draft's action menu was painted below the Inspector stacking context. Trace evidence showed the Inspector intercepting pointer events over the menu. `MotionCascade` applies transforms to its direct columns, creating independent stacking contexts. The feature-local correction raises the mobile list column above the Inspector column and keeps the Inspector below it; no global z-index or overlay manager was added.
+
+CI #4018 / run `49849128483` confirms that correction: the test opened the Draft menu, found the delete action visible, clicked it, opened the destructive confirmation, verified focus, pressed Escape and verified focus restoration. The remaining failure was the final Dock assertion, which compared the Inspector's bottom to the Dock's top.
+
+Artifact `retailos-ui-runtime-evidence` (ID `17023508662`) shows that the mobile Shell Dock is a **top navigation bar**, not a bottom Dock. The page content begins below it; the screenshot also shows the Draft action menu correctly painted above the Inspector. The old geometry assertion was therefore measuring the wrong edges. It has been replaced with a top-edge contract: after scrolling to page top, the VS-02 content column must begin at or below the Shell Dock's bottom edge. Commit: `0f1b4cedcd97f6d6b9adf30093b6522ec698801c`.
+
+**Current disposition:** preflight, Auth Worker, Data Worker and responsive/runtime passed in #4018. The Draft action-menu interaction and modal focus path passed. The only remaining failure was the incorrect top/bottom geometry assertion, now corrected. A new exact-head CI is required; 02C remains In Progress until it passes and its artifacts are reviewed.
