@@ -20,10 +20,13 @@ Coverage does not prove every contract. Pricing script asserts the single-row re
 | PR #356 integration-map head #3676 / `49246234249` | `fa8650bd3c646e3fe2a47a3ebd1d23b2d062ee93` | PASS; pre-final historical-text correction. Always require green CI on the latest live PR head before merge. |
 | PR #356 synchronized-head CI #3675 / `49245726939` | `aae539928eb0f08ee1408e8e9cd33191f49540f8` | PASS; TypeScript/build, preflight, Auth/Data Worker tests, responsive/runtime evidence and Data Platform recovery tests. The later integration-map follow-up requires its own exact-head CI. |
 
+| Run | Commit | Result |
+|---|---|---|
 | PR #356 final exact-head #3689 / `49279870909` | `fe02e9f635dbb811c91abb50281e55c835a1484b` | PASS; preflight, Auth/Data Worker, responsive/runtime evidence and Data Platform IndexedDB/recovery tests |
 | PR #356 post-merge main #3690 / `49280374399` | `8c1a1101b04e3e40815865c04d85744a60fcdaf7` | IN PROGRESS at this handoff snapshot |
 | PR #366 implementation exact-head #3955 / `49730590617` | `2f812418cc0c8fe6a448360d238654941b4353fb` | PASS; 6 responsive/runtime + 48 Data Platform browser tests (54 total), including VS-02 Draft Library and recovery acceptance |
 | PR #366 final technical-doc head #3956 / `49731315744` | `983e93c3a6268bf89875bfa76a6e09512a90e3ca` | PASS; exact-head CI after ED/PCR-01/README/RD05 documentation reconciliation |
+| PR #366 final Testing & Acceptance head #3957 / `49731824731` | `b83503f23a52bc6f782a94a5d74f9146477fd7ad` | PASS; exact-head CI after Draft Library acceptance and Seasonal parser boundary clarification |
 
 
 ## HMP-RD-05 VS-02 — local Draft Library acceptance
