@@ -9,6 +9,8 @@ import { formatHamperMoney, formatHamperSnapshotDate, getHamperCatalogRowId, has
 import { useHamperCatalogDrafts } from './useHamperCatalogDrafts';
 import HamperDraftLibraryView from './HamperDraftLibraryView';
 import { useModalFocus } from './useModalFocus';
+import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
+import { useShellNavigationOverlay } from '../../../platform/shell/shellNavigationContext';
 import type { HamperDraftCollection, HamperDraftRecord } from './hamperDraftStore';
 import './hamper-vs01.css';
 
@@ -91,6 +93,12 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
   };
   const deleteDialogRef = useModalFocus<HTMLElement>(Boolean(deleteTarget), () => setDeleteTarget(null));
   const draftPanelRef = useModalFocus<HTMLElement>(isMobileViewport && vm.draftPanelOpen, closeDraftPanel, false);
+  // Page-owned modal surfaces must sit above the persistent Shell and lock the viewport.
+  // Keep both contracts active through the complete presence/exit lifecycle.
+  const hasBlockingOverlay = scannerOpen || destinationMotion.isPresent || Boolean(deleteTarget)
+    || (isMobileViewport && (vm.draftPanelOpen || detailMotion.isPresent));
+  useShellNavigationOverlay(hasBlockingOverlay);
+  useBodyScrollLock(hasBlockingOverlay);
   useEffect(() => {
     if (vm.draftPanelOpen && !draftPanelWasOpenRef.current && !draftPanelReturnFocusRef.current) {
       draftPanelReturnFocusRef.current = detailReturnFocusRef.current;
