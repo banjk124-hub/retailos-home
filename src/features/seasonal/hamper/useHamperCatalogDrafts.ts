@@ -347,21 +347,22 @@ export function useHamperCatalogDrafts() {
     }
   }, [currentOwnerIdRef, userId]);
 
-  const removeDraft = useCallback(async (draftId: string) => {
+  const removeDraft = useCallback(async (draftId: string): Promise<boolean> => {
     const ownerId = userId;
-    if (!ownerId || currentOwnerIdRef.current !== ownerId) return;
+    if (!ownerId || currentOwnerIdRef.current !== ownerId) return false;
     const draft = drafts.find((item) => item.draftId === draftId);
-    if (draft?.commitIntent) { setError('Bản nháp đang có giao dịch lưu chưa xác định; không thể xóa.'); return; }
+    if (draft?.commitIntent) { setError('Bản nháp đang có giao dịch lưu chưa xác định; không thể xóa.'); return false; }
     try {
       await deleteHamperWorkingDraft(ownerId, draftId);
-      if (currentOwnerIdRef.current !== ownerId) return;
+      if (currentOwnerIdRef.current !== ownerId) return false;
       setDrafts((current) => current.filter((item) => item.draftId !== draftId));
       if (activeDraft?.draftId === draftId) setActiveDraft(null);
+      return true;
     } catch (cause) {
       if (currentOwnerIdRef.current === ownerId) setError(cause instanceof Error ? cause.message : 'Không thể xóa bản nháp.');
+      return false;
     }
   }, [activeDraft, currentOwnerIdRef, drafts, userId]);
-
 
   const renameDraft = useCallback(async (draftId: string, name: string) => {
     const ownerId = userId;
