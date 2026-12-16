@@ -545,10 +545,11 @@ At the inspected source/document baseline:
 - `HamperCatalogExperience.tsx` still presents destination choices including existing Draft selection and creation of a new collection draft.
 - `HamperLibraryView.tsx` still mixes a local dirty working-state affordance with shared committed Hamper listing.
 - `HamperDraftLibraryView.tsx` and related VS-02 state/UI paths exist in the implementation lineage and require a complete consumer audit.
-- `hamperDraftStore.ts` / owner-scoped multi-draft persistence and migration paths were introduced to support the previous model.
+- `hamperLocalStore.ts` currently declares IndexedDB database version 5 with `catalog`, `working-state`, `working-drafts`, `active-working-drafts` and `working-draft-migrations` stores. These are confirmed source declarations, not proof that every store is still required.
+- `hamperDraftStore.ts` / owner-scoped multi-draft persistence and migration paths were introduced to support the previous model; all APIs, active pointers, migration code, recovery/quarantine and test fixtures require producer/consumer proof before retirement.
 - `hamperCommitCoordinator.ts`, nested Collection/Gift Set/Product Line persistence and revision/idempotency mechanisms exist as foundations to reassess, not automatically discard.
 - `hamperCollectionSync.ts`, app/session invalidation, authoritative reconciliation and committed cache are valid architectural concerns for real committed Hampers.
-- Supabase has legacy flat tables/RPC lineage and later nested persistence/compatibility migrations. Their exact current schema, consumers, RLS, triggers and DEV application state must be re-verified before any migration decision.
+- Supabase migration lineage includes legacy `tet_hampers` / `tet_hamper_items`, nested `tet_hamper_gift_sets` / `tet_hamper_product_lines`, mutation-ledger/idempotency, archive and legacy projection/compatibility migrations. Search results also show a nested RPC path that maintains a legacy flat projection. Exact current schema, active RPC definitions, consumers, RLS, triggers, Realtime publication and DEV applied migration state must be re-verified before any migration decision.
 - Existing docs contain conflicting/stale descriptions of Draft, VS sequencing and completion status. This charter does not claim those documents have already been reconciled.
 
 ### 9.3 Known VS status before corrected reassessment
