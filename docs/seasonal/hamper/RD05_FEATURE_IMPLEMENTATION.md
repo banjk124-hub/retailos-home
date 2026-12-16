@@ -123,7 +123,7 @@ Remove obsolete flat builder, single Working State mirrors, duplicate save paths
 
 | ED discipline | VS-01 implementation |
 |---|---|
-| Surface architecture | Catalog landing View; Product Detail contextual inspector on desktop / bottom sheet on mobile; Add Destination decision overlay; Draft Inspector / local Draft Library panel. |
+| Surface architecture | Catalog landing View; Product Detail contextual inspector on desktop / bottom sheet on mobile; Add Destination decision overlay; Active Draft Inspector with a quick-switch surface. This is not the final Draft Library View; VS-02 must implement the separate full View required by ED architecture. |
 | Layout | Desktop catalog + contextual inspector two-column workbench; mobile single-column discovery with independent contextual sheets; tablet still requires explicit acceptance and tuning. |
 | Visual language | Feature-local warm editorial gift-workbench expression, using RetailOS semantic brand red, neutral surfaces and restrained warm emphasis. No separate global theme or token namespace. |
 | Color | Semantic brand, text, surface, border and status tokens; price/stock/validation states remain semantic and are not encoded by decorative color alone. |
@@ -155,6 +155,21 @@ The feature-local visual language is deliberately expressed through the composit
 - Legacy single-draft files remain in the tree pending a full consumer/test/import audit. Their presence is not approval to keep their behavior in the active route. Do not delete them until migration, tests and all consumers are proven safe to retire.
 - No Supabase migration, RPC, RLS, schema, Production data or deployment was changed in this PR.
 
+### 7.3.1 Technical-debt and legacy-consumer audit
+
+The VS-01 route replacement was audited without deleting compatibility code:
+
+| Path | Current consumer evidence | VS-01 disposition |
+|---|---|---|
+| Legacy HamperBuilder composition | The active route now imports the Catalog-first adapter only. The old presentation fixture still imports legacy presentation components. | **Replaced at route boundary; retain test fixture** until new ED acceptance is complete and VS-06 retirement is approved. |
+| useHamperWorkspace / working-state | Legacy account-switch and draft fixtures/tests still exercise the single-draft store; hamperLocalStore remains active for Catalog and shared-cache responsibilities. | **Retain with rationale** for migration/regression. Do not remove the IndexedDB store or migration path during VS-01. |
+| Legacy presentation components and CSS | tests/fixtures/hamper-presentation.tsx remains a direct legacy consumer; the active feature route no longer mounts those components. | **Defer retirement to VS-06** after fixture replacement, consumer proof and visual parity evidence. |
+| tet_hamper_items and legacy RPC compatibility | Historical migrations, nested compatibility projection, SQL contract tests and legacy-client compatibility still reference the flat projection. | **Retain** until the DEV migration/client compatibility window is explicitly closed. No SQL/RLS/RPC change in VS-01. |
+| App-scoped cache / Collection sync | sharedDatasetConsumer and hamperCollectionSync remain active runtime owners. Their LKG, auth lifecycle and Replay guards remain protected by regression assertions and browser tests. | **Keep**; no duplicate processor or route-scoped subscription was introduced. |
+
+Retirement exit criteria: no production route/import consumer; replacement browser coverage for the affected business and ED contracts; migration/backfill and rollback evidence; no supported deployed client requiring the legacy RPC/projection; and removal of compatibility tests only after their replacement evidence exists. No code was deleted merely to make a test pass.
+
+The Catalog-first route's Draft Inspector is a bounded VS-01 working surface. It must not be represented as completion of the separate Draft Library destination in ED architecture. VS-02 owns the full Draft Library View, including inspect/rename/delete/recovery lifecycle.
 ### 7.4 VS-01 acceptance status
 
 - [x] Catalog is the default route View.
