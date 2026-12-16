@@ -143,4 +143,22 @@ test('02C Hamper scanner suppresses Shell navigation and keeps focus in the full
   await expect(page.locator('body')).toHaveCSS('overflow', 'hidden');
   await expect(scanner).toContainText('RETAILOS');
   await expect(scanner.locator(':focus')).toHaveCount(1);
+
+  // Hamper owns this presentation: portal it out of Journey's clipped/composited
+  // Page surface so iOS WebKit cannot shrink the fixed camera frame to that ancestor.
+  await expect.poll(() => scanner.evaluate((node) => node.parentElement === document.body)).toBe(true);
+  const geometry = await scanner.evaluate((node) => {
+    const rect = node.getBoundingClientRect();
+    return { position: getComputedStyle(node).position, width: rect.width, height: rect.height,
+      viewportWidth: window.visualViewport?.width ?? window.innerWidth,
+      viewportHeight: window.visualViewport?.height ?? window.innerHeight };
+  });
+  expect(geometry.position).toBe('fixed');
+  expect(Math.abs(geometry.width - geometry.viewportWidth)).toBeLessThanOrEqual(1);
+  expect(Math.abs(geometry.height - geometry.viewportHeight)).toBeLessThanOrEqual(1);
+
+  await page.keyboard.press('Escape');
+  await expect(scanner).toHaveCount(0);
+  await expect(shellLayer).toHaveCount(1);
+  await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden');
 });
