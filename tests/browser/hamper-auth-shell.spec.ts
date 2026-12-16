@@ -47,7 +47,7 @@ test('02C authenticated Shell integration keeps Hamper modal ownership, focus an
   await expect(page.locator('body')).toHaveCSS('overflow', 'hidden');
   await expect(detail.getByRole('button', { name: 'Đóng chi tiết' })).toBeFocused();
   await page.keyboard.press('Shift+Tab');
-  await expect(detail).toContainText('Bơ lạt Anchor 200G');
+  await expect(detail.getByRole('button', { name: 'Thêm vào bộ quà' })).toBeFocused();
 
   await detail.getByRole('button', { name: 'Thêm vào bộ quà' }).click();
   const destination = page.getByRole('dialog', { name: 'Thêm vào bộ quà nào?' });
@@ -67,4 +67,29 @@ test('02C authenticated Shell integration keeps Hamper modal ownership, focus an
   await expect(shellLayer).toHaveCount(1);
   await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden');
   await expect(productTrigger).toBeFocused();
+
+  // Exercise the Draft Library's independently-owned destructive confirmation.
+  await productTrigger.click();
+  await page.getByRole('dialog', { name: 'Chi tiết sản phẩm' }).getByRole('button', { name: 'Thêm vào bộ quà' }).click();
+  const createDestination = page.getByRole('dialog', { name: 'Thêm vào bộ quà nào?' });
+  await createDestination.getByRole('button', { name: 'Tạo bộ quà mới' }).click();
+  await createDestination.getByLabel('Tên bộ quà').fill('02C draft modal fixture');
+  await createDestination.getByRole('button', { name: 'Xác nhận thêm' }).click();
+  await expect(page.locator('.hamper-vs01__active-draft-name')).toContainText('02C draft modal fixture');
+  await page.getByRole('button', { name: /Bản nháp/ }).click();
+  const draftCard = page.locator('.hamper-vs02__draft-card').filter({ hasText: '02C draft modal fixture' });
+  await expect(draftCard).toBeVisible();
+  await draftCard.locator('summary').click();
+  const deleteTrigger = draftCard.getByRole('button', { name: 'Xóa bản nháp' });
+  await deleteTrigger.click();
+  const deleteDialog = page.getByRole('alertdialog', { name: 'Xóa bản nháp này?' });
+  await expect(deleteDialog).toBeVisible();
+  await expect(shellLayer).toHaveCount(0);
+  await expect(page.locator('body')).toHaveCSS('overflow', 'hidden');
+  await expect(deleteDialog.getByRole('button', { name: 'Giữ lại' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(deleteDialog).toHaveCount(0);
+  await expect(shellLayer).toHaveCount(1);
+  await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden');
+  await expect(deleteTrigger).toBeFocused();
 });
