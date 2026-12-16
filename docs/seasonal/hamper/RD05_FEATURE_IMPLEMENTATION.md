@@ -96,15 +96,15 @@ Remove obsolete flat builder, single Working State mirrors, duplicate save paths
 
 ## 5. Cross-layer completion checklist for every slice
 
-- [ ] Business contract unchanged or explicitly amended through owner approval.
-- [ ] ED feature record updated with actual journey, surfaces, states, layout, motion, accessibility and platform behavior.
-- [ ] PCR-01 mapping updated: source → Feature Cache → Working State/Committed Cache → presentation, with LKG and recovery.
-- [ ] Producers, consumers, call sites, persistence stores, RPCs, RLS, migrations and event contracts traced.
-- [ ] Old path classified and either retained with a specific compatibility reason or removed with proof.
-- [ ] No duplicate source of truth, shadow state, double autosave, parallel repository or unused CSS/selector debt.
-- [ ] Targeted tests, typecheck, production build, browser tests and exact-head CI pass.
-- [ ] Runtime claims distinguish CI, browser execution, DEV database verification and physical-device acceptance.
-- [ ] Rollback and migration behavior documented; Production untouched unless separately authorized.
+- [x] Business contract unchanged; required Collection naming and Customer Collection fields follow the existing RD-01 contract.
+- [x] ED feature record updated with the actual VS-01 journey, surfaces, states, responsive layout, motion, focus, validation feedback and platform boundaries.
+- [x] PCR-01 mapping recorded: source/LKG Feature Cache → local owner-scoped Working Draft → Catalog/Detail/Destination/Inspector; explicit Add, local revision CAS, reload/recovery and independent catalog refresh.
+- [x] VS-01 producers, consumers, call sites, persistence stores and relevant compatibility paths traced; no Supabase RPC/RLS/migration change was needed.
+- [x] Legacy path classified with Keep/Defer/Retire reasons; no code removed merely to satisfy tests.
+- [x] No new duplicate source of truth, shadow state, double autosave, parallel repository or unowned CSS/selector debt introduced; legacy evidence remains intentionally scoped.
+- [x] Targeted tests, typecheck, production build, browser tests and exact-head CI #3914 pass.
+- [x] Runtime claims distinguish CI/browser evidence from DEV database and physical-device acceptance; no device pass inferred.
+- [x] Rollback/migration boundary documented; no schema or Production changes were made.
 
 ## 6. Current status
 
