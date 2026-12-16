@@ -1,5 +1,23 @@
 import { useEffect, useRef } from 'react';
 
+const FOCUSABLE_SELECTOR = [
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  'a[href]',
+  '[contenteditable="true"]',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
+
+function getFocusable(dialog: HTMLElement | null): HTMLElement[] {
+  return Array.from(dialog?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? []).filter((node) => {
+    if (node.tabIndex < 0 || node.getAttribute('aria-disabled') === 'true') return false;
+    if (node.closest('[inert], [hidden], [aria-hidden="true"]')) return false;
+    return node.getClientRects().length > 0;
+  });
+}
+
 export function useModalFocus<T extends HTMLElement = HTMLElement>(
   isOpen: boolean,
   onClose: () => void,
@@ -15,9 +33,9 @@ export function useModalFocus<T extends HTMLElement = HTMLElement>(
     if (!isOpen) return;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const dialog = dialogRef.current;
-    const focusableSelector = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-    const focusable = () => Array.from(dialog?.querySelectorAll<HTMLElement>(focusableSelector) ?? []);
-    focusable()[0]?.focus();
+    const focusable = () => getFocusable(dialog);
+    const initialTarget = focusable()[0] ?? dialog;
+    initialTarget?.focus();
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -34,15 +52,14 @@ export function useModalFocus<T extends HTMLElement = HTMLElement>(
       }
       const first = nodes[0];
       const last = nodes[nodes.length - 1];
-      if (!dialog?.contains(document.activeElement)) {
+      const active = document.activeElement;
+      if (!dialog?.contains(active)) {
         event.preventDefault();
-        first.focus();
-        return;
-      }
-      if (event.shiftKey && document.activeElement === first) {
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && (active === first || active === dialog)) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
+      } else if (!event.shiftKey && active === last) {
         event.preventDefault();
         first.focus();
       }
@@ -51,7 +68,7 @@ export function useModalFocus<T extends HTMLElement = HTMLElement>(
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
-      if (restoreFocusRef.current) previousFocus?.focus();
+      if (restoreFocusRef.current && previousFocus?.isConnected) previousFocus.focus();
     };
   }, [isOpen]);
 
