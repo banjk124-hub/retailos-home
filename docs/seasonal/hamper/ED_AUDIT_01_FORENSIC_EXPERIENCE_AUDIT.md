@@ -238,3 +238,104 @@ This is more than an isolated z-index value:
 ED-AUDIT-01 is now **Video + source-correlated forensic audit**, not ED closure. The video confirms multiple P1 experience defects and exposes the Shell/Feature overlay ownership gap. It also changes the next-step order: before visual redesign or motion polish, ED-RECON-02 must resolve the navigation/overlay contract and define the task-specific mobile composition. Then ED-MOTION-03 and ED-VISUAL-04 can be completed against the corrected surface map.
 
 **Updated immediate next action:** ED-RECON-02A — Shell/Feature overlay ownership and modal isolation; then ED-RECON-02B — mobile surface journey reconstruction for Catalog, Product Detail, Active Draft Inspector and Draft Library. No feature source change is authorized by this audit update alone.
+
+
+---
+
+## 10. Expanded ED forensic pass — visual language, component craft, motion and platform
+
+**Purpose:** Extend the first source/video pass across the complete ED discipline. This section does not replace §3–§9; it adds findings from the actual VS-01/02 implementation and identifies where source inspection cannot substitute for rendered/device evidence.
+
+### 10.1 Evidence boundary and files inspected
+
+Additional source inspected on the audit branch:
+- `src/features/seasonal/hamper/HamperCatalogExperience.tsx` — 493 lines.
+- `src/features/seasonal/hamper/HamperDraftLibraryView.tsx` — 342 lines.
+- `src/features/seasonal/hamper/hamper-vs01.css` — 262 lines.
+- `src/features/seasonal/hamper/hamper-vs02.css` — 450 lines.
+- `src/features/seasonal/hamper/useHamperCatalogDrafts.ts` — 483 lines.
+- `src/features/seasonal/hamper/useModalFocus.ts` — 60 lines.
+- Shared primitives: `Surface.tsx`, `surface.css`, `MotionButton.tsx`, `MotionCascade.tsx`, `MotionSheet.tsx`, `motion.css`, motion tokens/presets and `Icon.tsx`.
+- Shell ownership: `TetSeasonalPage.tsx` and `src/platform/shell/AuthenticatedAppShell.tsx`.
+
+This is a source-correlated assessment. The supplied iPhone video remains the only direct rendered evidence in this audit. It does not prove exact binary-to-commit identity. No fresh live browser, desktop, Android, VoiceOver/TalkBack, performance or frame trace was performed in this pass.
+
+### 10.2 Visual language and surface findings
+
+| ID | Severity | Finding and evidence | Required disposition |
+|---|---|---|---|
+| EA-13 | P1 | **The declared visual direction is not demonstrated as a fully realized visual system.** VS-01 defines local aliases for panel/canvas/line/soft/accent, while VS-02 defines a second alias set for paper/canvas/soft/line. Both largely resolve to the same global semantic surfaces. The source contains tonal panels, borders, radii and elevation, but no complete component-to-surface grammar proving how Catalog, product identity, draft work queue, inspector, recovery and decision surfaces should differ in material, depth, density and visual hierarchy. The video shows a plain white Product Detail sheet and dense list rows, but cannot establish every desktop visual defect. | Produce a per-task visual language and surface grammar, not a color-token pass. Define material/edge/depth/contrast/geometry and component composition per surface. Compare rendered VS-01 and VS-02 at representative states. |
+| EA-14 | P1 | **Component craft is uneven and frequently falls back to raw native controls.** Hamper uses `MotionButton` for some primary actions, but many controls are native `button` elements: product open, icon actions, stepper, search clear, destination tabs, draft actions, overflow menu, recovery actions and dialog controls. Native controls are not inherently wrong; the defect is that there is no demonstrated shared craft/state contract ensuring their visual, tactile and accessibility quality is equivalent. Several are styled only with local background/border/cursor rules. | Inventory every control and choose the right family deliberately. Build or adapt component-local treatment where semantics demand it. Verify hover, press, focus, selected, disabled, pending and outcome states individually. Do not mechanically wrap every native button in one component. |
+| EA-15 | P1 | **The motion primitives do not prove element-level choreography.** `MotionCascade` adds phase/step data attributes; shared CSS animates direct children with one short vertical settle and fixed nth-child delays. `MotionSheet` applies a generic sheet entrance/exit. This provides reusable motion behavior but does not specify independent timing, spatial origin, state morph, semantic emphasis or interruption for each meaningful text, icon, price, stock value, action and status element. The VS-01 catalog uses a cascade around the workspace, not a full choreography map. | Create an element-level motion inventory for each VS-01/02 view and overlay. Every meaningful element gets a deliberate animate/morph/static decision. Define nested timeline ownership, interruption, reverse, focus/hit-test handoff and settle. |
+| EA-16 | P1 | **MotionButton's existence is being mistaken for complete physical feedback.** The wrapper forwards `motionState` and `motionPhase` as data attributes, but feature call sites generally rely on defaults (`idle` and `press`). Shared CSS provides a short transform/box-shadow transition and Surface's generic active scale. That does not establish the soft, elastic contact response, release/settling, accepted/pending/result morph or consistent treatment across raw buttons. | Define physical interaction per control class and input modality. Immediate contact response must be distinct from async operation state. Implement owning-element state morphs only where they communicate a real state. |
+| EA-17 | P2 | **Surface abstraction is semantic but visually shallow by itself.** `Surface` exposes six variants (`panel`, `control`, `raised`, `floating`, `inverse`, `brand`) and a generic interactive flag. Its CSS mainly maps those variants to fill, border/elevation and generic hover/active. It is a useful base primitive, not proof of a designed card, inspector, work queue item, recovery object or product row. Reusing it without additional composition can flatten different information roles into similar shells. | Retain Surface as a low-level semantic foundation where useful. Design higher-level feature surfaces with distinct geometry, hierarchy, content composition and local material treatment. Do not add variants without a demonstrated semantic role. |
+| EA-18 | P2 | **Icon consistency is not equivalent to icon craftsmanship.** The feature imports Lucide symbols directly and the shared `Icon` wrapper normalizes size/stroke and accessibility label. This does not establish optical alignment, icon-to-label relationship, per-state transitions, silhouette balance, or whether an icon is the correct metaphor for the action. The Tết page also uses its own Lucide set. | Audit each icon in context: semantic metaphor, optical scale, stroke/fill, baseline, visual weight, hit target, state variants and motion. Use bespoke SVG or a different asset/rendering path when the generic icon is insufficient. |
+| EA-19 | P2 | **Repeated card/panel grammar is not yet justified by task.** VS-01 uses raised product and draft cards, while VS-02 uses raised draft cards, panel empty/loading states, bordered inspector and repeated bordered Gift Set sections. Some repetition is appropriate, but no evidence demonstrates that each use was selected for its task rather than inherited from available primitives. | Recompose by task grammar: discovery, retrieval/work queue, focused inspection, recovery and decision. Use lists, editorial rows, grouped ledgers, split workspaces, anchored controls or other patterns where stronger. |
+| EA-20 | P1 | **The mobile Draft Library does not change its interaction grammar.** Source keeps the list and selected inspector in the same document and CSS changes the desktop grid into a vertical flow. The video confirms the list followed by the inspector. Selection is not a focused mobile detail transition. | Mobile: focused selected-draft surface with explicit back-to-list, preserved list scroll/selection and an intentional Resume action. Desktop may retain list + contextual inspector when it improves retrieval. |
+
+### 10.3 Motion, state and interaction findings
+
+| ID | Severity | Finding and evidence | Required disposition |
+|---|---|---|---|
+| EA-21 | P1 | **Feedback placement remains document-flow driven.** VS-01 renders migration warning, error and notice after the header when the relevant sheet/panel is not active, then conditionally moves the same error/notice into the inspector or destination surface. VS-02 places notice/error before the main layout; recovery feedback appears inside recovery content. These conditions can move the workspace and change feedback location according to which panel is open. | Define a feedback ownership map by operation and severity. Reserve stable layout space only for persistent, task-relevant status; use anchored local feedback, an owned toast/overlay or morphing control for transient acknowledgement. Keep actionable validation beside the field. Prevent duplicate presentation of one operation result. |
+| EA-22 | P1 | **The shared motion system is primarily CSS preset-driven and lacks a demonstrated feature timeline controller.** Motion tokens and presets are present, but the feature does not show a Hamper-specific controller coordinating Catalog→Detail, Detail→Destination, Draft Library→Draft Inspector, Scanner entry/exit and nested component state. | Choose the appropriate controller/engine per transition. A typed TS/JS timeline/state machine, WAAPI, Motion, GSAP or a hybrid is permitted. Explicitly assign one owner per animated property and surface. |
+| EA-23 | P2 | **Data-state and visual-state ownership are not yet integrated as a complete component contract.** Surface can receive arbitrary attributes through props, and MotionButton has a limited motion-state union, but the source does not demonstrate a uniform mapping from durable local mutation result to the owning control's saved/success/error/recovery presentation. | Define action lifecycle contracts and map actual domain result to the owning component. Keep pending distinct from success; unknown outcomes remain unknown. Never make animation completion the persistence signal. |
+| EA-24 | P2 | **Generic cascade timing can create arbitrary delays and incomplete coverage.** The shared cascade applies a common entrance to direct children and explicit stagger delays only through a limited set of child positions. It is not content-aware and does not define element semantics or nested ownership. | Avoid using one cascade as a substitute for screen choreography. Use explicit keyed timelines or component-level transitions for important content; static elements remain static by design. |
+| EA-25 | P2 | **Reduced-motion support exists but needs end-to-end verification.** Shared motion CSS and Hamper styles include `prefers-reduced-motion` handling. Source presence alone does not prove all motion engines, gestures, Canvas/WebGL loops or state morphs will respect the setting. | Centralize the effective motion preference for every engine and test the complete interaction path with OS Reduce Motion enabled. Preserve state meaning and immediate feedback. |
+
+### 10.4 Platform, responsive and accessibility findings
+
+| ID | Severity | Finding and evidence | Required disposition |
+|---|---|---|---|
+| EA-26 | P1 | **Hamper's platform differentiation is predominantly viewport-width based.** `HamperCatalogExperience` uses `matchMedia('(max-width: 760px)')`; VS-01/02 CSS uses width breakpoints. This can produce responsive geometry but does not itself distinguish iOS Safari, Android browser, pointer/keyboard, touch, hardware back, safe-area/keyboard behavior or platform-specific gesture expectations. | Build a capability/input/platform matrix. Share business capability, not necessarily view composition or gesture model. Add platform-specific implementations only where verified behavior justifies them. |
+| EA-27 | P1 | **Modal isolation is local, not complete at the application boundary.** `useModalFocus` captures and restores focus and traps a subset of focusable elements inside a dialog. It does not itself inert the Shell sibling, suppress Shell navigation, coordinate nested overlay priority or prove scroll locking. The video and Shell source confirm that persistent navigation can remain outside/above modal surfaces. | Define one explicit modal ownership contract spanning Page and Shell: visibility/inertness, focus scope, scroll lock, Escape/back, stacking, hit testing, safe area and return context. Reuse the existing Shell suppression signal rather than introducing a duplicate manager. |
+| EA-28 | P2 | **The current focusable-element query is narrow.** `useModalFocus` queries buttons, inputs, selects, textareas and tabindex elements; anchors and contenteditable controls are not included by the selector. | Audit actual dialog descendants and use a robust focus-management primitive/contract that handles all supported focusable types, disabled/hidden elements, nested dialogs and platform keyboard behavior. Test keyboard and screen reader, not only source logic. |
+| EA-29 | P2 | **Hit-target and small-control quality requires device verification.** VS-01 stepper buttons are 30×30 CSS px; VS-02 inspector close is 34×34 and overflow menu 38×38. Larger touch targets or deliberate adjacent hit areas may be needed on mobile. | Measure actual interactive target boxes and spacing on physical devices; distinguish visible glyph size from hit-target size. Do not claim conformance from CSS dimensions alone. |
+| EA-30 | P2 | **Keyboard and scroll ownership under mobile input is not proven.** The video shows search focus and the iOS keyboard consuming substantial viewport height. Current evidence does not establish that the active result, detail sheet, sticky footer or focused field remains reachable under keyboard/visual viewport changes. | Test keyboard-open, keyboard-close, scroll-to-end, orientation and safe-area states on iOS and Android. Define which region owns scrolling and focus restoration. |
+
+### 10.5 Cross-branch implications and required reconstruction
+
+These findings overlap; fixing one branch in isolation can create a new defect elsewhere:
+
+- Changing the Catalog row to a more expressive card affects density, search-result scan speed, hit targets, motion and mobile keyboard visibility.
+- Changing Product Detail from a sheet to another surface affects Shell ownership, back semantics, focus restoration, shared-element continuity, safe-area geometry and scanner handoff.
+- Changing Draft Library to a focused mobile detail affects selection state, list scroll retention, Resume semantics, keyboard/back behavior and animation lifecycle.
+- Changing feedback from inline notices to morphing controls affects accessibility announcements, persistence truth, error recovery and layout stability.
+- Introducing GSAP/Motion/WAAPI/Canvas/WebGL without property ownership and cleanup can conflict with existing CSS animations and React unmount behavior.
+
+Therefore ED remediation must be designed as a coordinated feature experience, not a series of unrelated CSS tickets.
+
+### 10.6 External technical research — verified official references
+
+The following sources were inspected to expand the implementation solution space. They are technical evidence, not automatic adoption decisions:
+
+- MDN, [Using the Web Animations API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Animations_API/Using_the_Web_Animations_API): WAAPI exposes playback control such as cancel/reverse and supports explicit style commitment; indefinite filling animations can retain resources and complicate style precedence.
+- Motion, [React layout animations](https://motion.dev/docs/react-layout-animations): layout and shared-element transitions can be expressed with `layout` / `layoutId`; scrollable/fixed containers require explicit handling, and scale-based layout animation can distort child content.
+- Motion, [React gestures](https://motion.dev/docs/react-gestures): hover, tap, pan, drag, focus and in-view are separate input/gesture affordances and can be mapped to distinct visual responses.
+- GSAP, [gsap.context()](https://gsap.com/docs/v3/GSAP/gsap.context/): context scoping and `revert()` support deterministic cleanup of animations and ScrollTriggers in component lifecycles.
+- web.dev, [High-performance CSS animations](https://web.dev/articles/animations-guide): evaluate rendering-pipeline impact; transform/opacity often stay on the compositing stage, while layer promotion and `will-change` should not be applied indiscriminately.
+- W3C WAI, [WCAG 2.3.3 Animation from Interactions](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions): non-essential interaction-triggered motion should be disableable; reduced-motion preference is a key mechanism.
+- MDN, [prefers-reduced-motion](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-reduced-motion): platform settings can request removal, reduction or replacement of non-essential motion.
+- Three.js, [Cleanup](https://threejs.org/manual/pages/cleanup.html) and [Disposing objects](https://threejs.org/manual/pages/how-to-dispose-of-objects.html): geometries, materials and textures require explicit resource disposal; GPU resources cannot be assumed to be garbage-collected like ordinary JS objects.
+
+Research implications:
+1. No single engine should own all Hamper motion by default.
+2. A hybrid approach is valid only with explicit property ownership, timeline boundaries and cleanup.
+3. Rich visual effects must be progressive enhancements; core task flow must remain usable without GPU effects.
+4. Accessibility and lifecycle are design requirements, not post-implementation patches.
+5. The correct next step is to prototype high-risk transitions and surfaces against the actual RetailOS shell and target devices before selecting dependencies.
+
+### 10.7 Revised ED remediation work map
+
+The previous narrow next-step wording in §9.6 is superseded by this coordinated work map:
+
+1. **ED-RECON-02 — Comprehensive experience reconstruction:** complete inventory of VS-01/02 journeys, views, surfaces, components, content, state and platform variants; resolve Shell/modal ownership and mobile task flow as sub-workstreams, not as the entire audit.
+2. **ED-VISUAL-03 — Visual language & surface reconstruction:** art direction, surface grammar, typography, color, icon craft, component families, composition grammars and density.
+3. **ED-INTERACTION-04 — Interaction & component craft:** pointer/touch/keyboard, physical feedback, control affordances, state morphs, validation and feedback ownership.
+4. **ED-MOTION-05 — Motion & rendering engineering:** per-element choreography, engine selection, TS/JS controllers where needed, interruption, cleanup, reduced motion and performance.
+5. **ED-PLATFORM-06 — Journey & platform reconstruction:** Shell/Feature overlay ownership, modal isolation, Desktop/Mobile composition, iOS/Android capability differences and keyboard/safe-area behavior.
+6. **ED-PCR-07 — Experience/data reconciliation:** verify every visual state against Working Draft, owner scope, LKG, persistence, CAS, recovery and truthful operation outcomes.
+7. **ED-IMPLEMENT-08 — Incremental VS-01/02 remediation:** implement approved work in reversible vertical slices; no VS-03 expansion.
+8. **ED-ACCEPT-09 — Integrated acceptance:** visual/browser inspection, responsive and platform tests, physical iOS/Android, accessibility, performance and regression.
+
+**Current disposition:** source inspection has exposed additional P1/P2 gaps; this is a deeper audit update, not a declaration that every surface has been inspected in a live runtime or that ED remediation is complete. The next audit increment must continue with exact component/screen inventories and rendered evidence. No source implementation, merge or deployment is authorized by this documentation pass.
