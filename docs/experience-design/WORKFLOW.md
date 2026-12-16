@@ -12,6 +12,10 @@ The agent is responsible for discovering and translating the experience—not wa
 - Make routine design and implementation decisions autonomously. Ask only for missing facts or consequential choices that cannot safely be inferred.
 - Never present a proposal, generated visual, prototype or passing build as owner approval or runtime proof.
 
+## ED Engineering Tree — mandatory discovery reference
+
+Before Stage 0/1 is considered complete for a substantial feature or remediation, use [ED-ENGINEERING-TREE.md](./ED-ENGINEERING-TREE.md) to discover relevant disciplines, rendering techniques, interaction modalities and runtime concerns. Build a task-specific branch map; do not treat the tree as a rigid checklist or require the owner to name its branches. When knowledge is missing or techniques have evolved, research official sources and validate the result in the actual stack. The agent owns technology selection and must include lifecycle, accessibility, compatibility, fallback and measured cost in that decision.
+
 ## Stage 0 — Mandatory feature initialization and ED/PCR-01 intake
 
 Run this stage whenever a new capability, feature, workflow, Page family or materially changed user-facing experience is initialized. The owner may provide only a business description; ED is responsible for discovering the experience implications. Do not wait for a separate UI request or for business logic to be implemented.
