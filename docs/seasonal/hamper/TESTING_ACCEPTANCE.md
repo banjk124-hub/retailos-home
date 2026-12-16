@@ -1,10 +1,10 @@
 # Hamper Testing & Acceptance
 
-Relevant automated files: `tests/browser/hamper-local-cache.spec.ts`, `tests/browser/hamper-account-switch.spec.ts`, `tests/browser/hamper-presentation.spec.ts`, `scripts/test-seasonal-tet-data.mjs`, `scripts/test-tet-hamper-pricing.mjs`.
+Relevant automated files: `tests/browser/hamper-local-cache.spec.ts`, `tests/browser/hamper-account-switch.spec.ts`, `tests/browser/hamper-presentation.spec.ts`, `tests/browser/hamper-drafts.spec.ts`, `tests/browser/hamper-vs01.spec.ts`, `tests/browser/hamper-vs02-library.spec.ts`, `scripts/test-seasonal-tet-data.mjs`, `scripts/test-tet-hamper-pricing.mjs`.
 
 The local-cache suite covers older catalog rejection/LKG, employee draft persistence/isolation, independent cache lifecycles, App-scoped saved cache, revision guard, legacy cache migration, full snapshot bootstrap, archive removal, IndexedDB abort/account-switch recovery, multi-tab stale revision behavior, duplicate GOLDCODE rows, pending mutation recovery, malformed shared-cache repair, Seasonal first install/retry/same-release new commit, row-level diff, identity multiplicity transitions, processor-version changes and metadata-only updates.
 
-Coverage does not prove every contract. Pricing script asserts the single-row resolver behavior in HMP-FINDING-001. No quarantine acceptance exists. No explicit same-release/date stale source-commit interleaving test exists.
+Coverage does not prove every contract. Pricing script asserts the single-row resolver behavior in HMP-FINDING-001. Seasonal parser row-quarantine acceptance remains open; it is distinct from Hamper Working Draft quarantine/recovery, which is covered by VS-02. No explicit same-release/date stale source-commit interleaving test exists.
 
 ## CI evidence
 
@@ -22,6 +22,16 @@ Coverage does not prove every contract. Pricing script asserts the single-row re
 
 | PR #356 final exact-head #3689 / `49279870909` | `fe02e9f635dbb811c91abb50281e55c835a1484b` | PASS; preflight, Auth/Data Worker, responsive/runtime evidence and Data Platform IndexedDB/recovery tests |
 | PR #356 post-merge main #3690 / `49280374399` | `8c1a1101b04e3e40815865c04d85744a60fcdaf7` | IN PROGRESS at this handoff snapshot |
+| PR #366 implementation exact-head #3955 / `49730590617` | `2f812418cc0c8fe6a448360d238654941b4353fb` | PASS; 6 responsive/runtime + 48 Data Platform browser tests (54 total), including VS-02 Draft Library and recovery acceptance |
+| PR #366 final technical-doc head #3956 / `49731315744` | `983e93c3a6268bf89875bfa76a6e09512a90e3ca` | PASS; exact-head CI after ED/PCR-01/README/RD05 documentation reconciliation |
+
+
+## HMP-RD-05 VS-02 — local Draft Library acceptance
+
+- `hamper-vs02-library.spec.ts` verifies the full owner-scoped Draft Library, read-only inspect, explicit Resume, rename/delete confirmation, commit-intent destructive-action guard, corrupt-record quarantine, raw export, compatible restore attempt and mobile layout.
+- `hamper-drafts.spec.ts` verifies v3 migration, owner isolation, raw quarantine preservation, stale rename/delete CAS and per-Draft Gift Set context revision semantics.
+- `hamper-local-cache.spec.ts` uses the current IndexedDB v5 schema. VS-02 does not add an app-wide quarantine framework or alter Seasonal parser quarantine semantics.
+- Exact code acceptance is CI #3955 / run `49730590617`; final technical-document reconciliation is CI #3956 / run `49731315744`. Physical-device/two-device acceptance remains RD-06.
 
 ## DEV database verification
 
@@ -36,7 +46,7 @@ This is database-state verification, not authenticated browser/two-device accept
 - [ ] Same release/date with changed source commit reconciles only affected output.
 - [ ] Stale same-release source commit cannot overwrite newer Feature Cache across tabs.
 - [ ] Ambiguous row transitions require re-selection when continuity cannot be proven.
-- [ ] Isolated malformed rows are quarantined; structural failure rejects dataset and preserves LKG.
+- [ ] Isolated malformed rows in the Seasonal projection/parser are quarantined; structural failure rejects the dataset and preserves LKG. This is a separate parser acceptance gate, not the feature-local Hamper Draft quarantine implemented by VS-02.
 - [ ] Processing/stale/failed readiness gates control lookup, selection and save.
 - [ ] Dirty Working State survives refresh, navigation, reload and account switch.
 - [ ] Temporary Working Basket remains local-only and converts without losing selections/quantities.
