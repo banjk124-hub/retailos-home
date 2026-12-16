@@ -46,6 +46,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
   const [destinationGiftSetId, setDestinationGiftSetId] = useState('');
   const [destinationType, setDestinationType] = useState<DestinationType>('display');
   const [collectionName, setCollectionName] = useState('');
+  const [destinationError, setDestinationError] = useState('');
   const [giftSetName, setGiftSetName] = useState('Bộ quà 01');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -92,6 +93,8 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
 
   const openDestination = (product: HamperProduct) => {
     vm.requestAdd(product);
+    setDestinationError('');
+    vm.setError('');
     setDestinationDraftId(vm.activeDraft?.draftId ?? '');
     setDestinationGiftSetId(vm.selectedGiftSetId ?? '');
     setShowCreateDestination(false);
@@ -106,15 +109,17 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
 
   const submitDestination = async () => {
     if (!vm.pendingProduct) return;
+    setDestinationError('');
+    vm.setError('');
     if (showCreateDestination) {
       if (!collectionName.trim()) {
-        vm.setError('Vui lòng nhập tên bộ quà.');
+        setDestinationError('Vui lòng nhập tên bộ quà.');
         return;
       }
       if (destinationType === 'customer' && (!customerName.trim() || !normalizeCustomerPhone(customerPhone) ||
           !Number.isSafeInteger(Number(plannedSetCount)) || Number(plannedSetCount) < 1 ||
           !budgetPerSet.trim() || !Number.isSafeInteger(Number(budgetPerSet)) || Number(budgetPerSet) < 0)) {
-        vm.setError('Vui lòng nhập đủ tên, số điện thoại, số bộ dự kiến và ngân sách mỗi bộ.');
+        setDestinationError('Vui lòng nhập đủ tên, số điện thoại, số bộ dự kiến và ngân sách mỗi bộ.');
         return;
       }
       await vm.addToDestination({
@@ -131,7 +136,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
       return;
     }
     if (!destinationDraftId) {
-      vm.setError('Chọn một bản nháp hoặc tạo bộ quà mới để tiếp tục.');
+      setDestinationError('Chọn một bản nháp hoặc tạo bộ quà mới để tiếp tục.');
       return;
     }
     await vm.addToDestination({
@@ -218,7 +223,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
       </header>
 
       {vm.migrationWarning && <div className="hamper-vs01__notice is-warning" role="status"><Icon icon={CircleAlert} size={17} />{vm.migrationWarning}</div>}
-      {vm.error && <div className="hamper-vs01__notice is-error" role="alert"><span>{vm.error}</span><button type="button" onClick={() => vm.setError('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
+      {vm.error && !destinationMotion.isPresent && <div className="hamper-vs01__notice is-error" role="alert"><span>{vm.error}</span><button type="button" onClick={() => vm.setError('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
       {vm.notice && <div className="hamper-vs01__notice" role="status"><Icon icon={Check} size={17} />{vm.notice}<button type="button" onClick={() => vm.setNotice('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
 
       {scannerOpen && <BarcodeScanner mode="single" onDetected={(value) => { vm.setQuery(value); setScannerOpen(false); }} onClose={() => setScannerOpen(false)} />}
@@ -357,6 +362,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
           <button type="button" className="hamper-vs01__destination-backdrop" aria-label="Đóng chọn đích đến" onClick={destinationMotion.requestClose} />
           <MotionSheet ref={destinationRef} className="hamper-vs01__destination" role="dialog" aria-modal="true" aria-labelledby="hamper-destination-title" tabIndex={-1} exiting={destinationMotion.isExiting} onAnimationEnd={destinationMotion.onAnimationEnd}>
             <header><div><span className="hamper-vs01__section-kicker">XÁC NHẬN ĐÍCH ĐẾN</span><h2 id="hamper-destination-title">Thêm vào bộ quà nào?</h2><p>{vm.pendingProduct.name} · {vm.pendingQuantity} sản phẩm trong một bộ</p></div><button type="button" className="hamper-vs01__icon-button" onClick={destinationMotion.requestClose} aria-label="Đóng"><Icon icon={X} size={18} /></button></header>
+            {(destinationError || vm.error) && <div className="hamper-vs01__notice is-error" role="alert">{destinationError || vm.error}</div>}
             <div className="hamper-vs01__destination-tabs"><button type="button" aria-pressed={!showCreateDestination} className={!showCreateDestination ? 'is-active' : ''} onClick={() => setShowCreateDestination(false)}>Bản nháp có sẵn</button><button type="button" aria-pressed={showCreateDestination} className={showCreateDestination ? 'is-active' : ''} onClick={() => setShowCreateDestination(true)}>Tạo bộ quà mới</button></div>
             {showCreateDestination ? (
               <div className="hamper-vs01__destination-form">
