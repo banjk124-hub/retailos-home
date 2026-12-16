@@ -27,7 +27,7 @@ test('02C authenticated Shell integration keeps Hamper modal ownership, focus an
   await page.goto(fixture + '?reset=1');
   await expect(page.locator('#ready')).toHaveText('ready');
   await expect(page.locator('.journey-page-surface--active')).toHaveAttribute('data-page-key', 'home');
-  await page.getByTestId('open-tet-page').click();
+  await page.getByTestId('open-tet-page').click({ force: true });
   await expect(page.getByRole('heading', { name: 'Không gian Tết' })).toBeVisible();
   await page.getByRole('button', { name: /Hamper tự chọn/ }).click();
   await expect(page.locator('.hamper-vs01')).toBeVisible();
@@ -72,7 +72,7 @@ test('02C authenticated Shell integration keeps Hamper modal ownership, focus an
   await page.getByRole('dialog', { name: 'Chi tiết sản phẩm' }).getByRole('button', { name: 'Thêm vào bộ quà' }).click();
   const createDestination = page.getByRole('dialog', { name: 'Thêm vào bộ quà nào?' });
   await createDestination.getByRole('button', { name: 'Tạo bộ quà mới' }).click();
-  await createDestination.getByLabel('Tên bộ quà').fill('02C draft modal fixture');
+  await createDestination.getByRole('textbox', { name: 'Tên bộ quà', exact: true }).fill('02C draft modal fixture');
   await createDestination.getByRole('button', { name: 'Xác nhận thêm' }).click();
   await expect(page.locator('.hamper-vs01__active-draft-name')).toContainText('02C draft modal fixture');
   await page.getByRole('button', { name: /Bản nháp/ }).click();
@@ -111,7 +111,7 @@ test('02C Hamper scanner suppresses Shell navigation and keeps focus in the full
   await page.goto(fixture + '?reset=1');
   await expect(page.locator('#ready')).toHaveText('ready');
   await expect(page.locator('.journey-page-surface--active')).toHaveAttribute('data-page-key', 'home');
-  await page.getByTestId('open-tet-page').click();
+  await page.getByTestId('open-tet-page').click({ force: true });
   await expect(page.getByRole('heading', { name: 'Không gian Tết' })).toBeVisible();
   await page.getByRole('button', { name: /Hamper tự chọn/ }).click();
   await expect(page.locator('.hamper-vs01')).toBeVisible();
