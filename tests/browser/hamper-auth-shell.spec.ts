@@ -21,16 +21,22 @@ async function seedAuth(page: import('@playwright/test').Page) {
   });
 }
 
+async function openHamperFromRealHome(page: import('@playwright/test').Page) {
+  const tetLauncher = page.getByRole('button', { name: /Tết.*Không gian nghiệp vụ mùa Tết/ });
+  await expect(tetLauncher).toBeVisible();
+  await tetLauncher.click();
+  await expect(page.getByRole('heading', { name: 'Không gian Tết' })).toBeVisible();
+  await page.getByRole('button', { name: /Hamper tự chọn/ }).click();
+  await expect(page.locator('.hamper-vs01')).toBeVisible();
+}
+
 test('02C authenticated Shell integration keeps Hamper modal ownership, focus and scroll lifecycle coherent', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedAuth(page);
   await page.goto(fixture + '?reset=1');
   await expect(page.locator('#ready')).toHaveText('ready');
   await expect(page.locator('.journey-page-surface--active')).toHaveAttribute('data-page-key', 'home');
-  await page.getByTestId('open-tet-page').click({ force: true });
-  await expect(page.getByRole('heading', { name: 'Không gian Tết' })).toBeVisible();
-  await page.getByRole('button', { name: /Hamper tự chọn/ }).click();
-  await expect(page.locator('.hamper-vs01')).toBeVisible();
+  await openHamperFromRealHome(page);
 
   const shellLayer = page.locator('.shell-navigation-transition-layer');
   await expect(shellLayer).toHaveCount(1);
@@ -75,7 +81,7 @@ test('02C authenticated Shell integration keeps Hamper modal ownership, focus an
   await createDestination.getByRole('textbox', { name: 'Tên bộ quà', exact: true }).fill('02C draft modal fixture');
   await createDestination.getByRole('button', { name: 'Xác nhận thêm' }).click();
   await expect(page.locator('.hamper-vs01__active-draft-name')).toContainText('02C draft modal fixture');
-  await page.getByRole('button', { name: /Bản nháp/ }).click();
+  await page.getByRole('button', { name: 'Bản nháp có sẵn', exact: true }).click();
   const draftCard = page.locator('.hamper-vs02__draft-card').filter({ hasText: '02C draft modal fixture' });
   await expect(draftCard).toBeVisible();
   await draftCard.locator('summary').click();
@@ -102,19 +108,23 @@ test('02C authenticated Shell integration keeps Hamper modal ownership, focus an
   expect(dockClearance.panelBottom).toBeLessThanOrEqual(dockClearance.dockTop);
 });
 
-test('02C Hamper scanner suppresses Shell navigation and keeps focus in the full-screen surface', async ({ page, context }) => {
-  await context.addInitScript(() => {
-    Object.defineProperty(navigator, 'userAgent', { configurable: true, get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148' });
-  });
+test('02C Hamper scanner suppresses Shell navigation and keeps focus in the full-screen surface', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedAuth(page);
   await page.goto(fixture + '?reset=1');
   await expect(page.locator('#ready')).toHaveText('ready');
   await expect(page.locator('.journey-page-surface--active')).toHaveAttribute('data-page-key', 'home');
-  await page.getByTestId('open-tet-page').click({ force: true });
-  await expect(page.getByRole('heading', { name: 'Không gian Tết' })).toBeVisible();
-  await page.getByRole('button', { name: /Hamper tự chọn/ }).click();
-  await expect(page.locator('.hamper-vs01')).toBeVisible();
+  await openHamperFromRealHome(page);
+
+  // Scanner support is a device capability check. Apply the iPhone identity only
+  // after the authenticated Home and Journey have mounted, so it cannot perturb boot.
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'userAgent', {
+      configurable: true,
+      get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
+    });
+  });
+
   const shellLayer = page.locator('.shell-navigation-transition-layer');
   await expect(shellLayer).toHaveCount(1);
   await page.getByRole('button', { name: /Quét mã/ }).click();
@@ -125,4 +135,3 @@ test('02C Hamper scanner suppresses Shell navigation and keeps focus in the full
   await expect(scanner).toContainText('RETAILOS');
   await expect(scanner.locator(':focus')).toHaveCount(1);
 });
-
