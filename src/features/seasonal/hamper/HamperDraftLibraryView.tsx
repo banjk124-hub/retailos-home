@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import {
-  AlertTriangle, ArrowLeft, ArchiveRestore, CheckCircle2, ChevronRight,
+  AlertTriangle, ArrowLeft, ArchiveRestore, CheckCircle2, ChevronRight, ClipboardList,
   Clock3, Download, FileWarning, MoreHorizontal, Pencil, Plus,
   RefreshCw, Trash2, X,
 } from 'lucide-react';
