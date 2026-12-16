@@ -241,7 +241,7 @@ Home's statusline now separates Shared Cache release availability from Seasonal 
 
 **Implementation branch:** `hamper/rd-05-feature-implementation`  
 **Current feature entry:** `src/features/seasonal/hamper/HamperBuilder.tsx` → `HamperCatalogExperience.tsx`  
-**Status:** VS-01 implementation and browser acceptance complete at commit `d52f51a7f95bafb35b9eac729e8b0364a8486cce`; exact-head CI #3920 / run `49725190942` passed (6 responsive/runtime tests + 47 Data Platform tests, including VS-01). Physical iOS Safari/Android and camera hardware acceptance remain RD-06. This section supersedes the historical UI composition above wherever they conflict.
+**Status:** VS-01 implementation/browser acceptance completed at CI #3924; VS-02 implementation/browser acceptance completed at exact head `2f812418cc0c8fe6a448360d238654941b4353fb`, CI #3955 / run `49730590617` PASS (6 responsive/runtime + 48 Data Platform tests). Physical iOS Safari/Android and camera hardware acceptance remain RD-06. This section supersedes the historical UI composition above wherever they conflict.
 
 ### 12.1 Surface and journey ownership
 
@@ -252,7 +252,7 @@ Home's statusline now separates Shared Cache release availability from Seasonal 
 | Add Destination | Contextual decision Overlay | Choose an existing local Draft/Gift Set or create Display/Customer Collection | Explicit Add transaction |
 | Draft Inspector | Desktop contextual side panel / mobile bottom sheet | Confirm the selected local Draft, Gift Set and Product Lines | Local Working Draft only |
 
-The Draft Inspector exposes only a bounded VS-01 quick-switch surface. It is not the separate full Draft Library View; VS-02 owns that destination and its inspect/rename/delete/recovery lifecycle. It is not the committed Picked library.
+The Draft Inspector remains a bounded active-work surface. VS-02 now provides the separate full Draft Library View, with inspect/resume/rename/delete/recovery lifecycle. Neither surface is the committed Picked library.
 
 ### 12.2 Layout and responsive composition
 
@@ -313,3 +313,41 @@ The Draft Inspector exposes only a bounded VS-01 quick-switch surface. It is not
 - Multi-tab concurrent edit behavior beyond the local revision conflict guard.
 - Consumer audit and final retirement of old single-draft UI and persistence paths.
 
+
+
+---
+
+## 13. Current ED implementation — HMP-RD-05 VS-02 (PR #366)
+
+**Implementation branch:** hamper/rd-05-vs02-draft-library  
+**Current library entry:** Catalog header or Active Draft Inspector → HamperDraftLibraryView.tsx  
+**Status:** Browser acceptance complete on exact head 2f812418cc0c8fe6a448360d238654941b4353fb; CI #3955 / run 49730590617 passed. Physical-device acceptance remains RD-06.
+
+### 13.1 Surface and journey ownership
+
+| Surface | Level / presentation | Job | Mutation boundary |
+|---|---|---|---|
+| Draft Library | Dedicated feature View | Browse owner-scoped local Drafts, inspect details, identify active state and recovery items | Read-only until an explicit command |
+| Draft Inspector | Contextual panel within the Library; stacked inspector on mobile | Inspect Collection, Gift Sets and Product Lines without activating the Draft | Read-only |
+| Resume | Explicit command from a Draft card/inspector | Restore active Draft and its last selected Gift Set context | Local active pointer + workspace context only |
+| Rename | Focus-managed dialog | Rename a local Working Draft | Local revision CAS |
+| Delete | Confirmed dialog | Delete only the device-local Working Draft | Local revision CAS; blocked while commit intent is unresolved |
+| Recovery | Library recovery section | Inspect quarantine metadata, export original record and retry compatible restore | Owner-scoped local IndexedDB only |
+
+### 13.2 Layout, responsive composition and focus
+
+- **Desktop:** Draft list and contextual inspector form a two-column workspace; the active Draft is identified independently from the currently inspected Draft.
+- **Mobile:** Draft list and inspector use a compact stacked composition. The Active Draft Inspector exposes a direct Library entry so the sheet does not occlude the only navigation path.
+- **Interaction:** Inspect is read-only; Resume is explicit. Rename/Delete dialogs handle Escape, focus trapping and focus restoration. After successful deletion, focus moves to the Library heading because the source card no longer exists.
+- **Motion/accessibility:** Semantic RetailOS tokens, feature-local spacing/material, keyboard-visible focus and reduced-motion behavior are preserved. Browser viewport coverage is not physical-device certification.
+
+### 13.3 PCR-01 boundary
+
+- IndexedDB v5 adds an owner index and feature-local quarantine store. Invalid owner-attributed Draft records are preserved in quarantine in the same transaction that removes them from the active Draft store.
+- Raw records are not silently deleted or expired. Recovery exports the original record and only restores it when the current validator accepts it without identity collision.
+- Rename/Delete use local revision CAS. Workspace context tracks last selected Gift Set without treating a selection-only change as business-content revision. Product-line Add and selected Gift Set context are saved atomically.
+- No Supabase mutation, Realtime event, cross-device Working Draft sync or route-owned catalog processor is introduced.
+
+### 13.4 Acceptance boundaries
+
+The full Gift Set Editor, Collection Review/Commit, Picked library and legacy retirement remain VS-03..VS-06. Physical iOS Safari/Android, real safe-area/keyboard geometry, camera hardware and two-device acceptance remain RD-06.

@@ -1,8 +1,8 @@
 # HMP-RD-05 — Feature Implementation
 
-**Status:** VS-01 is closed and merged in PR #365 at `60800ab297e3d93d5287424dc9b0b406a8820795`. Final PR head `6f284c1ba7e8343e39925d665c5f3682a9af321b` passed exact-head CI #3924 / run `49726247262`. VS-02 may proceed as the next independent vertical slice.
-**Branch:** `hamper/rd-05-feature-implementation`
-**Base:** `main` at merge commit `77000b75e514ef9d6f4f12b58fb4e53de3433c64` (PR #364).
+**Status:** VS-01 is closed and merged in PR #365. VS-02 implementation and automated acceptance are complete on PR #366 head `2f812418cc0c8fe6a448360d238654941b4353fb`; exact-head CI #3955 / run `49730590617` passed (6 responsive/runtime + 48 Data Platform browser tests). PR #366 is ready for final review and merge. Physical-device acceptance remains RD-06.
+**Branch:** `hamper/rd-05-vs02-draft-library`
+**Base:** `main` at `340ea9101aef6acde4b1360fb4cbc02600b90e6b` (post-VS-01 documentation baseline).
 **Scope:** Replace the legacy Hamper experience with the owner-confirmed Pick Collection / Gift Set / Product Line workflow. Every vertical slice must be designed and verified jointly through ED and PCR-01.
 **Production:** No Production schema, data, deployment or rollout is authorized by this workstream.
 
@@ -125,7 +125,7 @@ Remove obsolete flat builder, single Working State mirrors, duplicate save paths
 
 | ED discipline | VS-01 implementation |
 |---|---|
-| Surface architecture | Catalog landing View; Product Detail contextual inspector on desktop / bottom sheet on mobile; Add Destination decision overlay; Active Draft Inspector with a quick-switch surface. This is not the final Draft Library View; VS-02 must implement the separate full View required by ED architecture. |
+| Surface architecture | Catalog landing View; Product Detail contextual inspector on desktop / bottom sheet on mobile; Add Destination decision overlay; bounded Active Draft Inspector. VS-02 adds the separate full Draft Library View; see §8. |
 | Layout | Desktop catalog + contextual inspector two-column workbench; mobile single-column discovery with independent contextual sheets; 900px tablet viewport accepted in Playwright. Physical tablet device acceptance remains RD-06. |
 | Visual language | Feature-local warm editorial gift-workbench expression, using RetailOS semantic brand red, neutral surfaces and restrained warm emphasis. No separate global theme or token namespace. |
 | Color | Semantic brand, text, surface, border and status tokens; price/stock/validation states remain semantic and are not encoded by decorative color alone. |
@@ -173,7 +173,7 @@ The VS-01 route replacement was audited without deleting compatibility code:
 
 Retirement exit criteria: no production route/import consumer; replacement browser coverage for the affected business and ED contracts; migration/backfill and rollback evidence; no supported deployed client requiring the legacy RPC/projection; and removal of compatibility tests only after their replacement evidence exists. No code was deleted merely to make a test pass.
 
-The Catalog-first route's Draft Inspector is a bounded VS-01 working surface. It must not be represented as completion of the separate Draft Library destination in ED architecture. VS-02 owns the full Draft Library View, including inspect/rename/delete/recovery lifecycle.
+The Catalog-first route's Draft Inspector remains a bounded working surface. VS-02 now implements the separate full Draft Library View, including inspect/resume/rename/delete/recovery lifecycle; the two surfaces have distinct responsibilities.
 ### 7.4 VS-01 acceptance status
 
 - [x] Catalog is the default route View.
@@ -187,13 +187,51 @@ The Catalog-first route's Draft Inspector is a bounded VS-01 working surface. It
 - [x] Feature route does not duplicate the app-scoped catalog processor.
 - [x] Draft path does not call Supabase mutation or emit Realtime.
 - [x] Query and catalog View remain mounted while contextual surfaces are opened/closed.
-- [x] Exact-head TypeScript and production build CI passes — CI #3920, run `49725190942`, commit `d52f51a7`.
-- [x] Automated browser coverage for Catalog → Detail → Destination → Draft persistence/reload; the exact-head run reports 47/47 browser tests passed.
+- [x] Exact-head TypeScript and production build CI passes — VS-01 CI #3924, run `49726247262`, commit `6f284c1b`; VS-02 CI #3955, run `49730590617`, commit `2f812418`.
+- [x] Automated browser coverage for Catalog → Detail → Destination → Draft persistence/reload; VS-01 exact-head CI #3924 passed 6 responsive/runtime + 47 Data Platform browser tests.
 - [x] Authenticated browser verification of owner isolation and no remote draft mutation.
 - [x] Playwright mobile/tablet/desktop viewport, keyboard/focus, Escape/interruption and reduced-motion acceptance. This is browser evidence, not physical-device certification.
 - [x] Multi-tab stale-revision behavior rejects the stale write, refreshes the active Draft and keeps the newer revision.
 - [x] Legacy consumer audit and Keep/Defer/Retire dispositions recorded. Actual legacy UI/store retirement remains VS-06.
-- [ ] Corrupt-draft isolation/quarantine (VS-02 recovery gate; no schema change is introduced in VS-01).
+- [ ] Corrupt-draft isolation/quarantine was outside VS-01; it is implemented and browser-verified in VS-02 (§8).
 - [ ] Physical iOS Safari/Android device and camera hardware acceptance (RD-06).
 
-**Current status:** VS-01 is **closed and merged**: implementation, browser evidence, PCR-01 boundaries, ED behavior, TD disposition and technical documentation are reconciled; exact-head CI #3924 is green. Physical iOS/Android, camera hardware, device safe-area/keyboard, cross-device and offline/reconnect acceptance remain RD-06 and do not block this browser-validated VS-01 closure. VS-02 is now eligible to begin as the next independent slice.
+**Current status:** VS-01 is closed and merged in PR #365. VS-02 implementation, ED/PCR-01 behavior, local recovery boundaries, TD disposition and automated browser acceptance are complete on exact head `2f812418cc0c8fe6a448360d238654941b4353fb`; CI #3955 is green. PR #366 is ready for final review/merge. Physical iOS/Android, camera hardware, device safe-area/keyboard, cross-device and offline/reconnect acceptance remain RD-06.
+
+
+## 8. VS-02 implementation record — PR #366
+
+**Implementation status:** Draft Library implementation and automated acceptance are complete at 2f812418cc0c8fe6a448360d238654941b4353fb (CI #3955 / run 49730590617 PASS). PR #366 is ready for final review and merge; no Production deployment is included.
+
+### 8.1 ED — full Draft Library destination
+
+- A dedicated Draft Library View is reachable from the Catalog header and from the Active Draft Inspector, including when the mobile inspector sheet owns focus.
+- Desktop uses a draft list + contextual inspector composition. Mobile uses a compact list followed by the selected-draft inspector; the Catalog and inspector remain distinct surfaces.
+- The library exposes read-only inspect, explicit Resume, rename, confirmed local delete, empty/loading/error states and a recovery area for quarantined records.
+- Rename and delete use explicit dialogs, keyboard/Escape handling, focus restoration and reduced-motion behavior. Successful delete moves focus to the library heading because the originating card no longer exists.
+- “Create new” returns to Catalog and sets an explicit new-destination intent; it does not create an empty Draft. The intent survives opening/cancelling Add Destination and clears only after a successful Add, explicit switch to an existing Draft, or Resume.
+- The inspector exposes a direct route to the full Library so mobile sheet occlusion does not block navigation.
+
+### 8.2 PCR-01 — owner-scoped local lifecycle and recovery
+
+- IndexedDB schema advances to v5. working-drafts gains an ownerId index and working-draft-quarantine stores preserved invalid records. Existing v3/v4 migration paths remain supported.
+- listHamperDraftLibrary(ownerId) reads valid Drafts and quarantined summaries for only that owner. Invalid owner-attributed records are copied into quarantine and deleted from the active Draft store in the same IndexedDB transaction. If the active pointer referenced the quarantined record, that pointer is cleared in the same transaction.
+- Quarantine retains the raw record and capture metadata. No TTL, silent deletion, cross-owner recovery or remote upload is introduced. Employees can export the original record and retry restore; restore succeeds only when the current schema validator accepts it and the original identity is still available.
+- Rename and UI Delete use local-revision compare-and-swap. A stale operation is rejected and refreshes current state; unresolved commit intent blocks destructive operations. Delete confirmation affects only the device-local Working Draft, never a committed Pick Collection.
+- lastSelectedGiftSetId and lastOpenedAt preserve per-Draft workspace context. Selection-only context updates compare the current revision without incrementing business-content revision. When Add changes a Product Line and its destination Gift Set, content and selected context are saved atomically in one Draft transaction.
+- Draft autosave, rename, delete and recovery remain local-only: no Supabase mutation, Realtime broadcast, cross-device Working Draft sync or duplicate processor.
+
+### 8.3 VS-02 acceptance evidence
+
+- Exact final head: 2f812418cc0c8fe6a448360d238654941b4353fb.
+- CI #3955 / run 49730590617: **PASS** on that exact head.
+- Responsive/runtime browser group: **6/6 passed**.
+- Data Platform / IndexedDB / recovery browser group: **48/48 passed**, including hamper-vs02-library.spec.ts, hamper-vs01.spec.ts, hamper-drafts.spec.ts and hamper-local-cache.spec.ts.
+- Total browser tests: **54 passed**.
+- Coverage includes owner isolation, corrupt-record quarantine and raw preservation, export/restore attempt, rename/delete confirmation, commit-intent destructive-action guard, stale rename/delete CAS, per-Draft selected Gift Set context, responsive Library navigation and no remote draft mutation.
+
+### 8.4 Explicit boundaries
+
+- VS-02 does not implement the Gift Set Editor, Collection Review/Commit, Picked Gift Baskets lifecycle or legacy retirement; those remain VS-03..VS-06.
+- Physical iOS Safari/Android, camera hardware, actual safe-area/keyboard geometry, two-device acceptance and cross-device/offline-reconnect acceptance remain RD-06.
+- No Supabase schema/RPC/RLS/migration, Production data, Worker change, deployment or rollout is included.
