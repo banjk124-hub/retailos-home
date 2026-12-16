@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, u
 import { ShellNavigation } from '../../shared/navigation/ShellNavigation';
 import type { ShellNavigationProps } from '../../shared/navigation/ShellNavigation';
 import type { RetailPlatform } from '../../shared/platform/platformCapabilities';
-import { useJourneyPageIdentity, useJourneySnapshot } from '../journey/JourneyControllerProvider';
+import { useJourneyPageIdentity, useOptionalJourneyPageIdentity, useJourneySnapshot } from '../journey/JourneyControllerProvider';
 import type { JourneyPageIdentity } from '../journey/journeyController';
 import { getActiveJourneyDestination } from '../journey/journeyController';
 import { FeatureMobileShortcuts } from './FeatureMobileShortcuts';
@@ -64,12 +64,13 @@ export function useShellNavigationRegistration(owner: string, config: Navigation
 /** A Page-owned full-screen overlay temporarily suppresses persistent Shell navigation. */
 export function useShellNavigationOverlay(active: boolean) {
   const context = useContext(ShellNavigationContext);
-  const identity = useJourneyPageIdentity();
+  const identity = useOptionalJourneyPageIdentity();
   const setOverlay = context?.setOverlay;
   useLayoutEffect(() => {
+    if (!identity) return;
     setOverlay?.(identity.instanceId, active);
     return () => setOverlay?.(identity.instanceId, false);
-  }, [setOverlay, identity.instanceId, active]);
+  }, [setOverlay, identity?.instanceId, active]);
 }
 
 /**
