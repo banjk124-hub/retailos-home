@@ -183,7 +183,7 @@ test('HMP-RD-05 VS-02 isolates corrupt drafts and provides the full owner-scoped
   await expect(page.locator('.hamper-vs01__field select')).toHaveValue(seeded.secondGiftSetId);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: /Bản nháp/ }).click();
+  await page.getByRole('button', { name: 'Mở thư viện bản nháp' }).click();
   await expect(page.locator('.hamper-vs02__layout')).toHaveCSS('display', 'flex');
   await expect(renamedCard.getByRole('button', { name: /Bộ trưng bày đã đổi tên/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.hamper-vs02__inspector-name')).toHaveText('Bộ trưng bày đã đổi tên');
