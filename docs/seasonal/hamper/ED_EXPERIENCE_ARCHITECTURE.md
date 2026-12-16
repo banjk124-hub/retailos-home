@@ -592,7 +592,7 @@ This PR defines the acceptance contract; it does not claim those runtime checks 
 - [x] ED ↔ PCR-01 ownership boundary specified per journey.
 - [x] Cross-surface overlap and no-occlusion audit included.
 - [x] Source facts separated from proposed experience and unperformed runtime checks.
-- [ ] RD-03 confirms data feasibility and maps the exact data states to these journeys.
+- [x] RD-03 confirms data feasibility and maps the exact data states to these journeys (closed in HMP-RD-03; PCR-01 architecture is authoritative).
 - [x] RD-05 VS-01 browser implementation acceptance completed (CI #3920 / run `49725190942`; 6 responsive/runtime tests plus 47 Data Platform tests, including VS-01). Physical-device acceptance is explicitly separate and remains RD-06.
 
 RD-02 remains the design architecture contract. The VS-01 browser implementation/acceptance gate is now complete as recorded above; this does not claim physical-device visual/runtime verification, which remains RD-06.
