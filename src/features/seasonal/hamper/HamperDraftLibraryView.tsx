@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   AlertTriangle, ArrowLeft, ArchiveRestore, CheckCircle2, ChevronRight, ClipboardList,
   Clock3, Download, FileWarning, MoreHorizontal, Pencil, Plus,
@@ -90,7 +90,7 @@ export default function HamperDraftLibraryView({
   const renameDialogRef = useModalFocus<HTMLFormElement>(Boolean(renameTarget), () => setRenameTarget(null));
   const deleteDialogRef = useModalFocus<HTMLElement>(Boolean(deleteTarget), () => setDeleteTarget(null), !deleteSucceededRef.current);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     onModalStateChange?.(Boolean(renameTarget || deleteTarget));
     return () => onModalStateChange?.(false);
   }, [onModalStateChange, renameTarget, deleteTarget]);
