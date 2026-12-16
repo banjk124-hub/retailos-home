@@ -64,8 +64,10 @@ function FixtureReady({ children }: { children: ReactNode }) {
 async function start() {
   if (!supabaseClient) throw new Error('Supabase auth client is not configured in the browser fixture.');
   const expectedOwnerId = sessionStorage.getItem('hamper-test-owner') || 'employee-a';
-  let { data, error } = await supabaseClient.auth.getSession();
-  if (!data.session) {
+  const initialAuth = await supabaseClient.auth.getSession();
+  let session = initialAuth.data.session;
+  let authError = initialAuth.error;
+  if (!session) {
     const rawSession = localStorage.getItem('retailos.supabase.auth.v1');
     const stored = rawSession ? JSON.parse(rawSession) as { access_token?: string; refresh_token?: string } : null;
     if (stored?.access_token && stored.refresh_token) {
@@ -73,12 +75,12 @@ async function start() {
         access_token: stored.access_token,
         refresh_token: stored.refresh_token,
       });
-      data = restored.data;
-      error = restored.error;
+      session = restored.data.session;
+      authError = restored.error;
     }
   }
-  if (error || data.session?.user.id !== expectedOwnerId) {
-    throw new Error(`Fixture auth restore failed: expected ${expectedOwnerId}, received ${data.session?.user.id ?? 'no session'}; ${error?.message ?? 'no auth error'}.`);
+  if (authError || session?.user.id !== expectedOwnerId) {
+    throw new Error(`Fixture auth restore failed: expected ${expectedOwnerId}, received ${session?.user.id ?? 'no session'}; ${authError?.message ?? 'no auth error'}.`);
   }
 
   if (new URLSearchParams(location.search).get('reset') === '1') {
