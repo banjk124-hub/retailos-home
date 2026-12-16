@@ -372,3 +372,19 @@ The full Gift Set Editor, Collection Review/Commit, Picked library and legacy re
 **Video-correlated ED finding:** The recording confirms Shell navigation overlays Product Detail, Active Draft Inspector and full-screen Scanner; the Hamper scanner does not report its full-screen overlay through the existing Shell suppression contract. Mobile Draft Library also presents list and inspector as one long vertical sequence. See ED-AUDIT-01 §§9.1–9.6 for exact source ownership and root cause.
 
 **ED state:** VS-01 and VS-02 are implemented and merged, but ED is not closed. Continue remediation within these two slices only. VS-03..VS-06 goals remain planned and not started. See the audit record for the finding register, PCR-01 protections, remediation sequence and cross-chat handoff.
+
+
+## 15. ED forensic continuation — test and modal lifecycle (2026-12-16)
+
+**Audit record:** [ED-AUDIT-01](../../../seasonal/hamper/ED_AUDIT_01_FORENSIC_EXPERIENCE_AUDIT.md) §§10–11. Findings EA-13..EA-39.
+
+New source-confirmed constraints:
+- The isolated VS-01/02 Playwright fixture mounts Hamper directly and omits the authenticated Shell/Journey navigation. It cannot prove Dock occlusion, Shell suppression, Page stacking or complete modal isolation.
+- The VS-02 mobile test asserts the current flex-column list/inspector layout, selected state, inspector visibility and no horizontal overflow. This is responsive evidence, not proof of a focused mobile retrieval journey.
+- The shared reference-counted body scroll lock is the documented modal coordinator; inspected Hamper modal and BarcodeScanner components do not call its React hook.
+- BarcodeScanner exposes dialog semantics but source does not show an explicit focus-scope/initial-focus/restore-focus contract. Its Hamper integration also needs a real one-shot close test: the caller clears `scannerOpen` from `onDetected`, while the scanner has a separate animation + camera-release + disposal close coordinator.
+- VS-01 presentation tests include useful reduced-motion and some focus assertions, but CSS keyframe/breakpoint presence does not prove element choreography or visual quality.
+
+**Next ED checks:** ED-RECON-02C integrated authenticated-Shell fixture and modal contract; 02D scanner close/focus/scroll lifecycle; 02E mobile Draft Library retrieval; 02F presentation-test observability. Then continue visual, interaction, motion, platform and PCR-01 reconstruction.
+
+**Status:** no source implementation has been performed in this continuation. VS-01/02 remain merged but ED Partial. PCR-01 behavior remains protected; VS-03..VS-06 remain planned/not started.
