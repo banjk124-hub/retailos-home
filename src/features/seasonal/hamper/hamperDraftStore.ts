@@ -61,6 +61,7 @@ export type HamperDraftRecord = {
   createdAt: string;
   updatedAt: string;
   lastOpenedAt: string;
+  lastSelectedGiftSetId?: string | null;
   legacyState?: HamperWorkingState;
 };
 
@@ -442,6 +443,7 @@ export async function createHamperWorkingDraft(input: {
     createdAt: now,
     updatedAt: now,
     lastOpenedAt: now,
+    lastSelectedGiftSetId: input.collection.giftSets[0]?.giftSetId ?? null,
   };
   await transact<void>(input.ownerId, 'readwrite', (drafts, active, resolve, reject) => {
     const existing = drafts.get(record.draftId);
@@ -680,6 +682,52 @@ export async function activateHamperWorkingDraft(ownerId: string, draftId: strin
       };
     };
   });
+}
+
+
+/** Persist per-draft navigation context without changing the business-content revision. */
+export async function updateHamperWorkingDraftContext(input: {
+  ownerId: string;
+  draftId: string;
+  expectedLocalRevision: number;
+  selectedGiftSetId: string | null;
+}): Promise<HamperDraftRecord> {
+  let updated: HamperDraftRecord | undefined;
+  await transact<void>(input.ownerId, 'readwrite', (drafts, _active, resolve, reject) => {
+    const request = drafts.get(input.draftId);
+    request.onerror = () => reject(request.error ?? new Error('Không thể đọc ngữ cảnh bản nháp.'));
+    request.onsuccess = () => {
+      const current = request.result;
+      if (!validDraft(current, input.ownerId)) { reject(new Error('Bản nháp không tồn tại hoặc không thuộc nhân viên hiện tại.')); return; }
+      if (current.localRevision !== input.expectedLocalRevision) { reject(new Error('HAMper_LOCAL_REVISION_CONFLICT')); return; }
+      if (input.selectedGiftSetId !== null && !current.collection.giftSets.some((set) => set.giftSetId === input.selectedGiftSetId)) {
+        reject(new Error('Bộ quà đã chọn không còn thuộc bản nháp này.'));
+        return;
+      }
+      const next: HamperDraftRecord = {
+        ...current,
+        lastSelectedGiftSetId: input.selectedGiftSetId,
+        lastOpenedAt: new Date().toISOString(),
+      };
+      const write = drafts.put(next);
+      write.onerror = () => reject(write.error ?? new Error('Không thể lưu ngữ cảnh bản nháp.'));
+      write.onsuccess = () => {
+        const verify = drafts.get(input.draftId);
+        verify.onerror = () => reject(verify.error ?? new Error('Không thể xác minh ngữ cảnh bản nháp.'));
+        verify.onsuccess = () => {
+          if (!validDraft(verify.result, input.ownerId) || verify.result.localRevision !== current.localRevision ||
+              verify.result.lastSelectedGiftSetId !== input.selectedGiftSetId) {
+            reject(new Error('Xác minh ngữ cảnh bản nháp thất bại.'));
+            return;
+          }
+          updated = verify.result;
+          resolve();
+        };
+      };
+    };
+  });
+  if (!updated) throw new Error('Không thể xác nhận ngữ cảnh bản nháp.');
+  return updated;
 }
 
 export async function deleteHamperWorkingDraft(ownerId: string, draftId: string): Promise<void> {
