@@ -661,3 +661,10 @@ Hamper is complete only when:
 - Production remains untouched until separately authorized.
 
 **Core principle:** The employee is preparing and confirming a Hamper. The employee is not creating and managing a Draft object. Before confirmation there is only transient working data/cache; after successful confirmation there is a real committed Hamper.
+
+
+## 13. Reassessment records
+
+- [RA-01 + RA-02 — Business & Experience Source Audit](./RA01_RA02_BUSINESS_AND_EXPERIENCE_AUDIT.md): first-pass business lifecycle reconstruction, full capability register, unresolved business decisions, active/legacy component inventory, missing journeys, ED findings and evidence boundaries.
+- RA-01/02 first-pass source audit baseline: DEV main `f1bef8b054c58cbec80a30f19f9641bc68c7a95b`. The report does not claim live DEV database, staff-observation or physical-device verification.
+- Next required work: RA-02B complete consumer/rendering/CSS/Shell/Dock trace, then RA-03 transient Working State/PCR-01 redesign and RA-04 live DEV Supabase forensic audit. Do not perform destructive Draft retirement before these gates.
