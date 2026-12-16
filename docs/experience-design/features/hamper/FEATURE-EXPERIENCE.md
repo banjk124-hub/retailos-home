@@ -351,3 +351,22 @@ The Draft Inspector remains a bounded active-work surface. VS-02 now provides th
 ### 13.4 Acceptance boundaries
 
 The full Gift Set Editor, Collection Review/Commit, Picked library and legacy retirement remain VS-03..VS-06. Physical iOS Safari/Android, real safe-area/keyboard geometry, camera hardware and two-device acceptance remain RD-06.
+
+
+## 14. Forensic ED status — ED-AUDIT-01 (2026-12-16)
+
+**Source baseline:** `main` post-PR #366 squash merge, `91875f2cbdab50adb51941d5464221710a215b66`.  
+**Audit record:** [ED-AUDIT-01 — Forensic Experience Audit](../../../seasonal/hamper/ED_AUDIT_01_FORENSIC_EXPERIENCE_AUDIT.md).
+
+| Slice | Source implementation | Automated/browser evidence | ED realization | Device acceptance |
+|---|---|---|---|---|
+| VS-01 | Implemented; PR #365 merged | CI #3924 / run `49726247262` PASS; browser coverage documented | **Partial — remediation required** | Pending RD-06 |
+| VS-02 | Implemented; PR #366 squash-merged at `91875f2c` | CI #3955 / run `49730590617` PASS; 6 responsive/runtime + 48 data/recovery tests documented | **Partial — remediation required** | Pending RD-06 |
+
+**Important correction:** earlier checked statements in §§12–13 mean that a shared primitive or bounded behavior was implemented/tested; they do not establish complete ED realization for every element, state, platform and runtime. Do not interpret those checkboxes as ED closure.
+
+**Confirmed source findings:** document-flow notices can reflow workspace content and some status/error values have multiple render locations; VS-01 and VS-02 own separate fixed overlay layers; current mobile Draft Library reflows list and inspector into a vertical stack; current responsive logic and shared components do not by themselves prove distinct iOS/Android compositions; current motion primitives do not replace a complete element-level choreography inventory.
+
+**Unverified runtime findings:** global Dock collision, simultaneous overlay/hit-test conflicts, real iOS/Android safe-area/keyboard/gesture behavior, screen-reader announcement order and frame/performance cost. These require browser/device evidence and are not marked as confirmed defects.
+
+**ED state:** VS-01 and VS-02 are implemented and merged, but ED is not closed. Continue remediation within these two slices only. VS-03..VS-06 goals remain planned and not started. See the audit record for the finding register, PCR-01 protections, remediation sequence and cross-chat handoff.
