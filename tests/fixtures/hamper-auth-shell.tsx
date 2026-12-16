@@ -24,7 +24,7 @@ import '../../src/shared/navigation/LiquidDock.css';
 import { createElement, Fragment, StrictMode, useEffect, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ShellNavigationProvider, PersistentShellNavigation } from '../../src/platform/shell/shellNavigationContext';
-import { JourneyControllerProvider, useJourneyController } from '../../src/platform/journey/JourneyControllerProvider';
+import { JourneyControllerProvider } from '../../src/platform/journey/JourneyControllerProvider';
 import { ActivePageHost } from '../../src/platform/journey/ActivePageHost';
 import { AuthenticatedShellPresentationRoot } from '../../src/platform/shell/AuthenticatedShellPresentationRoot';
 import { MotionBoundary, MotionProvider } from '../../src/shared/motion';
@@ -46,13 +46,6 @@ const employee: EmployeeSession = {
 };
 const department = getDepartment('fmcg');
 if (!department) throw new Error('Missing FMCG department fixture.');
-
-function JourneyControls() {
-  const journey = useJourneyController();
-  return <button type="button" data-testid="open-tet-page" onClick={() => {
-    void journey.dispatch({ kind: 'push', destination: { kind: 'seasonal', seasonalId: 'tet' } });
-  }}>Mở không gian Tết</button>;
-}
 
 function FixtureReady({ children }: { children: ReactNode }) {
   useEffect(() => {
@@ -115,7 +108,6 @@ async function start() {
               createElement(JourneyControllerProvider, null,
                 createElement(FixtureReady, null,
                   createElement(Fragment, null,
-                    createElement(JourneyControls),
                     createElement(AuthenticatedShellPresentationRoot, { platform: 'mobile' },
                       createElement(Fragment, null,
                         createElement(ActivePageHost, {
