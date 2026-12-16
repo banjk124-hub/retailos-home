@@ -357,18 +357,22 @@ export function useHamperCatalogDrafts() {
     const ownerId = userId;
     if (!ownerId || currentOwnerIdRef.current !== ownerId) return false;
     const draft = drafts.find((item) => item.draftId === draftId);
-    if (draft?.commitIntent) { setError('Bản nháp đang có giao dịch lưu chưa xác định; không thể xóa.'); return false; }
+    if (!draft) { setError('Không tìm thấy bản nháp trong thư viện hiện tại. Hãy làm mới trước khi xóa.'); return false; }
+    if (draft.commitIntent) { setError('Bản nháp đang có giao dịch lưu chưa xác định; không thể xóa.'); return false; }
     try {
-      await deleteHamperWorkingDraft(ownerId, draftId);
+      await deleteHamperWorkingDraft(ownerId, draftId, draft.localRevision);
       if (currentOwnerIdRef.current !== ownerId) return false;
       setDrafts((current) => current.filter((item) => item.draftId !== draftId));
       if (activeDraft?.draftId === draftId) setActiveDraft(null);
       return true;
     } catch (cause) {
-      if (currentOwnerIdRef.current === ownerId) setError(cause instanceof Error ? cause.message : 'Không thể xóa bản nháp.');
+      if (currentOwnerIdRef.current === ownerId) {
+        if (cause instanceof Error && cause.message.includes('LOCAL_REVISION_CONFLICT')) await refreshDrafts(ownerId);
+        setError(toDraftError(cause, 'Không thể xóa bản nháp.'));
+      }
       return false;
     }
-  }, [activeDraft, currentOwnerIdRef, drafts, userId]);
+  }, [activeDraft, currentOwnerIdRef, drafts, refreshDrafts, userId]);
 
   const renameDraft = useCallback(async (draftId: string, name: string) => {
     const ownerId = userId;
