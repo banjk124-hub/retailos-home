@@ -259,7 +259,8 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   await page.reload();
   await expect(page.locator('#ready')).toHaveText('ready');
   await page.getByRole('button', { name: /Bản nháp/ }).click();
-  await expect(page.getByText('Chưa có bản nháp nào', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bản nháp trên thiết bị này' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bắt đầu từ một sản phẩm' })).toBeVisible();
   await page.screenshot({ path: 'test-results/hamper-vs01-employee-b-empty-library.png', animations: 'disabled' });
   expect(await listDrafts('employee-b')).toHaveLength(0);
   expect(await listDrafts('employee-a')).toHaveLength(2);
@@ -274,17 +275,26 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   await page.evaluate(() => sessionStorage.setItem('hamper-test-owner', 'employee-a'));
   await page.reload();
   await expect(page.locator('#ready')).toHaveText('ready');
-  await page.getByRole('button', { name: /Bản nháp/ }).click();
-  await expect(page.getByRole('heading', { name: 'Bộ quà đang làm' })).toBeVisible();
-  await expect(page.locator('.hamper-vs01__active-draft-name')).toContainText('Bộ trưng bày thử nghiệm');
+  const openLibraryFromInspector = page.getByRole('button', { name: 'Mở thư viện bản nháp' });
+  if (await openLibraryFromInspector.isVisible()) await openLibraryFromInspector.click();
+  else await page.getByRole('button', { name: /Bản nháp/ }).click();
+  await expect(page.getByRole('heading', { name: 'Bản nháp trên thiết bị này' })).toBeVisible();
+  const displayCard = page.locator('.hamper-vs02__draft-card').filter({ hasText: 'Bộ trưng bày thử nghiệm' });
+  await expect(displayCard).toBeVisible();
+  await expect(displayCard.getByRole('button', { name: /Bộ trưng bày thử nghiệm/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.hamper-vs02__inspector-name')).toHaveText('Bộ trưng bày thử nghiệm');
   await page.screenshot({ path: 'test-results/hamper-vs01-resumed-display-draft.png', animations: 'disabled' });
-  await page.locator('.hamper-vs01__draft-inspector')
-    .getByRole('button', { name: 'Chuyển sang bản nháp khác' }).click();
-  await page.locator('.hamper-vs01__draft-list')
-    .getByRole('button', { name: /Bộ quà khách hàng thử nghiệm Khách hàng/ }).click();
-  await expect(page.locator('.hamper-vs01__draft-list')).toHaveCount(0);
-  await expect(page.locator('.hamper-vs01__active-draft-name')).toContainText('Bộ quà khách hàng thử nghiệm');
+  await displayCard.getByRole('button', { name: 'Tiếp tục' }).click();
+  await expect(page.locator('.hamper-vs01__active-draft-name')).toContainText('Bộ trưng bày thử nghiệm');
+
+  await page.getByRole('button', { name: 'Mở thư viện bản nháp' }).click();
+  const customerCard = page.locator('.hamper-vs02__draft-card').filter({ hasText: 'Bộ quà khách hàng thử nghiệm' });
+  await expect(customerCard).toBeVisible();
+  await customerCard.getByRole('button', { name: /Bộ quà khách hàng thử nghiệm/ }).click();
+  await expect(page.locator('.hamper-vs02__inspector-name')).toHaveText('Bộ quà khách hàng thử nghiệm');
   await page.screenshot({ path: 'test-results/hamper-vs01-resumed-customer-draft.png', animations: 'disabled' });
+  await customerCard.getByRole('button', { name: 'Tiếp tục' }).click();
+  await expect(page.locator('.hamper-vs01__active-draft-name')).toContainText('Bộ quà khách hàng thử nghiệm');
   const active = await page.evaluate(async () => {
     const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
     return store.getActiveHamperWorkingDraft('employee-a');

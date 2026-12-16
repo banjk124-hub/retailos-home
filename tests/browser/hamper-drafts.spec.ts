@@ -235,4 +235,208 @@ test('HMP-RD-04 migrates one v3 employee draft and supports isolated multi-draft
   expect(remaining.map((row: any) => row.draftId).sort()).toEqual([second.draftId, 'rejected-draft', 'legacy:employee-a'].sort());
   const otherEmployee = await page.evaluate(async () => (window as any).__hamperDraftStore.list('employee-b'));
   expect(otherEmployee).toEqual([]);
+
+  const renamed = await page.evaluate(async () => {
+    const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
+    return store.renameHamperWorkingDraft({
+      ownerId: 'employee-a',
+      draftId: 'legacy:employee-a',
+      expectedLocalRevision: 2,
+      name: 'Bản nháp legacy đã đổi tên',
+    });
+  });
+  expect(renamed).toMatchObject({ localRevision: 3, collection: { name: 'Bản nháp legacy đã đổi tên' } });
+  const staleRename = await page.evaluate(async () => {
+    const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
+    try {
+      await store.renameHamperWorkingDraft({
+        ownerId: 'employee-a',
+        draftId: 'legacy:employee-a',
+        expectedLocalRevision: 2,
+        name: 'Tên cũ không được phép ghi đè',
+      });
+      return 'unexpected-success';
+    } catch (error) {
+      return String((error as Error).message);
+    }
+  });
+  expect(staleRename).toContain('LOCAL_REVISION_CONFLICT');
+  const staleDelete = await page.evaluate(async () => {
+    const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
+    try {
+      await store.deleteHamperWorkingDraft('employee-a', 'legacy:employee-a', 2);
+      return 'unexpected-success';
+    } catch (error) {
+      return String((error as Error).message);
+    }
+  });
+  expect(staleDelete).toContain('LOCAL_REVISION_CONFLICT');
+  const preservedAfterStaleDelete = await page.evaluate(async () => {
+    const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
+    return store.getHamperWorkingDraft('employee-a', 'legacy:employee-a');
+  });
+  expect(preservedAfterStaleDelete).toMatchObject({
+    localRevision: 3,
+    collection: { name: 'Bản nháp legacy đã đổi tên' },
+  });
+
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open('retailos-hamper-feature', 5);
+    request.onerror = () => reject(request.error ?? new Error('Could not open v5 draft fixture.'));
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction(['working-drafts', 'active-working-drafts'], 'readwrite');
+      tx.objectStore('working-drafts').put({
+        draftId: 'corrupt-draft-a',
+        ownerId: 'employee-a',
+        schemaVersion: 999,
+        localRevision: 4,
+        collection: { collectionType: 'unknown', name: 'Damaged but recoverable payload', giftSets: [] },
+        opaquePayload: { preserved: true, source: 'fixture' },
+      });
+      tx.objectStore('active-working-drafts').put({
+        ownerId: 'employee-a',
+        draftId: 'corrupt-draft-a',
+        updatedAt: new Date().toISOString(),
+      });
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => reject(tx.error ?? new Error('Could not seed corrupt draft.'));
+    };
+  }));
+
+  const libraryAfterQuarantine = await page.evaluate(async () => {
+    const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
+    return store.listHamperDraftLibrary('employee-a');
+  });
+  expect(libraryAfterQuarantine.drafts.map((draft) => draft.draftId).sort()).toEqual([
+    'legacy:employee-a', 'rejected-draft', second.draftId,
+  ].sort());
+  expect(libraryAfterQuarantine.quarantined).toHaveLength(1);
+  expect(libraryAfterQuarantine.quarantined[0]).toMatchObject({
+    originalDraftId: 'corrupt-draft-a',
+    reason: 'schema-or-domain-validation-failed',
+  });
+  const quarantined = await page.evaluate(async (quarantineId) => {
+    const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
+    return store.getHamperQuarantinedDraft('employee-a', quarantineId);
+  }, libraryAfterQuarantine.quarantined[0].quarantineId);
+  expect(quarantined?.rawRecord).toMatchObject({
+    draftId: 'corrupt-draft-a',
+    schemaVersion: 999,
+    opaquePayload: { preserved: true, source: 'fixture' },
+  });
+  const activeAfterQuarantine = await page.evaluate(async () => {
+    const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
+    return store.getActiveHamperWorkingDraft('employee-a');
+  });
+  expect(activeAfterQuarantine).toBeUndefined();
+  const ownerBLibrary = await page.evaluate(async () => {
+    const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
+    return store.listHamperDraftLibrary('employee-b');
+  });
+  expect(ownerBLibrary).toEqual({ drafts: [], quarantined: [] });
+
+  const invalidRestore = await page.evaluate(async (quarantineId) => {
+    const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
+    try {
+      await store.restoreHamperQuarantinedDraft('employee-a', quarantineId);
+      return 'unexpected-success';
+    } catch (error) {
+      return String((error as Error).message);
+    }
+  }, libraryAfterQuarantine.quarantined[0].quarantineId);
+  expect(invalidRestore).toContain('chưa tương thích');
+  const preservedAfterFailedRestore = await page.evaluate(async (quarantineId) => {
+    const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
+    return store.getHamperQuarantinedDraft('employee-a', quarantineId);
+  }, libraryAfterQuarantine.quarantined[0].quarantineId);
+  expect(preservedAfterFailedRestore?.rawRecord).toMatchObject({ opaquePayload: { preserved: true } });
+
+  const restorable = {
+    draftId: 'recoverable-draft',
+    ownerId: 'employee-a',
+    schemaVersion: 1,
+    localRevision: 0,
+    baseCollectionId: null,
+    baseRemoteRevision: null,
+    collection: {
+      collectionType: 'display',
+      name: 'Bản nháp khôi phục được',
+      customer: null,
+      giftSets: [{ giftSetId: '66666666-6666-4666-8666-666666666666', name: 'Bộ quà 01', setQuantity: 1, lines: [] }],
+    },
+    commitIntent: null,
+    createdAt: '2026-12-16T10:00:00.000Z',
+    updatedAt: '2026-12-16T10:00:00.000Z',
+    lastOpenedAt: '2026-12-16T10:00:00.000Z',
+  };
+  const restorableQuarantineId = '77777777-7777-4777-8777-777777777777';
+  await page.evaluate(({ restorable, quarantineId }) => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open('retailos-hamper-feature', 5);
+    request.onerror = () => reject(request.error ?? new Error('Could not open quarantine fixture.'));
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction('working-draft-quarantine', 'readwrite');
+      tx.objectStore('working-draft-quarantine').put({
+        quarantineId,
+        ownerId: 'employee-a',
+        originalDraftId: restorable.draftId,
+        capturedAt: new Date().toISOString(),
+        reason: 'temporarily-unsupported-schema',
+        rawRecord: restorable,
+      });
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => reject(tx.error ?? new Error('Could not seed restorable quarantine.'));
+    };
+  }), { restorable, quarantineId: restorableQuarantineId });
+  const restored = await page.evaluate(async (quarantineId) => {
+    const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
+    return store.restoreHamperQuarantinedDraft('employee-a', quarantineId);
+  }, restorableQuarantineId);
+  expect(restored).toMatchObject({ draftId: 'recoverable-draft', collection: { name: 'Bản nháp khôi phục được' } });
+  const restoredQuarantine = await page.evaluate(async (quarantineId) => {
+    const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
+    return store.getHamperQuarantinedDraft('employee-a', quarantineId);
+  }, restorableQuarantineId);
+  expect(restoredQuarantine).toBeUndefined();
+
+  const contextDraft = await page.evaluate(async () => {
+    const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
+    const firstGiftSetId = crypto.randomUUID();
+    const secondGiftSetId = crypto.randomUUID();
+    const draft = await store.createHamperWorkingDraft({
+      ownerId: 'employee-a',
+      collection: {
+        collectionType: 'display',
+        name: 'Context persistence test',
+        customer: null,
+        giftSets: [
+          { giftSetId: firstGiftSetId, name: 'First', setQuantity: 1, lines: [] },
+          { giftSetId: secondGiftSetId, name: 'Second', setQuantity: 1, lines: [] },
+        ],
+      },
+    });
+    const saved = await store.saveHamperWorkingDraft({
+      ownerId: 'employee-a',
+      draftId: draft.draftId,
+      expectedLocalRevision: draft.localRevision,
+      collection: draft.collection,
+      lastSelectedGiftSetId: secondGiftSetId,
+    });
+    const contextOnly = await store.updateHamperWorkingDraftContext({
+      ownerId: 'employee-a',
+      draftId: saved.draftId,
+      expectedLocalRevision: saved.localRevision,
+      selectedGiftSetId: firstGiftSetId,
+    });
+    return { saved, contextOnly, firstGiftSetId, secondGiftSetId };
+  });
+  expect(contextDraft.saved).toMatchObject({
+    localRevision: 1,
+    lastSelectedGiftSetId: contextDraft.secondGiftSetId,
+  });
+  expect(contextDraft.contextOnly).toMatchObject({
+    localRevision: 1,
+    lastSelectedGiftSetId: contextDraft.firstGiftSetId,
+  });
 });

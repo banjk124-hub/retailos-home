@@ -2,9 +2,10 @@ import { ensureHamperLocalDatabaseReady, type HamperSavedItemSnapshot, type Hamp
 import type { HamperCatalogIdentityMode, HamperPriceBaseline } from './hamperPricing';
 
 const DATABASE_NAME = 'retailos-hamper-feature';
-const DATABASE_VERSION = 4;
+const DATABASE_VERSION = 5;
 const DRAFTS_STORE = 'working-drafts';
 const ACTIVE_STORE = 'active-working-drafts';
+const QUARANTINE_STORE = 'working-draft-quarantine';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export type HamperDraftLine = {
@@ -60,10 +61,23 @@ export type HamperDraftRecord = {
   createdAt: string;
   updatedAt: string;
   lastOpenedAt: string;
+  lastSelectedGiftSetId?: string | null;
   legacyState?: HamperWorkingState;
 };
 
 type ActiveDraftRecord = { ownerId: string; draftId: string; updatedAt: string };
+
+export type HamperQuarantinedDraftSummary = {
+  quarantineId: string;
+  originalDraftId: string;
+  capturedAt: string;
+  reason: string;
+};
+
+type HamperQuarantinedDraftRecord = HamperQuarantinedDraftSummary & {
+  ownerId: string;
+  rawRecord: unknown;
+};
 
 function openDatabase(ownerId: string): Promise<IDBDatabase> {
   // The v3→v4 upgrade and legacy-record conversion are owned by hamperLocalStore.
@@ -185,20 +199,194 @@ export async function getHamperDraftMigrationStatus(ownerId: string): Promise<Ha
   }
 }
 
+
+export async function listHamperDraftLibrary(ownerId: string): Promise<{
+  drafts: HamperDraftRecord[];
+  quarantined: HamperQuarantinedDraftSummary[];
+}> {
+  if (!ownerId.trim()) return { drafts: [], quarantined: [] };
+  const database = await openDatabase(ownerId);
+  try {
+    return await new Promise((resolve, reject) => {
+      const transaction = database.transaction([DRAFTS_STORE, ACTIVE_STORE, QUARANTINE_STORE], 'readwrite');
+      const draftsStore = transaction.objectStore(DRAFTS_STORE);
+      const activeStore = transaction.objectStore(ACTIVE_STORE);
+      const quarantineStore = transaction.objectStore(QUARANTINE_STORE);
+      const valid: HamperDraftRecord[] = [];
+      const newlyQuarantined: HamperQuarantinedDraftSummary[] = [];
+      let existingQuarantine: HamperQuarantinedDraftRecord[] = [];
+      let settled = false;
+      const fail = (error: unknown) => {
+        if (settled) return;
+        settled = true;
+        try { transaction.abort(); } catch {}
+        reject(error);
+      };
+      transaction.oncomplete = () => {
+        if (settled) return;
+        settled = true;
+        const quarantined = [...existingQuarantine, ...newlyQuarantined]
+          .map(({ quarantineId, originalDraftId, capturedAt, reason }) => ({ quarantineId, originalDraftId, capturedAt, reason }))
+          .sort((a, b) => b.capturedAt.localeCompare(a.capturedAt));
+        resolve({
+          drafts: valid.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+          quarantined,
+        });
+      };
+      transaction.onerror = () => fail(transaction.error ?? new Error('Không thể đọc thư viện bản nháp Hamper.'));
+      transaction.onabort = () => fail(transaction.error ?? new Error('Giao dịch cách ly bản nháp Hamper bị hủy.'));
+
+      let activeDraftId: string | null = null;
+      const activeRead = activeStore.get(ownerId);
+      activeRead.onerror = () => fail(activeRead.error ?? new Error('Không thể đọc bản nháp đang mở.'));
+      activeRead.onsuccess = () => {
+        const pointer = activeRead.result as ActiveDraftRecord | undefined;
+        activeDraftId = pointer?.ownerId === ownerId && typeof pointer.draftId === 'string' ? pointer.draftId : null;
+      };
+
+      const quarantineRead = quarantineStore.index('ownerId').getAll(ownerId);
+      quarantineRead.onerror = () => fail(quarantineRead.error ?? new Error('Không thể đọc danh sách bản nháp cần khôi phục.'));
+      quarantineRead.onsuccess = () => {
+        existingQuarantine = quarantineRead.result as HamperQuarantinedDraftRecord[];
+      };
+
+      const cursorRequest = draftsStore.index('ownerId').openCursor(IDBKeyRange.only(ownerId));
+      cursorRequest.onerror = () => fail(cursorRequest.error ?? new Error('Không thể duyệt các bản nháp của nhân viên.'));
+      cursorRequest.onsuccess = () => {
+        const cursor = cursorRequest.result;
+        if (!cursor) {
+          return;
+        }
+        const record = cursor.value as unknown;
+        if (validDraft(record, ownerId)) {
+          valid.push(record);
+          cursor.continue();
+          return;
+        }
+        const raw = record && typeof record === 'object' ? record as Record<string, unknown> : { value: record };
+        const quarantine: HamperQuarantinedDraftRecord = {
+          quarantineId: crypto.randomUUID(),
+          ownerId,
+          originalDraftId: typeof raw.draftId === 'string' ? raw.draftId : String(cursor.primaryKey),
+          capturedAt: new Date().toISOString(),
+          reason: 'schema-or-domain-validation-failed',
+          rawRecord: record,
+        };
+        const preserve = quarantineStore.add(quarantine);
+        preserve.onerror = () => fail(preserve.error ?? new Error('Không thể bảo toàn dữ liệu bản nháp lỗi.'));
+        preserve.onsuccess = () => {
+          newlyQuarantined.push({
+            quarantineId: quarantine.quarantineId,
+            originalDraftId: quarantine.originalDraftId,
+            capturedAt: quarantine.capturedAt,
+            reason: quarantine.reason,
+          });
+          const remove = cursor.delete();
+          remove.onerror = () => fail(remove.error ?? new Error('Đã lưu bản sao khôi phục nhưng chưa thể cách ly bản ghi lỗi.'));
+          remove.onsuccess = () => {
+            if (activeDraftId === String(cursor.primaryKey)) {
+              const clearPointer = activeStore.delete(ownerId);
+              clearPointer.onerror = () => fail(clearPointer.error ?? new Error('Không thể làm sạch con trỏ bản nháp đã cách ly.'));
+              clearPointer.onsuccess = () => cursor.continue();
+            } else cursor.continue();
+          };
+        };
+      };
+    });
+  } finally {
+    database.close();
+  }
+}
+
+export async function listHamperQuarantinedDrafts(ownerId: string): Promise<HamperQuarantinedDraftSummary[]> {
+  return (await listHamperDraftLibrary(ownerId)).quarantined;
+}
+
+export async function getHamperQuarantinedDraft(ownerId: string, quarantineId: string): Promise<HamperQuarantinedDraftRecord | undefined> {
+  if (!ownerId.trim() || !quarantineId.trim()) return undefined;
+  const database = await openDatabase(ownerId);
+  try {
+    return await new Promise((resolve, reject) => {
+      const transaction = database.transaction(QUARANTINE_STORE, 'readonly');
+      const request = transaction.objectStore(QUARANTINE_STORE).get(quarantineId);
+      request.onerror = () => reject(request.error ?? new Error('Không thể đọc dữ liệu khôi phục bản nháp.'));
+      request.onsuccess = () => {
+        const record = request.result as HamperQuarantinedDraftRecord | undefined;
+        resolve(record?.ownerId === ownerId ? record : undefined);
+      };
+      transaction.onerror = () => reject(transaction.error ?? new Error('Không thể đọc dữ liệu khôi phục bản nháp.'));
+    });
+  } finally {
+    database.close();
+  }
+}
+
+/** Restore only after the current application can validate the preserved raw record unchanged. */
+export async function restoreHamperQuarantinedDraft(ownerId: string, quarantineId: string): Promise<HamperDraftRecord> {
+  if (!ownerId.trim() || !quarantineId.trim()) throw new Error('Thông tin khôi phục bản nháp không hợp lệ.');
+  const database = await openDatabase(ownerId);
+  try {
+    return await new Promise((resolve, reject) => {
+      const transaction = database.transaction([DRAFTS_STORE, ACTIVE_STORE, QUARANTINE_STORE], 'readwrite');
+      const drafts = transaction.objectStore(DRAFTS_STORE);
+      const active = transaction.objectStore(ACTIVE_STORE);
+      const quarantineStore = transaction.objectStore(QUARANTINE_STORE);
+      let restored: HamperDraftRecord | undefined;
+      let settled = false;
+      const fail = (error: unknown) => {
+        if (settled) return;
+        settled = true;
+        try { transaction.abort(); } catch {}
+        reject(error);
+      };
+      transaction.oncomplete = () => {
+        if (settled) return;
+        settled = true;
+        if (!restored) { reject(new Error('Không thể xác nhận bản nháp đã khôi phục.')); return; }
+        resolve(restored);
+      };
+      transaction.onerror = () => fail(transaction.error ?? new Error('Không thể khôi phục bản nháp Hamper.'));
+      transaction.onabort = () => fail(transaction.error ?? new Error('Giao dịch khôi phục bản nháp Hamper bị hủy.'));
+      const read = quarantineStore.get(quarantineId);
+      read.onerror = () => fail(read.error ?? new Error('Không thể đọc bản ghi cần khôi phục.'));
+      read.onsuccess = () => {
+        const quarantined = read.result as HamperQuarantinedDraftRecord | undefined;
+        if (!quarantined || quarantined.ownerId !== ownerId) { fail(new Error('Bản ghi khôi phục không tồn tại hoặc không thuộc nhân viên hiện tại.')); return; }
+        const candidate = quarantined.rawRecord;
+        if (!validDraft(candidate, ownerId) || candidate.draftId !== quarantined.originalDraftId) {
+          fail(new Error('Bản ghi gốc vẫn chưa tương thích với phiên bản ứng dụng này. Hãy xuất dữ liệu gốc để tiếp tục xử lý; dữ liệu được giữ nguyên.'));
+          return;
+        }
+        const existing = drafts.get(candidate.draftId);
+        existing.onerror = () => fail(existing.error ?? new Error('Không thể kiểm tra ID bản nháp cần khôi phục.'));
+        existing.onsuccess = () => {
+          if (existing.result !== undefined) { fail(new Error('Đã tồn tại bản nháp cùng ID; không ghi đè dữ liệu hiện có.')); return; }
+          const write = drafts.add(candidate);
+          write.onerror = () => fail(write.error ?? new Error('Không thể phục hồi bản nháp vào thư viện.'));
+          write.onsuccess = () => {
+            const verify = drafts.get(candidate.draftId);
+            verify.onerror = () => fail(verify.error ?? new Error('Không thể xác minh bản nháp đã khôi phục.'));
+            verify.onsuccess = () => {
+              if (!validDraft(verify.result, ownerId)) { fail(new Error('Xác minh bản nháp khôi phục thất bại.')); return; }
+              restored = verify.result;
+              const pointer = active.put({ ownerId, draftId: candidate.draftId, updatedAt: new Date().toISOString() } satisfies ActiveDraftRecord);
+              pointer.onerror = () => fail(pointer.error ?? new Error('Không thể đặt bản nháp vừa khôi phục làm bản đang mở.'));
+              pointer.onsuccess = () => {
+                const remove = quarantineStore.delete(quarantineId);
+                remove.onerror = () => fail(remove.error ?? new Error('Không thể hoàn tất chuyển bản ghi khỏi khu cách ly.'));
+              };
+            };
+          };
+        };
+      };
+    });
+  } finally {
+    database.close();
+  }
+}
+
 export async function listHamperWorkingDrafts(ownerId: string): Promise<HamperDraftRecord[]> {
-  if (!ownerId.trim()) return [];
-  return transact(ownerId, 'readonly', (drafts, _active, resolve, reject) => {
-    const request = drafts.index('ownerUpdatedAt').getAll(IDBKeyRange.bound([ownerId, ''], [ownerId, '\\uffff']));
-    request.onerror = () => reject(request.error ?? new Error('Không thể đọc thư viện bản nháp Hamper.'));
-    request.onsuccess = () => {
-      const records = request.result as unknown[];
-      if (!records.every((record) => validDraft(record, ownerId))) {
-        reject(new Error('Có bản nháp Hamper không hợp lệ; dữ liệu cũ được giữ nguyên.'));
-        return;
-      }
-      resolve((records as HamperDraftRecord[]).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
-    };
-  });
+  return (await listHamperDraftLibrary(ownerId)).drafts;
 }
 
 export async function getHamperWorkingDraft(ownerId: string, draftId: string): Promise<HamperDraftRecord | undefined> {
@@ -229,7 +417,7 @@ export async function getActiveHamperWorkingDraft(ownerId: string): Promise<Hamp
       const draftRequest = drafts.get(pointer.draftId);
       draftRequest.onerror = () => reject(draftRequest.error ?? new Error('Không thể khôi phục bản nháp đang mở.'));
       draftRequest.onsuccess = () => {
-        if (!validDraft(draftRequest.result, ownerId)) { reject(new Error('Bản nháp đang mở không hợp lệ; các bản nháp khác được giữ nguyên.')); return; }
+        if (!validDraft(draftRequest.result, ownerId)) { resolve(undefined); return; }
         resolve(draftRequest.result);
       };
     };
@@ -255,6 +443,7 @@ export async function createHamperWorkingDraft(input: {
     createdAt: now,
     updatedAt: now,
     lastOpenedAt: now,
+    lastSelectedGiftSetId: input.collection.giftSets[0]?.giftSetId ?? null,
   };
   await transact<void>(input.ownerId, 'readwrite', (drafts, active, resolve, reject) => {
     const existing = drafts.get(record.draftId);
@@ -285,6 +474,7 @@ export async function saveHamperWorkingDraft(input: {
   draftId: string;
   expectedLocalRevision: number;
   collection: HamperDraftCollection;
+  lastSelectedGiftSetId?: string | null;
   commitIntent?: HamperDraftCommitIntent | null;
 }): Promise<HamperDraftRecord> {
   if (!validCollection(input.collection)) throw new Error('Nội dung bản nháp Hamper không hợp lệ.');
@@ -300,10 +490,20 @@ export async function saveHamperWorkingDraft(input: {
         reject(new Error('HAMper_COMMIT_INTENT_UNRESOLVED'));
         return;
       }
+      if (input.lastSelectedGiftSetId !== undefined && input.lastSelectedGiftSetId !== null &&
+          (!input.lastSelectedGiftSetId || !input.collection.giftSets.some((set) => set.giftSetId === input.lastSelectedGiftSetId))) {
+        reject(new Error('Bộ quà được chọn không còn thuộc bản nháp này.'));
+        return;
+      }
       const now = new Date().toISOString();
       const next: HamperDraftRecord = {
         ...current,
         collection: input.collection,
+        lastSelectedGiftSetId: input.lastSelectedGiftSetId !== undefined
+          ? input.lastSelectedGiftSetId
+          : current.lastSelectedGiftSetId && input.collection.giftSets.some((set) => set.giftSetId === current.lastSelectedGiftSetId)
+            ? current.lastSelectedGiftSetId
+            : input.collection.giftSets[0]?.giftSetId ?? null,
         commitIntent: input.commitIntent === undefined ? current.commitIntent : input.commitIntent,
         localRevision: current.localRevision + 1,
         updatedAt: now,
@@ -335,6 +535,26 @@ export async function saveHamperWorkingDraft(input: {
   });
   if (!saved) throw new Error('Không thể xác nhận bản nháp đã lưu.');
   return saved;
+}
+
+
+/** Rename is a local revision-guarded command; it never mutates the committed Collection. */
+export async function renameHamperWorkingDraft(input: {
+  ownerId: string;
+  draftId: string;
+  expectedLocalRevision: number;
+  name: string;
+}): Promise<HamperDraftRecord> {
+  const name = input.name.trim();
+  if (!name || name.length > 80) throw new Error('Tên bản nháp phải có từ 1 đến 80 ký tự.');
+  const current = await getHamperWorkingDraft(input.ownerId, input.draftId);
+  if (!current) throw new Error('Không tìm thấy bản nháp cần đổi tên.');
+  return saveHamperWorkingDraft({
+    ownerId: input.ownerId,
+    draftId: input.draftId,
+    expectedLocalRevision: input.expectedLocalRevision,
+    collection: { ...current.collection, name },
+  });
 }
 
 /** Clear a persisted commit intent only after the authoritative server revision is confirmed. */
@@ -463,7 +683,11 @@ export async function activateHamperWorkingDraft(ownerId: string, draftId: strin
     request.onsuccess = () => {
       if (!validDraft(request.result, ownerId)) { reject(new Error('Bản nháp không tồn tại hoặc không thuộc nhân viên hiện tại.')); return; }
       const now = new Date().toISOString();
-      const next = { ...request.result, lastOpenedAt: now };
+      const current = request.result as HamperDraftRecord;
+      const lastSelectedGiftSetId = current.lastSelectedGiftSetId && current.collection.giftSets.some((set) => set.giftSetId === current.lastSelectedGiftSetId)
+        ? current.lastSelectedGiftSetId
+        : current.collection.giftSets[0]?.giftSetId ?? null;
+      const next = { ...current, lastOpenedAt: now, lastSelectedGiftSetId };
       const write = drafts.put(next);
       write.onerror = () => reject(write.error ?? new Error('Không thể cập nhật thời điểm mở bản nháp.'));
       write.onsuccess = () => {
@@ -475,13 +699,60 @@ export async function activateHamperWorkingDraft(ownerId: string, draftId: strin
   });
 }
 
-export async function deleteHamperWorkingDraft(ownerId: string, draftId: string): Promise<void> {
+
+/** Persist per-draft navigation context without changing the business-content revision. */
+export async function updateHamperWorkingDraftContext(input: {
+  ownerId: string;
+  draftId: string;
+  expectedLocalRevision: number;
+  selectedGiftSetId: string | null;
+}): Promise<HamperDraftRecord> {
+  let updated: HamperDraftRecord | undefined;
+  await transact<void>(input.ownerId, 'readwrite', (drafts, _active, resolve, reject) => {
+    const request = drafts.get(input.draftId);
+    request.onerror = () => reject(request.error ?? new Error('Không thể đọc ngữ cảnh bản nháp.'));
+    request.onsuccess = () => {
+      const current = request.result;
+      if (!validDraft(current, input.ownerId)) { reject(new Error('Bản nháp không tồn tại hoặc không thuộc nhân viên hiện tại.')); return; }
+      if (current.localRevision !== input.expectedLocalRevision) { reject(new Error('HAMper_LOCAL_REVISION_CONFLICT')); return; }
+      if (input.selectedGiftSetId !== null && !current.collection.giftSets.some((set) => set.giftSetId === input.selectedGiftSetId)) {
+        reject(new Error('Bộ quà đã chọn không còn thuộc bản nháp này.'));
+        return;
+      }
+      const next: HamperDraftRecord = {
+        ...current,
+        lastSelectedGiftSetId: input.selectedGiftSetId,
+        lastOpenedAt: new Date().toISOString(),
+      };
+      const write = drafts.put(next);
+      write.onerror = () => reject(write.error ?? new Error('Không thể lưu ngữ cảnh bản nháp.'));
+      write.onsuccess = () => {
+        const verify = drafts.get(input.draftId);
+        verify.onerror = () => reject(verify.error ?? new Error('Không thể xác minh ngữ cảnh bản nháp.'));
+        verify.onsuccess = () => {
+          if (!validDraft(verify.result, input.ownerId) || verify.result.localRevision !== current.localRevision ||
+              verify.result.lastSelectedGiftSetId !== input.selectedGiftSetId) {
+            reject(new Error('Xác minh ngữ cảnh bản nháp thất bại.'));
+            return;
+          }
+          updated = verify.result;
+          resolve();
+        };
+      };
+    };
+  });
+  if (!updated) throw new Error('Không thể xác nhận ngữ cảnh bản nháp.');
+  return updated;
+}
+
+export async function deleteHamperWorkingDraft(ownerId: string, draftId: string, expectedLocalRevision?: number): Promise<void> {
   await transact<void>(ownerId, 'readwrite', (drafts, active, resolve, reject) => {
     const request = drafts.get(draftId);
     request.onerror = () => reject(request.error ?? new Error('Không thể kiểm tra bản nháp cần xóa.'));
     request.onsuccess = () => {
       const current = request.result;
-      if (current !== undefined && !validDraft(current, ownerId)) { reject(new Error('Không thể xóa bản nháp không thuộc nhân viên hiện tại.')); return; }
+      if (!validDraft(current, ownerId)) { reject(new Error('Không thể tìm thấy bản nháp hợp lệ thuộc nhân viên hiện tại.')); return; }
+      if (expectedLocalRevision !== undefined && current.localRevision !== expectedLocalRevision) { reject(new Error('HAMper_LOCAL_REVISION_CONFLICT')); return; }
       if (current?.commitIntent) { reject(new Error('Bản nháp có commit chưa được xác định kết quả; phải đối chiếu máy chủ trước khi xóa.')); return; }
       const remove = drafts.delete(draftId);
       remove.onerror = () => reject(remove.error ?? new Error('Không thể xóa bản nháp Hamper.'));

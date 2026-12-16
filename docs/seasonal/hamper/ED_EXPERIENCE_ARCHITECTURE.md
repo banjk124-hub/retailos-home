@@ -593,6 +593,6 @@ This PR defines the acceptance contract; it does not claim those runtime checks 
 - [x] Cross-surface overlap and no-occlusion audit included.
 - [x] Source facts separated from proposed experience and unperformed runtime checks.
 - [x] RD-03 confirms data feasibility and maps the exact data states to these journeys (closed in HMP-RD-03; PCR-01 architecture is authoritative).
-- [x] RD-05 VS-01 browser implementation acceptance completed (CI #3920 / run `49725190942`; 6 responsive/runtime tests plus 47 Data Platform tests, including VS-01). Physical-device acceptance is explicitly separate and remains RD-06.
+- [x] RD-05 VS-01 and VS-02 browser implementation acceptance completed (VS-02 CI #3955 / run `49730590617`; 6 responsive/runtime + 48 Data Platform tests, including the full Draft Library lifecycle). Physical-device acceptance is explicitly separate and remains RD-06.
 
-RD-02 remains the design architecture contract. The VS-01 browser implementation/acceptance gate is now complete as recorded above; this does not claim physical-device visual/runtime verification, which remains RD-06.
+RD-02 remains the design architecture contract. VS-01 and VS-02 browser implementation/acceptance gates are complete as recorded above. The Draft Library now has a distinct full View and mobile-safe entry from the Active Draft Inspector; this does not claim physical-device visual/runtime verification, which remains RD-06.
