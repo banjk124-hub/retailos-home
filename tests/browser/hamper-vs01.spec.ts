@@ -285,7 +285,7 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   await displayCard.getByRole('button', { name: 'Tiếp tục' }).click();
   await expect(page.locator('.hamper-vs01__active-draft-name')).toContainText('Bộ trưng bày thử nghiệm');
 
-  await page.getByRole('button', { name: /Bản nháp/ }).click();
+  await page.getByRole('button', { name: 'Mở thư viện bản nháp' }).click();
   const customerCard = page.locator('.hamper-vs02__draft-card').filter({ hasText: 'Bộ quà khách hàng thử nghiệm' });
   await expect(customerCard).toBeVisible();
   await customerCard.getByRole('button', { name: /Bộ quà khách hàng thử nghiệm/ }).click();
