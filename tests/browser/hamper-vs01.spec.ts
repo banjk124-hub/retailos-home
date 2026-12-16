@@ -165,6 +165,7 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
 
   await page.locator('.hamper-vs01__draft-inspector')
     .getByRole('button', { name: 'Đóng bảng bản nháp' }).click();
+  await expect(productTrigger).toBeFocused();
   const duplicateProductTrigger = page.getByRole('button', { name: /Bơ lạt Anchor 200G - dòng khác/ }).first();
   await expect(duplicateProductTrigger).toBeVisible();
   await duplicateProductTrigger.click();
