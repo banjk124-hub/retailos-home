@@ -493,6 +493,9 @@ export async function saveHamperWorkingDraft(input: {
       const next: HamperDraftRecord = {
         ...current,
         collection: input.collection,
+        lastSelectedGiftSetId: current.lastSelectedGiftSetId && input.collection.giftSets.some((set) => set.giftSetId === current.lastSelectedGiftSetId)
+          ? current.lastSelectedGiftSetId
+          : input.collection.giftSets[0]?.giftSetId ?? null,
         commitIntent: input.commitIntent === undefined ? current.commitIntent : input.commitIntent,
         localRevision: current.localRevision + 1,
         updatedAt: now,
@@ -672,7 +675,11 @@ export async function activateHamperWorkingDraft(ownerId: string, draftId: strin
     request.onsuccess = () => {
       if (!validDraft(request.result, ownerId)) { reject(new Error('Bản nháp không tồn tại hoặc không thuộc nhân viên hiện tại.')); return; }
       const now = new Date().toISOString();
-      const next = { ...request.result, lastOpenedAt: now };
+      const current = request.result as HamperDraftRecord;
+      const lastSelectedGiftSetId = current.lastSelectedGiftSetId && current.collection.giftSets.some((set) => set.giftSetId === current.lastSelectedGiftSetId)
+        ? current.lastSelectedGiftSetId
+        : current.collection.giftSets[0]?.giftSetId ?? null;
+      const next = { ...current, lastOpenedAt: now, lastSelectedGiftSetId };
       const write = drafts.put(next);
       write.onerror = () => reject(write.error ?? new Error('Không thể cập nhật thời điểm mở bản nháp.'));
       write.onsuccess = () => {
