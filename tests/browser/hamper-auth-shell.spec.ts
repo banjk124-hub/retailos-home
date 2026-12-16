@@ -6,7 +6,7 @@ async function seedAuth(page: import('@playwright/test').Page) {
   await page.goto(fixture + '?seed=1');
   await expect(page.locator('#ready')).toHaveText('seed');
   await page.evaluate(() => {
-    const encode = (value: string) => btoa(value).replace(/=/g, '').replace(/\\+/g, '-').replace(/\\//g, '_');
+    const encode = (value: string) => btoa(value).replaceAll('=', '').replaceAll('+', '-').replaceAll('/', '_');
     const ownerId = 'employee-a';
     sessionStorage.setItem('hamper-test-owner', ownerId);
     const now = Math.floor(Date.now() / 1000);
