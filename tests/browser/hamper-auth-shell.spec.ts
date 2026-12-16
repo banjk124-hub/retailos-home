@@ -89,8 +89,10 @@ test('02C authenticated Shell integration keeps Hamper modal ownership, focus an
   await expect(page.locator('.hamper-vs02')).toBeVisible();
   const draftCard = page.locator('.hamper-vs02__draft-card').filter({ hasText: '02C draft modal fixture' });
   await expect(draftCard).toBeVisible();
-  await draftCard.locator('summary').click();
-  const deleteTrigger = draftCard.getByRole('button', { name: 'Xóa bản nháp' });
+  const draftMenu = draftCard.locator('.hamper-vs02__draft-menu');
+  await draftMenu.locator('summary').click();
+  const deleteTrigger = draftMenu.getByRole('button', { name: 'Xóa bản nháp' });
+  await expect(deleteTrigger).toBeVisible();
   await deleteTrigger.click();
   const deleteDialog = page.getByRole('alertdialog', { name: 'Xóa bản nháp này?' });
   await expect(deleteDialog).toBeVisible();
