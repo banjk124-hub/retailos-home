@@ -415,7 +415,7 @@
   .hamper-vs02__recovery-actions { grid-column: 2; }
 }
 @media (max-width: 760px) {
-  .hamper-vs02 { padding: var(--space-3); padding-bottom: calc(var(--space-7) + env(safe-area-inset-bottom, 0px)); }
+  .hamper-vs02 { padding: var(--space-3); padding-bottom: calc(var(--space-8) + 82px + env(safe-area-inset-bottom, 0px)); }
   .hamper-vs02__header { align-items: start; gap: var(--space-3); grid-template-columns: auto minmax(0, 1fr); margin-bottom: var(--space-5); }
   .hamper-vs02__back { grid-row: 1 / span 2; }
   .hamper-vs02__employee { display: none; }
