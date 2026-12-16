@@ -737,13 +737,14 @@ export async function updateHamperWorkingDraftContext(input: {
   return updated;
 }
 
-export async function deleteHamperWorkingDraft(ownerId: string, draftId: string): Promise<void> {
+export async function deleteHamperWorkingDraft(ownerId: string, draftId: string, expectedLocalRevision?: number): Promise<void> {
   await transact<void>(ownerId, 'readwrite', (drafts, active, resolve, reject) => {
     const request = drafts.get(draftId);
     request.onerror = () => reject(request.error ?? new Error('Không thể kiểm tra bản nháp cần xóa.'));
     request.onsuccess = () => {
       const current = request.result;
-      if (current !== undefined && !validDraft(current, ownerId)) { reject(new Error('Không thể xóa bản nháp không thuộc nhân viên hiện tại.')); return; }
+      if (!validDraft(current, ownerId)) { reject(new Error('Không thể tìm thấy bản nháp hợp lệ thuộc nhân viên hiện tại.')); return; }
+      if (expectedLocalRevision !== undefined && current.localRevision !== expectedLocalRevision) { reject(new Error('HAMper_LOCAL_REVISION_CONFLICT')); return; }
       if (current?.commitIntent) { reject(new Error('Bản nháp có commit chưa được xác định kết quả; phải đối chiếu máy chủ trước khi xóa.')); return; }
       const remove = drafts.delete(draftId);
       remove.onerror = () => reject(remove.error ?? new Error('Không thể xóa bản nháp Hamper.'));
