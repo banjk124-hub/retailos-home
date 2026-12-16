@@ -1,6 +1,6 @@
 # Hamper & Product Workspace
 
-**Baseline reviewed:** HMP-RD-04 merge `77000b75e514ef9d6f4f12b58fb4e53de3433c64` plus HMP-RD-05 VS-01 implementation at `d52f51a7f95bafb35b9eac729e8b0364a8486cce` (2026-12-16). PR #365 exact-head CI #3920 passed; VS-01 is ready for owner closure/merge. Production rollout is not claimed.
+**Baseline reviewed:** HMP-RD-04 merge `77000b75e514ef9d6f4f12b58fb4e53de3433c64` plus HMP-RD-05 VS-01 merged in PR #365 at `60800ab297e3d93d5287424dc9b0b406a8820795` (2026-12-16). Final PR head CI #3924 passed. Production rollout is not claimed.
 
 This is the technical authority for Hamper and its evolution toward Product Workspace. [HAMPER_WORKSTREAM_ROADMAP.md](../HAMPER_WORKSTREAM_ROADMAP.md) owns HMP-01..12 sequencing; this tree owns technical facts, status, evidence and gaps.
 
