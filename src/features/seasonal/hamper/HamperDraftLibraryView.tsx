@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   AlertTriangle, ArrowLeft, ArchiveRestore, CheckCircle2, ChevronRight, ClipboardList,
   Clock3, Download, FileWarning, MoreHorizontal, Pencil, Plus,
@@ -83,8 +83,17 @@ export default function HamperDraftLibraryView({
   const [deleteTarget, setDeleteTarget] = useState<HamperDraftRecord | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [recoveryMessage, setRecoveryMessage] = useState('');
+  const libraryHeadingRef = useRef<HTMLHeadingElement>(null);
+  const deleteSucceededRef = useRef(false);
   const renameDialogRef = useModalFocus<HTMLFormElement>(Boolean(renameTarget), () => setRenameTarget(null));
-  const deleteDialogRef = useModalFocus<HTMLElement>(Boolean(deleteTarget), () => setDeleteTarget(null));
+  const deleteDialogRef = useModalFocus<HTMLElement>(Boolean(deleteTarget), () => setDeleteTarget(null), !deleteSucceededRef.current);
+
+  useEffect(() => {
+    if (!deleteTarget && deleteSucceededRef.current) {
+      deleteSucceededRef.current = false;
+      libraryHeadingRef.current?.focus();
+    }
+  }, [deleteTarget]);
 
   const selectedDraft = useMemo(
     () => drafts.find((draft) => draft.draftId === selectedDraftId) ?? null,
@@ -102,10 +111,8 @@ export default function HamperDraftLibraryView({
     setActionBusy(true);
     try {
       const result = await onRename(renameTarget.draftId, renameValue);
-      if (result) {
-        setSelectedDraftId(result.draftId);
-        setRenameTarget(null);
-      }
+      if (result) setSelectedDraftId(result.draftId);
+      setRenameTarget(null);
     } finally {
       setActionBusy(false);
     }
@@ -117,9 +124,10 @@ export default function HamperDraftLibraryView({
     try {
       const deleted = await onDelete(deleteTarget.draftId);
       if (deleted) {
+        deleteSucceededRef.current = true;
         if (selectedDraftId === deleteTarget.draftId) setSelectedDraftId(null);
-        setDeleteTarget(null);
       }
+      setDeleteTarget(null);
     } finally {
       setActionBusy(false);
     }
@@ -198,7 +206,7 @@ export default function HamperDraftLibraryView({
           <div className="hamper-vs02__section-heading">
             <div>
               <span className="hamper-vs02__kicker">WORK QUEUE</span>
-              <h2>Công việc đang lưu</h2>
+              <h2 ref={libraryHeadingRef} tabIndex={-1}>Công việc đang lưu</h2>
               <p>{draftsReady ? `${drafts.length} bản nháp có thể tiếp tục` : 'Đang kiểm tra dữ liệu trên thiết bị…'}</p>
             </div>
             <MotionButton variant="brand" type="button" disabled={!draftsReady || busy || actionBusy} onClick={onCreate}>
