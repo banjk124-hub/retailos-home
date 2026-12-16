@@ -388,3 +388,7 @@ New source-confirmed constraints:
 **Next ED checks:** ED-RECON-02C integrated authenticated-Shell fixture and modal contract; 02D scanner close/focus/scroll lifecycle; 02E mobile Draft Library retrieval; 02F presentation-test observability. Then continue visual, interaction, motion, platform and PCR-01 reconstruction.
 
 **Status:** PR #367 now contains source remediation for Shell/modal ownership, focus and scroll lifecycle, scanner close coordination, mobile Dock clearance, plus authenticated-Shell browser coverage. The integration gate is still in progress; the latest exact-head CI and artifacts must pass before 02C closes. VS-01/02 remain merged but ED Partial. PCR-01 behavior remains protected; VS-03..VS-06 remain planned/not started.
+
+## 16. ED-RECON-02C closure — 2026-12-16
+
+02C is closed on PR #367 head `86b25f26660ebf9ad02cb3109932c1034e9e1735`; CI #4022 / run `49850802004` passed all required jobs, including authenticated Shell/Scanner browser coverage and Data Platform IndexedDB/recovery. This is an integration checkpoint only. ED remains Partial for VS-01/02; physical camera/device, accessibility, motion and visual-quality acceptance remain open. Continue with 02D Scanner lifecycle acceptance/remediation. See ED_AUDIT-01 §13.
