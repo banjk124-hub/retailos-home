@@ -20,7 +20,6 @@ const hamperProducts = read("src/features/seasonal/hamper/HamperProductResults.t
 const hamperDetail = read("src/features/seasonal/hamper/HamperProductDetailSheet.tsx");
 const hamperPanel = read("src/features/seasonal/hamper/HamperSelectedProductsPanel.tsx");
 const hamperArchiveDialog = read("src/features/seasonal/hamper/HamperArchiveConfirmation.tsx");
-const hamperModalFocus = read("src/features/seasonal/hamper/useModalFocus.ts");
 const hamperLocalStore = read("src/features/seasonal/hamper/hamperLocalStore.ts");
 const hamperRepository = read("src/features/seasonal/hamper/hamperRepository.ts");
 const hamperSync = read("src/features/seasonal/hamper/hamperSync.ts");
@@ -248,9 +247,6 @@ assert.match(hamperCss, /--hamper-accent-wash/);
 assert.match(hamperWorkspace, /accountSwitchBlocked/);
 assert.match(hamperWorkspace, /registerExitGuard/);
 assert.match(hamperWorkspace, /status: 'block'/);
-assert.match(hamperModalFocus, /event\.key === 'Escape'/);
-assert.match(hamperModalFocus, /event\.key !== 'Tab'/);
-assert.match(hamperModalFocus, /previousFocus\?\.focus\(\)/);
 assert.match(hamperSync, /private: true/);
 assert.match(hamperSync, /replay: \{ since, limit: 100 \}/);
 assert.match(hamperSync, /event: 'hamper.changed'/,

@@ -1,6 +1,6 @@
 # Hamper tự chọn — Feature Experience Record
 
-**Status:** Historical PR #339 baseline plus current HMP-RD-05 VS-01 implementation record. The current experience authority is [ED_EXPERIENCE_ARCHITECTURE.md](../../../seasonal/hamper/ED_EXPERIENCE_ARCHITECTURE.md); the current implementation status is [RD05_FEATURE_IMPLEMENTATION.md](../../../seasonal/hamper/RD05_FEATURE_IMPLEMENTATION.md). Runtime/device acceptance remains separate.  
+**Status:** Historical PR #339 baseline plus current HMP-RD-05 VS-01/VS-02 implementation and ED remediation record. VS-01/02 are implemented and merged, but ED realization is Partial / remediation required (ED-AUDIT-01). The current experience authority is [ED_EXPERIENCE_ARCHITECTURE.md](../../../seasonal/hamper/ED_EXPERIENCE_ARCHITECTURE.md), including §13 scope lock for the current VS-01/02-only remediation; implementation status is [RD05_FEATURE_IMPLEMENTATION.md](../../../seasonal/hamper/RD05_FEATURE_IMPLEMENTATION.md). Runtime/device acceptance remains separate.  
 **Current source:** PR #339 merged at `3344769dea96267d861717e833581e17b1d0e01f`.  
 **Owner direction:** One App = one store; saved-Hamper cache is App-scoped; Working State is employee-local; Temporary Working Basket is device-local only. Supabase is for explicitly committed shared Hamper mutations, not draft/search/catalog reads.  
 **Production:** unchanged.
@@ -351,3 +351,44 @@ The Draft Inspector remains a bounded active-work surface. VS-02 now provides th
 ### 13.4 Acceptance boundaries
 
 The full Gift Set Editor, Collection Review/Commit, Picked library and legacy retirement remain VS-03..VS-06. Physical iOS Safari/Android, real safe-area/keyboard geometry, camera hardware and two-device acceptance remain RD-06.
+
+
+## 14. Forensic ED status — ED-AUDIT-01 (2026-12-16)
+
+**Source baseline:** `main` post-PR #366 squash merge, `91875f2cbdab50adb51941d5464221710a215b66`.  
+**Audit record:** [ED-AUDIT-01 — Forensic Experience Audit](../../../seasonal/hamper/ED_AUDIT_01_FORENSIC_EXPERIENCE_AUDIT.md), updated with the 53-second iPhone recording and source-correlated Shell/overlay root causes (§9).
+
+| Slice | Source implementation | Automated/browser evidence | ED realization | Device acceptance |
+|---|---|---|---|---|
+| VS-01 | Implemented; PR #365 merged | CI #3924 / run `49726247262` PASS; browser coverage documented | **Partial — remediation required** | Pending RD-06 |
+| VS-02 | Implemented; PR #366 squash-merged at `91875f2c` | CI #3955 / run `49730590617` PASS; 6 responsive/runtime + 48 data/recovery tests documented | **Partial — remediation required** | Pending RD-06 |
+
+**Important correction:** earlier checked statements in §§12–13 mean that a shared primitive or bounded behavior was implemented/tested; they do not establish complete ED realization for every element, state, platform and runtime. Do not interpret those checkboxes as ED closure.
+
+**Confirmed source findings:** document-flow notices can reflow workspace content and some status/error values have multiple render locations; VS-01 and VS-02 own separate fixed overlay layers; current mobile Draft Library reflows list and inspector into a vertical stack; current responsive logic and shared components do not by themselves prove distinct iOS/Android compositions; current motion primitives do not replace a complete element-level choreography inventory.
+
+**Unverified runtime findings:** global Dock collision, simultaneous overlay/hit-test conflicts, real iOS/Android safe-area/keyboard/gesture behavior, screen-reader announcement order and frame/performance cost. These require browser/device evidence and are not marked as confirmed defects.
+
+**Video-correlated ED finding:** The recording confirms Shell navigation overlays Product Detail, Active Draft Inspector and full-screen Scanner; the Hamper scanner does not report its full-screen overlay through the existing Shell suppression contract. Mobile Draft Library also presents list and inspector as one long vertical sequence. See ED-AUDIT-01 §§9.1–9.6 for exact source ownership and root cause.
+
+**ED state:** VS-01 and VS-02 are implemented and merged, but ED is not closed. Continue remediation within these two slices only. VS-03..VS-06 goals remain planned and not started. See the audit record for the finding register, PCR-01 protections, remediation sequence and cross-chat handoff.
+
+
+## 15. ED forensic continuation — test and modal lifecycle (2026-12-16)
+
+**Audit record:** [ED-AUDIT-01](../../../seasonal/hamper/ED_AUDIT_01_FORENSIC_EXPERIENCE_AUDIT.md) §§10–11. Findings EA-13..EA-39.
+
+New source-confirmed constraints:
+- The isolated VS-01/02 Playwright fixture mounts Hamper directly and omits the authenticated Shell/Journey navigation. It cannot prove Dock occlusion, Shell suppression, Page stacking or complete modal isolation.
+- The VS-02 mobile test asserts the current flex-column list/inspector layout, selected state, inspector visibility and no horizontal overflow. This is responsive evidence, not proof of a focused mobile retrieval journey.
+- The shared reference-counted body scroll lock is the documented modal coordinator; inspected Hamper modal and BarcodeScanner components do not call its React hook.
+- BarcodeScanner exposes dialog semantics but source does not show an explicit focus-scope/initial-focus/restore-focus contract. Its Hamper integration also needs a real one-shot close test: the caller clears `scannerOpen` from `onDetected`, while the scanner has a separate animation + camera-release + disposal close coordinator.
+- VS-01 presentation tests include useful reduced-motion and some focus assertions, but CSS keyframe/breakpoint presence does not prove element choreography or visual quality.
+
+**Next ED checks:** ED-RECON-02C integrated authenticated-Shell fixture and modal contract; 02D scanner close/focus/scroll lifecycle; 02E mobile Draft Library retrieval; 02F presentation-test observability. Then continue visual, interaction, motion, platform and PCR-01 reconstruction.
+
+**Status:** PR #367 now contains source remediation for Shell/modal ownership, focus and scroll lifecycle, scanner close coordination, mobile Dock clearance, plus authenticated-Shell browser coverage. The integration gate is still in progress; the latest exact-head CI and artifacts must pass before 02C closes. VS-01/02 remain merged but ED Partial. PCR-01 behavior remains protected; VS-03..VS-06 remain planned/not started.
+
+## 16. ED-RECON-02C closure — 2026-12-16
+
+02C is closed on PR #367 head `86b25f26660ebf9ad02cb3109932c1034e9e1735`; CI #4022 / run `49850802004` passed all required jobs, including authenticated Shell/Scanner browser coverage and Data Platform IndexedDB/recovery. This is an integration checkpoint only. ED remains Partial for VS-01/02; physical camera/device, accessibility, motion and visual-quality acceptance remain open. Continue with 02D Scanner lifecycle acceptance/remediation. See ED_AUDIT-01 §13.

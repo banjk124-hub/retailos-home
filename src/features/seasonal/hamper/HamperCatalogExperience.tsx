@@ -9,6 +9,8 @@ import { formatHamperMoney, formatHamperSnapshotDate, getHamperCatalogRowId, has
 import { useHamperCatalogDrafts } from './useHamperCatalogDrafts';
 import HamperDraftLibraryView from './HamperDraftLibraryView';
 import { useModalFocus } from './useModalFocus';
+import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
+import { useShellNavigationOverlay } from '../../../platform/shell/shellNavigationContext';
 import type { HamperDraftCollection, HamperDraftRecord } from './hamperDraftStore';
 import './hamper-vs01.css';
 
@@ -42,6 +44,7 @@ function DraftSummary({ draft }: { draft: HamperDraftRecord }) {
 export default function HamperBuilder({ employeeName, onBack }: Props) {
   const vm = useHamperCatalogDrafts();
   const [draftLibraryOpen, setDraftLibraryOpen] = useState(false);
+  const [draftLibraryModalOpen, setDraftLibraryModalOpen] = useState(false);
   const [startNewDraft, setStartNewDraft] = useState(false);
   const detailReturnFocusRef = useRef<HTMLElement | null>(null);
   const draftPanelReturnFocusRef = useRef<HTMLElement | null>(null);
@@ -74,6 +77,17 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
   const destinationMotion = useMotionSheetPresence(vm.destinationOpen, () => vm.setDestinationOpen(false));
   const destinationRef = useModalFocus<HTMLElement>(destinationMotion.isPresent && !destinationMotion.isExiting, destinationMotion.requestClose);
   const detailMotion = useMotionSheetPresence(Boolean(vm.detailProduct), vm.closeProduct);
+  const detailWasPresentRef = useRef(false);
+  useEffect(() => {
+    if (detailMotion.isPresent) {
+      detailWasPresentRef.current = true;
+      return;
+    }
+    if (!detailWasPresentRef.current) return;
+    detailWasPresentRef.current = false;
+    const target = detailReturnFocusRef.current;
+    if (target?.isConnected) target.focus();
+  }, [detailMotion.isPresent]);
   useEffect(() => { if (vm.detailProduct) setRetainedDetailProduct(vm.detailProduct); }, [vm.detailProduct]);
   useEffect(() => {
     const media = window.matchMedia('(max-width: 760px)');
@@ -91,6 +105,12 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
   };
   const deleteDialogRef = useModalFocus<HTMLElement>(Boolean(deleteTarget), () => setDeleteTarget(null));
   const draftPanelRef = useModalFocus<HTMLElement>(isMobileViewport && vm.draftPanelOpen, closeDraftPanel, false);
+  // Page-owned modal surfaces must sit above the persistent Shell and lock the viewport.
+  // Keep both contracts active through the complete presence/exit lifecycle.
+  const hasBlockingOverlay = scannerOpen || destinationMotion.isPresent || Boolean(deleteTarget) || draftLibraryModalOpen
+    || (isMobileViewport && (vm.draftPanelOpen || detailMotion.isPresent));
+  useShellNavigationOverlay(hasBlockingOverlay);
+  useBodyScrollLock(hasBlockingOverlay);
   useEffect(() => {
     if (vm.draftPanelOpen && !draftPanelWasOpenRef.current && !draftPanelReturnFocusRef.current) {
       draftPanelReturnFocusRef.current = detailReturnFocusRef.current;
@@ -228,6 +248,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
     return (
       <HamperDraftLibraryView
         employeeName={employeeName}
+        onModalStateChange={setDraftLibraryModalOpen}
         drafts={vm.drafts}
         quarantinedDrafts={vm.quarantinedDrafts}
         draftsReady={vm.draftsReady}
@@ -281,7 +302,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
       {vm.error && !destinationMotion.isPresent && !vm.draftPanelOpen && <div className="hamper-vs01__notice is-error" role="alert"><span>{vm.error}</span><button type="button" onClick={() => vm.setError('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
       {vm.notice && !destinationMotion.isPresent && !vm.draftPanelOpen && <div className="hamper-vs01__notice" role="status"><Icon icon={Check} size={17} />{vm.notice}<button type="button" onClick={() => vm.setNotice('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
 
-      {scannerOpen && <BarcodeScanner mode="single" onDetected={(value) => { vm.setQuery(value); setScannerOpen(false); }} onClose={() => setScannerOpen(false)} />}
+      {scannerOpen && <BarcodeScanner mode="single" onDetected={(value) => { vm.setQuery(value); }} onClose={() => setScannerOpen(false)} />}
 
       <MotionCascade as="div" className="hamper-vs01__workspace" step="short">
         <main className="hamper-vs01__catalog">
@@ -410,7 +431,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
         <div className="hamper-vs01__mobile-detail">
           <div className="hamper-vs01__mobile-detail-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) detailMotion.requestClose(); }} />
           <MotionSheet className="hamper-vs01__mobile-detail-sheet" exiting={detailMotion.isExiting} onAnimationEnd={detailMotion.onAnimationEnd}>
-            <ProductDetail product={retainedDetailProduct} quantity={vm.pendingQuantity} setQuantity={vm.setPendingQuantity} onClose={detailMotion.requestClose} onAdd={() => openDestination(retainedDetailProduct)} busy={vm.busy} canAdd={vm.authReady && Boolean(vm.userId)} modal={!vm.destinationOpen && !vm.draftPanelOpen} restoreFocus={!vm.destinationOpen && !vm.draftPanelOpen} />
+            <ProductDetail product={retainedDetailProduct} quantity={vm.pendingQuantity} setQuantity={vm.setPendingQuantity} onClose={detailMotion.requestClose} onAdd={() => openDestination(retainedDetailProduct)} busy={vm.busy} canAdd={vm.authReady && Boolean(vm.userId)} modal={!vm.destinationOpen && !vm.draftPanelOpen} restoreFocus={false} />
           </MotionSheet>
         </div>
       )}

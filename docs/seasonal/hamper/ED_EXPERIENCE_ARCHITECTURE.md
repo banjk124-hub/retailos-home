@@ -596,3 +596,107 @@ This PR defines the acceptance contract; it does not claim those runtime checks 
 - [x] RD-05 VS-01 and VS-02 browser implementation acceptance completed (VS-02 CI #3955 / run `49730590617`; 6 responsive/runtime + 48 Data Platform tests, including the full Draft Library lifecycle). Physical-device acceptance is explicitly separate and remains RD-06.
 
 RD-02 remains the design architecture contract. VS-01 and VS-02 browser implementation/acceptance gates are complete as recorded above. The Draft Library now has a distinct full View and mobile-safe entry from the Active Draft Inspector; this does not claim physical-device visual/runtime verification, which remains RD-06.
+
+---
+
+## 13. ED remediation scope lock — VS-01 / VS-02 (2026-12-16)
+
+The architecture in §§1–12 remains the long-range HMP-RD-02 product architecture. The active remediation scope is deliberately narrower: **perfect the already-implemented VS-01 and VS-02 experience before starting any later business slice.** This section controls the current PR/workstream so that long-range destinations in §§3–4 are not mistaken for permission to implement them now.
+
+### 13.1 Existing surfaces only
+
+The current source-backed surface inventory is:
+
+| Existing implementation | Current task | Remediation boundary |
+|---|---|---|
+| VS-01 Catalog | Search, browse, clear search, barcode lookup, inspect product | Recompose discovery field and result row; preserve search, scroll and source data |
+| VS-01 Product Detail | Inspect identity, price/promotion, stock, identifiers, pending quantity | Rebuild detail hierarchy and element choreography; preserve explicit Add boundary |
+| VS-01 Add Destination | Choose an existing Draft or create a new Display/Customer Draft | Improve decision clarity, field composition, validation and result feedback; no new destination type |
+| VS-01 Active Draft Inspector | Inspect current local Draft/Gift Set/Product Lines and totals | Improve workspace composition, density, quantity feedback and Dock clearance; do not add Gift Set Editor workflows |
+| VS-02 Draft Library | Find/select/inspect/rename/delete/resume existing local Drafts | Redesign retrieval and actions; keep one canonical library and existing local persistence |
+| VS-02 Recovery area | Inspect and recover preserved local records | Make provenance, consequence and recovery result clear; preserve source data until successful recovery |
+| VS-01/02 modal surfaces | Product Detail, Add Destination, rename, delete and destructive confirmation | One active decision surface over its parent; correct focus, scroll, Shell, backdrop and return ownership |
+| VS-01 Scanner | Barcode input from the existing scanner runtime | Preserve camera/session owner; coordinate close, focus and Shell restoration through existing lifecycle |
+
+The exact JSX/source inventory remains authoritative. If a source view is not listed because it is a substate of one of these surfaces, it may be refined as a presentation state; it must not become a new business workflow.
+
+**Explicitly not active in this remediation:** Gift Set Editor, Collection Review/Commit, Picked Gift Baskets, Collection Detail, Commit Confirmation, archive lifecycle or any VS-03+ destination. These remain long-range HMP architecture and are not to be built, mocked as if implemented, or added to the current acceptance checklist.
+
+### 13.2 Required ED reconstruction per existing surface
+
+For each listed surface, the implementation record must capture:
+
+1. **Composition:** hierarchy, information density, alignment, spacing rhythm, content grouping, focal point and responsive reflow.
+2. **Visual language:** feature art direction, semantic color roles, typography, icon family/optical sizing, surface material, depth, edge, shadow, blur, clipping and contrast.
+3. **Component craft:** every actual result row, field, tab, stepper, button, icon action, status, menu, inspector, dialog and empty/recovery item.
+4. **Interaction:** pointer hover where supported, press/release/cancel, touch, keyboard, focus, gesture ownership, hit target, disabled reason and pending/result behavior.
+5. **Element choreography:** deliberate enter/exit/morph/count-up/gesture/static decision for each meaningful text, icon, image, price, stock value, status and action. Do not substitute a generic parent cascade for the element map.
+6. **Platform composition:** separate Desktop, iOS Safari and Android Chrome layouts/input contracts. Tablet is evaluated as its own width/orientation case where the current surface supports it.
+7. **Lifecycle:** interruption, reversal, cancellation, unmount, page visibility, reduced motion, focus restoration, scroll restoration and resource cleanup.
+8. **PCR-01 truth:** source validity, pending local intent, durable result, LKG, failure/unknown and recovery must each map to a truthful visible state.
+
+A meaningful element may deliberately remain static. It may not remain undesigned by omission.
+
+### 13.3 Visual and interaction quality target
+
+The target is a premium, tactile, calm retail workbench—not a generic dashboard. This does not prescribe one material for every surface.
+
+- Catalog should optimize scanability and price/stock recognition, not maximize card count or decoration.
+- Product Detail should establish identity and applied price first, then reveal supporting facts and quantity/action in a deliberate order.
+- Add Destination should read as a clear choice with a visible consequence, not a dense generic form.
+- Active Draft context should be visually distinct from the Draft Library and should not compete with Catalog for the same visual priority.
+- Draft Library should optimize retrieval and safe action. Mobile must not simply stack the desktop list and inspector into a long page if that breaks selection continuity.
+- Recovery must look different from an ordinary editable Draft because it carries preservation semantics.
+- Feedback must not be injected into normal document flow when it can shift the employee's current task. Use an anchored/stable owner region or an owning-control morph; keep persistent corrective text adjacent to the field/item that needs correction.
+- No decorative layer may obscure product price, stock, active work, keyboard input, focus target or the persistent Shell Dock.
+
+### 13.4 Motion and state choreography target
+
+- Contact response is immediate and soft, with controlled elasticity and a settled resting state. Do not apply the same bounce to every control.
+- Product Detail reveal is element-led: product identity/art, applied price, promotion/stock, identifiers, quantity and Add action each receive an intentional order and treatment.
+- Monetary count-up/rolling is tied to an actual valid source/calculation change, ends on the exact value and does not replay on harmless rerenders.
+- Product Add feedback may connect the product to its selected Draft/line, but only after the explicit operation succeeds. No “added” motion/state before durable IndexedDB confirmation.
+- Draft selection, rename, delete and recovery update only the owning item/region; do not animate the whole library for one mutation.
+- Shell/Page transition and feature-local overlay motion are separate owners. The persistent Dock must not participate in Page pan or remain an invisible hit target.
+- Animation playback state is not domain state. An interrupted or cancelled animation must settle to the current authoritative UI state.
+
+### 13.5 ED ↔ PCR-01 interaction contract
+
+| Current action/state | Data truth | Experience consequence |
+|---|---|---|
+| Search / inspect | Read-only Catalog row from Feature Cache/LKG | No Working Draft is created; no mutation feedback |
+| Change Product Detail quantity | Pending Add intent only | Immediate local stepper feedback; discard on close unless Add is explicitly continued |
+| Open Add Destination | No durable change yet | Show the chosen target and pending product/quantity |
+| Confirm first Add | Atomic Collection + Gift Set + Product Line transaction | Show pending only during the transaction; confirm/morph only after success |
+| Inspect Draft Library item | Owner-scoped local read | Read-only inspection; Resume remains explicit |
+| Rename/delete Draft | Local durable mutation | Update only after successful local operation; failure retains original item |
+| Recover quarantined record | Original raw record remains protected | Recovery success only after the recovery transaction; never hide source data prematurely |
+| Refresh Catalog in background | LKG remains until a valid new Feature Cache commit | No generic loading/progress/toast; update only affected valid rows |
+| Open/close scanner | Existing scanner session and camera lease own teardown | Parent waits for close milestones before unmount, restores focus and Shell after disposal |
+
+This matrix supplements, and does not replace, the canonical PCR-01 and domain contracts.
+
+### 13.6 Current remediation sequence and closure
+
+The current PR's ED-RECON-02C is one integration gate, not the completion of ED for VS-01/02:
+
+1. **02C:** authenticated Home → Tết → Hamper integration; Shell/modal ownership; reference-counted body lock; focus containment/restoration; scanner close coordination; Dock no-occlusion; behavior-based Playwright assertions.
+2. **02D:** scanner one-shot/manual close, camera lease/disposal, Escape, focus return and Shell restoration.
+3. **02E:** Draft Library focused mobile retrieval, back-to-list and selection/scroll retention.
+4. **02F:** test observability and outcome-based assertions for all affected existing surfaces.
+5. **ED-VISUAL / ED-INTERACTION / ED-MOTION / ED-PLATFORM / ED-PCR:** coordinated reconstruction of the existing VS-01/02 views, components, states and platform variants.
+6. **Integrated acceptance:** exact-head CI and diff review; rendered visual/browser inspection; accessibility and reduced-motion; physical iOS/Android, camera and performance evidence recorded separately.
+
+A phase may overlap in audit/research, but it is not closed until its own source, tests, documentation and evidence are complete. Do not start a later business VS as a substitute for closing this work.
+
+### 13.7 No-debt implementation rule
+
+- Prefer replacing the current component/state/style owner over layering a parallel implementation.
+- Reuse the existing Shell overlay registry, reference-counted body-scroll service, Journey/Page host and scanner close coordinator where their contracts fit.
+- Do not add a second global overlay manager, focus manager, router, animation runtime, cache, Draft Library or background processor.
+- Do not add a motion/rendering dependency until the exact required capability, installed package state, support, payload and lifecycle have been checked.
+- Before deleting CSS/selectors/components/hooks, trace all source/test consumers and cascade effects; migrate consumers first, then remove the obsolete active path.
+- Temporary compatibility code needs a named removal condition and must not become permanent by default.
+- A green test suite is necessary but not sufficient: tests must assert the intended task and visible outcome, not merely a CSS class or implementation fingerprint.
+
+**Current disposition:** VS-01 and VS-02 remain implemented with Partial ED realization. ED-RECON-02C is in progress on PR #367. This addendum locks the current scope and target; it does not claim visual reconstruction, scanner device acceptance or ED closure.

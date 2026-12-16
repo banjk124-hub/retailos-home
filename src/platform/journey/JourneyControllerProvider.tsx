@@ -36,3 +36,8 @@ export function useJourneyPageIdentity(): JourneyPageIdentity {
   if (!identity) throw new Error('useJourneyPageIdentity must be used inside an ActivePageHost Page surface');
   return identity;
 }
+
+/** Optional identity for infrastructure hooks that also run in isolated feature fixtures. */
+export function useOptionalJourneyPageIdentity(): JourneyPageIdentity | null {
+  return useContext(JourneyPageIdentityContext);
+}

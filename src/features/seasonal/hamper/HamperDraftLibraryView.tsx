@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   AlertTriangle, ArrowLeft, ArchiveRestore, CheckCircle2, ChevronRight, ClipboardList,
   Clock3, Download, FileWarning, MoreHorizontal, Pencil, Plus,
@@ -21,6 +21,7 @@ type QuarantinedRecord = {
 
 type Props = {
   employeeName: string;
+  onModalStateChange?: (active: boolean) => void;
   drafts: HamperDraftRecord[];
   quarantinedDrafts: HamperQuarantinedDraftSummary[];
   draftsReady: boolean;
@@ -60,6 +61,7 @@ function safeFilePart(value: string): string {
 
 export default function HamperDraftLibraryView({
   employeeName,
+  onModalStateChange,
   drafts,
   quarantinedDrafts,
   draftsReady,
@@ -87,6 +89,11 @@ export default function HamperDraftLibraryView({
   const deleteSucceededRef = useRef(false);
   const renameDialogRef = useModalFocus<HTMLFormElement>(Boolean(renameTarget), () => setRenameTarget(null));
   const deleteDialogRef = useModalFocus<HTMLElement>(Boolean(deleteTarget), () => setDeleteTarget(null), !deleteSucceededRef.current);
+
+  useLayoutEffect(() => {
+    onModalStateChange?.(Boolean(renameTarget || deleteTarget));
+    return () => onModalStateChange?.(false);
+  }, [onModalStateChange, renameTarget, deleteTarget]);
 
   useEffect(() => {
     if (!deleteTarget && deleteSucceededRef.current) {

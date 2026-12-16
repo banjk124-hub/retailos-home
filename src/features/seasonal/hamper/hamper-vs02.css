@@ -422,7 +422,10 @@
   .hamper-vs02__heading h1 { font-size: clamp(1.35rem, 6vw, 1.8rem); }
   .hamper-vs02__heading p { font-size: var(--font-size-meta); }
   .hamper-vs02__layout { display: flex; flex-direction: column; gap: var(--space-4); }
+  /* MotionCascade transforms each column; keep list action menus above the following Inspector stacking context. */
+  .hamper-vs02__main { position: relative; z-index: 2; }
   .hamper-vs02__main, .hamper-vs02__inspector { width: 100%; }
+  .hamper-vs02__inspector { position: relative; z-index: 1; }
   .hamper-vs02__section-heading { align-items: start; flex-direction: column; }
   .hamper-vs02__draft-card { gap: var(--space-2); padding: var(--space-2); }
   .hamper-vs02__draft-inspect { align-items: start; grid-template-columns: 34px minmax(0, 1fr) auto; padding: var(--space-2); }

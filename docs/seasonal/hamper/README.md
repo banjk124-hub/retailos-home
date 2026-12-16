@@ -1,6 +1,16 @@
 # Hamper & Product Workspace
 
-**Baseline reviewed:** HMP-RD-04 merge `77000b75e514ef9d6f4f12b58fb4e53de3433c64`, VS-01 merge PR #365 and VS-02 implementation at `2f812418cc0c8fe6a448360d238654941b4353fb` (2026-12-16). Exact-head CI #3955 passed; PR #366 is ready for final review/merge. Production rollout is not claimed.
+**Current repository baseline:** DEV `main` post-PR #366 squash merge `91875f2cbdab50adb51941d5464221710a215b66` (2026-12-16). VS-01 PR #365 and VS-02 PR #366 are merged. Their implementation/browser/CI evidence remains recorded per exact tested head; Production rollout is not claimed.
+
+
+## Current ED remediation status — 2026-12-16
+
+- VS-01 and VS-02 are **implemented and merged**, but their **ED realization is Partial / remediation required**. Implementation completion and ED closure are separate states.
+- Canonical ED engineering tree and proactive build-time duties: [ED-ENGINEERING-TREE.md](../../experience-design/ED-ENGINEERING-TREE.md).
+- ED-AUDIT-01 forensic findings and continuation state, including video-correlated Shell/overlay root causes and expanded §§10–11 coverage of visual/component craft, motion/rendering, platform, modal lifecycle and test observability: [ED_AUDIT_01_FORENSIC_EXPERIENCE_AUDIT.md](./ED_AUDIT_01_FORENSIC_EXPERIENCE_AUDIT.md).
+- Feature-level status and evidence matrix: [FEATURE-EXPERIENCE.md](../../experience-design/features/hamper/FEATURE-EXPERIENCE.md) §§12–15.
+- Continue remediation only within VS-01/VS-02 until ED and acceptance gates close. VS-03..VS-06 remain planned, not started. RD-06 physical-device/two-device acceptance remains future work.
+- PCR-01 data ownership, LKG, explicit Add, local Working Draft, owner isolation, CAS and recovery boundaries are protected during ED remediation.
 
 This is the technical authority for Hamper and its evolution toward Product Workspace. [HAMPER_WORKSTREAM_ROADMAP.md](../HAMPER_WORKSTREAM_ROADMAP.md) owns HMP-01..12 sequencing; this tree owns technical facts, status, evidence and gaps.
 
@@ -43,7 +53,7 @@ The detailed domain contract deliberately leaves physical schema/RPC design, dis
 
 [ED_EXPERIENCE_ARCHITECTURE.md](./ED_EXPERIENCE_ARCHITECTURE.md) is the design authority for the redesigned experience. It separates Catalog, Product Detail, Add Destination, Draft Library, Gift Set Editor, Collection Review, Picked Gift Baskets and Collection Detail. It also specifies separate Desktop/Mobile compositions, a mobile Product Detail preview landing state, feature-specific motion choreography, ED ↔ PCR-01 boundaries and a cross-surface overlap/no-occlusion audit.
 
-PR #362 is merged and its exact-head CI passed. RD-02 remains the experience authority; VS-01 and VS-02 implementation/browser acceptance are complete under PR #365 and PR #366. Remaining feature journeys and physical-device validation are separate later gates.
+PR #362 is merged and its exact-head CI passed. RD-02 remains the experience architecture authority; VS-01 and VS-02 implementation/browser acceptance are complete under PR #365 and PR #366, while ED realization remains Partial pending ED-AUDIT-01 remediation. Remaining feature journeys and physical-device validation are separate later gates.
 
 ## RD-03 data direction
 
@@ -85,3 +95,16 @@ The `hamperCommitCoordinator.ts` integration path now binds these layers: stable
 DEV PROTOTYPE has applied migration versions `20261215163200` through `20261215163415`. Backfill and SQL contract assertions passed. An authenticated transaction test covered create, idempotency, payload mismatch, update/revision conflict, archive and authoritative snapshot behavior; the test transaction was rolled back. RLS/grants and Supabase advisors were checked. Production remains untouched.
 
 **RD-04 disposition:** Closed and merged in PR #364. RD-05 VS-01 and VS-02 are browser-validated; remaining journeys and legacy retirement are assigned to VS-03..VS-06. Two-device/physical-device acceptance belongs to RD-06.
+
+
+## ED-RECON-02C implementation checkpoint — PR #367
+
+Source remediation is now committed on the existing Draft PR:
+- Hamper blocking overlays coordinate the persistent Shell and the shared reference-counted body-scroll lock.
+- Draft Library rename/delete dialogs report their active lifecycle to the Page owner.
+- Modal focus handling filters hidden/inert controls and restores focus only to a connected trigger.
+- Scanner focus containment and Escape route through its existing close coordinator; Hamper retains the scanner until the camera/presentation close milestones complete.
+- Mobile Draft Library reserves bottom space for the persistent Shell Dock.
+- A new authenticated Shell/Journey fixture and Playwright suite cover the actual Tết → Hamper entry path and key overlay interactions.
+
+**Verification:** CI #4018 / run `49849128483` verified the Draft action-menu/delete/focus path after fixing the mobile stacking order (`875d59f`). Its only failure was the Dock geometry assertion: the Shell Dock is at the top, not bottom. The test now checks the content top against Dock bottom (`0f1b4ce`). See [ED_AUDIT_01](./ED_AUDIT_01_FORENSIC_EXPERIENCE_AUDIT.md) §§12.5–12.7 for evidence and screenshots. A fresh exact-head CI is required before 02C closes. The follow-up source review also removed duplicate Dock bottom padding (the Shell Page already owns it) and changed the geometry assertion to test the actual scroll end; scanner UA simulation now occurs before Hamper mounts. Details and commit SHAs are in ED_AUDIT-01 §12.5. No physical camera, iOS/Android, screen-reader or performance acceptance is claimed here.

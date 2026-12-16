@@ -4,6 +4,10 @@
 **Applies to:** Every new or materially changed RetailOS user-facing capability, including Home, feature workspaces, Seasonal experiences, overlays and platform-specific presentations.  
 **Relationship:** Complements [ED README](./README.md), [ED Workflow](./WORKFLOW.md), [PCR-01](../ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md), the Experience System, Design System, Presentation System, Journey and platform/domain contracts. This document does not own business rules or data truth.
 
+## Engineering tree and proactive technique discovery
+
+The detailed discipline map, build-time duties, visual/component craftsmanship requirements, technology-selection model, resource lifecycle and research protocol live in [ED-ENGINEERING-TREE.md](./ED-ENGINEERING-TREE.md). It is part of this canonical ED contract. The agent must discover and engineer the relevant experience disciplines from the business need; it must not wait for the owner to list controls, motion concepts, rendering APIs or libraries. CSS-only implementation is not a default mandate. Multiple engines may coexist with explicit target/property ownership, lifecycle and fallback.
+
 ## 1. ED is the complete experience discipline
 
 Experience Design (ED) is not a final styling pass, a fixed component library, a single motion framework or a mandate to reuse every existing pattern.

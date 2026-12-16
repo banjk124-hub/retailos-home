@@ -1,8 +1,8 @@
 # HMP-RD-05 — Feature Implementation
 
-**Status:** VS-01 is closed and merged in PR #365. VS-02 implementation and automated acceptance are complete on PR #366 head `2f812418cc0c8fe6a448360d238654941b4353fb`; exact-head CI #3955 / run `49730590617` passed (6 responsive/runtime + 48 Data Platform browser tests). PR #366 is ready for final review and merge. Physical-device acceptance remains RD-06.
-**Branch:** `hamper/rd-05-vs02-draft-library`
-**Base:** `main` at `340ea9101aef6acde4b1360fb4cbc02600b90e6b` (post-VS-01 documentation baseline).
+**Status:** VS-01 (PR #365) and VS-02 (PR #366) are implemented and merged. VS-02 was squash-merged into DEV main at 91875f2cbdab50adb51941d5464221710a215b66; its pre-merge exact-head CI #3955 / run 49730590617 passed (6 responsive/runtime + 48 Data Platform browser tests). ED realization for both slices is Partial / remediation required under ED-AUDIT-01. Physical-device acceptance remains RD-06.
+**Historical implementation branch:** hamper/rd-05-vs02-draft-library (PR #366; merged)
+**Historical base:** main at 340ea9101aef6acde4b1360fb4cbc02600b90e6b (post-VS-01 documentation baseline). Current continuation must branch from freshly verified main.
 **Scope:** Replace the legacy Hamper experience with the owner-confirmed Pick Collection / Gift Set / Product Line workflow. Every vertical slice must be designed and verified jointly through ED and PCR-01.
 **Production:** No Production schema, data, deployment or rollout is authorized by this workstream.
 
@@ -111,8 +111,9 @@ Remove obsolete flat builder, single Working State mirrors, duplicate save paths
 - Branch created from merged RD-04 main.
 - RD-01..RD-04 prerequisite closure verified.
 - Post-merge CI #3829 / run `49603570649`: PASS on `77000b75e514ef9d6f4f12b58fb4e53de3433c64`.
-- VS-01 implementation and automated acceptance completed at PR #365 head `d52f51a7f95bafb35b9eac729e8b0364a8486cce`; CI #3920 / run `49725190942`: **PASS**.
-- Exact-head CI #3920 passed local-equivalent preflight, Cloudflare Auth Worker security tests, Data Worker contract tests, responsive/runtime evidence (6/6 tests) and Data Platform/IndexedDB/recovery browser suite (47/47 tests), including `hamper-vs01.spec.ts`; total browser tests in those two groups: 53 passed.
+- VS-01 implementation and automated acceptance completed; PR #365 merged. Its later exact-head CI #3924 / run 49726247262: **PASS**.
+- VS-01 CI #3924 and VS-02 CI #3955 are separate exact-head evidence. VS-02 CI #3955 passed responsive/runtime (6/6) and Data Platform/IndexedDB/recovery (48/48) browser tests; total 54. Do not attribute VS-02 test counts to VS-01.
+- ED-AUDIT-01 is recorded in ED_AUDIT_01_FORENSIC_EXPERIENCE_AUDIT.md; VS-01/02 ED realization is Partial and remediation is required before VS-03.
 - RD-06 remains separate: physical iOS Safari/Android devices, actual camera hardware, cross-device and offline/reconnect acceptance are not claimed.
 - PR #365 merged at `60800ab297e3d93d5287424dc9b0b406a8820795`; this workstream made no deployment, Supabase migration, Production data or schema change.
 
@@ -196,12 +197,12 @@ The Catalog-first route's Draft Inspector remains a bounded working surface. VS-
 - [ ] Corrupt-draft isolation/quarantine was outside VS-01; it is implemented and browser-verified in VS-02 (§8).
 - [ ] Physical iOS Safari/Android device and camera hardware acceptance (RD-06).
 
-**Current status:** VS-01 is closed and merged in PR #365. VS-02 implementation, ED/PCR-01 behavior, local recovery boundaries, TD disposition and automated browser acceptance are complete on exact head `2f812418cc0c8fe6a448360d238654941b4353fb`; CI #3955 is green. PR #366 is ready for final review/merge. Physical iOS/Android, camera hardware, device safe-area/keyboard, cross-device and offline/reconnect acceptance remain RD-06.
+**Current status:** VS-01 and VS-02 source implementation and automated browser acceptance are complete and both PRs are merged. VS-02 squash merge is `91875f2cbdab50adb51941d5464221710a215b66`; CI #3955 remains evidence for its tested pre-merge head `2f812418cc0c8fe6a448360d238654941b4353fb`. ED realization is Partial for both slices; see ED-AUDIT-01. Physical iOS/Android, camera hardware, device safe-area/keyboard, cross-device and offline/reconnect acceptance remain RD-06.
 
 
 ## 8. VS-02 implementation record — PR #366
 
-**Implementation status:** Draft Library implementation and automated acceptance are complete at 2f812418cc0c8fe6a448360d238654941b4353fb (CI #3955 / run 49730590617 PASS). PR #366 is ready for final review and merge; no Production deployment is included.
+**Implementation status:** Draft Library implementation and automated acceptance are complete at tested pre-merge head 2f812418cc0c8fe6a448360d238654941b4353fb (CI #3955 / run 49730590617 PASS). PR #366 is squash-merged at 91875f2cbdab50adb51941d5464221710a215b66; no Production deployment is included.
 
 ### 8.1 ED — full Draft Library destination
 
@@ -235,3 +236,57 @@ The Catalog-first route's Draft Inspector remains a bounded working surface. VS-
 - VS-02 does not implement the Gift Set Editor, Collection Review/Commit, Picked Gift Baskets lifecycle or legacy retirement; those remain VS-03..VS-06.
 - Physical iOS Safari/Android, camera hardware, actual safe-area/keyboard geometry, two-device acceptance and cross-device/offline-reconnect acceptance remain RD-06.
 - No Supabase schema/RPC/RLS/migration, Production data, Worker change, deployment or rollout is included.
+
+
+## 9. ED-AUDIT-01 continuation state — 2026-12-16
+
+**Canonical audit:** [ED_AUDIT_01_FORENSIC_EXPERIENCE_AUDIT.md](./ED_AUDIT_01_FORENSIC_EXPERIENCE_AUDIT.md).  
+**Feature ED status:** [FEATURE-EXPERIENCE.md](../../experience-design/features/hamper/FEATURE-EXPERIENCE.md) §14.
+
+| Workstream | Implementation | ED | Acceptance / next gate |
+|---|---|---|---|
+| VS-01 | Merged PR #365 | Partial; remediate | Existing CI/browser evidence retained; device gates in RD-06 |
+| VS-02 | Merged PR #366; squash merge SHA 91875f2cbdab50adb51941d5464221710a215b66 | Partial; remediate | Existing CI #3955 retained; device gates in RD-06 |
+| ED-AUDIT-01 | Source + video-correlated forensic audit; expanded through §11 | Recorded; live runtime/device evidence still open | Findings EA-01..EA-39; evidence boundaries explicit |
+| ED-RECON-02A/B | Source/video root causes recorded | Partial | Shell overlay ownership and mobile surface journey |
+| ED-RECON-02C | Not started | Not started | Integrated authenticated-Shell fixture; modal/focus/scroll isolation |
+| ED-RECON-02D | Not started | Not started | Scanner one-shot/manual close, camera teardown, focus and Shell return |
+| ED-RECON-02E | Not started | Not started | Mobile Draft Library focused retrieval and return-position retention |
+| ED-RECON-02F | Not started | Not started | Presentation test observability and outcome-based assertions |
+| ED-VISUAL-03 | Not started | Not started | Task-specific art direction, surface grammar, typography, icon/component craft |
+| ED-INTERACTION-04 | Not started | Not started | Pointer/touch/keyboard feedback, state morph and feedback ownership |
+| ED-MOTION-05 | Not started | Not started | Element choreography, engine ownership, interruption and cleanup |
+| ED-PLATFORM-06 | Not started | Not started | Desktop/Mobile/iOS/Android composition, keyboard, safe-area and gestures |
+| ED-PCR-07 | Not started | Not started | PCR-01 and business-truth regression matrix |
+| ED-IMPLEMENT-08 | Not started | Not started | Incremental VS-01/02 remediation branch/PR; exact-head verification |
+| ED-ACCEPT-09 | Not started | Not started | Integrated browser, physical iOS/Android, accessibility and performance evidence |
+
+### Future slice goals — preserved, not started
+
+- **VS-03 — Gift Set Editor:** create/select/rename/order Gift Sets; set quantity; add/edit/remove Product Lines; preserve Catalog return context. Keep set_quantity, quantity_per_set, totals and line identity under one domain source of truth.
+- **VS-04 — Collection Review and explicit Commit:** review customer planning fields, planned vs actual set count, per-set/group totals, price provenance, unresolved lines and price/stock changes; invoke RD-04 commit coordinator only after valid review; preserve Draft and commit intent on unknown outcome.
+- **VS-05 — Picked Gift Baskets and Collection Detail:** separate shared committed Collections from local Drafts; cache-first read, authoritative revision, archive tombstone and explicit edit-to-draft boundary; revision-safe update.
+- **VS-06 — Legacy retirement and cross-surface integration:** remove obsolete flat builder, single Working State mirrors, duplicate save paths, stale CSS/selectors and legacy compatibility only after consumer/call-site proof and migration/client-compatibility gates; validate Shell/Journey, scanner, Dock and PWA lifecycle.
+- **RD-06 — End-to-end acceptance:** multi-draft/multi-set, pricing, offline/recovery, commit, archive, realtime, two-device and physical-device acceptance. This remains a distinct acceptance phase, not a replacement for ED remediation.
+
+**Continuation rule:** do not start VS-03 until ED remediation and agreed VS-01/02 gates close, unless the owner explicitly changes priority. At the start of a later chat, verify current main, read ED-AUDIT-01 and resume ED-RECON-02C, then follow the §11.5 sequence. No merge or Production deployment is implied by this record.
+
+
+## 6. ED remediation continuation — ED-RECON-02C (2026-12-16)
+
+The active 02C implementation is being delivered on PR #367, which now includes application source and browser test changes in addition to the original audit documentation. The scope remains VS-01/VS-02 only.
+
+- Hamper Page modal state now suppresses Persistent Shell Navigation through the existing `useShellNavigationOverlay` contract and acquires the shared `useBodyScrollLock` reference-counted lock.
+- Draft Library child rename/delete dialogs report modal presence to the Page owner; the child retains its own dialog and business-operation state.
+- The local modal focus helper now includes links/contenteditable elements, filters hidden/inert/non-rendered descendants, contains focus when it leaves the dialog and restores only a still-connected trigger.
+- BarcodeScanner now contains focus and routes Escape through its existing close coordinator. The Hamper one-shot result callback no longer immediately unmounts the scanner; the parent waits for the scanner's `onClose` after presentation, camera-release and disposal milestones.
+- VS-02 mobile Draft Library uses the authenticated Shell's existing top-navigation content inset; no feature-specific bottom reserve is added. Its action menu is layered above the Inspector where MotionCascade creates sibling stacking contexts.
+- Added an authenticated Shell/Journey fixture and `hamper-auth-shell.spec.ts`, wired into `playwright.data.config.ts`. The fixture mounts real Shell/Journey/Page Host components and enters Tết → Hamper; isolated feature fixtures remain for domain-focused tests.
+
+**Current verification:** CI #4013 / run `49846696334` confirmed the real Home → Tết → Hamper and Scanner paths; artifact review corrected the Draft Library journey to use `Mở thư viện bản nháp` (`fd85554`). CI #4017 / run `49847875879` then exposed and fixed the mobile Draft action-menu stacking conflict (`875d59f`). CI #4018 / run `49849128483` verified that the Draft menu, delete action, destructive dialog, Escape and focus restoration now pass; its only failure was a reversed Dock geometry assertion. The Shell Dock is top navigation, so the test now checks content top against Dock bottom (`0f1b4ce`). See ED_AUDIT-01 §§12.5–12.7 for logs, screenshots and exact evidence. A fresh exact-head CI must pass before 02C closes. 02C remains In Progress. The intermediate bottom-clearance assertion was superseded after CI #4018 artifact review confirmed the mobile Shell Dock is top navigation. The test now checks the content top against the Dock bottom at page top; see ED_AUDIT-01 §§12.7–12.8. The duplicate 82px feature reserve remains removed. Scanner UA simulation is applied before Hamper mounts, after Home/Journey boot. No schema, migration, PCR-01 business mutation boundary, Worker, deployment or Production change is part of this continuation. Physical camera and device acceptance remain distinct from Chromium CI.
+
+## 7. ED-RECON-02C closure — 2026-12-16
+
+ED-RECON-02C is **Closed** on PR #367 exact head `86b25f26660ebf9ad02cb3109932c1034e9e1735`. CI #4022 / run `49850802004` completed successfully: preflight, TypeScript/production build, Auth Worker, Data Worker, responsive/runtime and IndexedDB/recovery all passed. The final diff was reviewed for Shell/modal ownership, shared body lock, focus lifecycle, scanner close coordination, mobile Draft action-menu stacking and authenticated Home → Tết → Hamper browser coverage.
+
+This closes only the Shell/Journey/modal integration gate. It does not close the full ED reconstruction, scanner physical-device acceptance, or platform/accessibility/performance gates. See ED_AUDIT-01 §13 for exact evidence. Next: 02D Scanner lifecycle acceptance/remediation, with no VS-03 expansion.

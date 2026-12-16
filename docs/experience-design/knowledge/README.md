@@ -29,6 +29,10 @@ PCR-01 is reviewed in the same intake to identify data sources, readiness, valid
 
 Use the intake and workflow in [ED Workflow](../WORKFLOW.md). For an external-reference-led task, also load the `retailos-experience-research` Skill.
 
+## Experience engineering discipline
+
+The canonical engineering branch map and build-time duties are defined in [ED Engineering Tree](../ED-ENGINEERING-TREE.md). Use it together with this research framework: the tree identifies the disciplines and implementation concerns to discover; this knowledge area governs how external patterns and technologies are researched, adapted, licensed and validated.
+
 ## Knowledge model
 
 | Layer | What it preserves | Canonical location |
