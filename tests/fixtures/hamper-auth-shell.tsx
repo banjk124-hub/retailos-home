@@ -21,7 +21,7 @@ import '../../src/styles/native-experience.css';
 import '../../src/shared/brand/brand.css';
 import '../../src/shared/motion/motion.css';
 import '../../src/shared/navigation/LiquidDock.css';
-import { createElement, StrictMode, useEffect, type ReactNode } from 'react';
+import { createElement, Fragment, StrictMode, useEffect, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ShellNavigationProvider, PersistentShellNavigation } from '../../src/platform/shell/shellNavigationContext';
 import { JourneyControllerProvider, useJourneyController } from '../../src/platform/journey/JourneyControllerProvider';
@@ -111,7 +111,7 @@ async function start() {
           createElement(JourneyControllerProvider, null,
             createElement(AuthenticatedShellPresentationRoot, { platform: 'mobile' },
               createElement(FixtureReady, null,
-                createElement(React.Fragment, null,
+                createElement(Fragment, null,
                   createElement(JourneyControls),
                   createElement(ActivePageHost, {
                     employee, department, onLogout: () => undefined,
