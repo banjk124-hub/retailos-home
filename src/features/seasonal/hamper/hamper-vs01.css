@@ -234,7 +234,7 @@
   .hamper-vs01__product-add span { display: none; }
   .hamper-vs01__inspector { display: none; }
   .hamper-vs01__draft-backdrop { background: var(--color-surface-inverse); border: 0; display: block; inset: 0; opacity: .38; position: fixed; z-index: 990; }
-  .hamper-vs01__inspector.is-draft { animation: hamper-vs01-arrive 220ms cubic-bezier(.2,.8,.2,1) both; background: var(--hamper-paper); border-radius: var(--radius-2xl) var(--radius-2xl) 0 0; bottom: 0; display: block; inset-inline: 0; max-height: 86dvh; min-height: 0; overflow: auto; position: fixed; top: auto; z-index: 1000; }
+  .hamper-vs01__inspector.is-draft { animation: hamper-vs01-arrive 220ms cubic-bezier(.2,.8,.2,1) both; background: var(--hamper-paper); border-radius: var(--radius-2xl) var(--radius-2xl) 0 0; bottom: 0; display: block; inset-inline: 0; max-height: 86dvh; min-height: 0; overflow: auto; padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); position: fixed; top: auto; z-index: 1000; }
   .hamper-vs01__discovery { gap: var(--space-3); grid-template-columns: 88px minmax(0, 1fr); min-height: 210px; padding: var(--space-4); }
   .hamper-vs01__discovery-art { max-width: 84px; }
   .hamper-vs01__discovery-art span { font-size: 1.4rem; }
