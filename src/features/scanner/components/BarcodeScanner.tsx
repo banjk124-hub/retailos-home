@@ -86,6 +86,8 @@ export default function BarcodeScanner({
     setIsClosing(true);
     void scanner.closeScanner();
   };
+  const handleCloseRef = useRef(handleClose);
+  handleCloseRef.current = handleClose;
 
   // The scanner is a full-screen modal. Keep focus inside it until the camera
   // lifecycle and exit presentation both finish and the owner actually unmounts it.
@@ -94,14 +96,14 @@ export default function BarcodeScanner({
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const selector = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
     const getFocusable = () => Array.from(dialog?.querySelectorAll<HTMLElement>(selector) ?? []).filter((node) =>
-      !node.closest('[inert], [aria-hidden="true"]') && node.getAttribute('aria-disabled') !== 'true'
-      && node.getClientRects().length > 0,
+      !node.closest('[inert], [hidden], [aria-hidden="true"]') && node.tabIndex >= 0
+      && node.getAttribute('aria-disabled') !== 'true' && node.getClientRects().length > 0,
     );
     getFocusable()[0]?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        handleClose();
+        handleCloseRef.current();
         return;
       }
       if (event.key !== 'Tab') return;
@@ -115,7 +117,7 @@ export default function BarcodeScanner({
       const last = nodes[nodes.length - 1];
       if (!dialog?.contains(document.activeElement)) {
         event.preventDefault();
-        first.focus();
+        (event.shiftKey ? last : first).focus();
       } else if (event.shiftKey && document.activeElement === first) {
         event.preventDefault();
         last.focus();
