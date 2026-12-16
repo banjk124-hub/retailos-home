@@ -192,7 +192,8 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   await page.getByRole('button', { name: 'Tạo bộ quà mới' }).click();
   await page.getByRole('button', { name: 'Bộ khách hàng' }).click();
   await page.getByRole('button', { name: 'Xác nhận thêm' }).click();
-  await expect(page.getByRole('alert')).toContainText('Vui lòng nhập tên bộ quà.');
+  await expect(destination.getByRole('alert')).toBeVisible();
+  await expect(destination.getByRole('alert')).toContainText('Vui lòng nhập tên bộ quà.');
   expect(await listDrafts('employee-a')).toHaveLength(1);
   await page.getByLabel('Tên bộ quà', { exact: true }).fill('Bộ quà khách hàng thử nghiệm');
   await page.getByLabel('Tên khách hàng').fill('Khách hàng A');
@@ -200,7 +201,8 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   await page.getByLabel('Số bộ dự kiến').fill('4');
   await page.getByLabel('Ngân sách mỗi bộ (₫)').fill('');
   await page.getByRole('button', { name: 'Xác nhận thêm' }).click();
-  await expect(page.getByRole('alert')).toContainText('Vui lòng nhập đủ tên, số điện thoại, số bộ dự kiến và ngân sách mỗi bộ.');
+  await expect(destination.getByRole('alert')).toBeVisible();
+  await expect(destination.getByRole('alert')).toContainText('Vui lòng nhập đủ tên, số điện thoại, số bộ dự kiến và ngân sách mỗi bộ.');
   expect(await listDrafts('employee-a')).toHaveLength(1);
   await page.getByLabel('Ngân sách mỗi bộ (₫)').fill('500000');
   await page.getByLabel('Tên bộ quà đầu tiên').fill('Bộ quà khách A');
