@@ -21,7 +21,7 @@ async function seedAuth(page: import('@playwright/test').Page) {
   });
 }
 
-test('02C authenticated Shell integration keeps Hamper modal ownership, focus and scroll lifecycle coherent', async ({ page, context }) => {
+test('02C authenticated Shell integration keeps Hamper modal ownership, focus and scroll lifecycle coherent', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedAuth(page);
   await page.goto(fixture + '?reset=1');
