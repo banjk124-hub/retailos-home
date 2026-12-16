@@ -16,7 +16,18 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
       iat: now,
       exp: now + 3600,
     }));
-    localStorage.setItem('retailos.supabase.auth.v1', JSON.stringify({
+    const authStorageKey = 'retailos.supabase.auth.v1';
+    const existingSession = localStorage.getItem(authStorageKey);
+    let existingUserId: string | undefined;
+    try {
+      existingUserId = existingSession ? JSON.parse(existingSession)?.user?.id : undefined;
+    } catch {
+      existingUserId = undefined;
+    }
+    // A second same-owner tab must not rewrite the shared auth storage and emit a
+    // synthetic cross-tab SIGNED_IN event. Only account-switch setup changes it.
+    if (existingUserId !== ownerId) {
+      localStorage.setItem(authStorageKey, JSON.stringify({
       access_token: header + '.' + payload + '.fixture-signature',
       token_type: 'bearer',
       expires_in: 3600,
@@ -31,7 +42,8 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
         user_metadata: {},
         created_at: new Date().toISOString(),
       },
-    }));
+      }));
+    }
   });
 
   const remoteMutations: string[] = [];
