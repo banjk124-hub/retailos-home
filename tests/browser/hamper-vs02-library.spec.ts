@@ -4,7 +4,7 @@ const fixture = '/tests/fixtures/hamper-vs01.html';
 
 test('HMP-RD-05 VS-02 isolates corrupt drafts and provides the full owner-scoped Draft Library lifecycle', async ({ page, context }) => {
   await context.addInitScript(() => {
-    const encode = (value: string) => btoa(value).replace(/=/g, '').replace(/\\+/g, '-').replace(/\\//g, '_');
+    const encode = (value: string) => btoa(value).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
     const ownerId = sessionStorage.getItem('hamper-test-owner') || 'employee-a';
     const now = Math.floor(Date.now() / 1000);
     const header = encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
@@ -185,7 +185,7 @@ test('HMP-RD-05 VS-02 isolates corrupt drafts and provides the full owner-scoped
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: /Bản nháp/ }).click();
   await expect(page.locator('.hamper-vs02__layout')).toHaveCSS('display', 'flex');
-  await renamedCard.getByRole('button', { name: /Bộ trưng bày đã đổi tên/ }).click();
+  await expect(renamedCard.getByRole('button', { name: /Bộ trưng bày đã đổi tên/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.hamper-vs02__inspector-name')).toHaveText('Bộ trưng bày đã đổi tên');
   const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(mobileOverflow).toBe(false);
