@@ -41,6 +41,8 @@ function DraftSummary({ draft }: { draft: HamperDraftRecord }) {
 export default function HamperBuilder({ employeeName, onBack }: Props) {
   const vm = useHamperCatalogDrafts();
   const detailReturnFocusRef = useRef<HTMLElement | null>(null);
+  const draftPanelReturnFocusRef = useRef<HTMLElement | null>(null);
+  const draftPanelWasOpenRef = useRef(false);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [destinationDraftId, setDestinationDraftId] = useState('');
   const [destinationGiftSetId, setDestinationGiftSetId] = useState('');
@@ -78,8 +80,22 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
+  const closeDraftPanel = () => {
+    vm.setDraftPanelOpen(false);
+    const target = draftPanelReturnFocusRef.current;
+    draftPanelReturnFocusRef.current = null;
+    if (target?.isConnected) target.focus();
+    else if (detailReturnFocusRef.current?.isConnected) detailReturnFocusRef.current.focus();
+  };
   const deleteDialogRef = useModalFocus<HTMLElement>(Boolean(deleteTarget), () => setDeleteTarget(null));
-  const draftPanelRef = useModalFocus<HTMLElement>(isMobileViewport && vm.draftPanelOpen, () => vm.setDraftPanelOpen(false));
+  const draftPanelRef = useModalFocus<HTMLElement>(isMobileViewport && vm.draftPanelOpen, closeDraftPanel, false);
+  useEffect(() => {
+    if (vm.draftPanelOpen && !draftPanelWasOpenRef.current && !draftPanelReturnFocusRef.current) {
+      draftPanelReturnFocusRef.current = detailReturnFocusRef.current;
+    }
+    if (!vm.draftPanelOpen) draftPanelReturnFocusRef.current = null;
+    draftPanelWasOpenRef.current = vm.draftPanelOpen;
+  }, [vm.draftPanelOpen]);
 
   const openProduct = (product: HamperProduct, trigger?: HTMLElement) => {
     detailReturnFocusRef.current = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
@@ -216,7 +232,13 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
         </div>
         <div className="hamper-vs01__header-actions">
           <span className="hamper-vs01__employee">{employeeName}</span>
-          <MotionButton variant="control" type="button" className={vm.draftPanelOpen ? 'is-active' : ''} onClick={() => vm.setDraftPanelOpen((value) => !value)}>
+          <MotionButton variant="control" type="button" className={vm.draftPanelOpen ? 'is-active' : ''} onClick={() => {
+            if (vm.draftPanelOpen) closeDraftPanel();
+            else {
+              draftPanelReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+              vm.setDraftPanelOpen(true);
+            }
+          }}>
             <Icon icon={ClipboardList} size={17} /> Bản nháp <span className="hamper-vs01__count">{vm.drafts.length}</span>
           </MotionButton>
         </div>
@@ -298,11 +320,11 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
           )}
         </main>
 
-        {vm.draftPanelOpen && <button type="button" className="hamper-vs01__draft-backdrop" aria-label="Đóng bảng bản nháp" onClick={() => vm.setDraftPanelOpen(false)} />}
+        {vm.draftPanelOpen && <button type="button" className="hamper-vs01__draft-backdrop" aria-label="Đóng bảng bản nháp" onClick={closeDraftPanel} />}
         <aside ref={draftPanelRef} aria-label="Bảng thông tin và bản nháp" role={isMobileViewport && vm.draftPanelOpen ? 'dialog' : undefined} aria-modal={isMobileViewport && vm.draftPanelOpen ? true : undefined} tabIndex={isMobileViewport && vm.draftPanelOpen ? -1 : undefined} className={'hamper-vs01__inspector' + (vm.draftPanelOpen ? ' is-draft' : '')}>
           {vm.draftPanelOpen ? (
             <section className="hamper-vs01__draft-inspector">
-              <header><div><span className="hamper-vs01__section-kicker">02 / CÔNG VIỆC CỦA BẠN</span><h2>{vm.activeDraft ? 'Bộ quà đang làm' : 'Bản nháp trên thiết bị'}</h2></div><button type="button" className="hamper-vs01__icon-button" onClick={() => vm.setDraftPanelOpen(false)} aria-label="Đóng bảng bản nháp"><Icon icon={X} size={18} /></button></header>
+              <header><div><span className="hamper-vs01__section-kicker">02 / CÔNG VIỆC CỦA BẠN</span><h2>{vm.activeDraft ? 'Bộ quà đang làm' : 'Bản nháp trên thiết bị'}</h2></div><button type="button" className="hamper-vs01__icon-button" onClick={closeDraftPanel} aria-label="Đóng bảng bản nháp"><Icon icon={X} size={18} /></button></header>
               {!vm.draftsReady ? <p className="hamper-vs01__muted">Đang mở bản nháp…</p> : vm.activeDraft && !showDraftList ? (
                 <>
                   <button type="button" className="hamper-vs01__text-action" onClick={() => setShowDraftList(true)}>Chuyển sang bản nháp khác</button>
