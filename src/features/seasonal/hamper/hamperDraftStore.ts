@@ -490,7 +490,8 @@ export async function saveHamperWorkingDraft(input: {
         reject(new Error('HAMper_COMMIT_INTENT_UNRESOLVED'));
         return;
       }
-      if (input.lastSelectedGiftSetId && !input.collection.giftSets.some((set) => set.giftSetId === input.lastSelectedGiftSetId)) {
+      if (input.lastSelectedGiftSetId !== undefined && input.lastSelectedGiftSetId !== null &&
+          (!input.lastSelectedGiftSetId || !input.collection.giftSets.some((set) => set.giftSetId === input.lastSelectedGiftSetId))) {
         reject(new Error('Bộ quà được chọn không còn thuộc bản nháp này.'));
         return;
       }
