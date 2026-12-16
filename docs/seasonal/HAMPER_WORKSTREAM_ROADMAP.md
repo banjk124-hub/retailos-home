@@ -350,3 +350,8 @@ An issue/milestone is closed only when:
 ## 8. Owner-directed re-sequencing — 2026-12-14
 
 The data notes in the RetailOS Data tree are now limited to the Seasonal Tết parser audit and its existing processor-status integration. They do not define app-wide validation, orchestration or readiness contracts. The current Hamper resolver and draft model are deferred until the owner re-describes the complete business flow. ED and PCR-01 must be applied together to that description, not treated as a later UI pass.
+
+## 9.1 Current Shell geometry and mobile Draft Library correction — 2026-12-16
+
+The authenticated Shell fixture currently renders the mobile Dock as top navigation, unlike the earlier supplied recording summarized in the historical forensic observations. The Shell Page owns the top content inset; do not add a second Hamper-specific bottom reserve. VS-02 mobile stacks the Draft list and Inspector; because MotionCascade creates stacking contexts, the list column is explicitly above the Inspector so its action menu remains hit-testable. The authenticated test checks content top against Dock bottom and verifies the real Draft action menu, delete confirmation, Escape and focus restoration. See ED-AUDIT-01 §§12.7–12.8. The earlier active-continuation paragraph above is historical; this §9.1 plus RD05 current status governs the present 02C checkpoint.
+
