@@ -191,6 +191,9 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   await page.getByRole('button', { name: 'Thêm vào bộ quà' }).click();
   await page.getByRole('button', { name: 'Tạo bộ quà mới' }).click();
   await page.getByRole('button', { name: 'Bộ khách hàng' }).click();
+  await page.getByRole('button', { name: 'Xác nhận thêm' }).click();
+  await expect(page.getByRole('alert')).toContainText('Vui lòng nhập tên bộ quà.');
+  expect(await listDrafts('employee-a')).toHaveLength(1);
   await page.getByLabel('Tên bộ quà', { exact: true }).fill('Bộ quà khách hàng thử nghiệm');
   await page.getByLabel('Tên khách hàng').fill('Khách hàng A');
   await page.getByLabel('Số điện thoại').fill('0901  234 567');
