@@ -497,3 +497,17 @@ CI #4018 / run `49849128483` confirms that correction: the test opened the Draft
 Artifact `retailos-ui-runtime-evidence` (ID `17023508662`) shows that the mobile Shell Dock is a **top navigation bar**, not a bottom Dock. The page content begins below it; the screenshot also shows the Draft action menu correctly painted above the Inspector. The old geometry assertion was therefore measuring the wrong edges. It has been replaced with a top-edge contract: after scrolling to page top, the VS-02 content column must begin at or below the Shell Dock's bottom edge. Commit: `0f1b4cedcd97f6d6b9adf30093b6522ec698801c`.
 
 **Current disposition:** preflight, Auth Worker, Data Worker and responsive/runtime passed in #4018. The Draft action-menu interaction and modal focus path passed. The only remaining failure was the incorrect top/bottom geometry assertion, now corrected. A new exact-head CI is required; 02C remains In Progress until it passes and its artifacts are reviewed.
+
+### 12.8 Current Shell Dock geometry reconciliation — 2026-12-16
+
+The supplied earlier mobile recording (summarized in §3 and §9) shows a bottom-navigation composition. The authenticated Shell/Journey browser fixture in CI #4013 and #4018 renders the current mobile Shell Dock as a **top navigation bar**. These are different captured compositions/versions and must not be collapsed into one geometry assumption.
+
+For the current PR #367 source and authenticated fixture:
+- Shell navigation occupies the top edge; the page content begins below it.
+- The authenticated Shell Page owns the top content inset. Hamper does not add an extra 82px bottom reserve.
+- VS-02 mobile is a vertically stacked list and Inspector. The list action menu must paint above the Inspector when its dropdown crosses the column boundary; the feature-local stacking order now handles this.
+- The browser geometry assertion checks the Hamper VS-02 main column top against the liquid-dock bottom at page top. It does not compare Inspector bottom against Dock top.
+- The original bottom-navigation observation remains valid as historical evidence for the supplied recording, but is not the current authenticated Shell layout contract.
+
+This reconciliation supersedes the intermediate bottom-clearance experiment described in §12.5. No application padding was added to satisfy a mistaken test assumption. The exact-head CI on the current documentation head remains the closure gate.
+
