@@ -2,6 +2,10 @@
 
 **Purpose:** Make experience design a first-class part of feature discovery, implementation and verification—not a cosmetic pass after business logic is complete.
 
+## Experience Engineering Tree
+
+The complete discipline map and build-time engineering obligations are defined in [ED-ENGINEERING-TREE.md](./ED-ENGINEERING-TREE.md). This tree expands ED beyond conventional screen/component styling into product and human context, visual/art direction, interaction/input design, motion/spatial choreography, rendering engineering, PCR-01/data truth, platform/accessibility and runtime validation. The agent must discover relevant branches proactively; the requester is not expected to enumerate them.
+
 ## Activation and agent obligation
 
 Treat these phrases as the same explicit trigger when attached to a feature request:
