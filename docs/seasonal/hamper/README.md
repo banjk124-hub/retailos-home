@@ -52,7 +52,7 @@ The detailed domain contract deliberately leaves physical schema/RPC design, dis
 
 [ED_EXPERIENCE_ARCHITECTURE.md](./ED_EXPERIENCE_ARCHITECTURE.md) is the design authority for the redesigned experience. It separates Catalog, Product Detail, Add Destination, Draft Library, Gift Set Editor, Collection Review, Picked Gift Baskets and Collection Detail. It also specifies separate Desktop/Mobile compositions, a mobile Product Detail preview landing state, feature-specific motion choreography, ED ↔ PCR-01 boundaries and a cross-surface overlap/no-occlusion audit.
 
-PR #362 is merged and its exact-head CI passed. RD-02 remains the experience authority; VS-01 and VS-02 implementation/browser acceptance are complete under PR #365 and PR #366. Remaining feature journeys and physical-device validation are separate later gates.
+PR #362 is merged and its exact-head CI passed. RD-02 remains the experience architecture authority; VS-01 and VS-02 implementation/browser acceptance are complete under PR #365 and PR #366, while ED realization remains Partial pending ED-AUDIT-01 remediation. Remaining feature journeys and physical-device validation are separate later gates.
 
 ## RD-03 data direction
 
