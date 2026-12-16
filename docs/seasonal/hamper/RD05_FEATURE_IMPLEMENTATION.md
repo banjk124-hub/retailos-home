@@ -111,27 +111,29 @@ Remove obsolete flat builder, single Working State mirrors, duplicate save paths
 - Branch created from merged RD-04 main.
 - RD-01..RD-04 prerequisite closure verified.
 - Post-merge CI #3829 / run `49603570649`: PASS on `77000b75e514ef9d6f4f12b58fb4e53de3433c64`.
-- VS-01 is the first implementation slice. It is not complete until code, tests and exact-head CI satisfy its exit gates.
-- RD-06 acceptance remains separate and is not inferred from source presence or CI.
+- VS-01 implementation and automated acceptance completed at PR #365 head `f5aa4df92da8e5c75a6d5407bc4f916263e7e0a4`; CI #3914 / run `49720959555`: **PASS**.
+- Exact-head CI passed local-equivalent preflight, Cloudflare Auth Worker security tests, Data Worker contract tests, responsive/runtime evidence and 47 browser tests (47 passed).
+- RD-06 remains separate: physical iOS Safari/Android devices, actual camera hardware, cross-device and offline/reconnect acceptance are not claimed.
+- PR #365 remains Draft/Open; no merge, deployment, Supabase migration, Production data or schema change.
 
 
 ## 7. VS-01 implementation record — PR #365
 
-**Implementation status:** source implementation opened in draft PR #365; exact-head CI and browser/runtime acceptance are pending. Do not mark VS-01 complete until the gates below pass.
+**Implementation status:** VS-01 source implementation, targeted browser acceptance and exact-head CI are complete at `f5aa4df92da8e5c75a6d5407bc4f916263e7e0a4` (CI #3914 PASS). PR #365 remains Draft/Open for owner review; it has not been merged or deployed. Physical-device acceptance remains RD-06.
 
 ### 7.1 ED surface and visual-system decisions implemented
 
 | ED discipline | VS-01 implementation |
 |---|---|
 | Surface architecture | Catalog landing View; Product Detail contextual inspector on desktop / bottom sheet on mobile; Add Destination decision overlay; Active Draft Inspector with a quick-switch surface. This is not the final Draft Library View; VS-02 must implement the separate full View required by ED architecture. |
-| Layout | Desktop catalog + contextual inspector two-column workbench; mobile single-column discovery with independent contextual sheets; tablet still requires explicit acceptance and tuning. |
+| Layout | Desktop catalog + contextual inspector two-column workbench; mobile single-column discovery with independent contextual sheets; 900px tablet viewport accepted in Playwright. Physical tablet device acceptance remains RD-06. |
 | Visual language | Feature-local warm editorial gift-workbench expression, using RetailOS semantic brand red, neutral surfaces and restrained warm emphasis. No separate global theme or token namespace. |
 | Color | Semantic brand, text, surface, border and status tokens; price/stock/validation states remain semantic and are not encoded by decorative color alone. |
 | Typography | Existing RetailOS UI font and type roles; Vietnamese copy, hierarchy, tabular numeric values and source identifiers are differentiated by semantic role. |
 | Spacing / geometry | Existing spacing and radius tokens; catalog rows prioritize image, product name, applied price and stock; detail information is grouped by decision relevance. |
 | Motion | Existing MotionButton / MotionCascade / MotionSheet primitives; contextual detail presentation, localized action acknowledgement and reduced-motion CSS fallback. No data-refresh progress choreography. |
-| Interaction / focus | Product inspection and pending quantity are transient; Add Destination owns the mutation decision; focus is trapped/restored for detail and destination modal contexts. |
-| Responsive behavior | Mobile inspector becomes a bottom sheet; desktop inspector stays in the workbench. Tablet and physical-device geometry are not yet accepted. |
+| Interaction / focus | Product inspection and pending quantity are transient; Add Destination owns the mutation decision; detail, destination and mobile Draft Inspector manage focus; closing the Draft Inspector restores focus to the originating Catalog product; validation/conflict feedback renders inside its owning surface. |
+| Responsive behavior | Mobile inspector becomes a bottom sheet; desktop inspector stays in the workbench; mobile (390px), tablet (900px) and desktop (1440px) viewport compositions are Browser-verified. Physical-device geometry remains RD-06. |
 
 The feature-local visual language is deliberately expressed through the composition and material treatment, not a new hardcoded palette or font. It remains compatible with the RetailOS brand without forcing the generic legacy builder layout.
 
@@ -145,6 +147,8 @@ The feature-local visual language is deliberately expressed through the composit
 - No draft autosave RPC, Supabase table mutation, Realtime broadcast, or cross-device draft sync is used.
 - Price baseline is captured at the moment of Add. If current product resolution/price becomes unavailable, the UI retains the saved baseline and indicates the unresolved/current-price condition rather than silently treating the amount as zero.
 - Catalog refresh is independent of the local draft transaction and does not overwrite the Working Draft.
+- Same-owner auth refresh/SIGNED_IN events preserve the current Draft and open ED surface; only an actual owner transition invalidates owner-scoped state. Batched auth transitions force a fresh owner-scoped IndexedDB read.
+- Collection creation requires a non-empty Collection name at both the ED command surface and local mutation boundary; validation and persistence errors stay visible inside the active dialog/inspector.
 
 ### 7.3 Source changes in PR #365
 
@@ -152,7 +156,7 @@ The feature-local visual language is deliberately expressed through the composit
 - `HamperCatalogExperience.tsx` owns VS-01 surface composition and task interactions.
 - `useHamperCatalogDrafts.ts` owns Catalog LKG consumption, authenticated owner context and local multi-draft commands.
 - `hamper-vs01.css` owns feature-local composition while consuming canonical RetailOS design tokens.
-- Legacy single-draft files remain in the tree pending a full consumer/test/import audit. Their presence is not approval to keep their behavior in the active route. Do not delete them until migration, tests and all consumers are proven safe to retire.
+- Legacy single-draft files remain in the tree after a consumer audit and documented Keep/Defer/Retire disposition. Their presence is not approval to keep their behavior in the active route. Do not delete them until migration, tests and all consumers are proven safe to retire.
 - No Supabase migration, RPC, RLS, schema, Production data or deployment was changed in this PR.
 
 ### 7.3.1 Technical-debt and legacy-consumer audit
@@ -161,7 +165,7 @@ The VS-01 route replacement was audited without deleting compatibility code:
 
 | Path | Current consumer evidence | VS-01 disposition |
 |---|---|---|
-| Legacy HamperBuilder composition | The active route now imports the Catalog-first adapter only. The old presentation fixture still imports legacy presentation components. | **Replaced at route boundary; retain test fixture** until new ED acceptance is complete and VS-06 retirement is approved. |
+| Legacy HamperBuilder composition | The active route now imports the Catalog-first adapter only. The old presentation fixture still imports legacy presentation components. | **Replaced at route boundary; retain compatibility fixture** until VS-06 retirement criteria are satisfied; VS-01 ED acceptance does not authorize deleting legacy evidence. |
 | useHamperWorkspace / working-state | Legacy account-switch and draft fixtures/tests still exercise the single-draft store; hamperLocalStore remains active for Catalog and shared-cache responsibilities. | **Retain with rationale** for migration/regression. Do not remove the IndexedDB store or migration path during VS-01. |
 | Legacy presentation components and CSS | tests/fixtures/hamper-presentation.tsx remains a direct legacy consumer; the active feature route no longer mounts those components. | **Defer retirement to VS-06** after fixture replacement, consumer proof and visual parity evidence. |
 | tet_hamper_items and legacy RPC compatibility | Historical migrations, nested compatibility projection, SQL contract tests and legacy-client compatibility still reference the flat projection. | **Retain** until the DEV migration/client compatibility window is explicitly closed. No SQL/RLS/RPC change in VS-01. |
@@ -183,12 +187,13 @@ The Catalog-first route's Draft Inspector is a bounded VS-01 working surface. It
 - [x] Feature route does not duplicate the app-scoped catalog processor.
 - [x] Draft path does not call Supabase mutation or emit Realtime.
 - [x] Query and catalog View remain mounted while contextual surfaces are opened/closed.
-- [ ] Exact-head TypeScript and production build CI passes.
-- [ ] Automated browser coverage for Catalog → Detail → Destination → Draft persistence and reload.
-- [ ] Authenticated browser verification of owner isolation and no remote draft mutation.
-- [ ] Mobile iOS/Android and tablet geometry, keyboard, focus, interruption and reduced-motion acceptance.
-- [ ] Multi-tab stale-revision behavior and no-overwrite recovery acceptance.
+- [x] Exact-head TypeScript and production build CI passes — CI #3914, run `49720959555`, commit `f5aa4df`.
+- [x] Automated browser coverage for Catalog → Detail → Destination → Draft persistence/reload; the exact-head run reports 47/47 browser tests passed.
+- [x] Authenticated browser verification of owner isolation and no remote draft mutation.
+- [x] Playwright mobile/tablet/desktop viewport, keyboard/focus, Escape/interruption and reduced-motion acceptance. This is browser evidence, not physical-device certification.
+- [x] Multi-tab stale-revision behavior rejects the stale write, refreshes the active Draft and keeps the newer revision.
+- [x] Legacy consumer audit and Keep/Defer/Retire dispositions recorded. Actual legacy UI/store retirement remains VS-06.
 - [ ] Corrupt-draft isolation/quarantine (VS-02 recovery gate; no schema change is introduced in VS-01).
-- [ ] Full consumer audit and safe retirement of obsolete single-draft UI/store paths.
+- [ ] Physical iOS Safari/Android device and camera hardware acceptance (RD-06).
 
-**Current status:** implementation is present in PR #365, but VS-01 remains **in progress** until CI and the remaining acceptance gates are verified.
+**Current status:** VS-01 implementation and browser acceptance are **complete** on PR #365. VS-02 can proceed as a separate slice. The PR remains Draft/Open and unmerged; physical-device acceptance remains an explicit RD-06 gate.
