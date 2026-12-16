@@ -164,3 +164,77 @@ At the start of a later chat:
 7. No merge, production deploy, Supabase migration or schema change without the applicable approval.
 
 **Next action:** ED-RECON-02 — map the full Hamper surface/navigation state machine and trace Shell/Dock/overlay stacking before changing source.
+
+
+## 9. Video-based forensic pass — iPhone recording (53 seconds)
+
+**Evidence:** user-provided `ScreenRecording_12-16-2026 17-14-02_1.mp4`, 512 × 1112, 30 fps, 53 seconds. The recording visibly follows the Tết Seasonal Page → Hamper inner workspace flow. Screen structure and labels correspond to `TetSeasonalPage.tsx`, `HamperCatalogExperience.tsx`, `HamperDraftLibraryView.tsx` and `BarcodeScanner.tsx`. The recording does not expose a build ID, so exact binary-to-commit identity is not independently proven; the code mapping below is source-confirmed on the audited repository baseline.
+
+### 9.1 Time-coded observations
+
+| Video time | Visible state | Direct observation | Source mapping / implication |
+|---|---|---|---|
+| 00:00 | Tết landing | Hero and three workspace choices; one active Hamper entry among unavailable destinations. | Matches `TetSeasonalPage.tsx`; this is a separate Seasonal Page, not a generic Home tab. |
+| 00:02–00:06 | Catalog entry and search | The catalog surface enters; search field receives focus and keyboard consumes a large part of the viewport. | Need keyboard-aware content/scroll ownership; inspect whether the active search/result remains visible as the keyboard opens. |
+| 00:08–00:12 | Product Detail | A white bottom sheet shows barcode, name, price, stock warning, identifiers and quantity stepper. The persistent Tết navigation remains visible over the lower sheet region. | Product Detail is rendered as a modal dialog on mobile; Shell navigation is outside the modal and remains visible. This conflicts with modal isolation and visually reduces usable sheet space. |
+| 00:12–00:16 | Catalog list | Dense product rows with barcode, name, price, promotion and stock; red circular Add actions form a strong repeated right edge. Bottom navigation overlaps the list's lower region while scrolling. | The product list's final visible/actionable region is not reliably clear of persistent navigation in the recording. Verify scroll-end inset and hit targets, not just page padding. |
+| 00:18 | Draft Library | Work queue card is followed by the Draft Inspector in the same vertical document. The inspector starts below the list rather than becoming a focused selected-draft surface. | Matches VS-02 list + inspector DOM and mobile single-column reflow. This is a sequential page stack, not a compact mobile inspect/return journey. |
+| 00:20–00:28 | Active Draft Inspector | A second surface titled “Bộ quà đang làm” appears as a bottom sheet over Catalog. It contains status, Gift Set selector and line controls. Persistent Tết navigation remains above its lower content. | VS-01 active-draft panel is a fixed modal sheet. Its padding accounts for safe area but not the Shell navigation footprint. |
+| 00:28–00:30 | Sheet close / return | The user returns to Catalog and the page's discovery content becomes primary again. | Need inspect whether scroll position, focus and selected context restore predictably; video alone does not prove focus restoration. |
+| 00:30–00:34 | Catalog and active work | Catalog, product rows, notice and Draft entry remain visible; opening the active draft sheet again repeats the bottom obstruction. | Persistent navigation is not coordinated with the active modal sheet. |
+| 00:40–00:42 | Catalog return | The catalog is again visible with the persistent bottom navigation. | No explicit compact active-work return affordance is evident in the captured viewport beyond the Draft action. |
+| 00:44–00:46 | Scanner | Full-screen inverse camera surface opens, but the persistent “Trang chủ / Tết” navigation remains visible at the bottom of the scanner. | Full-screen scanner is not registered as a Shell navigation-suppressing overlay by the Hamper inner workspace. This is a confirmed source-level ownership gap and a visible video defect. |
+| 00:48–00:52 | Draft Library / Catalog return | Work queue and Draft Inspector appear again; later the Catalog returns while a system notification briefly covers the top header area. | System notification is OS-owned; app should not rely on that region for critical transient feedback. Re-evaluate top safe-area/header density. |
+
+### 9.2 Confirmed root cause — Shell navigation and inner workspace overlay are different owners
+
+This is more than an isolated z-index value:
+
+1. `TetSeasonalPage.tsx` registers the Seasonal Page's persistent navigation with `NAV_ITEMS = Trang chủ / Tết`.
+2. Hamper is an **inner workspace** mounted inside that Seasonal Page. `HamperCatalogExperience.tsx` owns local `scannerOpen`, `draftPanelOpen`, Product Detail and destination states; it does not register a new Journey Page or replace the Seasonal Page's Shell navigation model.
+3. `AuthenticatedAppShell.tsx` renders `ActivePageHost` and `PersistentShellNavigation` as sibling surfaces.
+4. The active Page lives inside `.journey-page-host` (`isolation: isolate`) and `.journey-page-surface` (which uses `backface-visibility: hidden`, creating a stacking context). The Page surface is the active stacking layer.
+5. Mobile Shell navigation is rendered outside that Page surface in `.shell-navigation-transition-layer--mobile` with `z-index: 90`.
+6. Hamper's local fixed layers specify z-index 990 (Draft backdrop), 1000 (Draft Inspector), 1100 (Product Detail) and 1200 (Add Destination), but these values are confined inside the Page stacking context. Raising them further cannot make them outrank the sibling Shell layer.
+7. The existing `useShellNavigationOverlay(active)` contract suppresses persistent navigation when a Page-owned full-screen overlay is active. Home's camera scanner and Stocktake's scanner call this hook. Hamper's `scannerOpen` state does not. Thus the video’s scanner + Tết dock combination is explained by an actual missing ownership signal, not by a CSS paint-order accident alone.
+
+**Conclusion:** the current contract knows how to suppress Shell navigation for full-screen Page overlays, but the Hamper inner workspace does not participate in it. Separately, modal bottom sheets are being presented as `aria-modal="true"` while Shell navigation remains outside and interactive. This undermines the modal boundary for Product Detail and Active Draft Inspector even when the visual overlap were corrected.
+
+### 9.3 Confirmed root cause — sheet geometry does not budget for Shell navigation
+
+- The mobile authenticated Shell reserves approximately 82px + safe area for Feature Pages, and 94px + safe area for Home Pages in the Page content box.
+- The Active Draft Inspector is `position: fixed; bottom: 0; max-height: 86dvh`; its bottom padding includes only a local spacing value + safe-area inset.
+- The mobile Product Detail sheet is `position: absolute; bottom: 0`; its detail body reserves local spacing + safe-area inset only.
+- Add Destination is a fixed full-screen layer with a bottom sheet and a sticky footer; its footer reserves local spacing + safe area only.
+- The Shell navigation layer is a sibling outside the Page content box and remains on top. Page-level bottom padding therefore does not automatically protect fixed/absolute overlays.
+- VS-02 Draft Library inspector is a sticky in-flow column on Desktop. At mobile it becomes part of the vertically stacked document rather than a dedicated selected-draft surface; the video confirms the long list→inspector reading sequence.
+
+**Conclusion:** current inset handling protects document flow in some cases but does not establish an overlay-safe-area contract. Each overlay must either (a) become the top modal owner and suppress/inert Shell navigation, or (b) explicitly reserve the persistent navigation zone and remain non-modal by contract. A modal dialog must not leave an unrelated persistent navigation control active behind/above it.
+
+### 9.4 Revised severity and remediation register
+
+| ID | Severity | Revised finding | Required correction |
+|---|---|---|---|
+| EA-02A | P1 | Shell navigation is rendered outside the Page stacking context. Local Hamper overlay z-index values cannot outrank the mobile Shell navigation sibling. | Define overlay policy at the actual owner boundary. Use the existing Shell suppression contract for full-screen scanner and modal overlays where appropriate; do not create a duplicate global overlay manager. |
+| EA-02B | P1 | Product Detail and Active Draft Inspector declare modal semantics while persistent Shell navigation remains visible/interactive outside the modal. | Modal isolation must include Shell navigation visibility/inertness and focus scope, not only local focus management. Verify destination and destructive dialogs too. |
+| EA-03A | P1 | Draft Library mobile composition is list then inspector in one long vertical page; selected-draft inspection is not a focused mobile retrieval task. | Create a mobile-first list→detail transition with explicit back-to-list, preserved list scroll/selection and a deliberate Resume action. |
+| EA-08A | P1 | Persistent Tết Shell navigation overlaps Product Detail, Active Draft Inspector and full-screen Scanner in the recording. | Add a Shell/Feature overlay visibility + geometry contract and test every overlay state at scroll end, keyboard-open and safe-area conditions. |
+| EA-08B | P1 | Fixed/absolute Hamper sheets budget for safe area but not for the persistent Shell navigation. | Decide per surface: suppress/inert Shell for modal tasks, or reserve a measured Shell zone for non-modal surfaces. Do not fix by arbitrary z-index escalation. |
+| EA-10 | P1 | Hamper scanner opens from inner workspace without calling `useShellNavigationOverlay`; Home and Stocktake scanner owners do call it. | Wire scanner visibility to the existing Page-owned Shell overlay signal, while retaining camera close lifecycle and lease-release completion as the authoritative exit boundary. |
+| EA-11 | P2 | The video shows repeated product rows with high visual density, narrow text columns and large circular Add controls; at 512px source width, labels compete with price/stock metadata. | Reassess row information hierarchy, product identity truncation, barcode prominence, price/stock grouping and action affordance at real device width; retain barcode as identity data without letting it dominate discovery. |
+| EA-12 | P2 | OS notification overlays the app's top region in the final segment. | Ensure app header and primary actions respect visual safe areas; do not place critical notices or controls in the OS notification intrusion zone. |
+
+### 9.5 What the recording cannot prove
+
+- Exact build commit, branch or deployed environment.
+- Whether all observed taps succeeded or whether any invisible hit target intercepted them.
+- Focus trap correctness, VoiceOver announcement order, keyboard dismissal policy or Android back behavior.
+- Exact spring/timing curves, frame pacing, decode latency, camera lifecycle or haptic output from this recording alone.
+- Whether a specific product row or quantity changed durable local data; PCR-01 transaction correctness still requires browser/storage evidence.
+- Desktop composition. This is an iPhone-only recording and cannot be used as desktop acceptance evidence.
+
+### 9.6 Audit status after video
+
+ED-AUDIT-01 is now **Video + source-correlated forensic audit**, not ED closure. The video confirms multiple P1 experience defects and exposes the Shell/Feature overlay ownership gap. It also changes the next-step order: before visual redesign or motion polish, ED-RECON-02 must resolve the navigation/overlay contract and define the task-specific mobile composition. Then ED-MOTION-03 and ED-VISUAL-04 can be completed against the corrected surface map.
+
+**Updated immediate next action:** ED-RECON-02A — Shell/Feature overlay ownership and modal isolation; then ED-RECON-02B — mobile surface journey reconstruction for Catalog, Product Detail, Active Draft Inspector and Draft Library. No feature source change is authorized by this audit update alone.
