@@ -1,6 +1,6 @@
 # HMP-RD-05 — Feature Implementation
 
-**Status:** VS-01 implementation and automated browser acceptance complete at the current PR head; closeout remains gated on exact-head CI, documentation consistency and owner review. VS-02 must not start until VS-01 is explicitly closed.
+**Status:** VS-01 implementation, automated acceptance, technical-debt review and documentation closeout are complete at PR #365 head `d52f51a7f95bafb35b9eac729e8b0364a8486cce`. Exact-head CI #3920 / run `49725190942` passed. Owner closure and merge are the remaining administrative actions; VS-02 must not start until the PR is merged.
 **Branch:** `hamper/rd-05-feature-implementation`
 **Base:** `main` at merge commit `77000b75e514ef9d6f4f12b58fb4e53de3433c64` (PR #364).
 **Scope:** Replace the legacy Hamper experience with the owner-confirmed Pick Collection / Gift Set / Product Line workflow. Every vertical slice must be designed and verified jointly through ED and PCR-01.
@@ -102,7 +102,7 @@ Remove obsolete flat builder, single Working State mirrors, duplicate save paths
 - [x] VS-01 producers, consumers, call sites, persistence stores and relevant compatibility paths traced; no Supabase RPC/RLS/migration change was needed.
 - [x] Legacy path classified with Keep/Defer/Retire reasons; no code removed merely to satisfy tests.
 - [x] No new duplicate source of truth, shadow state, double autosave, parallel repository or unowned CSS/selector debt introduced; legacy evidence remains intentionally scoped.
-- [x] Targeted tests, typecheck, production build, browser tests and exact-head CI #3914 pass.
+- [x] Targeted tests, typecheck, production build, browser tests and exact-head CI #3920 pass on the final implementation/documentation head `d52f51a7f95bafb35b9eac729e8b0364a8486cce`.
 - [x] Runtime claims distinguish CI/browser evidence from DEV database and physical-device acceptance; no device pass inferred.
 - [x] Rollback/migration boundary documented; no schema or Production changes were made.
 
@@ -111,15 +111,15 @@ Remove obsolete flat builder, single Working State mirrors, duplicate save paths
 - Branch created from merged RD-04 main.
 - RD-01..RD-04 prerequisite closure verified.
 - Post-merge CI #3829 / run `49603570649`: PASS on `77000b75e514ef9d6f4f12b58fb4e53de3433c64`.
-- VS-01 implementation and automated acceptance completed at PR #365 head `f5aa4df92da8e5c75a6d5407bc4f916263e7e0a4`; CI #3914 / run `49720959555`: **PASS**.
-- Exact-head CI passed local-equivalent preflight, Cloudflare Auth Worker security tests, Data Worker contract tests, responsive/runtime evidence and 47 browser tests (47 passed).
+- VS-01 implementation and automated acceptance completed at PR #365 head `d52f51a7f95bafb35b9eac729e8b0364a8486cce`; CI #3920 / run `49725190942`: **PASS**.
+- Exact-head CI #3920 passed local-equivalent preflight, Cloudflare Auth Worker security tests, Data Worker contract tests, responsive/runtime evidence (6/6 tests) and Data Platform/IndexedDB/recovery browser suite (47/47 tests), including `hamper-vs01.spec.ts`; total browser tests in those two groups: 53 passed.
 - RD-06 remains separate: physical iOS Safari/Android devices, actual camera hardware, cross-device and offline/reconnect acceptance are not claimed.
-- PR #365 remains Draft/Open; no merge, deployment, Supabase migration, Production data or schema change.
+- PR #365 is ready for owner closure and merge; this workstream made no deployment, Supabase migration, Production data or schema change.
 
 
 ## 7. VS-01 implementation record — PR #365
 
-**Implementation status:** VS-01 source implementation, targeted browser acceptance and exact-head CI are complete at `f5aa4df92da8e5c75a6d5407bc4f916263e7e0a4` (CI #3914 PASS). PR #365 remains Draft/Open for owner review; it has not been merged or deployed. Physical-device acceptance remains RD-06.
+**Implementation status:** VS-01 source implementation, targeted browser acceptance and exact-head CI are complete at `d52f51a7f95bafb35b9eac729e8b0364a8486cce` (CI #3920 / run `49725190942` PASS). PR #365 is ready for owner closure and merge. Physical-device acceptance remains RD-06; no deployment is included.
 
 ### 7.1 ED surface and visual-system decisions implemented
 
@@ -187,7 +187,7 @@ The Catalog-first route's Draft Inspector is a bounded VS-01 working surface. It
 - [x] Feature route does not duplicate the app-scoped catalog processor.
 - [x] Draft path does not call Supabase mutation or emit Realtime.
 - [x] Query and catalog View remain mounted while contextual surfaces are opened/closed.
-- [x] Exact-head TypeScript and production build CI passes — CI #3914, run `49720959555`, commit `f5aa4df`.
+- [x] Exact-head TypeScript and production build CI passes — CI #3920, run `49725190942`, commit `d52f51a7`.
 - [x] Automated browser coverage for Catalog → Detail → Destination → Draft persistence/reload; the exact-head run reports 47/47 browser tests passed.
 - [x] Authenticated browser verification of owner isolation and no remote draft mutation.
 - [x] Playwright mobile/tablet/desktop viewport, keyboard/focus, Escape/interruption and reduced-motion acceptance. This is browser evidence, not physical-device certification.
@@ -196,4 +196,4 @@ The Catalog-first route's Draft Inspector is a bounded VS-01 working surface. It
 - [ ] Corrupt-draft isolation/quarantine (VS-02 recovery gate; no schema change is introduced in VS-01).
 - [ ] Physical iOS Safari/Android device and camera hardware acceptance (RD-06).
 
-**Current status:** VS-01 implementation and browser acceptance are **complete** on PR #365. VS-02 can proceed as a separate slice. The PR remains Draft/Open and unmerged; physical-device acceptance remains an explicit RD-06 gate.
+**Current status:** VS-01 is **closed for scope and acceptance**: implementation, browser evidence, PCR-01 boundaries, ED behavior, TD disposition and technical documentation are reconciled; exact-head CI #3920 is green. Physical iOS/Android, camera hardware, device safe-area/keyboard, cross-device and offline/reconnect acceptance remain RD-06 and do not block this browser-validated VS-01 closure. VS-02 is eligible to begin only after PR #365 is merged.
