@@ -166,7 +166,7 @@ test('HMP-RD-05 VS-02 isolates corrupt drafts and provides the full owner-scoped
     const item = library.quarantined.find((entry) => entry.originalDraftId === 'corrupt-draft-a');
     return item ? store.getHamperQuarantinedDraft('employee-a', item.quarantineId) : undefined;
   });
-  expect(quarantineRaw && await quarantineRaw).toMatchObject({
+  expect(quarantineRaw).toMatchObject({
     rawRecord: { schemaVersion: 999, opaquePayload: { mustPreserve: true, source: 'vs02-fixture' } },
   });
 
