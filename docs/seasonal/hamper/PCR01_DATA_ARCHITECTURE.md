@@ -632,7 +632,7 @@ These are explicit unresolved items, not permission to invent behavior.
 - [x] Commit-only Realtime and authoritative reconciliation contract specified.
 - [x] ED/PCR-01 clocks and silent background processing boundary preserved.
 - [x] Open business/technical decisions surfaced explicitly.
-- [ ] RD-04 confirms physical schema/RPC/RLS and migration feasibility.
+- [x] RD-04 confirms physical schema/RPC/RLS and migration feasibility (closed and merged in PR #364).
 - [x] RD-05 VS-01 implements and passes automated/browser acceptance (CI #3920 / run `49725190942`; `hamper-vs01.spec.ts` passed within the 47-test Data Platform suite). Remaining RD-05 vertical slices VS-02..VS-06 are not implied complete.
 - [ ] Two-device authenticated DEV and physical-device acceptance completed.
 
