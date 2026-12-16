@@ -2,7 +2,7 @@ import type { HamperCatalogIdentityMode, HamperPriceBaseline, HamperProduct } fr
 import type { HamperSnapshotDiffSummary } from './hamperSnapshotDiff';
 
 const DATABASE_NAME = 'retailos-hamper-feature';
-const DATABASE_VERSION = 4;
+const DATABASE_VERSION = 5;
 const CATALOG_STORE = 'catalog';
 const WORKING_STATE_STORE = 'working-state';
 const WORKING_DRAFTS_STORE = 'working-drafts';
@@ -155,6 +155,17 @@ function openDatabase(): Promise<IDBDatabase> {
       }
       if (!database.objectStoreNames.contains(WORKING_DRAFT_MIGRATIONS_STORE)) {
         database.createObjectStore(WORKING_DRAFT_MIGRATIONS_STORE, { keyPath: 'ownerId' });
+      }
+      if (!database.objectStoreNames.contains('working-draft-quarantine')) {
+        const quarantine = database.createObjectStore('working-draft-quarantine', { keyPath: 'quarantineId' });
+        quarantine.createIndex('ownerId', 'ownerId', { unique: false });
+      } else {
+        const quarantine = request.transaction!.objectStore('working-draft-quarantine');
+        if (!quarantine.indexNames.contains('ownerId')) quarantine.createIndex('ownerId', 'ownerId', { unique: false });
+      }
+      if (event.oldVersion < 5) {
+        const drafts = request.transaction!.objectStore(WORKING_DRAFTS_STORE);
+        if (!drafts.indexNames.contains('ownerId')) drafts.createIndex('ownerId', 'ownerId', { unique: false });
       }
       if (event.oldVersion < 4) {
         const legacyStore = request.transaction!.objectStore(WORKING_STATE_STORE);
