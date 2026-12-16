@@ -275,7 +275,9 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   await page.evaluate(() => sessionStorage.setItem('hamper-test-owner', 'employee-a'));
   await page.reload();
   await expect(page.locator('#ready')).toHaveText('ready');
-  await page.getByRole('button', { name: 'Mở thư viện bản nháp' }).click();
+  const openLibraryFromInspector = page.getByRole('button', { name: 'Mở thư viện bản nháp' });
+  if (await openLibraryFromInspector.isVisible()) await openLibraryFromInspector.click();
+  else await page.getByRole('button', { name: /Bản nháp/ }).click();
   await expect(page.getByRole('heading', { name: 'Bản nháp trên thiết bị này' })).toBeVisible();
   const displayCard = page.locator('.hamper-vs02__draft-card').filter({ hasText: 'Bộ trưng bày thử nghiệm' });
   await expect(displayCard).toBeVisible();
