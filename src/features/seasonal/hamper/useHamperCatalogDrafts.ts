@@ -11,11 +11,16 @@ import {
   getActiveHamperWorkingDraft,
   getHamperDraftMigrationStatus,
   getHamperWorkingDraft,
-  listHamperWorkingDrafts,
+  getHamperQuarantinedDraft,
+  listHamperDraftLibrary,
+  renameHamperWorkingDraft,
+  restoreHamperQuarantinedDraft,
   saveHamperWorkingDraft,
+  updateHamperWorkingDraftContext,
   type HamperDraftCollection,
   type HamperDraftGiftSet,
   type HamperDraftRecord,
+  type HamperQuarantinedDraftSummary,
 } from './hamperDraftStore';
 import {
   captureHamperPriceBaseline,
@@ -47,8 +52,9 @@ export function useHamperCatalogDrafts() {
   const [catalog, setCatalog] = useState<HamperProduct[]>([]);
   const [catalogMeta, setCatalogMeta] = useState<CatalogMeta | null>(null);
   const [drafts, setDrafts] = useState<HamperDraftRecord[]>([]);
+  const [quarantinedDrafts, setQuarantinedDrafts] = useState<HamperQuarantinedDraftSummary[]>([]);
   const [activeDraft, setActiveDraft] = useState<HamperDraftRecord | null>(null);
-  const [selectedGiftSetId, setSelectedGiftSetId] = useState<string | null>(null);
+  const [selectedGiftSetId, setSelectedGiftSetIdState] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [detailProduct, setDetailProduct] = useState<HamperProduct | null>(null);
   const [pendingQuantity, setPendingQuantity] = useState(1);
@@ -83,17 +89,20 @@ export function useHamperCatalogDrafts() {
   const refreshDrafts = useCallback(async (ownerId = userId) => {
     if (ownerId !== currentOwnerIdRef.current) return;
     const sequence = ++draftLoadSequenceRef.current;
-    if (!ownerId) { setDrafts([]); setActiveDraft(null); setDraftsReady(true); return; }
+    if (!ownerId) { setDrafts([]); setQuarantinedDrafts([]); setActiveDraft(null); setSelectedGiftSetIdState(null); setDraftsReady(true); return; }
     try {
-      const [records, activeRecord, migration] = await Promise.all([
-        listHamperWorkingDrafts(ownerId),
+      const [library, activeRecord, migration] = await Promise.all([
+        listHamperDraftLibrary(ownerId),
         getActiveHamperWorkingDraft(ownerId),
         getHamperDraftMigrationStatus(ownerId),
       ]);
       if (sequence !== draftLoadSequenceRef.current || ownerId !== currentOwnerIdRef.current) return;
-      setDrafts(records);
-      setActiveDraft((current) => activeRecord ?? (current ? records.find((draft) => draft.draftId === current.draftId) ?? null : null));
-      if (activeRecord) setSelectedGiftSetId((current) => current && activeRecord.collection.giftSets.some((set) => set.giftSetId === current) ? current : activeRecord.collection.giftSets[0]?.giftSetId ?? null);
+      setDrafts(library.drafts);
+      setQuarantinedDrafts(library.quarantined);
+      setActiveDraft((current) => activeRecord ?? (current ? library.drafts.find((draft) => draft.draftId === current.draftId) ?? null : null));
+      if (activeRecord) setSelectedGiftSetIdState(activeRecord.lastSelectedGiftSetId && activeRecord.collection.giftSets.some((set) => set.giftSetId === activeRecord.lastSelectedGiftSetId)
+        ? activeRecord.lastSelectedGiftSetId
+        : activeRecord.collection.giftSets[0]?.giftSetId ?? null);
       if (migration?.status === 'needs-recovery') {
         setMigrationWarning('Có bản nháp cũ cần khôi phục. Dữ liệu gốc vẫn được giữ nguyên; chưa tự động ghi đè.');
       } else if (migration?.status === 'migrated' && migration.migratedDraftId && !migrationNoticeShownRef.current) {
@@ -135,8 +144,9 @@ export function useHamperCatalogDrafts() {
       setUserId(nextOwnerId);
       setDraftsReady(false);
       setDrafts([]);
+      setQuarantinedDrafts([]);
       setActiveDraft(null);
-      setSelectedGiftSetId(null);
+      setSelectedGiftSetIdState(null);
       setDetailProduct(null);
       setPendingProduct(null);
       setPendingQuantity(1);
@@ -229,7 +239,7 @@ export function useHamperCatalogDrafts() {
     await activateHamperWorkingDraft(ownerId, saved.draftId);
     if (currentOwnerIdRef.current !== ownerId) return;
     setActiveDraft(saved);
-    setSelectedGiftSetId(giftSetId);
+    setSelectedGiftSetIdState(giftSetId);
     await refreshDrafts(ownerId);
     if (currentOwnerIdRef.current === ownerId) setNotice('Đã thêm sản phẩm vào ' + set.name + '. Bản nháp được lưu trên thiết bị này.');
   }, [catalog, catalogMeta, currentOwnerIdRef, refreshDrafts, userId]);
@@ -275,7 +285,7 @@ export function useHamperCatalogDrafts() {
         const created = await createHamperWorkingDraft({ ownerId, collection });
         if (currentOwnerIdRef.current !== ownerId) return;
         setActiveDraft(created);
-        setSelectedGiftSetId(firstSet.giftSetId);
+        setSelectedGiftSetIdState(firstSet.giftSetId);
         await refreshDrafts(ownerId);
         if (currentOwnerIdRef.current === ownerId) setNotice('Đã tạo bản nháp và thêm sản phẩm đầu tiên. Bản nháp chỉ lưu trên thiết bị này.');
       } else if (input.draftId) {
@@ -326,7 +336,9 @@ export function useHamperCatalogDrafts() {
       if (currentOwnerIdRef.current !== ownerId) return null;
       setDrafts((current) => current.map((item) => item.draftId === draftId ? draft : item));
       setActiveDraft(draft);
-      setSelectedGiftSetId(draft.collection.giftSets[0]?.giftSetId ?? null);
+      setSelectedGiftSetIdState(draft.lastSelectedGiftSetId && draft.collection.giftSets.some((set) => set.giftSetId === draft.lastSelectedGiftSetId)
+        ? draft.lastSelectedGiftSetId
+        : draft.collection.giftSets[0]?.giftSetId ?? null);
       setDraftPanelOpen(true);
       return draft;
     } catch (cause) {
@@ -349,6 +361,78 @@ export function useHamperCatalogDrafts() {
       if (currentOwnerIdRef.current === ownerId) setError(cause instanceof Error ? cause.message : 'Không thể xóa bản nháp.');
     }
   }, [activeDraft, currentOwnerIdRef, drafts, userId]);
+
+
+  const renameDraft = useCallback(async (draftId: string, name: string) => {
+    const ownerId = userId;
+    if (!ownerId || currentOwnerIdRef.current !== ownerId) return null;
+    const draft = drafts.find((item) => item.draftId === draftId);
+    if (!draft) { setError('Không tìm thấy bản nháp cần đổi tên.'); return null; }
+    try {
+      const renamed = await renameHamperWorkingDraft({
+        ownerId,
+        draftId,
+        expectedLocalRevision: draft.localRevision,
+        name,
+      });
+      if (currentOwnerIdRef.current !== ownerId) return null;
+      setDrafts((current) => current.map((item) => item.draftId === draftId ? renamed : item));
+      setActiveDraft((current) => current?.draftId === draftId ? renamed : current);
+      setNotice('Đã đổi tên bản nháp trên thiết bị này.');
+      return renamed;
+    } catch (cause) {
+      if (currentOwnerIdRef.current === ownerId) {
+        if (cause instanceof Error && cause.message.includes('LOCAL_REVISION_CONFLICT')) await refreshDrafts(ownerId);
+        setError(toDraftError(cause, 'Không thể đổi tên bản nháp.'));
+      }
+      return null;
+    }
+  }, [currentOwnerIdRef, drafts, refreshDrafts, userId]);
+
+  const readQuarantinedDraft = useCallback(async (quarantineId: string) => {
+    const ownerId = userId;
+    if (!ownerId || currentOwnerIdRef.current !== ownerId) return undefined;
+    return getHamperQuarantinedDraft(ownerId, quarantineId);
+  }, [currentOwnerIdRef, userId]);
+
+  const restoreQuarantinedDraft = useCallback(async (quarantineId: string) => {
+    const ownerId = userId;
+    if (!ownerId || currentOwnerIdRef.current !== ownerId) return null;
+    try {
+      const restored = await restoreHamperQuarantinedDraft(ownerId, quarantineId);
+      if (currentOwnerIdRef.current !== ownerId) return null;
+      setActiveDraft(restored);
+      setSelectedGiftSetIdState(restored.lastSelectedGiftSetId ?? restored.collection.giftSets[0]?.giftSetId ?? null);
+      await refreshDrafts(ownerId);
+      if (currentOwnerIdRef.current === ownerId) setNotice('Đã khôi phục bản nháp vào thư viện trên thiết bị này.');
+      return restored;
+    } catch (cause) {
+      if (currentOwnerIdRef.current === ownerId) setError(cause instanceof Error ? cause.message : 'Không thể khôi phục bản nháp.');
+      return null;
+    }
+  }, [currentOwnerIdRef, refreshDrafts, userId]);
+
+  const selectGiftSet = useCallback((giftSetId: string) => {
+    setSelectedGiftSetIdState(giftSetId);
+    const ownerId = userId;
+    if (!activeDraft || !ownerId || currentOwnerIdRef.current !== ownerId ||
+        !activeDraft.collection.giftSets.some((set) => set.giftSetId === giftSetId)) return;
+    void updateHamperWorkingDraftContext({
+      ownerId,
+      draftId: activeDraft.draftId,
+      expectedLocalRevision: activeDraft.localRevision,
+      selectedGiftSetId: giftSetId,
+    }).then((updated) => {
+      if (currentOwnerIdRef.current !== ownerId) return;
+      setActiveDraft(updated);
+      setDrafts((current) => current.map((item) => item.draftId === updated.draftId ? updated : item));
+    }).catch((cause) => {
+      if (currentOwnerIdRef.current === ownerId) {
+        setError(toDraftError(cause, 'Không thể lưu vị trí bộ quà đang mở.'));
+        void refreshDrafts(ownerId);
+      }
+    });
+  }, [activeDraft, currentOwnerIdRef, refreshDrafts, userId]);
 
   const updateDraftCollection = useCallback(async (collection: HamperDraftCollection) => {
     const ownerId = userId;
@@ -381,10 +465,10 @@ export function useHamperCatalogDrafts() {
 
   return {
     userId, authReady, catalog, catalogMeta, catalogReady, results, query, setQuery,
-    drafts, activeDraft, selectedGiftSet, selectedGiftSetId, setSelectedGiftSetId,
+    drafts, quarantinedDrafts, activeDraft, selectedGiftSet, selectedGiftSetId, setSelectedGiftSetId: selectGiftSet,
     detailProduct, pendingQuantity, setPendingQuantity, openProduct, closeProduct,
     destinationOpen, setDestinationOpen, pendingProduct, requestAdd, addToDestination,
     busy, error, setError, notice, setNotice, draftsReady, draftPanelOpen, setDraftPanelOpen,
-    migrationWarning, refreshDrafts, resumeDraft, removeDraft, updateDraftCollection,
+    migrationWarning, refreshDrafts, resumeDraft, removeDraft, renameDraft, readQuarantinedDraft, restoreQuarantinedDraft, updateDraftCollection,
   };
 }
