@@ -250,7 +250,7 @@ assert.match(hamperWorkspace, /registerExitGuard/);
 assert.match(hamperWorkspace, /status: 'block'/);
 assert.match(hamperModalFocus, /event\.key === 'Escape'/);
 assert.match(hamperModalFocus, /event\.key !== 'Tab'/);
-assert.match(hamperModalFocus, /previousFocus\?\.focus\(\)/);
+assert.match(hamperModalFocus, /previousFocus\?\.isConnected\) previousFocus\.focus\(\)/, 'Modal focus restoration must target only a trigger that remains connected to the DOM.');
 assert.match(hamperSync, /private: true/);
 assert.match(hamperSync, /replay: \{ since, limit: 100 \}/);
 assert.match(hamperSync, /event: 'hamper.changed'/,
