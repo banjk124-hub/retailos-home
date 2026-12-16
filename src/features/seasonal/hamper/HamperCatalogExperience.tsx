@@ -44,6 +44,7 @@ function DraftSummary({ draft }: { draft: HamperDraftRecord }) {
 export default function HamperBuilder({ employeeName, onBack }: Props) {
   const vm = useHamperCatalogDrafts();
   const [draftLibraryOpen, setDraftLibraryOpen] = useState(false);
+  const [draftLibraryModalOpen, setDraftLibraryModalOpen] = useState(false);
   const [startNewDraft, setStartNewDraft] = useState(false);
   const detailReturnFocusRef = useRef<HTMLElement | null>(null);
   const draftPanelReturnFocusRef = useRef<HTMLElement | null>(null);
@@ -95,7 +96,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
   const draftPanelRef = useModalFocus<HTMLElement>(isMobileViewport && vm.draftPanelOpen, closeDraftPanel, false);
   // Page-owned modal surfaces must sit above the persistent Shell and lock the viewport.
   // Keep both contracts active through the complete presence/exit lifecycle.
-  const hasBlockingOverlay = scannerOpen || destinationMotion.isPresent || Boolean(deleteTarget)
+  const hasBlockingOverlay = scannerOpen || destinationMotion.isPresent || Boolean(deleteTarget) || draftLibraryModalOpen
     || (isMobileViewport && (vm.draftPanelOpen || detailMotion.isPresent));
   useShellNavigationOverlay(hasBlockingOverlay);
   useBodyScrollLock(hasBlockingOverlay);
@@ -236,6 +237,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
     return (
       <HamperDraftLibraryView
         employeeName={employeeName}
+        onModalStateChange={setDraftLibraryModalOpen}
         drafts={vm.drafts}
         quarantinedDrafts={vm.quarantinedDrafts}
         draftsReady={vm.draftsReady}
