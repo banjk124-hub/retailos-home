@@ -247,13 +247,19 @@ The Catalog-first route's Draft Inspector remains a bounded working surface. VS-
 |---|---|---|---|
 | VS-01 | Merged PR #365 | Partial; remediate | Existing CI/browser evidence retained; device gates in RD-06 |
 | VS-02 | Merged PR #366; squash merge SHA 91875f2cbdab50adb51941d5464221710a215b66 | Partial; remediate | Existing CI #3955 retained; device gates in RD-06 |
-| ED-AUDIT-01 | Source/documentation forensic audit recorded | Recorded; runtime/device audit still open | Findings register and evidence limits in audit record |
-| ED-RECON-02 | Not started | Not started | Full surface/navigation/state map; Shell/Dock/overlay stacking trace |
-| ED-MOTION-03 | Not started | Not started | Element-level choreography, interaction physics and engine ownership |
-| ED-VISUAL-04 | Not started | Not started | Distinct composition/visual grammar for each VS-01/02 surface |
-| ED-PCR-05 | Not started | Not started | PCR-01 and business-truth regression matrix |
-| ED-IMPLEMENT-06 | Not started | Not started | Incremental branch/PR; exact-head verification |
-| ED-ACCEPT-07 | Not started | Not started | Browser, physical iOS/Android, accessibility and performance evidence |
+| ED-AUDIT-01 | Source + video-correlated forensic audit; expanded through §11 | Recorded; live runtime/device evidence still open | Findings EA-01..EA-39; evidence boundaries explicit |
+| ED-RECON-02A/B | Source/video root causes recorded | Partial | Shell overlay ownership and mobile surface journey |
+| ED-RECON-02C | Not started | Not started | Integrated authenticated-Shell fixture; modal/focus/scroll isolation |
+| ED-RECON-02D | Not started | Not started | Scanner one-shot/manual close, camera teardown, focus and Shell return |
+| ED-RECON-02E | Not started | Not started | Mobile Draft Library focused retrieval and return-position retention |
+| ED-RECON-02F | Not started | Not started | Presentation test observability and outcome-based assertions |
+| ED-VISUAL-03 | Not started | Not started | Task-specific art direction, surface grammar, typography, icon/component craft |
+| ED-INTERACTION-04 | Not started | Not started | Pointer/touch/keyboard feedback, state morph and feedback ownership |
+| ED-MOTION-05 | Not started | Not started | Element choreography, engine ownership, interruption and cleanup |
+| ED-PLATFORM-06 | Not started | Not started | Desktop/Mobile/iOS/Android composition, keyboard, safe-area and gestures |
+| ED-PCR-07 | Not started | Not started | PCR-01 and business-truth regression matrix |
+| ED-IMPLEMENT-08 | Not started | Not started | Incremental VS-01/02 remediation branch/PR; exact-head verification |
+| ED-ACCEPT-09 | Not started | Not started | Integrated browser, physical iOS/Android, accessibility and performance evidence |
 
 ### Future slice goals — preserved, not started
 
@@ -263,4 +269,4 @@ The Catalog-first route's Draft Inspector remains a bounded working surface. VS-
 - **VS-06 — Legacy retirement and cross-surface integration:** remove obsolete flat builder, single Working State mirrors, duplicate save paths, stale CSS/selectors and legacy compatibility only after consumer/call-site proof and migration/client-compatibility gates; validate Shell/Journey, scanner, Dock and PWA lifecycle.
 - **RD-06 — End-to-end acceptance:** multi-draft/multi-set, pricing, offline/recovery, commit, archive, realtime, two-device and physical-device acceptance. This remains a distinct acceptance phase, not a replacement for ED remediation.
 
-**Continuation rule:** do not start VS-03 until ED remediation and agreed VS-01/02 gates close, unless the owner explicitly changes priority. At the start of a later chat, verify current main, read ED-AUDIT-01 and resume the first incomplete remediation item. No merge or Production deployment is implied by this record.
+**Continuation rule:** do not start VS-03 until ED remediation and agreed VS-01/02 gates close, unless the owner explicitly changes priority. At the start of a later chat, verify current main, read ED-AUDIT-01 and resume ED-RECON-02C, then follow the §11.5 sequence. No merge or Production deployment is implied by this record.
