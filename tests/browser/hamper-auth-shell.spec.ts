@@ -92,4 +92,47 @@ test('02C authenticated Shell integration keeps Hamper modal ownership, focus an
   await expect(shellLayer).toHaveCount(1);
   await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden');
   await expect(deleteTrigger).toBeFocused();
+
+  const inspector = page.locator('.hamper-vs02__inspector');
+  await inspector.scrollIntoViewIfNeeded();
+  const dockClearance = await page.evaluate(() => {
+    const panel = document.querySelector('.hamper-vs02__inspector')?.getBoundingClientRect();
+    const dock = document.querySelector('.mobile-shell-navigation .liquid-dock')?.getBoundingClientRect();
+    return { panelBottom: panel?.bottom ?? 0, dockTop: dock?.top ?? window.innerHeight };
+  });
+  expect(dockClearance.panelBottom).toBeLessThanOrEqual(dockClearance.dockTop);
 });
+
+test('02C Hamper scanner suppresses Shell navigation and keeps focus in the full-screen surface', async ({ page, context }) => {
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', { configurable: true, get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148' });
+    const encode = (value: string) => btoa(value).replace(/=/g, '').replace(/\\+/g, '-').replace(/\\//g, '_');
+    const ownerId = 'employee-a';
+    const now = Math.floor(Date.now() / 1000);
+    const header = encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+    const payload = encode(JSON.stringify({ sub: ownerId, aud: 'authenticated', role: 'authenticated', email: ownerId + '@example.test', iat: now, exp: now + 3600 }));
+    localStorage.setItem('retailos.supabase.auth.v1', JSON.stringify({
+      access_token: header + '.' + payload + '.fixture-signature',
+      token_type: 'bearer', expires_in: 3600, expires_at: now + 3600, refresh_token: 'fixture-refresh-token',
+      user: { id: ownerId, aud: 'authenticated', role: 'authenticated', email: ownerId + '@example.test', app_metadata: { provider: 'email', providers: ['email'] }, user_metadata: {}, created_at: new Date().toISOString() },
+    }));
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(fixture + '?reset=1');
+  await expect(page.locator('#ready')).toHaveText('ready');
+  await expect(page.locator('.journey-page-surface--active')).toHaveAttribute('data-page-key', 'home');
+  await page.getByTestId('open-tet-page').click();
+  await expect(page.getByRole('heading', { name: 'Không gian Tết' })).toBeVisible();
+  await page.getByRole('button', { name: /Hamper tự chọn/ }).click();
+  await expect(page.locator('.hamper-vs01')).toBeVisible();
+  const shellLayer = page.locator('.shell-navigation-transition-layer');
+  await expect(shellLayer).toHaveCount(1);
+  await page.getByRole('button', { name: /Quét mã/ }).click();
+  const scanner = page.getByRole('dialog', { name: 'Tra cứu sản phẩm' });
+  await expect(scanner).toBeVisible();
+  await expect(shellLayer).toHaveCount(0);
+  await expect(page.locator('body')).toHaveCSS('overflow', 'hidden');
+  await expect(scanner).toContainText('RETAILOS');
+  await expect(scanner.locator(':focus')).toHaveCount(1);
+});
+
