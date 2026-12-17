@@ -96,12 +96,13 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
       const duration = key === 'ornament' ? 620 : key === 'cards' ? 500 : key === 'footer' ? 360 : 460;
       element.animate(recipes[key] ?? recipes.title, {
         duration,
-        delay: revealDelay[key] ?? 0,
+        delay: Number(element.dataset.revealDelay ?? revealDelay[key] ?? 0),
         easing: key === 'title' || key === 'section' || key === 'ornament' ? 'cubic-bezier(.22,1.18,.36,1)' : 'cubic-bezier(.22,.72,.2,1)',
         fill: 'both',
       });
     });
     const capabilityCards = Array.from(workspaceRef.current?.querySelectorAll<HTMLElement>('[data-capability-card]') ?? []);
+    const capabilityAnimations: Animation[] = [];
     capabilityCards.forEach((element, index) => {
       const from = index === 0 ? 'translate3d(-22px, 10px, 0) rotateY(7deg) scale(.95)' : index === 1 ? 'translate3d(0, 24px, 0) rotateX(7deg) scale(.94)' : 'translate3d(22px, 10px, 0) rotateY(-7deg) scale(.95)';
       const animation = element.animate([
@@ -109,11 +110,12 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
         { opacity: 1, transform: 'translate3d(0, -3px, 0) scale(1.018)', filter: 'blur(0)' },
         { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)', filter: 'blur(0)' },
       ], { duration: 540, delay: 170 + index * 52, easing: 'cubic-bezier(.22,1.18,.36,1)', fill: 'both' });
-      animationRef.current = animation;
+      capabilityAnimations.push(animation);
     });
     return () => {
       animation.cancel();
       reveals.forEach((element) => element.getAnimations().forEach((item) => item.cancel()));
+      capabilityAnimations.forEach((item) => item.cancel());
     };
   }, [open, prefersReducedMotion]);
 
@@ -126,6 +128,30 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     const to = placeholderRef.current.getBoundingClientRect();
     animationRef.current?.cancel();
     if (!prefersReducedMotion) {
+      const exitRecipes: Record<string, Keyframe[]> = {
+        header: [{ opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0)' }, { opacity: 0, transform: 'translate3d(-12px, 0, 0)', clipPath: 'inset(0 100% 0 0)' }],
+        title: [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(0, 10px, 0) scale(.98)' }],
+        section: [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(12px, 0, 0)' }],
+        cards: [{ opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0)' }, { opacity: 0, transform: 'translate3d(0, 10px, 0) scale(.98)', clipPath: 'inset(0 0 8% 0)' }],
+        picked: [{ opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0)' }, { opacity: 0, transform: 'translate3d(18px, 0, 0)', clipPath: 'inset(0 0 0 100%)' }],
+        ornament: [{ opacity: .7, transform: 'scale(1) rotate(0deg)' }, { opacity: 0, transform: 'scale(.82) rotate(12deg)' }],
+        footer: [{ opacity: .75, transform: 'none' }, { opacity: 0, transform: 'translate3d(0, 7px, 0)' }],
+        'ready-made': [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(-16px, 6px, 0) scale(.97)' }],
+        display: [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(0, 16px, 0) scale(.97)' }],
+        customer: [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(16px, 6px, 0) scale(.97)' }],
+      };
+      const exitElements = Array.from(workspaceRef.current?.querySelectorAll<HTMLElement>('[data-hamper-reveal], [data-capability-card]') ?? []);
+      exitElements.forEach((element) => {
+        element.getAnimations().forEach((item) => item.cancel());
+        const key = element.dataset.hamperReveal ?? element.dataset.capabilityCard ?? 'title';
+        const delay = key === 'picked' ? 0 : key === 'cards' ? 35 : key === 'section' ? 55 : key === 'title' ? 75 : key === 'header' ? 95 : key === 'ornament' ? 110 : 30;
+        element.animate(exitRecipes[key] ?? exitRecipes.title, {
+          duration: key === 'ornament' ? 210 : 245,
+          delay,
+          easing: 'cubic-bezier(.45,.05,.72,.32)',
+          fill: 'both',
+        });
+      });
       const dx = to.left - from.left;
       const dy = to.top - from.top;
       const sx = to.width / Math.max(1, from.width);
