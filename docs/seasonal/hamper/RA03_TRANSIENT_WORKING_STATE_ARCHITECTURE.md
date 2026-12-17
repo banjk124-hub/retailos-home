@@ -1,13 +1,13 @@
 # RA-03 — Hamper Transient Working State & PCR-01 Architecture Reassessment
 
-**Status:** Architecture reassessment completed at source/document level; implementation and live DEV database verification are separate gates.  
+**Status:** Architecture decision completed. RA-04 live DEV verification is recorded in [RA04_LIVE_DEV_SUPABASE_FORENSIC_AUDIT.md](./RA04_LIVE_DEV_SUPABASE_FORENSIC_AUDIT.md); first source implementation/cutover is recorded in [RA03_IMPLEMENTATION_CUTOVER.md](./RA03_IMPLEMENTATION_CUTOVER.md). Exact-head CI and authenticated/device acceptance remain separate gates.  
 **Date:** 2026-12-17  
 **Repository:** `banjk124-hub/retailos-home`  
 **Working PR:** #370 — `docs/hamper-ra01-ra02-audit`  
 **Source baseline inspected:** DEV `main` at the current RA-03 audit start.  
 **Governing authority:** `HAMPER_PRODUCT_COMPLETION_CHARTER.md` and the owner-confirmed lifecycle correction recorded in RA-01.  
 **Scope:** Replace the incorrect user-managed Draft business abstraction with transient local Working State / Working Session semantics while preserving valid PCR-01 persistence, commit, cache, recovery and reconciliation guarantees.  
-**Non-scope:** No application code, IndexedDB schema, Supabase migration/RPC/RLS, DEV data or Production mutation in this RA-03 documentation pass.
+**Non-scope of the architecture decision:** No IndexedDB schema change, Supabase migration/RPC/RLS, DEV data or Production mutation is authorized. Application source implementation is tracked in RA03_IMPLEMENTATION_CUTOVER.md as a separate, compatibility-preserving slice.
 
 ---
 
@@ -530,3 +530,17 @@ Do not begin RA-03E by simply renaming visible strings or renaming files. The co
 - [ ] Production inspection or mutation — explicitly not included.
 
 **RA-03 conclusion:** Preserve the persistence and commit engineering already built. Replace the Draft product model with transient Working State and technical Working Session semantics. Do not delete, rename or migrate stores until RA-04 proves the live DEV schema and every current compatibility consumer.
+
+## 16. Implementation trace and remaining acceptance
+
+The first implementation slice is documented in [RA-03 Implementation Cutover](./RA03_IMPLEMENTATION_CUTOVER.md). It introduces the Working Session domain adapter over IndexedDB v5, the contextual recovery surface, immutable commit payload and receipt-first recovery, and the active Collection Review/commit journey. It retains legacy physical store names/fields, quarantined data, owner isolation, local CAS, legacy RPCs and committed-cache/realtime infrastructure.
+
+RA-04 has closed the live DEV migration source/version discrepancy through installed function/trigger/ACL parity and has confirmed the internal account-directory singleton is not accessible to client roles. The original applied migration SQL bytes are not retained in the migration ledger; the audit does not claim byte-for-byte historical comparison. No database mutation or migration was performed.
+
+Still required before claiming full product acceptance:
+- exact-head RetailOS CI pass after this implementation slice;
+- browser evidence for commit retry, receipt-before-readback, owner switch and recovery edge cases;
+- disposable DEV authenticated transaction tests, not writes to the existing live data set;
+- two-device/reconnect/Replay and account-switch verification;
+- real iOS Safari/Android Chrome, accessibility, reduced-motion and staff-workflow acceptance;
+- RA-03F compatibility consumer proof before deleting old physical stores, old hook/file exports or legacy RPCs.
