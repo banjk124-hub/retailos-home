@@ -364,11 +364,11 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
           )}
         </main>
 
-        {vm.workingPanelOpen && <button type="button" className="hamper-vs01__draft-backdrop" aria-label="Đóng bảng bản nháp" onClick={closeWorkingPanel} />}
-        <aside ref={draftPanelRef} aria-label="Bảng thông tin và bản nháp" role={isMobileViewport && vm.workingPanelOpen ? 'dialog' : undefined} aria-modal={isMobileViewport && vm.workingPanelOpen ? true : undefined} tabIndex={isMobileViewport && vm.workingPanelOpen ? -1 : undefined} className={'hamper-vs01__inspector' + (vm.workingPanelOpen ? ' is-draft' : '')}>
+        {vm.workingPanelOpen && <button type="button" className="hamper-vs01__draft-backdrop" aria-label="Đóng bảng công việc" onClick={closeWorkingPanel} />}
+        <aside ref={workingPanelRef} aria-label="Bảng công việc đang chuẩn bị" role={isMobileViewport && vm.workingPanelOpen ? 'dialog' : undefined} aria-modal={isMobileViewport && vm.workingPanelOpen ? true : undefined} tabIndex={isMobileViewport && vm.workingPanelOpen ? -1 : undefined} className={'hamper-vs01__inspector' + (vm.workingPanelOpen ? ' is-draft' : '')}>
           {vm.workingPanelOpen ? (
             <section className="hamper-vs01__draft-inspector">
-              <header><div><span className="hamper-vs01__section-kicker">02 / CÔNG VIỆC CỦA BẠN</span><h2>{vm.activeSession ? 'Bộ quà đang làm' : 'Công việc trên thiết bị'}</h2></div><button type="button" className="hamper-vs01__icon-button" onClick={closeWorkingPanel} aria-label="Đóng bảng bản nháp"><Icon icon={X} size={18} /></button></header>
+              <header><div><span className="hamper-vs01__section-kicker">02 / CÔNG VIỆC CỦA BẠN</span><h2>{vm.activeSession ? 'Bộ quà đang làm' : 'Công việc trên thiết bị'}</h2></div><button type="button" className="hamper-vs01__icon-button" onClick={closeWorkingPanel} aria-label="Đóng bảng công việc"><Icon icon={X} size={18} /></button></header>
               {vm.error && !destinationMotion.isPresent && <div className="hamper-vs01__notice is-error" role="alert"><span>{vm.error}</span><button type="button" onClick={() => vm.setError('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
               {vm.notice && !destinationMotion.isPresent && <div className="hamper-vs01__notice" role="status"><Icon icon={Check} size={17} />{vm.notice}<button type="button" onClick={() => vm.setNotice('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
               {!vm.sessionsReady ? <p className="hamper-vs01__muted">Đang kiểm tra công việc đã lưu…</p> : vm.activeSession ? (
@@ -480,12 +480,12 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
               </div>
             ) : (
               <div className="hamper-vs01__destination-existing">
-                {vm.workingSessions.length === 0 ? <div className="hamper-vs01__empty-small"><Icon icon={ClipboardList} size={24} /><strong>Chưa có công việc lưu cục bộ</strong><span>Tạo bộ quà mới để bắt đầu.</span></div> : vm.workingSessions.map((draft) => (
-                  <div className={'hamper-vs01__destination-draft' + (destinationSessionId === draft.workingSessionId ? ' is-selected' : '')} key={draft.workingSessionId}>
-                    <button type="button" aria-pressed={destinationSessionId === draft.workingSessionId} className="hamper-vs01__destination-draft-main" disabled={Boolean(draft.commitIntent)} onClick={() => { setDestinationSessionId(draft.workingSessionId); setDestinationGiftSetId(draft.collection.giftSets[0]?.giftSetId ?? ''); }}>
-                      <WorkingSessionSummary session={draft} /><Icon icon={destinationSessionId === draft.workingSessionId ? Check : ChevronRight} size={17} />
+                {vm.workingSessions.length === 0 ? <div className="hamper-vs01__empty-small"><Icon icon={ClipboardList} size={24} /><strong>Chưa có công việc lưu cục bộ</strong><span>Tạo bộ quà mới để bắt đầu.</span></div> : vm.workingSessions.map((session) => (
+                  <div className={'hamper-vs01__destination-draft' + (destinationSessionId === session.workingSessionId ? ' is-selected' : '')} key={session.workingSessionId}>
+                    <button type="button" aria-pressed={destinationSessionId === session.workingSessionId} className="hamper-vs01__destination-draft-main" disabled={Boolean(session.commitIntent)} onClick={() => { setDestinationSessionId(session.workingSessionId); setDestinationGiftSetId(session.collection.giftSets[0]?.giftSetId ?? ''); }}>
+                      <WorkingSessionSummary session={session} /><Icon icon={destinationSessionId === session.workingSessionId ? Check : ChevronRight} size={17} />
                     </button>
-                    {destinationSessionId === draft.workingSessionId && (draft.commitIntent ? <small className="hamper-vs01__line-warning">Đang xác minh thao tác lưu; chưa thể thêm sản phẩm.</small> : <label className="hamper-vs01__field"><span>Thêm vào bộ quà</span><select value={destinationGiftSetId} onChange={(event) => setDestinationGiftSetId(event.target.value)}><option value="">Tạo Gift Set mới trong công việc này</option>{draft.collection.giftSets.map((set) => <option key={set.giftSetId} value={set.giftSetId}>{set.name}</option>)}</select></label>)}
+                    {destinationSessionId === session.workingSessionId && (session.commitIntent ? <small className="hamper-vs01__line-warning">Đang xác minh thao tác lưu; chưa thể thêm sản phẩm.</small> : <label className="hamper-vs01__field"><span>Thêm vào bộ quà</span><select value={destinationGiftSetId} onChange={(event) => setDestinationGiftSetId(event.target.value)}><option value="">Tạo Gift Set mới trong công việc này</option>{session.collection.giftSets.map((set) => <option key={set.giftSetId} value={set.giftSetId}>{set.name}</option>)}</select></label>)}
                   </div>
                 ))}
               </div>
@@ -516,7 +516,7 @@ function ProductDetail({ product, quantity, setQuantity, onClose, onAdd, busy, c
         {product.price.promotionLabel && <span className="hamper-vs01__promotion">{product.price.promotionLabel}</span>}
         <div className={'hamper-vs01__stock' + (product.stock === null || product.stock <= 0 ? ' is-low' : '')}><span>{product.stock === null ? 'Chưa xác định tồn' : product.stock <= 0 ? 'Hiện đã hết hàng' : 'Tồn hiện tại'}</span><strong>{product.stock === null ? '—' : new Intl.NumberFormat('vi-VN').format(product.stock)}</strong></div>
         <dl className="hamper-vs01__identifiers"><div><dt>Mã hàng</dt><dd>{product.goldcode}</dd></div><div><dt>Mã vạch</dt><dd>{product.barcode || 'Chưa có'}</dd></div></dl>
-        {!sessionCanAdd && <p className="hamper-vs01__warning">Cần phiên đăng nhập nhân viên hợp lệ để tạo bản nháp.</p>}
+        {!sessionCanAdd && <p className="hamper-vs01__warning">Cần phiên đăng nhập nhân viên hợp lệ để bắt đầu công việc.</p>}
         {sessionCanAdd && !product.price.valid && <p className="hamper-vs01__warning">Giá bán hiện tại chưa được xác định; chưa thể thêm dòng hàng này.</p>}
         {product.catalogIdentityAmbiguous && <p className="hamper-vs01__warning">Không thể phân biệt an toàn dòng hàng này trong danh mục hiện tại.</p>}
         {(product.stock === null || product.stock < quantity) && <p className="hamper-vs01__warning">{product.stock === null ? 'Chưa xác định tồn hiện tại. Bạn vẫn có thể lập bộ quà để lên kế hoạch.' : 'Số lượng dự kiến cao hơn tồn hiện tại. Thao tác này không giữ hoặc xuất hàng.'}</p>}
