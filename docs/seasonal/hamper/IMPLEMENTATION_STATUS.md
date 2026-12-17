@@ -3,7 +3,7 @@
 **Status date:** 2026-12-17  
 **Current DEV main:** `ab843fd9c7a22b5ec5df8394ddda494179669ca6` (PR #376 merge; RD-04 architecture documentation).  
 **Post-merge CI:** run `49998458861` (push, run #4124) completed SUCCESS on merge commit `ab843fd9c7a22b5ec5df8394ddda494179669ca6`.  
-**Runtime status:** only the static Hamper Kit entry Spotlight exists. The three inner capabilities and picked-list UI are not implemented.  
+**Runtime status:** VS-00 source implementation is now present on PR #377: Hamper Kit entry card opens a feature-local workspace, three peer capability cards render truthful not-ready states, Picked List shows not-integrated state, and the existing Shell LiquidDock contracts in place while the workspace is open. Capability workflows and their data caches remain unimplemented.  
 **Database status:** DEV clean-slate reset migration `20261217052549` applied; legacy Hamper business tables/functions were removed. No replacement Hamper schema/RPC exists. Production was not modified.
 
 ## 1. Verified current state
@@ -26,7 +26,7 @@
 | ED architecture | Documented proposal | Feature Experience Record; prototype and owner acceptance remain |
 | PCR-01 data architecture | Documented proposal | This domain tree; no runtime implementation |
 | Architecture gate HMP-RD-04 | Closed with explicit blockers/deferred items | PR #376 merged; see HMP-RD-04 decision record. Price, Customer PII and trusted site authorization remain blocked for dependent slices. |
-| HMP-VS-00 | Owner-directed design decisions recorded; revised interactive prototype smoke-tested; PR #377 open | [HMP-VS-00 View Specification](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md); no application runtime code |
+| HMP-VS-00 | Runtime implementation underway on PR #377 | Same-card FLIP workspace, per-cluster reveals, compact existing Shell dock, responsive capability group; exact-head CI and integrated runtime verification pending |
 | Supabase DEV replacement schema | Not started | No new migration/RPC/Realtime publication |
 | Production | Untouched | No access/change/deployment authorized |
 
@@ -43,7 +43,7 @@
 
 ## 4. Next action
 
-Proceed with the HMP-VS-00 prototype and owner review using [the detailed View Specification](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md). Do not begin product-picking/commit UI, Customer PII persistence or Supabase schema work ahead of their own RD-04 gates.
+Complete and verify the VS-00 runtime against [the detailed View Specification](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md), then close its exact-head CI and DEV browser acceptance. Do not begin product-picking/commit UI, Customer PII persistence or Supabase schema work ahead of their own RD-04 gates.
 
 
 ## 6. HMP-RD-04 gate update — 2026-12-17
@@ -68,3 +68,14 @@ Proceed with the HMP-VS-00 prototype and owner review using [the detailed View S
 - Post-merge CI run `49998458861` completed SUCCESS on merge commit `ab843fd9c7a22b5ec5df8394ddda494179669ca6`.
 
 - Documentation PR: [#377 — VS-00 workspace landing experience](https://github.com/banjk124-hub/retailos-home/pull/377). Exact-head CI [#4128 / run `50000966855`](https://github.com/banjk124-hub/retailos-home/actions/runs/50000966855) completed SUCCESS on PR head `c506b1b74dd8577c4e18f856a21ddc39f2c428cc`. Any subsequent documentation reconciliation commit requires a fresh exact-head CI check. CI does not constitute owner visual approval or runtime acceptance.
+
+
+## 8. HMP-VS-00 source implementation update — 2026-12-17
+
+- Runtime source now includes src/features/seasonal/hamper/HamperKitWorkspace.tsx and its feature-owned stylesheet.
+- TetSeasonalPage keeps ownership of the existing Seasonal Tết Journey Page; Hamper Kit remains a local View and does not register a new Journey destination.
+- The original Hamper Kit card is the same live visual element used for the full-screen workspace background. Its FLIP morph and independent content reveals run together; Back reverses toward the source geometry.
+- Capability Spotlights are presentational and remain unavailable until their own workflow slices exist. Picked List truthfully says the committed Hamper integration is not connected.
+- The existing Shell LiquidDock receives a compact presentation state from the Seasonal Page registration. It is not replaced with a new Hamper dock.
+- Display/Customer Seasonal data consumption and Ready-made feed/reference behavior remain governed by HMP-RD-04 and PCR-01 Data Architecture. VS-00 does not create/populate feature caches.
+- PR #377 is the active DEV source branch. Exact-head CI and browser/runtime tests must be checked after the latest commit. No merge, Production change, database change, feature cache or business workflow is claimed.
