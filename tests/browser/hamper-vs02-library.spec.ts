@@ -115,6 +115,9 @@ test('HMP-RA-03D Working Session recovery resumes local work, protects pending c
   await page.reload();
   await expect(page.locator('#ready')).toHaveText('ready');
   await page.locator('.hamper-vs01__header-actions').getByRole('button', { name: /^Công việc/ }).click();
+  const workingDrawer = page.locator('.hamper-vs01__draft-inspector');
+  await expect(workingDrawer).toBeVisible();
+  await workingDrawer.getByRole('button', { name: /^(Công việc|Xem công việc) cần tiếp tục$/ }).click();
   await expect(page.getByRole('heading', { name: 'Công việc chưa xác nhận' })).toBeVisible();
 
   const displayCard = page.locator('.hamper-vs02__draft-card').filter({ hasText: 'Bộ trưng bày kiểm thử' });
@@ -173,6 +176,9 @@ test('HMP-RA-03D Working Session recovery resumes local work, protects pending c
   // The same recovery path remains responsive on mobile without horizontal overflow.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('.hamper-vs01__header-actions').getByRole('button', { name: /^Công việc/ }).click();
+  const mobileWorkingDrawer = page.locator('.hamper-vs01__draft-inspector');
+  await expect(mobileWorkingDrawer).toBeVisible();
+  await mobileWorkingDrawer.getByRole('button', { name: 'Công việc cần tiếp tục' }).click();
   await expect(page.locator('.hamper-vs02')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Công việc chưa xác nhận' })).toBeVisible();
   const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
