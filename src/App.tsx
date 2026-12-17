@@ -9,9 +9,8 @@ import { signOutCurrentDevice, toEmployeeSession } from './features/auth/service
 import { validateEmployeeSession } from './features/auth/services/sessionProfileValidation';
 import { supabaseClient } from './features/auth/services/supabaseClient';
 import { clearCachedModuleData, startSharedDatasetEventBridge } from './features/data/moduleDataService';
-import { startHamperCatalogSync } from './features/seasonal/hamper/hamperCatalogSync';
-import { startHamperCollectionSync } from './features/seasonal/hamper/hamperCollectionSync';
 import { startSeasonalCatalogSync } from './features/seasonal/data/seasonalCatalogSync';
+import { retireObsoleteLocalDatabases } from './shared/services/retiredFeatureDatabaseCleanup';
 import { startSnapshotReleaseRuntime } from './features/data/snapshotReleaseRuntime';
 import type { EmployeeSession } from './shared/domain/employee';
 import { getDepartment } from './shared/config/departments';
@@ -33,6 +32,7 @@ type AuthJourney = 'login' | 'identity' | 'home';
 
 export default function App() {
   useAdaptiveAppearance();
+  useEffect(() => retireObsoleteLocalDatabases(), []);
   const { prefersReducedMotion } = useMotionState();
   const [employee, setEmployee] = useState<EmployeeSession | null>(null);
   const [authJourney, setAuthJourney] = useState<AuthJourney>('login');
@@ -247,8 +247,6 @@ export default function App() {
     // Shared Cache, not on Supabase availability or a mounted Feature route.
     const stopDatasetEventBridge = startSharedDatasetEventBridge();
     const stopSeasonalCatalogSync = startSeasonalCatalogSync();
-    const stopHamperCatalogSync = startHamperCatalogSync();
-    const stopHamperCollectionSync = startHamperCollectionSync(supabaseClient);
 
     // Snapshot transfer still requires the authenticated Data API token. Keep
     // that network runtime separate from local cache reconciliation.
@@ -269,8 +267,6 @@ export default function App() {
     return () => {
       authSubscription?.unsubscribe();
       runtime?.stop();
-      stopHamperCollectionSync();
-      stopHamperCatalogSync();
       stopSeasonalCatalogSync();
       stopDatasetEventBridge();
     };
