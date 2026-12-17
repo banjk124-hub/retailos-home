@@ -45,6 +45,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
   const placeholderRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const animationRef = useRef<Animation | null>(null);
+  const exitAnimationsRef = useRef<Animation[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const workspaceRef = useRef<HTMLElement>(null);
   const closingRef = useRef(false);
@@ -76,7 +77,6 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     ], { duration: 520, easing: 'cubic-bezier(.18,.78,.16,1)', fill: 'both' });
     animationRef.current = animation;
     void animation.finished.then(() => {
-      if (animationRef.current === animation) animationRef.current = null;
       headingRef.current?.focus({ preventScroll: true });
     }).catch(() => undefined);
 
@@ -114,6 +114,9 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     });
     return () => {
       animation.cancel();
+      if (animationRef.current === animation) animationRef.current = null;
+      exitAnimationsRef.current.forEach((item) => item.cancel());
+      exitAnimationsRef.current = [];
       reveals.forEach((element) => element.getAnimations().forEach((item) => item.cancel()));
       capabilityAnimations.forEach((item) => item.cancel());
     };
@@ -124,9 +127,11 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     closingRef.current = true;
     setClosing(true);
     const card = entryRef.current;
+    animationRef.current?.cancel();
+    animationRef.current = null;
     const from = card.getBoundingClientRect();
     const to = placeholderRef.current.getBoundingClientRect();
-    animationRef.current?.cancel();
+    exitAnimationsRef.current = [];
     if (!prefersReducedMotion) {
       const exitRecipes: Record<string, Keyframe[]> = {
         header: [{ opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0)' }, { opacity: 0, transform: 'translate3d(-12px, 0, 0)', clipPath: 'inset(0 100% 0 0)' }],
@@ -145,12 +150,13 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
         element.getAnimations().forEach((item) => item.cancel());
         const key = element.dataset.hamperReveal ?? element.dataset.capabilityCard ?? 'title';
         const delay = key === 'picked' ? 0 : key === 'cards' ? 35 : key === 'section' ? 55 : key === 'title' ? 75 : key === 'header' ? 95 : key === 'ornament' ? 110 : 30;
-        element.animate(exitRecipes[key] ?? exitRecipes.title, {
+        const exitAnimation = element.animate(exitRecipes[key] ?? exitRecipes.title, {
           duration: key === 'ornament' ? 210 : 245,
           delay,
           easing: 'cubic-bezier(.45,.05,.72,.32)',
           fill: 'both',
         });
+        exitAnimationsRef.current.push(exitAnimation);
       });
       const dx = to.left - from.left;
       const dy = to.top - from.top;
@@ -163,6 +169,9 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
       animationRef.current = animation;
       try { await animation.finished; } catch { /* Interrupted by unmount/navigation. */ }
       animation.cancel();
+      if (animationRef.current === animation) animationRef.current = null;
+      exitAnimationsRef.current.forEach((item) => item.cancel());
+      exitAnimationsRef.current = [];
     }
     animationRef.current = null;
     setOpen(false);
