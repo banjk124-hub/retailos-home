@@ -1,7 +1,7 @@
 # HMP-VS-00 — Hamper Kit Workspace / Landing View Specification
 
 **Specification ID:** HMP-VS-00  
-**Status:** Owner-directed art direction, Mobile carousel, shared-card transition and collapsible local dock specified; revised standalone prototype prepared and Chromium-smoke-tested. Not implemented in RetailOS runtime.  
+**Status:** Owner-directed VS-00 runtime implementation started on DEV branch/PR #377. The live entry card, workspace View, capability presentation, independent reveal choreography and existing Shell dock compact mode are being implemented; exact-head CI and integrated browser acceptance remain pending.  
 **Authority:** Hamper feature ED for this View; HMP-RD-04 remains authority for business, source, cache, security and commit boundaries.  
 **Baseline:** DEV `main` at `ab843fd9c7a22b5ec5df8394ddda494179669ca6` (PR #376 merge).  
 **Scope:** Entry from Seasonal Tết, workspace composition, three peer capability Spotlights, committed Picked Hamper List presentation, local navigation and first-entry/readiness states.  
@@ -158,7 +158,7 @@ Trigger: employee activates the Hamper Kit Spotlight on the Seasonal Tết overv
 5. Move focus to the Hamper Kit heading after the View becomes active, unless the user has moved focus during transition.
 6. Preserve parent Seasonal scroll/return context.
 
-The entry Spotlight must become a semantic interactive control (normally a button) with a full-card hit area. Do not leave it as an `article` with a click handler.
+The entry Spotlight must be a semantic full-card button. Keep that same live card as the shared visual source and workspace background; workspace details layer above it rather than replacing it with an unrelated panel.
 
 ### 3.3 Exit and Back
 
@@ -181,20 +181,17 @@ The entry Spotlight must become a semantic interactive control (normally a butto
 | Repeated activation | Ignore duplicate transition requests while one transition is active |
 | View unmount / Page exit | Cancel local animation handles/listeners; no background work or persistent state owned by VS-00 |
 
-### 3.5 Feature-local utility dock
+### 3.5 Existing Shell dock presentation
 
-The workspace has a feature-local utility dock, distinct from the global Shell dock. It is collapsed by default into a small handle at the lower-right edge of the Mobile workspace. It must not reserve a permanent full-width bottom bar or obscure workflow content.
+The workspace does not own a second dock. It changes the presentation state of the existing persistent Shell navigation registration.
 
-- Open by a deliberate horizontal swipe from the handle toward the content, or by tapping the handle; close by reverse swipe, tapping the handle, Escape, or selecting a destination.
-- Expanded state is a narrow vertical rail that overlays only when explicitly requested. It must not be open by default, steal focus on entry, or remain expanded after leaving the Hamper View.
-- The initial VS-00 dock may navigate only to real local anchors already present: workspace start and Picked List. Future capability destinations appear only when implemented; do not show fake active destinations.
-- Global Home/Tết navigation remains owned by the existing Shell. The local dock does not duplicate Home or replace the explicit “Quay lại Tết” control.
-- Reserve a non-overlap gutter around the collapsed handle so it never covers text, inputs, scanner/camera controls, bottom actions, or scroll affordances in future workflow Views.
-- Respect safe areas, keyboard/visual viewport and touch gesture ownership. Swipe gestures must not block vertical page scrolling or horizontal product/catalog gestures inside child workflows; scope the edge gesture to the handle, not the entire screen.
-- Keyboard and assistive technology users must have an equivalent named button, `aria-expanded` state, focusable rail actions, Escape dismissal and focus restoration.
-
-
----
+- On Mobile, the existing Shell LiquidDock contracts into a compact lower-right edge handle in the same state transition that opens the Hamper workspace.
+- The compact handle belongs to the existing Shell dock component and retains its lifecycle, registration, destination IDs, accessibility ownership and callbacks.
+- Tapping the handle expands that same dock in place. Outside pointer or Escape collapses it; focus and expanded state remain correct.
+- The dock stays above the workspace surface. The workspace reserves bottom/safe-area clearance so it never covers content or future task controls.
+- Home continues through the existing Shell/Journey callback. No duplicate Home/Tết destination is added.
+- Desktop keeps its existing Shell rail. Tablet remains governed by the platform compatibility boundary and is not approved by this slice.
+- Leaving Hamper restores the Shell dock's normal presentation. No second navigation state store or gesture listener is introduced.
 
 ## 4. Information architecture and content model
 
@@ -289,25 +286,15 @@ The current VS-00 implementation may ship only **Not integrated**. It must not s
 
 ### 5.3 PCR-01 behavior
 
-- Local View transition begins from employee activation; it does not wait for data.
-- Static capability definitions render immediately.
-- Future Picked List data renders from a valid local committed projection with LKG continuity.
-- Background refresh remains silent. No technical sync progress, global toast, spinning badge or “Realtime” indicator.
-- A committed-list invalidation is only a hint to reread authoritative data; the event itself is not a list row.
-- Opening VS-00 does not trigger unconditional feature recomputation or create a feature-wide scheduler.
-- No Working State is created by opening, viewing or leaving VS-00.
+The landing View is static capability metadata plus the not-integrated Picked List state. It does not eagerly create or populate any capability Feature Cache.
 
-### 5.4 Prohibited visual claims
-
-Do not show:
-- Ready-made count “0” while its feed is absent.
-- Picked count “0” before a valid empty projection exists.
-- Stock availability, reservation or fulfillment state.
-- Price, total, budget or savings.
-- Cloud/Realtime green dot or “synced” badge without an approved state contract.
-- Success animation implying a Hamper was committed.
-
----
+- Display and Customer read the already committed Seasonal normalized projection from the existing Seasonal Derived Cache. They do not reread raw Shared Cache rows or build a second Seasonal parser.
+- After Seasonal successfully commits a changed derived projection, its existing retailos:seasonal-derived-cache-updated event is an invalidation signal only. Each affected capability consumer rereads the authoritative Seasonal cache and recalculates its own derived projection.
+- Each capability writes only to its own Feature Cache when that capability has real source data and a defined feature-owned calculation/projection. A new Seasonal snapshot does not mean writing an empty or placeholder Feature Cache.
+- Ready-made has a separate upstream supplied-kit feed as its primary source. If a supplied kit explicitly references Seasonal products, its own consumer rereads the Seasonal projection and recalculates only the affected reference/enrichment result. Seasonal is not the source of the supplied-kit record itself.
+- Feature input identity includes the relevant Seasonal release/processor identity and the feature's own schema/calculation version. Ready-made additionally includes its upstream feed identity/version.
+- No cache, Working State, business record or network request is created by opening VS-00. No universal Hamper recalculation engine is introduced.
+- The Seasonal derived cache and invalidation event exist today. The three Hamper feature caches/consumers do not yet exist; they belong to their respective capability VS slices.
 
 ## 6. Composition and responsive behavior
 
@@ -487,19 +474,18 @@ Initial VS-00:
 
 ## 10. Motion and spatial choreography
 
-### 10.1 Local View enter — shared Hamper Kit card expansion
+### 10.1 Local View enter — continuous shared-card workspace transformation
 
-The transition preserves the identity of the exact Hamper Kit entry card; it is not a generic fade or replacement-page slide.
+The exact live Hamper Kit entry card becomes the workspace background. It is not an animation that stops at a completed card, pauses, then swaps in a new panel.
 
-1. Capture the entry card's rendered geometry, radius, surface, artwork and content as the shared-element source. Keep the original source DOM/focus owner stable; use a visual proxy/clone if moving the live node would break layout or focus.
-2. On accepted activation, the whole card expands from its exact on-screen rectangle to the Hamper workspace's full available content viewport. Width, height, position, radius, surface and art scale continuously; the card remains visually recognizable throughout.
-3. At the end of expansion, the card resolves into the workspace shell. Only then does the inside composition reveal.
-4. Reveal each element according to its own design role: workspace identity/ornament, section heading, active Spotlight carousel, then Picked List. Each may use a different mask/clip/scale/opacity/material transition; do not apply one generic identical stagger to every child.
-5. Content becomes readable and interactive progressively without waiting for data/network work. No fake loading or commit animation.
-6. The transition is interruptible. If navigation reverses mid-morph, cancel the active timeline and return to the source card's exact geometry; never leave a cloned surface, opacity override or focus trap behind.
-7. Preserve parent Seasonal scroll and restore focus to the invoking Hamper Kit entry on Back.
-
-Use a FLIP/shared-element strategy: First/Last geometry capture, Invert and Play. The visual proxy carries the same card artwork/material and remains one continuous object throughout expansion.
+1. Capture the entry card and its original layout geometry before changing View state.
+2. Keep the same DOM card as the visual source. Expand it continuously to the workspace viewport using WAAPI + FLIP geometry; preserve its surface, artwork, lighting, material and spatial identity.
+3. Keep the expanded card visible as the background layer for the entire workspace. Do not fade it out and replace it with an unrelated surface.
+4. Reveal workspace content above the continuing card morph. Reveals may begin while the card is still expanding; do not wait for an artificial animation-complete pause.
+5. Give each cluster its own choreography and timing, not a top-to-bottom generic stagger: header uses directional clip/reveal; ornament uses independent scale/rotation; title uses opacity and positional settle; capability group uses perspective/scale settle; Picked List uses its own lateral clip/reveal.
+6. Assign one animation writer per element/property. Do not let CSS and WAAPI compete for transform, opacity or clip-path.
+7. Back reverses the same card toward the exact placeholder geometry and restores focus to the original entry control.
+8. Repeated activation, Back during entry, Shell navigation and unmount cancel active animations and clean up handles/listeners. Reduced Motion skips spatial FLIP and reveals content immediately or with short opacity-only transitions.
 
 ### 10.2 Exit / Back
 
@@ -544,10 +530,10 @@ Technology is selected per effect, not by a blanket library rule. Current implem
 
 | Effect | Selected technology | Why / constraints |
 |---|---|---|
-| Entry card → full workspace | Web Animations API (WAAPI) with FLIP geometry and a visual proxy of the source card | Precise bounds interpolation, per-property timing, cancellation/reverse and no new dependency. Keep original DOM/focus stable. |
+| Entry card → full workspace | Web Animations API (WAAPI) + FLIP on the same live card element | Preserve one continuous visual source as the card expands and remains the background; reveal content above it without a pause/swap. |
 | Internal element reveal | WAAPI timelines for bespoke clip/opacity/transform/material choreography; CSS owns static art and layout | Each element gets its own reveal recipe and order. One writer per animated property. |
 | Mobile centered carousel | Native horizontal overflow + CSS Scroll Snap + scroll geometry/IntersectionObserver to identify center card; CSS transform/shadow transitions for active elevation | Native touch momentum and low bundle cost; no carousel library. Gesture must not hijack vertical page scroll. |
-| Collapsible local dock | CSS transition + Pointer Events for swipe + accessible button/keyboard behavior | Dock is collapsed at lower-right on Mobile, opens only on demand, and is not permanently mounted as a bottom bar. |
+| Existing Shell dock compact mode | Extend the existing LiquidDock presentation contract with a compact state; CSS transition + accessible button/keyboard behavior | The same Shell dock contracts and expands in place. No Hamper-local dock or duplicate navigation owner. |
 | Reduced Motion | `prefers-reduced-motion` plus runtime preference; skip spatial morph/stagger and use immediate state/short opacity where appropriate | Essential content and navigation never depend on motion. |
 
 No Motion/GSAP dependency is justified for this View. Re-evaluate if later workflow choreography exceeds native timeline complexity. Do not combine engines on the same element/property.
@@ -655,8 +641,8 @@ No Motion/GSAP dependency is justified for this View. Re-evaluate if later workf
 
 1. Art direction must be more expressive/artful, aligned to RetailOS global typography and brand/DS colors, while feature-local Tết/Hamper visual layers retain their own identity.
 2. Mobile uses a horizontal center-focused swipe carousel. The centered Spotlight is elevated/floating; adjacent peer cards remain visible as previews.
-3. Hamper Kit entry uses a shared-card expansion to the full workspace viewport, followed by element-specific reveals. Each element's reveal behavior is designed individually.
-4. A feature-local dock collapses to the lower-right edge on Mobile and opens only on swipe/tap. It must not cover workflow content. Global Shell navigation remains responsible for Home/Tết.
+3. The same Hamper Kit card continuously expands into the workspace and remains its background; content reveals above it during the transformation. Every cluster uses independent, asynchronous choreography rather than one top-down sequence.
+4. The existing Shell Mobile dock itself contracts to a lower-right edge handle as the Hamper workspace opens. Tapping expands that same dock. No second feature dock or duplicate navigation model is created.
 5. Technology selection is delegated to implementation: WAAPI/FLIP for shared-card transition, native CSS Scroll Snap + center geometry for carousel, and CSS + Pointer Events for the local dock. No extra animation dependency is selected.
 
 These decisions do not reopen RD-04 business/data contracts.
@@ -688,4 +674,4 @@ Chromium smoke checks: Desktop and Mobile render all three capability Spotlights
 
 Not tested: integration into the real React Page/Shell lifecycle, screen-reader behavior, actual iOS Safari/Android Chrome, physical device performance, production CSS collision, or full WCAG audit. Tablet remains review-required. The prototype is evidence for the accepted direction, not a claim of runtime implementation.
 
-**Current disposition:** owner design direction recorded; revised exploration prototype smoke-tested. Runtime implementation still awaits a separate bounded implementation authorization. No RetailOS runtime code, business workflow, cache, database, Worker, Realtime or Production change is included.
+**Current disposition:** owner direction refined and VS-00 runtime implementation has begun in this PR. Capability workflows, feature caches, business records, database, Worker, Realtime and Production remain outside VS-00.
