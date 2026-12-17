@@ -77,7 +77,7 @@ test('02C authenticated Shell integration keeps Hamper modal ownership, focus an
   await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden');
   await expect(productTrigger).toBeFocused();
 
-  // Exercise the Draft Library's independently-owned destructive confirmation.
+  // Exercise the Working Session recovery surface's explicitly-owned abandon confirmation.
   await productTrigger.click();
   await page.getByRole('dialog', { name: 'Chi tiết sản phẩm' }).getByRole('button', { name: 'Thêm vào bộ quà' }).click();
   const createDestination = page.getByRole('dialog', { name: 'Thêm vào bộ quà nào?' });
@@ -85,16 +85,14 @@ test('02C authenticated Shell integration keeps Hamper modal ownership, focus an
   await createDestination.getByRole('textbox', { name: 'Tên bộ quà', exact: true }).fill('02C draft modal fixture');
   await createDestination.getByRole('button', { name: 'Xác nhận thêm' }).click();
   await expect(page.locator('.hamper-vs01__active-draft-name')).toContainText('02C draft modal fixture');
-  await page.getByRole('button', { name: 'Mở thư viện bản nháp', exact: true }).click();
+  await page.getByRole('button', { name: /Công việc/ }).click();
   await expect(page.locator('.hamper-vs02')).toBeVisible();
-  const draftCard = page.locator('.hamper-vs02__draft-card').filter({ hasText: '02C draft modal fixture' });
-  await expect(draftCard).toBeVisible();
-  const draftMenu = draftCard.locator('.hamper-vs02__draft-menu');
-  await draftMenu.locator('summary').click();
-  const deleteTrigger = draftMenu.getByRole('button', { name: 'Xóa bản nháp' });
-  await expect(deleteTrigger).toBeVisible();
-  await deleteTrigger.click();
-  const deleteDialog = page.getByRole('alertdialog', { name: 'Xóa bản nháp này?' });
+  const sessionCard = page.locator('.hamper-vs02__draft-card').filter({ hasText: '02C draft modal fixture' });
+  await expect(sessionCard).toBeVisible();
+  const abandonTrigger = sessionCard.getByRole('button', { name: 'Bỏ công việc' });
+  await expect(abandonTrigger).toBeEnabled();
+  await abandonTrigger.click();
+  const deleteDialog = page.getByRole('alertdialog', { name: 'Bỏ công việc chưa xác nhận?' });
   await expect(deleteDialog).toBeVisible();
   await expect(shellLayer).toHaveCount(0);
   await expect(page.locator('body')).toHaveCSS('overflow', 'hidden');
@@ -103,9 +101,7 @@ test('02C authenticated Shell integration keeps Hamper modal ownership, focus an
   await expect(deleteDialog).toHaveCount(0);
   await expect(shellLayer).toHaveCount(1);
   await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden');
-  await expect(deleteTrigger).toBeFocused();
-  await draftMenu.locator('summary').click();
-  await expect(deleteTrigger).toBeHidden();
+  await expect(abandonTrigger).toBeFocused();
 
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect.poll(() => page.evaluate(() => {
