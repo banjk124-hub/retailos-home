@@ -110,7 +110,7 @@ test('HMP-RD-04 coordinates idempotent commit, authoritative cache and local Dra
     };
   });
 
-  expect(outcome.result).toMatchObject({ status: 'committed', draftDeleted: true });
+  expect(outcome.result).toMatchObject({ status: 'committed', workingSessionRemoved: true });
   expect(outcome.result.collection.schemaVersion).toBe(2);
   expect(outcome.result.collection.giftSets[0].setQuantity).toBe(2);
   expect(outcome.remainingDrafts).toBe(0);
