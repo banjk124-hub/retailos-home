@@ -161,9 +161,6 @@
 .hamper-vs01__draft-line-info .hamper-vs01__stepper span { color: var(--color-text-muted); font-size: var(--font-size-label); padding-right: var(--space-2); }
 .hamper-vs01__set-total { align-items: center; background: var(--hamper-soft); display: flex; justify-content: space-between; margin: var(--space-3) var(--space-4) 0; padding: var(--space-3); }
 .hamper-vs01__set-total strong { font-variant-numeric: var(--font-variant-data); }
-.hamper-vs01__draft-list { display: grid; gap: var(--space-2); padding: var(--space-3); }
-.hamper-vs01__draft-card { align-items: center; display: grid; gap: var(--space-2); grid-template-columns: minmax(0, 1fr) 40px; padding: var(--space-2); }
-.hamper-vs01__draft-main { align-items: center; background: transparent; border: 0; color: inherit; cursor: pointer; display: flex; justify-content: space-between; min-width: 0; padding: var(--space-2); text-align: left; }
 .hamper-vs01__draft-summary { display: grid; gap: 4px; min-width: 0; }
 .hamper-vs01__draft-summary strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hamper-vs01__draft-summary small { color: var(--color-text-muted); font-size: var(--font-size-label); }
@@ -189,10 +186,10 @@
 .hamper-vs01__mobile-detail { display: none; }
 .hamper-vs01__destination-layer { align-items: center; display: flex; inset: 0; justify-content: center; padding: var(--space-5); position: fixed; z-index: 1200; }
 .hamper-vs01__destination-backdrop { background: var(--color-surface-inverse); opacity: .48; border: 0; inset: 0; position: absolute; }
-.hamper-vs01__destination, .hamper-vs01__confirm { animation: hamper-vs01-arrive 220ms cubic-bezier(.2,.8,.2,1) both; background: var(--hamper-paper); border: 1px solid var(--hamper-line); border-radius: var(--radius-2xl); box-shadow: var(--elevation-4); max-height: min(88dvh, 820px); max-width: 620px; overflow: auto; position: relative; width: min(100%, 620px); }
+.hamper-vs01__destination { animation: hamper-vs01-arrive 220ms cubic-bezier(.2,.8,.2,1) both; background: var(--hamper-paper); border: 1px solid var(--hamper-line); border-radius: var(--radius-2xl); box-shadow: var(--elevation-4); max-height: min(88dvh, 820px); max-width: 620px; overflow: auto; position: relative; width: min(100%, 620px); }
 .hamper-vs01__destination > header { align-items: start; display: flex; gap: var(--space-3); justify-content: space-between; padding: var(--space-5) var(--space-5) var(--space-3); }
-.hamper-vs01__destination > header h2, .hamper-vs01__confirm h2 { font-size: var(--font-size-section-title); margin: 0; }
-.hamper-vs01__destination > header p, .hamper-vs01__confirm p { color: var(--color-text-secondary); font-size: var(--font-size-meta); line-height: 1.5; margin: var(--space-2) 0 0; }
+.hamper-vs01__destination > header h2 { font-size: var(--font-size-section-title); margin: 0; }
+.hamper-vs01__destination > header p { color: var(--color-text-secondary); font-size: var(--font-size-meta); line-height: 1.5; margin: var(--space-2) 0 0; }
 .hamper-vs01__destination-tabs, .hamper-vs01__type-switch { background: var(--hamper-soft); border-radius: var(--radius-lg); display: flex; gap: 3px; margin: 0 var(--space-5) var(--space-3); padding: 3px; }
 .hamper-vs01__destination-tabs button, .hamper-vs01__type-switch button { background: transparent; border: 0; border-radius: var(--radius-md); color: var(--color-text-secondary); cursor: pointer; flex: 1; min-height: 40px; padding: var(--space-2); }
 .hamper-vs01__destination-tabs button.is-active, .hamper-vs01__type-switch button.is-active { background: var(--hamper-paper); box-shadow: var(--elevation-1); color: var(--color-text-primary); font-weight: var(--font-weight-status); }
@@ -203,10 +200,7 @@
 .hamper-vs01__destination-form { padding: 0 var(--space-2); }
 .hamper-vs01__destination-form .hamper-vs01__type-switch { margin-top: var(--space-2); }
 .hamper-vs01__customer-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.hamper-vs01__destination > footer, .hamper-vs01__confirm > footer { align-items: center; background: var(--hamper-paper); border-top: 1px solid var(--hamper-line); display: flex; gap: var(--space-2); justify-content: flex-end; padding: var(--space-4) var(--space-5); position: sticky; bottom: 0; }
-.hamper-vs01__confirm { padding: var(--space-6); }
-.hamper-vs01__confirm-icon { align-items: center; background: var(--color-status-danger-surface); border-radius: 50%; color: var(--color-status-danger); display: flex; height: 48px; justify-content: center; width: 48px; }
-.hamper-vs01__confirm > footer { justify-content: flex-end; margin: var(--space-4) calc(-1 * var(--space-6)) calc(-1 * var(--space-6)); }
+.hamper-vs01__destination > footer { padding: var(--space-6); }
 @media (max-width: 1080px) {
   .hamper-vs01__workspace { grid-template-columns: minmax(0, 1fr) minmax(280px, .78fr); }
   .hamper-vs01__employee { display: none; }
@@ -258,7 +252,7 @@
 }
 
 @keyframes hamper-vs01-arrive { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) { .hamper-vs01__destination, .hamper-vs01__confirm { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hamper-vs01__destination { animation: none; } }
 
 
 /* RA-03D/E — review and explicit Working Session commit surfaces */
