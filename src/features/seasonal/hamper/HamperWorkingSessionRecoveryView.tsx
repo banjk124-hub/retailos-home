@@ -13,6 +13,7 @@ import './hamper-vs02.css';
 
 type Props = {
   employeeName: string;
+  onModalStateChange?: (active: boolean) => void;
   sessions: WorkingSessionRecord[];
   quarantinedSessions: WorkingSessionQuarantineSummary[];
   sessionsReady: boolean;
@@ -50,6 +51,7 @@ function safeFilePart(value: string): string {
 
 export default function HamperWorkingSessionRecoveryView({
   employeeName,
+  onModalStateChange,
   sessions,
   quarantinedSessions,
   sessionsReady,
@@ -72,8 +74,9 @@ export default function HamperWorkingSessionRecoveryView({
   const abandonDialogRef = useModalFocus<HTMLElement>(Boolean(abandonTarget), () => setAbandonTarget(null));
 
   useEffect(() => {
-    return () => undefined;
-  }, []);
+    onModalStateChange?.(Boolean(abandonTarget));
+    return () => onModalStateChange?.(false);
+  }, [onModalStateChange, abandonTarget]);
 
   const resume = async (workingSessionId: string) => {
     if (busy || actionBusy) return;
