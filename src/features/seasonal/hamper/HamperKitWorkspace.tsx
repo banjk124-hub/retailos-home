@@ -261,7 +261,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
                 {CAPABILITIES.map((item, index) => {
                   const Icon = item.icon;
                   return (
-                    <article key={item.id} className={`hamper-capability hamper-capability--${item.tone}${activeIndex === index ? ' is-centered' : ''}`} data-capability-card={item.id} tabIndex={0} aria-current={activeIndex === index ? 'true' : undefined} onFocus={() => setActiveIndex(index)} onPointerDown={() => setActiveIndex(index)}>
+                    <article key={item.id} className={`hamper-capability hamper-capability--${item.tone}${activeIndex === index ? ' is-centered' : ''}`} data-capability-card={item.id} tabIndex={0} onFocus={() => setActiveIndex(index)} onPointerDown={() => setActiveIndex(index)}>
                       <span className="hamper-capability__number">0{index + 1}</span>
                       <span className="hamper-capability__icon"><Icon size={24} strokeWidth={1.55} /></span>
                       <span className="hamper-capability__eyebrow">{item.eyebrow}</span>
