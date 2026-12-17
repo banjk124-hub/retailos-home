@@ -25,7 +25,6 @@ assert.match(workspace, /card\.getBoundingClientRect\(\)/);
 assert.match(workspace, /setOpen\(false\)/);
 assert.match(workspace, /useState\(1\)/);
 assert.match(workspace, /data-capability-card=\"display\"/);
-assert.match(workspace, /onFocus=\{\(\) => setActiveIndex\(index\)\}/);
 assert.match(workspace, /onFocus=\{\(\) => focusCapability\(index\)\}/);
 assert.match(workspace, /onClick=\{\(\) => focusCapability\(index\)\}/);
 assert.match(workspace, /rail\.scrollTo\(\{ left, behavior:/);
