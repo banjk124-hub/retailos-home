@@ -34,9 +34,9 @@ export default function TetSeasonalPage() {
   return (
     <main className="app-shell has-shell-navigation seasonal-page seasonal-page--tet">
       <div className="seasonal-page__content">
-        <header className="seasonal-page__topbar" inert={isHamperWorkspaceOpen || undefined} aria-hidden={isHamperWorkspaceOpen || undefined}>
+        <header className="seasonal-page__topbar" aria-hidden={isHamperWorkspaceOpen || undefined}>
           <span className="seasonal-page__brand">RETAILOS <i /> SEASONAL</span>
-          <button type="button" className="seasonal-page__back" onClick={returnHome}>
+          <button type="button" className="seasonal-page__back" onClick={returnHome} tabIndex={isHamperWorkspaceOpen ? -1 : undefined}>
             <ArrowLeft size={16} /> Về Home
           </button>
         </header>
