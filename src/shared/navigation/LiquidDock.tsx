@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { memo, useEffect, useRef, useState, useId, type CSSProperties, type KeyboardEvent } from 'react';
 import { Gift } from 'lucide-react';
 import { Surface } from '../components/surface/Surface';
 import { MotionIcon } from '../icons';
@@ -14,6 +14,9 @@ export const LiquidDock = memo(function LiquidDock({
 }: LiquidDockProps) {
   const [isActionExpanded, setIsActionExpanded] = useState(false);
   const [isCompactExpanded, setIsCompactExpanded] = useState(false);
+  const compactToggleRef = useRef<HTMLButtonElement>(null);
+  const restoreFocusOnCollapse = useRef(false);
+  const trackId = useId();
   const actionWrapRef = useRef<HTMLDivElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
   const { prefersReducedMotion } = useMotionState();
@@ -33,6 +36,7 @@ export const LiquidDock = memo(function LiquidDock({
     };
     const closeOnEscape = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') {
+        restoreFocusOnCollapse.current = compact && isCompactExpanded;
         setIsActionExpanded(false);
         setIsCompactExpanded(false);
       }
@@ -43,7 +47,21 @@ export const LiquidDock = memo(function LiquidDock({
       document.removeEventListener('pointerdown', closeOnOutsidePointer, true);
       document.removeEventListener('keydown', closeOnEscape);
     };
-  }, [isActionExpanded, isCompactExpanded]);
+  }, [isActionExpanded, isCompactExpanded, compact]);
+
+  useEffect(() => {
+    if (!compact) return;
+    if (isCompactExpanded) {
+      const frame = window.requestAnimationFrame(() => {
+        dockRef.current?.querySelector<HTMLButtonElement>('[data-dock-item]:not(:disabled)')?.focus();
+      });
+      return () => window.cancelAnimationFrame(frame);
+    }
+    if (restoreFocusOnCollapse.current) {
+      restoreFocusOnCollapse.current = false;
+      compactToggleRef.current?.focus();
+    }
+  }, [compact, isCompactExpanded]);
 
   const activeIndex = items.findIndex((item) => item.id === activeId && !item.disabled);
   const slotCount = items.length + (action ? 1 : 0);
@@ -79,15 +97,16 @@ export const LiquidDock = memo(function LiquidDock({
         onKeyDown={focusRelativeItem}
       >
         {compact && (
-          <button type="button" className="liquid-dock__compact-toggle"
+          <button ref={compactToggleRef} type="button" className="liquid-dock__compact-toggle"
             aria-label={isCompactExpanded ? 'Thu gọn điều hướng' : 'Mở điều hướng'}
             aria-expanded={isCompactExpanded}
+            aria-controls={trackId}
             onClick={() => setIsCompactExpanded((value) => !value)}>
             <span className="liquid-dock__compact-mark" aria-hidden="true"><Gift size={19} /></span>
             <span className="liquid-dock__compact-dot" aria-hidden="true" />
           </button>
         )}
-        <span className="liquid-dock__track"
+        <span id={trackId} className="liquid-dock__track"
           aria-hidden={compact && !isCompactExpanded || undefined}
           style={{ '--dock-slot-count': slotCount } as CSSProperties & { '--dock-slot-count': number }}>
           {activeSlot >= 0 && <LiquidDockIndicator slot={activeSlot} slotCount={slotCount} direction={direction} moving={isMoving} />}
