@@ -86,6 +86,9 @@ test('02C authenticated Shell integration keeps Hamper modal ownership, focus an
   await createDestination.getByRole('button', { name: 'Xác nhận thêm' }).click();
   await expect(page.locator('.hamper-vs01__active-draft-name')).toContainText('02C draft modal fixture');
   await page.locator('.hamper-vs01__header-actions').getByRole('button', { name: /^Công việc/ }).click();
+  const workDrawer = page.locator('.hamper-vs01__draft-inspector');
+  await expect(workDrawer).toBeVisible();
+  await workDrawer.getByRole('button', { name: 'Công việc cần tiếp tục' }).click();
   await expect(page.locator('.hamper-vs02')).toBeVisible();
   const sessionCard = page.locator('.hamper-vs02__draft-card').filter({ hasText: '02C draft modal fixture' });
   await expect(sessionCard).toBeVisible();
