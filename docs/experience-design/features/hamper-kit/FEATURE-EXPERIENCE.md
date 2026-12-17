@@ -337,8 +337,9 @@ The canonical implementation contract is [HMP-VS-00](../../../seasonal/hamper/vi
 ### VS-00 motion implementation notes
 
 - Same-element WAAPI/FLIP preserves the Hamper Kit card as a continuous material background. The workspace does not swap to a second panel after a pause.
-- Header, title, ornaments, capability group and Picked List have independent reveal recipes and timing. Each animated property has one writer.
+- Header, title, ornaments, capability group, each peer card and Picked List have independent reveal recipes and timing. Their exit choreography also reverses independently while the shared card contracts. Each animated property has one writer.
 - The capability carousel derives the centered card from viewport geometry. Its lift uses controlled scale/translation, layered shadow and a restrained elastic easing; touch/press feedback has a short depth response.
 - The existing Shell dock contracts/expands with an elastic but bounded width/radius transition. Expanded navigation moves focus into the dock; Escape restores focus to its compact handle; outside pointer collapse does not steal focus.
+- The entry placeholder reserves the source card's layout only while the card is fixed to the workspace; it must not add blank height in the closed state. Reverse FLIP returns to that exact geometry.
 - Reduced Motion bypasses spatial FLIP and suppresses decorative transitions.
 - Integrated iOS/Android physical-device motion and assistive-technology acceptance remain pending; a Chromium prototype is not evidence for those environments.
