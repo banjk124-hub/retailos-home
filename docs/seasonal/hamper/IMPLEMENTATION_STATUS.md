@@ -26,7 +26,7 @@
 | ED architecture | Documented proposal | Feature Experience Record; prototype and owner acceptance remain |
 | PCR-01 data architecture | Documented proposal | This domain tree; no runtime implementation |
 | Architecture gate HMP-RD-04 | Closed with explicit blockers/deferred items | PR #376 merged; see HMP-RD-04 decision record. Price, Customer PII and trusted site authorization remain blocked for dependent slices. |
-| HMP-VS-00 | Specification documented; PR #377 open; interactive exploration prototype prepared; owner direction pending | [HMP-VS-00 View Specification](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md); no application runtime code |
+| HMP-VS-00 | Owner-directed design decisions recorded; revised interactive prototype smoke-tested; PR #377 open | [HMP-VS-00 View Specification](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md); no application runtime code |
 | Supabase DEV replacement schema | Not started | No new migration/RPC/Realtime publication |
 | Production | Untouched | No access/change/deployment authorized |
 
