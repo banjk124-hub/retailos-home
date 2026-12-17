@@ -128,7 +128,7 @@ Before merging shared contracts:
 | State | Review; PR #376 open; no Hamper runtime/schema implementation |
 | Evidence | Main CI run 49989116714 passed on base commit; exact PR-head CI pending |
 | Gaps | Ready-made feed, pricing contract, transient recovery policy, customer privacy/scope and committed edit/archive semantics remain gated |
-| Next action | Review exact docs diff, open PR, validate links/CI, then close HMP-RD-04 before HMP-VS-00 |
+| Next action | Review exact docs diff, validate links and exact-head CI on live PR #376 head; then close HMP-RD-04 before HMP-VS-00 |
 
 ## 9. State vocabulary
 
