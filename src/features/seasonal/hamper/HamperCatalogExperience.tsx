@@ -277,6 +277,11 @@ export default function HamperBuilder({ isOffline, employeeName, onBack }: Props
         <div className="hamper-vs01__header-actions">
           <span className="hamper-vs01__employee">{employeeName}</span>
           <MotionButton variant="control" type="button" className={vm.workingPanelOpen || recoveryViewOpen ? 'is-active' : ''} onClick={() => {
+            if (vm.workingPanelOpen) {
+              vm.setWorkingPanelOpen(false);
+              setRecoveryViewOpen(true);
+              return;
+            }
             setRecoveryViewOpen(false);
             vm.setWorkingPanelOpen(true);
           }}>
