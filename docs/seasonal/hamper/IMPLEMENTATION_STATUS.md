@@ -26,7 +26,7 @@
 | ED architecture | Documented proposal | Feature Experience Record; prototype and owner acceptance remain |
 | PCR-01 data architecture | Documented proposal | This domain tree; no runtime implementation |
 | Architecture gate HMP-RD-04 | Closed with explicit blockers/deferred items | PR #376 merged; see HMP-RD-04 decision record. Price, Customer PII and trusted site authorization remain blocked for dependent slices. |
-| HMP-VS-00 | Specification documented; prototype/owner review pending | [HMP-VS-00 View Specification](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md); no runtime code yet |
+| HMP-VS-00 | Specification documented; PR #377 open; prototype/owner review pending | [HMP-VS-00 View Specification](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md); no runtime code yet |
 | Supabase DEV replacement schema | Not started | No new migration/RPC/Realtime publication |
 | Production | Untouched | No access/change/deployment authorized |
 
@@ -66,3 +66,5 @@ Proceed with the HMP-VS-00 prototype and owner review using [the detailed View S
 - Visual direction and mobile composition remain recommendations pending prototype/owner review; the earlier horizontal rail is not an approved requirement.
 - No runtime code, cache, schema, RPC, RLS, Realtime, Worker, deployment or Production change has been made for VS-00.
 - Post-merge CI run `49998458861` completed SUCCESS on merge commit `ab843fd9c7a22b5ec5df8394ddda494179669ca6`.
+
+- Documentation PR: [#377 — VS-00 workspace landing experience](https://github.com/banjk124-hub/retailos-home/pull/377), head `3006ca939d0a4716b92c7a1046eb3cc2fdd21339` at creation; verify live head before review/merge.
