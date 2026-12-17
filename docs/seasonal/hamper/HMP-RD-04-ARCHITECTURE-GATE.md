@@ -1,7 +1,7 @@
 # HMP-RD-04 — Integrated Architecture Gate & Decision Record
 
 **Status:** Architecture decisions closed where supported by owner direction and verified contracts; explicitly blocked business/security decisions remain isolated with measurable exit criteria.  
-**Baseline:** PR #376 head `da1e26df3a1229f9cbe8f8dc027506359d8aef86`; verify live head before every subsequent write/review.  
+**Source audit baseline:** DEV main `d5851db6043f1f8f7528fda0532413ecf3bbf945`; source paths below were verified against this baseline. PR head and CI are volatile and must be queried live before review/merge.  
 **Scope:** Business boundary, source truth, feature cache lifecycle, transient Working State, product identity, price/stock, commit/reconciliation, employee/customer access, UI/runtime architecture, implementation readiness.  
 **Out of scope:** Runtime implementation, IndexedDB schema migration, Supabase schema/RPC/RLS, Realtime channel creation, Worker/deployment, Production changes.
 
@@ -31,7 +31,7 @@ HMP-RD-04 is not a blanket approval to implement every capability. It closes the
 
 ### 1.1 Capability boundaries
 
-1. **Ready-made Kit** is a read/presentation capability for upstream-supplied kits. It owns its cache and feed adapter. It is not a custom composition and is not part of the picked list.
+1. **Ready-made Kit** is a read/presentation capability for upstream-supplied kits. It owns its cache and feed adapter; Seasonal product references are optional enrichment, not its primary source. It is not a custom composition and is not part of the picked list.
 2. **Display Hamper** is an independently composed display set from individual Seasonal products. It has its own feature cache and local Working State.
 3. **Customer Hamper** is a customer planning context containing one or more Hamper/Gift Set compositions. It has its own feature cache and local Working State.
 4. **Picked Hamper List** is a read model containing only authoritative committed Display and Customer records. It is not a fourth creation workflow and never reads uncommitted Working State.
@@ -64,7 +64,7 @@ Names, reorder, duplicate, adjustments and discount controls are not assumed. Di
 
 ### 2.1 Product source
 
-The only approved product source is the existing Seasonal normalized projection derived from Shared Local Cache dataset `ton-gia`. Verified implementation paths:
+For loose-product selection in Display and Customer, the approved product source is the existing Seasonal normalized projection derived from Shared Local Cache dataset `ton-gia`. Ready-made supplied-kit records have a separate upstream source/feed; Seasonal is only a reference/enrichment source where a supplied kit explicitly maps to Seasonal products. Verified implementation paths:
 - `src/features/seasonal/data/seasonalCatalogCache.ts`
 - `src/features/seasonal/data/seasonalCatalogSync.ts`
 - `src/features/data/sharedDatasetConsumer.ts`
@@ -72,7 +72,8 @@ The only approved product source is the existing Seasonal normalized projection 
 The projection preserves the 11 original source columns and provides `rowId`, `sourceRowNumber`, `sourceColumns`, `goldcode`, `barcode`, `stockRaw`, parsed `stock`, `imageUrl`, `displayPriceRaw`, `identityMode`, `identityAmbiguous` and `fingerprint`. Seasonal owns parsing, source identity, atomic row reconciliation, metadata and LKG.
 
 Hamper must:
-- consume the committed Seasonal derived cache, not raw Shared Cache rows;
+- Display and Customer consume the committed Seasonal derived cache, not raw Shared Cache rows;
+- Ready-made consumes its own validated upstream feed and may resolve explicit product references against the Seasonal derived cache;
 - treat events as invalidation hints and reread the authoritative local IndexedDB projection;
 - not build another parser, product catalog, network product lookup or central processing coordinator;
 - own its own feature interpretation, processor, cache, Working State and processed-input identity;
@@ -91,7 +92,7 @@ The existing `startSharedDatasetConsumer` is a lifecycle/invalidation primitive,
 
 ### 2.3 Source freshness and LKG
 
-- Each capability stores the processed Seasonal input identity it consumed (release, snapshot date, source commit identity, schema version and Seasonal processor version).
+- Display and Customer store the processed Seasonal input identity they consumed (release, snapshot date, source commit identity, schema version and Seasonal processor version). Ready-made stores its upstream feed identity/version and, when it resolves Seasonal references, the relevant Seasonal projection identity.
 - Same identity skips unnecessary processing; changed identity triggers only the owning capability's reconciliation.
 - Preserve the last-known-good capability cache if parsing, validation, computation or IndexedDB commit fails.
 - Do not publish a processed-input identity before the corresponding output is durably committed and verified.
