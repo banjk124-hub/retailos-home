@@ -46,8 +46,8 @@ Do not treat Page, Tab, View, Overlay and Component State as interchangeable. A 
 | Level | Meaning | Typical examples | Navigation/lifecycle implication |
 |---|---|---|---|
 | **Application / Journey** | Movement among authenticated workspaces | Home → Seasonal → Stocktake | Uses the application Journey contract and destination identity |
-| **Page / Workspace** | An independently owned task environment | Seasonal Tết, Hamper, Stocktake | May own durable workflow state, resources, navigation and exit guard |
-| **Tab / Section** | A peer context within one Page/workspace | Catalog / Hamper / History | Usually local to the Page; define selection, state retention and browser/keyboard behavior |
+| **Page / Workspace** | An independently owned task environment | Seasonal Tết, Stocktake | May own durable workflow state, resources, navigation and exit guard |
+| **Tab / Section** | A peer context within one Page/workspace | Overview / Detail / History | Usually local to the Page; define selection, state retention and browser/keyboard behavior |
 | **View / Mode** | A different representation or task lens over a context | Grid/list, summary/detail, pick/consult mode | May preserve the same domain entity while changing composition and controls |
 | **Overlay / Surface** | Temporary contextual layer over the current context | Dialog, bottom sheet, drawer, popover, command palette | Must define owner, modality, focus, stacking, dismissal and return context |
 | **Component state** | State of one control or content element | Pressed, selected, saved, expanded, invalid | Must not create an accidental navigation transaction |

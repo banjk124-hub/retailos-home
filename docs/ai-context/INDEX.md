@@ -18,9 +18,7 @@
 - Latest inspected DEV `main`: `06a81ae51d498cf66e0bae4f4a4d5f82dfb98507` (2026-12-14; documentation handoff commit after PR #358).
 - Latest recorded main CI before the documentation handoff: #3672 / run `49242124114` PASS. No new CI claim is made for the documentation-only branch.
 - PR #357 AUTH first-login repair and PR #358 AUTH documentation/coordination tree are merged. AUTH is supporting identity/session/security infrastructure, not the current business workstream.
-- Supabase DEV AUTH migration `20261214080000` and Hamper migrations through `20261213100000` are applied; Hamper tables/RLS/RPC boundaries were inspected read-only.
 - Current workstream and branch state: [AI_HANDOFF.md](./AI_HANDOFF.md); parallel execution rules: [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md).
-- Hamper/Product Workspace technical authority: [docs/seasonal/hamper/README.md](../seasonal/hamper/README.md); roadmap: [HAMPER_WORKSTREAM_ROADMAP.md](../seasonal/HAMPER_WORKSTREAM_ROADMAP.md). PR #356 is merged. Current confirmed data concern is the Seasonal Tết parser behavior; generic orchestration/validation infrastructure is not planned. The next business step is complete flow rediscovery with full ED + PCR-01.
 
 ## Historical PS-08 continuation snapshot — 2026-12-06
 

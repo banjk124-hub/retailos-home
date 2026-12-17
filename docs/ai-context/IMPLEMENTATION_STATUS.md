@@ -1,23 +1,11 @@
-> **Latest Hamper checkpoint (2026-12-17):** PR #370 is the implementation review record; exact-head CI #4091 / run `49976047216` passed on the final implementation and terminology-correction head. Consult the live PR for its current merge status. Current Hamper state and remaining gates are tracked in [Hamper README](../seasonal/hamper/README.md), [Product Completion Charter](../seasonal/hamper/HAMPER_PRODUCT_COMPLETION_CHARTER.md), and [AI Handoff](./AI_HANDOFF.md).  
+# Current implementation status — repository-wide snapshot (2026-12-17)
 
-# Current implementation status — repository-wide snapshot (2026-12-14)
-
-**Latest inspected DEV `main`:** `06a81ae51d498cf66e0bae4f4a4d5f82dfb98507` (2026-12-14 documentation handoff commit).  
-**Last recorded main CI:** RetailOS CI run `49278562880` — PASS on the previously verified main baseline. This documentation pass does not claim a new exact-head CI result.  
-**Supabase DEV:** AUTH migration `20261214080000` and Hamper migrations through `20261213100000` are applied; Hamper RLS/RPC boundary inspected read-only.  
-**Authority:** repository-wide summary; domain trees own detailed implementation state and acceptance.
+**Last verified main:** `ef1410e10f5cfcdfded558e140a21fed33e8ff16` before the current maintenance branch.  
+**CI:** branch-specific validation is required for the current changes; no new green result is claimed here.  
+**Supabase:** verify the live project migration ledger and object inventory before any schema operation. DEV and Production are separate targets.  
+**Authority:** repository-wide summary; active domain trees own detailed implementation state and acceptance.
 
 > **Historical-section rule:** dated records below preserve earlier baselines. Treat them as historical unless reverified against current main.
-
-## Current Hamper / Product Workspace snapshot
-
-- PR #339 rebuild merged at `3344769dea96267d861717e833581e17b1d0e01f`; exact-head CI #3495 and post-merge CI #3496 passed.
-- Source contains Seasonal normalized cache, Hamper Feature Cache, row-level diff, employee-local Working State, App-scoped saved-Hamper cache, explicit revision/idempotency mutations and private Broadcast/Replay.
-- Supabase DEV Hamper migrations through `20261213100000` are applied; Production untouched.
-- Automated tests do not close authenticated two-device or physical-device acceptance.
-- Hamper's previous app-wide validation/orchestration/readiness proposal was superseded by the owner's scope correction. The only confirmed input concern is the Seasonal Tết parser; no generic scheduler or validation framework is currently justified. Full business-flow rediscovery with ED + PCR-01 is next.
-- PR #356 merged at `8c1a1101b04e3e40815865c04d85744a60fcdaf7`; final head `fe02e9f635dbb811c91abb50281e55c835a1484b`, exact-head CI #3689 passed. The documentation establishes HMP-01..12 and the current source/DEV evidence baseline.
-- Details: [Hamper technical tree](../seasonal/hamper/README.md), [workstream roadmap](../seasonal/HAMPER_WORKSTREAM_ROADMAP.md).
 
 ## Current AUTH platform role
 
@@ -442,4 +430,3 @@ The canonical execution plan is now DP-01..DP-06 in [docs/retailos-data/LIFECYCL
 - The only confirmed input-handling concern is the Seasonal Tết parser's all-or-nothing behavior for malformed rows. See [Seasonal Tết input audit](../retailos-data/INPUT_VALIDATION.md); this is not a platform-wide validation framework.
 - No current evidence justifies app-wide Processing Orchestration, a scheduler, Worker pool or cross-feature priority/resource system. Feature-specific processing remains the default; revisit only for a measured, concrete need.
 - `sharedDatasetConsumer` remains the existing lifecycle/invalidation primitive. It is not a scheduler and should not be replaced.
-- Hamper's current draft and target business flow are not frozen. After the owner describes the complete flow, apply full ED and PCR-01 concurrently across experience, data and background processing.
