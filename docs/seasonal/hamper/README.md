@@ -24,7 +24,7 @@ Hamper Kit contains three peer Spotlight entry points:
 
 The landing page also contains **Danh sách Hamper đã pick** below the three Spotlights. It is an output/read surface for successfully committed Hamper trưng bày and Hamper khách đặt records only. It is not a fourth creation workflow and does not include the ready-made catalog by default.
 
-All three capabilities consume the Seasonal product data projection and own separate feature caches. The picked list has a separate committed-record replica/cache.
+Display and Customer consume the Seasonal normalized product projection for loose-product selection. Ready-made consumes its own upstream supplied-kit feed and may resolve validated references to Seasonal products where applicable; that feed contract is not yet available. Each capability owns a separate feature cache. The picked list has a separate committed-record replica/cache.
 
 ## Governing boundaries
 
