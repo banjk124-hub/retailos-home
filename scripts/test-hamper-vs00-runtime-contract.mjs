@@ -20,6 +20,9 @@ assert.match(workspace, /data-hamper-reveal/);
 assert.match(workspace, /scrollRef/);
 assert.match(workspace, /setOpen\(false\)/);
 assert.match(workspace, /animation\.cancel\(\)/);
+assert.match(workspace, /exitRecipes/);
+assert.match(workspace, /capabilityAnimations/);
+assert.match(workspace, /exitAnimationsRef/);
 assert.match(workspace, /prefersReducedMotion/);
 assert.equal((workspace.match(/id: '(?:ready-made|display|customer)'/g) ?? []).length, 3);
 assert.doesNotMatch(workspace, /supabase|indexedDB|fetch\(/i);
@@ -31,6 +34,8 @@ assert.match(dock, /closeOnEscape/);
 assert.match(dock, /liquid-dock__compact-toggle/);
 assert.match(dockCss, /\.liquid-dock\.is-compact/);
 assert.match(workspaceCss, /scroll-snap-type:x mandatory/);
+assert.match(workspaceCss, /hamper-kit-experience__origin\{position:absolute/);
+assert.match(workspaceCss, /hamper-kit-experience\.is-open \.hamper-kit-experience__origin\{position:relative/);
 assert.match(workspaceCss, /authenticated-shell-root--mobile \.hamper-capabilities__rail/);
 assert.match(workspaceCss, /\.authenticated-shell-root--desktop/);
 
