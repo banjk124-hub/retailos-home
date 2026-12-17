@@ -24,7 +24,7 @@ assert.match(workspace, /rail\.getBoundingClientRect\(\)/);
 assert.match(workspace, /card\.getBoundingClientRect\(\)/);
 assert.match(workspace, /setOpen\(false\)/);
 assert.match(workspace, /useState\(1\)/);
-assert.match(workspace, /data-capability-card=\"display\"/);
+assert.match(workspace, /rail\.scrollLeft = Math\.max\(0, \(rail\.scrollWidth - rail\.clientWidth\) \/ 2\)/);
 assert.match(workspace, /onFocus=\{\(\) => focusCapability\(index\)\}/);
 assert.match(workspace, /onClick=\{\(\) => focusCapability\(index\)\}/);
 assert.match(workspace, /rail\.scrollTo\(\{ left, behavior:/);
