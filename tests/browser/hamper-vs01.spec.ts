@@ -335,7 +335,7 @@ test('HMP-RA-03D VS-01 preserves catalog context, creates local Working Sessions
   await expect(draftInspector.getByRole('button', { name: 'Tăng số lượng trong một bộ' })).toBeVisible();
   await draftInspector.getByRole('button', { name: 'Tăng số lượng trong một bộ' }).click();
   await expect(draftInspector.getByRole('alert')).toBeVisible();
-  await expect(draftInspector.getByRole('alert')).toContainText('Công việc vừa được thay đổi ở một nơi khác.');
+  await expect(draftInspector.getByRole('alert')).toContainText('công việc chưa xác nhận vừa được thay đổi ở một nơi khác.');
   const latestAfterConflict = await stalePage.evaluate(async (draftId) => {
     const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
     return store.getHamperWorkingDraft('employee-a', draftId);
