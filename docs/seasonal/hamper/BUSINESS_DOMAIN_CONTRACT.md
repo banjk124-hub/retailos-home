@@ -1,13 +1,13 @@
 # Hamper — Domain & Business Contract
 
-**Status:** Owner-confirmed business authority; implemented progressively through RD-04 and RD-05. Current slice acceptance is tracked in RD-05.
+**Status:** Owner-confirmed domain authority for Collection, Gift Set, Product Line, customer planning, quantity and pricing invariants. The local Working State / Working Session lifecycle and Commit boundary are governed by RA-03 and the Hamper Product Completion Charter.
 **Baseline:** \`main\` at \`61268dd672297e7662f4d6ec54f33f971ffd3cd7\`.
 **Scope:** Domain vocabulary, business invariants, Working/Committed/Replicated state boundaries, pricing semantics, commands and acceptance requirements.
 **Supersedes:** The provisional three-purpose model (Operational / Customer Consultation / Temporary Working Basket) and the Product Explorer → Temporary Working Basket → convert flow recorded in earlier Hamper documents. Those are not current requirements.
 
-This document is the domain authority for HMP-RD-01. It does not prescribe physical SQL table names, UI layout, animation engine, or a final Supabase payload. Those are downstream design decisions constrained by this contract.
+This document remains authoritative for business entities and invariants. RA-03 owns the transient local Working State / device-local Working Session lifecycle, Commit Intent/Receipt and recovery protocol. This contract does not prescribe physical SQL table names, UI layout, animation engine or final Supabase payload.
 
-> **Lifecycle authority correction — 2026-12-17:** The Collection/Gift Set/Product Line vocabulary, quantity rules, customer planning and pricing invariants in this contract remain valid. Its earlier **Working State / Working Session recovery/continuation** business-entity model is superseded by [RA-03 Transient Working State & PCR-01 Architecture](./RA03_TRANSIENT_WORKING_STATE_ARCHITECTURE.md). Before confirmation, the employee is preparing transient local Working State; a Working Session is only a device-local recovery envelope. Do not expose Draft Library CRUD, rename or TTL semantics. Physical `draft_id` keys/store names are compatibility details, not business identity.
+> **Lifecycle authority correction — 2026-12-17:** The Collection/Gift Set/Product Line vocabulary, quantity rules, customer planning and pricing invariants in this contract remain valid. Its earlier **Working Draft / Draft Library** business-entity model is superseded by [RA-03 Transient Working State & PCR-01 Architecture](./RA03_TRANSIENT_WORKING_STATE_ARCHITECTURE.md). Before confirmation, the employee is preparing transient local Working State; a Working Session is only a device-local recovery envelope. Do not expose Draft Library CRUD, rename or TTL semantics. Physical `draft_id` keys/store names are compatibility details, not business identity.
 
 ---
 
@@ -197,7 +197,7 @@ There is no business Draft entity and no implicit transition from local Working 
 
 - Hamper opens at Catalog as its initial view.
 - Catalog uses the existing TỒN GIÁ-derived product information and Hamper Feature Cache; it must not create a second independent source of truth for stock or selling price.
-- Product browsing, search, filter, barcode lookup and Product Detail inspection are read-only with respect to Working Draft creation.
+- Product browsing, search, filter, barcode lookup and Product Detail inspection are read-only with respect to Working State creation.
 - First Add action creates or targets transient Working State and a specific Gift Set within the active Working Session.
 - The Add destination must be unambiguous. If no draft or Gift Set is active, the UI must ask for/establish the intended destination before applying the selection.
 - Quantity can be changed in Product Detail and in the relevant Gift Set editing surface. Both controls must update the same authoritative Product Line state; they must not maintain competing quantity copies.

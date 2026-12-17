@@ -3,7 +3,7 @@
 
 > **Current execution authority — 2026-12-17:** The [Hamper Product Completion Charter](./HAMPER_PRODUCT_COMPLETION_CHARTER.md) owns the RA-01–RA-07 sequence and current completion definition. Older HMP-RD / VS-01–VS-06 notes below are retained as historical implementation and design records; they do not override the reassessment.
 >
-> **Active implementation:** PR [#370](https://github.com/banjk124-hub/retailos-home/pull/370), branch `docs/hamper-ra01-ra02-audit`, HEAD `10c45650e400b72682a69cfdd7d5abdf12544c4d`. RA-01/02/02B and RA-04 audits are recorded; RA-03A–E implementation is in place; the unused Draft Library UI component has been retired after consumer proof. Exact-head CI #4085 is SUCCESS (51 Data Platform browser tests and 6 responsive/runtime tests).
+> **Active implementation:** PR [#370](https://github.com/banjk124-hub/retailos-home/pull/370), branch `docs/hamper-ra01-ra02-audit`, HEAD `4f550e123ea468863618c37d0ee3d7f7d61adf92`. RA-01/02/02B and RA-04 audits are recorded; RA-03A–E implementation is in place; the unused Draft Library UI component has been retired after consumer proof. CI #4085 passed on pre-retirement implementation head `10c45650e400b72682a69cfdd7d5abdf12544c4d` (51 Data Platform browser tests and 6 responsive/runtime tests); exact-head CI #4086 is pending for current HEAD.
 >
 > **Still open:** RA-03F physical-store/RPC/deployed-client retirement proof; authenticated DEV transaction/recovery tests; two-device/reconnect/account-switch; physical iOS/Android and accessibility acceptance. PR remains Draft/Open. No Production change is authorized.
 >

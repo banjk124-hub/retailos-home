@@ -3,8 +3,8 @@
 **Active repository:** `banjk124-hub/retailos-home`  
 **Active PR:** [#370 — feat(hamper): migrate active flow to Working Sessions](https://github.com/banjk124-hub/retailos-home/pull/370)  
 **Branch:** `docs/hamper-ra01-ra02-audit`  
-**Verified HEAD:** `10c45650e400b72682a69cfdd7d5abdf12544c4d`  
-**Exact-head CI:** #4085 / run `49973884445` — SUCCESS. Preflight, TypeScript/production build, Auth Worker, Data Worker, 6 responsive/runtime tests and 51 Data Platform browser tests passed.  
+**Current PR HEAD:** `4f550e123ea468863618c37d0ee3d7f7d61adf92`  
+**CI evidence:** #4085 / run `49973884445` — SUCCESS on pre-retirement implementation head `10c45650e400b72682a69cfdd7d5abdf12544c4d` (preflight, TypeScript/production build, Auth Worker, Data Worker, 6 responsive/runtime tests and 51 Data Platform browser tests). Exact-head CI #4086 for current HEAD `4f550e123ea468863618c37d0ee3d7f7d61adf92` is pending.  
 **PR state:** Draft/Open; not merged. No Supabase schema/data/RPC/RLS/grant change, Production access or deployment was performed.
 
 ## Current Hamper checkpoint

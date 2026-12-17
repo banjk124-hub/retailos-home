@@ -3,7 +3,7 @@
 
 > **Current reassessment authority — 2026-12-17:** [HAMPER_PRODUCT_COMPLETION_CHARTER.md](./hamper/HAMPER_PRODUCT_COMPLETION_CHARTER.md) supersedes the older HMP-RD-01..06 delivery sequence as the active execution order. The HMP-01..12 issue register remains useful historical source findings and capability evidence; do not treat the old Working Draft / Draft Library lifecycle or VS sequence as current.
 >
-> **Current checkpoint:** PR [#370](https://github.com/banjk124-hub/retailos-home/pull/370), branch `docs/hamper-ra01-ra02-audit`, HEAD `10c45650e400b72682a69cfdd7d5abdf12544c4d`. RA-01/02/02B and RA-04 audit evidence is recorded. RA-03A–E implementation is present; RA-03F has retired the unreferenced Draft Library UI only. CI #4085 is SUCCESS (51 Data Platform browser tests, 6 responsive/runtime tests, preflight and both Workers).
+> **Current checkpoint:** PR [#370](https://github.com/banjk124-hub/retailos-home/pull/370), branch `docs/hamper-ra01-ra02-audit`, HEAD `4f550e123ea468863618c37d0ee3d7f7d61adf92`. RA-01/02/02B and RA-04 audit evidence is recorded. RA-03A–E implementation is present; RA-03F has retired the unreferenced Draft Library UI only. CI #4085 passed on pre-retirement implementation head `10c45650e400b72682a69cfdd7d5abdf12544c4d` (51 Data Platform browser tests, 6 responsive/runtime tests, preflight and both Workers); exact-head CI #4086 is pending for current HEAD.
 >
 > **Current state model:** transient local Working State → device-local Working Session recovery envelope → explicit Commit Intent/Receipt → authoritative committed Collection → invalidation + authoritative reconciliation. No user-managed Draft entity/library. Legacy IndexedDB stores and flat RPCs remain until persisted-data and deployed-client proof.
 >
