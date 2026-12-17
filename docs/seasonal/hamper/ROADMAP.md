@@ -12,7 +12,7 @@
 | HMP-RD-01 — Business model reframe | First pass recorded; decision closure open | Three peer capabilities and picked-list output are owner-confirmed in the current brief. Historical PR #369 rules are retained only where not contradicted and are revalidated below. |
 | HMP-RD-02 — ED Experience Architecture | Documented proposal | [Feature Experience Record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md). Business structure is confirmed; visual direction, exact composition and runtime choreography require prototype/acceptance. |
 | HMP-RD-03 — PCR-01 Data Architecture | Documented proposal | [Data Architecture](./PCR01_DATA_ARCHITECTURE.md). No Hamper cache, schema, RPC or sync implementation is claimed. |
-| HMP-RD-04 — Integrated architecture gate | Next; blocks implementation | Close business unknowns, verify source contract, finalize cache/lifecycle/security/commit contract and accept the ED/data architecture. |
+| HMP-RD-04 — Integrated architecture gate | Architecture closed with explicit slice-specific blockers | See [gate decision record](./HMP-RD-04-ARCHITECTURE-GATE.md). VS-00 and safe non-monetary Display discovery may proceed; price-dependent commit, Customer PII persistence and Supabase writes remain blocked. |
 | HMP-RD-05 — Foundation and vertical-slice delivery | Not started | Begins only after RD-04; each slice includes ED, PCR-01, code, tests, debt closure and evidence. |
 | HMP-RD-06 — Whole-product ED and integrated acceptance | Not started | Final audit after all required journeys are end-to-end; includes physical-device, offline/recovery and cross-device evidence. |
 
@@ -20,7 +20,7 @@ The old RD-05 VS-01/VS-02 sequence, Draft Library scope and implementation phase
 
 ## 2. HMP-RD-04 — Architecture closure gate
 
-Before implementation, close or explicitly defer with exit criteria:
+The original checklist is now dispositioned in [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARCHITECTURE-GATE.md). Do not treat this historical checklist as a second, conflicting decision source. The gate record classifies each item as closed, blocked or deferred.
 
 1. Confirm the three capability boundaries and the picked-list inclusion rule.
 2. Revalidate inherited Customer planning fields and Gift Set/Product Line quantity semantics.
