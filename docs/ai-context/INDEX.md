@@ -15,7 +15,7 @@
 
 ## Current repository state — 2026-12-17
 
-- Latest verified DEV `main`: `c7b05b92b1b944b2f8bcd9250ed75ae97d74bacb`.
+- Last verified application/runtime baseline: `c7b05b92b1b944b2f8bcd9250ed75ae97d74bacb`.
 - Post-merge RetailOS CI run `49984636048` passed on that exact commit.
 - Cloudflare Pages Preview succeeded: https://129227fd.retailos-home-eah.pages.dev. This does not assert Production promotion.
 - Supabase DEV migration `20261217052549` is applied and its post-reset object inventory is clean. The separate Production project was not modified.

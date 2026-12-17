@@ -2,7 +2,7 @@
 
 **Repository:** `banjk124-hub/retailos-home`  
 **Default branch:** `main`  
-**Latest verified main:** `c7b05b92b1b944b2f8bcd9250ed75ae97d74bacb`  
+**Last verified application/runtime commit on main:** `c7b05b92b1b944b2f8bcd9250ed75ae97d74bacb`  
 **Post-merge RetailOS CI:** run `49984636048` — SUCCESS on this exact commit.
 
 ## Platform boundaries
