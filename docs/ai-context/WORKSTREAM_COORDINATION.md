@@ -160,17 +160,26 @@ The gate record, not this coordination summary, owns the detailed decisions and 
 |---|---|
 | ID / name | HMP-VS-00 — Hamper Kit Workspace / Landing View Specification |
 | Lane | Feature + Experience Design |
-| Objective | Specify the landing workspace hosted inside the existing Seasonal Tết Page before runtime implementation |
-| Owner / executor | Product owner reviews visual/interaction direction; implementation agent owns prototype, source audit and delivery evidence |
+| Objective | Implement and verify the Hamper Kit landing/workspace View inside the existing Seasonal Tết Page |
+| Owner / executor | Owner directs experience and business boundaries; implementation agent owns source audit, code, tests, CI and runtime evidence |
 | Branch / PR | `docs/hamper-vs-00-workspace-spec`; PR #377 open |
 | Base | DEV main `ab843fd9c7a22b5ec5df8394ddda494179669ca6` |
 | Owned paths | `docs/seasonal/hamper/view-specs/VS-00-HAMPER-KIT-WORKSPACE.md`, Hamper roadmap/status/README, feature Experience Record and this coordination entry |
 | Consumed contracts | HMP-RD-04, Business Model, PCR-01 Data Architecture, ED Workflow/Experience Engine/Engineering Tree/Quality Gates, PCR-01 v1.2, Experience System, Journey/Shell, Platform Capability Matrix |
 | Produced contract | Local workspace View, navigation/focus/return behavior, three peer Spotlight readiness, Picked List data truth, visual/motion/technology proposal and acceptance matrix |
 | Dependencies | Owner-directed VS-00 visual/interaction decisions recorded; real React/Shell integration and physical-device acceptance remain before slice completion; child capability slices remain governed by RD-04 blockers |
-| State | Owner-directed art direction, Mobile carousel, shared-card transition and collapsible dock specified; standalone prototype smoke-tested; application runtime not implemented |
-| Evidence | Source audit of `TetSeasonalPage.tsx`, Journey registry and Seasonal styles; Chromium prototype checks at 390/360/320 px, horizontal center selection, dock open/close, Back, Reduced Motion and no document overflow; no runtime change |
+| State | Runtime implementation underway on PR #377; same-card workspace transformation, per-cluster reveals, Mobile carousel and compact existing Shell dock are in source; exact-head CI/runtime verification pending |
+| Evidence | Source audit plus React implementation on PR branch; CI #4150/run `50009408698` is running on exact head `2b9f1cbf3905cb545bca0fe4e720d3f8e6404ad7`; integrated browser evidence pending |
 | Gaps | Real React/Page/Shell integration; screen-reader and physical-device acceptance; final motion tuning and safe-area/keyboard/gesture validation in child workflows |
-| Next action | Implement the owner-directed VS-00 View in DEV under a bounded runtime slice; validate actual Shell lifecycle and device behavior before acceptance |
+| Next action | Resolve exact-head CI findings, exercise integrated React/Shell behavior, update visual evidence and record DEV runtime acceptance before closing VS-00 |
 
 VS-00 does not authorize capability workflows, new Journey destinations, caches, database objects, RPC/RLS, Realtime, Worker or Production changes. The detailed domain authority is [HMP-VS-00](../seasonal/hamper/view-specs/VS-00-HAMPER-KIT-WORKSPACE.md).
+
+
+### VS-00 owner refinement and runtime handoff
+
+- The live Hamper Kit entry card remains the workspace background through a continuous same-element expansion. Workspace content reveals above it while the card is still moving; no stop-and-replace sequence.
+- The actual existing Shell LiquidDock contracts in place on Mobile. No feature-local dock is added.
+- Capability card composition is more spacious, with compact cards, adjacent previews and controlled VFX-like lift. Header, title, ornaments, capability group and Picked List each own distinct asynchronous reveal recipes.
+- Display and Customer consume Seasonal Derived Cache and recalculate their own feature projection after a committed Seasonal update. Ready-made keeps its separate upstream kit feed and uses Seasonal only for explicit product references/enrichment. The feature caches do not get created by opening VS-00.
+- Runtime implementation is in PR #377; no merge or Production change has occurred.
