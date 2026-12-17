@@ -310,3 +310,12 @@ The design system supplies useful shared semantic foundations; it does not forbi
 ### 13.4 Creative iteration without business drift
 
 A prototype may challenge the proposed layout or discover a better interaction. Record the evidence and update the View Specification before implementation. It may not change business meaning, invent a source field, imply stock reservation, expose PII or claim commit success without the corresponding domain contract. If a creative direction requires a new business rule, raise it as an explicit decision rather than silently embedding it in the UI.
+
+
+## 14. HMP-VS-00 — Detailed workspace View specification
+
+The canonical, implementation-oriented specification for the Hamper Kit landing/workspace View lives in [HMP-VS-00 — Hamper Kit Workspace](../../../seasonal/hamper/view-specs/VS-00-HAMPER-KIT-WORKSPACE.md). It refines the provisional landing composition and records the navigation host, exact content hierarchy, capability readiness, Picked List data truth, Desktop/Mobile composition, concept directions, prototype palette/type values, interaction states, per-element choreography, technology selection, accessibility and acceptance.
+
+**Important refinement:** the earlier horizontal mobile Spotlight rail in §3.2 was a proposal, not an owner-approved requirement. VS-00 recommends a vertical stack for initial prototype because all three peer choices remain discoverable without hidden horizontal overflow. This remains open to evidence and owner review.
+
+The current runtime still contains only the static Hamper Kit entry Spotlight. The new workspace View and Picked List are not implemented. Capability cards must not be wired to placeholder business actions; they become interactive only when their actual destination slices exist. Picked List must distinguish a missing integration from a verified empty committed projection.
