@@ -26,7 +26,7 @@
 | ED architecture | Documented proposal | Feature Experience Record; prototype and owner acceptance remain |
 | PCR-01 data architecture | Documented proposal | This domain tree; no runtime implementation |
 | Architecture gate HMP-RD-04 | Closed with explicit blockers/deferred items | PR #376 merged; see HMP-RD-04 decision record. Price, Customer PII and trusted site authorization remain blocked for dependent slices. |
-| HMP-VS-00 | Specification documented; PR #377 open; prototype/owner review pending | [HMP-VS-00 View Specification](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md); no runtime code yet |
+| HMP-VS-00 | Specification documented; PR #377 open; interactive exploration prototype prepared; owner direction pending | [HMP-VS-00 View Specification](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md); no application runtime code |
 | Supabase DEV replacement schema | Not started | No new migration/RPC/Realtime publication |
 | Production | Untouched | No access/change/deployment authorized |
 
@@ -63,10 +63,8 @@ Proceed with the HMP-VS-00 prototype and owner review using [the detailed View S
 - PR #376 merged into DEV main at `ab843fd9c7a22b5ec5df8394ddda494179669ca6`; RD-04 decisions are closed where evidence supports them, with explicit blockers and deferrals retained.
 - HMP-VS-00 detailed specification: [view-specs/VS-00-HAMPER-KIT-WORKSPACE.md](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md).
 - VS-00 is a feature-local View hosted by the existing Seasonal Tết Page. No new Journey destination, RetailModule or Shell navigation owner is proposed.
-- Visual direction and mobile composition remain recommendations pending prototype/owner review; the earlier horizontal rail is not an approved requirement.
+- A standalone source-faithful exploration prototype now compares Hamper Atelier, Retail Operations Board and Seasonal Campaign Gallery, with Desktop/Mobile compositions and local entry/Back behavior. Visual direction remains unapproved pending owner review; the earlier horizontal rail is not an approved requirement.
 - No runtime code, cache, schema, RPC, RLS, Realtime, Worker, deployment or Production change has been made for VS-00.
 - Post-merge CI run `49998458861` completed SUCCESS on merge commit `ab843fd9c7a22b5ec5df8394ddda494179669ca6`.
 
-- Documentation PR: [#377 — VS-00 workspace landing experience](https://github.com/banjk124-hub/retailos-home/pull/377). Earlier PR head `717481496d9d9af6da34d65ba4ca95bb6a6fce3a` passed CI #4126 / run `49999603700`; subsequent documentation reconciliation commits changed the PR head, so that earlier success must not be reported as validation of the latest revision.
-
-- Exact-head CI evidence: [run #4126 / 49999603700](https://github.com/banjk124-hub/retailos-home/actions/runs/49999603700) — SUCCESS on the earlier PR head `717481496d9d9af6da34d65ba4ca95bb6a6fce3a`. Later documentation-only commits advanced the branch; latest-head CI is not yet verified. CI does not constitute owner visual approval or runtime acceptance.
+- Documentation PR: [#377 — VS-00 workspace landing experience](https://github.com/banjk124-hub/retailos-home/pull/377). Exact-head CI [#4128 / run `50000966855`](https://github.com/banjk124-hub/retailos-home/actions/runs/50000966855) completed SUCCESS on PR head `c506b1b74dd8577c4e18f856a21ddc39f2c428cc`. Any subsequent documentation reconciliation commit requires a fresh exact-head CI check. CI does not constitute owner visual approval or runtime acceptance.
