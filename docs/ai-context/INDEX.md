@@ -39,6 +39,16 @@
 - Initial source catalog includes 21st.dev, ThreeUI, React Bits, Aceternity UI, Magic UI, Radix, shadcn registries, Motion for React, React Three Fiber, Apple HIG and WCAG. These are research candidates/reference sources, not approved dependencies or blanket licenses.
 
 
+## Hamper Kit rebuild — selective reading
+
+- Start at [Hamper domain entry](../seasonal/hamper/README.md).
+- Business capability and inherited rules: [BUSINESS_MODEL.md](../seasonal/hamper/BUSINESS_MODEL.md).
+- Complete feature ED: [Hamper Kit Experience Record](../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md).
+- PCR-01 feature data/cache/commit architecture: [PCR01_DATA_ARCHITECTURE.md](../seasonal/hamper/PCR01_DATA_ARCHITECTURE.md).
+- Phase sequence and implementation gates: [Hamper roadmap](../seasonal/hamper/ROADMAP.md).
+- Current Hamper source/runtime status: [Hamper implementation status](../seasonal/hamper/IMPLEMENTATION_STATUS.md).
+- Do not use retired Hamper implementation documents, old Draft Library semantics or old VS labels as current instructions.
+
 ## Canonical ownership
 | Concern | Owner |
 |---|---|
@@ -69,6 +79,7 @@
 | PWA release lifecycle | PWA_RUNTIME_RELEASE.md |
 | RetailOS Data architecture and lifecycle | [docs/retailos-data/README.md](../retailos-data/README.md) — SYSTEM, LIFECYCLE, DATA_MAP, OPERATIONS; Seasonal Tết-specific notes: INPUT_VALIDATION, READINESS |
 | Employee Auth, session security and account lifecycle | [docs/retailos-auth/README.md](../retailos-auth/README.md) — canonical AUTH domain tree |
+| Hamper Kit business/data domain | [docs/seasonal/hamper/README.md](../seasonal/hamper/README.md) — business model, PCR-01 data architecture, roadmap and status; ED record in docs/experience-design/features/hamper-kit/ |
 | Scanner contracts/history | SCANNER_ENGINE.md / SCANNER_HISTORY.md |
 | Existing Overlay architecture / scroll-lock lifecycle | UI_OVERLAY_ARCHITECTURE.md |
 | Unified System Journey / exit confirmation roadmap | JRN_06_SYSTEM_JOURNEY_ROADMAP.md |
