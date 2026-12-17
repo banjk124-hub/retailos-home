@@ -1,5 +1,13 @@
 # AI implementation log
 
+## 2026-12-17 — Retire legacy workspace and reset DEV data boundary
+
+- PR #371 merged to DEV `main` at `c7b05b92b1b944b2f8bcd9250ed75ae97d74bacb`; exact-head and post-merge CI run `49984636048` passed.
+- Removed the retired implementation, current navigation entry, feature-only tests and current implementation documentation. No replacement runtime architecture was introduced.
+- Preserved the accepted ED and PCR-01 constraints only as a principles-only future-use checklist in `docs/product-principles/hamper/ED_AND_PCR01_GUARDRAILS.md`.
+- Applied DEV-only migration `20261217052549`; verified no matching tables, views, functions, triggers, policies, sequences, custom types or retained Realtime messages remain. AUTH/account infrastructure was preserved.
+- Cloudflare Pages Preview succeeded at https://129227fd.retailos-home-eah.pages.dev. Supabase Preview check succeeded against DEV. Production was not modified.
+
 ## 2026-12-14 — Hamper/Product Workspace source review and technical documentation
 
 - Intent: review PR #356 after PR #357 merge, preserve Hamper decisions/progress and reconcile with source already merged through PR #339.

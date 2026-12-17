@@ -1,8 +1,10 @@
 # Current implementation status — repository-wide snapshot (2026-12-17)
 
-**Last verified main:** `ef1410e10f5cfcdfded558e140a21fed33e8ff16` before the current maintenance branch.  
-**CI:** branch-specific validation is required for the current changes; no new green result is claimed here.  
-**Supabase:** verify the live project migration ledger and object inventory before any schema operation. DEV and Production are separate targets.  
+**Latest verified DEV main:** `c7b05b92b1b944b2f8bcd9250ed75ae97d74bacb`.  
+**Post-merge RetailOS CI:** run `49984636048` — SUCCESS on the exact merge commit.  
+**Cloudflare Pages:** Preview deployment succeeded at https://129227fd.retailos-home-eah.pages.dev; this is not a Production promotion.  
+**Supabase DEV:** reset migration `20261217052549` is recorded; legacy feature-specific tables, functions and dependent objects are absent. AUTH/account infrastructure remains present.  
+**Production:** no schema, data or deployment change was performed in this workstream.  
 **Authority:** repository-wide summary; active domain trees own detailed implementation state and acceptance.
 
 > **Historical-section rule:** dated records below preserve earlier baselines. Treat them as historical unless reverified against current main.

@@ -13,12 +13,14 @@
 10. Use [IDEA_REGISTER.md](./IDEA_REGISTER.md) to recover owner-confirmed directions and open research opportunities.
 11. Use [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md) when multiple platforms, domains or features are being developed in parallel.
 
-## Current repository state — 2026-12-14
+## Current repository state — 2026-12-17
 
-- Latest inspected DEV `main`: `06a81ae51d498cf66e0bae4f4a4d5f82dfb98507` (2026-12-14; documentation handoff commit after PR #358).
-- Latest recorded main CI before the documentation handoff: #3672 / run `49242124114` PASS. No new CI claim is made for the documentation-only branch.
-- PR #357 AUTH first-login repair and PR #358 AUTH documentation/coordination tree are merged. AUTH is supporting identity/session/security infrastructure, not the current business workstream.
+- Latest verified DEV `main`: `c7b05b92b1b944b2f8bcd9250ed75ae97d74bacb`.
+- Post-merge RetailOS CI run `49984636048` passed on that exact commit.
+- Cloudflare Pages Preview succeeded: https://129227fd.retailos-home-eah.pages.dev. This does not assert Production promotion.
+- Supabase DEV migration `20261217052549` is applied and its post-reset object inventory is clean. The separate Production project was not modified.
 - Current workstream and branch state: [AI_HANDOFF.md](./AI_HANDOFF.md); parallel execution rules: [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md).
+
 
 ## Historical PS-08 continuation snapshot — 2026-12-06
 

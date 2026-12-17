@@ -2,8 +2,8 @@
 
 **Repository:** `banjk124-hub/retailos-home`  
 **Default branch:** `main`  
-**Current maintenance branch:** `rebuild/hamper-clean-slate`  
-**Last verified base commit:** `ef1410e10f5cfcdfded558e140a21fed33e8ff16`
+**Latest verified main:** `c7b05b92b1b944b2f8bcd9250ed75ae97d74bacb`  
+**Post-merge RetailOS CI:** run `49984636048` — SUCCESS on this exact commit.
 
 ## Platform boundaries
 
@@ -12,6 +12,14 @@
 - Background snapshot transfer and local reconciliation must not block ordinary navigation or require employee-managed synchronization.
 - Supabase authentication/session infrastructure is distinct from feature business data. Verify the live project and schema before any database action.
 - Cloudflare distribution/runtime and GitHub source/CI are separate from Supabase persistence. Do not infer a Production deployment from a successful Preview or CI run.
+
+## Latest verified environment state
+
+- Cloudflare Pages Preview check succeeded for commit `c7b05b9`: https://129227fd.retailos-home-eah.pages.dev
+- Supabase Preview check succeeded against DEV project `vaqljqzriyhcdudpfupk`.
+- The DEV reset migration is recorded as `20261217052549`; the associated legacy schema objects and retained Realtime messages were verified absent.
+- The separate Production Supabase project was not modified. Its last observed status was `INACTIVE`.
+- The Cloudflare URL above is a Preview URL, not a Production promotion.
 
 ## Execution rules
 
