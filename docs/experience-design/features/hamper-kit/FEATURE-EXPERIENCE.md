@@ -1,6 +1,6 @@
 # Feature Experience Record — Hamper Kit
 
-**Status:** Architecture and owner-directed VS-00 decisions documented; runtime implementation is underway in PR #377. The same live entry card becomes the workspace background, content reveals above it with independent choreography, and the existing Shell dock contracts in place. Integrated browser/device acceptance remains pending.  
+**Status:** VS-00 landing/workspace experience CLOSED for its defined scope. PR #377/#378/#379 merged; owner visual acceptance recorded; post-merge CI #4201 passed on `efc4058eccb909e7d14da81422db65f526c292b7`. Physical-device, Tablet and assistive-technology certification remains a separate RD-06/platform acceptance item. Integrated browser/device acceptance remains pending.  
 **Owner approval scope:** Three peer capabilities, their purpose and the picked-list output structure.  
 **Last verified source commit:** `ab843fd9c7a22b5ec5df8394ddda494179669ca6`  
 **Related domain contract:** [Hamper business model](../../../seasonal/hamper/BUSINESS_MODEL.md)  
@@ -360,3 +360,19 @@ The canonical implementation contract is [HMP-VS-00](../../../seasonal/hamper/vi
 - Desktop Hamper workspace content is centered in the viewport; do not reserve an asymmetric left content margin for the dock.
 - Desktop capability cards remain crisp: no 3D perspective/backface blur or blur-filter focus treatment. Use an opacity-only capability reveal and restrained CSS scale/lift.
 - Mobile initial carousel positioning is a single layout-based center placement. Avoid transformed-rectangle centering and competing reveal transforms that can trigger repeated scroll-snap/scale settling.
+
+
+## 16. VS-00 experience closure and downstream boundary — 2026-12-17
+
+The owner accepted the final integrated landing/workspace experience after the final visual correction. The closed experience contract now includes:
+
+- Same-element entry-card expansion and reverse exit lifecycle; Back must not expose a one-frame full-screen source card.
+- Existing Shell LiquidDock contracts in place; no Hamper-local dock or new Journey destination.
+- Three equal-priority capability Spotlights and a truthful not-integrated Picked List surface.
+- Desktop: three-column capability layout, centered workspace content, crisp card focus with compact scale/lift and no 3D/blur reveal treatment.
+- Mobile: center-focused horizontal snap carousel, adjacent previews, sufficient rail clearance for card outline/shadow, one-time layout-based initial centering and native swipe momentum.
+- Focus, press and Reduced Motion states remain separate and do not turn unavailable capability cards into fake business actions.
+
+Implementation/CI evidence is recorded in the canonical [HMP-VS-00 closure record](../../../seasonal/hamper/IMPLEMENTATION_STATUS.md). The final merge is `efc4058eccb909e7d14da81422db65f526c292b7`; post-merge CI #4201 / run `50023878977` passed. Physical iOS/Android, Tablet, screen-reader and full WCAG verification remain open under RD-06/platform acceptance and are not implied by the owner visual acceptance.
+
+The next experience design task is HMP-VS-01A: define the Display Hamper non-monetary product discovery/composition journey. Preserve the three-capability ED model and PCR-01 boundaries; do not design price totals, commit success or Customer PII persistence ahead of RD-04 closure.
