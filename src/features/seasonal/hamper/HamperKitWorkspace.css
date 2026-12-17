@@ -76,6 +76,7 @@
 }
 @media(max-width:560px){
  .authenticated-shell-root--mobile .hamper-kit-experience__origin,.authenticated-shell-root--mobile .hamper-kit-entry{min-height:174px}
+ .authenticated-shell-root--mobile .hamper-kit-experience.is-open .hamper-kit-experience__origin{min-height:174px}
  .authenticated-shell-root--mobile .hamper-kit-entry{gap:13px;padding:19px;border-radius:19px}
  .authenticated-shell-root--mobile .hamper-kit-entry__seal{flex-basis:52px;width:52px;height:52px;border-radius:17px}
  .authenticated-shell-root--mobile .hamper-kit-entry__copy strong{font-size:27px}
