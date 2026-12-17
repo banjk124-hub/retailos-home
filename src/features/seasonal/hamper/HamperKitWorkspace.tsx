@@ -82,21 +82,34 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
 
     const reveals = Array.from(workspaceRef.current?.querySelectorAll<HTMLElement>('[data-hamper-reveal]') ?? []);
     const recipes: Record<string, Keyframe[]> = {
-      identity: [{ opacity: 0, transform: 'translate3d(-18px, 4px, 0) scale(.98)', clipPath: 'inset(0 100% 0 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)', clipPath: 'inset(0 0 0 0)' }],
-      cards: [{ opacity: 0, transform: 'translate3d(0, 22px, 0) rotateX(7deg) scale(.96)', filter: 'blur(5px)' }, { opacity: 1, transform: 'translate3d(0, -3px, 0) rotateX(0) scale(1.018)', filter: 'blur(0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0) rotateX(0) scale(1)', filter: 'blur(0)' }],
+      header: [{ opacity: 0, transform: 'translate3d(-18px, 4px, 0)', clipPath: 'inset(0 100% 0 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0)', clipPath: 'inset(0 0 0 0)' }],
+      title: [{ opacity: 0, transform: 'translate3d(0, 16px, 0) scale(.96)', filter: 'blur(4px)' }, { opacity: 1, transform: 'translate3d(0, -2px, 0) scale(1.01)', filter: 'blur(0)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
+      section: [{ opacity: 0, transform: 'translate3d(18px, 0, 0) scale(.98)' }, { opacity: 1, transform: 'translate3d(-2px, 0, 0) scale(1.01)' }, { opacity: 1, transform: 'none' }],
+      cards: [{ opacity: 0, transform: 'translate3d(0, 12px, 0) scale(.97)', clipPath: 'inset(0 0 10% 0)' }, { opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0)' }],
       picked: [{ opacity: 0, transform: 'translate3d(24px, 0, 0) scale(.98)', clipPath: 'inset(0 0 0 100%)' }, { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)', clipPath: 'inset(0 0 0 0)' }],
-      ornament: [{ opacity: 0, transform: 'scale(.72) rotate(-18deg)' }, { opacity: .7, transform: 'scale(1) rotate(0deg)' }],
+      ornament: [{ opacity: 0, transform: 'scale(.72) rotate(-18deg)' }, { opacity: .7, transform: 'scale(1.04) rotate(2deg)' }, { opacity: .7, transform: 'scale(1) rotate(0deg)' }],
+      footer: [{ opacity: 0, transform: 'translate3d(0, 9px, 0)' }, { opacity: .75, transform: 'none' }],
     };
+    const revealDelay: Record<string, number> = { header: 0, title: 65, ornament: 95, section: 125, cards: 145, picked: 235, footer: 285 };
     reveals.forEach((element) => {
-      const key = element.dataset.hamperReveal ?? 'identity';
-      const delay = Number(element.dataset.revealDelay ?? 0);
-      const duration = key === 'ornament' ? 620 : key === 'cards' ? 560 : 460;
-      element.animate(recipes[key] ?? recipes.identity, {
+      const key = element.dataset.hamperReveal ?? 'title';
+      const duration = key === 'ornament' ? 620 : key === 'cards' ? 500 : key === 'footer' ? 360 : 460;
+      element.animate(recipes[key] ?? recipes.title, {
         duration,
-        delay,
-        easing: key === 'cards' ? 'cubic-bezier(.22,1.18,.36,1)' : 'cubic-bezier(.22,.72,.2,1)',
+        delay: revealDelay[key] ?? 0,
+        easing: key === 'title' || key === 'section' || key === 'ornament' ? 'cubic-bezier(.22,1.18,.36,1)' : 'cubic-bezier(.22,.72,.2,1)',
         fill: 'both',
       });
+    });
+    const capabilityCards = Array.from(workspaceRef.current?.querySelectorAll<HTMLElement>('[data-capability-card]') ?? []);
+    capabilityCards.forEach((element, index) => {
+      const from = index === 0 ? 'translate3d(-22px, 10px, 0) rotateY(7deg) scale(.95)' : index === 1 ? 'translate3d(0, 24px, 0) rotateX(7deg) scale(.94)' : 'translate3d(22px, 10px, 0) rotateY(-7deg) scale(.95)';
+      const animation = element.animate([
+        { opacity: 0, transform: from, filter: 'blur(4px)' },
+        { opacity: 1, transform: 'translate3d(0, -3px, 0) scale(1.018)', filter: 'blur(0)' },
+        { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)', filter: 'blur(0)' },
+      ], { duration: 540, delay: 170 + index * 52, easing: 'cubic-bezier(.22,1.18,.36,1)', fill: 'both' });
+      animationRef.current = animation;
     });
     return () => {
       animation.cancel();
@@ -178,14 +191,14 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
           <div className="hamper-workspace__ornament hamper-workspace__ornament--one" data-hamper-reveal="ornament" aria-hidden="true" />
           <div className="hamper-workspace__ornament hamper-workspace__ornament--two" data-hamper-reveal="ornament" data-reveal-delay="90" aria-hidden="true" />
           <div className="hamper-workspace__content">
-            <header className="hamper-workspace__header" data-hamper-reveal="identity">
+            <header className="hamper-workspace__header" data-hamper-reveal="header">
               <button type="button" className="hamper-workspace__back" onClick={() => void closeWorkspace()}>
                 <ArrowLeft size={17} /> Về không gian Tết
               </button>
               <span className="hamper-workspace__context">TẾT COLLECTION <i /> HAMPER ATELIER</span>
             </header>
             <div className="hamper-workspace__intro">
-              <div className="hamper-workspace__title-block" data-hamper-reveal="identity" data-reveal-delay="55">
+              <div className="hamper-workspace__title-block" data-hamper-reveal="title" data-reveal-delay="55">
                 <span className="hamper-workspace__eyebrow"><Sparkles size={13} /> THE ART OF GIFTING</span>
                 <h1 id="hamper-workspace-title" ref={headingRef} tabIndex={-1}>Hamper Kit</h1>
                 <p>Chọn cách chuẩn bị Hamper hoặc xem lại những bộ đã được xác nhận.</p>
@@ -196,7 +209,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
             </div>
 
             <section className="hamper-capabilities" aria-labelledby="hamper-capabilities-title">
-              <div className="hamper-capabilities__heading" data-hamper-reveal="identity" data-reveal-delay="100">
+              <div className="hamper-capabilities__heading" data-hamper-reveal="section" data-reveal-delay="100">
                 <div><span>CHOOSE YOUR JOURNEY</span><h2 id="hamper-capabilities-title">Chọn nghiệp vụ</h2></div>
                 <span className="hamper-capabilities__index">01 — 03</span>
               </div>
@@ -204,7 +217,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
                 {CAPABILITIES.map((item, index) => {
                   const Icon = item.icon;
                   return (
-                    <article key={item.id} className={`hamper-capability hamper-capability--${item.tone}${activeIndex === index ? ' is-centered' : ''}`} data-capability-card>
+                    <article key={item.id} className={`hamper-capability hamper-capability--${item.tone}${activeIndex === index ? ' is-centered' : ''}`} data-capability-card={item.id}>
                       <span className="hamper-capability__number">0{index + 1}</span>
                       <span className="hamper-capability__icon"><Icon size={24} strokeWidth={1.55} /></span>
                       <span className="hamper-capability__eyebrow">{item.eyebrow}</span>
@@ -230,7 +243,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
                 <div><strong>Chưa kết nối dữ liệu Hamper đã xác nhận</strong><p>Danh sách sẽ hiển thị khi nguồn bản ghi đã commit được tích hợp.</p></div>
               </div>
             </section>
-            <footer className="hamper-workspace__footer" data-hamper-reveal="identity" data-reveal-delay="210">
+            <footer className="hamper-workspace__footer" data-hamper-reveal="footer" data-reveal-delay="210">
               <span>RETAILOS <i /> SEASONAL</span><span>MADE FOR MEANINGFUL GIFTING</span>
             </footer>
           </div>
