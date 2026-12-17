@@ -3,8 +3,8 @@
 **Active repository:** `banjk124-hub/retailos-home`  
 **Active PR:** [#370 — feat(hamper): migrate active flow to Working Sessions](https://github.com/banjk124-hub/retailos-home/pull/370)  
 **Branch:** `docs/hamper-ra01-ra02-audit`  
-**CI evidence:** #4087 / run `49974715864` passed on implementation HEAD `de6d2f0bf568069421872c18b6b2dbe209ff58f3`. Subsequent commits in this PR reconcile documentation and are checked by the live PR status; always use the current PR Checks tab as the merge gate.  
-**PR state:** Draft/Open; implementation CI #4087 passed. The latest documentation-only reconciliation is awaiting exact-head CI. Runtime/device acceptance remains an explicit follow-up and is not claimed complete. No Supabase schema/data/RPC/RLS/grant change, Production access or deployment was performed.  
+**Exact-head CI evidence:** #4091 / run `49976047216` — SUCCESS on the final implementation and terminology-correction head `df187b71de33c1f6889c470f6e4ecbaf33811b92`. Preflight, TypeScript/production build, both Workers, responsive/runtime and IndexedDB/recovery passed. Consult the live PR Checks tab for the current merge commit/status.  
+**PR record:** #370 contains the reviewed implementation slice; consult GitHub for its current merged/open state. Runtime/device acceptance remains an explicit follow-up and is not claimed complete. No Supabase schema/data/RPC/RLS/grant change, Production access or deployment was performed.  
 
 ## Current Hamper checkpoint
 
