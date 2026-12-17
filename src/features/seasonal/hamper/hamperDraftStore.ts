@@ -766,7 +766,7 @@ export async function rejectHamperWorkingDraftCommitIntent(input: {
     '40001', '42501', 'P0002', '55000',
   ]);
   if (!definitiveSqlStates.has(input.sqlState)) {
-    throw new Error('Commit outcome is not proven rejected; keep the intent for same-request reconciliation.');
+    throw new Error('This SQLSTATE is not in the definitive rejection allowlist; the commit outcome is not proven rejected. Keep the intent for same-request reconciliation.');
   }
   let rejected: HamperDraftRecord | undefined;
   await transact<void>(input.ownerId, 'readwrite', (drafts, active, resolve, reject) => {
