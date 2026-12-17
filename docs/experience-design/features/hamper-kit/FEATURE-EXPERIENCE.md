@@ -316,9 +316,9 @@ A prototype may challenge the proposed layout or discover a better interaction. 
 
 The canonical, implementation-oriented specification for the Hamper Kit landing/workspace View lives in [HMP-VS-00 — Hamper Kit Workspace](../../../seasonal/hamper/view-specs/VS-00-HAMPER-KIT-WORKSPACE.md). It refines the provisional landing composition and records the navigation host, exact content hierarchy, capability readiness, Picked List data truth, Desktop/Mobile composition, concept directions, prototype palette/type values, interaction states, per-element choreography, technology selection, accessibility and acceptance.
 
-**Owner-directed VS-00 refinement:** Mobile uses a horizontal center-focused carousel with elevated active card and adjacent previews. Entry expands the original Hamper Kit card to the full workspace before element-specific reveals. A existing Shell dock collapses to the lower-right edge and opens only on demand. See the canonical VS-00 spec for behavior and technology decisions.
+**Owner-directed VS-00 refinement:** Mobile uses a compact horizontal center-focused carousel with adjacent previews, negative space and restrained VFX-like elevation. The same live Hamper Kit card expands continuously and remains the workspace background; independent content clusters reveal above it while it is still moving. The actual existing Shell dock contracts in place and expands from its own handle. Micro-interactions use controlled elastic settle/press depth, not exaggerated bounce. See the canonical VS-00 spec for behavior and technology decisions.
 
-The current runtime still contains only the static Hamper Kit entry Spotlight. The new workspace View and Picked List are not implemented. Capability cards must not be wired to placeholder business actions; they become interactive only when their actual destination slices exist. Picked List must distinguish a missing integration from a verified empty committed projection.
+The first VS-00 React/Shell runtime is now implemented on PR #377. The three capability cards remain presentation-only until their actual destination slices exist; they must not be wired to placeholder business actions. Picked List truthfully distinguishes the missing committed-data integration from a verified empty projection.
 
 
 ## 15. VS-00 implementation reconciliation — 2026-12-17
@@ -332,3 +332,13 @@ The owner has refined the first workspace direction during source implementation
 - **Data:** Display and Customer consume the committed Seasonal Derived Cache and recalculate their own feature projection after its successful update. Ready-made has its own upstream kit feed and may recalculate explicit Seasonal product references/enrichment. The three Hamper Feature Caches are not created/populated by opening VS-00; each belongs to its own capability slice when its real data/calculation exists.
 
 The canonical implementation contract is [HMP-VS-00](../../../seasonal/hamper/view-specs/VS-00-HAMPER-KIT-WORKSPACE.md). RD-04 remains authoritative for all business, source, cache, security and commit boundaries.
+
+
+### VS-00 motion implementation notes
+
+- Same-element WAAPI/FLIP preserves the Hamper Kit card as a continuous material background. The workspace does not swap to a second panel after a pause.
+- Header, title, ornaments, capability group and Picked List have independent reveal recipes and timing. Each animated property has one writer.
+- The capability carousel derives the centered card from viewport geometry. Its lift uses controlled scale/translation, layered shadow and a restrained elastic easing; touch/press feedback has a short depth response.
+- The existing Shell dock contracts/expands with an elastic but bounded width/radius transition. Expanded navigation moves focus into the dock; Escape restores focus to its compact handle; outside pointer collapse does not steal focus.
+- Reduced Motion bypasses spatial FLIP and suppresses decorative transitions.
+- Integrated iOS/Android physical-device motion and assistive-technology acceptance remain pending; a Chromium prototype is not evidence for those environments.
