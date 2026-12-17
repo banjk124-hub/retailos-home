@@ -113,9 +113,9 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     const capabilityAnimations: Animation[] = [];
     capabilityCards.forEach((element, index) => {
       const animation = element.animate([
-        { opacity: 0, transform: 'translate3d(0, 8px, 0) scale(.99)' },
-        { opacity: 1, transform: 'none' },
-      ], { duration: 420, delay: 150 + index * 36, easing: 'cubic-bezier(.22,.82,.24,1)', fill: 'none' });
+        { opacity: 0 },
+        { opacity: 1 },
+      ], { duration: 360, delay: 145 + index * 32, easing: 'ease-out', fill: 'none' });
       capabilityAnimations.push(animation);
     });
     return () => {
