@@ -207,7 +207,7 @@
 }
 @media (max-width: 760px) {
   /* Keep the page-level Working Session toggle reachable above its own backdrop. */
-  .hamper-vs01:has(.hamper-vs01__draft-backdrop) .hamper-vs01__header { position: relative; z-index: 991; }
+  .hamper-vs01__header.is-working-panel { position: relative; z-index: 991; }
   .hamper-vs01 { padding: var(--space-3); padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px)); }
   .hamper-vs01__header { gap: var(--space-2); grid-template-columns: 38px minmax(0, 1fr) auto; margin-bottom: var(--space-4); }
   .hamper-vs01__back { height: 38px; width: 38px; }
