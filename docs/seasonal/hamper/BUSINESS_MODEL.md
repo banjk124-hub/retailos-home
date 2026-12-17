@@ -1,0 +1,144 @@
+# Hamper Kit — Business Model & Workflow Contract
+
+**Status:** Owner-confirmed capability boundaries with inherited business rules marked for revalidation.  
+**Authority:** Current owner direction in the 2026-12-17 rebuild discussion; historical owner-directed charter PR #369 is supporting evidence, not current implementation authority.
+
+## 1. Capability model
+
+Hamper Kit is one Seasonal Tết workspace with three peer capabilities. The three Spotlights have equal product status and equal navigation weight.
+
+| Capability | Business purpose | Data role | Shared picked-list output |
+|---|---|---|---|
+| Hamper Kit có sẵn | Present ready-made kits supplied to the store by the upstream provider | Read-only supplied-kit catalog, enriched from Seasonal product data where applicable | No, not by default |
+| Hamper trưng bày | Employee independently picks loose products to prepare display hampers not supplied as prebuilt kits | Local transient composition and committed Display Hamper records | Yes, after successful commit |
+| Hamper khách đặt | Employee picks hamper/basket composition in a named customer planning context | Local transient composition and committed Customer Hamper records | Yes, after successful commit |
+
+The ready-made kit catalog is not an alternate name for either custom-pick workflow. It is not included in the picked list unless a future owner-confirmed business rule explicitly makes a supplied kit part of a customer/display commitment.
+
+## 2. Business lifecycle and vocabulary
+
+### 2.1 Before confirmation
+
+Employee input is **Transient Working State / Uncommitted Working Cache** local to the device and authenticated employee context. It is not a separately created Draft business object.
+
+Do not recreate:
+- a Draft Library or user-managed Draft CRUD;
+- a Draft ID presented as a business identity;
+- create/rename/inspect/archive/delete Draft workflows;
+- a cloud-synchronized pre-commit object;
+- a conversion model in which a Draft is transformed into a committed Hamper.
+
+The exact number of concurrent transient work contexts, recovery affordance, retention and cleanup policy remain open decisions. The architecture must not assume a user-managed Draft entity to solve them.
+
+### 2.2 After confirmation
+
+A successful explicit commit creates or updates an authoritative **Committed Hamper**. The committing device stores its verified committed projection locally. A post-commit Realtime invalidation signal allows other devices to retrieve and reconcile the authoritative record/revision.
+
+An IndexedDB write alone is not a business commit. A Realtime event alone is not authoritative content. No Realtime event is emitted for browsing, product inspection or intermediate local edits.
+
+### 2.3 Shared picked list
+
+**Danh sách Hamper đã pick** is a read surface over committed records from:
+- Hamper trưng bày;
+- Hamper khách đặt.
+
+It excludes transient local Working State and the ready-made catalog. The list must not show a record as shared/published until the authoritative commit has succeeded and the local committed cache has been reconciled.
+
+The historical staff-facing label **Picked Gift Baskets** may be retained as an alias in technical history. User-facing Vietnamese wording is Hamper; internal database naming is not prescribed by this document.
+
+## 3. Capability workflows
+
+### 3.1 Hamper Kit có sẵn
+
+1. Enter the ready-made Spotlight.
+2. Read the upstream-supplied kit catalog.
+3. Present available kits and their supplied composition/details truthfully.
+4. Enrich product references from the Seasonal derived product cache when the source identity matches.
+5. Show a truthful unavailable/empty state when the upstream feed is not connected or contains no supplied kits.
+
+The source feed, stable kit identity, versioning, ownership, refresh policy and exact detail fields are not yet available. Do not invent a dataset ID, supplier API, kit schema or sample kits. The first implementation is blocked on the upstream data contract. This capability is read/presentation-only until its business actions are separately confirmed.
+
+### 3.2 Hamper trưng bày
+
+1. Enter the display workflow.
+2. Browse/search/filter the Seasonal product projection.
+3. Inspect product identity, image, stock context and validated price information.
+4. Add products explicitly to a working composition.
+5. Configure Gift Set compositions and quantities where the confirmed Gift Set model applies.
+6. Review the complete Hamper, resolve validation issues and explicitly confirm.
+7. Commit the authoritative Display Hamper.
+8. Reconcile the committed record into the device's picked-list cache; publish an invalidation for other devices.
+
+No customer identity is required. Product inspection or browsing does not create a business record. No stock reservation, stock issue or decrement occurs.
+
+### 3.3 Hamper khách đặt
+
+1. Enter the customer-order workflow.
+2. Establish the customer planning context.
+3. Browse/select Seasonal products and compose the customer's hamper/basket(s).
+4. Keep customer-entered planning values distinct from calculated composition totals.
+5. Review planned versus actual set counts and budget versus actual values where the price contract is valid.
+6. Explicitly confirm and commit the Customer Hamper.
+7. Reconcile it into the picked-list cache and publish a post-commit invalidation.
+
+Historical PR #369 records the following Customer Collection planning fields as owner-confirmed: customer name, customer phone, planned set count (positive integer) and budget per set (non-negative amount in app currency). Preserve these as inherited rules pending final revalidation during HMP-RD-04. Do not add address, email, delivery date, deposit, payment status or other personal/customer fields without a separately confirmed requirement.
+
+## 4. Gift Set and Product Line semantics
+
+The following composition rules were recorded in the owner-directed PR #369 charter and remain the working business baseline unless reassessed and confirmed otherwise:
+
+- A **Gift Set** is one distinct gift-set configuration within a committed Hamper.
+- Different compositions are separate Gift Sets.
+- Repeated identical physical sets use one Gift Set with a set quantity greater than one.
+- A **Product Line** is a selected source catalog row within one Gift Set.
+- Quantity per set is the quantity of a product in one Gift Set.
+- Set quantity is the number of identical physical Gift Sets represented by that configuration.
+- Customer planned set count is the expected count for the whole Customer Hamper; it is not the same as actual set quantity.
+- Per-set subtotal is based on applied product price × quantity per set.
+- Group total is per-set net × set quantity.
+- Hamper total is the sum of Gift Set group totals.
+- Planned and actual set counts remain distinct; a difference is an operational signal, not automatically a validation failure.
+
+Whether Gift Set names, reorder, duplicate, delete, adjustments or discount types are supported must be settled in HMP-RD-04. Do not add controls merely because the old UI had them.
+
+## 5. Pricing and stock rules
+
+Historical confirmed boundaries to preserve pending source/business revalidation:
+
+- Separate applied product selling price and promotion provenance from any Gift Set adjustment and from the customer's budget per set.
+- Do not double-apply a promotion already reflected in applied product price.
+- Preserve source release/effective-date provenance needed to explain committed values.
+- Do not silently rewrite employee selections or planning intent when Seasonal data refreshes.
+- Product stock is informational unless a specific stock validation rule is owner-confirmed.
+- Hamper does not reserve, issue or decrement stock.
+- Hamper is not a sales order, POS transaction or checkout bundle resolver.
+- POS bundle-code generation and checkout integration remain deferred.
+- Barcode scanning, if retained, is for product lookup/selection, not bundle-code expansion.
+
+The current Seasonal normalized cache exposes raw display price and raw source columns, not a fully validated applied-price/promotion contract. Therefore monetary calculations and commit-time price validation must not be implemented by guessing. See [PCR-01 Data Architecture](./PCR01_DATA_ARCHITECTURE.md).
+
+## 6. Commit, revision and lifecycle invariants
+
+- Explicit confirmation is the only point that creates/updates authoritative shared Hamper state.
+- Parent and child composition must commit atomically.
+- Commit requests must be idempotent; an ambiguous network outcome must not create a duplicate Hamper.
+- Expected revision/concurrency validation is required for any update to an existing committed record.
+- Post-commit invalidation is emitted only after authoritative success.
+- Receiving devices reconcile by record identity and revision from the authoritative source.
+- Stale/duplicate revisions cannot overwrite newer committed state.
+- Archive/tombstone behavior must be defined before archive UI or destructive operations are implemented.
+- Transient Working State cleanup must not remove a committed record or unrelated work.
+
+The policy for editing an existing committed Hamper, archive/restore, concurrent edit ownership and uncertain-commit recovery remains a required architecture decision before those capabilities are implemented.
+
+## 7. Explicit non-goals and deferred capabilities
+
+Not approved by the current capability brief:
+- stock reservation, stock issue or inventory decrement;
+- POS transaction, checkout bundle resolver or bundle-code generation;
+- delivery scheduling, deposit/payment tracking or customer address collection;
+- supplier API/dataset shape for ready-made kits;
+- committed Hamper editing/archive/restore policy;
+- printing/export/share, handover checklist, approvals, reporting or employee handoff.
+
+These are not silently included in implementation. Each candidate requires a real business actor, trigger, source of truth, privacy impact and acceptance criteria.
