@@ -175,7 +175,7 @@ test('HMP-RA-03D Working Session recovery resumes local work, protects pending c
 
   // The same recovery path remains responsive on mobile without horizontal overflow.
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator('.hamper-vs01__header-actions').getByRole('button', { name: /^Công việc/ }).click();
+  // Resume restores the local Working Session drawer; do not click behind its modal backdrop.
   const mobileWorkingDrawer = page.locator('.hamper-vs01__draft-inspector');
   await expect(mobileWorkingDrawer).toBeVisible();
   await mobileWorkingDrawer.getByRole('button', { name: 'Công việc cần tiếp tục' }).click();
