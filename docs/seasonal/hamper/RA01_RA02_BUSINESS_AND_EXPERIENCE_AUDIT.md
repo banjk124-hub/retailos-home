@@ -570,3 +570,10 @@ The prior ED audit's open findings remain open unless explicitly closed by their
 4. **Consumer-led retirement:** remove legacy components/CSS/stores only after every runtime/test/script/dynamic import and migration consumer is accounted for and replacement tests pass.
 
 **RA-02B conclusion:** The current runtime has one active Catalog-first route and one active Draft Library branch, surrounded by a parallel legacy flat UI/test lineage. Shell and overlay coordination are shared-platform-owned and should be preserved. The immediate architectural correction is not to clean up old files; it is to replace the Draft-shaped task model while retaining valid recovery, commit, cache, Shell and synchronization guarantees.
+
+
+---
+
+## 11. RA-03 handoff
+
+RA-03 is recorded in [RA03_TRANSIENT_WORKING_STATE_ARCHITECTURE.md](./RA03_TRANSIENT_WORKING_STATE_ARCHITECTURE.md). It corrects the Draft-as-business-object interpretation identified in RA-01/RA-02 while preserving the valid IndexedDB, CAS, commit-intent, authoritative reconciliation and committed-cache foundations. RA-03 does not authorize destructive migration or implementation; RA-04 must first verify the live DEV schema and migration history.
