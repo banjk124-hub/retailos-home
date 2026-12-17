@@ -2,7 +2,7 @@
 
 **Status:** Architecture documented; visual direction and runtime choreography remain proposed until prototype/runtime review.  
 **Owner approval scope:** Three peer capabilities, their purpose and the picked-list output structure.  
-**Last verified source commit:** `d5851db6043f1f8f7528fda0532413ecf3bbf945`  
+**Last verified source commit:** `ab843fd9c7a22b5ec5df8394ddda494179669ca6`  
 **Related domain contract:** [Hamper business model](../../../seasonal/hamper/BUSINESS_MODEL.md)  
 **Data contract:** [Hamper PCR-01 Data Architecture](../../../seasonal/hamper/PCR01_DATA_ARCHITECTURE.md)
 
