@@ -623,7 +623,7 @@ No feature expansion or destructive schema cleanup should proceed before this au
 
 Before any Hamper work:
 1. Read this charter.
-2. Read the current `BUSINESS_DOMAIN_CONTRACT.md`, `PCR01_DATA_ARCHITECTURE.md`, `ED_EXPERIENCE_ARCHITECTURE.md`, `RD05_FEATURE_IMPLEMENTATION.md`, `HAMPER_WORKSTREAM_ROADMAP.md`, `ED_AUDIT_01_FORENSIC_EXPERIENCE_AUDIT.md) and current implementation status.
+2. Read the current `BUSINESS_DOMAIN_CONTRACT.md`, `PCR01_DATA_ARCHITECTURE.md`, `ED_EXPERIENCE_ARCHITECTURE.md`, `RD05_FEATURE_IMPLEMENTATION.md`, `HAMPER_WORKSTREAM_ROADMAP.md`, `ED_AUDIT_01_FORENSIC_EXPERIENCE_AUDIT.md` and current implementation status.
 3. Verify the latest `main` SHA, open PRs, exact-head CI and actual source before relying on a previous chat's status.
 4. Identify which statements in older documents are superseded by this charter and which remain valid.
 5. State the active reassessment/VS, its scope, entry conditions, exit gates and known unresolved decisions.
@@ -661,3 +661,12 @@ Hamper is complete only when:
 - Production remains untouched until separately authorized.
 
 **Core principle:** The employee is preparing and confirming a Hamper. The employee is not creating and managing a Draft object. Before confirmation there is only transient working data/cache; after successful confirmation there is a real committed Hamper.
+
+
+## 13. Reassessment records
+
+- [RA-01 + RA-02 — Business & Experience Source Audit](./RA01_RA02_BUSINESS_AND_EXPERIENCE_AUDIT.md): first-pass lifecycle reconstruction, capability register, unresolved business decisions, active/legacy component inventory, missing journeys, ED findings and evidence boundaries.
+- Audit baseline: DEV main `f1bef8b054c58cbec80a30f19f9641bc68c7a95b`. The report does not claim live DEV database, staff-observation or physical-device verification.
+- RA-02B — [Complete Consumer, Rendering, CSS & Shell Trace](./RA01_RA02_BUSINESS_AND_EXPERIENCE_AUDIT.md#10-ra-02b--complete-consumer-rendering-css-and-shell-trace): source-level route/consumer/test/fixture/CSS/Shell/Dock/overlay ownership completed for the named Hamper components. Global CSS cascade, physical-device/accessibility and staff observation remain explicitly open.
+- RA-03 — [Transient Working State & PCR-01 Architecture Reassessment](./RA03_TRANSIENT_WORKING_STATE_ARCHITECTURE.md): completed architecture correction. Existing persistence mechanisms are retained; Draft is removed as a business/UI abstraction. The document supersedes conflicting Draft-as-entity wording in RD-03/RD-04.
+- Next: RA-04 live DEV Supabase forensic audit, then implementation planning against the verified schema. No destructive Draft retirement before those gates.

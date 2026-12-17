@@ -3,25 +3,15 @@ import { supabaseClient } from '../../auth/services/supabaseClient';
 import { HAMPER_CATALOG_CACHE_UPDATED_EVENT } from './hamperCatalogSync';
 import {
   getHamperCatalogCache,
+  type HamperSavedItemSnapshot,
 } from './hamperLocalStore';
 import {
-  activateHamperWorkingDraft,
-  createHamperWorkingDraft,
-  deleteHamperWorkingDraft,
-  getActiveHamperWorkingDraft,
-  getHamperDraftMigrationStatus,
-  getHamperWorkingDraft,
-  getHamperQuarantinedDraft,
-  listHamperDraftLibrary,
-  renameHamperWorkingDraft,
-  restoreHamperQuarantinedDraft,
-  saveHamperWorkingDraft,
-  updateHamperWorkingDraftContext,
-  type HamperDraftCollection,
-  type HamperDraftGiftSet,
-  type HamperDraftRecord,
-  type HamperQuarantinedDraftSummary,
-} from './hamperDraftStore';
+  activateWorkingSession, startWorkingSession, abandonWorkingSession, getActiveWorkingSession,
+  getWorkingSessionMigrationStatus, getWorkingSession, getWorkingSessionQuarantine, listWorkingSessions,
+  restoreWorkingSessionQuarantine, checkpointWorkingSession, updateWorkingSessionContext,
+  type WorkingCollection, type WorkingGiftSet, type WorkingSessionRecord, type WorkingSessionQuarantineSummary,
+} from './hamperWorkingSession';
+import { commitHamperWorkingSession } from './hamperCommitCoordinator';
 import {
   captureHamperPriceBaseline,
   getHamperCatalogRowId,
@@ -31,29 +21,62 @@ import {
 
 type CatalogMeta = { releaseId: string; snapshotDate: string };
 
-function defaultGiftSet(name = 'Bộ quà 01'): HamperDraftGiftSet {
+function defaultGiftSet(name = 'Bộ quà 01'): WorkingGiftSet {
   return { giftSetId: crypto.randomUUID(), name, setQuantity: 1, lines: [] };
 }
 
-function toDraftError(error: unknown, fallback: string): string {
+function toWorkingError(error: unknown, fallback: string): string {
   const message = error instanceof Error ? error.message : fallback;
-  if (message.includes('LOCAL_REVISION_CONFLICT')) return 'Bản nháp vừa được thay đổi ở một nơi khác. Đã làm mới danh sách; hãy chọn lại bản nháp trước khi tiếp tục.';
-  if (message.includes('COMMIT_INTENT_UNRESOLVED')) return 'Bản nháp đang có thao tác lưu chưa xác định kết quả. Cần khôi phục thao tác đó trước khi chỉnh sửa.';
+  if (message.includes('LOCAL_REVISION_CONFLICT')) return 'công việc chưa xác nhận vừa được thay đổi ở một nơi khác. Đã làm mới danh sách; hãy chọn lại công việc chưa xác nhận trước khi tiếp tục.';
+  if (message.includes('COMMIT_INTENT_UNRESOLVED')) return 'Công việc chưa xác nhận đang có thao tác lưu chưa xác định kết quả. Cần khôi phục thao tác đó trước khi chỉnh sửa.';
   return message || fallback;
 }
 
-function createCollection(name: string, type: 'display' | 'customer', customer: HamperDraftCollection['customer']): HamperDraftCollection {
+function createCollection(name: string, type: 'display' | 'customer', customer: WorkingCollection['customer']): WorkingCollection {
   return { collectionType: type, name: name.trim(), customer, giftSets: [defaultGiftSet()] };
 }
 
-export function useHamperCatalogDrafts() {
+function captureWorkingProductSnapshot(input: {
+  lineId: string;
+  product: HamperProduct;
+  quantityPerSet: number;
+  catalogMeta: CatalogMeta | null;
+  baseCollectionId: string | null;
+}): HamperSavedItemSnapshot {
+  const { lineId, product, quantityPerSet, catalogMeta, baseCollectionId } = input;
+  if (!catalogMeta?.releaseId || !catalogMeta.snapshotDate) {
+    throw new Error('Thiếu Catalog release/snapshot metadata. Không thể tạo Product Line có provenance hợp lệ.');
+  }
+  if (!product.price.valid || product.price.appliedPrice === null) {
+    throw new Error('Không thể ghi snapshot cho Product Line chưa xác định được giá.');
+  }
+  return {
+    id: lineId,
+    // Legacy local type compatibility only. New unsaved Collections have no server ID yet.
+    // This field is excluded when building the nested Collection RPC payload.
+    hamper_id: baseCollectionId ?? '',
+    goldcode: product.goldcode,
+    barcode: product.barcode,
+    product_name: product.name,
+    image_url: product.imageUrl,
+    quantity: quantityPerSet,
+    applied_price: product.price.appliedPrice,
+    regular_price: product.price.regularPrice,
+    promotion_label: product.price.promotionLabel,
+    raw_display_price: product.displayPriceRaw,
+    snapshot_release_id: catalogMeta.releaseId,
+    snapshot_date: catalogMeta.snapshotDate,
+  };
+}
+
+export function useHamperCatalogWorkingSession() {
   const [userId, setUserId] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [catalog, setCatalog] = useState<HamperProduct[]>([]);
   const [catalogMeta, setCatalogMeta] = useState<CatalogMeta | null>(null);
-  const [drafts, setDrafts] = useState<HamperDraftRecord[]>([]);
-  const [quarantinedDrafts, setQuarantinedDrafts] = useState<HamperQuarantinedDraftSummary[]>([]);
-  const [activeDraft, setActiveDraft] = useState<HamperDraftRecord | null>(null);
+  const [workingSessions, setWorkingSessions] = useState<WorkingSessionRecord[]>([]);
+  const [quarantinedSessions, setQuarantinedSessions] = useState<WorkingSessionQuarantineSummary[]>([]);
+  const [activeSession, setActiveSession] = useState<WorkingSessionRecord | null>(null);
   const [selectedGiftSetId, setSelectedGiftSetIdState] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [detailProduct, setDetailProduct] = useState<HamperProduct | null>(null);
@@ -62,17 +85,17 @@ export function useHamperCatalogDrafts() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [catalogReady, setCatalogReady] = useState(false);
-  const [draftsReady, setDraftsReady] = useState(false);
+  const [sessionsReady, setSessionsReady] = useState(false);
   const [authGeneration, setAuthGeneration] = useState(0);
-  const [draftPanelOpen, setDraftPanelOpen] = useState(false);
+  const [workingPanelOpen, setWorkingPanelOpen] = useState(false);
   const [destinationOpen, setDestinationOpen] = useState(false);
   const [pendingProduct, setPendingProduct] = useState<HamperProduct | null>(null);
   const [migrationWarning, setMigrationWarning] = useState('');
   const operationRef = useRef(false);
-  const draftLoadSequenceRef = useRef(0);
+  const sessionLoadSequenceRef = useRef(0);
   const currentOwnerIdRef = useRef<string | null>(null);
   const authStateSequenceRef = useRef(0);
-  const migrationNoticeShownRef = useRef(false);
+  const sessionMigrationNoticeShownRef = useRef(false);
 
   const refreshCatalog = useCallback(async () => {
     try {
@@ -86,33 +109,33 @@ export function useHamperCatalogDrafts() {
     }
   }, []);
 
-  const refreshDrafts = useCallback(async (ownerId = userId) => {
+  const refreshWorkingSessions = useCallback(async (ownerId = userId) => {
     if (ownerId !== currentOwnerIdRef.current) return;
-    const sequence = ++draftLoadSequenceRef.current;
-    if (!ownerId) { setDrafts([]); setQuarantinedDrafts([]); setActiveDraft(null); setSelectedGiftSetIdState(null); setDraftsReady(true); return; }
+    const sequence = ++sessionLoadSequenceRef.current;
+    if (!ownerId) { setWorkingSessions([]); setQuarantinedSessions([]); setActiveSession(null); setSelectedGiftSetIdState(null); setSessionsReady(true); return; }
     try {
       const [library, activeRecord, migration] = await Promise.all([
-        listHamperDraftLibrary(ownerId),
-        getActiveHamperWorkingDraft(ownerId),
-        getHamperDraftMigrationStatus(ownerId),
+        listWorkingSessions(ownerId),
+        getActiveWorkingSession(ownerId),
+        getWorkingSessionMigrationStatus(ownerId),
       ]);
-      if (sequence !== draftLoadSequenceRef.current || ownerId !== currentOwnerIdRef.current) return;
-      setDrafts(library.drafts);
-      setQuarantinedDrafts(library.quarantined);
-      setActiveDraft((current) => activeRecord ?? (current ? library.drafts.find((draft) => draft.draftId === current.draftId) ?? null : null));
+      if (sequence !== sessionLoadSequenceRef.current || ownerId !== currentOwnerIdRef.current) return;
+      setWorkingSessions(library.sessions);
+      setQuarantinedSessions(library.quarantinedSessions);
+      setActiveSession((current) => activeRecord ?? (current ? library.sessions.find((session) => session.workingSessionId === current.workingSessionId) ?? null : null));
       if (activeRecord) setSelectedGiftSetIdState(activeRecord.lastSelectedGiftSetId && activeRecord.collection.giftSets.some((set) => set.giftSetId === activeRecord.lastSelectedGiftSetId)
         ? activeRecord.lastSelectedGiftSetId
         : activeRecord.collection.giftSets[0]?.giftSetId ?? null);
       if (migration?.status === 'needs-recovery') {
-        setMigrationWarning('Có bản nháp cũ cần khôi phục. Dữ liệu gốc vẫn được giữ nguyên; chưa tự động ghi đè.');
-      } else if (migration?.status === 'migrated' && migration.migratedDraftId && !migrationNoticeShownRef.current) {
-        migrationNoticeShownRef.current = true;
-        setNotice('Đã khôi phục bản nháp trước đây vào thư viện bản nháp trên thiết bị.');
+        setMigrationWarning('Có công việc chưa xác nhận cũ cần khôi phục. Dữ liệu gốc vẫn được giữ nguyên; chưa tự động ghi đè.');
+      } else if (migration?.status === 'migrated' && migration.migratedWorkingSessionId && !sessionMigrationNoticeShownRef.current) {
+        sessionMigrationNoticeShownRef.current = true;
+        setNotice('Đã khôi phục công việc chưa xác nhận trước đây vào danh sách công việc cần tiếp tục trên thiết bị.');
       }
     } catch (cause) {
-      if (sequence === draftLoadSequenceRef.current && ownerId === currentOwnerIdRef.current) setError(cause instanceof Error ? cause.message : 'Không thể đọc thư viện bản nháp.');
+      if (sequence === sessionLoadSequenceRef.current && ownerId === currentOwnerIdRef.current) setError(cause instanceof Error ? cause.message : 'Không thể đọc danh sách công việc cần tiếp tục.');
     } finally {
-      if (sequence === draftLoadSequenceRef.current && ownerId === currentOwnerIdRef.current) setDraftsReady(true);
+      if (sequence === sessionLoadSequenceRef.current && ownerId === currentOwnerIdRef.current) setSessionsReady(true);
     }
   }, [userId]);
 
@@ -138,24 +161,24 @@ export function useHamperCatalogDrafts() {
       currentOwnerIdRef.current = nextOwnerId;
       setAuthReady(true);
       // Token refreshes and same-owner SIGNED_IN events are not account switches.
-      // Preserve the employee's active Draft and open ED surface across sibling tabs.
+      // Preserve the employee's active Working Session and open ED surface across sibling tabs.
       if (!ownerChanged) return;
-      draftLoadSequenceRef.current += 1;
+      sessionLoadSequenceRef.current += 1;
       setUserId(nextOwnerId);
-      setDraftsReady(false);
-      setDrafts([]);
-      setQuarantinedDrafts([]);
-      setActiveDraft(null);
+      setSessionsReady(false);
+      setWorkingSessions([]);
+      setQuarantinedSessions([]);
+      setActiveSession(null);
       setSelectedGiftSetIdState(null);
       setDetailProduct(null);
       setPendingProduct(null);
       setPendingQuantity(1);
       setDestinationOpen(false);
-      setDraftPanelOpen(false);
+      setWorkingPanelOpen(false);
       setError('');
       setNotice('');
       setMigrationWarning('');
-      migrationNoticeShownRef.current = false;
+      sessionMigrationNoticeShownRef.current = false;
       // Force a new owner-scoped read even if rapid auth events batch back to the same userId.
       setAuthGeneration((generation) => generation + 1);
     });
@@ -175,8 +198,8 @@ export function useHamperCatalogDrafts() {
 
   useEffect(() => {
     if (!authReady) return;
-    void refreshDrafts(userId);
-  }, [authReady, userId, refreshDrafts, authGeneration]);
+    void refreshWorkingSessions(userId);
+  }, [authReady, userId, refreshWorkingSessions, authGeneration]);
 
   const results = useMemo(
     () => searchHamperProducts(catalog, query, 60),
@@ -184,7 +207,7 @@ export function useHamperCatalogDrafts() {
   );
 
   const openProduct = useCallback((product: HamperProduct) => {
-    setDraftPanelOpen(false);
+    setWorkingPanelOpen(false);
     setPendingProduct(product);
     setPendingQuantity(1);
     setDetailProduct(product);
@@ -195,9 +218,9 @@ export function useHamperCatalogDrafts() {
     setPendingQuantity(1);
   }, []);
 
-  const persistExistingDraft = useCallback(async (
-    draft: HamperDraftRecord,
-    collection: HamperDraftCollection,
+  const persistExistingWorkingSession = useCallback(async (
+    session: WorkingSessionRecord,
+    collection: WorkingCollection,
     giftSetId: string,
     product: HamperProduct,
     quantityPerSet: number,
@@ -211,51 +234,71 @@ export function useHamperCatalogDrafts() {
     if (existing && existing.quantityPerSet + quantityPerSet > 999) {
       throw new Error('Số lượng tối đa của một dòng là 999.');
     }
-    const nextCollection: HamperDraftCollection = {
+    const nextCollection: WorkingCollection = {
       ...collection,
       giftSets: collection.giftSets.map((item) => item.giftSetId !== giftSetId ? item : {
         ...item,
         lines: existing
           ? item.lines.map((line) => line.lineId === existing.lineId
-            ? { ...line, quantityPerSet: Math.min(999, line.quantityPerSet + quantityPerSet) }
+            ? {
+                ...line,
+                quantityPerSet: Math.min(999, line.quantityPerSet + quantityPerSet),
+                // Preserve the original captured price/provenance when quantity is increased.
+                // A missing legacy snapshot is populated once from the current validated catalog row.
+                savedItem: line.savedItem
+                  ? { ...line.savedItem, quantity: Math.min(999, line.quantityPerSet + quantityPerSet) }
+                  : captureWorkingProductSnapshot({
+                      lineId: line.lineId,
+                      product,
+                      quantityPerSet: Math.min(999, line.quantityPerSet + quantityPerSet),
+                      catalogMeta,
+                      baseCollectionId: session.baseCollectionId,
+                    }),
+              }
             : line)
-          : [...item.lines, {
-            lineId: crypto.randomUUID(),
-            goldcode: product.goldcode,
-            barcode: product.barcode,
-            catalogRowId: rowId,
-            catalogIdentityMode: product.catalogIdentityMode,
-            quantityPerSet,
-            priceBaseline: captureHamperPriceBaseline(product, catalogMeta?.releaseId ?? '', catalogMeta?.snapshotDate ?? ''),
-          }],
+          : (() => {
+              const lineId = crypto.randomUUID();
+              return [...item.lines, {
+                lineId,
+                goldcode: product.goldcode,
+                barcode: product.barcode,
+                catalogRowId: rowId,
+                catalogIdentityMode: product.catalogIdentityMode,
+                quantityPerSet,
+                savedItem: captureWorkingProductSnapshot({
+                  lineId, product, quantityPerSet, catalogMeta, baseCollectionId: session.baseCollectionId,
+                }),
+                priceBaseline: captureHamperPriceBaseline(product, catalogMeta?.releaseId ?? '', catalogMeta?.snapshotDate ?? ''),
+              }];
+            })(),
       }),
     };
-    const saved = await saveHamperWorkingDraft({
+    const saved = await checkpointWorkingSession({
       ownerId,
-      draftId: draft.draftId,
-      expectedLocalRevision: draft.localRevision,
+      workingSessionId: session.workingSessionId,
+      expectedLocalRevision: session.localRevision,
       collection: nextCollection,
       lastSelectedGiftSetId: giftSetId,
     });
-    await activateHamperWorkingDraft(ownerId, saved.draftId);
+    await activateWorkingSession(ownerId, saved.workingSessionId);
     if (currentOwnerIdRef.current !== ownerId) return;
-    setActiveDraft(saved);
+    setActiveSession(saved);
     setSelectedGiftSetIdState(giftSetId);
-    await refreshDrafts(ownerId);
-    if (currentOwnerIdRef.current === ownerId) setNotice('Đã thêm sản phẩm vào ' + set.name + '. Bản nháp được lưu trên thiết bị này.');
-  }, [catalog, catalogMeta, currentOwnerIdRef, refreshDrafts, userId]);
+    await refreshWorkingSessions(ownerId);
+    if (currentOwnerIdRef.current === ownerId) setNotice('Đã thêm sản phẩm vào ' + set.name + '. Công việc chưa xác nhận được lưu trên thiết bị này.');
+  }, [catalog, catalogMeta, currentOwnerIdRef, refreshWorkingSessions, userId]);
 
   const addToDestination = useCallback(async (input: {
-    draftId?: string;
+    workingSessionId?: string;
     giftSetId?: string;
     createType?: 'display' | 'customer';
     collectionName?: string;
-    customer?: HamperDraftCollection['customer'];
+    customer?: WorkingCollection['customer'];
     giftSetName?: string;
   }): Promise<boolean> => {
     if (!pendingProduct || operationRef.current) return false;
     const ownerId = userId;
-    if (!ownerId || currentOwnerIdRef.current !== ownerId) { setError('Cần phiên đăng nhập nhân viên hợp lệ để tạo bản nháp.'); return false; }
+    if (!ownerId || currentOwnerIdRef.current !== ownerId) { setError('Cần phiên đăng nhập nhân viên hợp lệ để tạo công việc chưa xác nhận.'); return false; }
     const product = pendingProduct;
     if (!product.price.valid || product.price.appliedPrice === null || product.catalogIdentityAmbiguous) {
       setError('Sản phẩm chưa đủ thông tin giá hoặc danh tính để thêm an toàn.');
@@ -274,209 +317,218 @@ export function useHamperCatalogDrafts() {
         const collection = createCollection(input.collectionName, input.createType, input.createType === 'customer' ? input.customer ?? null : null);
         const firstSet = collection.giftSets[0];
         firstSet.name = input.giftSetName?.trim() || 'Bộ quà 01';
+        const lineId = crypto.randomUUID();
         firstSet.lines.push({
-          lineId: crypto.randomUUID(),
+          lineId,
           goldcode: product.goldcode,
           barcode: product.barcode,
           catalogRowId: getHamperCatalogRowId(product, catalog),
           catalogIdentityMode: product.catalogIdentityMode,
           quantityPerSet: pendingQuantity,
+          savedItem: captureWorkingProductSnapshot({
+            lineId, product, quantityPerSet: pendingQuantity, catalogMeta, baseCollectionId: null,
+          }),
           priceBaseline: captureHamperPriceBaseline(product, catalogMeta?.releaseId ?? '', catalogMeta?.snapshotDate ?? ''),
         });
-        const created = await createHamperWorkingDraft({ ownerId, collection });
+        const created = await startWorkingSession({ ownerId, collection });
         if (currentOwnerIdRef.current !== ownerId) return false;
-        setActiveDraft(created);
+        setActiveSession(created);
         setSelectedGiftSetIdState(firstSet.giftSetId);
-        await refreshDrafts(ownerId);
-        if (currentOwnerIdRef.current === ownerId) setNotice('Đã tạo bản nháp và thêm sản phẩm đầu tiên. Bản nháp chỉ lưu trên thiết bị này.');
-      } else if (input.draftId) {
-        const draft = drafts.find((item) => item.draftId === input.draftId) ??
-          await import('./hamperDraftStore').then(({ getHamperWorkingDraft }) => getHamperWorkingDraft(ownerId, input.draftId!));
-        if (!draft) throw new Error('Không tìm thấy bản nháp được chọn.');
-        if (draft.commitIntent) throw new Error('COMMIT_INTENT_UNRESOLVED');
-        let collection = draft.collection;
+        await refreshWorkingSessions(ownerId);
+        if (currentOwnerIdRef.current === ownerId) setNotice('Đã tạo công việc chưa xác nhận và thêm sản phẩm đầu tiên. Công việc chưa xác nhận chỉ lưu trên thiết bị này.');
+      } else if (input.workingSessionId) {
+        const session = workingSessions.find((item) => item.workingSessionId === input.workingSessionId) ??
+          await getWorkingSession(ownerId, input.workingSessionId!);
+        if (!session) throw new Error('Không tìm thấy công việc chưa xác nhận được chọn.');
+        if (session.commitIntent) throw new Error('COMMIT_INTENT_UNRESOLVED');
+        let collection = session.collection;
         let targetId = input.giftSetId;
         if (!targetId) {
           const firstSet = defaultGiftSet();
           collection = { ...collection, giftSets: [...collection.giftSets, firstSet] };
           targetId = firstSet.giftSetId;
         }
-        await persistExistingDraft(draft, collection, targetId, product, pendingQuantity);
+        await persistExistingWorkingSession(session, collection, targetId, product, pendingQuantity);
       } else {
         throw new Error('Chưa xác định bộ quà đích.');
       }
       if (currentOwnerIdRef.current !== ownerId) return false;
       setDestinationOpen(false);
-      setDraftPanelOpen(true);
+      setWorkingPanelOpen(true);
       closeProduct();
-      await refreshDrafts(ownerId);
+      await refreshWorkingSessions(ownerId);
       return true;
     } catch (cause) {
       if (currentOwnerIdRef.current !== ownerId) return false;
       const rawMessage = cause instanceof Error ? cause.message : '';
-      if (rawMessage.includes('LOCAL_REVISION_CONFLICT')) await refreshDrafts(ownerId);
-      const message = toDraftError(cause, 'Không thể lưu sản phẩm vào bản nháp.');
+      if (rawMessage.includes('LOCAL_REVISION_CONFLICT')) await refreshWorkingSessions(ownerId);
+      const message = toWorkingError(cause, 'Không thể lưu sản phẩm vào công việc chưa xác nhận.');
       if (currentOwnerIdRef.current === ownerId) setError(message);
       return false;
     } finally {
       operationRef.current = false;
       setBusy(false);
     }
-  }, [catalog, catalogMeta, closeProduct, currentOwnerIdRef, drafts, pendingProduct, pendingQuantity, persistExistingDraft, refreshDrafts, userId]);
+  }, [catalog, catalogMeta, closeProduct, currentOwnerIdRef, workingSessions, pendingProduct, pendingQuantity, persistExistingWorkingSession, refreshWorkingSessions, userId]);
 
   const requestAdd = useCallback((product: HamperProduct) => {
     setPendingProduct(product);
     setDestinationOpen(true);
   }, []);
 
-  const resumeDraft = useCallback(async (draftId: string): Promise<HamperDraftRecord | null> => {
+  const resumeWorkingSession = useCallback(async (workingSessionId: string): Promise<WorkingSessionRecord | null> => {
     const ownerId = userId;
     if (!ownerId || currentOwnerIdRef.current !== ownerId) return null;
     try {
-      await activateHamperWorkingDraft(ownerId, draftId);
-      const draft = await getHamperWorkingDraft(ownerId, draftId);
-      if (!draft) throw new Error('Không tìm thấy bản nháp.');
+      await activateWorkingSession(ownerId, workingSessionId);
+      const session = await getWorkingSession(ownerId, workingSessionId);
+      if (!session) throw new Error('Không tìm thấy công việc chưa xác nhận.');
       if (currentOwnerIdRef.current !== ownerId) return null;
-      setDrafts((current) => current.map((item) => item.draftId === draftId ? draft : item));
-      setActiveDraft(draft);
-      setSelectedGiftSetIdState(draft.lastSelectedGiftSetId && draft.collection.giftSets.some((set) => set.giftSetId === draft.lastSelectedGiftSetId)
-        ? draft.lastSelectedGiftSetId
-        : draft.collection.giftSets[0]?.giftSetId ?? null);
-      setDraftPanelOpen(true);
-      return draft;
+      setWorkingSessions((current) => current.map((item) => item.workingSessionId === workingSessionId ? session : item));
+      setActiveSession(session);
+      setSelectedGiftSetIdState(session.lastSelectedGiftSetId && session.collection.giftSets.some((set) => set.giftSetId === session.lastSelectedGiftSetId)
+        ? session.lastSelectedGiftSetId
+        : session.collection.giftSets[0]?.giftSetId ?? null);
+      setWorkingPanelOpen(true);
+      return session;
     } catch (cause) {
-      if (currentOwnerIdRef.current === ownerId) setError(cause instanceof Error ? cause.message : 'Không thể mở bản nháp.');
+      if (currentOwnerIdRef.current === ownerId) setError(cause instanceof Error ? cause.message : 'Không thể mở công việc chưa xác nhận.');
       return null;
     }
   }, [currentOwnerIdRef, userId]);
 
-  const removeDraft = useCallback(async (draftId: string): Promise<boolean> => {
+  const abandonWorkingSessionFromUI = useCallback(async (workingSessionId: string): Promise<boolean> => {
     const ownerId = userId;
     if (!ownerId || currentOwnerIdRef.current !== ownerId) return false;
-    const draft = drafts.find((item) => item.draftId === draftId);
-    if (!draft) { setError('Không tìm thấy bản nháp trong thư viện hiện tại. Hãy làm mới trước khi xóa.'); return false; }
-    if (draft.commitIntent) { setError('Bản nháp đang có giao dịch lưu chưa xác định; không thể xóa.'); return false; }
+    const session = workingSessions.find((item) => item.workingSessionId === workingSessionId);
+    if (!session) { setError('Không tìm thấy công việc chưa xác nhận trong danh sách tiếp tục hiện tại. Hãy làm mới trước khi bỏ công việc.'); return false; }
+    if (session.commitIntent) { setError('Công việc chưa xác nhận đang có giao dịch lưu chưa xác định; không thể xóa.'); return false; }
     try {
-      await deleteHamperWorkingDraft(ownerId, draftId, draft.localRevision);
+      await abandonWorkingSession(ownerId, workingSessionId, session.localRevision);
       if (currentOwnerIdRef.current !== ownerId) return false;
-      setDrafts((current) => current.filter((item) => item.draftId !== draftId));
-      if (activeDraft?.draftId === draftId) setActiveDraft(null);
+      setWorkingSessions((current) => current.filter((item) => item.workingSessionId !== workingSessionId));
+      if (activeSession?.workingSessionId === workingSessionId) setActiveSession(null);
       return true;
     } catch (cause) {
       if (currentOwnerIdRef.current === ownerId) {
-        if (cause instanceof Error && cause.message.includes('LOCAL_REVISION_CONFLICT')) await refreshDrafts(ownerId);
-        setError(toDraftError(cause, 'Không thể xóa bản nháp.'));
+        if (cause instanceof Error && cause.message.includes('LOCAL_REVISION_CONFLICT')) await refreshWorkingSessions(ownerId);
+        setError(toWorkingError(cause, 'Không thể xóa công việc chưa xác nhận.'));
       }
       return false;
     }
-  }, [activeDraft, currentOwnerIdRef, drafts, refreshDrafts, userId]);
+  }, [activeSession, currentOwnerIdRef, workingSessions, refreshWorkingSessions, userId]);
 
-  const renameDraft = useCallback(async (draftId: string, name: string) => {
+  const commitActiveWorkingSession = useCallback(async () => {
     const ownerId = userId;
-    if (!ownerId || currentOwnerIdRef.current !== ownerId) return null;
-    const draft = drafts.find((item) => item.draftId === draftId);
-    if (!draft) { setError('Không tìm thấy bản nháp cần đổi tên.'); return null; }
+    const session = activeSession;
+    if (!ownerId || !session || !supabaseClient || currentOwnerIdRef.current !== ownerId || operationRef.current || busy) return null;
+    operationRef.current = true;
+    setBusy(true);
+    setError('');
     try {
-      const renamed = await renameHamperWorkingDraft({
-        ownerId,
-        draftId,
-        expectedLocalRevision: draft.localRevision,
-        name,
-      });
+      const result = await commitHamperWorkingSession({ client: supabaseClient, ownerId, workingSessionId: session.workingSessionId });
       if (currentOwnerIdRef.current !== ownerId) return null;
-      setDrafts((current) => current.map((item) => item.draftId === draftId ? renamed : item));
-      setActiveDraft((current) => current?.draftId === draftId ? renamed : current);
-      setNotice('Đã đổi tên bản nháp trên thiết bị này.');
-      return renamed;
+      setNotice(result.status === 'committed'
+        ? (result.workingSessionRemoved ? 'Đã xác nhận và lưu Bộ quà.' : 'Bộ quà đã được xác nhận; dữ liệu phục hồi cục bộ được giữ lại.')
+        : 'Bộ quà đã có phiên bản mới hơn trên hệ thống. Công việc cục bộ được giữ để đối chiếu.');
+      await refreshWorkingSessions(ownerId);
+      if (result.status === 'committed' && result.workingSessionRemoved) {
+        setActiveSession(null);
+        setWorkingPanelOpen(false);
+      }
+      return result;
     } catch (cause) {
       if (currentOwnerIdRef.current === ownerId) {
-        if (cause instanceof Error && cause.message.includes('LOCAL_REVISION_CONFLICT')) await refreshDrafts(ownerId);
-        setError(toDraftError(cause, 'Không thể đổi tên bản nháp.'));
+        setError(toWorkingError(cause, 'Không thể xác nhận Bộ quà. Công việc vẫn được bảo toàn để tiếp tục.'));
+        await refreshWorkingSessions(ownerId);
       }
       return null;
+    } finally {
+      operationRef.current = false;
+      setBusy(false);
     }
-  }, [currentOwnerIdRef, drafts, refreshDrafts, userId]);
+  }, [activeSession, busy, currentOwnerIdRef, refreshWorkingSessions, userId]);
 
-  const readQuarantinedDraft = useCallback(async (quarantineId: string) => {
+  const readQuarantinedWorkingSession = useCallback(async (quarantineId: string) => {
     const ownerId = userId;
     if (!ownerId || currentOwnerIdRef.current !== ownerId) return undefined;
-    return getHamperQuarantinedDraft(ownerId, quarantineId);
+    return getWorkingSessionQuarantine(ownerId, quarantineId);
   }, [currentOwnerIdRef, userId]);
 
-  const restoreQuarantinedDraft = useCallback(async (quarantineId: string) => {
+  const restoreQuarantinedWorkingSession = useCallback(async (quarantineId: string) => {
     const ownerId = userId;
     if (!ownerId || currentOwnerIdRef.current !== ownerId) return null;
     try {
-      const restored = await restoreHamperQuarantinedDraft(ownerId, quarantineId);
+      const restored = await restoreWorkingSessionQuarantine(ownerId, quarantineId);
       if (currentOwnerIdRef.current !== ownerId) return null;
-      setActiveDraft(restored);
+      setActiveSession(restored);
       setSelectedGiftSetIdState(restored.lastSelectedGiftSetId ?? restored.collection.giftSets[0]?.giftSetId ?? null);
-      await refreshDrafts(ownerId);
-      if (currentOwnerIdRef.current === ownerId) setNotice('Đã khôi phục bản nháp vào thư viện trên thiết bị này.');
+      await refreshWorkingSessions(ownerId);
+      if (currentOwnerIdRef.current === ownerId) setNotice('Đã khôi phục công việc chưa xác nhận vào danh sách công việc cần tiếp tục trên thiết bị này.');
       return restored;
     } catch (cause) {
-      if (currentOwnerIdRef.current === ownerId) setError(cause instanceof Error ? cause.message : 'Không thể khôi phục bản nháp.');
+      if (currentOwnerIdRef.current === ownerId) setError(cause instanceof Error ? cause.message : 'Không thể khôi phục công việc chưa xác nhận.');
       return null;
     }
-  }, [currentOwnerIdRef, refreshDrafts, userId]);
+  }, [currentOwnerIdRef, refreshWorkingSessions, userId]);
 
   const selectGiftSet = useCallback((giftSetId: string) => {
     setSelectedGiftSetIdState(giftSetId);
     const ownerId = userId;
-    if (!activeDraft || !ownerId || currentOwnerIdRef.current !== ownerId ||
-        !activeDraft.collection.giftSets.some((set) => set.giftSetId === giftSetId)) return;
-    void updateHamperWorkingDraftContext({
+    if (!activeSession || !ownerId || currentOwnerIdRef.current !== ownerId ||
+        !activeSession.collection.giftSets.some((set) => set.giftSetId === giftSetId)) return;
+    void updateWorkingSessionContext({
       ownerId,
-      draftId: activeDraft.draftId,
-      expectedLocalRevision: activeDraft.localRevision,
+      workingSessionId: activeSession.workingSessionId,
+      expectedLocalRevision: activeSession.localRevision,
       selectedGiftSetId: giftSetId,
     }).then((updated) => {
       if (currentOwnerIdRef.current !== ownerId) return;
-      setActiveDraft(updated);
-      setDrafts((current) => current.map((item) => item.draftId === updated.draftId ? updated : item));
+      setActiveSession(updated);
+      setWorkingSessions((current) => current.map((item) => item.workingSessionId === updated.workingSessionId ? updated : item));
     }).catch((cause) => {
       if (currentOwnerIdRef.current === ownerId) {
-        setError(toDraftError(cause, 'Không thể lưu vị trí bộ quà đang mở.'));
-        void refreshDrafts(ownerId);
+        setError(toWorkingError(cause, 'Không thể lưu vị trí bộ quà đang mở.'));
+        void refreshWorkingSessions(ownerId);
       }
     });
-  }, [activeDraft, currentOwnerIdRef, refreshDrafts, userId]);
+  }, [activeSession, currentOwnerIdRef, refreshWorkingSessions, userId]);
 
-  const updateDraftCollection = useCallback(async (collection: HamperDraftCollection) => {
+  const updateWorkingCollection = useCallback(async (collection: WorkingCollection) => {
     const ownerId = userId;
-    if (!activeDraft || !ownerId || currentOwnerIdRef.current !== ownerId || busy || operationRef.current) return;
-    if (activeDraft.commitIntent) { setError('Bản nháp đang có thao tác lưu chưa xác định kết quả. Cần khôi phục trước khi chỉnh sửa.'); return; }
+    if (!activeSession || !ownerId || currentOwnerIdRef.current !== ownerId || busy || operationRef.current) return;
+    if (activeSession.commitIntent) { setError('Công việc chưa xác nhận đang có thao tác lưu chưa xác định kết quả. Cần khôi phục trước khi chỉnh sửa.'); return; }
     operationRef.current = true;
     setBusy(true);
     try {
-      const saved = await saveHamperWorkingDraft({
+      const saved = await checkpointWorkingSession({
         ownerId,
-        draftId: activeDraft.draftId,
-        expectedLocalRevision: activeDraft.localRevision,
+        workingSessionId: activeSession.workingSessionId,
+        expectedLocalRevision: activeSession.localRevision,
         collection,
       });
       if (currentOwnerIdRef.current !== ownerId) return;
-      setActiveDraft(saved);
-      await refreshDrafts(ownerId);
+      setActiveSession(saved);
+      await refreshWorkingSessions(ownerId);
     } catch (cause) {
       if (currentOwnerIdRef.current === ownerId) {
-        setError(toDraftError(cause, 'Không thể lưu thay đổi bản nháp.'));
-        await refreshDrafts(ownerId);
+        setError(toWorkingError(cause, 'Không thể lưu thay đổi công việc chưa xác nhận.'));
+        await refreshWorkingSessions(ownerId);
       }
     } finally {
       operationRef.current = false;
       setBusy(false);
     }
-  }, [activeDraft, busy, currentOwnerIdRef, refreshDrafts, userId]);
+  }, [activeSession, busy, currentOwnerIdRef, refreshWorkingSessions, userId]);
 
-  const selectedGiftSet = activeDraft?.collection.giftSets.find((item) => item.giftSetId === selectedGiftSetId) ?? null;
+  const selectedGiftSet = activeSession?.collection.giftSets.find((item) => item.giftSetId === selectedGiftSetId) ?? null;
 
   return {
     userId, authReady, catalog, catalogMeta, catalogReady, results, query, setQuery,
-    drafts, quarantinedDrafts, activeDraft, selectedGiftSet, selectedGiftSetId, setSelectedGiftSetId: selectGiftSet,
+    workingSessions, quarantinedSessions, activeSession, selectedGiftSet, selectedGiftSetId, setSelectedGiftSetId: selectGiftSet,
     detailProduct, pendingQuantity, setPendingQuantity, openProduct, closeProduct,
     destinationOpen, setDestinationOpen, pendingProduct, requestAdd, addToDestination,
-    busy, error, setError, notice, setNotice, draftsReady, draftPanelOpen, setDraftPanelOpen,
-    migrationWarning, refreshDrafts, resumeDraft, removeDraft, renameDraft, readQuarantinedDraft, restoreQuarantinedDraft, updateDraftCollection,
+    busy, error, setError, notice, setNotice, sessionsReady, workingPanelOpen, setWorkingPanelOpen,
+    migrationWarning, refreshWorkingSessions, resumeWorkingSession, abandonWorkingSessionFromUI, readQuarantinedWorkingSession, restoreQuarantinedWorkingSession, updateWorkingCollection, commitActiveWorkingSession,
   };
 }

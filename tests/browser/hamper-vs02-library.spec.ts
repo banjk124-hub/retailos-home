@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const fixture = '/tests/fixtures/hamper-vs01.html';
 
-test('HMP-RD-05 VS-02 isolates corrupt drafts and provides the full owner-scoped Draft Library lifecycle', async ({ page, context }) => {
+test('HMP-RA-03D Working Session recovery resumes local work, protects pending commit and quarantines corrupt records', async ({ page, context }) => {
   await context.addInitScript(() => {
     const encode = (value: string) => btoa(value).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
     const ownerId = sessionStorage.getItem('hamper-test-owner') || 'employee-a';
@@ -87,7 +87,7 @@ test('HMP-RD-05 VS-02 isolates corrupt drafts and provides the full owner-scoped
         payloadFingerprint: 'vs02-pending-intent', createdAt: new Date().toISOString(), outcomeUnknown: true,
       },
     });
-    return { displayDraftId: display.draftId, secondGiftSetId: setB, customerDraftId: customer.draftId };
+    return { displayWorkingSessionId: display.draftId, secondGiftSetId: setB };
   });
 
   await page.evaluate(() => new Promise<void>((resolve, reject) => {
@@ -97,77 +97,67 @@ test('HMP-RD-05 VS-02 isolates corrupt drafts and provides the full owner-scoped
       const db = request.result;
       const tx = db.transaction(['working-drafts', 'active-working-drafts'], 'readwrite');
       tx.objectStore('working-drafts').put({
-        draftId: 'corrupt-draft-a',
+        draftId: 'corrupt-working-session-a',
         ownerId: 'employee-a',
         schemaVersion: 999,
         localRevision: 7,
         collection: { collectionType: 'invalid', name: 'Damaged record', giftSets: [] },
-        opaquePayload: { mustPreserve: true, source: 'vs02-fixture' },
+        opaquePayload: { mustPreserve: true, source: 'ra03d-fixture' },
       });
       tx.objectStore('active-working-drafts').put({
-        ownerId: 'employee-a', draftId: 'corrupt-draft-a', updatedAt: new Date().toISOString(),
+        ownerId: 'employee-a', draftId: 'corrupt-working-session-a', updatedAt: new Date().toISOString(),
       });
       tx.oncomplete = () => { db.close(); resolve(); };
-      tx.onerror = () => reject(tx.error ?? new Error('Could not seed corrupt draft.'));
+      tx.onerror = () => reject(tx.error ?? new Error('Could not seed corrupt Working Session.'));
     };
   }));
 
   await page.reload();
   await expect(page.locator('#ready')).toHaveText('ready');
-  await page.getByRole('button', { name: /Bản nháp/ }).click();
-  await expect(page.getByRole('heading', { name: 'Bản nháp trên thiết bị này' })).toBeVisible();
+  await page.locator('.hamper-vs01__header-actions').getByRole('button', { name: /^Công việc/ }).click();
+  const workingDrawer = page.locator('.hamper-vs01__draft-inspector');
+  await expect(workingDrawer).toBeVisible();
+  await workingDrawer.getByRole('button', { name: /^(Công việc|Xem công việc) cần tiếp tục$/ }).click();
+  await expect(page.getByRole('heading', { name: 'Công việc chưa xác nhận' })).toBeVisible();
 
   const displayCard = page.locator('.hamper-vs02__draft-card').filter({ hasText: 'Bộ trưng bày kiểm thử' });
   const customerCard = page.locator('.hamper-vs02__draft-card').filter({ hasText: 'Bộ quà khách hàng kiểm thử' });
   const pendingCard = page.locator('.hamper-vs02__draft-card').filter({ hasText: 'Giao dịch đang chờ đối chiếu' });
+  const quarantineCard = page.locator('.hamper-vs02__recovery-card');
+
   await expect(displayCard).toBeVisible();
   await expect(customerCard).toBeVisible();
   await expect(pendingCard).toBeVisible();
-  await expect(page.locator('.hamper-vs02__recovery-card').filter({ hasText: 'corrupt-draft-a' })).toBeVisible();
+  await expect(pendingCard.getByRole('button', { name: /Đối chiếu|khôi phục/i })).toBeEnabled();
+  await expect(pendingCard.getByRole('button', { name: 'Bỏ công việc' })).toBeDisabled();
+  await expect(quarantineCard).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Có thể tiếp tục' })).toBeVisible();
 
-  await displayCard.getByRole('button', { name: /Bộ trưng bày kiểm thử/ }).click();
-  await expect(page.locator('.hamper-vs02__inspector-name')).toHaveText('Bộ trưng bày kiểm thử');
-  await expect(page.locator('.hamper-vs02__set-list')).toContainText('Bộ quà 01');
-  await expect(page.locator('.hamper-vs02__set-list')).toContainText('Bộ quà 02');
-  await page.screenshot({ path: 'test-results/hamper-vs02-desktop-library-inspector.png', animations: 'disabled' });
+  // A customer Collection can be explicitly abandoned, while a pending Commit Intent cannot.
+  await customerCard.getByRole('button', { name: 'Bỏ công việc' }).click();
+  const abandonDialog = page.getByRole('alertdialog', { name: 'Bỏ công việc chưa xác nhận?' });
+  await expect(abandonDialog).toContainText('Bộ quà khách hàng kiểm thử');
+  await expect(abandonDialog).toContainText('Không có Hamper đã cam kết nào bị ảnh hưởng.');
+  await abandonDialog.getByRole('button', { name: 'Xác nhận bỏ công việc' }).click();
+  await expect(customerCard).toHaveCount(0);
 
-  await displayCard.locator('summary').click();
-  await displayCard.getByRole('button', { name: 'Đổi tên' }).click();
-  const renameDialog = page.getByRole('dialog', { name: 'Đổi tên bản nháp' });
-  await expect(renameDialog).toBeVisible();
-  await renameDialog.getByLabel('Tên bản nháp').fill('Bộ trưng bày đã đổi tên');
-  await renameDialog.getByRole('button', { name: 'Lưu tên' }).click();
-  await expect(page.locator('.hamper-vs02__draft-card').filter({ hasText: 'Bộ trưng bày đã đổi tên' })).toBeVisible();
-
-  await pendingCard.locator('summary').click();
-  await expect(pendingCard.getByRole('button', { name: 'Đổi tên' })).toBeDisabled();
-  await expect(pendingCard.getByRole('button', { name: 'Xóa bản nháp' })).toBeDisabled();
-
-  await customerCard.locator('summary').click();
-  await customerCard.getByRole('button', { name: 'Xóa bản nháp' }).click();
-  const deleteDialog = page.getByRole('alertdialog', { name: 'Xóa bản nháp này?' });
-  await expect(deleteDialog).toContainText('Bộ quà khách hàng kiểm thử');
-  await expect(deleteDialog).toContainText('Không có Pick Collection đã Commit nào bị Archive hoặc xóa.');
-  await deleteDialog.getByRole('button', { name: 'Xóa bản nháp' }).click();
-  await expect(page.locator('.hamper-vs02__draft-card').filter({ hasText: 'Bộ quà khách hàng kiểm thử' })).toHaveCount(0);
-
-  const recoveryCard = page.locator('.hamper-vs02__recovery-card').filter({ hasText: 'corrupt-draft-a' });
+  // Export must preserve the original quarantined payload; restore must not discard an invalid record.
   const downloadPromise = page.waitForEvent('download');
-  await recoveryCard.getByRole('button', { name: 'Xuất dữ liệu gốc' }).click();
+  await quarantineCard.getByRole('button', { name: 'Xuất dữ liệu' }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toContain('corrupt-draft-a');
-  await recoveryCard.getByRole('button', { name: 'Thử khôi phục' }).click();
-  await expect(page.getByRole('alert')).toContainText('chưa tương thích');
-  await expect(recoveryCard).toBeVisible();
+  expect(download.suggestedFilename()).toContain('corrupt-working-session-a');
+  await quarantineCard.getByRole('button', { name: 'Thử khôi phục' }).click();
+  await expect(page.locator('.hamper-vs02__notice.is-error[role="alert"]')).toContainText('Bản ghi gốc vẫn chưa tương thích');
+  await expect(quarantineCard).toBeVisible();
 
   const quarantineRaw = await page.evaluate(async () => {
     const store = await import('/src/features/seasonal/hamper/hamperDraftStore.ts');
     const library = await store.listHamperDraftLibrary('employee-a');
-    const item = library.quarantined.find((entry) => entry.originalDraftId === 'corrupt-draft-a');
+    const item = library.quarantined.find((entry) => entry.originalDraftId === 'corrupt-working-session-a');
     return item ? store.getHamperQuarantinedDraft('employee-a', item.quarantineId) : undefined;
   });
   expect(quarantineRaw).toMatchObject({
-    rawRecord: { schemaVersion: 999, opaquePayload: { mustPreserve: true, source: 'vs02-fixture' } },
+    rawRecord: { schemaVersion: 999, opaquePayload: { mustPreserve: true, source: 'ra03d-fixture' } },
   });
 
   const ownerB = await page.evaluate(async () => {
@@ -177,17 +167,21 @@ test('HMP-RD-05 VS-02 isolates corrupt drafts and provides the full owner-scoped
   expect(ownerB).toEqual({ drafts: [], quarantined: [] });
   expect(remoteMutations).toEqual([]);
 
-  const renamedCard = page.locator('.hamper-vs02__draft-card').filter({ hasText: 'Bộ trưng bày đã đổi tên' });
-  await renamedCard.getByRole('button', { name: 'Tiếp tục' }).click();
-  await expect(page.locator('.hamper-vs01__active-draft-name')).toContainText('Bộ trưng bày đã đổi tên');
+  // Resume is contextual: it closes recovery and restores the local Collection/Gift Set context.
+  await displayCard.getByRole('button', { name: 'Tiếp tục' }).click();
+  await expect(page.locator('.hamper-vs01__active-draft-name')).toContainText('Bộ trưng bày kiểm thử');
   await expect(page.locator('.hamper-vs01__field select')).toHaveValue(seeded.secondGiftSetId);
+  await expect(page.locator('.hamper-vs02')).toHaveCount(0);
 
+  // The same recovery path remains responsive on mobile without horizontal overflow.
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: 'Mở thư viện bản nháp' }).click();
-  await expect(page.locator('.hamper-vs02__layout')).toHaveCSS('display', 'flex');
-  await expect(renamedCard.getByRole('button', { name: /Bộ trưng bày đã đổi tên/ })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.hamper-vs02__inspector-name')).toHaveText('Bộ trưng bày đã đổi tên');
+  // Resume restores the local Working Session drawer; do not click behind its modal backdrop.
+  const mobileWorkingDrawer = page.locator('.hamper-vs01__draft-inspector');
+  await expect(mobileWorkingDrawer).toBeVisible();
+  await mobileWorkingDrawer.getByRole('button', { name: 'Công việc cần tiếp tục' }).click();
+  await expect(page.locator('.hamper-vs02')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Công việc chưa xác nhận' })).toBeVisible();
   const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(mobileOverflow).toBe(false);
-  await page.screenshot({ path: 'test-results/hamper-vs02-mobile-library.png', animations: 'disabled' });
+  await page.screenshot({ path: 'test-results/hamper-working-session-recovery-mobile.png', animations: 'disabled' });
 });

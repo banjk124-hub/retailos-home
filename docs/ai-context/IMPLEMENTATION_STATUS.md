@@ -1,3 +1,5 @@
+> **Latest Hamper checkpoint (2026-12-17):** PR #370 is the implementation review record; exact-head CI #4091 / run `49976047216` passed on the final implementation and terminology-correction head. Consult the live PR for its current merge status. Current Hamper state and remaining gates are tracked in [Hamper README](../seasonal/hamper/README.md), [Product Completion Charter](../seasonal/hamper/HAMPER_PRODUCT_COMPLETION_CHARTER.md), and [AI Handoff](./AI_HANDOFF.md).  
+
 # Current implementation status — repository-wide snapshot (2026-12-14)
 
 **Latest inspected DEV `main`:** `06a81ae51d498cf66e0bae4f4a4d5f82dfb98507` (2026-12-14 documentation handoff commit).  

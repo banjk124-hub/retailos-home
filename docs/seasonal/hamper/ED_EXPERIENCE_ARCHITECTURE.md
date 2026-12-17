@@ -6,6 +6,8 @@
 **Scope:** Information architecture, surfaces, desktop/mobile compositions, visual language, interaction contracts, motion physics, journey choreography, overlap audit and acceptance criteria.  
 **Non-scope:** Application source implementation, SQL/schema/RPC/RLS, physical persistence design, pricing-policy decisions, POS bundle-code/checkout, production rollout. Those belong to RD-03 onward or a separately approved business decision.
 
+> **Current lifecycle correction — 2026-12-17:** This HMP-RD-02 document remains a historical design reference for valid Catalog, Product Detail, Gift Set composition, Collection Review, committed Collection and motion principles. Its former Draft Library, user-managed Working Draft CRUD and Draft-navigation surfaces are superseded by the [Hamper Product Completion Charter](./HAMPER_PRODUCT_COMPLETION_CHARTER.md) and [RA-03 Working Session architecture](./RA03_TRANSIENT_WORKING_STATE_ARCHITECTURE.md). The active local continuation surface is `HamperWorkingSessionRecoveryView`; do not implement a Draft Library. Final journeys and surface boundaries must be reconciled in RA-05 before later VS implementation.
+
 ---
 
 ## 1. Design intent

@@ -86,16 +86,16 @@ This entry records scope correction only; it does not claim implementation, runt
 - Added a transactional compatibility bridge from the legacy `saveHamperWorkingState` API into the v4 legacy Draft; legacy clear cannot erase other Draft IDs or unresolved commit outcomes.
 - Added nested repository contracts for Collection/Gift Set/Product Line commit, archive, detail read and full sync snapshot.
 - Added app/session-scoped `collection.changed` subscription. Event payload is an invalidation hint only; the receiver reads authoritative Collection state or a full active snapshot before committing cache.
-- Applied DEV migrations `20261215163200`, `20261215163236`, `20261215163253`, `20261215163323`, `20261215163415` and `20261215164720`. DEV backfill verified one legacy parent, one Gift Set and three Product Lines with no orphan/missing rows. Flat table remains a temporary read projection; legacy writes are fenced after nested schema version 2.
+- Applied DEV migrations `20261215163200`, `20261215163236`, `20261215163253`, `20261215163323`, `20261215163415`, `20261215164314`, `20261215164554` and `20261215170119`. DEV backfill verified one legacy parent, one Gift Set and three Product Lines with no orphan/missing rows. Flat table remains a temporary read projection; legacy writes are fenced after nested schema version 2.
 - SQL contract assertions passed. Authenticated transactional DEV test passed create, idempotent replay, mismatched-payload rejection, snapshot, revision update/conflict, archive and authoritative reconciliation; all test writes were rolled back.
 - Verified child RLS and read-only authenticated grants, anonymous RPC denial, public SECURITY INVOKER wrappers and private SECURITY DEFINER implementation boundary. Supabase advisor has no new unindexed foreign-key finding after actor index addition; existing private-ledger INFO and leaked-password WARN remain.
 - Production was not inspected or changed. Exact-head PR CI remains open; RD-05 UI cutover and RD-06 two-device/physical-device acceptance have not been claimed.
 
 - Follow-up DEV transaction verified the legacy RPC still accepts duplicate GOLDCODE rows, mirrors its v1 rows into one nested Gift Set, publishes the new invalidation topic, and is fenced from overwriting/archiving a schema-v2 Collection. Nested commit preserves duplicate GOLDCODE rows across separate Gift Sets. The entire test transaction was rolled back.
 
-- Added migration `20261215164720` to return privacy-safe archive tombstones and remove an unused Product Line GOLDCODE index. A second authenticated DEV transaction verified legacy duplicate-GOLDCODE dual-write, nested multi-Gift-Set commit, legacy write/archive fencing, and that archived read/commit results omit customer and Product Line payloads. Test transaction rolled back.
+- Added migration `20261215164554` to return privacy-safe archive tombstones and remove an unused Product Line GOLDCODE index. A second authenticated DEV transaction verified legacy duplicate-GOLDCODE dual-write, nested multi-Gift-Set commit, legacy write/archive fencing, and that archived read/commit results omit customer and Product Line payloads. Test transaction rolled back.
 
-- Added migration `20261215164720` to make both nested and legacy Realtime events invalidation-only. Legacy clients receive `requiresSnapshot=true`; this avoids embedding a stale pre-child-write snapshot captured by the parent trigger. DEV SQL contract assertions passed after this migration.
+- Added migration `20261215170119` to make both nested and legacy Realtime events invalidation-only. Legacy clients receive `requiresSnapshot=true`; this avoids embedding a stale pre-child-write snapshot captured by the parent trigger. DEV SQL contract assertions passed after this migration.
 
 - Added `hamperCommitCoordinator.ts` to orchestrate Working Draft → persisted commit intent → idempotent Collection RPC → authoritative detail read → Replicated Cache → local intent resolution → safe Draft deletion. Create intents support a null Collection ID at revision zero. Unknown network outcomes keep the request ID for retry; definitive SQLSTATE/PGRST errors release the intent; superseded remote revisions retain the Draft.
 - Added browser tests for successful create commit, authoritative cache update, unknown-outcome retry with the same request ID, create-intent resolution and definitive rejection recovery.
@@ -111,3 +111,32 @@ This entry records scope correction only; it does not claim implementation, runt
 - Fixed legacy workspace cleanup so it cannot delete an upgraded/newer multi-draft record. Legacy Working State and v4 mirror are written atomically, then verified in a fresh readonly transaction.
 - Exact-head CI #3824 / run `49601832379` passed on `99095c50733ae58764be9317cc02eee424b84562`; 46 browser tests passed. PR #364 is ready for review and has not been merged.
 - RD-05 remains responsible for the redesigned UI/Draft Library cutover. RD-06 remains responsible for two-device, offline and physical-device acceptance.
+
+
+## 2026-12-17 — RA-04 migration and security closure; RA-03 implementation
+
+- Read-only DEV verification confirmed the installed `private.broadcast_tet_hamper_change()` definition and its restricted ACL match the invalidation-only migration source now tracked as `20261215170119_tet_hamper_legacy_broadcast_invalidation_only.sql`. The previous same-purpose file stamped `20261215164720` was removed from the DEV source chain; no SQL was applied and the live migration ledger was not edited.
+- `public.account_directory_revision` remains RLS-enabled with no client policy by design. Explicit privilege checks show anon/authenticated have no table privileges; only `service_role` and `postgres` have access. The `employee_accounts_directory_revision` trigger and its SECURITY DEFINER function are the trusted update path. Added a read-only SQL contract test to prevent accidental exposure or speculative client policy creation.
+- RA-03A uses a domain-facing Working Session adapter over IndexedDB v5; physical `working-drafts`/legacy fields are compatibility storage only. No IndexedDB version change or record deletion is part of this slice.
+- RA-03B/C add immutable commit payload persistence, server receipt checkpointing and conservative SQLSTATE classification. A transport/ambiguous PostgREST failure keeps the same request ID and frozen payload for reconciliation.
+- RA-03D/E replace the user-managed Draft Library journey with contextual continuation/recovery and an explicit abandon action. Legacy store exports remain behind the adapter while tests/compatibility migration prove retirement safe.
+- No Production account, database mutation, new Supabase schema, or remote client data change was performed. Exact-head CI is the gate for these repository changes; device and two-user acceptance remain separate.
+
+## 2026-12-17 — RA-04 closure and first RA-03A–E implementation slice
+
+- Closed the DEV migration version/source mismatch without altering the live migration ledger: canonical invalidation-only source is now 20261215170119_tet_hamper_legacy_broadcast_invalidation_only.sql; drifted 20261215164720 source file is removed. The exact installed private.broadcast_tet_hamper_change() body, trigger binding and restricted ACL were rechecked. The original applied SQL bytes are not retained by the migration ledger, so this is installed-object/source and ACL parity, not byte-for-byte historical artifact verification.
+- Closed the public.account_directory_revision security review: RLS remains on; anon/authenticated have no direct table privileges; only trusted service_role/postgres access; employee_accounts_directory_revision trigger remains the update path. Added supabase/tests/account_directory_revision_security_contract.sql and source-contract assertions.
+- RA-03A adds hamperWorkingSession.ts as the domain adapter over IndexedDB v5. It maps the legacy persisted key internally and keeps physical stores, owner isolation, CAS, migration diagnostics and quarantine unchanged.
+- RA-03B/C persist immutable Commit Intent payload and server Commit Receipt before authoritative readback/cache cleanup; ambiguous PGRST/network failures reuse the same request ID and frozen payload. Added browser coverage for receipt-first recovery without a second mutation.
+- RA-03D/E replace the active Draft Library flow with contextual Working Session recovery, explicit abandon and Collection Review/commit. Product Line snapshots now retain Catalog release/date and original captured price while quantity edits update only quantity. No stock reservation, stock issue or POS transaction is created.
+- Supabase schema/data, RPC, RLS, grants, live migration ledger and Production were not modified. Exact-head CI and authenticated device acceptance are still pending.
+
+
+## 2026-12-17 — RA-03 modal regression, exact-head CI and RA-03F UI retirement
+
+- CI #4079 / #4081 exposed three browser failures caused by tests clicking the page Header behind an already-open Working Session modal. Runtime intentionally opens the drawer after first Add/Resume; its backdrop and focus boundary correctly block outside interaction. Preserved the modal layering contract and corrected tests to use the in-drawer continuation action.
+- CI #4084 passed responsive/runtime tests and 50/51 Data Platform tests; the remaining failure was an obsolete expected conflict-message string. Updated the assertion to the current Working Session copy without changing runtime behavior.
+- Exact-head CI #4085 passed on `10c45650e400b72682a69cfdd7d5abdf12544c4d`: preflight, Auth Worker, Data Worker, 6 responsive/runtime tests and 51 Data Platform browser tests.
+- Exact-branch source consumer audit found no active source/test imports of `HamperDraftLibraryView.tsx`; the active route uses `HamperWorkingSessionRecoveryView.tsx`. Removed the dead Draft Library UI component. Retained `hamper-vs02.css` because the recovery view uses it.
+- Retained IndexedDB v5 physical stores, `hamperDraftStore.ts` behind the Working Session adapter, migration/quarantine metadata and legacy flat RPCs. Their removal remains gated by persisted-data, call-site and deployed-client proof.
+- No Supabase schema/data/RPC/RLS/grant mutation, Production access or deployment was performed. Authenticated DEV transaction, two-device/reconnect, iOS/Android and accessibility acceptance remain open.

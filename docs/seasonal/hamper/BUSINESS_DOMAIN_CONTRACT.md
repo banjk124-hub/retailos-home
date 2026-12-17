@@ -1,11 +1,13 @@
 # Hamper — Domain & Business Contract
 
-**Status:** Owner-confirmed business authority; implemented progressively through RD-04 and RD-05. Current slice acceptance is tracked in RD-05.
+**Status:** Owner-confirmed domain authority for Collection, Gift Set, Product Line, customer planning, quantity and pricing invariants. The local Working State / Working Session lifecycle and Commit boundary are governed by RA-03 and the Hamper Product Completion Charter.
 **Baseline:** \`main\` at \`61268dd672297e7662f4d6ec54f33f971ffd3cd7\`.
 **Scope:** Domain vocabulary, business invariants, Working/Committed/Replicated state boundaries, pricing semantics, commands and acceptance requirements.
 **Supersedes:** The provisional three-purpose model (Operational / Customer Consultation / Temporary Working Basket) and the Product Explorer → Temporary Working Basket → convert flow recorded in earlier Hamper documents. Those are not current requirements.
 
-This document is the domain authority for HMP-RD-01. It does not prescribe physical SQL table names, UI layout, animation engine, or a final Supabase payload. Those are downstream design decisions constrained by this contract.
+This document remains authoritative for business entities and invariants. RA-03 owns the transient local Working State / device-local Working Session lifecycle, Commit Intent/Receipt and recovery protocol. This contract does not prescribe physical SQL table names, UI layout, animation engine or final Supabase payload.
+
+> **Lifecycle authority correction — 2026-12-17:** The Collection/Gift Set/Product Line vocabulary, quantity rules, customer planning and pricing invariants in this contract remain valid. Its earlier **Working Draft / Draft Library** business-entity model is superseded by [RA-03 Transient Working State & PCR-01 Architecture](./RA03_TRANSIENT_WORKING_STATE_ARCHITECTURE.md). Before confirmation, the employee is preparing transient local Working State; a Working Session is only a device-local recovery envelope. Do not expose Draft Library CRUD, rename or TTL semantics. Physical `draft_id` keys/store names are compatibility details, not business identity.
 
 ---
 
@@ -127,22 +129,21 @@ All quantities must be finite positive integers. Zero quantity is represented by
 
 The domain has three distinct state classes. They are not interchangeable.
 
-### 4.1 Working Draft — device-local and unfinished
+### 4.1 Transient Working State — device-local and unfinished
 
-A Working Draft is an editable, unfinished local representation of a Pick Collection.
+Before explicit confirmation, the employee is preparing a Collection in transient local Working State. This is not a business Draft entity.
+
+A Working Session is a technical, device-local recovery envelope around that state. It is not a user-managed business object and is not exposed as a Draft Library.
 
 Requirements:
-- Multiple drafts per employee/device context are supported.
-- Every draft has its own stable \`draft_id\`.
-- Switching between drafts must not discard, overwrite or require committing another draft.
-- Drafts survive route changes, feature view changes, ordinary app restarts and recoverable offline sessions.
-- Draft autosave is local persistence only; it must not call the committed Collection RPC or emit Hamper realtime events.
-- Draft Library supports resume, inspect, rename and delete.
-- Deleting a draft affects only that local draft. It must not archive/delete a committed Collection.
-- A draft may be created lazily when the user performs the first Add-to-Collection action. Browsing or opening Product Detail alone does not create one.
-- When the user starts from an existing committed Collection for editing, the implementation must make the edit/working copy boundary explicit and preserve the committed revision used as its base.
-
-A draft is not a Cloud-shared record. Cross-device draft sync is not part of this contract.
+- Catalog browse, search, filter, barcode lookup and Product Detail inspection do not create Working State.
+- The first meaningful Add/task mutation creates or opens a local Working Session.
+- Checkpoints remain local, owner-isolated and revision-guarded; they survive route changes, ordinary app restarts and recoverable offline sessions.
+- A session can be resumed/recovered or explicitly abandoned. Do not expose rename, Draft CRUD, user-managed library, silent TTL deletion or delete-on-logout behavior.
+- Multiple local sessions may exist as a technical recovery capability, but must not be presented as a Draft Library or business collection.
+- Local checkpoint/autosave never calls the committed Collection RPC and never emits Hamper Realtime events.
+- Editing an existing committed Collection uses a revision-bound local copy and preserves its base committed revision.
+- Legacy `draft_id` fields and physical IndexedDB store names are compatibility details; feature/domain contracts use Working Session semantics.
 
 ### 4.2 Committed Collection — authoritative shared business record
 
@@ -155,7 +156,7 @@ Requirements:
 - Commit uses expected-revision/concurrency protection and an idempotency key.
 - A successful commit is the only event that publishes a new shared business state.
 - Updating an existing Collection creates a new committed revision; it must not silently mutate the previous committed state in a way that bypasses revision checks.
-- Archive/delete semantics for committed records remain separate from local draft deletion. The initial implementation should preserve the existing archive model unless a distinct permanent-delete requirement is approved.
+- Archive semantics for committed Collections remain separate from explicitly abandoning a device-local Working Session. The initial implementation preserves the existing committed archive model; no permanent-delete requirement is implied.
 
 ### 4.3 Replicated Cache — per-device committed projection
 
@@ -163,48 +164,45 @@ A Replicated Cache is a local copy of committed Collections on another device.
 
 Requirements:
 - It is a cache/projection, not the authority.
-- Realtime event is an invalidation/change notification, not a complete trusted record and not a transport for Working Drafts.
+- Realtime event is an invalidation/change notification, not a complete trusted record and not a transport for uncommitted Working State.
 - On event, receiving device reconciles against the current committed source using collection identity and revision.
 - Ignore stale or duplicate revisions.
 - Handle an archived/deleted/missing Collection by removing or marking the corresponding committed cache entry according to the committed source state.
-- Never let a replicated update overwrite an unrelated local Working Draft.
+- Never let a replicated update overwrite or mutate local Working State.
 - Do not continuously query realtime or poll the cloud to refresh full Collection content.
 - Reuse existing Broadcast/Replay, revision and snapshot reconciliation mechanisms where their contracts fit; extend only where the nested Collection model requires it.
 
 ### 4.4 State transition summary
 
-\`\`\`text
-Catalog browse
-  └─ no draft is created
+```text
+Catalog browse / Product Detail
+  └─ no Working State or Working Session is created
 
-First Add action
-  └─ create/resume a local Working Draft
-       ├─ local autosave
-       ├─ edit Collection / Gift Sets / Product Lines
-       ├─ leave and resume
-       ├─ create or switch to another draft
-       └─ delete this draft locally
+First meaningful Add / task mutation
+  └─ transient local Working State in a device-local Working Session
+       ├─ local durable checkpoints
+       ├─ compose Collection / Gift Sets / Product Lines
+       ├─ leave and recover/resume
+       └─ explicitly abandon unconfirmed work
 
-Explicit Commit
-  └─ atomic committed Collection revision
-       └─ emit post-commit change event
+Explicit successful Commit
+  └─ authoritative committed Collection revision
+       └─ emit post-commit invalidation event
             └─ other devices reconcile committed cache
-\`\`\`
+```
 
-There is no implicit transition from local draft to committed state. No realtime event is emitted for draft autosave, draft switching, Product Detail browsing or intermediate edits.
-
----
+There is no business Draft entity and no implicit transition from local Working State to committed state. No Realtime event is emitted for local checkpointing, session switching, Product Detail browsing or intermediate edits.
 
 ## 5. Catalog and product selection contract
 
 - Hamper opens at Catalog as its initial view.
 - Catalog uses the existing TỒN GIÁ-derived product information and Hamper Feature Cache; it must not create a second independent source of truth for stock or selling price.
-- Product browsing, search, filter, barcode lookup and Product Detail inspection are read-only with respect to Working Draft creation.
-- First Add action creates or targets a specific Working Draft and a specific Gift Set.
+- Product browsing, search, filter, barcode lookup and Product Detail inspection are read-only with respect to Working State creation.
+- First Add action creates or targets transient Working State and a specific Gift Set within the active Working Session.
 - The Add destination must be unambiguous. If no draft or Gift Set is active, the UI must ask for/establish the intended destination before applying the selection.
 - Quantity can be changed in Product Detail and in the relevant Gift Set editing surface. Both controls must update the same authoritative Product Line state; they must not maintain competing quantity copies.
 - Adding an already represented catalog row follows explicit line identity and merge semantics. Do not deduplicate distinct source rows solely because GOLDCODE repeats or BARCODE changes.
-- Product addition feedback and visual transitions belong to ED; the resulting data change must be committed to the local Working Draft immediately and must not wait for motion completion.
+- Product addition feedback and visual transitions belong to ED; the resulting data change must be checkpointed to local Working State immediately and must not wait for motion completion.
 
 ---
 
@@ -256,10 +254,10 @@ The function \`apply_confirmed_set_adjustment\` is intentionally policy-driven; 
 
 The UI may show product subtotal, product promotion effect, set adjustment and final set price when meaningful. It must not double-apply product promotion already reflected in applied product price.
 
-### 6.4 Price changes and Working Draft intent
+### 6.4 Price changes and Working State intent
 
 - Refreshing catalog price data must not overwrite the employee's selected products, quantities, set grouping or customer-entered planning values.
-- Re-evaluate affected price calculations using the agreed draft price policy.
+- Re-evaluate affected price calculations using the agreed Working State price policy.
 - Make material price changes visible at the affected Product Line/Gift Set/Collection scope.
 - Do not silently rewrite an employee-entered set adjustment or customer budget.
 - A committed Collection retains enough pricing snapshot/provenance to explain the committed total. Whether a later explicit edit refreshes all or selected prices must be defined by the edit/commit policy.
@@ -285,15 +283,16 @@ Each business action has one authoritative owner. UI surfaces may expose the sam
 
 | Command | State affected | Side effect |
 |---|---|---|
-| Browse/search/inspect product | Catalog view only | No draft creation |
-| Start draft | Local Working Draft | Create local record |
-| Add product | One target draft and Gift Set | Create/update Product Line |
+| Browse/search/inspect product | Catalog view only | No Working Session creation |
+| Begin preparation / first Add | Transient Working State + local Working Session | Create/open local recovery envelope |
+| Add product | Active Working State and Gift Set | Create/update Product Line checkpoint |
 | Change line quantity | One Product Line | Recalculate affected prices |
-| Create/rename/remove Gift Set | One Working Draft | Local mutation |
+| Create/rename/remove Gift Set | Working State | Local mutation |
 | Change set quantity | One Gift Set | Recalculate group/collection totals |
-| Edit customer planning fields | Customer Working Draft | Local mutation |
-| Save draft | Local Working Draft | No cloud write/event |
-| Delete draft | One local Working Draft | Local delete only |
+| Edit customer planning fields | Customer Working State | Local mutation |
+| Save checkpoint | Working Session | Local durable checkpoint; no cloud write/event |
+| Resume/recover | Working Session | Restore local state; no business entity transition |
+| Abandon work | Working Session | Explicit local discard; no committed record change |
 | Commit collection | Committed Collection | Atomic cloud write + post-commit event |
 | Archive committed collection | Committed Collection | Revisioned lifecycle mutation + event |
 | Receive remote event | Replicated Cache | Reconcile authoritative committed state |
@@ -326,7 +325,7 @@ A component library or shared pattern is not a mandate to repeat the same compos
 PCR-01 must identify:
 - source and valid data dependencies for each action;
 - cache/last-known-good behavior;
-- Working Draft preservation;
+- transient Working State preservation;
 - local persistence and recovery;
 - background processing and its lifecycle;
 - commit/revision boundary;
@@ -354,15 +353,15 @@ A domain implementation is not complete until the following are covered by autom
 | DOM-06 | Identical sets use set quantity; different compositions remain separate |
 | DOM-07 | Product quantity per set is distinct from Gift Set quantity |
 | DOM-08 | Product price and set-level adjustment are separate layers |
-| DOM-09 | Catalog browsing does not create a draft |
-| DOM-10 | First Add action creates/targets the intended local draft and Gift Set |
-| DOM-11 | Multiple independent local drafts can be saved, resumed, switched and deleted |
-| DOM-12 | Draft autosave never calls committed persistence or emits realtime |
+| DOM-09 | Catalog browsing does not create Working State or a Working Session |
+| DOM-10 | First Add action creates/targets local Working State and the intended Gift Set within a Working Session |
+| DOM-11 | Multiple device-local Working Sessions can be recovered/resumed, switched and explicitly abandoned; they are not user-managed business entities |
+| DOM-12 | Working Session checkpoint never calls committed persistence or emits realtime |
 | DOM-13 | Commit atomically persists Collection, Gift Sets, Product Lines and pricing snapshot |
 | DOM-14 | Commit is revision-guarded and idempotent |
 | DOM-15 | Realtime event is emitted only after successful commit |
 | DOM-16 | Receiving devices reconcile by collection identity/revision against authoritative committed state |
-| DOM-17 | Remote updates never overwrite local Working Drafts |
+| DOM-17 | Remote updates never overwrite local Working State |
 | DOM-18 | Archive committed Collection is distinct from deleting local draft |
 | DOM-19 | Catalog price refresh preserves employee selections and planning intent |
 | DOM-20 | No POS bundle barcode or stock reservation behavior is introduced |

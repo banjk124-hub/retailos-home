@@ -6,13 +6,16 @@ import {
   type HamperSharedSummary,
 } from './hamperLocalStore';
 import {
-  deleteHamperWorkingDraft,
-  getHamperWorkingDraft,
-  rejectHamperWorkingDraftCommitIntent,
-  resolveHamperWorkingDraftCommitIntent,
-  saveHamperWorkingDraft,
-  type HamperDraftCollection,
-} from './hamperDraftStore';
+  abandonWorkingSession,
+  checkpointWorkingSession,
+  getWorkingSession,
+  persistWorkingCommitRecovery,
+  rejectWorkingCommitIntent,
+  resolveWorkingCommitIntent,
+  type WorkingCollection,
+  type WorkingCommitReceipt,
+  type WorkingSessionRecord,
+} from './hamperWorkingSession';
 import {
   commitSavedHamperCollection,
   getSavedHamperCollection,
@@ -20,11 +23,14 @@ import {
   type HamperCollectionSnapshot,
 } from './hamperRepository';
 
-export type HamperDraftCommitOutcome = {
+export type WorkingSessionCommitOutcome = {
   status: 'committed' | 'superseded';
   collection: HamperCollectionSnapshot;
-  draftDeleted: boolean;
+  workingSessionRemoved: boolean;
 };
+
+/** Kept for old callers during route cutover; the result now describes Working Session cleanup. */
+export type HamperDraftCommitOutcome = WorkingSessionCommitOutcome;
 
 function stableStringify(value: unknown): string {
   if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
@@ -42,12 +48,12 @@ async function fingerprintPayload(payload: HamperCollectionCommitPayload): Promi
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function buildCommitPayload(collection: HamperDraftCollection): HamperCollectionCommitPayload {
+function buildCommitPayload(collection: WorkingCollection): HamperCollectionCommitPayload {
   if (collection.collectionType === 'customer' && !collection.customer) {
-    throw new Error('Customer Collection cần đủ thông tin khách hàng trước khi commit.');
+    throw new Error('Customer Collection cần đủ thông tin khách hàng trước khi xác nhận.');
   }
   if (!collection.giftSets.length || collection.giftSets.some((set) => !set.lines.length)) {
-    throw new Error('Mỗi Collection phải có ít nhất một Gift Set và mỗi Gift Set phải có Product Line.');
+    throw new Error('Mỗi Collection cần ít nhất một Gift Set và mỗi Gift Set cần Product Line trước khi xác nhận.');
   }
   return {
     collectionType: collection.collectionType,
@@ -82,44 +88,84 @@ function buildCommitPayload(collection: HamperDraftCollection): HamperCollection
   };
 }
 
+function validateReceipt(
+  receipt: WorkingCommitReceipt,
+  intent: NonNullable<WorkingSessionRecord['commitIntent']>,
+): void {
+  if (receipt.requestId !== intent.requestId ||
+      receipt.payloadFingerprint !== intent.payloadFingerprint ||
+      receipt.committedRevision !== intent.expectedRemoteRevision + 1 ||
+      (intent.collectionId !== null && receipt.collectionId !== intent.collectionId) ||
+      receipt.status !== 'active') {
+    throw new Error('Commit Receipt không khớp với Commit Intent đã đóng băng.');
+  }
+}
+
+const DEFINITIVE_SQL_STATES = new Set([
+  '22023', '22P02', '22003', '23502', '23503', '23505', '23514',
+  '40001', '42501', 'P0002', '55000',
+]);
+
 /**
- * Coordinates the local Draft intent, idempotent server commit, authoritative read,
- * Replicated Cache commit and local Draft resolution. A transport-unknown outcome keeps
- * the exact intent so retry reuses the same request ID and payload.
+ * Working Session → immutable Commit Intent → idempotent RPC → durable Commit Receipt
+ * → authoritative read → Replicated Cache → local cleanup.
+ *
+ * A timeout or ambiguous gateway error retains the exact frozen payload and request ID.
+ * A stored receipt skips the mutation RPC and resumes from authoritative reconciliation.
  */
-export async function commitHamperWorkingDraft(input: {
+export async function commitHamperWorkingSession(input: {
   client: SupabaseClient;
   ownerId: string;
-  draftId: string;
-}): Promise<HamperDraftCommitOutcome> {
-  const current = await getHamperWorkingDraft(input.ownerId, input.draftId);
-  if (!current) throw new Error('Không tìm thấy Working Draft của nhân viên hiện tại.');
+  workingSessionId: string;
+}): Promise<WorkingSessionCommitOutcome> {
+  const current = await getWorkingSession(input.ownerId, input.workingSessionId);
+  if (!current) throw new Error('Không tìm thấy công việc chưa xác nhận của nhân viên hiện tại.');
 
-  const payload = buildCommitPayload(current.collection);
-  const payloadFingerprint = await fingerprintPayload(payload);
   const collectionId = current.baseCollectionId;
   const expectedRemoteRevision = current.baseRemoteRevision ?? 0;
   if ((collectionId === null && expectedRemoteRevision !== 0) ||
       (collectionId !== null && expectedRemoteRevision < 1)) {
-    throw new Error('Draft base Collection/revision không hợp lệ.');
+    throw new Error('Working Session base Collection/revision không hợp lệ.');
   }
 
-  let requestId: string;
+  let payload: HamperCollectionCommitPayload;
+  if (current.commitIntent?.frozenPayload !== undefined) {
+    payload = current.commitIntent.frozenPayload as HamperCollectionCommitPayload;
+  } else {
+    // Upgrade an older v5 intent in place. Do not change the persisted request ID.
+    payload = buildCommitPayload(current.collection);
+  }
+  const payloadFingerprint = await fingerprintPayload(payload);
+
   if (current.commitIntent) {
     const intent = current.commitIntent;
     if (intent.payloadFingerprint !== payloadFingerprint ||
         intent.collectionId !== collectionId ||
         intent.expectedRemoteRevision !== expectedRemoteRevision) {
-      throw new Error('Draft có Commit Intent khác. Phải đối chiếu giao dịch cũ trước khi thay đổi payload.');
+      throw new Error('Công việc có Commit Intent khác. Phải đối chiếu đúng giao dịch cũ trước khi chỉnh sửa.');
     }
-    requestId = intent.requestId;
+  }
+
+  let requestId: string;
+  if (current.commitIntent) {
+    requestId = current.commitIntent.requestId;
+    if (current.commitIntent.frozenPayload === undefined) {
+      await persistWorkingCommitRecovery({
+        ownerId: input.ownerId,
+        workingSessionId: input.workingSessionId,
+        requestId,
+        payloadFingerprint,
+        frozenPayload: payload,
+      });
+    }
   } else {
     requestId = crypto.randomUUID();
-    await saveHamperWorkingDraft({
+    await checkpointWorkingSession({
       ownerId: input.ownerId,
-      draftId: input.draftId,
+      workingSessionId: input.workingSessionId,
       expectedLocalRevision: current.localRevision,
       collection: current.collection,
+      lastSelectedGiftSetId: current.lastSelectedGiftSetId,
       commitIntent: {
         requestId,
         collectionId,
@@ -127,38 +173,81 @@ export async function commitHamperWorkingDraft(input: {
         payloadFingerprint,
         createdAt: new Date().toISOString(),
         outcomeUnknown: true,
+        frozenPayload: payload,
       },
     });
   }
 
-  let committed: HamperCollectionSnapshot;
-  try {
-    committed = await commitSavedHamperCollection(input.client, {
-      p_collection_id: collectionId,
-      p_expected_revision: expectedRemoteRevision,
-      p_request_id: requestId,
-      p_payload: payload,
-    });
-  } catch (error) {
-    const sqlState = (error as { code?: unknown } | null)?.code;
-    if (typeof sqlState === 'string' && /^[0-9A-Z]{5}$/.test(sqlState)) {
-      await rejectHamperWorkingDraftCommitIntent({
-        ownerId: input.ownerId,
-        draftId: input.draftId,
-        requestId,
-        sqlState,
+  const persisted = await getWorkingSession(input.ownerId, input.workingSessionId);
+  if (!persisted?.commitIntent || persisted.commitIntent.requestId !== requestId ||
+      persisted.commitIntent.payloadFingerprint !== payloadFingerprint ||
+      persisted.commitIntent.frozenPayload === undefined) {
+    throw new Error('Commit Intent và payload đóng băng chưa được xác minh bền vững; chưa gửi RPC.');
+  }
+
+  const intent = persisted.commitIntent;
+  const frozenPayload = intent.frozenPayload as HamperCollectionCommitPayload;
+  if (await fingerprintPayload(frozenPayload) !== intent.payloadFingerprint) {
+    throw new Error('Payload đóng băng bị thay đổi; giữ nguyên Working Session để điều tra.');
+  }
+
+  let receipt = intent.receipt;
+  if (receipt) {
+    validateReceipt(receipt, intent);
+  } else {
+    let committed: HamperCollectionSnapshot;
+    try {
+      committed = await commitSavedHamperCollection(input.client, {
+        p_collection_id: intent.collectionId,
+        p_expected_revision: intent.expectedRemoteRevision,
+        p_request_id: intent.requestId,
+        p_payload: frozenPayload,
       });
+    } catch (error) {
+      const sqlState = (error as { code?: unknown } | null)?.code;
+      if (typeof sqlState === 'string' && DEFINITIVE_SQL_STATES.has(sqlState)) {
+        try {
+          await rejectWorkingCommitIntent({
+            ownerId: input.ownerId,
+            workingSessionId: input.workingSessionId,
+            requestId,
+            sqlState,
+          });
+        } catch {
+          // Preserve the unresolved durable intent if its local release cannot be verified.
+        }
+      }
+      // No generic PGRST/gateway/network code is considered proof of rollback.
+      throw error;
     }
-    throw error;
+
+    if (!committed || typeof committed.id !== 'string' ||
+        committed.status !== 'active' ||
+        committed.revision !== intent.expectedRemoteRevision + 1) {
+      throw new Error('Commit response không khớp revision dự kiến; giữ intent để đối chiếu.');
+    }
+
+    receipt = {
+      requestId,
+      collectionId: committed.id,
+      committedRevision: committed.revision,
+      payloadFingerprint: intent.payloadFingerprint,
+      receivedAt: new Date().toISOString(),
+      status: committed.status,
+    };
+    // Persist receipt before readback/cache/cleanup. A failure here retries same request ID.
+    await persistWorkingCommitRecovery({
+      ownerId: input.ownerId,
+      workingSessionId: input.workingSessionId,
+      requestId,
+      payloadFingerprint: intent.payloadFingerprint,
+      receipt,
+    });
   }
 
-  if (committed.status !== 'active' || committed.revision !== expectedRemoteRevision + 1) {
-    throw new Error('Commit response does not match the expected Collection revision.');
-  }
-
-  const authoritative = await getSavedHamperCollection(input.client, committed.id);
-  if (!authoritative || authoritative.revision < committed.revision) {
-    throw new Error('Commit đã được máy chủ xác nhận nhưng chưa đọc lại được authoritative Collection. Draft được giữ để retry.');
+  const authoritative = await getSavedHamperCollection(input.client, receipt.collectionId);
+  if (!authoritative || authoritative.revision < receipt.committedRevision) {
+    throw new Error('Đã lưu Commit Receipt nhưng chưa đọc được authoritative Collection. Công việc vẫn có thể khôi phục.');
   }
 
   const summary: HamperSharedSummary = {
@@ -174,25 +263,40 @@ export async function commitHamperWorkingDraft(input: {
     await commitHamperSharedDetail(HAMPER_SHARED_CACHE_SCOPE, authoritative);
   }
   const eventTimestamp = Date.parse(authoritative.updated_at);
-  const eventAt = Number.isFinite(eventTimestamp) ? Math.max(0, Math.min(Date.now(), eventTimestamp) - 3_000) : undefined;
+  const eventAt = Number.isFinite(eventTimestamp)
+    ? Math.max(0, Math.min(Date.now(), eventTimestamp) - 3_000)
+    : undefined;
   await upsertHamperSharedSummary(HAMPER_SHARED_CACHE_SCOPE, summary, eventAt);
 
-  await resolveHamperWorkingDraftCommitIntent({
+  await resolveWorkingCommitIntent({
     ownerId: input.ownerId,
-    draftId: input.draftId,
+    workingSessionId: input.workingSessionId,
     requestId,
-    collectionId: committed.id,
-    committedRevision: committed.revision,
+    collectionId: receipt.collectionId,
+    committedRevision: receipt.committedRevision,
   });
 
-  if (authoritative.status === 'active' && authoritative.revision === committed.revision) {
+  if (authoritative.status === 'active' && authoritative.revision === receipt.committedRevision) {
     try {
-      await deleteHamperWorkingDraft(input.ownerId, input.draftId);
-      return { status: 'committed', collection: authoritative, draftDeleted: true };
+      await abandonWorkingSession(input.ownerId, input.workingSessionId);
+      return { status: 'committed', collection: authoritative, workingSessionRemoved: true };
     } catch {
-      return { status: 'committed', collection: authoritative, draftDeleted: false };
+      return { status: 'committed', collection: authoritative, workingSessionRemoved: false };
     }
   }
 
-  return { status: 'superseded', collection: authoritative, draftDeleted: false };
+  return { status: 'superseded', collection: authoritative, workingSessionRemoved: false };
+}
+
+/** Compatibility entry point for callers not yet migrated to the Working Session ID name. */
+export async function commitHamperWorkingDraft(input: {
+  client: SupabaseClient;
+  ownerId: string;
+  draftId: string;
+}): Promise<WorkingSessionCommitOutcome> {
+  return commitHamperWorkingSession({
+    client: input.client,
+    ownerId: input.ownerId,
+    workingSessionId: input.draftId,
+  });
 }

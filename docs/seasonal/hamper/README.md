@@ -1,18 +1,29 @@
 # Hamper & Product Workspace
 
+
+> **Current execution authority — 2026-12-17:** The [Hamper Product Completion Charter](./HAMPER_PRODUCT_COMPLETION_CHARTER.md) owns the RA-01–RA-07 sequence and current completion definition. Older HMP-RD / VS-01–VS-06 notes below are retained as historical implementation and design records; they do not override the reassessment.
+>
+> **Active implementation:** PR [#370](https://github.com/banjk124-hub/retailos-home/pull/370), branch `docs/hamper-ra01-ra02-audit`. RA-01/02/02B and RA-04 audits are recorded; RA-03A–E implementation is in place; the unused Draft Library UI component has been retired after consumer proof. CI #4087 / run `49974715864` passed on implementation HEAD `de6d2f0bf568069421872c18b6b2dbe209ff58f3`; preflight, build, both Workers, responsive/runtime and IndexedDB/recovery passed. Subsequent documentation reconciliation commits are covered by the live PR checks.
+>
+> **Still open after this implementation slice:** RA-03F physical-store/RPC/deployed-client compatibility proof; authenticated DEV transaction/recovery tests; two-device/reconnect/account-switch; physical iOS/Android and accessibility acceptance. PR #370 is the merge record for the audited source/documentation slice; consult GitHub for its current merge status. These runtime/device gates remain explicit follow-up work. No Production change is authorized.
+>
+> Current architecture: uncommitted work is transient local Working State; Working Session is a device-local recovery envelope, not a Draft business entity. Explicit successful Commit is the shared-state boundary. See [RA-03 architecture](./RA03_TRANSIENT_WORKING_STATE_ARCHITECTURE.md) and [implementation cutover](./RA03_IMPLEMENTATION_CUTOVER.md).
+>
+> ---
+
 **Current repository baseline:** DEV `main` post-PR #366 squash merge `91875f2cbdab50adb51941d5464221710a215b66` (2026-12-16). VS-01 PR #365 and VS-02 PR #366 are merged. Their implementation/browser/CI evidence remains recorded per exact tested head; Production rollout is not claimed.
 
 
-## Current ED remediation status — 2026-12-16
+## Historical ED remediation snapshot — 2026-12-16
 
 - VS-01 and VS-02 are **implemented and merged**, but their **ED realization is Partial / remediation required**. Implementation completion and ED closure are separate states.
 - Canonical ED engineering tree and proactive build-time duties: [ED-ENGINEERING-TREE.md](../../experience-design/ED-ENGINEERING-TREE.md).
 - ED-AUDIT-01 forensic findings and continuation state, including video-correlated Shell/overlay root causes and expanded §§10–11 coverage of visual/component craft, motion/rendering, platform, modal lifecycle and test observability: [ED_AUDIT_01_FORENSIC_EXPERIENCE_AUDIT.md](./ED_AUDIT_01_FORENSIC_EXPERIENCE_AUDIT.md).
 - Feature-level status and evidence matrix: [FEATURE-EXPERIENCE.md](../../experience-design/features/hamper/FEATURE-EXPERIENCE.md) §§12–15.
 - Continue remediation only within VS-01/VS-02 until ED and acceptance gates close. VS-03..VS-06 remain planned, not started. RD-06 physical-device/two-device acceptance remains future work.
-- PCR-01 data ownership, LKG, explicit Add, local Working Draft, owner isolation, CAS and recovery boundaries are protected during ED remediation.
+- PCR-01 data ownership, LKG, explicit Add, transient local Working State, owner isolation, CAS and recovery boundaries remain protected during ED remediation.
 
-This is the technical authority for Hamper and its evolution toward Product Workspace. [HAMPER_WORKSTREAM_ROADMAP.md](../HAMPER_WORKSTREAM_ROADMAP.md) owns HMP-01..12 sequencing; this tree owns technical facts, status, evidence and gaps.
+This section is a historical ED remediation snapshot. Current execution authority is the Hamper Product Completion Charter and RA-01–RA-07 sequence; [HAMPER_WORKSTREAM_ROADMAP.md](../HAMPER_WORKSTREAM_ROADMAP.md) retains earlier HMP-01..12 evidence and dependencies.
 
 | Document | Responsibility |
 |---|---|

@@ -1,5 +1,8 @@
 # HMP-RD-04 — Persistence & Integration
 
+> **Lifecycle authority update (RA-03, 2026-12-17):** This document records the historical physical RD-04 implementation, including the Draft-named stores and APIs. Current domain semantics are governed by [RA-03 — Transient Working State & PCR-01 Architecture Reassessment](./RA03_TRANSIENT_WORKING_STATE_ARCHITECTURE.md). Treat persisted Draft records as compatibility storage for transient Working State, not user-managed business entities. RA-04 has now verified live DEV migration history, schema, RPC security and RLS/grants. The invalidation-only migration source is version-matched to 20261215170119; no ledger repair or reapplication was performed. The initial RA-03 implementation cutover is recorded in [RA03_IMPLEMENTATION_CUTOVER.md](./RA03_IMPLEMENTATION_CUTOVER.md). Keep physical stores and legacy APIs until the later consumer/migration retirement gate.
+
+
 **Status:** RD-04 implementation merged through PR #364. Exact-head and post-merge CI evidence is recorded in this document; DEV migrations through `20261215170119` were applied and verified. RD-05 UI cutover and RD-06 two-device/physical-device acceptance remain separate phases; Production is untouched.  
 **Baseline:** DEV `main` after HMP-RD-03 merge `69ebf12b378c118390e0f0f1d96be2e1c90e01fd` (2026-12-15).  
 **Depends on:** [BUSINESS_DOMAIN_CONTRACT.md](./BUSINESS_DOMAIN_CONTRACT.md), [ED_EXPERIENCE_ARCHITECTURE.md](./ED_EXPERIENCE_ARCHITECTURE.md), [PCR01_DATA_ARCHITECTURE.md](./PCR01_DATA_ARCHITECTURE.md).  
@@ -366,7 +369,7 @@ The local and remote migrations are independent but both must be complete before
 9. RD-05 switches repository and app/session subscriber to the new contract; old compatibility paths are removed only after consumer audit and acceptance.
 10. Two-device authenticated DEV, offline/restart, unknown-commit recovery and physical-device checks belong to RD-06. Production migration requires a separate approval.
 
-DEV migration versions `20261215163200` through `20261215164720` are applied and mirrored by SQL files in this branch. Production has not been inspected or changed.
+DEV migration versions `20261215163200` through `20261215170119` are applied and mirrored by version-matched SQL files in this branch. Production has not been inspected or changed.
 
 ## 10. Open decisions deliberately not hidden by schema
 
@@ -399,7 +402,15 @@ DEV migration versions `20261215163200` through `20261215164720` are applied and
 RD-04 is not complete by documentation alone. RD-05 must not begin until the required persistence/integration gates above are closed or explicitly re-scoped by the owner.
 
 
-## 12. Implementation checkpoint — DEV verification (2026-12-15)
+## 12. RA-04 — live DEV forensic reassessment
+
+See [RA-04 — Live DEV Supabase Forensic Audit](./RA04_LIVE_DEV_SUPABASE_FORENSIC_AUDIT.md) for the read-only schema, migration ledger, RPC, RLS/grant, trigger, Realtime and client-source evidence captured on 2026-12-17.
+
+**Important correction:** The live DEV migration ledger ends at `20261215170119_tet_hamper_legacy_broadcast_invalidation_only`. The DEV repository now tracks the same-purpose invalidation-only migration at `20261215170119`, matching the live ledger version and migration name. The previously mis-stamped same-purpose file at `20261215164720` was replaced in the DEV branch. The separate legacy RPC nested projection remains `20261215164314`; the archive tombstone/index cleanup is `20261215164554`. Live function source (`pg_get_functiondef`), trigger binding and function ACL were rechecked against the version-matched migration file. No live ledger repair or SQL reapplication was performed.
+
+RA-04 closed the migration source/version reconciliation against the live DEV ledger and installed trigger function; it also verified public.account_directory_revision is RLS-enabled but inaccessible to anon/authenticated, so no client policy is needed. The historical original migration bytes are not retained by the ledger; the evidence is installed object/source and ACL parity. It did not prove nested commit usage by live data: the nested Collection mutation ledger remains empty and the only parent is archived schema-version 1. See the RA-04 audit for exact counts and limitations. The first Working Session domain/recovery/receipt/Review implementation slice is tracked separately in [RA-03 Implementation Cutover](./RA03_IMPLEMENTATION_CUTOVER.md); exact-head CI and device acceptance remain gates.
+
+## 13. Implementation checkpoint — DEV verification (2026-12-15)
 
 ### Applied DEV migrations
 
@@ -410,7 +421,11 @@ RD-04 is not complete by documentation alone. RD-05 must not begin until the req
 | `20261215163253` | `tet_hamper_customer_collection_constraint_hardening` | Explicit non-null Customer Collection constraints. |
 | `20261215163323` | `tet_hamper_collection_mutation_actor_index` | Cover mutation-ledger actor FK. |
 | `20261215163415` | `tet_hamper_collection_read_legacy_projection_compatibility` | Return nested aggregate plus flat read projection for existing cache consumers. |
-| `20261215164720` | `tet_hamper_legacy_rpc_nested_projection` | Authorize the private Realtime topic, dual-write legacy v1 RPC mutations into the nested projection, and emit nested invalidation events for both v1 and v2 records. |
+| `20261215164314` | `tet_hamper_legacy_rpc_nested_projection` | Authorize the private Realtime topic, dual-write legacy v1 mutations into the nested projection and emit nested invalidation events. |
+| `20261215164554` | `tet_hamper_archive_tombstone_and_index_cleanup` | Return privacy-safe archived tombstones and remove the unused Product Line GOLDCODE index. |
+| `20261215164314` | `tet_hamper_legacy_rpc_nested_projection` | Authorize the private Realtime topic, dual-write legacy v1 RPC mutations into the nested projection, and emit nested invalidation events for both v1 and v2 records. |
+| `20261215164554` | `tet_hamper_archive_tombstone_and_index_cleanup` | Return privacy-safe archived tombstones and remove the unused Product Line GOLDCODE index. |
+| `20261215170119` | `tet_hamper_legacy_broadcast_invalidation_only` | Replace both nested and legacy Broadcast payloads with invalidation-only events. This exact version is tracked in the DEV repository; no reapplication was performed. |
 
 ### DEV data verification
 
