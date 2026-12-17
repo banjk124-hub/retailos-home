@@ -1,9 +1,9 @@
 # HMP-VS-00 — Hamper Kit Workspace / Landing View Specification
 
 **Specification ID:** HMP-VS-00  
-**Status:** Owner-directed VS-00 runtime implementation started on DEV branch/PR #377. The live entry card, workspace View, capability presentation, independent reveal choreography and existing Shell dock compact mode are being implemented; exact-head CI and integrated browser acceptance remain pending.  
+**Status:** CLOSED for the defined landing/workspace scope. PR #377/#378/#379 merged; owner visual acceptance recorded; post-merge CI #4201 / run `50023878977` passed on `efc4058eccb909e7d14da81422db65f526c292b7`. Physical-device, Tablet, screen-reader and full WCAG certification remain RD-06/platform acceptance items.  
 **Authority:** Hamper feature ED for this View; HMP-RD-04 remains authority for business, source, cache, security and commit boundaries.  
-**Baseline:** DEV `main` at `ab843fd9c7a22b5ec5df8394ddda494179669ca6` (PR #376 merge).  
+**Baseline:** DEV `main` at `efc4058eccb909e7d14da81422db65f526c292b7` (PR #379 merge).  
 **Scope:** Entry from Seasonal Tết, workspace composition, three peer capability Spotlights, committed Picked Hamper List presentation, local navigation and first-entry/readiness states.  
 **Out of scope:** Display/Customer composition, product catalog, customer fields, ready-made feed, pricing, stock reservation, commit, Supabase schema/RPC/RLS, Realtime, cross-device writes and committed-record management.
 
@@ -674,9 +674,9 @@ A revised standalone interactive HTML prototype is maintained outside the Retail
 
 Prototype Chromium checks: Desktop 1440×1000 and Mobile 390×1000; same entry card remains connected through the morph; workspace content appears above it; Back restores entry; Mobile centers the Display card with adjacent previews; existing Shell dock handle expands and Escape collapses it; no document horizontal overflow; Reduced Motion reveals immediately. These checks validate the revised standalone prototype, not the integrated RetailOS Page/Shell.
 
-Not tested: integration into the real React Page/Shell lifecycle, screen-reader behavior, actual iOS Safari/Android Chrome, physical device performance, production CSS collision, or full WCAG audit. Tablet remains review-required. The prototype is only a visual interaction aid. The React/Shell implementation is now present on PR #377 and must be accepted by exact-head CI and integrated runtime evidence.
+Prototype-only limitation at the time of prototype evaluation: the standalone prototype did not validate the real React Page/Shell lifecycle, screen-reader behavior, physical iOS Safari/Android Chrome, device performance, production CSS collision or full WCAG. The React/Shell implementation was subsequently integrated through PR #377 and refined by PR #378/#379; owner visual acceptance and exact post-merge CI are recorded in §16. Physical-device, screen-reader, Tablet and full WCAG checks remain open under RD-06/platform acceptance.
 
-**Current disposition:** owner direction refined and VS-00 runtime implementation has begun in this PR. Capability workflows, feature caches, business records, database, Worker, Realtime and Production remain outside VS-00.
+**Current disposition:** VS-00 landing/workspace is closed and merged. Capability workflows, feature caches, business records, database, Worker, Realtime and Production remain outside VS-00.
 
 ### 10.5 Center focus and tactile capability-card states
 
@@ -698,3 +698,36 @@ Not tested: integration into the real React Page/Shell lifecycle, screen-reader 
 - Desktop workspace content is centered within the viewport. Do not apply a fixed left offset to compensate for the Shell dock; Shell navigation remains a separate layer and does not redefine the content center.
 - Mobile initial positioning is derived from symmetric rail layout and applied once from layout dimensions before the first visible frame. Do not calculate the initial center from scaled/transformed card rectangles. Initial reveal must not animate the rail scale or apply competing 3D transforms to cards; this prevents repeated snap/scale corrections while opening.
 - Keep the Mobile-only horizontal carousel and native momentum. These spacing/positioning corrections do not alter card meaning, capability order or business priority.
+
+
+## 16. HMP-VS-00 final closure — 2026-12-17
+
+### Final implementation baseline
+
+- PR #377: first integrated workspace View and same-card transition.
+- PR #378: Back/exit frame lifecycle, focus hierarchy and tactile interaction correction.
+- PR #379: compact focus scale, full rail shadow clearance, crisp opacity-only capability reveal, Desktop viewport centering and stable Mobile initial centering.
+- Final merged DEV main commit: `efc4058eccb909e7d14da81422db65f526c292b7`.
+- Exact post-merge CI: [run #4201 / `50023878977`](https://github.com/banjk124-hub/retailos-home/actions/runs/50023878977) — SUCCESS.
+- Owner reviewed the latest Desktop/Mobile appearance and confirmed it is acceptable.
+
+### Acceptance interpretation
+
+The VS-00 slice acceptance matrix is satisfied for the implemented landing/workspace scope: navigation and Back lifecycle; truthful readiness surfaces; capability focus/press states; Desktop alignment and card clarity; Mobile carousel opening and swipe; rail clipping/shadow clearance; Reduced Motion/source contract; Shell dock ownership; no data/business workflow leakage.
+
+The post-merge CI preflight explicitly ran and passed the dedicated HMP-VS-00 workspace/Shell dock/experience-boundary contract. The same workflow passed TypeScript/production build, Cloudflare Auth/Data Worker contract suites, repository responsive/runtime Playwright suite (6 tests) and Data Platform IndexedDB/recovery suite (10 tests). The generic Playwright and Data Platform suites are not a dedicated physical-device or assistive-technology audit.
+
+### Follow-up checks intentionally not represented as VS-00 implementation blockers
+
+- Physical iOS Safari and Android Chrome motion/safe-area/keyboard behavior.
+- Tablet layout support decision and validation.
+- Screen-reader announcement/focus semantics and full WCAG 2.2 audit.
+- Long-session performance and motion frame pacing on representative lower-tier devices.
+
+These belong to RD-06/platform acceptance or the relevant child View acceptance. Their status remains open; closure of VS-00 does not mark them complete.
+
+### Boundary and handoff
+
+VS-00 remains a presentation/navigation foundation. It does not implement Display, Customer or Ready-made business workflows; feature caches; persistent Working State; committed Hamper storage; price calculation; stock reservation; Supabase schema/RPC/RLS; Realtime; Worker; or Production rollout.
+
+Next workstream is **HMP-VS-01A — Display non-monetary discovery/composition foundation**. It must start with a source/consumer audit of Seasonal normalized product identity, provenance, freshness/LKG and Shared Cache lifecycle, followed by its own ED + PCR-01 specification. No price-dependent totals or commit until the RD-04 applied-price/promotion/rounding contract is closed.

@@ -1,7 +1,7 @@
 # Seasonal Tết — Hamper Kit
 
-**Status:** Rebuild architecture is established; HMP-VS-00 workspace runtime is under implementation in PR #377. Capability workflows, feature caches and committed Hamper data remain unimplemented.  
-**Current source baseline:** DEV main `ab843fd9c7a22b5ec5df8394ddda494179669ca6` (2026-12-17; PR #376 merge).  
+**Status:** HMP-VS-00 landing/workspace is CLOSED for its defined scope. Display, Customer and Ready-made capability workflows, feature caches and committed Hamper data remain unimplemented.  
+**Current source baseline:** DEV main `efc4058eccb909e7d14da81422db65f526c292b7` (2026-12-17; PR #379 merge). Post-merge CI #4201 / run `50023878977` passed.  
 **Scope:** Three peer Hamper capabilities, their local caches and the committed cross-device picked list.  
 **Production boundary:** No Production database, data, deployment or rollout action is authorized.
 
@@ -53,4 +53,6 @@ This tree owns Hamper business and data contracts, its roadmap and detailed impl
 
 ## HMP-RD-05 current slice
 
-HMP-VS-00 has an implementation-oriented specification and runtime source in PR #377. The same Hamper Kit card becomes the continuous workspace background; the existing Shell dock contracts in place; capability cards use compact/spacious carousel composition and per-cluster reveal choreography. Hamper Kit remains a feature-local View inside the existing Seasonal Tết Page, with no new global Journey destination. Display/Customer Seasonal input and Ready-made feed/reference rules remain as defined by RD-04/PCR-01.
+HMP-VS-00 is closed for the landing/workspace scope after PR #377, #378 and #379 merged. The same Hamper Kit card remains the continuous workspace background; the existing Shell dock contracts in place; Desktop content is centered and crisp; Mobile uses the stable center-focused carousel with sufficient shadow clearance. Owner visual acceptance and post-merge CI #4201 are recorded in [Implementation Status](./IMPLEMENTATION_STATUS.md). Physical-device/screen-reader/full WCAG certification is not claimed and remains in RD-06/platform acceptance.
+
+**Next delivery:** HMP-VS-01A — Display non-monetary discovery/composition foundation. Audit Seasonal product identity/provenance/freshness and Shared Cache consumption first, then author the slice-specific ED + PCR-01 specification. Price-dependent totals/commit, Customer PII persistence and Supabase writes remain blocked by RD-04.

@@ -2,8 +2,8 @@
 
 **Repository:** `banjk124-hub/retailos-home`  
 **Default branch:** `main`  
-**Last verified application/runtime commit on main:** `c7b05b92b1b944b2f8bcd9250ed75ae97d74bacb`  
-**Post-merge RetailOS CI:** run `49984636048` — SUCCESS on this exact commit.
+**Last verified application/runtime commit on main:** `efc4058eccb909e7d14da81422db65f526c292b7` (PR #379 merge)  
+**Post-merge RetailOS CI:** [run #4201 / `50023878977`](https://github.com/banjk124-hub/retailos-home/actions/runs/50023878977) — SUCCESS on this exact commit.
 
 ## Platform boundaries
 
@@ -23,13 +23,13 @@
 
 ## Current feature handoff — Hamper Kit rebuild
 
-- Current main contains only the static Hamper Kit entry Spotlight from PR #375; no inner workflow or feature data implementation exists.
-- The former Hamper source and DEV business schema were retired by PR #371. Do not restore the old Draft Library, old stores, old RPCs or historical migrations as a target.
-- Canonical Hamper context: docs/seasonal/hamper/README.md; business rules: BUSINESS_MODEL.md; ED: docs/experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md; PCR-01 data architecture: PCR01_DATA_ARCHITECTURE.md; roadmap/status: ROADMAP.md / IMPLEMENTATION_STATUS.md.
-- Owner-confirmed model: three peer Spotlights (ready-made supplied kits, display pick, customer order); picked list below contains committed Display and Customer records only. Each capability has a separate cache; picked-list replica is separate.
-- No user-managed Draft entity. Before confirmation, retain transient local Working State; after authoritative commit, cache and propagate the real committed Hamper.
-- Active documentation PR: #376 — https://github.com/banjk124-hub/retailos-home/pull/376. Branch docs/hamper-rebuild-architecture-roadmap; base main d5851db6043f1f8f7528fda0532413ecf3bbf945. Always query the live PR head and exact-head CI before merge; do not rely on a cached SHA in this handoff.
-- HMP-RD-04 decision authority: `docs/seasonal/hamper/HMP-RD-04-ARCHITECTURE-GATE.md`. Architecture is closed for VS-00 and safe non-monetary Display discovery. Price-dependent commit, Customer PII persistence and Supabase writes remain blocked pending explicit source/business/security decisions. Ready-made feed is deferred to VS-03; committed edit/archive management is deferred. No runtime implementation, schema, migration, Realtime or Production action was included in the architecture documentation PR.
+- HMP-VS-00 landing/workspace is **closed for its defined scope**. PR #377, #378 and #379 are merged; final main commit is `efc4058eccb909e7d14da81422db65f526c292b7`.
+- Exact post-merge CI #4201 / run `50023878977` passed. Its preflight included the dedicated HMP-VS-00 workspace/Shell dock/experience-boundary contract; TypeScript/production builds, Cloudflare Auth/Data Worker tests, responsive/runtime Playwright suite (6 tests) and Data Platform IndexedDB/recovery suite (10 tests) also passed.
+- Owner visual acceptance is recorded. Physical iOS/Android, Tablet, screen-reader and full WCAG acceptance remain RD-06/platform follow-up; do not infer these from CI.
+- Canonical Hamper context: `docs/seasonal/hamper/README.md`; current delivery status: `IMPLEMENTATION_STATUS.md`; next delivery order: `ROADMAP.md`; VS-00 contract: `view-specs/VS-00-HAMPER-KIT-WORKSPACE.md`.
+- Owner-confirmed model remains three peer Spotlights (ready-made supplied kits, display pick, customer order); Picked List contains committed Display and Customer records only. VS-00 does not implement any of these workflows or data stores.
+- Next workstream: **HMP-VS-01A — Display non-monetary discovery/composition foundation**. Start with a source/consumer audit of Seasonal normalized product identity/provenance/freshness/LKG and Shared Cache lifecycle, then author the slice ED + PCR-01 specification before code.
+- RD-04 boundaries remain: no price-dependent totals/commit without validated applied-price/promotion/rounding; no Customer PII persistence without field/privacy/retention approval; no Supabase writes without trusted site scope and server-side feature authorization. Ready-made feed remains deferred to VS-03.
 
 ## Execution rules
 
