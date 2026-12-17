@@ -20,6 +20,8 @@ assert.match(workspace, /data-hamper-reveal/);
 assert.match(workspace, /data-capability-card=\{item.id\}/);
 assert.match(workspace, /exitRecipes/);
 assert.match(workspace, /scrollRef/);
+assert.match(workspace, /rail\.getBoundingClientRect\(\)/);
+assert.match(workspace, /card\.getBoundingClientRect\(\)/);
 assert.match(workspace, /setOpen\(false\)/);
 assert.match(workspace, /animation\.cancel\(\)/);
 assert.match(workspace, /exitRecipes/);
