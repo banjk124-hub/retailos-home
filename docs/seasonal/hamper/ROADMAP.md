@@ -1,7 +1,7 @@
 # Hamper Kit — Rebuild Roadmap
 
 **Authority:** Hamper domain delivery sequence. Whole-app sequencing remains in [RetailOS Roadmap](../../ai-context/ROADMAP.md).  
-**Baseline:** DEV main `d5851db6043f1f8f7528fda0532413ecf3bbf945`, post-merge CI run `49989116714` SUCCESS.  
+**Baseline:** DEV main `ab843fd9c7a22b5ec5df8394ddda494179669ca6` (PR #376 merge); post-merge CI run `49998458861` was still in progress at last check.  
 **Rule:** No slice begins until its own RD-04 business, source and security prerequisites are closed. A blocked capability does not block an independent safe slice. Every vertical slice starts with ED + PCR-01 and source/consumer audit.
 
 ## 1. Rebuild baseline
@@ -124,7 +124,7 @@ The detailed decision authority is [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARC
 - **Blocked:** price-dependent totals/commit pending a validated applied-price/promotion/rounding contract; Customer PII persistence and Customer schema pending field/privacy/retention approval; all Supabase writes pending trusted site scope and server-side feature authorization.
 - **Can proceed:** VS-00 landing/navigation and truthful picked-list shell; Display catalog discovery and non-monetary composition exploration using exact Seasonal row identity. This does not authorize a priced or committed Hamper.
 
-PR #376 exact-head CI and merge status are volatile evidence; consult the live PR and exact current head before merging. A green CI verifies only the checks actually run and does not close owner/security dependencies or imply runtime implementation.
+PR #376 merged into DEV main at `ab843fd9c7a22b5ec5df8394ddda494179669ca6`. Post-merge CI run `49998458861` was in progress at last check; verify its final result separately. A green CI verifies only the checks actually run and does not close owner/security dependencies or imply runtime implementation.
 
 ### RD-04 handoff into RD-05
 
