@@ -1,7 +1,7 @@
 # Documentation Authority & Conflict Resolution
 
 **Owner:** Repository documentation governance  
-**Last reconciled:** `main` at `8c1a1101b04e3e40815865c04d85744a60fcdaf7` (2026-12-14)  
+**Last reconciled against DEV main:** `d5851db6043f1f8f7528fda0532413ecf3bbf945` (2026-12-17; Hamper domain tree added in this workstream)  
 **Status:** Active governance map, established by DOC-A
 
 ## 1. Core rule
@@ -18,8 +18,10 @@ Authority is **concern-scoped**, not a single ranking in which one file override
 | Architecture decisions and technical invariants | `ARCHITECTURE.md` | Domain contracts, source/tests | Product styling preference or live PR status |
 | Subsystem behavior and protected domain boundaries | Owning domain tree/contract (e.g. AUTH, RetailOS Data, Scanner, PWA, Journey, Stocktake Import) | Source, tests, migrations, CI and runtime evidence | Other domains or global project status |
 | Feature business model, workflow, feature-owned cache/state and acceptance | Owning feature/domain contract | Feature roadmap, ED record, source/tests and runtime evidence | Shared platform contract or whole-app roadmap |
+| Hamper Kit business model, three capability boundaries, feature caches, committed Hamper lifecycle and domain delivery status | docs/seasonal/hamper/README.md → BUSINESS_MODEL.md, PCR01_DATA_ARCHITECTURE.md, ROADMAP.md, IMPLEMENTATION_STATUS.md | ED feature record, PCR-01 v1.2, RetailOS Data contracts, source/tests/DEV evidence | Historical Hamper implementation, old Draft Library docs or global status summaries |
 | RetailOS data architecture, Snapshot lifecycle, dataset policy and data operations | `docs/retailos-data/README.md` routes to `SYSTEM.md`, `LIFECYCLE.md`, `DATA_MAP.md`, `OPERATIONS.md` | ADR-045, PCR-01, source/tests and observed runtime | `docs/ai-context/` navigation/status summaries; target phases are not implementation proof |
 | Complete experience workflow, composition, interaction, navigation, visual language and motion | `docs/experience-design/README.md`, `WORKFLOW.md`, `EXPERIENCE-ENGINE.md` | Product Skill, feature experience records, Design Intelligence knowledge | PCR-01 data continuity or domain business rules |
+| Hamper Kit feature-specific experience architecture and element choreography | docs/experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md under canonical ED standards | Hamper business model, PCR-01 data architecture, source/runtime prototype evidence | Hamper data truth or generic app navigation ownership |
 | External design-source provenance, research method and original experience patterns | `docs/experience-design/knowledge/` | `retailos-experience-research` Skill, official source terms, feature records | Product fact authority, blanket license approval or dependency adoption |
 | Progressive content readiness, reveal sequencing and motion presentation | `PCR_01_PROGRESSIVE_CONTENT_REVEAL.md` (PCR-01) | DS/PS contracts, owning feature/domain contracts | Proof of current runtime implementation or authorization for source changes |
 | Implemented behavior | Current source, tests, configuration and observed runtime | Domain contract and implementation evidence | Product intent if source is known to be wrong |
