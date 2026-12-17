@@ -110,3 +110,23 @@ After all required slices are complete:
 - **Complete:** all applicable business, ED, PCR-01, runtime, device and debt gates passed.
 
 A merged PR or green CI alone never means the feature is complete.
+
+
+## 7. HMP-RD-04 — current gate disposition (2026-12-17)
+
+The detailed decision authority is [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARCHITECTURE-GATE.md). It supersedes the earlier generic checklist in §2 where a decision is now explicitly closed, deferred or blocked.
+
+**Gate outcome: architecture shape closed; implementation authorization is slice-specific.**
+
+- **Closed:** peer capability boundaries, picked-list inclusion, Seasonal source contract, four cache boundaries, row identity/ambiguity, informational-only stock, transient Working State as a non-business entity, idempotent atomic commit contract, first-release immutable committed records, no ready-made cross-use, and per-View technology selection.
+- **Deferred:** ready-made upstream feed to VS-03; edit/archive/restore and correction lifecycle to a separately approved management scope.
+- **Blocked:** price-dependent totals/commit pending a validated applied-price/promotion/rounding contract; Customer PII persistence and Customer schema pending field/privacy/retention approval; all Supabase writes pending trusted site scope and server-side feature authorization.
+- **Can proceed:** VS-00 landing/navigation and truthful picked-list shell; Display catalog discovery and non-monetary composition exploration using exact Seasonal row identity. This does not authorize a priced or committed Hamper.
+
+The exact PR-head CI run `49994127126` for PR #376 completed with SUCCESS on `da1e26df3a1229f9cbe8f8dc027506359d8aef86`. This verifies CI only; it does not close owner/security dependencies or imply runtime implementation.
+
+### RD-04 handoff into RD-05
+
+Each vertical slice must add a view-level implementation specification before code. The specification must cover Page/View/Overlay choice, navigation and return context, responsive layout, surface/material, visual hierarchy, exact data/interaction states, per-element motion choreography, technology choices, accessibility and testable acceptance. The ED record is allowed to evolve through prototype evidence; the gate protects business/data truth, not one fixed visual solution.
+
+No implementation branch may silently convert a blocked item into an assumed rule. A deferred item needs its own owner, reason, measurable exit condition and downstream impact.
