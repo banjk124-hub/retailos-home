@@ -150,7 +150,7 @@ function validDraft(value: unknown, ownerId: string): value is HamperDraftRecord
         draft.commitIntent.receipt.payloadFingerprint === draft.commitIntent.payloadFingerprint &&
         typeof draft.commitIntent.receipt.receivedAt === 'string' &&
         ['active', 'archived'].includes(draft.commitIntent.receipt.status)
-      ))) &&
+      )))) &&
     (draft.lastCommitReceipt === undefined || draft.lastCommitReceipt === null || Boolean(
       typeof draft.lastCommitReceipt.requestId === 'string' &&
       typeof draft.lastCommitReceipt.collectionId === 'string' &&
