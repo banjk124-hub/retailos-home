@@ -29,7 +29,7 @@
 - Owner-confirmed model: three peer Spotlights (ready-made supplied kits, display pick, customer order); picked list below contains committed Display and Customer records only. Each capability has a separate cache; picked-list replica is separate.
 - No user-managed Draft entity. Before confirmation, retain transient local Working State; after authoritative commit, cache and propagate the real committed Hamper.
 - Active documentation PR: #376 — https://github.com/banjk124-hub/retailos-home/pull/376. Branch docs/hamper-rebuild-architecture-roadmap; base main d5851db6043f1f8f7528fda0532413ecf3bbf945. Always query the live PR head and exact-head CI before merge; do not rely on a cached SHA in this handoff.
-- Next gate: HMP-RD-04 architecture closure. No runtime implementation, Supabase migration, Realtime schema or Production action before that gate.
+- HMP-RD-04 decision authority: `docs/seasonal/hamper/HMP-RD-04-ARCHITECTURE-GATE.md`. Architecture is closed for VS-00 and safe non-monetary Display discovery. Price-dependent commit, Customer PII persistence and Supabase writes remain blocked pending explicit source/business/security decisions. Ready-made feed is deferred to VS-03; committed edit/archive management is deferred. No runtime implementation, schema, migration, Realtime or Production action was included in the architecture documentation PR.
 
 ## Execution rules
 
