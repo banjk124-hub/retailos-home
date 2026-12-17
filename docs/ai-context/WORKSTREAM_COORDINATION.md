@@ -120,13 +120,13 @@ Before merging shared contracts:
 | Objective | Establish the new three-capability Hamper Kit model and data continuity contract before runtime implementation |
 | Owner / executor | Product owner defines business boundaries; implementation agent owns source audit, architecture proposal and delivery evidence |
 | Branch / PR | docs/hamper-rebuild-architecture-roadmap; PR #376 merged at `ab843fd9c7a22b5ec5df8394ddda494179669ca6` |
-| Base | DEV main d5851db6043f1f8f7528fda0532413ecf3bbf945 |
+| Base | DEV main `ab843fd9c7a22b5ec5df8394ddda494179669ca6` (PR #376 merge) |
 | Owned paths | docs/seasonal/hamper/**, docs/experience-design/features/hamper-kit/**, linked Shared Context and Seasonal/Data map entries |
 | Consumed contracts | ED full workflow, PCR-01 v1.2, Seasonal Derived Cache, Shared Dataset Consumer lifecycle, AUTH/session boundaries |
 | Produced contracts | Three peer capability model, four-cache separation, transient Working State/commit contract, feature ED record and new HMP roadmap |
 | Dependencies | HMP-RD-04 business/source/security decision closure before any runtime slice |
 | State | Merged; HMP-RD-04 closed with slice-specific blockers; no Hamper runtime/schema implementation |
-| Evidence | Base CI run 49989116714 passed; recheck exact live PR head and CI before merge |
+| Evidence | Post-merge CI #4124 / run `49998458861` passed on merge commit `ab843fd9c7a22b5ec5df8394ddda494179669ca6` |
 | Gaps | Ready-made feed, pricing contract, transient recovery policy, customer privacy/scope and committed edit/archive semantics remain gated |
 | Next action | HMP-RD-05: complete VS-00 prototype/owner review, then implement the approved landing View |
 
@@ -145,11 +145,11 @@ Before merging shared contracts:
 Never infer a later state from an earlier one.
 
 
-## 9. Hamper Kit RD-04 handoff — 2026-12-17
+## 9. Hamper Kit RD-04 handoff — 2026-12-17 (verified merged)
 
 | Track | State | Boundary / next action |
 |---|---|---|
-| HMP-RD-04 Architecture Gate | Documentation decisions recorded on PR #376; exact-head CI must be checked before merge | Canonical decision record: `docs/seasonal/hamper/HMP-RD-04-ARCHITECTURE-GATE.md`. VS-00 and safe non-monetary Display discovery may proceed after View Specification. Price-dependent commit, Customer PII persistence and Supabase writes remain blocked. Ready-made feed is deferred to VS-03; committed management to a separately approved scope. |
+| HMP-RD-04 Architecture Gate | Merged in PR #376; post-merge CI #4124 / run `49998458861` SUCCESS on `ab843fd9c7a22b5ec5df8394ddda494179669ca6` | Canonical decision record: `docs/seasonal/hamper/HMP-RD-04-ARCHITECTURE-GATE.md`. VS-00 and safe non-monetary Display discovery may proceed after View Specification. Price-dependent commit, Customer PII persistence and Supabase writes remain blocked. Ready-made feed is deferred to VS-03; committed management to a separately approved scope. |
 
 The gate record, not this coordination summary, owns the detailed decisions and exit criteria. No runtime/schema/Production work was authorized by that documentation update.
 
