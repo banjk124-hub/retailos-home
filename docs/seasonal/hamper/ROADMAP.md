@@ -2,14 +2,14 @@
 
 **Authority:** Hamper domain delivery sequence. Whole-app sequencing remains in [RetailOS Roadmap](../../ai-context/ROADMAP.md).  
 **Baseline:** DEV main `d5851db6043f1f8f7528fda0532413ecf3bbf945`, post-merge CI run `49989116714` SUCCESS.  
-**Rule:** No feature implementation begins before HMP-RD-04 closes the architecture/business gates. Every vertical slice starts with ED + PCR-01 and source/consumer audit.
+**Rule:** No slice begins until its own RD-04 business, source and security prerequisites are closed. A blocked capability does not block an independent safe slice. Every vertical slice starts with ED + PCR-01 and source/consumer audit.
 
 ## 1. Rebuild baseline
 
 | Phase | Status | Evidence / interpretation |
 |---|---|---|
 | HMP-RD-00 — Clean-slate reset and entry shell | Complete for stated scope | PR #371 retired legacy source/schema in DEV; PR #372 reconciled handoff; PR #375 restored only the static Hamper Kit entry Spotlight and merged. No inner workflow exists. |
-| HMP-RD-01 — Business model reframe | First pass recorded; decision closure open | Three peer capabilities and picked-list output are owner-confirmed in the current brief. Historical PR #369 rules are retained only where not contradicted and are revalidated below. |
+| HMP-RD-01 — Business model reframe | Capability model closed; selected inherited details remain open | Three peer capabilities and picked-list output are owner-confirmed. Customer fields, Gift Set controls and other inherited details remain explicitly subject to owner validation in RD-04. |
 | HMP-RD-02 — ED Experience Architecture | Documented proposal | [Feature Experience Record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md). Business structure is confirmed; visual direction, exact composition and runtime choreography require prototype/acceptance. |
 | HMP-RD-03 — PCR-01 Data Architecture | Documented proposal | [Data Architecture](./PCR01_DATA_ARCHITECTURE.md). No Hamper cache, schema, RPC or sync implementation is claimed. |
 | HMP-RD-04 — Integrated architecture gate | Architecture closed with explicit slice-specific blockers | See [gate decision record](./HMP-RD-04-ARCHITECTURE-GATE.md). VS-00 and safe non-monetary Display discovery may proceed; price-dependent commit, Customer PII persistence and Supabase writes remain blocked. |
@@ -20,7 +20,7 @@ The old RD-05 VS-01/VS-02 sequence, Draft Library scope and implementation phase
 
 ## 2. HMP-RD-04 — Architecture closure gate
 
-The original checklist is now dispositioned in [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARCHITECTURE-GATE.md). Do not treat this historical checklist as a second, conflicting decision source. The gate record classifies each item as closed, blocked or deferred.
+The list below records the initial discovery questions that shaped RD-04. Their current disposition is owned by [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARCHITECTURE-GATE.md); do not interpret the historical questions as unresolved when the gate explicitly closes or defers them.
 
 1. Confirm the three capability boundaries and the picked-list inclusion rule.
 2. Revalidate inherited Customer planning fields and Gift Set/Product Line quantity semantics.
