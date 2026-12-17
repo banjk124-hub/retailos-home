@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { ArrowLeft, Gift, House, Package } from 'lucide-react';
+import { ArrowLeft, Gift, House, Package, ShoppingBasket } from 'lucide-react';
 import { useJourneyController } from '../../platform/journey/JourneyControllerProvider';
 import { useShellNavigationRegistration } from '../../platform/shell/shellNavigationContext';
 import './seasonalPageBase.css';
@@ -62,6 +62,15 @@ export default function TetSeasonalPage() {
                 <span className="tet-seasonal-spotlight__kicker">TẾT COLLECTION</span>
                 <h3>Danh mục sản phẩm Tết</h3>
                 <p>Không gian tập hợp và giới thiệu các sản phẩm phục vụ mùa Tết.</p>
+              </div>
+              <span className="tet-seasonal-spotlight__status">Sắp triển khai</span>
+            </article>
+            <article className="tet-seasonal-spotlight tet-seasonal-spotlight--custom" aria-label="Hamper Kit, sắp triển khai">
+              <span className="tet-seasonal-spotlight__art"><ShoppingBasket size={34} strokeWidth={1.4} /></span>
+              <div>
+                <span className="tet-seasonal-spotlight__kicker">HAMPER KIT</span>
+                <h3>Hamper Kit</h3>
+                <p>Không gian Hamper Kit đang được chuẩn bị.</p>
               </div>
               <span className="tet-seasonal-spotlight__status">Sắp triển khai</span>
             </article>
