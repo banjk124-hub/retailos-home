@@ -1,7 +1,7 @@
 # HMP-VS-00 — Hamper Kit Workspace / Landing View Specification
 
 **Specification ID:** HMP-VS-00  
-**Status:** Design specification complete; standalone interactive prototype prepared and smoke-tested. Visual direction awaits owner review. Not implemented in RetailOS runtime.  
+**Status:** Owner-directed art direction, Mobile carousel, shared-card transition and collapsible local dock specified; revised standalone prototype prepared and Chromium-smoke-tested. Not implemented in RetailOS runtime.  
 **Authority:** Hamper feature ED for this View; HMP-RD-04 remains authority for business, source, cache, security and commit boundaries.  
 **Baseline:** DEV `main` at `ab843fd9c7a22b5ec5df8394ddda494179669ca6` (PR #376 merge).  
 **Scope:** Entry from Seasonal Tết, workspace composition, three peer capability Spotlights, committed Picked Hamper List presentation, local navigation and first-entry/readiness states.  
@@ -20,7 +20,7 @@ The landing View contains:
 
 The first VS-00 delivery is an honest workspace shell. Capability cards whose destination workflows do not yet exist are visibly not ready and are not wired to fake actions. Picked List must distinguish “integration not present” from a verified empty list.
 
-**Recommended composition:** an editorial **Hamper Atelier** workspace—clear operational hierarchy with restrained craft/seasonal character—rather than a generic dashboard, a copy of the current two-card Seasonal grid, or a highly decorative campaign microsite. This is a recommendation, not owner approval or a global RetailOS style decision.
+**Owner-directed composition:** an expressive **Tết Hamper Atelier** that inherits RetailOS typography and semantic color foundations while giving Hamper a distinct seasonal craft identity. Art direction must be more expressive than the previous restrained/minimal draft: layered Tết motifs, gift/hamper geometry, crafted material and controlled depth, while operational hierarchy and content legibility remain dominant. This is a feature-local visual language, not a new global RetailOS theme.
 
 ### 0.1 Fixed by HMP-RD-04
 
@@ -42,12 +42,12 @@ The first VS-00 delivery is an honest workspace shell. Capability cards whose de
 | Global navigation | Keep existing Tết Shell registration | Avoid duplicate Journey/Shell destinations and preserve parent context. |
 | Local navigation | Feature-owned View state + explicit Back | This is movement within the same Seasonal Page. |
 | Desktop Spotlights | Three equal columns when readable | Immediate comparison and peer equality. |
-| Mobile Spotlights | Three vertically stacked compact surfaces | All choices remain discoverable without hidden horizontal overflow. |
+| Mobile Spotlights | Horizontal snap carousel; active card is centered, elevated and visually dominant while adjacent peers remain partially visible | Explicit owner decision; center state follows swipe/scroll, not a fixed first card. |
 | Picked List | Full-width structured region below Spotlights | Reviewing committed output is a different task from creating a Hamper. |
-| Visual direction | Hamper Atelier, subject to prototype | Seasonal craft with operational clarity. |
+| Visual direction | Expressive Tết Hamper Atelier, grounded in RetailOS type/color foundations | Owner direction; feature-local art layers retain Tết/Hamper identity. |
 | Motion | Small interruptible local timeline; WAAPI is initial candidate | No extra animation dependency is justified yet. |
 
-The mobile vertical stack intentionally revisits the earlier provisional horizontal-rail proposal. It reduces hidden-card discoverability and avoids nested horizontal/vertical scroll competition. Prototype evidence may reverse the recommendation.
+The former vertical-stack recommendation is superseded. Mobile uses a horizontal, touch-first snap carousel. The card nearest the viewport center receives the active/elevated treatment; users swipe horizontally to bring another peer into focus. All three remain discoverable through partial adjacent-card previews and a deliberate center/scale state.
 
 ---
 
@@ -181,6 +181,19 @@ The entry Spotlight must become a semantic interactive control (normally a butto
 | Repeated activation | Ignore duplicate transition requests while one transition is active |
 | View unmount / Page exit | Cancel local animation handles/listeners; no background work or persistent state owned by VS-00 |
 
+### 3.5 Feature-local utility dock
+
+The workspace has a feature-local utility dock, distinct from the global Shell dock. It is collapsed by default into a small handle at the lower-right edge of the Mobile workspace. It must not reserve a permanent full-width bottom bar or obscure workflow content.
+
+- Open by a deliberate horizontal swipe from the handle toward the content, or by tapping the handle; close by reverse swipe, tapping the handle, Escape, or selecting a destination.
+- Expanded state is a narrow vertical rail that overlays only when explicitly requested. It must not be open by default, steal focus on entry, or remain expanded after leaving the Hamper View.
+- The initial VS-00 dock may navigate only to real local anchors already present: workspace start and Picked List. Future capability destinations appear only when implemented; do not show fake active destinations.
+- Global Home/Tết navigation remains owned by the existing Shell. The local dock does not duplicate Home or replace the explicit “Quay lại Tết” control.
+- Reserve a non-overlap gutter around the collapsed handle so it never covers text, inputs, scanner/camera controls, bottom actions, or scroll affordances in future workflow Views.
+- Respect safe areas, keyboard/visual viewport and touch gesture ownership. Swipe gestures must not block vertical page scrolling or horizontal product/catalog gestures inside child workflows; scope the edge gesture to the handle, not the entire screen.
+- Keyboard and assistive technology users must have an equivalent named button, `aria-expanded` state, focusable rail actions, Escape dismissal and focus restoration.
+
+
 ---
 
 ## 4. Information architecture and content model
@@ -310,13 +323,16 @@ Do not show:
 
 ### 6.2 Mobile
 
-**Recommended composition:** one vertical sequence—workspace header → three compact peer cards → Picked List.
+**Owner decision:** a horizontal, centered Spotlight carousel, not a vertical stack.
 
-- Each capability card may use a compact horizontal anatomy (visual on one side, title/description/status on the other).
-- No horizontal carousel for the three primary choices in the initial recommendation; all are discoverable through normal vertical scrolling.
-- Picked List remains in the same vertical flow; no nested horizontal scroller.
-- Respect safe-area insets and persistent Mobile Shell/dock. Content must scroll above the dock and never be obscured.
-- No floating action button or bottom action bar is required for VS-00.
+- The track uses native horizontal scrolling with CSS Scroll Snap; each card has a stable width and centered snap target.
+- The active card is the one nearest the carousel viewport center. It rises optically through scale, vertical offset, elevation/shadow and full opacity. Adjacent cards remain partially visible at lower scale/elevation to communicate that more peers exist.
+- Active state is derived from measured visibility/center distance, not a hardcoded first-card selection.
+- A deliberate swipe changes the centered card. The page itself remains vertically scrollable; horizontal gesture ownership is limited to the carousel track.
+- All three capability Spotlights remain equal in business priority. Elevation communicates current focus, not capability priority or readiness.
+- Picked List remains in the same vertical page flow below the carousel; no second independent vertical scroller.
+- Respect safe areas and Shell dock. Keep a right-edge clearance for the collapsed feature-local dock handle so it never covers carousel copy or Picked List content.
+- At widths where a centered card plus useful adjacent peeks cannot be maintained, tune card width/peek geometry rather than silently switching to a vertical stack. Tablet remains separately review-required.
 
 ### 6.3 Tablet
 
@@ -346,26 +362,26 @@ Prototype A first. Keep B as fallback if staff testing shows speed/density domin
 
 ### 7.2 Hamper Atelier principles
 
-- Editorial, crafted and contemporary—not rustic clip-art and not generic glass cards.
-- Typography and spacing carry hierarchy; decoration is secondary.
-- Three cards are peers but may have distinct small visual signatures.
-- Use real product/kit imagery only when approved source assets exist. VS-00 has no verified imagery requirement.
-- Prefer custom vector geometry or restrained abstract motifs over stock illustrations.
-- Texture, grain, foil, light and depth are optional exploration dimensions, not mandatory effects.
-- No emoji iconography.
-- Avoid heavy blur/translucency that reduces legibility or adds compositing cost.
+- Art direction is expressive and crafted, not minimal/monotone: use layered Tết/Hamper motifs, gift geometry, woven/ribbon/foil-inspired line work, ornamental seals and controlled material depth. Avoid generic dashboard cards and generic glass panels.
+- Keep the RetailOS global font stack and DS semantic foundations. Do not load a separate display font or override app typography globally.
+- Reuse the current Seasonal Tết palette family: deep red `#7C252B`, brand red `#A83B3D`, warm coral `#C97958`, warm ivory `#FFF7EA`, and existing Seasonal surface/text/border/focus semantic tokens.
+- Layer feature-local material around the Tết base: warm paper, lacquer-like red, subtle metallic/ochre details and restrained jade accents where semantically justified. Three cards remain peers; accents identify capability but never imply ranking.
+- Give each capability its own signature: Ready-made = assembled gift/box and seal; Display = curated arrangement/atelier craft; Customer = commissioned gift/order ribbon. Use bespoke SVG/vector geometry, not emoji or unlicensed stock images.
+- Art frames and enriches information, not replaces it. Motifs stay behind content and outside hit targets; never lower text contrast or compete with status.
+- Texture/grain, foil, light and layered depth are allowed when performance and contrast are measured. Avoid expensive full-surface blur, uncontrolled glow or decorative animation that competes with task execution.
+- Do not invent real product/kit photography. No approved Hamper image source is available in VS-00.
 
-### 7.3 Candidate palette (prototype only)
+### 7.3 Palette and typography alignment
 
-Feature-local exploration values, not global DS tokens or owner-approved production colors.
+The workspace inherits the RetailOS global font stack and DS semantic text/surface/border/focus tokens. Feature-local art direction reuses the verified Seasonal Tết palette; these values are already present in `tetSeasonalPage.css`, not a newly invented global palette.
 
 | Role | Candidate | Value | Usage |
 |---|---|---|---|
-| Workspace canvas | Warm mineral | `#F2F0E9` | Large background field |
-| Primary surface | Soft chalk | `#FFFEFA` | Main card/list surfaces |
-| Primary text | Graphite | `#252A2D` | Titles and key content |
-| Secondary text | Slate | `#687176` | Descriptions and metadata |
-| Hairline | Mineral line | `#DCD9D0` | Low-emphasis separators |
+| Deep Tết red | Seasonal deep | `#7C252B` | Hero, lacquer/ribbon depth |
+| Brand red | Seasonal primary | `#A83B3D` | Primary brand accent |
+| Warm coral | Seasonal warm | `#C97958` | Highlights and warm transitions |
+| Warm ivory | Seasonal hero foreground | `#FFF7EA` | Tết art and selected contrast surfaces |
+| Main canvas/panel/text/border | RetailOS DS semantic tokens | Runtime token values | Inherit from app theme; do not hardcode a parallel global theme |
 | Ready-made accent | Ochre | `#B47B3E` | Supplied-kit identity |
 | Display accent | Brick | `#A94F43` | Display composition identity |
 | Customer accent | Deep jade | `#426B61` | Customer planning identity |
@@ -375,7 +391,7 @@ Verify text/background pairs against WCAG 2.2 AA in rendered colors. Accent colo
 
 ### 7.4 Typography proposal
 
-Use the existing RetailOS font stack initially; no new font dependency for VS-00.
+Use the exact inherited RetailOS global font stack. The inspected Seasonal Page styles use inherited typography and DS variables; do not add Inter/Be Vietnam Pro or another font import just for Hamper. No new font dependency for VS-00.
 
 | Role | Size / line-height | Weight | Notes |
 |---|---:|---:|---|
