@@ -40,6 +40,15 @@ export type HamperDraftCollection = {
   giftSets: HamperDraftGiftSet[];
 };
 
+export type HamperCommitReceipt = {
+  requestId: string;
+  collectionId: string;
+  committedRevision: number;
+  payloadFingerprint: string;
+  receivedAt: string;
+  status: 'active' | 'archived';
+};
+
 export type HamperDraftCommitIntent = {
   requestId: string;
   collectionId: string | null;
@@ -47,6 +56,10 @@ export type HamperDraftCommitIntent = {
   payloadFingerprint: string;
   createdAt: string;
   outcomeUnknown: boolean;
+  /** Immutable normalized RPC payload. Optional only for pre-RA-03C compatibility records. */
+  frozenPayload?: unknown;
+  /** Persisted immediately after the RPC response, before authoritative read/cache work. */
+  receipt?: HamperCommitReceipt;
 };
 
 export type HamperDraftRecord = {
@@ -58,6 +71,7 @@ export type HamperDraftRecord = {
   baseRemoteRevision: number | null;
   collection: HamperDraftCollection;
   commitIntent: HamperDraftCommitIntent | null;
+  lastCommitReceipt?: HamperCommitReceipt | null;
   createdAt: string;
   updatedAt: string;
   lastOpenedAt: string;
@@ -124,8 +138,27 @@ function validDraft(value: unknown, ownerId: string): value is HamperDraftRecord
       (draft.commitIntent.collectionId === null ? draft.commitIntent.expectedRemoteRevision === 0 : UUID_PATTERN.test(draft.commitIntent.collectionId)) &&
       Number.isSafeInteger(draft.commitIntent.expectedRemoteRevision) &&
       draft.commitIntent.expectedRemoteRevision >= 0 &&
-      typeof draft.commitIntent.payloadFingerprint === 'string' && Boolean(draft.commitIntent.payloadFingerprint) &&
-      typeof draft.commitIntent.createdAt === 'string' && typeof draft.commitIntent.outcomeUnknown === 'boolean')) &&
+      /^[0-9a-f]{64}$/i.test(draft.commitIntent.payloadFingerprint) &&
+      typeof draft.commitIntent.createdAt === 'string' && typeof draft.commitIntent.outcomeUnknown === 'boolean' &&
+      (draft.commitIntent.frozenPayload === undefined || Boolean(draft.commitIntent.frozenPayload && typeof draft.commitIntent.frozenPayload === 'object')) &&
+      (draft.commitIntent.receipt === undefined || Boolean(
+        draft.commitIntent.receipt &&
+        draft.commitIntent.receipt.requestId === draft.commitIntent.requestId &&
+        typeof draft.commitIntent.receipt.collectionId === 'string' &&
+        Number.isSafeInteger(draft.commitIntent.receipt.committedRevision) &&
+        draft.commitIntent.receipt.committedRevision === draft.commitIntent.expectedRemoteRevision + 1 &&
+        draft.commitIntent.receipt.payloadFingerprint === draft.commitIntent.payloadFingerprint &&
+        typeof draft.commitIntent.receipt.receivedAt === 'string' &&
+        ['active', 'archived'].includes(draft.commitIntent.receipt.status)
+      ))) &&
+    (draft.lastCommitReceipt === undefined || draft.lastCommitReceipt === null || Boolean(
+      typeof draft.lastCommitReceipt.requestId === 'string' &&
+      typeof draft.lastCommitReceipt.collectionId === 'string' &&
+      Number.isSafeInteger(draft.lastCommitReceipt.committedRevision) &&
+      /^[0-9a-f]{64}$/i.test(draft.lastCommitReceipt.payloadFingerprint) &&
+      typeof draft.lastCommitReceipt.receivedAt === 'string' &&
+      ['active', 'archived'].includes(draft.lastCommitReceipt.status)
+    )) &&
     typeof draft.createdAt === 'string' && typeof draft.updatedAt === 'string' &&
     typeof draft.lastOpenedAt === 'string';
 }
@@ -557,6 +590,93 @@ export async function renameHamperWorkingDraft(input: {
   });
 }
 
+/**
+ * Add the immutable payload and/or a server receipt to an existing intent without
+ * reopening the Working State for edits. This metadata-only transaction is safe to
+ * replay and does not alter the business Collection payload.
+ */
+export async function updateHamperWorkingDraftCommitIntent(input: {
+  ownerId: string;
+  draftId: string;
+  requestId: string;
+  payloadFingerprint: string;
+  frozenPayload?: unknown;
+  receipt?: HamperCommitReceipt;
+}): Promise<HamperDraftRecord> {
+  if (!/^[0-9a-f]{64}$/i.test(input.payloadFingerprint)) {
+    throw new Error('Commit payload fingerprint is invalid.');
+  }
+  let updated: HamperDraftRecord | undefined;
+  await transact<void>(input.ownerId, 'readwrite', (drafts, active, resolve, reject) => {
+    const request = drafts.get(input.draftId);
+    request.onerror = () => reject(request.error ?? new Error('Cannot read Working State commit intent.'));
+    request.onsuccess = () => {
+      const current = request.result;
+      const intent = current?.commitIntent as HamperDraftCommitIntent | null | undefined;
+      if (!validDraft(current, input.ownerId) || !intent || intent.requestId !== input.requestId ||
+          intent.payloadFingerprint !== input.payloadFingerprint) {
+        reject(new Error('Commit Intent no longer matches the immutable request.'));
+        return;
+      }
+      if (input.frozenPayload !== undefined && intent.frozenPayload !== undefined &&
+          JSON.stringify(intent.frozenPayload) !== JSON.stringify(input.frozenPayload)) {
+        reject(new Error('Frozen commit payload is immutable and cannot be replaced.'));
+        return;
+      }
+      if (input.receipt && (
+        input.receipt.requestId !== intent.requestId ||
+        input.receipt.payloadFingerprint !== intent.payloadFingerprint ||
+        input.receipt.committedRevision !== intent.expectedRemoteRevision + 1 ||
+        (intent.collectionId !== null && input.receipt.collectionId !== intent.collectionId)
+      )) {
+        reject(new Error('Server Commit Receipt does not match the persisted intent.'));
+        return;
+      }
+      if (input.receipt && intent.receipt &&
+          (intent.receipt.collectionId !== input.receipt.collectionId ||
+           intent.receipt.committedRevision !== input.receipt.committedRevision ||
+           intent.receipt.payloadFingerprint !== input.receipt.payloadFingerprint)) {
+        reject(new Error('A different server receipt is already persisted for this request.'));
+        return;
+      }
+      const nextIntent: HamperDraftCommitIntent = {
+        ...intent,
+        ...(input.frozenPayload !== undefined ? { frozenPayload: input.frozenPayload } : {}),
+        ...(input.receipt ? { receipt: input.receipt, outcomeUnknown: false } : {}),
+      };
+      const now = new Date().toISOString();
+      const next = { ...current, commitIntent: nextIntent, localRevision: current.localRevision + 1, updatedAt: now };
+      const write = drafts.put(next);
+      write.onerror = () => reject(write.error ?? new Error('Could not persist commit recovery metadata.'));
+      write.onsuccess = () => {
+        const verify = drafts.get(input.draftId);
+        verify.onerror = () => reject(verify.error ?? new Error('Could not verify commit recovery metadata.'));
+        verify.onsuccess = () => {
+          if (!validDraft(verify.result, input.ownerId) ||
+              verify.result.commitIntent?.requestId !== input.requestId ||
+              (input.receipt && verify.result.commitIntent.receipt?.committedRevision !== input.receipt.committedRevision) ||
+              (input.frozenPayload !== undefined && JSON.stringify(verify.result.commitIntent?.frozenPayload) !== JSON.stringify(input.frozenPayload))) {
+            reject(new Error('Commit recovery metadata read-back failed.'));
+            return;
+          }
+          updated = verify.result;
+          const pointerRequest = active.get(input.ownerId);
+          pointerRequest.onerror = () => reject(pointerRequest.error ?? new Error('Could not read active Working Session pointer.'));
+          pointerRequest.onsuccess = () => {
+            if (pointerRequest.result?.draftId === input.draftId) {
+              const pointer = active.put({ ownerId: input.ownerId, draftId: input.draftId, updatedAt: now } satisfies ActiveDraftRecord);
+              pointer.onerror = () => reject(pointer.error ?? new Error('Could not update active Working Session pointer.'));
+              pointer.onsuccess = () => resolve();
+            } else resolve();
+          };
+        };
+      };
+    };
+  });
+  if (!updated) throw new Error('Could not persist commit recovery metadata.');
+  return updated;
+}
+
 /** Clear a persisted commit intent only after the authoritative server revision is confirmed. */
 export async function resolveHamperWorkingDraftCommitIntent(input: {
   ownerId: string;
@@ -583,11 +703,19 @@ export async function resolveHamperWorkingDraftCommitIntent(input: {
         reject(new Error('Revision authoritative không khớp với commit intent.'));
         return;
       }
+      const receipt = intent.receipt;
+      if (receipt && (receipt.collectionId !== input.collectionId ||
+          receipt.committedRevision !== input.committedRevision ||
+          receipt.requestId !== input.requestId)) {
+        reject(new Error('Persisted server receipt does not match the authoritative reconciliation.'));
+        return;
+      }
       const now = new Date().toISOString();
       const next: HamperDraftRecord = {
         ...current,
         baseCollectionId: input.collectionId,
         baseRemoteRevision: input.committedRevision,
+        lastCommitReceipt: receipt ?? current.lastCommitReceipt ?? null,
         commitIntent: null,
         localRevision: current.localRevision + 1,
         updatedAt: now,
@@ -628,8 +756,12 @@ export async function rejectHamperWorkingDraftCommitIntent(input: {
   requestId: string;
   sqlState: string;
 }): Promise<HamperDraftRecord> {
-  if (!/^(?:[0-9A-Z]{5}|PGRST[0-9]{3})$/.test(input.sqlState)) {
-    throw new Error('Only a definitive PostgreSQL SQLSTATE can release a commit intent.');
+  const definitiveSqlStates = new Set([
+    '22023', '22P02', '22003', '23502', '23503', '23505', '23514',
+    '40001', '42501', 'P0002', '55000',
+  ]);
+  if (!definitiveSqlStates.has(input.sqlState)) {
+    throw new Error('Commit outcome is not proven rejected; keep the intent for same-request reconciliation.');
   }
   let rejected: HamperDraftRecord | undefined;
   await transact<void>(input.ownerId, 'readwrite', (drafts, active, resolve, reject) => {
