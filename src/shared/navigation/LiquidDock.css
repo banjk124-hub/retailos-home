@@ -313,3 +313,48 @@
     transition-duration: 1ms !important;
   }
 }
+
+
+/* The real Shell dock contracts into its own edge handle for a feature workspace. */
+.liquid-dock.is-compact {
+  right:max(10px,env(safe-area-inset-right));
+  bottom:calc(12px + env(safe-area-inset-bottom));
+  left:auto;
+  width:48px;
+  min-height:48px;
+  padding:4px;
+  border-radius:18px;
+  transform:translateZ(0);
+  transition:width 420ms cubic-bezier(.22,1.22,.36,1),border-radius 360ms cubic-bezier(.22,1.18,.36,1),box-shadow 360ms ease,transform 360ms cubic-bezier(.2,.85,.2,1);
+}
+.liquid-dock.is-compact .liquid-dock__compact-toggle {
+  position:relative;
+  display:grid;
+  width:40px;
+  height:40px;
+  place-items:center;
+  padding:0;
+  border:1px solid color-mix(in srgb,var(--color-brand-primary) 24%,var(--color-border-subtle));
+  border-radius:14px;
+  background:var(--color-surface-raised);
+  color:var(--color-brand-strong);
+  cursor:pointer;
+  box-shadow:var(--elevation-2);
+  -webkit-tap-highlight-color:transparent;
+}
+.liquid-dock__compact-mark{display:grid;place-items:center}
+.liquid-dock__compact-dot{position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--color-brand-primary);box-shadow:0 0 0 3px var(--color-surface-raised)}
+.liquid-dock.is-compact .liquid-dock__track{display:none}
+.liquid-dock.is-compact.is-compact-expanded{width:min(390px,calc(100vw - 24px));border-radius:22px}
+.liquid-dock.is-compact.is-compact-expanded .liquid-dock__compact-toggle{display:none}
+.liquid-dock.is-compact.is-compact-expanded .liquid-dock__track{display:grid}
+.liquid-dock.is-compact .liquid-dock__compact-toggle:focus-visible{outline:var(--focus-outline,3px solid rgba(166,31,45,.78));outline-offset:3px}
+@media(min-width:701px){.liquid-dock.is-compact{display:none}}
+@media(max-width:700px){
+ .mobile-shell-navigation .liquid-dock.is-compact{right:max(10px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));left:auto;width:48px;margin:0;transform:none}
+ .mobile-shell-navigation .liquid-dock.is-compact.is-compact-expanded{width:min(390px,calc(100vw - 24px))}
+}
+@media(prefers-reduced-motion:reduce){.liquid-dock.is-compact,.liquid-dock.is-compact .liquid-dock__compact-toggle{transition:none!important}}
+
+.liquid-dock.is-compact .liquid-dock__compact-toggle{transition:transform 180ms cubic-bezier(.2,1.25,.3,1),box-shadow 180ms ease}
+.liquid-dock.is-compact .liquid-dock__compact-toggle:active{transform:scale(.94)}

@@ -1,18 +1,19 @@
 # Seasonal Tết — Hamper Kit
 
-**Status:** Rebuild architecture established as a documentation proposal; no Hamper feature runtime is implemented.  
-**Current source baseline:** DEV main `d5851db6043f1f8f7528fda0532413ecf3bbf945` (2026-12-17).  
+**Status:** Rebuild architecture is established; HMP-VS-00 workspace runtime is under implementation in PR #377. Capability workflows, feature caches and committed Hamper data remain unimplemented.  
+**Current source baseline:** DEV main `ab843fd9c7a22b5ec5df8394ddda494179669ca6` (2026-12-17; PR #376 merge).  
 **Scope:** Three peer Hamper capabilities, their local caches and the committed cross-device picked list.  
 **Production boundary:** No Production database, data, deployment or rollout action is authorized.
 
 ## Start here
 
 1. [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARCHITECTURE-GATE.md) — integrated decisions, blockers, implementation boundaries and exit criteria.
-2. [Business model](./BUSINESS_MODEL.md) — the three capabilities, business objects, confirmed rules and unresolved decisions.
-3. [Experience Design record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md) — the complete ED architecture, journeys, surfaces, layout, visual language, interaction and motion choreography.
-4. [PCR-01 Data Architecture](./PCR01_DATA_ARCHITECTURE.md) — Seasonal inputs, feature-owned caches, transient Working State, commit, Supabase and reconciliation.
-5. [Roadmap](./ROADMAP.md) — restructured phases, dependencies, vertical slices and acceptance gates.
-6. [Implementation Status](./IMPLEMENTATION_STATUS.md) — current verified source, data and delivery state.
+2. [HMP-VS-00 Workspace Specification](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md) — landing View, navigation, three peer Spotlights, Picked List, data truth, visual direction, motion and acceptance.
+3. [Business model](./BUSINESS_MODEL.md) — the three capabilities, business objects, confirmed rules and unresolved decisions.
+4. [Experience Design record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md) — the complete ED architecture, journeys, surfaces, layout, visual language, interaction and motion choreography.
+5. [PCR-01 Data Architecture](./PCR01_DATA_ARCHITECTURE.md) — Seasonal inputs, feature-owned caches, transient Working State, commit, Supabase and reconciliation.
+6. [Roadmap](./ROADMAP.md) — restructured phases, dependencies, vertical slices and acceptance gates.
+7. [Implementation Status](./IMPLEMENTATION_STATUS.md) — current verified source, data and delivery state.
 
 ## Owner-confirmed capability model
 
@@ -48,3 +49,8 @@ Display and Customer consume the Seasonal normalized product projection for loos
 ## Reading rule
 
 This tree owns Hamper business and data contracts, its roadmap and detailed implementation status. The feature Experience Design record owns experience composition and choreography. Shared Context files route to these authorities; they must not duplicate the full domain contract.
+
+
+## HMP-RD-05 current slice
+
+HMP-VS-00 has an implementation-oriented specification and runtime source in PR #377. The same Hamper Kit card becomes the continuous workspace background; the existing Shell dock contracts in place; capability cards use compact/spacious carousel composition and per-cluster reveal choreography. Hamper Kit remains a feature-local View inside the existing Seasonal Tết Page, with no new global Journey destination. Display/Customer Seasonal input and Ready-made feed/reference rules remain as defined by RD-04/PCR-01.

@@ -1,7 +1,8 @@
-import { useCallback, useMemo } from 'react';
-import { ArrowLeft, Gift, House, Package, ShoppingBasket } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
+import { ArrowLeft, Gift, House, Package } from 'lucide-react';
 import { useJourneyController } from '../../platform/journey/JourneyControllerProvider';
 import { useShellNavigationRegistration } from '../../platform/shell/shellNavigationContext';
+import { HamperKitWorkspace } from './hamper/HamperKitWorkspace';
 import './seasonalPageBase.css';
 import './tetSeasonalPage.css';
 import './tetSeasonalWorkspaces.css';
@@ -13,6 +14,7 @@ const NAV_ITEMS = [
 
 export default function TetSeasonalPage() {
   const journey = useJourneyController();
+  const [isHamperWorkspaceOpen, setIsHamperWorkspaceOpen] = useState(false);
   const returnHome = useCallback(() => {
     void journey.dispatch({ kind: 'popToHome' });
   }, [journey]);
@@ -24,20 +26,21 @@ export default function TetSeasonalPage() {
     activeId: 'tet',
     onSelect: handleShellSelect,
     label: 'Điều hướng không gian Tết',
-  }), [handleShellSelect]);
+    compact: isHamperWorkspaceOpen,
+  }), [handleShellSelect, isHamperWorkspaceOpen]);
 
   useShellNavigationRegistration('seasonal-tet', navigationConfig);
 
   return (
     <main className="app-shell has-shell-navigation seasonal-page seasonal-page--tet">
       <div className="seasonal-page__content">
-        <header className="seasonal-page__topbar">
+        <header className="seasonal-page__topbar" aria-hidden={isHamperWorkspaceOpen || undefined}>
           <span className="seasonal-page__brand">RETAILOS <i /> SEASONAL</span>
-          <button type="button" className="seasonal-page__back" onClick={returnHome}>
+          <button type="button" className="seasonal-page__back" onClick={returnHome} tabIndex={isHamperWorkspaceOpen ? -1 : undefined}>
             <ArrowLeft size={16} /> Về Home
           </button>
         </header>
-        <section className="seasonal-hero seasonal-hero--tet" aria-labelledby="tet-page-title">
+        <section className="seasonal-hero seasonal-hero--tet" aria-labelledby="tet-page-title" aria-hidden={isHamperWorkspaceOpen || undefined}>
           <div className="seasonal-hero__art" aria-hidden="true">
             <span className="seasonal-hero__sun" />
             <span className="seasonal-hero__ring" />
@@ -56,7 +59,7 @@ export default function TetSeasonalPage() {
             <small>KHÔNG GIAN ĐANG ĐƯỢC HOÀN THIỆN</small>
           </header>
           <div className="tet-seasonal-workspaces__grid">
-            <article className="tet-seasonal-spotlight tet-seasonal-spotlight--catalog">
+            <article className="tet-seasonal-spotlight tet-seasonal-spotlight--catalog" aria-hidden={isHamperWorkspaceOpen || undefined}>
               <span className="tet-seasonal-spotlight__art"><Package size={34} strokeWidth={1.4} /></span>
               <div>
                 <span className="tet-seasonal-spotlight__kicker">TẾT COLLECTION</span>
@@ -65,15 +68,7 @@ export default function TetSeasonalPage() {
               </div>
               <span className="tet-seasonal-spotlight__status">Sắp triển khai</span>
             </article>
-            <article className="tet-seasonal-spotlight tet-seasonal-spotlight--custom" aria-label="Hamper Kit, sắp triển khai">
-              <span className="tet-seasonal-spotlight__art"><ShoppingBasket size={34} strokeWidth={1.4} /></span>
-              <div>
-                <span className="tet-seasonal-spotlight__kicker">HAMPER KIT</span>
-                <h3>Hamper Kit</h3>
-                <p>Không gian Hamper Kit đang được chuẩn bị.</p>
-              </div>
-              <span className="tet-seasonal-spotlight__status">Sắp triển khai</span>
-            </article>
+            <HamperKitWorkspace onWorkspaceChange={setIsHamperWorkspaceOpen} />
           </div>
         </section>
       </div>

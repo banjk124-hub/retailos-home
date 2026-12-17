@@ -32,4 +32,6 @@ export type LiquidDockProps = {
   label?: string;
   className?: string;
   hidden?: boolean;
+  /** Compact the existing Shell dock while a feature-local workspace is active. */
+  compact?: boolean;
 };

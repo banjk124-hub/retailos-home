@@ -119,16 +119,16 @@ Before merging shared contracts:
 | Lane | Feature + Experience + Data integration |
 | Objective | Establish the new three-capability Hamper Kit model and data continuity contract before runtime implementation |
 | Owner / executor | Product owner defines business boundaries; implementation agent owns source audit, architecture proposal and delivery evidence |
-| Branch / PR | docs/hamper-rebuild-architecture-roadmap; PR #376 open |
-| Base | DEV main d5851db6043f1f8f7528fda0532413ecf3bbf945 |
+| Branch / PR | docs/hamper-rebuild-architecture-roadmap; PR #376 merged at `ab843fd9c7a22b5ec5df8394ddda494179669ca6` |
+| Base | DEV main `ab843fd9c7a22b5ec5df8394ddda494179669ca6` (PR #376 merge) |
 | Owned paths | docs/seasonal/hamper/**, docs/experience-design/features/hamper-kit/**, linked Shared Context and Seasonal/Data map entries |
 | Consumed contracts | ED full workflow, PCR-01 v1.2, Seasonal Derived Cache, Shared Dataset Consumer lifecycle, AUTH/session boundaries |
 | Produced contracts | Three peer capability model, four-cache separation, transient Working State/commit contract, feature ED record and new HMP roadmap |
 | Dependencies | HMP-RD-04 business/source/security decision closure before any runtime slice |
-| State | Review; PR #376 open; HMP-RD-04 decisions documented with slice-specific blockers; no Hamper runtime/schema implementation |
-| Evidence | Base CI run 49989116714 passed; recheck exact live PR head and CI before merge |
+| State | Merged; HMP-RD-04 closed with slice-specific blockers; no Hamper runtime/schema implementation |
+| Evidence | Post-merge CI #4124 / run `49998458861` passed on merge commit `ab843fd9c7a22b5ec5df8394ddda494179669ca6` |
 | Gaps | Ready-made feed, pricing contract, transient recovery policy, customer privacy/scope and committed edit/archive semantics remain gated |
-| Next action | Review exact docs diff, validate links and exact-head CI on live PR #376 head; then close HMP-RD-04 before HMP-VS-00 |
+| Next action | HMP-RD-05: complete VS-00 prototype/owner review, then implement the approved landing View |
 
 ## 9. State vocabulary
 
@@ -145,10 +145,41 @@ Before merging shared contracts:
 Never infer a later state from an earlier one.
 
 
-## 9. Hamper Kit RD-04 handoff — 2026-12-17
+## 9. Hamper Kit RD-04 handoff — 2026-12-17 (verified merged)
 
 | Track | State | Boundary / next action |
 |---|---|---|
-| HMP-RD-04 Architecture Gate | Documentation decisions recorded on PR #376; exact-head CI must be checked before merge | Canonical decision record: `docs/seasonal/hamper/HMP-RD-04-ARCHITECTURE-GATE.md`. VS-00 and safe non-monetary Display discovery may proceed after View Specification. Price-dependent commit, Customer PII persistence and Supabase writes remain blocked. Ready-made feed is deferred to VS-03; committed management to a separately approved scope. |
+| HMP-RD-04 Architecture Gate | Merged in PR #376; post-merge CI #4124 / run `49998458861` SUCCESS on `ab843fd9c7a22b5ec5df8394ddda494179669ca6` | Canonical decision record: `docs/seasonal/hamper/HMP-RD-04-ARCHITECTURE-GATE.md`. VS-00 and safe non-monetary Display discovery may proceed after View Specification. Price-dependent commit, Customer PII persistence and Supabase writes remain blocked. Ready-made feed is deferred to VS-03; committed management to a separately approved scope. |
 
-The gate record, not this coordination summary, owns the detailed decisions and exit criteria. No runtime/schema/Production work is authorized by this documentation update.
+The gate record, not this coordination summary, owns the detailed decisions and exit criteria. No runtime/schema/Production work was authorized by that documentation update.
+
+
+## 10. HMP-RD-05 — VS-00 active handoff (2026-12-17)
+
+| Field | Current record |
+|---|---|
+| ID / name | HMP-VS-00 — Hamper Kit Workspace / Landing View Specification |
+| Lane | Feature + Experience Design |
+| Objective | Implement and verify the Hamper Kit landing/workspace View inside the existing Seasonal Tết Page |
+| Owner / executor | Owner directs experience and business boundaries; implementation agent owns source audit, code, tests, CI and runtime evidence |
+| Branch / PR | `docs/hamper-vs-00-workspace-spec`; PR #377 open |
+| Base | DEV main `ab843fd9c7a22b5ec5df8394ddda494179669ca6` |
+| Owned paths | `docs/seasonal/hamper/view-specs/VS-00-HAMPER-KIT-WORKSPACE.md`, Hamper roadmap/status/README, feature Experience Record and this coordination entry |
+| Consumed contracts | HMP-RD-04, Business Model, PCR-01 Data Architecture, ED Workflow/Experience Engine/Engineering Tree/Quality Gates, PCR-01 v1.2, Experience System, Journey/Shell, Platform Capability Matrix |
+| Produced contract | Local workspace View, navigation/focus/return behavior, three peer Spotlight readiness, Picked List data truth, visual/motion/technology proposal and acceptance matrix |
+| Dependencies | Owner-directed VS-00 visual/interaction decisions recorded; real React/Shell integration and physical-device acceptance remain before slice completion; child capability slices remain governed by RD-04 blockers |
+| State | Runtime implementation underway on PR #377; same-card workspace transformation, per-cluster reveals, Mobile carousel, elastic micro-interactions and compact existing Shell dock are in source; exact-head CI for the latest refinements pending |
+| Evidence | CI #4163/run `50011240954` SUCCESS on intermediate head `7f85f6565e6f355dcfc3ca277dab161ff659dcce`, including preflight, TypeScript/production builds and responsive/runtime evidence. Subsequent elastic-motion and documentation refinements require a fresh exact-head CI; physical device and screen-reader acceptance remain pending |
+| Gaps | Real React/Page/Shell integration; screen-reader and physical-device acceptance; final motion tuning and safe-area/keyboard/gesture validation in child workflows |
+| Next action | Complete latest exact-head CI, inspect runtime evidence and record integrated DEV acceptance; then compare every owner point against VS-00/ED/PCR-01 before closing the slice |
+
+VS-00 does not authorize capability workflows, new Journey destinations, caches, database objects, RPC/RLS, Realtime, Worker or Production changes. The detailed domain authority is [HMP-VS-00](../seasonal/hamper/view-specs/VS-00-HAMPER-KIT-WORKSPACE.md).
+
+
+### VS-00 owner refinement and runtime handoff
+
+- The live Hamper Kit entry card remains the workspace background through a continuous same-element expansion. Workspace content reveals above it while the card is still moving; no stop-and-replace sequence.
+- The actual existing Shell LiquidDock contracts in place on Mobile. No feature-local dock is added.
+- Capability card composition is more spacious, with compact cards, adjacent previews and controlled VFX-like lift. Header, title, ornaments, capability group and Picked List each own distinct asynchronous reveal recipes.
+- Display and Customer consume Seasonal Derived Cache and recalculate their own feature projection after a committed Seasonal update. Ready-made keeps its separate upstream kit feed and uses Seasonal only for explicit product references/enrichment. The feature caches do not get created by opening VS-00.
+- Runtime implementation is in PR #377; no merge or Production change has occurred.
