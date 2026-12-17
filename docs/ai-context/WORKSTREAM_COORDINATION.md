@@ -119,13 +119,13 @@ Before merging shared contracts:
 | Lane | Feature + Experience + Data integration |
 | Objective | Establish the new three-capability Hamper Kit model and data continuity contract before runtime implementation |
 | Owner / executor | Product owner defines business boundaries; implementation agent owns source audit, architecture proposal and delivery evidence |
-| Branch / PR | docs/hamper-rebuild-architecture-roadmap; PR to be opened after final doc/diff validation |
+| Branch / PR | docs/hamper-rebuild-architecture-roadmap; PR #376 open |
 | Base | DEV main d5851db6043f1f8f7528fda0532413ecf3bbf945 |
 | Owned paths | docs/seasonal/hamper/**, docs/experience-design/features/hamper-kit/**, linked Shared Context and Seasonal/Data map entries |
 | Consumed contracts | ED full workflow, PCR-01 v1.2, Seasonal Derived Cache, Shared Dataset Consumer lifecycle, AUTH/session boundaries |
 | Produced contracts | Three peer capability model, four-cache separation, transient Working State/commit contract, feature ED record and new HMP roadmap |
 | Dependencies | HMP-RD-04 business/source/security decision closure before any runtime slice |
-| State | Documentation review; no Hamper runtime/schema implementation |
+| State | Review; PR #376 open; no Hamper runtime/schema implementation |
 | Evidence | Main CI run 49989116714 passed on base commit; exact PR-head CI pending |
 | Gaps | Ready-made feed, pricing contract, transient recovery policy, customer privacy/scope and committed edit/archive semantics remain gated |
 | Next action | Review exact docs diff, open PR, validate links/CI, then close HMP-RD-04 before HMP-VS-00 |
