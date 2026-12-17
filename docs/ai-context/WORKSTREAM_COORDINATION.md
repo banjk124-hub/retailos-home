@@ -154,32 +154,40 @@ Never infer a later state from an earlier one.
 The gate record, not this coordination summary, owns the detailed decisions and exit criteria. No runtime/schema/Production work was authorized by that documentation update.
 
 
-## 10. HMP-RD-05 — VS-00 active handoff (2026-12-17)
+## 10. HMP-RD-05 — VS-00 closed handoff and next track (2026-12-17)
 
 | Field | Current record |
 |---|---|
-| ID / name | HMP-VS-00 — Hamper Kit Workspace / Landing View Specification |
+| ID / name | HMP-VS-00 — Hamper Kit Workspace / Landing View |
 | Lane | Feature + Experience Design |
-| Objective | Implement and verify the Hamper Kit landing/workspace View inside the existing Seasonal Tết Page |
-| Owner / executor | Owner directs experience and business boundaries; implementation agent owns source audit, code, tests, CI and runtime evidence |
-| Branch / PR | `docs/hamper-vs-00-workspace-spec`; PR #377 open |
-| Base | DEV main `ab843fd9c7a22b5ec5df8394ddda494179669ca6` |
-| Owned paths | `docs/seasonal/hamper/view-specs/VS-00-HAMPER-KIT-WORKSPACE.md`, Hamper roadmap/status/README, feature Experience Record and this coordination entry |
-| Consumed contracts | HMP-RD-04, Business Model, PCR-01 Data Architecture, ED Workflow/Experience Engine/Engineering Tree/Quality Gates, PCR-01 v1.2, Experience System, Journey/Shell, Platform Capability Matrix |
-| Produced contract | Local workspace View, navigation/focus/return behavior, three peer Spotlight readiness, Picked List data truth, visual/motion/technology proposal and acceptance matrix |
-| Dependencies | Owner-directed VS-00 visual/interaction decisions recorded; real React/Shell integration and physical-device acceptance remain before slice completion; child capability slices remain governed by RD-04 blockers |
-| State | Runtime implementation underway on PR #377; same-card workspace transformation, per-cluster reveals, Mobile carousel, elastic micro-interactions and compact existing Shell dock are in source; exact-head CI for the latest refinements pending |
-| Evidence | CI #4163/run `50011240954` SUCCESS on intermediate head `7f85f6565e6f355dcfc3ca277dab161ff659dcce`, including preflight, TypeScript/production builds and responsive/runtime evidence. Subsequent elastic-motion and documentation refinements require a fresh exact-head CI; physical device and screen-reader acceptance remain pending |
-| Gaps | Real React/Page/Shell integration; screen-reader and physical-device acceptance; final motion tuning and safe-area/keyboard/gesture validation in child workflows |
-| Next action | Complete latest exact-head CI, inspect runtime evidence and record integrated DEV acceptance; then compare every owner point against VS-00/ED/PCR-01 before closing the slice |
+| Objective | Deliver the truthful Hamper Kit landing/workspace View inside the existing Seasonal Tết Page |
+| Branch / PR | PR #377 (workspace), PR #378 (exit/focus/tactile refinement), PR #379 (clipping/platform alignment/mobile entry stability) — all merged |
+| Final baseline | DEV main `efc4058eccb909e7d14da81422db65f526c292b7`; PR #379 merge commit |
+| State | **Closed for defined VS-00 scope** after owner visual acceptance and post-merge CI #4201 SUCCESS |
+| Evidence | [Post-merge CI #4201 / run `50023878977`](https://github.com/banjk124-hub/retailos-home/actions/runs/50023878977); dedicated HMP-VS-00 preflight contract passed; TypeScript/production build, Cloudflare Auth/Data Worker tests, repository responsive/runtime Playwright suite (6 tests) and Data Platform IndexedDB/recovery suite (10 tests) passed |
+| Gaps | Physical iOS/Android, Tablet, screen-reader and full WCAG acceptance remain RD-06/platform follow-up; CI is not evidence of those checks |
+| Next action | HMP-VS-01A — audit Seasonal normalized product identity/provenance/freshness and Shared Cache lifecycle; then author ED + PCR-01 spec for non-monetary Display discovery/composition |
 
-VS-00 does not authorize capability workflows, new Journey destinations, caches, database objects, RPC/RLS, Realtime, Worker or Production changes. The detailed domain authority is [HMP-VS-00](../seasonal/hamper/view-specs/VS-00-HAMPER-KIT-WORKSPACE.md).
+### Closed VS-00 contract
 
+- Hamper Kit remains a feature-local View under Seasonal Tết; no new Journey/Shell owner.
+- Same-card FLIP open/Back lifecycle; existing Shell LiquidDock contracts in place.
+- Three peer capability Spotlights and Picked List readiness states remain truthful and presentation-only.
+- Desktop content centered; capability cards crisp with compact focus/lift and full shadow clearance.
+- Mobile carousel opens centered from layout geometry, preserves swipe momentum and has adequate card/shadow clearance.
+- No business workflow, feature cache, persistent Working State, committed Hamper data, DB schema/RPC/RLS, Realtime, Worker or Production change is included.
 
-### VS-00 owner refinement and runtime handoff
+### Next workstream — HMP-VS-01A
 
-- The live Hamper Kit entry card remains the workspace background through a continuous same-element expansion. Workspace content reveals above it while the card is still moving; no stop-and-replace sequence.
-- The actual existing Shell LiquidDock contracts in place on Mobile. No feature-local dock is added.
-- Capability card composition is more spacious, with compact cards, adjacent previews and controlled VFX-like lift. Header, title, ornaments, capability group and Picked List each own distinct asynchronous reveal recipes.
-- Display and Customer consume Seasonal Derived Cache and recalculate their own feature projection after a committed Seasonal update. Ready-made keeps its separate upstream kit feed and uses Seasonal only for explicit product references/enrichment. The feature caches do not get created by opening VS-00.
-- Runtime implementation is in PR #377; no merge or Production change has occurred.
+| Field | Planned record |
+|---|---|
+| Lane | Feature + Experience + Data integration |
+| Objective | Deliver safe non-monetary Display Hamper product discovery and composition foundation |
+| First activity | Audit Seasonal normalized product projection, stable row identity, provenance, freshness/LKG and current Shared Cache consumer lifecycle |
+| Required design gate | New ED journey/surface/interaction specification plus PCR-01 source/cache/transient Working State contract before code |
+| Allowed initial scope | Search/browse/filter/product detail and non-monetary selection/removal/composition, using exact authorized Seasonal row identity |
+| Explicit exclusions | Price totals, applied-price validation, price-dependent commit, stock reservation, POS integration, Customer PII persistence, Supabase writes |
+| Dependencies | RD-04 applied-price/promotion/rounding contract remains blocked for monetized commit; trusted site scope/server authorization and Customer PII decisions remain required for later writes/customer workflow |
+| Exit | Exact-head CI, DEV browser/runtime acceptance, interruption/recovery behavior and data provenance tests before any commit-capable successor slice |
+
+Do not start VS-01A by building a generic product picker or inventing a Hamper-owned catalog/cache. The first deliverable is the source/consumer audit and slice specification. RD-04 remains the business/security authority.
