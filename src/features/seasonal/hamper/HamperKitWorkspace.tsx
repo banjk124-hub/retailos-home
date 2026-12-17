@@ -180,11 +180,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
       ], { duration: 390, easing: 'cubic-bezier(.55,.08,.72,.32)', fill: 'both' });
       animationRef.current = animation;
       try { await animation.finished; } catch { /* Interrupted by unmount/navigation. */ }
-      if (animationRef.current === animation) animationRef.current = null;
-      exitAnimationsRef.current.forEach((item) => item.cancel());
-      exitAnimationsRef.current = [];
     }
-    animationRef.current = null;
     setOpen(false);
     setClosing(false);
     closingRef.current = false;
