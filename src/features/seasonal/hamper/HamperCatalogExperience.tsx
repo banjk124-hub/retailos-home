@@ -216,9 +216,14 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
       ...vm.activeSession.collection,
       giftSets: vm.activeSession.collection.giftSets.map((set) => set.giftSetId !== activeSet.giftSetId ? set : {
         ...set,
-        lines: set.lines.map((line) => line.lineId !== lineId ? line : {
-          ...line,
-          quantityPerSet: Math.max(1, Math.min(999, line.quantityPerSet + delta)),
+        lines: set.lines.map((line) => {
+          if (line.lineId !== lineId) return line;
+          const quantityPerSet = Math.max(1, Math.min(999, line.quantityPerSet + delta));
+          return {
+            ...line,
+            quantityPerSet,
+            ...(line.savedItem ? { savedItem: { ...line.savedItem, quantity: quantityPerSet } } : {}),
+          };
         }),
       }),
     };
