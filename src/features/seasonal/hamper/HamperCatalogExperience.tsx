@@ -267,7 +267,7 @@ export default function HamperBuilder({ isOffline, employeeName, onBack }: Props
 
   return (
     <section className="hamper-vs01" aria-label="Hamper tự chọn">
-      <header className={"hamper-vs01__header" + (vm.workingPanelOpen ? " is-working-panel" : "")}>
+      <header className="hamper-vs01__header">
         <button type="button" className="hamper-vs01__back" onClick={onBack} aria-label="Quay lại Tết"><Icon icon={ArrowLeft} size={19} /></button>
         <div className="hamper-vs01__brand">
           <span className="hamper-vs01__eyebrow">TẾT · RETAILOS GIFT WORKBENCH</span>
