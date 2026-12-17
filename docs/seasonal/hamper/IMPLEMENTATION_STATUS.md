@@ -3,7 +3,7 @@
 **Status date:** 2026-12-17  
 **Current DEV main:** `ab843fd9c7a22b5ec5df8394ddda494179669ca6` (PR #376 merge; RD-04 architecture documentation).  
 **Post-merge CI:** run `49998458861` (push, run #4124) completed SUCCESS on merge commit `ab843fd9c7a22b5ec5df8394ddda494179669ca6`.  
-**Runtime status:** VS-00 source implementation is now present on PR #377: Hamper Kit entry card opens a feature-local workspace, three peer capability cards render truthful not-ready states, Picked List shows not-integrated state, and the existing Shell LiquidDock contracts in place while the workspace is open. Capability workflows and their data caches remain unimplemented.  
+**Runtime status:** VS-00 source implementation is present on PR #377: Hamper Kit entry card opens a feature-local workspace, three peer capability cards render truthful not-ready states, Picked List shows not-integrated state, and the existing Shell LiquidDock contracts in place while the workspace is open. Capability workflows and their feature caches remain unimplemented.  
 **Database status:** DEV clean-slate reset migration `20261217052549` applied; legacy Hamper business tables/functions were removed. No replacement Hamper schema/RPC exists. Production was not modified.
 
 ## 1. Verified current state
@@ -63,8 +63,8 @@ Complete and verify the VS-00 runtime against [the detailed View Specification](
 - PR #376 merged into DEV main at `ab843fd9c7a22b5ec5df8394ddda494179669ca6`; RD-04 decisions are closed where evidence supports them, with explicit blockers and deferrals retained.
 - HMP-VS-00 detailed specification: [view-specs/VS-00-HAMPER-KIT-WORKSPACE.md](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md).
 - VS-00 is a feature-local View hosted by the existing Seasonal Tết Page. No new Journey destination, RetailModule or Shell navigation owner is proposed.
-- Owner-directed Tết Hamper Atelier prototype now uses RetailOS inherited typography/Seasonal Tết colors, a Mobile center-focused horizontal carousel, shared-card FLIP expansion, per-element reveal choreography and a collapsible lower-right local dock. Chromium smoke checks passed at 390/360/320 CSS px; no RetailOS runtime code has been changed.
-- No runtime code, cache, schema, RPC, RLS, Realtime, Worker, deployment or Production change has been made for VS-00.
+- Owner-directed Tết Hamper Atelier is now implemented in React on PR #377: same live card morphs into the workspace background; independent reveal clusters layer above it; Mobile uses a compact center-focused carousel with controlled elastic settle; the actual Shell dock contracts in place. Prototype Chromium checks are separate from integrated runtime acceptance.
+- VS-00 runtime source is present on the DEV PR branch. No capability cache, business workflow, schema, RPC, RLS, Realtime, Worker, deployment or Production change has been made.
 - Post-merge CI run `49998458861` completed SUCCESS on merge commit `ab843fd9c7a22b5ec5df8394ddda494179669ca6`.
 
 - Documentation PR: [#377 — VS-00 workspace landing experience](https://github.com/banjk124-hub/retailos-home/pull/377). Exact-head CI [#4128 / run `50000966855`](https://github.com/banjk124-hub/retailos-home/actions/runs/50000966855) completed SUCCESS on PR head `c506b1b74dd8577c4e18f856a21ddc39f2c428cc`. Any subsequent documentation reconciliation commit requires a fresh exact-head CI check. CI does not constitute owner visual approval or runtime acceptance.
@@ -79,3 +79,10 @@ Complete and verify the VS-00 runtime against [the detailed View Specification](
 - The existing Shell LiquidDock receives a compact presentation state from the Seasonal Page registration. It is not replaced with a new Hamper dock.
 - Display/Customer Seasonal data consumption and Ready-made feed/reference behavior remain governed by HMP-RD-04 and PCR-01 Data Architecture. VS-00 does not create/populate feature caches.
 - PR #377 is the active DEV source branch. Exact-head CI and browser/runtime tests must be checked after the latest commit. No merge, Production change, database change, feature cache or business workflow is claimed.
+
+## 9. VS-00 implementation boundary
+
+- The View reads no product data directly and creates no capability cache. Display/Customer Seasonal projection consumers and Ready-made supplied-kit/reference consumer are governed by PCR-01 and their own future VS slices.
+- Tablet is not accepted by this slice. Responsive carousel rules are scoped to the actual Mobile platform root, not viewport width alone.
+- Physical device, screen-reader and full WCAG verification remain open; CI/browser checks do not substitute for them.
+- Elastic motion is intentionally restrained: card lift/settle, press depth, dock contraction/expansion, focus restoration and Reduced Motion are all specified. Final physical-device tuning remains open.
