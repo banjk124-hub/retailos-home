@@ -28,7 +28,7 @@
 - Canonical Hamper context: docs/seasonal/hamper/README.md; business rules: BUSINESS_MODEL.md; ED: docs/experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md; PCR-01 data architecture: PCR01_DATA_ARCHITECTURE.md; roadmap/status: ROADMAP.md / IMPLEMENTATION_STATUS.md.
 - Owner-confirmed model: three peer Spotlights (ready-made supplied kits, display pick, customer order); picked list below contains committed Display and Customer records only. Each capability has a separate cache; picked-list replica is separate.
 - No user-managed Draft entity. Before confirmation, retain transient local Working State; after authoritative commit, cache and propagate the real committed Hamper.
-- Active documentation branch: docs/hamper-rebuild-architecture-roadmap, based on main d5851db6043f1f8f7528fda0532413ecf3bbf945. Exact PR/HEAD/CI must be rechecked after the documentation PR is opened.
+- Active documentation PR: #376 — https://github.com/banjk124-hub/retailos-home/pull/376. Branch docs/hamper-rebuild-architecture-roadmap; base main d5851db6043f1f8f7528fda0532413ecf3bbf945; current recorded head caee5fe8c0843c0d7d29a62b7dc3efae47d0d94f. Exact-head CI is pending and must be rechecked before merge.
 - Next gate: HMP-RD-04 architecture closure. No runtime implementation, Supabase migration, Realtime schema or Production action before that gate.
 
 ## Execution rules
