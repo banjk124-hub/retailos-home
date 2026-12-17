@@ -13,7 +13,7 @@
 | HMP-RD-02 — ED Experience Architecture | Documented proposal | [Feature Experience Record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md). Business structure is confirmed; visual direction, exact composition and runtime choreography require prototype/acceptance. |
 | HMP-RD-03 — PCR-01 Data Architecture | Documented proposal | [Data Architecture](./PCR01_DATA_ARCHITECTURE.md). No Hamper cache, schema, RPC or sync implementation is claimed. |
 | HMP-RD-04 — Integrated architecture gate | Architecture closed with explicit slice-specific blockers | See [gate decision record](./HMP-RD-04-ARCHITECTURE-GATE.md). VS-00 and safe non-monetary Display discovery may proceed; price-dependent commit, Customer PII persistence and Supabase writes remain blocked. |
-| HMP-RD-05 — Foundation and vertical-slice delivery | Not started | Begins only after RD-04; each slice includes ED, PCR-01, code, tests, debt closure and evidence. |
+| HMP-RD-05 — Foundation and vertical-slice delivery | Partially authorized; not started | VS-00 and safe non-monetary Display discovery may begin after their View Specifications. Price-dependent commit, Customer PII persistence and Supabase writes remain blocked by RD-04 dependencies. |
 | HMP-RD-06 — Whole-product ED and integrated acceptance | Not started | Final audit after all required journeys are end-to-end; includes physical-device, offline/recovery and cross-device evidence. |
 
 The old RD-05 VS-01/VS-02 sequence, Draft Library scope and implementation phase numbers are superseded by the clean-slate reset. Historical PRs remain evidence, not current implementation instructions. Do not continue old branches or restore old code/stores/RPCs.
@@ -123,7 +123,7 @@ The detailed decision authority is [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARC
 - **Blocked:** price-dependent totals/commit pending a validated applied-price/promotion/rounding contract; Customer PII persistence and Customer schema pending field/privacy/retention approval; all Supabase writes pending trusted site scope and server-side feature authorization.
 - **Can proceed:** VS-00 landing/navigation and truthful picked-list shell; Display catalog discovery and non-monetary composition exploration using exact Seasonal row identity. This does not authorize a priced or committed Hamper.
 
-The exact PR-head CI run `49994127126` for PR #376 completed with SUCCESS on `da1e26df3a1229f9cbe8f8dc027506359d8aef86`. This verifies CI only; it does not close owner/security dependencies or imply runtime implementation.
+PR #376 exact-head CI and merge status are volatile evidence; consult the live PR and exact current head before merging. A green CI verifies only the checks actually run and does not close owner/security dependencies or imply runtime implementation.
 
 ### RD-04 handoff into RD-05
 
