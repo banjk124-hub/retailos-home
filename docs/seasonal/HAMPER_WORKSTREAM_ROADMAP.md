@@ -3,7 +3,7 @@
 
 > **Current reassessment authority — 2026-12-17:** [HAMPER_PRODUCT_COMPLETION_CHARTER.md](./hamper/HAMPER_PRODUCT_COMPLETION_CHARTER.md) supersedes the older HMP-RD-01..06 delivery sequence as the active execution order. The HMP-01..12 issue register remains useful historical source findings and capability evidence; do not treat the old Working Draft / Draft Library lifecycle or VS sequence as current.
 >
-> **Current checkpoint:** PR [#370](https://github.com/banjk124-hub/retailos-home/pull/370), branch `docs/hamper-ra01-ra02-audit`, HEAD `4f550e123ea468863618c37d0ee3d7f7d61adf92`. RA-01/02/02B and RA-04 audit evidence is recorded. RA-03A–E implementation is present; RA-03F has retired the unreferenced Draft Library UI only. CI #4085 passed on pre-retirement implementation head `10c45650e400b72682a69cfdd7d5abdf12544c4d` (51 Data Platform browser tests, 6 responsive/runtime tests, preflight and both Workers); exact-head CI #4086 is pending for current HEAD.
+> **Current checkpoint:** PR [#370](https://github.com/banjk124-hub/retailos-home/pull/370), branch `docs/hamper-ra01-ra02-audit`, HEAD `de6d2f0bf568069421872c18b6b2dbe209ff58f3`. RA-01/02/02B and RA-04 audit evidence is recorded. RA-03A–E implementation is present; RA-03F has retired the unreferenced Draft Library UI only. CI #4087 / run `49974715864` is SUCCESS on this exact HEAD: preflight, TypeScript/production build, both Workers, responsive/runtime and IndexedDB/recovery.
 >
 > **Current state model:** transient local Working State → device-local Working Session recovery envelope → explicit Commit Intent/Receipt → authoritative committed Collection → invalidation + authoritative reconciliation. No user-managed Draft entity/library. Legacy IndexedDB stores and flat RPCs remain until persisted-data and deployed-client proof.
 >
@@ -11,7 +11,7 @@
 >
 > ---
 
-**Status:** Active owner-directed workstream; source audit and technical documentation are underway. Existing Hamper source from PR #339 is already merged; HMP issues are assessed individually.
+**Status:** Historical HMP-01..12 workstream record. The current owner-directed execution sequence is RA-01–RA-07 in the Hamper Product Completion Charter. Existing source and audit findings below remain evidence, not the current phase tracker.
 **Current documentation baseline reviewed:** DEV `main` after HMP-RD-03 merge `69ebf12b378c118390e0f0f1d96be2e1c90e01fd` (2026-12-15).
 **Technical authority:** [Hamper documentation tree](./hamper/README.md).
 **Scope:** Hamper domain, product discovery/picking, product-row identity, data quality/readiness, local cache and processing lifecycle, Working State, UI/UX and mobile Dock. Cross-cutting proposals must reconcile with the existing RetailOS Data, PCR-01, ED, Journey, PS, Supabase and ADR-045 owners.
@@ -24,7 +24,7 @@
 The current owner-confirmed business flow is defined in [Hamper BUSINESS_DOMAIN_CONTRACT](./hamper/BUSINESS_DOMAIN_CONTRACT.md). That contract supersedes the earlier provisional Operational / Customer Consultation / Temporary Working Basket model and the Product Explorer → Temporary Working Basket → convert flow.
 
 The implementation target is:
-- Catalog-first product discovery; browsing/detail inspection alone does not create a draft.
+- Catalog-first product discovery; browsing/detail inspection alone does not create Working State or a Working Session.
 - Two Collection types only: Display and Customer.
 - Customer planning fields: name, phone, planned set count and budget per set.
 - A Collection contains multiple Gift Sets; each Gift Set represents one composition and may have a quantity of identical physical sets.

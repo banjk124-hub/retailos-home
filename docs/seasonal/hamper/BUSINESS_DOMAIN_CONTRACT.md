@@ -156,7 +156,7 @@ Requirements:
 - Commit uses expected-revision/concurrency protection and an idempotency key.
 - A successful commit is the only event that publishes a new shared business state.
 - Updating an existing Collection creates a new committed revision; it must not silently mutate the previous committed state in a way that bypasses revision checks.
-- Archive/delete semantics for committed records remain separate from local draft deletion. The initial implementation should preserve the existing archive model unless a distinct permanent-delete requirement is approved.
+- Archive semantics for committed Collections remain separate from explicitly abandoning a device-local Working Session. The initial implementation preserves the existing committed archive model; no permanent-delete requirement is implied.
 
 ### 4.3 Replicated Cache — per-device committed projection
 
@@ -164,11 +164,11 @@ A Replicated Cache is a local copy of committed Collections on another device.
 
 Requirements:
 - It is a cache/projection, not the authority.
-- Realtime event is an invalidation/change notification, not a complete trusted record and not a transport for Working Drafts.
+- Realtime event is an invalidation/change notification, not a complete trusted record and not a transport for uncommitted Working State.
 - On event, receiving device reconciles against the current committed source using collection identity and revision.
 - Ignore stale or duplicate revisions.
 - Handle an archived/deleted/missing Collection by removing or marking the corresponding committed cache entry according to the committed source state.
-- Never let a replicated update overwrite an unrelated local Working Draft.
+- Never let a replicated update overwrite or mutate local Working State.
 - Do not continuously query realtime or poll the cloud to refresh full Collection content.
 - Reuse existing Broadcast/Replay, revision and snapshot reconciliation mechanisms where their contracts fit; extend only where the nested Collection model requires it.
 
@@ -254,10 +254,10 @@ The function \`apply_confirmed_set_adjustment\` is intentionally policy-driven; 
 
 The UI may show product subtotal, product promotion effect, set adjustment and final set price when meaningful. It must not double-apply product promotion already reflected in applied product price.
 
-### 6.4 Price changes and Working Draft intent
+### 6.4 Price changes and Working State intent
 
 - Refreshing catalog price data must not overwrite the employee's selected products, quantities, set grouping or customer-entered planning values.
-- Re-evaluate affected price calculations using the agreed draft price policy.
+- Re-evaluate affected price calculations using the agreed Working State price policy.
 - Make material price changes visible at the affected Product Line/Gift Set/Collection scope.
 - Do not silently rewrite an employee-entered set adjustment or customer budget.
 - A committed Collection retains enough pricing snapshot/provenance to explain the committed total. Whether a later explicit edit refreshes all or selected prices must be defined by the edit/commit policy.
@@ -325,7 +325,7 @@ A component library or shared pattern is not a mandate to repeat the same compos
 PCR-01 must identify:
 - source and valid data dependencies for each action;
 - cache/last-known-good behavior;
-- Working Draft preservation;
+- transient Working State preservation;
 - local persistence and recovery;
 - background processing and its lifecycle;
 - commit/revision boundary;
@@ -353,15 +353,15 @@ A domain implementation is not complete until the following are covered by autom
 | DOM-06 | Identical sets use set quantity; different compositions remain separate |
 | DOM-07 | Product quantity per set is distinct from Gift Set quantity |
 | DOM-08 | Product price and set-level adjustment are separate layers |
-| DOM-09 | Catalog browsing does not create a draft |
-| DOM-10 | First Add action creates/targets the intended local draft and Gift Set |
-| DOM-11 | Multiple independent local drafts can be saved, resumed, switched and deleted |
-| DOM-12 | Draft autosave never calls committed persistence or emits realtime |
+| DOM-09 | Catalog browsing does not create Working State or a Working Session |
+| DOM-10 | First Add action creates/targets local Working State and the intended Gift Set within a Working Session |
+| DOM-11 | Multiple device-local Working Sessions can be recovered/resumed, switched and explicitly abandoned; they are not user-managed business entities |
+| DOM-12 | Working Session checkpoint never calls committed persistence or emits realtime |
 | DOM-13 | Commit atomically persists Collection, Gift Sets, Product Lines and pricing snapshot |
 | DOM-14 | Commit is revision-guarded and idempotent |
 | DOM-15 | Realtime event is emitted only after successful commit |
 | DOM-16 | Receiving devices reconcile by collection identity/revision against authoritative committed state |
-| DOM-17 | Remote updates never overwrite local Working Drafts |
+| DOM-17 | Remote updates never overwrite local Working State |
 | DOM-18 | Archive committed Collection is distinct from deleting local draft |
 | DOM-19 | Catalog price refresh preserves employee selections and planning intent |
 | DOM-20 | No POS bundle barcode or stock reservation behavior is introduced |

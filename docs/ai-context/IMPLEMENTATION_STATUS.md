@@ -1,4 +1,4 @@
-> **Latest Hamper checkpoint (2026-12-17):** Active PR #370 is Draft/Open at HEAD `4f550e123ea468863618c37d0ee3d7f7d61adf92`; CI #4085 / run `49973884445` passed on the preceding implementation head and exact-head CI #4086 is pending. Current Hamper state and remaining gates are tracked in [Hamper README](../seasonal/hamper/README.md), [Product Completion Charter](../seasonal/hamper/HAMPER_PRODUCT_COMPLETION_CHARTER.md), and [AI Handoff](./AI_HANDOFF.md). The repository-wide dated snapshot below remains historical and is not a current-main assertion.
+> **Latest Hamper checkpoint (2026-12-17):** Active PR #370 is Open at HEAD `de6d2f0bf568069421872c18b6b2dbe209ff58f3`; exact-head CI #4087 / run `49974715864` passed all workflow jobs. Current Hamper state and remaining gates are tracked in [Hamper README](../seasonal/hamper/README.md), [Product Completion Charter](../seasonal/hamper/HAMPER_PRODUCT_COMPLETION_CHARTER.md), and [AI Handoff](./AI_HANDOFF.md). The repository-wide dated snapshot below remains historical and is not a current-main assertion.
 
 # Current implementation status — repository-wide snapshot (2026-12-14)
 
