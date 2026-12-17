@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const fixture = '/tests/fixtures/hamper-vs01.html';
 
-test('HMP-RD-05 VS-01 preserves catalog context, creates independent local drafts and isolates employee ownership', async ({ page, context }) => {
+test('HMP-RA-03D VS-01 preserves catalog context, creates local Working Sessions only on first mutation and isolates employee ownership', async ({ page, context }) => {
   await context.addInitScript(() => {
     const encode = (value: string) => btoa(value).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
     const ownerId = sessionStorage.getItem('hamper-test-owner') || 'employee-a';
@@ -136,8 +136,8 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
 
   await context.setOffline(true);
   await page.getByRole('button', { name: 'Xác nhận thêm' }).click();
-  await expect(page.getByText(/Đã tạo bản nháp và thêm sản phẩm đầu tiên/)).toBeVisible();
-  await page.screenshot({ path: 'test-results/hamper-vs01-mobile-draft-inspector.png', animations: 'disabled' });
+  await expect(page.getByText(/Đã tạo công việc chưa xác nhận và thêm sản phẩm đầu tiên/)).toBeVisible();
+  await page.screenshot({ path: 'test-results/hamper-vs01-mobile-working-session-inspector.png', animations: 'disabled' });
   await expect(page.locator('.hamper-vs01__draft-inspector').getByText(/Tồn hiện tại không còn đáp ứng số lượng trong một bộ/)).toBeVisible();
   await expect(page.locator('.hamper-vs01__destination-layer')).toHaveCount(0);
   await expect(page.locator('.hamper-vs01__mobile-detail')).toHaveCount(0);
@@ -208,7 +208,7 @@ test('HMP-RD-05 VS-01 preserves catalog context, creates independent local draft
   await page.getByLabel('Ngân sách mỗi bộ (₫)').fill('500000');
   await page.getByLabel('Tên bộ quà đầu tiên').fill('Bộ quà khách A');
   await page.getByRole('button', { name: 'Xác nhận thêm' }).click();
-  await expect(page.getByText(/Đã tạo bản nháp và thêm sản phẩm đầu tiên/)).toBeVisible();
+  await expect(page.getByText(/Đã tạo công việc chưa xác nhận và thêm sản phẩm đầu tiên/)).toBeVisible();
 
   await page.locator('.hamper-vs01__draft-inspector')
     .getByRole('button', { name: 'Đóng bảng bản nháp' }).click();
