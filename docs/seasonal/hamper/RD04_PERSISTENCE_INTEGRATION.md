@@ -1,5 +1,8 @@
 # HMP-RD-04 — Persistence & Integration
 
+> **Lifecycle authority update (RA-03, 2026-12-17):** This document records the historical physical RD-04 implementation, including the Draft-named stores and APIs. Current domain semantics are governed by [RA-03 — Transient Working State & PCR-01 Architecture Reassessment](./RA03_TRANSIENT_WORKING_STATE_ARCHITECTURE.md). Treat persisted Draft records as compatibility storage for transient Working State, not user-managed business entities. Do not add Draft Library CRUD or remove/rename stores until RA-04 verifies live DEV migration history and a non-destructive migration plan.
+
+
 **Status:** RD-04 implementation merged through PR #364. Exact-head and post-merge CI evidence is recorded in this document; DEV migrations through `20261215170119` were applied and verified. RD-05 UI cutover and RD-06 two-device/physical-device acceptance remain separate phases; Production is untouched.  
 **Baseline:** DEV `main` after HMP-RD-03 merge `69ebf12b378c118390e0f0f1d96be2e1c90e01fd` (2026-12-15).  
 **Depends on:** [BUSINESS_DOMAIN_CONTRACT.md](./BUSINESS_DOMAIN_CONTRACT.md), [ED_EXPERIENCE_ARCHITECTURE.md](./ED_EXPERIENCE_ARCHITECTURE.md), [PCR01_DATA_ARCHITECTURE.md](./PCR01_DATA_ARCHITECTURE.md).  
