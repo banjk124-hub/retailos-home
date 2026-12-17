@@ -621,7 +621,7 @@ No Motion/GSAP dependency is justified for this View. Re-evaluate if later workf
 ### 14.3 Visual and responsive
 
 - [ ] Desktop shows three equal Spotlights where width allows and reflows without shrinking readable content.
-- [ ] Mobile presents all three in discoverable vertical stack; no horizontal carousel required.
+- [ ] Mobile horizontal carousel supports centered active card, adjacent previews, swipe/scroll snapping and no document-level horizontal overflow.
 - [ ] Picked List follows in normal document flow.
 - [ ] Shell/dock, safe areas and viewport do not obscure content.
 - [ ] Typography wraps at zoom/text scaling; no fixed-height clipping.
@@ -673,20 +673,19 @@ These decisions do not reopen RD-04 business/data contracts.
 
 VS-00 specification is complete when this document, linked feature ED record and RD-04 constraints agree. Runtime implementation may begin after owner accepts visual/interaction direction or explicitly authorizes a bounded prototype-first implementation. Completion still requires source, tests, exact-head CI and DEV runtime evidence.
 
-### 15.4 Prototype evidence (exploration only)
+### 15.4 Prototype evidence (owner-directed exploration)
 
-A standalone interactive HTML prototype was prepared outside the RetailOS application bundle. It preserves the verified business states and compares:
+A revised standalone interactive HTML prototype is maintained outside the RetailOS application bundle. It implements the owner's direction:
 
-- A. Hamper Atelier — warm mineral canvas, restrained capability accents and editorial hierarchy.
-- B. Retail Operations Board — compact neutral surfaces and denser operational scan pattern.
-- C. Seasonal Campaign Gallery — warmer seasonal treatment and more expressive surface color.
+- Expressive Tết Hamper Atelier art direction: inherits the RetailOS font stack and Seasonal Tết red/ivory colors; feature-local gift/hamper geometry, ornamental line motifs, layered surfaces and capability-specific material signatures.
+- Desktop: three equal peer capability cards with distinct but balanced Tết-inspired signatures.
+- Mobile: horizontal CSS Scroll Snap carousel. The center card is elevated/scaled; adjacent cards remain partially visible. Center identity is calculated from scroll geometry.
+- Entry: the Hamper Kit source card is captured and morphs to the workspace's full content bounds via WAAPI/FLIP; inner elements reveal only after expansion and use a role-specific sequence.
+- Local dock: collapsed at the lower-right Mobile edge; opens by swipe/tap and contains only real workspace/Picked List anchors. Shell Home/Tết navigation remains separate.
+- Back returns to the Seasonal entry. Reduced Motion bypasses spatial morph/stagger. The prototype creates no Working State, sample business record, cache, network request or Realtime connection.
 
-The prototype includes the Seasonal entry context, local workspace open/Back, three peer Spotlights, Picked List not-integrated state, Desktop and Mobile compositions, a Tablet exploratory layout (not a support decision), keyboard Escape, focus transfer/return and Reduced Motion control. Its current workspace topbar replaces the existing Page-level “Về Home” shortcut with “Quay lại Tết”, while the Shell Home item remains. This navigation composition is an exploration choice pending owner review. The prototype creates no Working State, sample business record, cache, network request or Realtime connection.
+Chromium smoke checks: Desktop and Mobile render all three capability Spotlights; Mobile widths 390/360/320 CSS px have no document horizontal overflow; the centered card changes from Ready-made to Display after horizontal scroll; the local dock opens/closes; Back restores the entry View; Reduced Motion disables spatial motion. These checks validate the standalone prototype only, not the integrated RetailOS Page/Shell.
 
-Chromium smoke checks: three capability Spotlights render; Mobile widths 390/360/320 CSS px show no horizontal overflow; cards reflow without clipping; 200% browser-zoom simulation shows no horizontal overflow; Back restores focus to the Hamper entry; Escape during entry returns to the parent; Reduced Motion opens the View without spatial animation. Candidate normal-text contrast checks for the three directions were 4.78:1 (A), 4.58:1 (B) and 4.86:1 (C); candidate focus and status treatments were 5.72:1 and 5.61:1. These are prototype color-pair checks, not a full WCAG audit of the application.
-
-Comparative outcome: A is the strongest overall balance of seasonal identity and operational readability; B is the strongest scan-density fallback; C is the most campaign-oriented and is not recommended for a daily operational workspace without genuine approved campaign imagery. The recommended exploration is A's visual language with selected B-style status/divider discipline. This remains a recommendation, not an owner decision.
-
-Not tested by this prototype: integration into the real React Page/Shell lifecycle, screen-reader behavior, actual iOS Safari/Android Chrome, physical device performance, or production CSS collision. Tablet remains review-required. Prototype evidence narrows the design choices but does not select an owner-approved direction.
+Not tested: integration into the real React Page/Shell lifecycle, screen-reader behavior, actual iOS Safari/Android Chrome, physical device performance, production CSS collision, or full WCAG audit. Tablet remains review-required. The prototype is evidence for the accepted direction, not a claim of runtime implementation.
 
 **Current disposition:** owner design direction recorded; revised exploration prototype smoke-tested. Runtime implementation still awaits a separate bounded implementation authorization. No RetailOS runtime code, business workflow, cache, database, Worker, Realtime or Production change is included.
