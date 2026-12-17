@@ -487,27 +487,25 @@ Initial VS-00:
 
 ## 10. Motion and spatial choreography
 
-### 10.1 Local View enter
+### 10.1 Local View enter — shared Hamper Kit card expansion
 
-Start on activation, independent of data readiness.
+The transition preserves the identity of the exact Hamper Kit entry card; it is not a generic fade or replacement-page slide.
 
-| Element | From → To | Start | Duration | Easing | Notes |
-|---|---|---:|---:|---|---|
-| Workspace surface | Slight vertical offset + opacity 0 → rest | 0 ms | 260–320 ms | Ease-out / restrained spring | No tiny-scale pop |
-| Header | 8 px down + opacity 0 → rest | 35 ms | 220–280 ms | Ease-out | H1 remains readable immediately |
-| Spotlight group | 10 px down + opacity 0 → rest | 75 ms | 260–340 ms | Ease-out | Group starts together |
-| Spotlight details | Small opacity/clip reveal | 100 ms | 180–240 ms | Ease-out | No word-by-word typewriter |
-| Picked List region | 8 px down + opacity 0 → rest | 130 ms | 220–280 ms | Ease-out | May remain static if that improves scan stability |
+1. Capture the entry card's rendered geometry, radius, surface, artwork and content as the shared-element source. Keep the original source DOM/focus owner stable; use a visual proxy/clone if moving the live node would break layout or focus.
+2. On accepted activation, the whole card expands from its exact on-screen rectangle to the Hamper workspace's full available content viewport. Width, height, position, radius, surface and art scale continuously; the card remains visually recognizable throughout.
+3. At the end of expansion, the card resolves into the workspace shell. Only then does the inside composition reveal.
+4. Reveal each element according to its own design role: workspace identity/ornament, section heading, active Spotlight carousel, then Picked List. Each may use a different mask/clip/scale/opacity/material transition; do not apply one generic identical stagger to every child.
+5. Content becomes readable and interactive progressively without waiting for data/network work. No fake loading or commit animation.
+6. The transition is interruptible. If navigation reverses mid-morph, cancel the active timeline and return to the source card's exact geometry; never leave a cloned surface, opacity override or focus trap behind.
+7. Preserve parent Seasonal scroll and restore focus to the invoking Hamper Kit entry on Back.
 
-A 30–50 ms card stagger is optional only if it does not imply priority. Cards become actionable as soon as transition policy permits; do not wait for animation completion.
+Use a FLIP/shared-element strategy: First/Last geometry capture, Invert and Play. The visual proxy carries the same card artwork/material and remains one continuous object throughout expansion.
 
 ### 10.2 Exit / Back
 
-- Reverse spatial direction toward Seasonal Tết overview.
-- Preserve parent scroll and invoking Spotlight position.
-- Cancel/reverse current animation if Back occurs during entry; do not finish entrance before delayed exit.
-- No full-screen blur, heavy parallax or large perspective rotation.
-- Shell navigation remains stationary; this is a local View transition, not a global Page pan.
+- Back returns to the exact Seasonal overview context and restores focus to the invoking Hamper Kit card.
+- Reverse the shared-card expansion to the original card bounds when the source Page is still mounted. If interrupted or source geometry is unavailable, settle safely to the parent View without a visual jump.
+- Closing the feature-local dock is independent from leaving the workspace; leaving always collapses it and releases gesture listeners.
 
 ### 10.3 Interaction micro-motion
 
@@ -542,12 +540,17 @@ Technology is selected per responsibility. This is a VS-00 recommendation, not a
 
 ### 11.1 Engine boundaries
 
-- One engine writes a given animated property at a time.
-- Keep layout geometry in CSS; use WAAPI for transient transform/opacity if explicit cancellation/reversal is needed.
-- Do not animate the same transform from CSS transition and WAAPI simultaneously.
-- Use `prefers-reduced-motion` and existing app motion preference consistently.
-- Clean up animation objects, observers and listeners on cancellation/unmount.
-- No dependency addition before prototype proves native APIs insufficient.
+Technology is selected per effect, not by a blanket library rule. Current implementation decision for VS-00:
+
+| Effect | Selected technology | Why / constraints |
+|---|---|---|
+| Entry card → full workspace | Web Animations API (WAAPI) with FLIP geometry and a visual proxy of the source card | Precise bounds interpolation, per-property timing, cancellation/reverse and no new dependency. Keep original DOM/focus stable. |
+| Internal element reveal | WAAPI timelines for bespoke clip/opacity/transform/material choreography; CSS owns static art and layout | Each element gets its own reveal recipe and order. One writer per animated property. |
+| Mobile centered carousel | Native horizontal overflow + CSS Scroll Snap + scroll geometry/IntersectionObserver to identify center card; CSS transform/shadow transitions for active elevation | Native touch momentum and low bundle cost; no carousel library. Gesture must not hijack vertical page scroll. |
+| Collapsible local dock | CSS transition + Pointer Events for swipe + accessible button/keyboard behavior | Dock is collapsed at lower-right on Mobile, opens only on demand, and is not permanently mounted as a bottom bar. |
+| Reduced Motion | `prefers-reduced-motion` plus runtime preference; skip spatial morph/stagger and use immediate state/short opacity where appropriate | Essential content and navigation never depend on motion. |
+
+No Motion/GSAP dependency is justified for this View. Re-evaluate if later workflow choreography exceeds native timeline complexity. Do not combine engines on the same element/property.
 
 ### 11.2 Explicitly not selected
 
@@ -648,24 +651,23 @@ Technology is selected per responsibility. This is a VS-00 recommendation, not a
 
 ## 15. Open decisions and prototype plan
 
-### 15.1 Owner review required
+### 15.1 Owner decisions recorded
 
-1. Accept or revise Hamper Atelier visual direction.
-2. Review mobile vertical stack against earlier horizontal-rail proposal.
-3. Review local View transition character/timing in actual RetailOS runtime.
-4. Confirm whether the local “Quay lại Tết” action replaces the current Page-level “Về Home” shortcut while Shell Home remains available, or whether both distinct destinations need visible controls. The prototype currently explores replacement; this is not an owner-approved navigation decision.
+1. Art direction must be more expressive/artful, aligned to RetailOS global typography and brand/DS colors, while feature-local Tết/Hamper visual layers retain their own identity.
+2. Mobile uses a horizontal center-focused swipe carousel. The centered Spotlight is elevated/floating; adjacent peer cards remain visible as previews.
+3. Hamper Kit entry uses a shared-card expansion to the full workspace viewport, followed by element-specific reveals. Each element's reveal behavior is designed individually.
+4. A feature-local dock collapses to the lower-right edge on Mobile and opens only on swipe/tap. It must not cover workflow content. Global Shell navigation remains responsible for Home/Tết.
+5. Technology selection is delegated to implementation: WAAPI/FLIP for shared-card transition, native CSS Scroll Snap + center geometry for carousel, and CSS + Pointer Events for the local dock. No extra animation dependency is selected.
 
-These are experience/art-direction decisions. They do not reopen RD-04 business/data contracts.
+These decisions do not reopen RD-04 business/data contracts.
 
 ### 15.2 Prototype sequence
 
-1. Build a static, source-faithful landing prototype with three capability cards and Picked List not-integrated state.
-2. Compare Desktop three-column and Mobile vertical-stack compositions.
-3. Prototype local View enter/exit, Back during transition and Reduced Motion.
-4. Test Vietnamese text lengths and 200% zoom.
-5. Verify focus, keyboard, screen-reader semantics and Shell coexistence.
-6. Review bundle/runtime cost before adding animation or visual libraries.
-7. Record owner direction and evidence; then authorize VS-00 runtime implementation.
+1. Build the expressive Tết Hamper art direction using RetailOS font/semantic tokens and existing Seasonal Tết colors.
+2. Prototype Desktop peer Spotlights and Mobile horizontal center-focused carousel.
+3. Exercise shared-card FLIP expansion, per-element reveal choreography, Back reversal/interruption and Reduced Motion.
+4. Exercise the collapsed lower-right local dock, swipe/tap open/close, safe-area clearance and no-overlap behavior.
+5. Record visual/runtime evidence; then implement the approved VS-00 runtime.
 
 ### 15.3 Exit gate
 
@@ -687,4 +689,4 @@ Comparative outcome: A is the strongest overall balance of seasonal identity and
 
 Not tested by this prototype: integration into the real React Page/Shell lifecycle, screen-reader behavior, actual iOS Safari/Android Chrome, physical device performance, or production CSS collision. Tablet remains review-required. Prototype evidence narrows the design choices but does not select an owner-approved direction.
 
-**Current disposition:** specification and exploration prototype are ready for owner review. No RetailOS runtime code, business workflow, cache, database, Worker, Realtime or Production change is authorized by this artifact.
+**Current disposition:** owner design direction recorded; revised exploration prototype smoke-tested. Runtime implementation still awaits a separate bounded implementation authorization. No RetailOS runtime code, business workflow, cache, database, Worker, Realtime or Production change is included.
