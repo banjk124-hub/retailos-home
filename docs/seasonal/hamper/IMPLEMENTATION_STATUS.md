@@ -1,8 +1,8 @@
 # Hamper Kit — Implementation Status
 
 **Status date:** 2026-12-17  
-**Current DEV main:** `d5851db6043f1f8f7528fda0532413ecf3bbf945` (PR #375 merge).  
-**Post-merge CI:** run `49989116714` — SUCCESS on the exact main commit.  
+**Current DEV main:** `ab843fd9c7a22b5ec5df8394ddda494179669ca6` (PR #376 merge; RD-04 architecture documentation).  
+**Post-merge CI:** run `49998458861` (push, run #4124) was IN_PROGRESS at the latest check; final conclusion is not yet verified.  
 **Runtime status:** only the static Hamper Kit entry Spotlight exists. The three inner capabilities and picked-list UI are not implemented.  
 **Database status:** DEV clean-slate reset migration `20261217052549` applied; legacy Hamper business tables/functions were removed. No replacement Hamper schema/RPC exists. Production was not modified.
 
@@ -25,8 +25,8 @@
 | Business model | First-pass documented | Three peer capabilities and picked-list output confirmed; inherited historical rules require revalidation |
 | ED architecture | Documented proposal | Feature Experience Record; prototype and owner acceptance remain |
 | PCR-01 data architecture | Documented proposal | This domain tree; no runtime implementation |
-| Architecture gate HMP-RD-04 | Open | Close listed business/source/security decisions before implementation |
-| Vertical slices | Not started | HMP-VS-00 onward, per domain roadmap |
+| Architecture gate HMP-RD-04 | Closed with explicit blockers/deferred items | PR #376 merged; see HMP-RD-04 decision record. Price, Customer PII and trusted site authorization remain blocked for dependent slices. |
+| HMP-VS-00 | Specification documented; prototype/owner review pending | [HMP-VS-00 View Specification](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md); no runtime code yet |
 | Supabase DEV replacement schema | Not started | No new migration/RPC/Realtime publication |
 | Production | Untouched | No access/change/deployment authorized |
 
@@ -43,7 +43,7 @@
 
 ## 4. Next action
 
-Complete HMP-RD-04 architecture closure against [Business Model](./BUSINESS_MODEL.md), [ED Experience Record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md) and [PCR-01 Data Architecture](./PCR01_DATA_ARCHITECTURE.md). Then start HMP-VS-00 only after the gate is recorded as closed. Do not begin product-picking/commit UI or Supabase schema work ahead of that gate.
+Proceed with the HMP-VS-00 prototype and owner review using [the detailed View Specification](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md). Do not begin product-picking/commit UI, Customer PII persistence or Supabase schema work ahead of their own RD-04 gates.
 
 
 ## 6. HMP-RD-04 gate update — 2026-12-17
@@ -56,3 +56,13 @@ Complete HMP-RD-04 architecture closure against [Business Model](./BUSINESS_MODE
 - No Hamper runtime, feature cache, schema, RPC, RLS, migration, Realtime channel, Worker or deployment was created by this documentation update.
 - VS-00 may proceed after its view-level ED specification. Display product discovery/non-monetary composition may be explored; price-dependent commit is blocked. Customer PII persistence and commit are blocked pending the decisions above.
 - CI success is not runtime, DEV database, physical-device or Production acceptance.
+
+
+## 7. HMP-RD-05 / VS-00 update — 2026-12-17
+
+- PR #376 merged into DEV main at `ab843fd9c7a22b5ec5df8394ddda494179669ca6`; RD-04 decisions are closed where evidence supports them, with explicit blockers and deferrals retained.
+- HMP-VS-00 detailed specification: [view-specs/VS-00-HAMPER-KIT-WORKSPACE.md](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md).
+- VS-00 is a feature-local View hosted by the existing Seasonal Tết Page. No new Journey destination, RetailModule or Shell navigation owner is proposed.
+- Visual direction and mobile composition remain recommendations pending prototype/owner review; the earlier horizontal rail is not an approved requirement.
+- No runtime code, cache, schema, RPC, RLS, Realtime, Worker, deployment or Production change has been made for VS-00.
+- Post-merge CI run `49998458861` was still in progress at the last status check; final result remains unverified.
