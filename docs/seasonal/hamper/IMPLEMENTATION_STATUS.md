@@ -1,9 +1,9 @@
 # Hamper Kit — Implementation Status
 
 **Status date:** 2026-12-17  
-**Current DEV main:** `ab843fd9c7a22b5ec5df8394ddda494179669ca6` (PR #376 merge; RD-04 architecture documentation).  
-**Post-merge CI:** run `49998458861` (push, run #4124) completed SUCCESS on merge commit `ab843fd9c7a22b5ec5df8394ddda494179669ca6`.  
-**Runtime status:** VS-00 source implementation is present on PR #377: Hamper Kit entry card opens a feature-local workspace, three peer capability cards render truthful not-ready states, Picked List shows not-integrated state, and the existing Shell LiquidDock contracts in place while the workspace is open. Capability workflows and their feature caches remain unimplemented.  
+**Current DEV main:** `efc4058eccb909e7d14da81422db65f526c292b7` (PR #379 merge; VS-00 visual/runtime correction and documentation baseline).  
+**Post-merge CI:** [run #4201 / `50023878977`](https://github.com/banjk124-hub/retailos-home/actions/runs/50023878977) completed SUCCESS on exact merge commit `efc4058eccb909e7d14da81422db65f526c292b7`.  
+**Runtime status:** HMP-VS-00 is closed for its defined landing/workspace scope after owner visual acceptance and merge of PR #377 plus correction PR #379. The View remains feature-local inside Seasonal Tết; the same-card FLIP entry/exit, Shell dock contraction, capability presentation, focus/tactile states, Desktop centering, rail shadow clearance and stable Mobile initial centering are implemented. Capability workflows and their feature caches remain unimplemented.  
 **Database status:** DEV clean-slate reset migration `20261217052549` applied; legacy Hamper business tables/functions were removed. No replacement Hamper schema/RPC exists. Production was not modified.
 
 ## 1. Verified current state
@@ -26,7 +26,7 @@
 | ED architecture | Documented proposal | Feature Experience Record; prototype and owner acceptance remain |
 | PCR-01 data architecture | Documented proposal | This domain tree; no runtime implementation |
 | Architecture gate HMP-RD-04 | Closed with explicit blockers/deferred items | PR #376 merged; see HMP-RD-04 decision record. Price, Customer PII and trusted site authorization remain blocked for dependent slices. |
-| HMP-VS-00 | Runtime implementation underway on PR #377 | Same-card FLIP workspace, per-cluster reveals, compact existing Shell dock, responsive capability group; exact-head CI and integrated runtime verification pending |
+| HMP-VS-00 | **Closed — landing/workspace scope** | PR #377 and correction PR #379 merged; owner accepted final visual refinements; post-merge CI #4201 passed on exact main commit. Physical-device and assistive-technology follow-up remains in RD-06, not a claim of full WCAG/device certification |
 | Supabase DEV replacement schema | Not started | No new migration/RPC/Realtime publication |
 | Production | Untouched | No access/change/deployment authorized |
 
@@ -43,7 +43,7 @@
 
 ## 4. Next action
 
-Complete and verify the VS-00 runtime against [the detailed View Specification](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md), then close its exact-head CI and DEV browser acceptance. Do not begin product-picking/commit UI, Customer PII persistence or Supabase schema work ahead of their own RD-04 gates.
+Start HMP-VS-01A: Display Hamper non-monetary discovery/composition foundation. First audit the current Seasonal normalized product projection, row identity/provenance, freshness/LKG and existing consumer lifecycle against RD-04 + PCR-01; then write its own ED/PCR-01 View specification before implementation. Price-dependent totals/commit, Customer PII persistence and Supabase writes remain blocked by RD-04.
 
 
 ## 6. HMP-RD-04 gate update — 2026-12-17
@@ -109,3 +109,45 @@ A further owner-reported visual correction is being implemented on a new DEV bra
 - Center the Desktop workspace content in the viewport without applying a corresponding layout change to Mobile.
 - Position the Mobile center card once from untransformed rail layout dimensions and remove competing transform/blur reveal motion that can cause repeated zoom/snap settling.
 - No capability workflow, data contract, cache, Realtime, Shell ownership or Production behavior is changed.
+
+
+## 11. HMP-VS-00 closure record — 2026-12-17
+
+**Disposition: CLOSED for the defined landing/workspace scope.** This closes the Hamper Kit landing View only; it does not close HMP-RD-05 as a whole or authorize any child capability workflow.
+
+### Merged source and acceptance
+
+- PR #377 delivered the first integrated Hamper Kit workspace implementation.
+- PR #378 refined the Back/exit lifecycle, center-focus hierarchy and tactile feedback.
+- PR #379 corrected capability clipping/shadow bounds, removed Desktop card blur-prone 3D reveal, centered Desktop content without changing Mobile alignment, and stabilized Mobile initial carousel positioning. PR #379 merged at `efc4058eccb909e7d14da81422db65f526c292b7`.
+- Owner reviewed the final result and confirmed it is acceptable.
+- Post-merge RetailOS CI [#4201 / run `50023878977`](https://github.com/banjk124-hub/retailos-home/actions/runs/50023878977) completed SUCCESS on exact main commit `efc4058eccb909e7d14da81422db65f526c292b7`.
+
+### Exact CI evidence
+
+- `npm run preflight` passed, including the dedicated HMP-VS-00 workspace/Shell dock/experience-boundary contract test.
+- TypeScript and production build stages passed.
+- Cloudflare Auth Worker security tests and Cloudflare Data Worker contract tests passed.
+- Playwright responsive/runtime suite passed (6 tests); Data Platform IndexedDB/recovery suite passed (10 tests). These are repository-wide suites, not a claim that every Hamper interaction was exercised in a dedicated browser spec.
+- CI is not evidence of physical iOS Safari/Android Chrome, screen-reader or full WCAG certification.
+
+### Scope closure checklist
+
+- [x] Feature-local View remains hosted by the existing Seasonal Tết Page; no new Journey/Shell owner.
+- [x] Same source card remains the workspace surface through open/Back transition; exit-frame regression contract passes.
+- [x] Three peer capability surfaces and Picked List readiness truth remain presentation-only and do not fabricate business records/actions.
+- [x] Desktop three-column focus hierarchy is crisp and centered; Mobile carousel remains separately scoped and initially centers the intended card.
+- [x] Focus scale/lift and shadow envelope have explicit clearance; no card/shadow crop was accepted as a workaround.
+- [x] Touch momentum, press feedback and Reduced Motion behavior remain covered by the VS-00 source contract.
+- [x] Exact post-merge CI is green and owner visual acceptance is recorded.
+
+### Explicit non-claims and carry-forward
+
+- No Display, Customer or Ready-made workflow is implemented by VS-00.
+- No Hamper feature cache, Working State persistence, committed-record cache, schema, RPC, RLS, Realtime or Worker integration was introduced.
+- Tablet, physical-device, screen-reader and full WCAG verification remain platform acceptance work for HMP-RD-06 / the relevant child View; do not reopen VS-00 solely to imply these have already been certified.
+- RD-04 blockers remain unchanged: validated applied-price/promotion/rounding contract; Customer PII field/privacy/retention approval; trusted site scope and server-side authorization before Supabase writes.
+
+### Next workstream
+
+HMP-VS-01A — Display Hamper non-monetary discovery and composition foundation. Begin with source/consumer audit of Seasonal normalized product rows and identity/provenance/freshness contracts; define the ED journey and PCR-01 local/transient state boundary before code. Keep price-dependent totals and commit out of scope until the applied-price contract is closed.
