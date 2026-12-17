@@ -8,8 +8,6 @@
 
 - `seasonalProcessorDiagnostics.ts` persists `waiting`, `processing`, `ready`, `stale`, `degraded` and `error` states in IndexedDB.
 - Home's `useHomeSharedDataStatus` reads Shared Cache, Seasonal metadata and processor status for Home indicators.
-- The inspected Hamper workspace does not use `getSeasonalProcessorStatus()` as an explicit source-processing gate.
-- Existing Hamper checks for catalog metadata, price/stock and conflicts are feature-specific checks, not proof of a complete readiness model.
 
 ## 2. Meaning of the evidence
 
@@ -25,7 +23,6 @@ Until then:
 - Keep the current diagnostics mechanism and existing cache lifecycle.
 - Do not add a universal readiness schema, evaluator, registry or cross-feature gate.
 - Do not block unrelated navigation or interactions merely because a processor is working or degraded.
-- Do not infer new save/pick requirements from the old Hamper draft flow.
 - Preserve last-known-good content according to existing PCR-01 and Feature contracts.
 
 ## 4. Acceptance for any later change

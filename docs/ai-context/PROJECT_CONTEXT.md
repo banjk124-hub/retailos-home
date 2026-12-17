@@ -40,14 +40,6 @@ DS-02 semantic color foundations and DS-01 Be Vietnam Pro remain the current sha
 - Features may reuse, extend, combine, replace or create feature-local patterns and mechanisms. Promotion to shared infrastructure is a separate evidence-based decision, not a prerequisite for local innovation.
 - External sources such as 21st.dev and ThreeUI are research inputs, not automatic code adoption or blanket licenses. Verify access, item-level rights, attribution, compatibility and runtime cost before reuse.
 
-## Owner-confirmed Hamper / Product Workspace direction
-
-- Product discovery should not require creating a Hamper first: `Product Explorer → optional Temporary Working Basket → convert/save as Operational Hamper or Customer Consultation Hamper`.
-- Operational/Display Hamper and Customer Consultation Hamper are distinct saved purposes. Customer details are optional; one consultation may contain multiple Hamper sets. Checkout barcode generation remains deferred.
-- Temporary Working Basket is device-local only: no Cloud persistence and no cross-device sync.
-- Current merged source implements Tết saved-Hamper workflow and employee-local Working State, not the full three-purpose domain or Product Explorer-first journey. See `docs/seasonal/hamper/README.md`.
-- AUTH is identity/session and app/data security infrastructure. Each device has its own authenticated session. It is not the owner of feature-level business permissions or Hamper workflow rules.
-
 ## Decision classification
 
 - **Technical invariants:** stable data, identity, persistence, lifecycle, API, deployment, accessibility and compatibility contracts. Change only through evidence and an approved migration.

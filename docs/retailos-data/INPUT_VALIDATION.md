@@ -35,7 +35,7 @@ Do not treat repeated GOLDCODE values, changed BARCODE values, renamed products 
 - Preserve the last-known-good derived catalog when a replacement cannot be safely produced and committed.
 - Do not add a platform-wide quarantine store, shared validation engine, universal error taxonomy or generic ingestion API.
 - Do not change the publisher's 11-column contract or trace upstream ETL for this task.
-- Keep Hamper projection and business semantics outside the Seasonal parser.
+- Keep consumer-specific business interpretation outside the Seasonal parser.
 
 ## 4. Existing platform boundary
 
