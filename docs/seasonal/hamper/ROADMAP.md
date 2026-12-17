@@ -13,7 +13,7 @@
 | HMP-RD-02 — ED Experience Architecture | Documented proposal | [Feature Experience Record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md). Business structure is confirmed; visual direction, exact composition and runtime choreography require prototype/acceptance. |
 | HMP-RD-03 — PCR-01 Data Architecture | Documented proposal | [Data Architecture](./PCR01_DATA_ARCHITECTURE.md). No Hamper cache, schema, RPC or sync implementation is claimed. |
 | HMP-RD-04 — Integrated architecture gate | Architecture closed with explicit slice-specific blockers | See [gate decision record](./HMP-RD-04-ARCHITECTURE-GATE.md). VS-00 and safe non-monetary Display discovery may proceed; price-dependent commit, Customer PII persistence and Supabase writes remain blocked. |
-| HMP-RD-05 — Foundation and vertical-slice delivery | Active — owner-directed VS-00 design and prototype prepared | [HMP-VS-00](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md) records the accepted Tết Hamper art direction, Mobile center-focused carousel, shared-card FLIP entry and collapsible local dock. Prototype smoke checks passed; actual React/Shell runtime implementation and physical-device acceptance remain. Price-dependent commit, Customer PII persistence and Supabase writes remain blocked by RD-04 dependencies. |
+| HMP-RD-05 — Foundation and vertical-slice delivery | Active — VS-00 runtime implementation underway | [HMP-VS-00](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md) records the continuous same-card workspace background, independent reveals, compact existing Shell dock and spacious Mobile center-focused carousel. Source is on PR #377; exact-head CI and integrated runtime acceptance remain. Price-dependent commit, Customer PII persistence and Supabase writes remain blocked by RD-04 dependencies. |
 | HMP-RD-06 — Whole-product ED and integrated acceptance | Not started | Final audit after all required journeys are end-to-end; includes physical-device, offline/recovery and cross-device evidence. |
 
 The old RD-05 VS-01/VS-02 sequence, Draft Library scope and implementation phase numbers are superseded by the clean-slate reset. Historical PRs remain evidence, not current implementation instructions. Do not continue old branches or restore old code/stores/RPCs.
@@ -45,7 +45,7 @@ RD-04 may close with a clearly isolated ready-made feed dependency deferred, pro
 - Add Picked Hamper List below the Spotlights; distinguish not-integrated from verified-empty and show committed Display/Customer records only.
 - Specify local View navigation, Back/focus restoration, interruption, per-element motion, accessibility and feature-owned visual/technology choices.
 - No fabricated kit/product records, fake picked Hamper or placeholder business action.
-- **Current status:** owner-directed design decisions documented and standalone interactive prototype smoke-tested. No VS-00 application runtime code exists.
+- **Current status:** owner-directed decisions are reflected in React source on PR #377. The same live entry card becomes the workspace background, the actual Shell dock contracts in place, and capability/reveal composition is implemented. Exact-head CI and integrated runtime verification remain pending.
 
 ### HMP-VS-01 — Display Hamper end-to-end
 
@@ -137,7 +137,7 @@ No implementation branch may silently convert a blocked item into an assumed rul
 
 - Canonical spec: [HMP-VS-00 — Hamper Kit Workspace](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md).
 - The workspace is a feature-local View inside the existing Seasonal Tết Page; global Journey/Shell ownership remains unchanged.
-- Owner-directed Tết Hamper Atelier uses RetailOS inherited typography/Seasonal Tết colors with feature-local art layers. Mobile horizontal center-focused carousel, shared-card FLIP transition and lower-right collapsible local dock are prototyped and smoke-tested. No application runtime implementation yet.
+- Owner-directed Tết Hamper Atelier uses RetailOS inherited typography/Seasonal Tết colors with feature-local art layers. The live card expands continuously and remains the workspace background; content reveals above it with independent choreography. Mobile uses compact horizontal peer cards with centered VFX-like elevation. The existing Shell dock contracts in place; no second dock is created.
 - Capability cards remain non-interactive until their real destination workflows exist. Ready-made remains source-not-integrated; Display/Customer remain not implemented.
 - Picked List current state is not-integrated, not verified-empty. It may show committed Display/Customer projections only; no Working State or ready-made catalog rows.
-- VS-00 remains documentation/prototype scope. No runtime, cache, database, RPC, RLS, Realtime, Worker or Production change is authorized by the specification.
+- VS-00 runtime source is being implemented in PR #377. This does not authorize capability workflows, feature caches, database, RPC, RLS, Realtime, Worker or Production changes. Those remain owned by their own VS/RD gates.
