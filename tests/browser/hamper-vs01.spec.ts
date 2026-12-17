@@ -292,8 +292,9 @@ test('HMP-RA-03D VS-01 preserves catalog context, creates local Working Sessions
   await page.screenshot({ path: 'test-results/hamper-vs01-working-session-recovery-list.png', animations: 'disabled' });
   await displayCard.getByRole('button', { name: 'Tiếp tục' }).click();
   await expect(page.locator('.hamper-vs01__active-draft-name')).toContainText('Bộ trưng bày thử nghiệm');
-  await page.locator('.hamper-vs01__header-actions').getByRole('button', { name: /^Công việc/ }).click();
-  await page.locator('.hamper-vs01__draft-inspector').getByRole('button', { name: 'Công việc cần tiếp tục' }).click();
+  const resumedDisplayDrawer = page.locator('.hamper-vs01__draft-inspector');
+  await expect(resumedDisplayDrawer).toBeVisible();
+  await resumedDisplayDrawer.getByRole('button', { name: 'Công việc cần tiếp tục' }).click();
   await expect(customerCard).toBeVisible();
   await customerCard.getByRole('button', { name: 'Tiếp tục' }).click();
   await expect(page.locator('.hamper-vs01__active-draft-name')).toContainText('Bộ quà khách hàng thử nghiệm');
