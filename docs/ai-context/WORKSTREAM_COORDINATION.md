@@ -125,8 +125,8 @@ Before merging shared contracts:
 | Consumed contracts | ED full workflow, PCR-01 v1.2, Seasonal Derived Cache, Shared Dataset Consumer lifecycle, AUTH/session boundaries |
 | Produced contracts | Three peer capability model, four-cache separation, transient Working State/commit contract, feature ED record and new HMP roadmap |
 | Dependencies | HMP-RD-04 business/source/security decision closure before any runtime slice |
-| State | Review; PR #376 open; no Hamper runtime/schema implementation |
-| Evidence | Main CI run 49989116714 passed on base commit; exact PR-head CI pending |
+| State | Review; PR #376 open; HMP-RD-04 decisions documented with slice-specific blockers; no Hamper runtime/schema implementation |
+| Evidence | Base CI run 49989116714 passed; recheck exact live PR head and CI before merge |
 | Gaps | Ready-made feed, pricing contract, transient recovery policy, customer privacy/scope and committed edit/archive semantics remain gated |
 | Next action | Review exact docs diff, validate links and exact-head CI on live PR #376 head; then close HMP-RD-04 before HMP-VS-00 |
 
