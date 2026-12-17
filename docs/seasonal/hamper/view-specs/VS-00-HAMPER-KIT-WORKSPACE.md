@@ -643,7 +643,7 @@ No Motion/GSAP dependency is justified for this View. Re-evaluate if later workf
 2. Mobile uses a horizontal center-focused swipe carousel with compact cards, visible adjacent previews, negative space and controlled VFX-like lift.
 3. The same Hamper Kit card continuously expands into the workspace and remains its background; content reveals above it during the transformation. Every cluster uses independent, asynchronous choreography rather than one top-down sequence.
 4. The existing Shell Mobile dock itself contracts to a lower-right edge handle as the Hamper workspace opens. Tapping expands that same dock. No second feature dock or duplicate navigation model is created.
-5. Technology selection is delegated to implementation: WAAPI/FLIP for shared-card transition, native CSS Scroll Snap + center geometry for carousel, and CSS + Pointer Events for the local dock. No extra animation dependency is selected.
+5. Technology selection is delegated to implementation: same-element WAAPI/FLIP for the shared-card transition, native CSS Scroll Snap + center geometry for the Mobile carousel, and the existing Shell LiquidDock compact presentation with accessible button/keyboard behavior. No extra animation dependency is selected.
 
 These decisions do not reopen RD-04 business/data contracts.
 
@@ -652,7 +652,7 @@ These decisions do not reopen RD-04 business/data contracts.
 1. Build the expressive Tết Hamper art direction using RetailOS font/semantic tokens and existing Seasonal Tết colors.
 2. Prototype Desktop peer Spotlights and Mobile horizontal center-focused carousel.
 3. Exercise shared-card FLIP expansion, per-element reveal choreography, Back reversal/interruption and Reduced Motion.
-4. Exercise the collapsed lower-right local dock, swipe/tap open/close, safe-area clearance and no-overlap behavior.
+4. Exercise the existing Shell dock compact handle, tap to expand, outside/Escape collapse, focus restoration, safe-area clearance and no-overlap behavior.
 5. Record visual/runtime evidence; then implement the approved VS-00 runtime.
 
 ### 15.3 Exit gate
@@ -667,11 +667,11 @@ A revised standalone interactive HTML prototype is maintained outside the Retail
 - Desktop: three equal peer capability cards with distinct but balanced Tết-inspired signatures.
 - Mobile: horizontal CSS Scroll Snap carousel. The center card is elevated/scaled; adjacent cards remain partially visible. Center identity is calculated from scroll geometry.
 - Entry: the Hamper Kit source card is captured and morphs to the workspace's full content bounds via WAAPI/FLIP; inner elements reveal only after expansion and use a role-specific sequence.
-- Local dock: collapsed at the lower-right Mobile edge; opens by swipe/tap and contains only real workspace/Picked List anchors. Shell Home/Tết navigation remains separate.
+- Existing Shell dock: the actual Shell LiquidDock contracts into its lower-right Mobile handle; tap expands the same dock, outside/Escape collapses it, and only its registered Shell destinations remain. No feature-local destinations or duplicate Home/Tết items.
 - Back returns to the Seasonal entry. Reduced Motion bypasses spatial morph/stagger. The prototype creates no Working State, sample business record, cache, network request or Realtime connection.
 
-Chromium smoke checks: Desktop and Mobile render all three capability Spotlights; Mobile widths 390/360/320 CSS px have no document horizontal overflow; the centered card changes from Ready-made to Display after horizontal scroll; the local dock opens/closes; Back restores the entry View; Reduced Motion disables spatial motion. These checks validate the standalone prototype only, not the integrated RetailOS Page/Shell.
+Prototype Chromium checks: Desktop 1440×1000 and Mobile 390×1000; same entry card remains connected through the morph; workspace content appears above it; Back restores entry; Mobile centers the Display card with adjacent previews; existing Shell dock handle expands and Escape collapses it; no document horizontal overflow; Reduced Motion reveals immediately. These checks validate the revised standalone prototype, not the integrated RetailOS Page/Shell.
 
-Not tested: integration into the real React Page/Shell lifecycle, screen-reader behavior, actual iOS Safari/Android Chrome, physical device performance, production CSS collision, or full WCAG audit. Tablet remains review-required. The prototype is evidence for the accepted direction, not a claim of runtime implementation.
+Not tested: integration into the real React Page/Shell lifecycle, screen-reader behavior, actual iOS Safari/Android Chrome, physical device performance, production CSS collision, or full WCAG audit. Tablet remains review-required. The prototype is only a visual interaction aid. The React/Shell implementation is now present on PR #377 and must be accepted by exact-head CI and integrated runtime evidence.
 
 **Current disposition:** owner direction refined and VS-00 runtime implementation has begun in this PR. Capability workflows, feature caches, business records, database, Worker, Realtime and Production remain outside VS-00.
