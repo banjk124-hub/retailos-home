@@ -63,7 +63,7 @@ Proceed with the HMP-VS-00 prototype and owner review using [the detailed View S
 - PR #376 merged into DEV main at `ab843fd9c7a22b5ec5df8394ddda494179669ca6`; RD-04 decisions are closed where evidence supports them, with explicit blockers and deferrals retained.
 - HMP-VS-00 detailed specification: [view-specs/VS-00-HAMPER-KIT-WORKSPACE.md](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md).
 - VS-00 is a feature-local View hosted by the existing Seasonal Tết Page. No new Journey destination, RetailModule or Shell navigation owner is proposed.
-- A standalone source-faithful exploration prototype now compares Hamper Atelier, Retail Operations Board and Seasonal Campaign Gallery, with Desktop/Mobile compositions and local entry/Back behavior. Visual direction remains unapproved pending owner review; the earlier horizontal rail is not an approved requirement.
+- Owner-directed Tết Hamper Atelier prototype now uses RetailOS inherited typography/Seasonal Tết colors, a Mobile center-focused horizontal carousel, shared-card FLIP expansion, per-element reveal choreography and a collapsible lower-right local dock. Chromium smoke checks passed at 390/360/320 CSS px; no RetailOS runtime code has been changed.
 - No runtime code, cache, schema, RPC, RLS, Realtime, Worker, deployment or Production change has been made for VS-00.
 - Post-merge CI run `49998458861` completed SUCCESS on merge commit `ab843fd9c7a22b5ec5df8394ddda494179669ca6`.
 
