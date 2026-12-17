@@ -114,7 +114,8 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     });
     return () => {
       animation.cancel();
-      if (animationRef.current === animation) animationRef.current = null;
+      animationRef.current?.cancel();
+      animationRef.current = null;
       exitAnimationsRef.current.forEach((item) => item.cancel());
       exitAnimationsRef.current = [];
       reveals.forEach((element) => element.getAnimations().forEach((item) => item.cancel()));
