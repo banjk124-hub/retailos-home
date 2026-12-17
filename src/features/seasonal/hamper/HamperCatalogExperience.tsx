@@ -8,11 +8,11 @@ import BarcodeScanner from '../../scanner/components/BarcodeScanner';
 import { isScannerSupportedDevice } from '../../scanner/integration';
 import { formatHamperMoney, formatHamperSnapshotDate, getHamperCatalogRowId, hasHamperPriceChanged, resolveHamperDraftProduct, type HamperProduct } from './hamperPricing';
 import { useHamperCatalogDrafts } from './useHamperCatalogDrafts';
-import HamperDraftLibraryView from './HamperDraftLibraryView';
+import HamperWorkingSessionRecoveryView from './HamperWorkingSessionRecoveryView';
 import { useModalFocus } from './useModalFocus';
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
 import { useShellNavigationOverlay } from '../../../platform/shell/shellNavigationContext';
-import type { HamperDraftCollection, HamperDraftRecord } from './hamperDraftStore';
+import type { WorkingCollection, WorkingSessionRecord } from './hamperWorkingSession';
 import './hamper-vs01.css';
 
 type Props = { isOffline: boolean; isPageActive?: boolean; employeeName: string; onBack: () => void };
@@ -30,28 +30,28 @@ function ProductArtwork({ product }: { product: HamperProduct }) {
     : <span className="hamper-vs01__product-placeholder"><Icon icon={ShoppingBasket} size={24} /></span>;
 }
 
-function DraftSummary({ draft }: { draft: HamperDraftRecord }) {
-  const lineCount = draft.collection.giftSets.reduce((sum, set) => sum + set.lines.length, 0);
-  const setCount = draft.collection.giftSets.length;
-  const name = draft.collection.name || 'Bộ quà chưa đặt tên';
+function WorkingSessionSummary({ session }: { session: WorkingSessionRecord }) {
+  const lineCount = session.collection.giftSets.reduce((sum, set) => sum + set.lines.length, 0);
+  const setCount = session.collection.giftSets.length;
+  const name = session.collection.name || 'Bộ quà chưa đặt tên';
   return (
     <span className="hamper-vs01__draft-summary">
       <strong>{name}</strong>
-      <small>{draft.collection.collectionType === 'customer' ? 'Khách hàng' : 'Trưng bày'} · {setCount} bộ · {lineCount} dòng sản phẩm</small>
+      <small>{session.collection.collectionType === 'customer' ? 'Khách hàng' : 'Trưng bày'} · {setCount} bộ · {lineCount} dòng sản phẩm</small>
     </span>
   );
 }
 
 export default function HamperBuilder({ employeeName, onBack }: Props) {
   const vm = useHamperCatalogDrafts();
-  const [draftLibraryOpen, setDraftLibraryOpen] = useState(false);
-  const [draftLibraryModalOpen, setDraftLibraryModalOpen] = useState(false);
-  const [startNewDraft, setStartNewDraft] = useState(false);
+  const [recoveryViewOpen, setRecoveryViewOpen] = useState(false);
+  const [recoveryViewModalOpen, setRecoveryViewModalOpen] = useState(false);
+  const [startNewWorkingSession, setStartNewWorkingSession] = useState(false);
   const detailReturnFocusRef = useRef<HTMLElement | null>(null);
-  const draftPanelReturnFocusRef = useRef<HTMLElement | null>(null);
-  const draftPanelWasOpenRef = useRef(false);
+  const workingPanelReturnFocusRef = useRef<HTMLElement | null>(null);
+  const workingPanelWasOpenRef = useRef(false);
   const [scannerOpen, setScannerOpen] = useState(false);
-  const [destinationDraftId, setDestinationDraftId] = useState('');
+  const [destinationSessionId, setDestinationSessionId] = useState('');
   const [destinationGiftSetId, setDestinationGiftSetId] = useState('');
   const [destinationType, setDestinationType] = useState<DestinationType>('display');
   const [collectionName, setCollectionName] = useState('');
@@ -61,10 +61,10 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
   const [customerPhone, setCustomerPhone] = useState('');
   const [plannedSetCount, setPlannedSetCount] = useState('1');
   const [budgetPerSet, setBudgetPerSet] = useState('0');
-  const [deleteTarget, setDeleteTarget] = useState<HamperDraftRecord | null>(null);
   const [showCreateDestination, setShowCreateDestination] = useState(false);
   const [retainedDetailProduct, setRetainedDetailProduct] = useState<HamperProduct | null>(null);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
 
   const activeSet = vm.selectedGiftSet;
   const activeLines = useMemo(() => (activeSet?.lines ?? []).map((line) => ({
@@ -75,6 +75,30 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
     const price = item.product?.price.valid ? item.product.price.appliedPrice : item.line.priceBaseline?.appliedPrice ?? null;
     return sum + (price ?? 0) * item.line.quantityPerSet;
   }, 0);
+  const reviewSets = useMemo(() => (vm.activeSession?.collection.giftSets ?? []).map((set) => {
+    const lines = set.lines.map((line) => {
+      const product = resolveHamperDraftProduct(line, vm.catalog);
+      const currentPrice = product?.price.valid ? product.price.appliedPrice : null;
+      const capturedPrice = line.savedItem?.applied_price ?? line.priceBaseline?.appliedPrice ?? null;
+      const price = currentPrice ?? capturedPrice;
+      const quantity = line.quantityPerSet * set.setQuantity;
+      return {
+        lineId: line.lineId, name: product?.name ?? line.savedItem?.product_name ?? line.goldcode,
+        price, quantity, total: price === null ? null : price * quantity,
+        priceChanged: Boolean(product && line.priceBaseline && hasHamperPriceChanged(line.priceBaseline, product)),
+        stockUnknown: !product || product.stock === null,
+        stockShort: Boolean(product && product.stock !== null && product.stock < quantity),
+      };
+    });
+    const subtotal = lines.reduce((sum, line) => sum + (line.total ?? 0), 0);
+    return { giftSetId: set.giftSetId, name: set.name, setQuantity: set.setQuantity, lines, subtotal, hasUnknownPrice: lines.some((line) => line.price === null) };
+  }), [vm.activeSession, vm.catalog]);
+  const reviewSubtotal = reviewSets.reduce((sum, set) => sum + set.subtotal, 0);
+  const reviewHasUnknownPrice = reviewSets.some((set) => set.hasUnknownPrice);
+  const canCommitCollection = Boolean(vm.activeSession?.collection.giftSets.length) &&
+    (vm.activeSession?.collection.giftSets ?? []).every((set) => set.lines.length > 0);
+  const reviewDialogRef = useModalFocus<HTMLElement>(reviewOpen, () => setReviewOpen(false));
+
   const destinationMotion = useMotionSheetPresence(vm.destinationOpen, () => vm.setDestinationOpen(false));
   const destinationRef = useModalFocus<HTMLElement>(destinationMotion.isPresent && !destinationMotion.isExiting, destinationMotion.requestClose);
   const detailMotion = useMotionSheetPresence(Boolean(vm.detailProduct), vm.closeProduct);
@@ -97,28 +121,27 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
-  const closeDraftPanel = () => {
-    vm.setDraftPanelOpen(false);
-    const target = draftPanelReturnFocusRef.current;
-    draftPanelReturnFocusRef.current = null;
+  const closeWorkingPanel = () => {
+    vm.setWorkingPanelOpen(false);
+    const target = workingPanelReturnFocusRef.current;
+    workingPanelReturnFocusRef.current = null;
     if (target?.isConnected) target.focus();
     else if (detailReturnFocusRef.current?.isConnected) detailReturnFocusRef.current.focus();
   };
-  const deleteDialogRef = useModalFocus<HTMLElement>(Boolean(deleteTarget), () => setDeleteTarget(null));
-  const draftPanelRef = useModalFocus<HTMLElement>(isMobileViewport && vm.draftPanelOpen, closeDraftPanel, false);
+  const workingPanelRef = useModalFocus<HTMLElement>(isMobileViewport && vm.workingPanelOpen, closeDraftPanel, false);
   // Page-owned modal surfaces must sit above the persistent Shell and lock the viewport.
   // Keep both contracts active through the complete presence/exit lifecycle.
-  const hasBlockingOverlay = scannerOpen || destinationMotion.isPresent || Boolean(deleteTarget) || draftLibraryModalOpen
-    || (isMobileViewport && (vm.draftPanelOpen || detailMotion.isPresent));
+  const hasBlockingOverlay = scannerOpen || destinationMotion.isPresent || recoveryViewModalOpen || reviewOpen
+    || (isMobileViewport && (vm.workingPanelOpen || detailMotion.isPresent));
   useShellNavigationOverlay(hasBlockingOverlay);
   useBodyScrollLock(hasBlockingOverlay);
   useEffect(() => {
-    if (vm.draftPanelOpen && !draftPanelWasOpenRef.current && !draftPanelReturnFocusRef.current) {
-      draftPanelReturnFocusRef.current = detailReturnFocusRef.current;
+    if (vm.workingPanelOpen && !workingPanelWasOpenRef.current && !workingPanelReturnFocusRef.current) {
+      workingPanelReturnFocusRef.current = detailReturnFocusRef.current;
     }
-    if (!vm.draftPanelOpen) draftPanelReturnFocusRef.current = null;
-    draftPanelWasOpenRef.current = vm.draftPanelOpen;
-  }, [vm.draftPanelOpen]);
+    if (!vm.workingPanelOpen) workingPanelReturnFocusRef.current = null;
+    workingPanelWasOpenRef.current = vm.workingPanelOpen;
+  }, [vm.workingPanelOpen]);
 
   const openProduct = (product: HamperProduct, trigger?: HTMLElement) => {
     detailReturnFocusRef.current = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
@@ -134,9 +157,9 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
     vm.requestAdd(product);
     setDestinationError('');
     vm.setError('');
-    setDestinationDraftId(startNewDraft ? '' : vm.activeDraft?.draftId ?? '');
+    setDestinationSessionId(startNewWorkingSession ? '' : vm.activeSession?.workingSessionId ?? '');
     setDestinationGiftSetId(vm.selectedGiftSetId ?? '');
-    setShowCreateDestination(startNewDraft);
+    setShowCreateDestination(startNewWorkingSession);
     setCollectionName('');
     setGiftSetName('Bộ quà 01');
     setDestinationType('display');
@@ -172,26 +195,26 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
           budgetPerSet: Number(budgetPerSet),
         } : null,
       });
-      if (created) setStartNewDraft(false);
+      if (created) setStartNewWorkingSession(false);
       return;
     }
-    if (!destinationDraftId) {
-      setDestinationError('Chọn một bản nháp hoặc tạo bộ quà mới để tiếp tục.');
+    if (!destinationSessionId) {
+      setDestinationError('Chọn công việc đang chuẩn bị hoặc tạo bộ quà mới để tiếp tục.');
       return;
     }
     const added = await vm.addToDestination({
-      draftId: destinationDraftId,
+      workingSessionId: destinationSessionId,
       giftSetId: destinationGiftSetId || undefined,
       giftSetName,
     });
-    if (added) setStartNewDraft(false);
+    if (added) setStartNewWorkingSession(false);
   };
 
   const changeLineQuantity = (lineId: string, delta: number) => {
-    if (!vm.activeDraft || !activeSet || vm.busy) return;
-    const next: HamperDraftCollection = {
-      ...vm.activeDraft.collection,
-      giftSets: vm.activeDraft.collection.giftSets.map((set) => set.giftSetId !== activeSet.giftSetId ? set : {
+    if (!vm.activeSession || !activeSet || vm.busy) return;
+    const next: WorkingCollection = {
+      ...vm.activeSession.collection,
+      giftSets: vm.activeSession.collection.giftSets.map((set) => set.giftSetId !== activeSet.giftSetId ? set : {
         ...set,
         lines: set.lines.map((line) => line.lineId !== lineId ? line : {
           ...line,
@@ -199,82 +222,40 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
         }),
       }),
     };
-    void vm.updateDraftCollection(next);
+    void vm.updateWorkingCollection(next);
   };
 
   const removeLine = (lineId: string) => {
-    if (!vm.activeDraft || !activeSet || vm.busy) return;
-    const next: HamperDraftCollection = {
-      ...vm.activeDraft.collection,
-      giftSets: vm.activeDraft.collection.giftSets.map((set) => set.giftSetId !== activeSet.giftSetId ? set : {
+    if (!vm.activeSession || !activeSet || vm.busy) return;
+    const next: WorkingCollection = {
+      ...vm.activeSession.collection,
+      giftSets: vm.activeSession.collection.giftSets.map((set) => set.giftSetId !== activeSet.giftSetId ? set : {
         ...set,
         lines: set.lines.filter((line) => line.lineId !== lineId),
       }),
     };
-    void vm.updateDraftCollection(next);
+    void vm.updateWorkingCollection(next);
   };
 
-  const selectDraft = async (draft: HamperDraftRecord) => {
-    const resumed = await vm.resumeDraft(draft.draftId);
-    if (!resumed) return;
-    setDestinationDraftId(resumed.draftId);
-    setDestinationGiftSetId(resumed.collection.giftSets[0]?.giftSetId ?? '');
-  };
-
-  const renderDraftList = (forDestination = false) => (
-    <div className="hamper-vs01__draft-list">
-      {vm.drafts.length === 0 ? (
-        <div className="hamper-vs01__empty-small">
-          <Icon icon={ClipboardList} size={24} />
-          <strong>Chưa có bản nháp nào</strong>
-          <span>Bản nháp chỉ được tạo khi bạn xác nhận thêm sản phẩm.</span>
-        </div>
-      ) : vm.drafts.map((draft) => (
-        <Surface as="article" variant="raised" className={'hamper-vs01__draft-card' + (vm.activeDraft?.draftId === draft.draftId ? ' is-active' : '')} key={draft.draftId}>
-          <button type="button" aria-pressed={forDestination ? destinationDraftId === draft.draftId : vm.activeDraft?.draftId === draft.draftId} className="hamper-vs01__draft-main" onClick={() => forDestination ? setDestinationDraftId(draft.draftId) : void selectDraft(draft)}>
-            <DraftSummary draft={draft} />
-            <Icon icon={forDestination && destinationDraftId === draft.draftId ? Check : ChevronRight} size={18} />
-          </button>
-          {!forDestination && (
-            <button type="button" className="hamper-vs01__icon-button is-danger" aria-label={'Xóa bản nháp ' + draft.collection.name} disabled={Boolean(draft.commitIntent)} onClick={() => setDeleteTarget(draft)}>
-              <Icon icon={Trash2} size={17} />
-            </button>
-          )}
-        </Surface>
-      ))}
-    </div>
-  );
-
-  if (draftLibraryOpen) {
+  if (recoveryViewOpen) {
     return (
-      <HamperDraftLibraryView
+      <HamperWorkingSessionRecoveryView
         employeeName={employeeName}
-        onModalStateChange={setDraftLibraryModalOpen}
-        drafts={vm.drafts}
-        quarantinedDrafts={vm.quarantinedDrafts}
-        draftsReady={vm.draftsReady}
-        activeDraftId={vm.activeDraft?.draftId ?? null}
+        onModalStateChange={setRecoveryViewModalOpen}
+        sessions={vm.workingSessions}
+        quarantinedSessions={vm.quarantinedSessions}
+        sessionsReady={vm.sessionsReady}
+        activeSessionId={vm.activeSession?.workingSessionId ?? null}
         busy={vm.busy}
         notice={vm.notice}
         error={vm.error}
         onDismissNotice={() => vm.setNotice('')}
         onDismissError={() => vm.setError('')}
-        onBack={() => setDraftLibraryOpen(false)}
-        onCreate={() => {
-          setStartNewDraft(true);
-          vm.setDraftPanelOpen(false);
-          vm.setNotice('Chọn sản phẩm rồi xác nhận “Tạo bộ quà mới” tại bước Add Destination.');
-          setDraftLibraryOpen(false);
-        }}
-        onResume={async (draftId) => {
-          const resumed = await vm.resumeDraft(draftId);
-          if (resumed) { setStartNewDraft(false); setDraftLibraryOpen(false); }
-          return resumed;
-        }}
-        onRename={vm.renameDraft}
-        onDelete={vm.removeDraft}
-        onReadQuarantine={vm.readQuarantinedDraft}
-        onRestore={vm.restoreQuarantinedDraft}
+        onBack={() => setRecoveryViewOpen(false)}
+        onResume={vm.resumeWorkingSession}
+        onAbandon={vm.abandonWorkingSessionFromUI}
+        onReadQuarantine={vm.readQuarantinedWorkingSession}
+        onRestoreQuarantine={vm.restoreQuarantinedWorkingSession}
       />
     );
   }
@@ -290,18 +271,18 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
         </div>
         <div className="hamper-vs01__header-actions">
           <span className="hamper-vs01__employee">{employeeName}</span>
-          <MotionButton variant="control" type="button" className={draftLibraryOpen ? 'is-active' : ''} onClick={() => {
-            vm.setDraftPanelOpen(false);
-            setDraftLibraryOpen(true);
+          <MotionButton variant="control" type="button" className={recoveryViewOpen ? 'is-active' : ''} onClick={() => {
+            vm.setWorkingPanelOpen(false);
+            setRecoveryViewOpen(true);
           }}>
-            <Icon icon={ClipboardList} size={17} /> Bản nháp <span className="hamper-vs01__count">{vm.drafts.length + vm.quarantinedDrafts.length}</span>
+            <Icon icon={ClipboardList} size={17} /> Công việc <span className="hamper-vs01__count">{vm.workingSessions.length + vm.quarantinedSessions.length}</span>
           </MotionButton>
         </div>
       </header>
 
       {vm.migrationWarning && <div className="hamper-vs01__notice is-warning" role="status"><Icon icon={CircleAlert} size={17} />{vm.migrationWarning}</div>}
-      {vm.error && !destinationMotion.isPresent && !vm.draftPanelOpen && <div className="hamper-vs01__notice is-error" role="alert"><span>{vm.error}</span><button type="button" onClick={() => vm.setError('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
-      {vm.notice && !destinationMotion.isPresent && !vm.draftPanelOpen && <div className="hamper-vs01__notice" role="status"><Icon icon={Check} size={17} />{vm.notice}<button type="button" onClick={() => vm.setNotice('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
+      {vm.error && !destinationMotion.isPresent && !vm.workingPanelOpen && <div className="hamper-vs01__notice is-error" role="alert"><span>{vm.error}</span><button type="button" onClick={() => vm.setError('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
+      {vm.notice && !destinationMotion.isPresent && !vm.workingPanelOpen && <div className="hamper-vs01__notice" role="status"><Icon icon={Check} size={17} />{vm.notice}<button type="button" onClick={() => vm.setNotice('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
 
       {scannerOpen && createPortal(
         <BarcodeScanner mode="single" onDetected={(value) => { vm.setQuery(value); }} onClose={() => setScannerOpen(false)} />,
@@ -343,7 +324,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
               <div>
                 <span className="hamper-vs01__section-kicker">BẮT ĐẦU TỪ MỘT Ý TƯỞNG</span>
                 <h3>Món quà phù hợp bắt đầu từ một sản phẩm.</h3>
-                <p>Tìm theo tên, mã hàng hoặc quét mã vạch. Bạn có thể xem thông tin trước; chưa có bản nháp nào được tạo cho đến khi xác nhận thêm sản phẩm.</p>
+                <p>Tìm theo tên, mã hàng hoặc quét mã vạch. Bạn có thể xem thông tin trước; chưa có công việc chưa xác nhận nào được tạo cho đến khi xác nhận thêm sản phẩm.</p>
               </div>
             </div>
           ) : vm.results.length === 0 ? (
@@ -378,19 +359,19 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
           )}
         </main>
 
-        {vm.draftPanelOpen && <button type="button" className="hamper-vs01__draft-backdrop" aria-label="Đóng bảng bản nháp" onClick={closeDraftPanel} />}
-        <aside ref={draftPanelRef} aria-label="Bảng thông tin và bản nháp" role={isMobileViewport && vm.draftPanelOpen ? 'dialog' : undefined} aria-modal={isMobileViewport && vm.draftPanelOpen ? true : undefined} tabIndex={isMobileViewport && vm.draftPanelOpen ? -1 : undefined} className={'hamper-vs01__inspector' + (vm.draftPanelOpen ? ' is-draft' : '')}>
-          {vm.draftPanelOpen ? (
+        {vm.workingPanelOpen && <button type="button" className="hamper-vs01__draft-backdrop" aria-label="Đóng bảng bản nháp" onClick={closeDraftPanel} />}
+        <aside ref={draftPanelRef} aria-label="Bảng thông tin và bản nháp" role={isMobileViewport && vm.workingPanelOpen ? 'dialog' : undefined} aria-modal={isMobileViewport && vm.workingPanelOpen ? true : undefined} tabIndex={isMobileViewport && vm.workingPanelOpen ? -1 : undefined} className={'hamper-vs01__inspector' + (vm.workingPanelOpen ? ' is-draft' : '')}>
+          {vm.workingPanelOpen ? (
             <section className="hamper-vs01__draft-inspector">
-              <header><div><span className="hamper-vs01__section-kicker">02 / CÔNG VIỆC CỦA BẠN</span><h2>{vm.activeDraft ? 'Bộ quà đang làm' : 'Bản nháp trên thiết bị'}</h2></div><button type="button" className="hamper-vs01__icon-button" onClick={closeDraftPanel} aria-label="Đóng bảng bản nháp"><Icon icon={X} size={18} /></button></header>
+              <header><div><span className="hamper-vs01__section-kicker">02 / CÔNG VIỆC CỦA BẠN</span><h2>{vm.activeSession ? 'Bộ quà đang làm' : 'Công việc trên thiết bị'}</h2></div><button type="button" className="hamper-vs01__icon-button" onClick={closeDraftPanel} aria-label="Đóng bảng bản nháp"><Icon icon={X} size={18} /></button></header>
               {vm.error && !destinationMotion.isPresent && <div className="hamper-vs01__notice is-error" role="alert"><span>{vm.error}</span><button type="button" onClick={() => vm.setError('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
               {vm.notice && !destinationMotion.isPresent && <div className="hamper-vs01__notice" role="status"><Icon icon={Check} size={17} />{vm.notice}<button type="button" onClick={() => vm.setNotice('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
-              {!vm.draftsReady ? <p className="hamper-vs01__muted">Đang mở bản nháp…</p> : vm.activeDraft ? (
+              {!vm.sessionsReady ? <p className="hamper-vs01__muted">Đang kiểm tra công việc đã lưu…</p> : vm.activeSession ? (
                 <>
-                  <button type="button" className="hamper-vs01__text-action" onClick={() => { vm.setDraftPanelOpen(false); setDraftLibraryOpen(true); }}>Mở thư viện bản nháp</button>
-                  <div className="hamper-vs01__active-draft-name"><span>{vm.activeDraft.collection.collectionType === 'customer' ? 'KHÁCH HÀNG' : 'TRƯNG BÀY'}</span><strong>{vm.activeDraft.collection.name}</strong><small>Lưu tự động trên thiết bị này</small></div>
-                  {vm.activeDraft.commitIntent && <div className="hamper-vs01__notice is-warning" role="status">Bản nháp đang có thao tác lưu chưa xác định. Chỉ xem được cho đến khi khôi phục xong.</div>}
-                  <label className="hamper-vs01__field"><span>Bộ quà đang chỉnh sửa</span><select disabled={Boolean(vm.activeDraft.commitIntent)} value={vm.selectedGiftSetId ?? ''} onChange={(event) => vm.setSelectedGiftSetId(event.target.value)}>{vm.activeDraft.collection.giftSets.map((set) => <option key={set.giftSetId} value={set.giftSetId}>{set.name}</option>)}</select></label>
+                  <button type="button" className="hamper-vs01__text-action" onClick={() => { vm.setWorkingPanelOpen(false); setRecoveryViewOpen(true); }}>Công việc cần tiếp tục</button>
+                  <div className="hamper-vs01__active-draft-name"><span>{vm.activeSession.collection.collectionType === 'customer' ? 'KHÁCH HÀNG' : 'TRƯNG BÀY'}</span><strong>{vm.activeSession.collection.name}</strong><small>Lưu tự động trên thiết bị này</small></div>
+                  {vm.activeSession.commitIntent && <div className="hamper-vs01__notice is-warning" role="status">Có giao dịch xác nhận chưa rõ kết quả. Không chỉnh sửa trong lúc đang đối chiếu.</div>}
+                  <label className="hamper-vs01__field"><span>Bộ quà đang chỉnh sửa</span><select disabled={Boolean(vm.activeSession.commitIntent)} value={vm.selectedGiftSetId ?? ''} onChange={(event) => vm.setSelectedGiftSetId(event.target.value)}>{vm.activeSession.collection.giftSets.map((set) => <option key={set.giftSetId} value={set.giftSetId}>{set.name}</option>)}</select></label>
                   {activeSet ? (
                     <>
                       <div className="hamper-vs01__set-heading"><div><span>BỘ QUÀ</span><h3>{activeSet.name}</h3></div><span>{activeSet.lines.length} dòng</span></div>
@@ -399,21 +380,28 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
                           {activeLines.map(({ line, product }) => (
                             <article className="hamper-vs01__draft-line" key={line.lineId}>
                               {product ? <ProductArtwork product={product} /> : <span className="hamper-vs01__product-placeholder"><Icon icon={ShoppingBasket} size={20} /></span>}
-                              <div className="hamper-vs01__draft-line-info"><strong>{product?.name ?? line.goldcode}</strong><small>{formatHamperMoney(product?.price.valid ? product.price.appliedPrice ?? 0 : line.priceBaseline?.appliedPrice ?? 0)} / sản phẩm</small>{(!product || !product.price.valid) && <em className="hamper-vs01__line-warning">Giá hiện tại chưa xác định · đang giữ giá đã ghi nhận</em>}{(!product || product.stock === null || product.stock < line.quantityPerSet) && <em className="hamper-vs01__line-warning">Tồn hiện tại không còn đáp ứng số lượng trong một bộ</em>}{product && line.priceBaseline && hasHamperPriceChanged(line.priceBaseline, product) && <em className="hamper-vs01__line-warning">Giá bán đã thay đổi so với lúc thêm</em>}<div className="hamper-vs01__stepper"><button type="button" aria-label="Giảm số lượng trong một bộ" disabled={line.quantityPerSet <= 1 || vm.busy || Boolean(vm.activeDraft?.commitIntent)} onClick={() => changeLineQuantity(line.lineId, -1)}><Icon icon={Minus} size={13} /></button><b>{line.quantityPerSet}</b><button type="button" aria-label="Tăng số lượng trong một bộ" disabled={line.quantityPerSet >= 999 || vm.busy || Boolean(vm.activeDraft?.commitIntent)} onClick={() => changeLineQuantity(line.lineId, 1)}><Icon icon={Plus} size={13} /></button><span>trong 1 bộ</span></div></div>
-                              <button type="button" className="hamper-vs01__icon-button is-danger" aria-label={'Bỏ ' + (product?.name ?? line.goldcode)} disabled={Boolean(vm.activeDraft?.commitIntent)} onClick={() => removeLine(line.lineId)}><Icon icon={Trash2} size={16} /></button>
+                              <div className="hamper-vs01__draft-line-info"><strong>{product?.name ?? line.goldcode}</strong><small>{formatHamperMoney(product?.price.valid ? product.price.appliedPrice ?? 0 : line.priceBaseline?.appliedPrice ?? 0)} / sản phẩm</small>{(!product || !product.price.valid) && <em className="hamper-vs01__line-warning">Giá hiện tại chưa xác định · đang giữ giá đã ghi nhận</em>}{(!product || product.stock === null || product.stock < line.quantityPerSet) && <em className="hamper-vs01__line-warning">Tồn hiện tại không còn đáp ứng số lượng trong một bộ</em>}{product && line.priceBaseline && hasHamperPriceChanged(line.priceBaseline, product) && <em className="hamper-vs01__line-warning">Giá bán đã thay đổi so với lúc thêm</em>}<div className="hamper-vs01__stepper"><button type="button" aria-label="Giảm số lượng trong một bộ" disabled={line.quantityPerSet <= 1 || vm.busy || Boolean(vm.activeSession?.commitIntent)} onClick={() => changeLineQuantity(line.lineId, -1)}><Icon icon={Minus} size={13} /></button><b>{line.quantityPerSet}</b><button type="button" aria-label="Tăng số lượng trong một bộ" disabled={line.quantityPerSet >= 999 || vm.busy || Boolean(vm.activeSession?.commitIntent)} onClick={() => changeLineQuantity(line.lineId, 1)}><Icon icon={Plus} size={13} /></button><span>trong 1 bộ</span></div></div>
+                              <button type="button" className="hamper-vs01__icon-button is-danger" aria-label={'Bỏ ' + (product?.name ?? line.goldcode)} disabled={Boolean(vm.activeSession?.commitIntent)} onClick={() => removeLine(line.lineId)}><Icon icon={Trash2} size={16} /></button>
                             </article>
                           ))}
                         </div>
                       )}
                       <footer className="hamper-vs01__set-total"><span>Tạm tính một bộ</span><strong>{formatHamperMoney(activeSetTotal)}</strong></footer>
+                      <section className="hamper-vs01__collection-review-entry" aria-label="Xem lại toàn bộ Bộ quà">
+                        <div><span>TOÀN BỘ COLLECTION</span><strong>{formatHamperMoney(reviewSubtotal)}</strong><small>{reviewSets.length} Gift Set · tổng theo số bộ thực tế</small></div>
+                        <MotionButton variant="brand" type="button" disabled={!canCommitCollection || vm.busy || isOffline} onClick={() => setReviewOpen(true)}>
+                          {vm.activeSession.commitIntent?.receipt ? 'Đối chiếu kết quả' : vm.activeSession.commitIntent ? 'Tiếp tục xác nhận' : 'Xem lại và xác nhận'}
+                          <Icon icon={ChevronRight} size={17} />
+                        </MotionButton>
+                        {isOffline && <small>Cần kết nối để xác nhận và chia sẻ Bộ quà.</small>}
+                      </section>
                     </>
-                  ) : <p className="hamper-vs01__muted">Bản nháp chưa có bộ quà. Hãy thêm sản phẩm để tạo bộ đầu tiên.</p>}
+                  ) : <p className="hamper-vs01__muted">Công việc chưa có Gift Set. Hãy thêm sản phẩm để tạo bộ đầu tiên.</p>}
                 </>
               ) : (
                 <>
-                  <p className="hamper-vs01__muted">Các bản nháp độc lập chỉ lưu trên thiết bị này. Mở thư viện để kiểm tra, đổi tên, tiếp tục hoặc quản lý dữ liệu cần khôi phục.</p>
-                  <button type="button" className="hamper-vs01__text-action" onClick={() => { vm.setDraftPanelOpen(false); setDraftLibraryOpen(true); }}>Mở thư viện bản nháp</button>
-                  {renderDraftList()}
+                  <p className="hamper-vs01__muted">Chưa có công việc nào đang mở. Các phiên có thể tiếp tục được lưu riêng trên thiết bị này.</p>
+                  <button type="button" className="hamper-vs01__text-action" onClick={() => { vm.setWorkingPanelOpen(false); setRecoveryViewOpen(true); }}>Xem công việc cần tiếp tục</button>
                 </>
               )}
             </section>
@@ -425,7 +413,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
               <span className="hamper-vs01__section-kicker">GIFT WORKBENCH</span>
               <h2>Chọn một sản phẩm để xem chi tiết</h2>
               <p>Thông tin sản phẩm sẽ xuất hiện tại đây mà không làm mất vị trí trong danh mục.</p>
-              {vm.activeDraft && <button type="button" className="hamper-vs01__active-draft-chip" onClick={() => vm.setDraftPanelOpen(true)}><Icon icon={ClipboardList} size={16} /><span>{vm.activeDraft.collection.name}</span><Icon icon={ChevronRight} size={16} /></button>}
+              {vm.activeSession && <button type="button" className="hamper-vs01__active-draft-chip" onClick={() => vm.setWorkingPanelOpen(true)}><Icon icon={ClipboardList} size={16} /><span>{vm.activeSession.collection.name}</span><Icon icon={ChevronRight} size={16} /></button>}
             </div>
           )}
         </aside>
@@ -435,18 +423,44 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
         <div className="hamper-vs01__mobile-detail">
           <div className="hamper-vs01__mobile-detail-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) detailMotion.requestClose(); }} />
           <MotionSheet className="hamper-vs01__mobile-detail-sheet" exiting={detailMotion.isExiting} onAnimationEnd={detailMotion.onAnimationEnd}>
-            <ProductDetail product={retainedDetailProduct} quantity={vm.pendingQuantity} setQuantity={vm.setPendingQuantity} onClose={detailMotion.requestClose} onAdd={() => openDestination(retainedDetailProduct)} busy={vm.busy} canAdd={vm.authReady && Boolean(vm.userId)} modal={!vm.destinationOpen && !vm.draftPanelOpen} restoreFocus={false} />
+            <ProductDetail product={retainedDetailProduct} quantity={vm.pendingQuantity} setQuantity={vm.setPendingQuantity} onClose={detailMotion.requestClose} onAdd={() => openDestination(retainedDetailProduct)} busy={vm.busy} canAdd={vm.authReady && Boolean(vm.userId)} modal={!vm.destinationOpen && !vm.workingPanelOpen} restoreFocus={false} />
           </MotionSheet>
         </div>
       )}
 
+      {reviewOpen && vm.activeSession && (
+        <div className="hamper-vs01__destination-layer">
+          <button type="button" className="hamper-vs01__destination-backdrop" aria-label="Đóng xem lại" onClick={() => setReviewOpen(false)} />
+          <section ref={reviewDialogRef} className="hamper-vs01__review-sheet" role="dialog" aria-modal="true" aria-labelledby="hamper-review-title" tabIndex={-1}>
+            <header><div><span className="hamper-vs01__section-kicker">03 / REVIEW & COMMIT</span><h2 id="hamper-review-title">Xem lại Bộ quà</h2><p>{vm.activeSession.collection.name} · {vm.activeSession.collection.collectionType === 'customer' ? 'Khách hàng' : 'Trưng bày'}</p></div><button type="button" className="hamper-vs01__icon-button" onClick={() => setReviewOpen(false)} aria-label="Đóng"><Icon icon={X} size={18} /></button></header>
+            {vm.activeSession.collection.customer && <div className="hamper-vs01__review-customer"><strong>{vm.activeSession.collection.customer.customerName}</strong><span>{vm.activeSession.collection.customer.customerPhone}</span><small>{vm.activeSession.collection.customer.plannedSetCount} bộ dự kiến · ngân sách {formatHamperMoney(vm.activeSession.collection.customer.budgetPerSet)}/bộ</small></div>}
+            {vm.activeSession.commitIntent && <div className="hamper-vs01__notice is-warning" role="status">{vm.activeSession.commitIntent.receipt ? 'Máy chủ đã trả Commit Receipt. Tiếp tục sẽ đọc lại bản ghi authoritative và cập nhật cache.' : 'Giao dịch đang chờ đối chiếu. Tiếp tục sẽ dùng đúng request ID và payload đã đóng băng.'}</div>}
+            {reviewHasUnknownPrice && <div className="hamper-vs01__notice is-warning" role="status">Có dòng chưa xác định được giá. Kiểm tra snapshot giá trước khi xác nhận.</div>}
+            <div className="hamper-vs01__review-sets">
+              {reviewSets.map((set) => <article key={set.giftSetId}>
+                <header><div><strong>{set.name}</strong><small>{set.setQuantity} bộ giống nhau</small></div><strong>{formatHamperMoney(set.subtotal)}</strong></header>
+                <ul>{set.lines.map((line) => <li key={line.lineId}>
+                  <span>{line.name}<small>{line.price === null ? 'Chưa rõ giá' : formatHamperMoney(line.price)} × {line.quantity}</small>
+                    {line.priceChanged && <em>Giá đã thay đổi so với lúc thêm</em>}
+                    {line.stockShort && <em>Tồn hiện tại thấp hơn nhu cầu dự kiến</em>}
+                    {line.stockUnknown && <em>Chưa xác định tồn hiện tại</em>}
+                  </span><strong>{line.total === null ? '—' : formatHamperMoney(line.total)}</strong>
+                </li>)}</ul>
+              </article>)}
+            </div>
+            <div className="hamper-vs01__review-total"><span>Tổng ước tính toàn bộ Collection</span><strong>{formatHamperMoney(reviewSubtotal)}</strong></div>
+            <p className="hamper-vs01__review-disclaimer">Giá và tồn kho là snapshot tham khảo tại thời điểm lập. Xác nhận không giữ hàng, không xuất kho và không thay thế giao dịch POS. Chênh lệch giá/tồn là thông tin cần kiểm tra theo quy trình vận hành.</p>
+            <footer><MotionButton variant="control" type="button" disabled={vm.busy} onClick={() => setReviewOpen(false)}>Quay lại chỉnh sửa</MotionButton><MotionButton variant="brand" type="button" disabled={vm.busy || isOffline || !canCommitCollection} onClick={async () => { setReviewOpen(false); await vm.commitActiveWorkingSession(); }}>{vm.busy ? 'Đang xác nhận…' : vm.activeSession.commitIntent ? 'Đối chiếu / tiếp tục giao dịch' : 'Xác nhận Bộ quà'}</MotionButton></footer>
+          </section>
+        </div>
+      )}
       {destinationMotion.isPresent && vm.pendingProduct && (
         <div className="hamper-vs01__destination-layer">
           <button type="button" className="hamper-vs01__destination-backdrop" aria-label="Đóng chọn đích đến" onClick={destinationMotion.requestClose} />
           <MotionSheet ref={destinationRef} className="hamper-vs01__destination" role="dialog" aria-modal="true" aria-labelledby="hamper-destination-title" tabIndex={-1} exiting={destinationMotion.isExiting} onAnimationEnd={destinationMotion.onAnimationEnd}>
             <header><div><span className="hamper-vs01__section-kicker">XÁC NHẬN ĐÍCH ĐẾN</span><h2 id="hamper-destination-title">Thêm vào bộ quà nào?</h2><p>{vm.pendingProduct.name} · {vm.pendingQuantity} sản phẩm trong một bộ</p></div><button type="button" className="hamper-vs01__icon-button" onClick={destinationMotion.requestClose} aria-label="Đóng"><Icon icon={X} size={18} /></button></header>
             {(destinationError || vm.error) && <div className="hamper-vs01__notice is-error" role="alert">{destinationError || vm.error}</div>}
-            <div className="hamper-vs01__destination-tabs"><button type="button" aria-pressed={!showCreateDestination} className={!showCreateDestination ? 'is-active' : ''} onClick={() => { setShowCreateDestination(false); setStartNewDraft(false); }}>Bản nháp có sẵn</button><button type="button" aria-pressed={showCreateDestination} className={showCreateDestination ? 'is-active' : ''} onClick={() => { setShowCreateDestination(true); setStartNewDraft(true); }}>Tạo bộ quà mới</button></div>
+            <div className="hamper-vs01__destination-tabs"><button type="button" aria-pressed={!showCreateDestination} className={!showCreateDestination ? 'is-active' : ''} onClick={() => { setShowCreateDestination(false); setStartNewWorkingSession(false); }}>Công việc đang chuẩn bị</button><button type="button" aria-pressed={showCreateDestination} className={showCreateDestination ? 'is-active' : ''} onClick={() => { setShowCreateDestination(true); setStartNewWorkingSession(true); }}>Tạo bộ quà mới</button></div>
             {showCreateDestination ? (
               <div className="hamper-vs01__destination-form">
                 <div className="hamper-vs01__type-switch"><button type="button" aria-pressed={destinationType === 'display'} className={destinationType === 'display' ? 'is-active' : ''} onClick={() => setDestinationType('display')}>Bộ trưng bày</button><button type="button" aria-pressed={destinationType === 'customer'} className={destinationType === 'customer' ? 'is-active' : ''} onClick={() => setDestinationType('customer')}>Bộ khách hàng</button></div>
@@ -461,30 +475,22 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
               </div>
             ) : (
               <div className="hamper-vs01__destination-existing">
-                {vm.drafts.length === 0 ? <div className="hamper-vs01__empty-small"><Icon icon={ClipboardList} size={24} /><strong>Chưa có bản nháp</strong><span>Tạo bộ quà mới để bắt đầu.</span></div> : vm.drafts.map((draft) => (
-                  <div className={'hamper-vs01__destination-draft' + (destinationDraftId === draft.draftId ? ' is-selected' : '')} key={draft.draftId}>
-                    <button type="button" aria-pressed={destinationDraftId === draft.draftId} className="hamper-vs01__destination-draft-main" disabled={Boolean(draft.commitIntent)} onClick={() => { setDestinationDraftId(draft.draftId); setDestinationGiftSetId(draft.collection.giftSets[0]?.giftSetId ?? ''); }}>
-                      <DraftSummary draft={draft} /><Icon icon={destinationDraftId === draft.draftId ? Check : ChevronRight} size={17} />
+                {vm.workingSessions.length === 0 ? <div className="hamper-vs01__empty-small"><Icon icon={ClipboardList} size={24} /><strong>Chưa có công việc lưu cục bộ</strong><span>Tạo bộ quà mới để bắt đầu.</span></div> : vm.workingSessions.map((draft) => (
+                  <div className={'hamper-vs01__destination-draft' + (destinationSessionId === draft.workingSessionId ? ' is-selected' : '')} key={draft.workingSessionId}>
+                    <button type="button" aria-pressed={destinationSessionId === draft.workingSessionId} className="hamper-vs01__destination-draft-main" disabled={Boolean(draft.commitIntent)} onClick={() => { setDestinationSessionId(draft.workingSessionId); setDestinationGiftSetId(draft.collection.giftSets[0]?.giftSetId ?? ''); }}>
+                      <WorkingSessionSummary session={draft} /><Icon icon={destinationSessionId === draft.workingSessionId ? Check : ChevronRight} size={17} />
                     </button>
-                    {destinationDraftId === draft.draftId && (draft.commitIntent ? <small className="hamper-vs01__line-warning">Đang xác minh thao tác lưu; chưa thể thêm sản phẩm.</small> : <label className="hamper-vs01__field"><span>Thêm vào bộ quà</span><select value={destinationGiftSetId} onChange={(event) => setDestinationGiftSetId(event.target.value)}><option value="">Tạo bộ quà mới trong bản nháp</option>{draft.collection.giftSets.map((set) => <option key={set.giftSetId} value={set.giftSetId}>{set.name}</option>)}</select></label>)}
+                    {destinationSessionId === draft.workingSessionId && (draft.commitIntent ? <small className="hamper-vs01__line-warning">Đang xác minh thao tác lưu; chưa thể thêm sản phẩm.</small> : <label className="hamper-vs01__field"><span>Thêm vào bộ quà</span><select value={destinationGiftSetId} onChange={(event) => setDestinationGiftSetId(event.target.value)}><option value="">Tạo Gift Set mới trong công việc này</option>{draft.collection.giftSets.map((set) => <option key={set.giftSetId} value={set.giftSetId}>{set.name}</option>)}</select></label>)}
                   </div>
                 ))}
               </div>
             )}
-            <footer><MotionButton variant="control" type="button" onClick={destinationMotion.requestClose}>Để sau</MotionButton><MotionButton variant="brand" type="button" disabled={vm.busy || (!showCreateDestination && !destinationDraftId)} onClick={() => void submitDestination()}>{vm.busy ? 'Đang lưu…' : 'Xác nhận thêm'} <Icon icon={ChevronRight} size={17} /></MotionButton></footer>
+            <footer><MotionButton variant="control" type="button" onClick={destinationMotion.requestClose}>Để sau</MotionButton><MotionButton variant="brand" type="button" disabled={vm.busy || (!showCreateDestination && !destinationSessionId)} onClick={() => void submitDestination()}>{vm.busy ? 'Đang lưu…' : 'Xác nhận thêm'} <Icon icon={ChevronRight} size={17} /></MotionButton></footer>
           </MotionSheet>
         </div>
       )}
 
-      {deleteTarget && (
-        <div className="hamper-vs01__destination-layer">
-          <button type="button" className="hamper-vs01__destination-backdrop" aria-label="Hủy xóa" onClick={() => setDeleteTarget(null)} />
-          <section ref={deleteDialogRef} className="hamper-vs01__confirm" role="alertdialog" aria-modal="true" aria-labelledby="hamper-delete-title">
-            <span className="hamper-vs01__confirm-icon"><Icon icon={Trash2} size={22} /></span><h2 id="hamper-delete-title">Xóa bản nháp này?</h2><p>“{deleteTarget.collection.name}” chỉ bị xóa khỏi thiết bị này. Bộ quà đã lưu chung không bị ảnh hưởng.</p>
-            <footer><MotionButton variant="control" type="button" onClick={() => setDeleteTarget(null)}>Giữ lại</MotionButton><MotionButton variant="brand" type="button" onClick={() => { void vm.removeDraft(deleteTarget.draftId); setDeleteTarget(null); }}>Xóa bản nháp</MotionButton></footer>
-          </section>
-        </div>
-      )}
+
     </section>
   );
 }
