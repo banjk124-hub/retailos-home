@@ -86,3 +86,15 @@ Complete and verify the VS-00 runtime against [the detailed View Specification](
 - Tablet is not accepted by this slice. Responsive carousel rules are scoped to the actual Mobile platform root, not viewport width alone.
 - Physical device, screen-reader and full WCAG verification remain open; CI/browser checks do not substitute for them.
 - Elastic motion is intentionally restrained: card lift/settle, press depth, dock contraction/expansion, focus restoration and Reduced Motion are all specified. Final physical-device tuning remains open.
+
+
+## 10. VS-00 owner refinement after merge
+
+A narrow post-merge correction is in progress on `fix/hamper-vs00-exit-focus-motion`:
+
+- Fix the one-frame full-screen Hamper Kit flash during Back by retaining the reverse FLIP fill through the React close-state commit and cleaning WAAPI handles in layout-effect cleanup.
+- Default the visual focus to the middle Desktop card and the centered Display card on Mobile; subsequent focus follows actual carousel center geometry and keyboard/pointer focus.
+- Non-focused cards are smaller, flatter and low-elevation. The focused card floats slightly larger with layered shadow and restrained spring settle.
+- Add tactile press/sink/release feedback without turning the capability cards into business actions. Preserve native horizontal touch momentum and Reduced Motion behavior.
+- No data, business workflow, cache, Shell ownership or production behavior changes are included.
+- Closure remains pending exact-head CI and integrated DEV verification of the close/re-entry frame, Desktop/Mobile focus hierarchy and touch interaction.

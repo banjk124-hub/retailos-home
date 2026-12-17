@@ -343,3 +343,12 @@ The canonical implementation contract is [HMP-VS-00](../../../seasonal/hamper/vi
 - The entry placeholder reserves the source card's layout only while the card is fixed to the workspace; it must not add blank height in the closed state. Reverse FLIP returns to that exact geometry.
 - Reduced Motion bypasses spatial FLIP and suppresses decorative transitions.
 - Integrated iOS/Android physical-device motion and assistive-technology acceptance remain pending; a Chromium prototype is not evidence for those environments.
+
+
+### VS-00 focused-card and exit-frame correction
+
+- Back keeps the reverse shared-card FLIP effect applied until the React commit removes the open workspace state. WAAPI handles are cancelled by the View layout-effect cleanup after that state commit; cancelling the fill effect before the state update can expose a one-frame full-screen entry card and is prohibited.
+- The middle Desktop card and centered Mobile Display card are the initial focus surfaces. Center identity follows measured carousel geometry; keyboard/pointer focus updates it.
+- Focus hierarchy is explicit: the centered card floats slightly larger with layered shadow and full visual weight; non-centered cards are smaller, flat and low-elevation. A tap/click or keyboard focus brings that card to center on Mobile; Desktop retains its three-column layout. Capability priority remains equal.
+- Press temporarily sinks/compresses the card; release returns with bounded elastic settle. The card reveal animation must release its transform to CSS on completion so the focus treatment remains authoritative.
+- Keep native horizontal swipe momentum. Card touch behavior must not block horizontal gestures; Reduced Motion removes spatial/elastic transitions without changing state or navigation.

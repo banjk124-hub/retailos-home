@@ -492,7 +492,7 @@ The exact live Hamper Kit entry card becomes the workspace background. It is not
 - Back returns to the exact Seasonal overview context and restores focus to the invoking Hamper Kit card.
 - Reverse the shared-card expansion to the original card bounds when the source Page is still mounted. If interrupted or source geometry is unavailable, settle safely to the parent View without a visual jump.
 - Workspace clusters retreat with their own reverse choreography while the card contracts: Picked List, capability group/cards, title, header and ornaments do not disappear in one abrupt cut. The exit timelines overlap the card morph and finish before the View unmounts.
-- Cancel the opening FLIP before measuring the reverse geometry. Cancel the completed reverse fill effect before restoring the source card's normal layout; retain and clean all animation handles on unmount/navigation.
+- Cancel the opening FLIP before measuring the reverse geometry. Keep the reverse FLIP fill effect applied through the React state commit that removes the full-screen workspace class; cancel the WAAPI handles in the open View's layout-effect cleanup, not in the gap before the state update. This prevents an intermediate frame in which the source card snaps back to its full-screen CSS position. Retain and clean all animation handles on unmount/navigation.
 - The compact state belongs to the existing Shell dock; leaving the workspace restores its normal presentation.
 
 ### 10.3 Interaction micro-motion
@@ -677,3 +677,14 @@ Prototype Chromium checks: Desktop 1440×1000 and Mobile 390×1000; same entry c
 Not tested: integration into the real React Page/Shell lifecycle, screen-reader behavior, actual iOS Safari/Android Chrome, physical device performance, production CSS collision, or full WCAG audit. Tablet remains review-required. The prototype is only a visual interaction aid. The React/Shell implementation is now present on PR #377 and must be accepted by exact-head CI and integrated runtime evidence.
 
 **Current disposition:** owner direction refined and VS-00 runtime implementation has begun in this PR. Capability workflows, feature caches, business records, database, Worker, Realtime and Production remain outside VS-00.
+
+### 10.5 Center focus and tactile capability-card states
+
+- On Desktop, the middle capability card is the initial focus surface. On Mobile, the Display card is initially brought to the carousel viewport center; subsequent center identity is measured from actual viewport/card geometry.
+- The centered/focused card is the only card with strong elevation: modestly larger scale, upward float, layered shadow, full opacity/saturation and a restrained spring settle.
+- Non-centered peers remain visually flat, smaller, lower contrast and low-elevation. They remain visible and equal in business priority; the treatment expresses current focus only.
+- Tapping/clicking or keyboard-focusing a peer moves it to the center on Mobile and applies the active treatment; Desktop focus updates the active surface without changing the three-column layout. Horizontal scrolling/swiping continues to update the center card from geometry.
+- Press feedback is distinct from focus: a press briefly compresses/sinks the card; release returns with bounded elastic settle. The centered card has a shorter, shallower press response so it does not lose its floating hierarchy.
+- Preserve native horizontal touch scrolling/momentum. Do not apply touch-action: pan-y to the cards because it prevents a horizontal gesture that begins on a card from reaching the carousel.
+- Entry reveal animations must release the capability card's transform/opacity to CSS after completion; a persistent WAAPI fill effect must not override the focus-state transforms.
+- Reduced Motion disables the spatial/elastic transitions while retaining the same active-card state and usable horizontal navigation.
