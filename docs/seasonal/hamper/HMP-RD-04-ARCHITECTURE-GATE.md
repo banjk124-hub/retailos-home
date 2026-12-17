@@ -1,0 +1,357 @@
+# HMP-RD-04 — Integrated Architecture Gate & Decision Record
+
+**Status:** Architecture decisions closed where supported by owner direction and verified contracts; explicitly blocked business/security decisions remain isolated with measurable exit criteria.  
+**Source audit baseline:** DEV main `d5851db6043f1f8f7528fda0532413ecf3bbf945`; source paths below were verified against this baseline. PR head and CI are volatile and must be queried live before review/merge.  
+**Scope:** Business boundary, source truth, feature cache lifecycle, transient Working State, product identity, price/stock, commit/reconciliation, employee/customer access, UI/runtime architecture, implementation readiness.  
+**Out of scope:** Runtime implementation, IndexedDB schema migration, Supabase schema/RPC/RLS, Realtime channel creation, Worker/deployment, Production changes.
+
+## 0. Gate outcome
+
+HMP-RD-04 is not a blanket approval to implement every capability. It closes the architecture shape and separates work into safe, independently deliverable slices.
+
+| Area | Gate result | Consequence |
+|---|---|---|
+| Three peer capabilities + picked-list boundary | **CLOSED** | Stable product structure for VS-00 |
+| Seasonal product source and consumer lifecycle | **CLOSED** | Consume existing Seasonal projection; no second parser |
+| Three feature cache boundaries + picked-list replica | **CLOSED** | Separate ownership and processing identities |
+| Product row identity and ambiguity | **CLOSED** | Exact row identity required; ambiguous rows cannot be committed |
+| Stock semantics | **CLOSED** | Informational snapshot only; no reservation/decrement |
+| Ready-made feed | **DEFERRED — external dependency** | VS-03 blocked; VS-00/VS-01/VS-02 architecture unaffected |
+| Applied price/promotion/rounding | **BLOCKED — source/business contract** | No monetary total or price-dependent commit until verified |
+| Customer fields and local PII recovery | **BLOCKED — owner/security confirmation** | Customer schema, persistence and commit UI cannot be finalized |
+| Site/branch authorization | **BLOCKED — trusted scope absent** | No Supabase Hamper schema/RLS/Realtime implementation |
+| Concurrent Working State and retention | **PARTIALLY CLOSED** | Lifecycle model fixed; retention/PII-specific persistence awaits security decision |
+| Committed edit/archive/restore | **DEFERRED — separate capability** | First release treats committed records as immutable; no management controls |
+| Ready-made-to-custom copy | **CLOSED: disabled** | No cross-capability copy action |
+| ED / implementation technology policy | **CLOSED as a decision framework** | Per-View composition and technology selected by evidence, not one mandated UI stack |
+
+**Release implication:** VS-00 can proceed after its own detailed ED specification and shell integration checks. Product browsing in VS-01 may proceed against the verified Seasonal projection. A Display/Customer commit path that requires totals or customer PII remains blocked until its specific contract is approved. VS-03 remains blocked on upstream feed. This is an honest partial gate, not permission to bypass unresolved contracts.
+
+## 1. Canonical business model decisions
+
+### 1.1 Capability boundaries
+
+1. **Ready-made Kit** is a read/presentation capability for upstream-supplied kits. It owns its cache and feed adapter; Seasonal product references are optional enrichment, not its primary source. It is not a custom composition and is not part of the picked list.
+2. **Display Hamper** is an independently composed display set from individual Seasonal products. It has its own feature cache and local Working State.
+3. **Customer Hamper** is a customer planning context containing one or more Hamper/Gift Set compositions. It has its own feature cache and local Working State.
+4. **Picked Hamper List** is a read model containing only authoritative committed Display and Customer records. It is not a fourth creation workflow and never reads uncommitted Working State.
+
+All three Spotlights have equal navigation priority. Their internal workflows, visual treatments and information architecture may differ where their jobs differ.
+
+### 1.2 Lifecycle vocabulary
+
+- **Working State:** uncommitted local employee intent. It is not a business entity, has no user-facing Draft ID and is not cloud-shared.
+- **Commit Request:** an explicit employee-initiated attempt to create an authoritative committed record.
+- **Committed Hamper:** a server-authoritative record created only after successful validation and atomic commit.
+- **Reconciled Projection:** a local verified read model of committed records, including the picked-list projection.
+
+An IndexedDB write is not a commit. A button animation is not a commit. A Realtime event is not the record itself.
+
+### 1.3 Customer and Gift Set baseline
+
+Historical PR #369 records Customer planning fields as name, phone, planned set count and budget per set. Treat these as **provisional inherited requirements**, not approved current schema: the owner must reconfirm field necessity, visibility, retention and whether phone is mandatory before Customer UI/schema is finalized. Do not add address, email, delivery date, deposit, payment or other fields by inference.
+
+Gift Set/Product Line semantics remain the working composition baseline:
+- one Gift Set represents one distinct composition;
+- identical physical sets share one Gift Set with a set quantity;
+- Product Line quantity-per-set is distinct from Gift Set set quantity;
+- Customer planned set count is distinct from actual composed set count;
+- planned/actual variance is an operational signal, not automatically a validation error.
+
+Names, reorder, duplicate, adjustments and discount controls are not assumed. Discover them from actual staff tasks before adding them.
+
+## 2. Source and identity contract (verified AS-IS)
+
+### 2.1 Product source
+
+For loose-product selection in Display and Customer, the approved product source is the existing Seasonal normalized projection derived from Shared Local Cache dataset `ton-gia`. Ready-made supplied-kit records have a separate upstream source/feed; Seasonal is only a reference/enrichment source where a supplied kit explicitly maps to Seasonal products. Verified implementation paths:
+- `src/features/seasonal/data/seasonalCatalogCache.ts`
+- `src/features/seasonal/data/seasonalCatalogSync.ts`
+- `src/features/data/sharedDatasetConsumer.ts`
+
+The projection preserves the 11 original source columns and provides `rowId`, `sourceRowNumber`, `sourceColumns`, `goldcode`, `barcode`, `stockRaw`, parsed `stock`, `imageUrl`, `displayPriceRaw`, `identityMode`, `identityAmbiguous` and `fingerprint`. Seasonal owns parsing, source identity, atomic row reconciliation, metadata and LKG.
+
+Hamper must:
+- Display and Customer consume the committed Seasonal derived cache, not raw Shared Cache rows;
+- Ready-made consumes its own validated upstream feed and may resolve explicit product references against the Seasonal derived cache;
+- treat events as invalidation hints and reread the authoritative local IndexedDB projection;
+- do not duplicate the Seasonal `ton-gia` parser or create an alternate lookup for loose products; Ready-made may own a feed adapter/parser once its upstream contract is supplied, and must not invent that contract;
+- do not add a central processing coordinator;
+- own its own feature interpretation, processor, cache, Working State and processed-input identity;
+- invalidate/recompute only the capability output affected by a changed Seasonal input.
+
+The existing `startSharedDatasetConsumer` is a lifecycle/invalidation primitive, not a universal scheduler or business-rule engine. Use it where it fits; do not build a generic Hamper-wide coordinator merely to reduce code.
+
+### 2.2 Product identity
+
+- The selected product identity is the exact Seasonal `rowId` plus the source/processor identity that produced it; retain `fingerprint` and relevant source provenance in the working/committed line.
+- Never identify a Product Line by GOLDCODE alone when the Seasonal row is ambiguous.
+- `identityAmbiguous=true` is a hard selection/commit blocker until a user-resolvable source identity rule exists. Do not merge duplicate rows, guess a barcode, or choose the first row.
+- A unique row may use the Seasonal identity mode already assigned by the source processor. Hamper does not redefine it.
+- If a later source revision changes or removes a selected row, preserve the employee's intent and mark that line stale/unresolved. Do not silently substitute a new row or erase the selection.
+- Re-resolution must show the old selection and candidate source rows, require an explicit employee decision, and retain an audit/provenance link. If no safe candidate exists, block commit for that line.
+
+### 2.3 Source freshness and LKG
+
+- Display and Customer store the processed Seasonal input identity they consumed (release, snapshot date, source commit identity, schema version and Seasonal processor version). Ready-made stores its upstream feed identity/version and, when it resolves Seasonal references, the relevant Seasonal projection identity.
+- Same identity skips unnecessary processing; changed identity triggers only the owning capability's reconciliation.
+- Preserve the last-known-good capability cache if parsing, validation, computation or IndexedDB commit fails.
+- Do not publish a processed-input identity before the corresponding output is durably committed and verified.
+- A source refresh must never overwrite transient employee intent.
+- Distinguish source unavailable, source stale/LKG, source refreshing and source invalid; do not collapse them into one spinner or generic sync state.
+
+## 3. Cache and Working State boundaries
+
+### 3.1 Logical ownership
+
+| Store boundary | Owner | Contents | Authority |
+|---|---|---|---|
+| Seasonal Shared Derived Cache | Seasonal | Normalized product rows + source metadata | Authoritative local product projection |
+| Ready-made Kit Cache | Ready-made capability | Validated upstream kit feed + version/provenance | Local read projection of upstream source |
+| Display Hamper Cache | Display capability | Feature-derived committed/local projections needed by Display | Feature-owned local cache |
+| Customer Hamper Cache | Customer capability | Feature-derived committed/local projections needed by Customer | Feature-owned local cache |
+| Picked Hamper List Cache | Picked-list read model | Verified committed Display/Customer summaries + revision/cursor | Local read replica only |
+| Transient Working State | Owning capability | Uncommitted composition and recovery metadata | Local employee intent only |
+
+Three capability caches remain separate; the picked-list replica is a fourth cache. No shared writable cache between Display and Customer. Do not turn the four caches into a universal cache framework.
+
+### 3.2 Working State lifecycle
+
+The lifecycle is capability-owned and local-only:
+1. No Working State is created merely by opening a Spotlight or browsing the catalog.
+2. Create the transient context on the first meaningful mutating action (e.g. adding a product or entering customer planning data).
+3. Persist changes locally after a successful state transition; do not wait for cloud sync.
+4. First-release interaction default: one active composition context per capability and authenticated employee/device. Customer context is the parent and can contain multiple Gift Sets/Hampers; employees do not select a target basket for every product line. This is a reversible workflow simplification, not a universal data-model limitation. Validate against real concurrent-customer work during VS-02 ED; if parallel customer contexts are operationally necessary, design explicit context switching/recovery without reviving Draft Library CRUD.
+5. If an active context exists on re-entry, offer **Continue** or an explicit **Discard and start over**. Do not expose a Draft Library, Draft CRUD, rename/archive or a list of user-managed Draft entities.
+6. Switching capability does not delete another capability's Working State.
+7. A failed or uncertain commit freezes the exact intent/request identity and requires reconciliation before another commit attempt.
+8. After authoritative commit and verified local committed read-back, remove the corresponding transient state. If local cleanup fails, mark it for idempotent cleanup; never delete the committed record.
+9. Explicit discard requires a deliberate confirmation when meaningful work exists. A simple Back/close gesture must not silently discard it.
+
+**Concurrency boundary:** first release supports one active Display composition and one active Customer planning context per employee/device. It does not support multiple parallel Display drafts or a Draft Library. A Customer context may contain multiple Gift Sets; this is how one customer can have multiple Hampers without repeatedly selecting a basket for each product.
+
+### 3.3 Recovery, retention and account switch
+
+- Working State is device-local and scoped by authenticated Supabase user ID plus capability. Do not scope by display name, employee code alone, department or a client-supplied role.
+- Re-entry and app reload should recover the same state if its local record remains valid.
+- A different account must never see or resume another account's Working State or customer data.
+- On account switch/logout, lock the prior account's transient state from the new session; do not automatically copy it to the new identity. Cleanup follows the approved retention policy.
+- Do not place customer PII in diagnostics, analytics, logs, Realtime payloads or broad list summaries.
+- Exact retention/expiry, whether customer fields may be persisted for recovery, and the required at-rest protection are **not closed** by current AUTH contracts. They require a privacy/security decision before Customer persistence is implemented. Until then, do not persist unapproved customer PII or silently choose an arbitrary TTL.
+- Browser storage is not a secure vault. IndexedDB namespacing is isolation hygiene, not encryption or authorization.
+
+## 4. Pricing, promotion and monetary calculations
+
+### 4.1 Verified source limitation
+
+Current Seasonal projection exposes `displayPriceRaw`; source `GIÁ BÁN` and other cells remain in `sourceColumns`. It does not expose a validated applied selling price, promotion provenance, effective interval, precedence or currency/rounding contract.
+
+### 4.2 Binding decision
+
+- Do not parse a display string and assume it is the applied selling price.
+- Do not assume `GIÁ BÁN` is regular price, net price or promotion-adjusted price without source evidence.
+- Do not infer promotion from `THAY ĐỔI GIÁ` or join datasets without a verified field/key/effective-date contract.
+- Do not double-apply a promotion already reflected in the applied price.
+- Do not display totals, per-set totals, budget variance or commit a price-dependent value while the price contract is unresolved.
+- Preserve raw price provenance for diagnostics/traceability, but label it as unverified source data rather than a confirmed price.
+
+### 4.3 Required closure evidence
+
+Before enabling monetary UI/commit, the owning Data/Seasonal source must document and test:
+1. exact field(s) for regular price, applied price and promotion provenance;
+2. precedence when multiple price sources/rules apply;
+3. effective-from/effective-to and snapshot-time semantics;
+4. currency and integer/minor-unit representation;
+5. quantity multiplication and rounding at line, Gift Set, set-group and Hamper levels;
+6. price drift between selection and commit, including employee confirmation behavior;
+7. unknown, malformed, expired and conflicting price behavior;
+8. fixture-backed tests with representative source rows and expected outcomes.
+
+Until then, product discovery/selection may be developed as a non-monetary flow, but any requirement that promises a priced/committed Hamper remains blocked. Do not invent a price contract inside the UI.
+
+## 5. Stock and operational meaning
+
+- Stock is a snapshot/informational value, not a reservation or guarantee.
+- Hamper never reserves, issues, decrements or otherwise mutates stock.
+- Unknown/unparseable stock is shown as unknown, not zero.
+- Negative stock is shown as a real source condition, not clamped to zero.
+- A changed stock snapshot may update the visible source context but must not silently remove a selected product.
+- No hard stock threshold blocks commit in the first release unless the owner explicitly defines a rule and the source can support it.
+- UI wording must avoid “available/held/reserved” claims that imply a stock guarantee. Use a timestamp/source-aware stock context.
+
+## 6. Commit and authoritative record contract
+
+### 6.1 Commit preconditions
+
+A commit is permitted only when:
+- authenticated server session is valid;
+- trusted site/branch scope and write permission are established server-side;
+- every Product Line resolves to one non-ambiguous Seasonal identity;
+- all required business fields are valid;
+- required price contract is available for any price-dependent behavior;
+- source freshness policy is satisfied or employee explicitly resolves a stale-source warning where permitted;
+- expected revision is valid for any update (updates are deferred in first release).
+
+### 6.2 Atomic and idempotent behavior
+
+The eventual server contract must:
+- accept an idempotency/request key generated once for the user's explicit confirmation and reused for retries of that same intent;
+- validate authenticated user, site scope, capability kind and payload on the server;
+- atomically persist parent record and all child Gift Sets/Product Lines;
+- reject duplicate request keys with the original outcome/record identity, not create duplicates;
+- return authoritative record ID, revision and committed timestamp;
+- support authoritative read-back before the client announces success;
+- emit a minimal post-commit invalidation only after the database transaction succeeds;
+- never trust a client-side “committed” flag or IndexedDB record as authority.
+
+### 6.3 Ambiguous outcome
+
+If the request times out or the connection drops after sending:
+1. retain the exact frozen payload and idempotency key locally;
+2. mark the UI as **Outcome unknown / verifying**, not failed and not successful;
+3. query/reconcile by the same request identity;
+4. if the record exists, read it back and complete local reconciliation;
+5. if the server confirms no commit, allow retry with the same key;
+6. if outcome cannot be determined, keep the context frozen and explain why; never create a new key for a blind retry.
+
+### 6.4 First-release lifecycle
+
+Committed records are immutable in the initial Display/Customer slices. No edit, archive, restore or delete action is exposed. A correction/replacement policy must be separately approved before management operations. This avoids silently designing revision semantics or destructive behavior into the first commit path.
+
+## 7. Supabase, Realtime and cross-device authority
+
+- Supabase is the authoritative store for committed Display/Customer records only; it is not the Seasonal catalog store and not a Working State sync service.
+- Do not create feature tables, RPCs, RLS or Realtime channels until trusted site scope, employee permissions, PII policy and exact payload contracts are approved.
+- AUTH currently establishes identity/session validity and account lifecycle; it does not provide a complete module permission matrix or a verified Hamper site/branch claim. `EmployeeSession`, department, position and local role are not server authorization.
+- Site/branch scope must come from a trusted server-side assignment/claim or deployment boundary validated by the data service. Never trust a site ID supplied only by the browser.
+- Realtime carries only record identity, capability kind, revision and minimal invalidation metadata; no customer name/phone or full composition payload.
+- Receiving devices fetch/read the authoritative record under server-enforced scope. They do not trust the event body as content.
+- Reconcile by stable record ID + monotonic revision/cursor; reject stale/duplicate replay. Recover missed events on startup/foreground and cursor gaps by authoritative read/snapshot.
+- The picked-list cache is updated only after validated read-back; it remains read-only and contains committed Display/Customer records only.
+- No generic polling loop, cloud copy of Working State or permanent connection solely to synchronize transient edits.
+
+## 8. UI and Experience Architecture decisions for implementation
+
+### 8.1 Page/View boundaries
+
+- Retain the existing Seasonal Tết Journey destination and the single Hamper Kit Page.
+- Keep the three Spotlights as peer entry points on the landing Page.
+- Keep the picked list below them as a committed-output section.
+- Each capability opens a feature-owned task View. A View may be a route-level page, nested full-screen workspace, side panel, bottom sheet or another composition only after its task, information density, navigation and device behavior are evaluated.
+- Do not force every workflow into a modal or a single generic page. Do not create a competing global Journey controller or duplicate the app destination registry.
+- Use full-screen task workspace when the user needs sustained product discovery/composition and must preserve context. Use a sheet for short, bounded decisions; side panel for inspect/compare on wide layouts; dialog for consequential confirmation; popover for small contextual choices. These are selection heuristics, not mandatory components.
+- Product detail can be an inline expansion, side panel, sheet or dedicated View depending on device and task continuity. The design must preserve the exact catalog query/filter/sort/scroll/focus context when returning.
+
+### 8.2 Per-View specification required before its slice
+
+For every Page/View/Overlay, record:
+- job-to-be-done, entry trigger, exit/back behavior, parent/child navigation and focus restoration;
+- information architecture, content hierarchy and exact visible fields;
+- desktop/mobile/tablet composition and breakpoint rationale based on available viewport/platform capabilities;
+- component inventory and ownership; use platform components where they fit, feature-local components where the experience benefits;
+- surface/material recipe: background, elevation, border, opacity, blur, shadow, clipping, stacking and scroll ownership;
+- visual specification: color roles/values or token references, typography family/scale/weight/line-height, spacing, radius, icon geometry and numeric alignment;
+- all data/interaction states and transitions, including loading, empty, stale/LKG, refreshing, disabled, selected, pending, error, conflict, offline and recovery;
+- input semantics: touch, pointer, keyboard, focus, Escape, swipe/drag and gesture handoff;
+- motion choreography per element: trigger, origin/destination, property ownership, duration range, easing, stagger order, interruption, cancellation, reverse/settle, cleanup and Reduced Motion alternative;
+- responsive behavior with on-screen keyboard, safe areas, orientation and scroll restoration;
+- performance budget and physical-device risks;
+- acceptance evidence: interaction prototype, browser tests and device/runtime review as applicable.
+
+A View is not implementation-ready if it only has a screenshot, a generic “use card/sheet” note or a list of design principles. It needs enough behavior and measurements to implement without guessing, while preserving a documented exploration space for better solutions.
+
+### 8.3 Technology selection and creative latitude
+
+No single CSS file, component library, animation library or surface technology is mandated for all Hamper UI.
+
+Select the smallest effective combination per effect:
+- CSS modules/scoped styles or feature-local styles for layout, responsive rules, states and simple transitions;
+- CSS custom properties/design tokens for shared semantic values, without forcing every feature visual into one global token set;
+- SVG for bespoke iconography, diagrams, masks and controlled vector motion;
+- Web Animations API for imperative, interruptible element timelines where appropriate;
+- Motion for React or GSAP when coordinated layout/shared-element/gesture choreography materially benefits from them;
+- native HTML dialog/popover and browser primitives where their focus, modality and lifecycle behavior meet the design;
+- Canvas/WebGL only when a demonstrated visual/interaction need justifies their rendering and accessibility cost.
+
+These are candidates, not a dependency approval list. Before adding a dependency, compare current installed stack, bundle cost, accessibility, interruption/cleanup semantics, mobile frame pacing, reduced-motion support and maintainability. Do not reimplement a platform capability merely for visual novelty. Do not reject a specialized technology merely to preserve a simplistic “one stack” rule.
+
+### 8.4 Motion and state truth
+
+- Input feedback is immediate and must not wait for route/content animation.
+- Motion expresses spatial/interaction continuity, never business success or data readiness.
+- Assign one owner to each animated property at a time; avoid competing CSS/JS writers.
+- Every nontrivial animation must define interruption, cancellation, reverse/settle, unmount cleanup and Reduced Motion behavior.
+- Data can arrive during a transition; update in place only when identity and layout remain stable, otherwise settle then reveal the changed content.
+- Background reconciliation never replays the Page entrance or creates fake success feedback.
+- Use measured device performance, not desktop-only impression, to decide blur, parallax, spring and stagger intensity.
+
+## 9. Capability-by-capability implementation readiness
+
+| Capability | Can proceed | Must remain blocked |
+|---|---|---|
+| Landing / VS-00 | Page shell, peer Spotlights, picked-list empty/readiness state, local navigation, responsive prototype | Real committed records until authorized data service exists; fabricated data |
+| Ready-made / VS-03 | Contract discovery and static truthful not-connected state | Feed parser, cache schema, real kit list/detail, copy actions |
+| Display / VS-01 | Seasonal browse/search/filter, product detail and non-monetary composition prototype with exact row identity | Price-dependent totals/commit; ambiguous row commit; any stock reservation |
+| Customer / VS-02 | Non-PII journey exploration using synthetic fixtures only; customer-field discovery | Persisted customer PII, customer schema/RLS, real commit until field/PII/site scope approved |
+| Picked list | Layout and empty/loading/LKG states; read-model contract | Supabase source, real cross-device records until security and server contract approved |
+| Management / VS-04 | Discovery only | Edit/archive/restore/delete/revision UI and APIs |
+
+## 10. Required owner decisions (only decisions that cannot be safely inferred)
+
+The engineering team must not ask the owner to choose framework, component library, SQL object names, cache engine or animation API. Those are engineering choices supported by evidence.
+
+The following are genuine business/privacy decisions:
+1. **Customer planning fields:** confirm name, phone, planned set count and budget per set; mark each required/optional and confirm who can see them.
+2. **Customer local recovery:** may name/phone be persisted locally for interrupted work, and for how long? If not, what is the acceptable recovery behavior?
+3. **Price meaning:** identify the authoritative business price expected in a Hamper (regular, currently applied/promotion price, or another defined value) and whether commit must freeze that price.
+4. **Stock policy:** confirm the first-release informational-only rule; any hard block needs a specific threshold and consequence.
+5. **Correction policy:** after commit, should mistakes require a new replacement record or may a later revision/edit be authorized? Until decided, first release is immutable.
+6. **Site scope:** confirm the operational site(s) in scope. Technical implementation must still enforce this through a trusted server-side mapping, not a browser field.
+7. **Gift Set controls:** confirm whether users need rename, reorder, duplicate, delete and any discount/adjustment controls.
+8. **Ready-made cross-use:** confirm any future action to copy a supplied kit into a Customer or Display workflow. Default is disabled.
+
+Record each answer in BUSINESS_MODEL.md and this gate before schema/UI behavior is changed. No silent inference.
+
+## 11. Exit criteria and validation plan
+
+### Architecture Gate exit
+- Three capabilities and picked-list boundary match owner direction.
+- Seasonal source and row identity are source-traced; no duplicate parser or invented price.
+- Four cache boundaries and transient Working State lifecycle are explicit.
+- Product ambiguity, stock and source-refresh behavior are explicit.
+- Commit idempotency, atomicity, authoritative read-back and uncertain-outcome handling are explicit.
+- AUTH limitations and missing trusted site/module authorization are explicit; no client identity is treated as permission.
+- Customer PII and retention are blocked pending explicit decisions.
+- Ready-made feed and committed management are isolated deferred scopes.
+- ED has per-View specification requirements and a technology-selection framework that preserves creative latitude.
+- Roadmap maps each blocker to the affected slice and acceptance evidence.
+
+### Validation required during implementation (not falsely claimed as completed here)
+- parser/identity fixtures: unique GOLDCODE, duplicate GOLDCODE with unique pairs, repeated/blank barcode ambiguity, source row removal/change;
+- cache tests: unchanged input skip, changed input partial reconciliation, LKG on processor failure, no Working State overwrite;
+- lifecycle tests: reload, offline, account switch, two tabs, commit timeout, retry same idempotency key, duplicate event, stale revision;
+- security tests: cross-account read/write, site mismatch, unauthorized role, PII in list/event/log, invalid/expired session;
+- UI tests: full Journey, focus restoration, keyboard, touch, Reduced Motion, responsive layout, on-screen keyboard and physical device;
+- exact-head CI plus DEV runtime/database evidence; Production remains separately authorized.
+
+## 12. Decision log
+
+| ID | Decision | Status |
+|---|---|---|
+| HMP-ADR-001 | Three peer capabilities and committed picked-list output | Closed |
+| HMP-ADR-002 | Working State is transient local intent, not Draft business entity | Closed |
+| HMP-ADR-003 | Seasonal normalized projection is the only product source | Closed |
+| HMP-ADR-004 | Four independent cache boundaries | Closed |
+| HMP-ADR-005 | Exact row identity; ambiguous identity blocks commit | Closed |
+| HMP-ADR-006 | Stock is informational; no reservation/decrement | Closed |
+| HMP-ADR-007 | Price-dependent totals/commit blocked pending source contract | Closed as safety rule; price semantics open |
+| HMP-ADR-008 | Ready-made feed deferred to VS-03 | Closed as sequencing decision |
+| HMP-ADR-009 | Customer PII persistence blocked pending owner/privacy approval | Open |
+| HMP-ADR-010 | Trusted site/module authorization required server-side | Open dependency |
+| HMP-ADR-011 | First-release committed records immutable; management deferred | Closed for initial scope |
+| HMP-ADR-012 | Ready-made cross-use disabled | Closed |
+| HMP-ADR-013 | Per-View technology chosen by ED/runtime evidence; no single-stack mandate | Closed |
+| HMP-ADR-014 | One active Working State per capability/account/device; Customer parent contains multiple Gift Sets | Proposed first-release default; validate during VS-02 ED |
+| HMP-ADR-015 | Exact transient retention/expiry | Open pending privacy/owner decision |
+
+**Final gate statement:** The architecture is sufficiently defined to begin VS-00 and safe, non-monetary Display discovery. It is not permission to implement price-dependent commit, Customer PII persistence or Supabase Hamper writes until their open decisions and trusted authorization boundary are closed.

@@ -1,9 +1,9 @@
 # RetailOS Documentation Catalog
 
-**Inventory baseline:** `main` at `7e4e0d11fc3abdb5995fdde050eb407e95031197`  
-**Inventory date:** 2026-11-30  
-**Existing tracked Markdown files:** 82  
-**Scope:** All tracked `.md` files in the repository at the baseline above. New DOC-A governance files are listed separately at the end.
+**Inventory baseline:** Hamper rebuild branch at `bc4da1b3bde628de13b787bfedca3d02ba7e95ba`  
+**Inventory date:** 2026-12-17  
+**Tracked Markdown files:** 153  
+**Scope:** All tracked `.md` files in the branch tree at the baseline above. Earlier 82-file DOC-A inventory remains a historical baseline.
 
 ## Purpose and use
 
@@ -170,6 +170,17 @@ The following records were added after the historical inventory baseline above; 
 | `docs/architecture/AUTH_HARDENING_READINESS.md` | Staged AUTH hardening/readiness checkpoints | Historical record; current state lives in AUTH tree |
 | `workers/retailos-auth/README.md` | Worker-local setup and operational commands | Worker operations guide; domain tree owns system/API contracts |
 
+## Hamper Kit rebuild additions — 2026-12-17
+
+| Path | Primary responsibility | Classification / disposition |
+|---|---|---|
+| `docs/seasonal/hamper/README.md` | Hamper domain entry point, authority map, boundaries and reading order | Canonical Hamper domain navigation |
+| `docs/seasonal/hamper/BUSINESS_MODEL.md` | Three peer capabilities, committed Hamper lifecycle, Gift Set/Product Line semantics and complete capability discovery inventory | Current business model; inherited historical rules explicitly marked for revalidation |
+| `docs/seasonal/hamper/PCR01_DATA_ARCHITECTURE.md` | Seasonal source mapping, three separate feature caches, transient Working State, commit, Supabase and cross-device reconciliation | Target data architecture; no schema/runtime implementation implied |
+| `docs/seasonal/hamper/ROADMAP.md` | HMP-RD phases, architecture gate, vertical-slice sequence and acceptance | Current Hamper delivery authority |
+| `docs/seasonal/hamper/IMPLEMENTATION_STATUS.md` | Verified clean-slate state, merged static entry, current architecture and open gates | Volatile Hamper status; recheck live source/CI |
+| `docs/experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md` | Complete Hamper Kit ED architecture: Page/View map, journeys, surface/layout, visual language, interaction and motion choreography | Canonical feature ED record; visual/runtime acceptance remains open |
+
 ## Design Intelligence knowledge addition — 2026-12-14
 
 | Path | Responsibility | Classification |
@@ -197,3 +208,10 @@ The following records were added after the historical inventory baseline above; 
 
 The inventory covers tracked Markdown files at the recorded Git tree. It does not claim to inventory every non-Markdown artifact, external Figma/Canva asset, GitHub discussion, connected app record or local uncommitted file. Those sources require their own retrieval and provenance when a task depends on them.
 
+
+
+## HMP-RD-04 architecture gate addition — 2026-12-17
+
+| Path | Primary responsibility | Classification |
+|---|---|---|
+| `docs/seasonal/hamper/HMP-RD-04-ARCHITECTURE-GATE.md` | Integrated business/source/cache/identity/price/stock/commit/security/ED decisions, explicit blockers, implementation readiness and exit criteria | Current HMP-RD-04 decision authority |

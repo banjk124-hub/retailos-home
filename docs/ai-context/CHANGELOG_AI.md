@@ -1,5 +1,17 @@
 # AI implementation log
 
+## 2026-12-17 — Hamper Kit architecture and roadmap rebuild
+
+- Intent: establish a clean-slate Hamper Kit business, ED and PCR-01 data architecture before any inner workflow implementation.
+- Baseline: DEV main d5851db6043f1f8f7528fda0532413ecf3bbf945; PR #375 merged; exact post-merge CI run 49989116714 passed.
+- Business model: three equal peer capabilities — supplied ready-made kits, independently composed display Hampers and customer-order Hampers. The picked list contains committed Display + Customer records only.
+- Corrected lifecycle: pre-confirmation work is transient local Working State, not a user-managed Draft business entity. Only authoritative successful commit creates a shared Hamper.
+- Added Hamper domain tree, Business Model, ED Feature Experience Record, PCR-01 Data Architecture, restructured roadmap and implementation status. Reconciled whole-app roadmap/status/handoff/index/authority/coordination, Seasonal cache contract and RetailOS Data consumer map.
+- Scope: documentation/architecture only. No app source, IndexedDB schema, Supabase schema/RPC/RLS, migration, Realtime channel, Worker, deployment or Production change.
+- Verification: current Seasonal source/cache and Shared Dataset Consumer contracts inspected; historical PR #369 charter/PR #370 RA work and clean-slate PR #371 reconciled; exact PR-head CI pending.
+- Unresolved: ready-made upstream feed, price/promotion source, transient recovery/retention, ambiguous product identity, customer access scope and committed edit/archive semantics remain explicit HMP-RD-04 gates.
+
+
 ## 2026-12-17 — Retire legacy workspace and reset DEV data boundary
 
 - PR #371 merged to DEV `main` at `c7b05b92b1b944b2f8bcd9250ed75ae97d74bacb`; exact-head and post-merge CI run `49984636048` passed.

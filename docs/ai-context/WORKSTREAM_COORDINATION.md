@@ -111,6 +111,25 @@ Before merging shared contracts:
 | PS-08 | Historical branches exist; no matching open PR in current open-PR list | Revalidate purpose, head and acceptance before resuming. |
 
 
+## 8.1 Current Hamper rebuild track — 2026-12-17
+
+| Field | Current record |
+|---|---|
+| ID / name | HMP-RD-02/03 — Experience Architecture + PCR-01 Data Architecture and roadmap rebuild |
+| Lane | Feature + Experience + Data integration |
+| Objective | Establish the new three-capability Hamper Kit model and data continuity contract before runtime implementation |
+| Owner / executor | Product owner defines business boundaries; implementation agent owns source audit, architecture proposal and delivery evidence |
+| Branch / PR | docs/hamper-rebuild-architecture-roadmap; PR #376 open |
+| Base | DEV main d5851db6043f1f8f7528fda0532413ecf3bbf945 |
+| Owned paths | docs/seasonal/hamper/**, docs/experience-design/features/hamper-kit/**, linked Shared Context and Seasonal/Data map entries |
+| Consumed contracts | ED full workflow, PCR-01 v1.2, Seasonal Derived Cache, Shared Dataset Consumer lifecycle, AUTH/session boundaries |
+| Produced contracts | Three peer capability model, four-cache separation, transient Working State/commit contract, feature ED record and new HMP roadmap |
+| Dependencies | HMP-RD-04 business/source/security decision closure before any runtime slice |
+| State | Review; PR #376 open; HMP-RD-04 decisions documented with slice-specific blockers; no Hamper runtime/schema implementation |
+| Evidence | Base CI run 49989116714 passed; recheck exact live PR head and CI before merge |
+| Gaps | Ready-made feed, pricing contract, transient recovery policy, customer privacy/scope and committed edit/archive semantics remain gated |
+| Next action | Review exact docs diff, validate links and exact-head CI on live PR #376 head; then close HMP-RD-04 before HMP-VS-00 |
+
 ## 9. State vocabulary
 
 - **Active:** owner/executor, objective, branch and next action verified.
@@ -124,3 +143,12 @@ Before merging shared contracts:
 - **Closed:** all gates for stated scope complete.
 
 Never infer a later state from an earlier one.
+
+
+## 9. Hamper Kit RD-04 handoff — 2026-12-17
+
+| Track | State | Boundary / next action |
+|---|---|---|
+| HMP-RD-04 Architecture Gate | Documentation decisions recorded on PR #376; exact-head CI must be checked before merge | Canonical decision record: `docs/seasonal/hamper/HMP-RD-04-ARCHITECTURE-GATE.md`. VS-00 and safe non-monetary Display discovery may proceed after View Specification. Price-dependent commit, Customer PII persistence and Supabase writes remain blocked. Ready-made feed is deferred to VS-03; committed management to a separately approved scope. |
+
+The gate record, not this coordination summary, owns the detailed decisions and exit criteria. No runtime/schema/Production work is authorized by this documentation update.

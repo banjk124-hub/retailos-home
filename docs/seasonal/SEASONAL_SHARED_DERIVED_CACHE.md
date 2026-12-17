@@ -28,6 +28,16 @@ The Seasonal derived cache provides a normalized, row-preserving local projectio
 - An unchanged source and processor identity must not trigger redundant row writes.
 - Data arrival must not reset an active page or overwrite employee-entered state owned by a consumer.
 
+## Planned Hamper Kit downstream use (not implemented)
+
+The Hamper Kit rebuild is a planned downstream consumer of this normalized projection. Display and Customer use it for loose-product selection and each owns a separate feature cache/processor. Ready-made kits have a distinct upstream supplied-kit feed and may resolve validated references against Seasonal products; their supplied-kit records are not sourced from this projection. Ready-made also owns a separate feature cache. The picked-list replica is a separate fourth cache populated only from authoritative committed Display/Customer records; it does not consume the Seasonal catalog as its authority.
+
+Display and Customer must read this derived cache rather than parse raw ton-gia or create a second loose-product lookup. Ready-made must use its own upstream feed adapter and may resolve explicit Seasonal references here. Do not move business pricing/stock/customer rules into the Seasonal processor. It must preserve rowId, source release/date/commit identity, schema/processor version and identityAmbiguous. The existing displayPriceRaw is not a validated applied-price/promotion contract; pricing-dependent calculations require a separate source/business audit.
+
+The Seasonal-derived-cache event is an invalidation hint. A Hamper consumer must re-read the committed local derived cache after the event and must not assume a raw Shared Cache update means Seasonal processing has already committed. No Hamper consumer is implemented in the current clean-slate baseline.
+
+See [Hamper domain entry](./hamper/README.md) and [Hamper PCR-01 Data Architecture](./hamper/PCR01_DATA_ARCHITECTURE.md).
+
 ## Boundaries
 
 This cache does not own pricing rules, inventory actions, customer workflows, remote feature persistence or presentation choreography. It does not introduce a network sync/realtime path for derived product rows. Consumers may use the shared projection where its source contract fits, but must not move business meaning into the Seasonal parser.

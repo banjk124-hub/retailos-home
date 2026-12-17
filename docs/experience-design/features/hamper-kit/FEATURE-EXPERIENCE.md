@@ -1,0 +1,312 @@
+# Feature Experience Record — Hamper Kit
+
+**Status:** Architecture documented; visual direction and runtime choreography remain proposed until prototype/runtime review.  
+**Owner approval scope:** Three peer capabilities, their purpose and the picked-list output structure.  
+**Last verified source commit:** `d5851db6043f1f8f7528fda0532413ecf3bbf945`  
+**Related domain contract:** [Hamper business model](../../../seasonal/hamper/BUSINESS_MODEL.md)  
+**Data contract:** [Hamper PCR-01 Data Architecture](../../../seasonal/hamper/PCR01_DATA_ARCHITECTURE.md)
+
+> This is the feature-owned ED authority. It is not a runtime implementation claim. Every vertical slice must refine and implement its own ED details without narrowing the full ED discipline.
+
+## 1. Business frame
+
+### Employee jobs
+
+- Discover and inspect ready-made kits supplied to the store.
+- Independently compose a display Hamper from loose Seasonal products.
+- Prepare a customer-specific Hamper/basket with customer planning context.
+- Review committed Hampers from both custom-pick workflows in one shared list.
+
+### Intended outcome
+
+A staff member can enter the correct Hamper workflow immediately, work without losing transient intent, understand the real product/price/stock context, confirm a complete Hamper, and see the committed result shared across authorized devices.
+
+### Capability boundaries
+
+| Entry | Employee intent | Output |
+|---|---|---|
+| Hamper Kit có sẵn | Browse supplied kits | Read-only supplied-kit presentation until further rules are confirmed |
+| Hamper trưng bày | Compose a display Hamper from loose products | Committed Display Hamper |
+| Hamper khách đặt | Compose for a customer | Committed Customer Hamper |
+| Danh sách Hamper đã pick | Inspect committed output | Read-only list of Display + Customer committed records |
+
+## 2. User and operating context
+
+- Primary user: store employee preparing or reviewing Hamper compositions.
+- Environment: retail floor/backroom context with interruptions, shared devices and varying connectivity.
+- Input: touch-first mobile use, with desktop pointer/keyboard operation where supported by RetailOS.
+- Task cost: wrong product identity, wrong quantity, stale price or false commit feedback can create operational rework.
+- Privacy: customer name/phone are sensitive operational data; expose only to authorized users and retain only the approved fields.
+- Device variants: Desktop and Mobile share business outcomes but may use different navigation, composition, information density and interaction arrangements. Tablet remains governed by the platform capability policy; do not infer a third layout from a breakpoint.
+
+## 3. Proposed experience architecture
+
+### 3.1 Page / View map
+
+| Level | Stable identity (proposed) | Responsibility |
+|---|---|---|
+| Seasonal Tết Page | Existing Seasonal Tết destination | Parent context and entry |
+| Hamper Kit Page | `seasonal.tet.hamper-kit` | Landing, three peer Spotlights and picked-list section |
+| Ready-made View | `hamper-kit.ready-made` | Browse supplied kits |
+| Display View | `hamper-kit.display` | Compose/review/commit display Hamper |
+| Customer View | `hamper-kit.customer` | Customer context and compose/review/commit |
+| Picked-list section | `hamper-kit.picked-list` | Read committed Display + Customer Hampers |
+
+The three Spotlights are equal peer launchers into three task Views. The picked list is a persistent lower section of the landing Page, not a fourth Spotlight and not a new creation mode.
+
+Recommended navigation model: one Hamper Kit Page inside the existing Seasonal Tết Journey, with feature-local Views and owned overlays. Do not create a competing global Journey controller or duplicate the application destination registry. Reassess Page versus View only if source/runtime evidence proves that a workflow requires an independently addressable destination, independent lifecycle or separate resource ownership.
+
+### 3.2 Landing composition
+
+**Desktop / wide layout**
+1. Existing authenticated Shell and Seasonal Page host.
+2. Hamper Kit identity/header region.
+3. Three equal-weight Spotlight cards in one horizontal row.
+4. Picked Hamper list beneath the card row, full content width.
+
+**Mobile layout**
+- Preserve the three Spotlights as equal peers in a horizontal, touch-scrollable rail with snap alignment; do not squeeze three cards into unreadable narrow columns.
+- Keep a visible cue that more cards are available and preserve keyboard/accessibility access to every card.
+- Place the picked list below the rail in the normal vertical content flow.
+- Avoid a fixed overlay or bottom dock that obscures the list or primary controls.
+
+**Tablet**
+- Select composition from the actual platform capability contract and observed viewport/device behavior. Do not force desktop columns or infer a new product mode from CSS breakpoints alone.
+
+### 3.3 Surface hierarchy
+
+| Surface | Role | Ownership |
+|---|---|---|
+| Shell / Journey host | Global navigation, Page lifecycle, safe exit | Platform |
+| Hamper Kit page surface | Workspace identity and persistent context | Hamper Kit |
+| Spotlight surface | Peer entry affordance | Hamper Kit |
+| Workflow surface | Task-specific catalog, composition and review | Owning capability |
+| Product detail surface | Product identity and selection intent | Workflow |
+| Customer context surface | Customer planning data | Customer workflow |
+| Review/confirmation surface | Exact payload being committed | Owning workflow |
+| Picked-list surface | Committed shared records | Picked-list projection |
+| Dialog/sheet/popover | Temporary local decision or detail | Feature-local overlay, coordinated with Shell |
+
+Do not create an additional global overlay manager, body-scroll-lock implementation or Journey controller. Reuse platform contracts where their lifecycle fits; feature-local surfaces/engines remain allowed with explicit ownership.
+
+## 4. End-to-end journeys
+
+### 4.1 Ready-made kits
+
+Entry Spotlight → ready-made View → truthful source-readiness state → supplied-kit list → kit detail → return to exact list context.
+
+The upstream feed is not yet known. Do not fabricate kits, prices, composition or availability. Do not present a ready-made kit as a committed custom-picked Hamper. Any later action that copies a ready-made kit into a customer/display workflow requires a separately confirmed business rule.
+
+### 4.2 Display Hamper
+
+Entry Spotlight → establish transient working context only when an actual employee action requires it → browse/search/filter → product detail → explicit add → Gift Set composition → review → explicit confirmation → authoritative commit → committed local cache → picked-list row → post-commit cross-device invalidation/reconciliation.
+
+Exit before confirmation preserves only transient local Working State under the approved recovery/retention policy. It must never appear in the shared picked list.
+
+### 4.3 Customer Hamper
+
+Entry Spotlight → customer planning context → browse/search/filter → product detail → explicit add → Gift Set composition → review planned/actual count and budget/actual values where supported → explicit confirmation → authoritative commit → committed local cache → picked-list row → post-commit cross-device invalidation/reconciliation.
+
+Historical customer fields are name, phone, planned set count and budget per set; these require revalidation in HMP-RD-04 before UI/schema implementation. Do not add extra customer fields without owner confirmation.
+
+### 4.4 Picked-list reading
+
+Landing Page → picked-list section → inspect a committed Display or Customer Hamper → return to the same list position/context.
+
+The list is read from the committed-record cache. It never reads a transient local Working State as if it were shared content. List detail/edit/archive semantics remain subject to the domain contract and owner decisions.
+
+## 5. Information architecture and content hierarchy
+
+### Landing Page
+1. Hamper Kit page identity and short operational description.
+2. Three equal peer Spotlights.
+3. Picked Hamper list, visually distinct from the creation entry cards.
+4. Truthful empty state when no committed records are available locally.
+5. No technical sync/progress status.
+
+### Spotlight card anatomy
+
+Each peer card uses the same structural hierarchy:
+- semantic icon;
+- short kicker/category label;
+- clear title;
+- one concise operational description;
+- explicit launch affordance;
+- optional business-readiness state only when it conveys a real limitation.
+
+The cards must be equal in interaction priority, visual weight, hit-target quality and hierarchy. Different accent treatments may distinguish their purpose, but no card is visually demoted to a secondary action.
+
+### Picked-list row anatomy
+
+At minimum, the row must support a stable Hamper identity, type (display/customer), human-readable name/summary, item/set count and committed time/revision context where available. Do not expose customer phone in the list row by default. Additional fields and filters require evidence from the actual staff task.
+
+## 6. Visual language and craft direction
+
+- Start from the existing Seasonal Tết brand context and current Hamper Kit red/ivory entry treatment; this is a seed, not a final locked art direction.
+- Use DS semantic tokens for shared text, surfaces, focus and status roles. Feature-local surface composition, material, icon treatment and visual effects may be created when ED demonstrates a clear benefit.
+- Keep the three Spotlight cards in one coherent family: same structural anatomy, optical icon size, title hierarchy, content rhythm and action placement.
+- Use distinct but semantically justified accent cues; do not use color alone to communicate function or state.
+- Use vector iconography with a consistent optical size/stroke grammar. Icons must be meaningful, not decorative emoji.
+- Typography must distinguish kicker, title, description, product identity, price, quantity and metadata. Numeric content must remain legible and aligned.
+- Surface depth, border, material, shadow and translucency must support grouping and hierarchy, not compete with operational content. Avoid heavy blur/glass that reduces readability or performance.
+- Maintain stable card geometry for short/long localized text. Avoid text truncation that hides task meaning.
+
+Final colors, exact typography scale, material recipes, icon set and component tokens are validated in the visual prototype; do not invent a new global token system for Hamper.
+
+## 7. Interaction and physical response
+
+| Input/state | Required response |
+|---|---|
+| Pointer hover | Subtle affordance/elevation only; no hover-only action |
+| Pointer down / touch down | Immediate local pressed response at contact |
+| Release / activation | Trigger navigation/action immediately after accepted input; do not wait for motion completion |
+| Cancel / gesture handoff | Return to stable surface state; preserve scroll ownership |
+| Keyboard focus | Distinct focus-visible treatment, not confused with selected state |
+| Selected View | Clear persistent selected/active identity |
+| Disabled/unavailable | Explain the business reason; do not imply a working destination |
+| Pending commit | Only after employee initiated commit; keep interaction truthful and local |
+| Commit success | Show success only after authoritative commit and required local reconciliation |
+| Commit unknown | Preserve intent and present a safe recovery path; never claim success or encourage a duplicate commit |
+| Background cache update | No generic toast, badge, progress, spinner or page replay |
+
+Touch targets, focus order, Escape behavior, focus restoration, screen-reader labels and reduced-motion alternatives are specified for each actual control during its vertical slice.
+
+## 8. Motion physics and journey choreography
+
+### 8.1 Landing entry
+
+The accepted Journey/Page transition begins from its navigation trigger and does not wait for Seasonal or Hamper cache readiness.
+
+Proposed reveal order:
+1. Page structure and stable background/surface establish.
+2. Hamper Kit identity/header enters.
+3. Three peer Spotlights reveal as one grouped composition with a restrained stagger.
+4. Picked-list heading and truthful local committed-cache state appear.
+5. Interaction-ready/focus ownership is established.
+
+Within each Spotlight, the intended reading order is icon → kicker → title → description → launch affordance. The card may use a shared container timeline, but text must remain readable and no delayed reveal may block activation.
+
+### 8.2 Spotlight activation
+
+- Press feedback is immediate and proportional, with a small compression/settle response rather than exaggerated bounce.
+- The selected Spotlight provides spatial continuity into its target View (for example, a bounded surface expansion or shared identity transition) only if prototype testing proves it stable and performant.
+- Non-selected cards and the picked list leave or remain according to a single documented View transition; do not create competing animations over the same element/property.
+- Back/return reverses or settles to the original landing context and restores focus to the invoking Spotlight.
+
+### 8.3 Product and composition interactions
+
+- Product selection changes the owning row/control immediately.
+- Quantity changes update only affected line/set/summary regions after valid local state calculation.
+- Adding/removing a Product Line must not replay the full Page entrance or reset Catalog query, scroll, filter or focus.
+- Review/confirmation surfaces enter from the control that invoked them and return to the exact composition context.
+- Commit success feedback begins only after the domain commit result is authoritative.
+
+### 8.4 Picked-list updates
+
+- A local employee-initiated commit may show a localized success transition after authoritative success.
+- A background Realtime/cache reconciliation on another device is not a user command and must not replay the page, show a generic sync toast or animate a false success.
+- Update only the affected row/count/summary after a valid committed record has been read and reconciled.
+
+### 8.5 Timing and engine policy
+
+Initial tuning ranges for prototype exploration only (not locked acceptance values):
+- pressed response: immediate, typically 90–160 ms settle;
+- card-to-View transition: explore approximately 240–420 ms;
+- grouped Spotlight stagger: explore approximately 25–55 ms;
+- local row/state morph: explore approximately 140–240 ms.
+
+Choose timing from physical distance, hierarchy, input device and perceived weight. No dependency or engine is pre-approved. Evaluate CSS, WAAPI, Motion for React, GSAP, SVG or a combination against the actual target effect, interruption, cleanup, bundle, CPU/GPU and device performance. Assign one writer per animated property and define cancel/reverse/reduced-motion behavior.
+
+## 9. State, empty and failure presentation
+
+- No ready-made feed: truthful “upstream kit data not connected/not available” state; never infer that the store has zero kits.
+- Ready-made feed with zero kits: truthful empty catalog state.
+- Seasonal catalog unavailable: retain LKG where valid; block only operations that cannot be performed safely with current source truth.
+- Ambiguous product identity: show the ambiguity and do not silently merge/select as a unique product.
+- Unknown/unparseable price: do not calculate or display an invented total.
+- Stock changed: surface the actual new source value and explicit business consequence; never reserve/decrement stock implicitly.
+- No picked Hamper records: truthful empty list state.
+- Offline: continue from valid local committed cache and transient Working State; remote commit remains unconfirmed until authoritative result is known.
+- Commit conflict/unknown outcome: preserve intent and reconcile the same request identity; do not create duplicate records.
+- Permission/account switch: never expose another employee's transient state or customer information outside the authorized scope.
+
+## 10. PCR-01 experience mapping
+
+| Data condition | ED behavior |
+|---|---|
+| Valid local Feature Cache exists | Render it immediately; no loading-first state |
+| Seasonal source refreshes | Keep current LKG and active Working State; update only affected data after valid feature commit |
+| No ready-made upstream source | Render truthful source-not-connected state; no fake kit content |
+| Feature calculation fails | Preserve LKG; technical failure remains diagnostics unless a concrete operation is unsafe |
+| Employee edits quantity | Immediate local interaction feedback; update only affected derived values |
+| Commit initiated | Show operation-specific pending state only where it helps the employee understand an action they initiated |
+| Authoritative commit succeeds | Reveal committed state and local list row |
+| Realtime invalidation arrives | Re-read authoritative record/revision; update only affected list region, without generic sync UI |
+| Data arrives during Page/View transition | Join only if identity/layout/continuity remain stable; otherwise update locally after transition |
+
+ED owns experience and interaction clocks. PCR-01 owns data/business readiness and valid content timing. Neither waits for the other.
+
+## 11. Accessibility and platform contract
+
+- Semantic headings, landmarks, buttons/links and list structures.
+- Full keyboard reachability and visible focus; focus and selection are distinct.
+- Focus enters the destination View intentionally and returns to the invoking Spotlight on Back.
+- Touch targets and gesture ownership remain reliable on handheld devices.
+- Screen-reader labels describe capability and state, not icon appearance alone.
+- Reduced Motion has a deliberate no-motion/opacity alternative; no essential information depends on animation.
+- Respect safe areas, browser visual viewport, on-screen keyboard, orientation and scroll restoration.
+- Desktop and Mobile receive task-appropriate composition; shared business outcomes remain identical.
+- Physical iOS Safari and Android Chrome acceptance is separate from Playwright/user-agent simulation.
+
+## 12. ED quality gates
+
+Before each slice is accepted:
+- Every Page, View, Overlay and state has an owner, entry/exit/back and focus contract.
+- Every meaningful element has a deliberate motion decision: animate, morph, remain static or use an accessible alternative.
+- Icon, kicker, title, description, action, surface and status have defined visual roles.
+- Pointer, touch, keyboard, pressed, focus, selected, disabled, pending, success, conflict and error states are covered where applicable.
+- Motion is interruptible, reversible where appropriate, cleans up resources and respects Reduced Motion.
+- Data-backed content never implies readiness before valid commit.
+- No animation blocks operation, camera/scanner, typing, scrolling or navigation.
+- Desktop/mobile composition and physical-device risks are tested separately.
+- Prototype and runtime evidence, not a static screenshot alone, support acceptance.
+
+
+## 13. RD-04 implementation design freedom and view-spec contract
+
+The binding architecture decisions and unresolved dependencies are recorded in [HMP-RD-04 Architecture Gate](../../../seasonal/hamper/HMP-RD-04-ARCHITECTURE-GATE.md). This section clarifies how ED should be applied without turning the gate into a visual straitjacket.
+
+### 13.1 What is fixed and what remains open
+
+**Fixed:** three peer capabilities; picked-list is committed Display/Customer output; Seasonal projection is the product source; each capability owns its feature cache and processing; Working State is local and not a Draft business entity; only authoritative commit creates shared records; customer privacy and price truth cannot be bypassed.
+
+**Open to exploration:** page composition, navigation pattern inside the feature Page, full-screen versus nested workspace, sheets, side panels, inline expansion, dialogs, card anatomy, visual art direction, material treatment, typography, bespoke SVG, motion style, interaction gestures and the technology used to implement them. The same pattern need not be used by all three capabilities.
+
+### 13.2 View specification is an implementation artifact
+
+Before implementing a View, produce a View Specification containing:
+- task, user intent, entry/exit, parent context, Back behavior and focus return;
+- exact information hierarchy and content model;
+- mobile, tablet and desktop composition, with rationale;
+- Page/route/nested View/sheet/drawer/dialog/popover decision and why it best fits the task;
+- surface stack, scroll containers, sticky/floating regions, safe-area and keyboard behavior;
+- component anatomy and all visible content fields;
+- color roles and concrete values/token references; typography family, sizes, weights, line-height and numeric alignment;
+- icon source/geometry and bespoke asset requirements;
+- hover, focus, pressed, selected, disabled, loading, empty, stale, offline, error, pending, conflict and success states as applicable;
+- transition choreography from origin to destination, including element order, transform/opacity/clip/blur/material changes, timing, easing, interruption, cancellation, reverse and cleanup;
+- reduced-motion and assistive-technology behavior;
+- implementation technology choice, alternatives considered and measurable reason;
+- tests and visual/device acceptance evidence.
+
+A generic statement such as “use a bottom sheet”, “use cards” or “add a smooth transition” is not an implementation specification. The selected pattern must be described in its actual dimensions, states, lifecycle and behavior.
+
+### 13.3 Technology is selected per interaction, not by blanket convention
+
+Do not require all Hamper styling to live in one CSS file or every View to use one component library. Scoped CSS/CSS Modules, CSS custom properties, SVG, native browser primitives, Web Animations API, Motion for React, GSAP or other installed/justified tools may be combined when each has a clear role. Avoid duplicate engines writing the same animated property and account for bundle/runtime cost, accessibility, interruption, cleanup and physical-device performance.
+
+The design system supplies useful shared semantic foundations; it does not forbid feature-specific components, visual effects or local tokens. Reuse is a means to consistency, not a reason to erase meaningful differences between Display, Customer and Ready-made workflows.
+
+### 13.4 Creative iteration without business drift
+
+A prototype may challenge the proposed layout or discover a better interaction. Record the evidence and update the View Specification before implementation. It may not change business meaning, invent a source field, imply stock reservation, expose PII or claim commit success without the corresponding domain contract. If a creative direction requires a new business rule, raise it as an explicit decision rather than silently embedding it in the UI.
