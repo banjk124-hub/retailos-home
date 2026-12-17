@@ -1,6 +1,6 @@
 # RA-04 — Live DEV Supabase Forensic Audit
 
-**Status:** Read-only database and repository audit completed for the inspected Hamper persistence boundary.  
+**Status:** Live DEV schema/security audit complete; migration source is now version-matched to the live ledger. The original applied SQL bytes are not retained in the ledger, so equivalence is established by the installed function definition, trigger binding and ACL, not a byte-for-byte historical artifact comparison.  
 **Date:** 2026-12-17  
 **Repository:** `banjk124-hub/retailos-home`, PR #370 branch `docs/hamper-ra01-ra02-audit`  
 **Supabase target:** DEV PROTOTYPE, project ref `vaqljqzriyhcdudpfupk`, PostgreSQL `17.11.0.003`, region `ap-northeast-1`, status `ACTIVE_HEALTHY`.  
@@ -25,9 +25,13 @@ The live security boundary is materially aligned with RD-04:
 - private mutation implementations are SECURITY DEFINER with an empty `search_path` and operational-session checks;
 - private Broadcast topics are protected by authenticated SELECT policies tied to the operational employee predicate.
 
-The most important forensic finding is **migration-history/source drift**. The live migration ledger ends at version `20261215170119` with migration name `tet_hamper_legacy_broadcast_invalidation_only`, while the repository contains a same-purpose migration file at version `20261215164720`. In addition, RD-04's checkpoint table mislabels the `20261215164720` migration as `tet_hamper_legacy_rpc_nested_projection`; repository search locates that distinct migration at `20261215164314`. These are not safe to dismiss as cosmetic: migration identity is the deployment/reconciliation contract. Do not rewrite migration history or apply a replacement until the exact live SQL and repository provenance are reconciled.
+The initial audit found a **migration-history/source version drift**: DEV ledger recorded `20261215170119_tet_hamper_legacy_broadcast_invalidation_only`, while the same-purpose SQL file was stamped `20261215164720`. The separate legacy RPC nested projection is `20261215164314`; RD-04 also had a wrong name/version mapping.
 
-**RA-04 recommendation:** Do not begin schema changes for RA-03. Keep the current DEV database untouched. First close the migration-ledger/source discrepancy and prove the active client compatibility boundary. The live schema is sufficiently present for the next *planning* stage, but the migration chain is not yet accepted as reproducible from the repository.
+**Closure performed in PR #370:** the DEV branch now tracks the invalidation-only SQL as `supabase/migrations/20261215170119_tet_hamper_legacy_broadcast_invalidation_only.sql`; the incorrectly stamped `20261215164720` file was removed; RD-04 and HISTORY were reconciled. The live migration ledger was not edited and no migration was reapplied. A read-only recheck of `pg_get_functiondef('private.broadcast_tet_hamper_change()')`, trigger binding, function ACL and empty search path confirmed that the installed trigger behavior and privilege boundary match the version-matched source file.
+
+**Historical evidence limitation:** Supabase's migration ledger records version/name, not the original SQL bytes. The exact original deployed file cannot be reconstructed byte-for-byte from that ledger alone. The closure is therefore based on live database object/source parity and ACL parity; do not describe it as a cryptographic comparison to the historical deployment artifact.
+
+**RA-04 recommendation:** migration provenance is now operationally reconciled for continued DEV source work. Do not run/replay the already-applied migration. Continue only with forward-compatible, non-destructive application changes; the existing live DEV database remains untouched.
 
 ---
 
@@ -75,22 +79,16 @@ The live ledger reports the following Hamper migration sequence:
 
 ### 3.2 Repository/document discrepancy
 
-The repository search found:
-- `supabase/migrations/20261215164314_tet_hamper_legacy_rpc_nested_projection.sql` — the legacy RPC nested projection/authorization path.
-- `supabase/migrations/20261215164720_tet_hamper_legacy_broadcast_invalidation_only.sql` — the broadcast invalidation-only trigger definition.
+The source chain now contains:
+- `supabase/migrations/20261215164314_tet_hamper_legacy_rpc_nested_projection.sql` — legacy RPC nested projection/authorization.
+- `supabase/migrations/20261215164554_tet_hamper_archive_tombstone_and_index_cleanup.sql` — privacy-safe archive tombstone/index cleanup.
+- `supabase/migrations/20261215170119_tet_hamper_legacy_broadcast_invalidation_only.sql` — invalidation-only trigger definition matching the live ledger version.
 
-RD-04 checkpoint table currently assigns the name `tet_hamper_legacy_rpc_nested_projection` to version `20261215164720`, which conflicts with the actual repository filename and the live ledger's `20261215164314` entry.
+The previous same-purpose file stamped `20261215164720` has been removed from the DEV source branch. RD-04's migration table and HISTORY now list `20261215164314`, `20261215164554` and `20261215170119` separately.
 
-The live database records the invalidation-only migration at `20261215170119`, not `20261215164720`. The matching same-purpose repository file currently surfaced by GitHub search is stamped `20261215164720`. This audit did not find a corresponding repository file stamped `20261215170119` at the inspected PR head. Therefore the exact deployed SQL provenance and migration-file identity remain **unresolved**.
+**Reconciliation evidence:** the installed database function body returned by `pg_get_functiondef`, its live trigger binding and restricted function ACL match the tracked `20261215170119` definition. The live ledger was not repaired, migration was not reapplied, and no database object was changed. Because the ledger does not store the original migration SQL bytes, exact historical byte comparison is unavailable; the verified claim is live object/source and privilege parity.
 
-Required closure:
-1. Retrieve the exact SQL that was applied as live version `20261215170119` from the authoritative deployment/operator record.
-2. Compare it byte-for-byte or normalized-SQL against the repository file stamped `20261215164720`.
-3. Determine whether `20261215170119` is an intentional reapplication, a renamed copy, or a separately modified migration. Do not infer which.
-4. Reconcile the migration manifest and RD-04 checkpoint table without editing the live ledger.
-5. Add a CI guard that checks migration filenames/versions and documentation references against the agreed source of truth.
-
-Do not rename an already-applied migration file, insert a fabricated historical migration, reset the project, or use `repair`/rebase to make the ledger appear clean. Any future correction must preserve the live migration history and be reviewed as a forward-only source-of-truth repair.
+A CI source contract now asserts that the `20261215170119` filename exists and the drifted `20261215164720` filename does not. Do not replay or modify the applied migration; future schema changes must be new forward-only versions.
 
 ---
 
@@ -232,7 +230,7 @@ Current issue scan returned:
 
 Interpretation:
 - The two private-ledger findings are consistent with the intended model only if private schema is not exposed and client roles retain no table privileges; both were confirmed in this audit.
-- `public.account_directory_revision` is a separate exposed-schema finding and should be checked for explicit grants/API exposure and intended access in a dedicated security follow-up. No change was made.
+- `public.account_directory_revision` is an intentionally internal singleton. Direct privilege checks confirmed anon and authenticated have no SELECT/INSERT/UPDATE/DELETE; service_role/postgres have the required internal access. Its RLS-without-policy state is safe under those grants and is covered by `supabase/tests/account_directory_revision_security_contract.sql`. Do not add a client policy or grant. No database change was made.
 - Unused-index findings are not an instruction to drop indexes. The mutation-ledger actor/collection indexes support FK/lookup and integrity paths; workload may not yet exercise them. Do not drop without workload and FK review.
 - Leaked-password protection is an Auth project setting, unrelated to Hamper migration. It remains an outstanding project security warning; no setting was changed.
 
@@ -242,11 +240,11 @@ Interpretation:
 
 | ID | Finding | Severity | Required disposition |
 |---|---|---|---|
-| RA04-01 | Live ledger migration `20261215170119` has no matching same-version migration file found at inspected PR head; same-purpose file is stamped `20261215164720`. | **Blocker** | Reconcile exact deployed SQL and repository migration identity before any future DB migration. |
-| RA04-02 | RD-04 checkpoint maps `20261215164720` to wrong migration name; distinct legacy RPC projection is `20261215164314`. | High | Correct documentation from ledger + repository evidence; add migration manifest guard. |
+| RA04-01 | Invalidation-only source file previously used a mismatched version; DEV now tracks `20261215170119` matching live ledger and installed function/trigger/ACL. Historical original SQL bytes are not retained. | **Closed with evidence boundary** | No ledger repair/replay. Future changes use a new migration version. |
+| RA04-02 | RD-04 migration names/version mapping was incorrect. | Closed | RD-04 and HISTORY corrected; CI source contract added. |
 | RA04-03 | Nested Collection mutation ledger has zero rows; only legacy parent/data is present and schema_version remains 1. | Evidence gap | Do not claim live nested commit usage; validate with isolated disposable test environment or approved rollback-only test later. |
 | RA04-04 | Legacy flat RPC and tables remain installed alongside nested contract. | Compatibility dependency | Preserve until active/deployed clients are inventoried and old path is no longer called. |
-| RA04-05 | `public.account_directory_revision` has RLS enabled without policy. | Security review | Verify grants and Data API exposure; no speculative policy. |
+| RA04-05 | `public.account_directory_revision` has RLS enabled without a client policy. | Closed | Explicit checks prove anon/authenticated have no table privileges; service_role/postgres are internal callers; contract test added. |
 | RA04-06 | Supabase Auth leaked-password protection is disabled. | Security warning | Separate Auth owner decision; not part of RA-03 implementation. |
 | RA04-07 | Unused-index linter notices include ledgers and legacy structures. | Informational | No index deletion until query workload/FK and compatibility review. |
 | RA04-08 | Active Hamper journey does not yet use the nested commit path end-to-end. | Product/implementation gap | RA-03A–E; keep no Draft entity in domain/UI and retain compatibility adapter. |
@@ -255,16 +253,16 @@ Interpretation:
 
 ## 11. Recommended implementation sequence after RA-04
 
-### Gate 0 — migration provenance (must close first)
-- Retrieve exact live SQL for `20261215170119`.
-- Reconcile version/name/content against the repository migration chain.
-- Correct RD-04's migration table and add an automated check that all live migration versions are represented by exactly one tracked SQL file.
-- No ledger repair, reapply or Production action.
+### Gate 0 — migration provenance (closed for source work)
+- Version-matched the invalidation-only source to `20261215170119`.
+- Reconciled installed trigger function, binding and ACL with the tracked migration source.
+- Corrected RD-04/HISTORY and added the filename/source contract.
+- Original SQL bytes are not stored in the ledger; do not overstate byte-for-byte historical comparison. No ledger repair/reapply.
 
-### Gate 1 — security/contract regression
-- Add read-only SQL contract assertions for table grants, RLS, function ACL/security mode, empty search path, trigger function body, private topic policy and no Postgres Changes publication dependency.
-- Add a specific assertion for `public.account_directory_revision` grants/exposure before deciding whether its no-policy state is acceptable.
-- Keep private mutation ledgers inaccessible to client roles.
+### Gate 1 — security/contract regression (closed for the internal singleton)
+- Added `supabase/tests/account_directory_revision_security_contract.sql`.
+- Explicit privilege verification confirms anon/authenticated cannot read or mutate `public.account_directory_revision`; service_role/postgres are trusted internal roles.
+- Keep RLS enabled and do not add a client policy. The two private mutation ledger RLS-without-policy findings are likewise protected by private schema and zero client grants.
 
 ### Gate 2 — domain and persistence adapter
 - Implement RA-03A Working Session vocabulary/commands over existing local v5 storage.
@@ -294,6 +292,10 @@ Interpretation:
 
 - [x] Correct DEV project identified and healthy.
 - [x] Live migration ledger captured.
+- [x] Migration version/source reconciled to live ledger through installed function, trigger and ACL parity; original migration file bytes not available in ledger.
+- [x] RD-04/HISTORY migration mapping corrected and source filename guard added.
+- [x] `public.account_directory_revision` grants/trigger/security boundary verified; no client access and no client RLS policy required.
+- [x] SQL security contract file added and statically wired into source-contract checks.
 - [x] Parent/child schema, columns, keys, constraints and indexes inspected.
 - [x] Live RLS policies and table grants inspected.
 - [x] Public/private RPC signatures, security modes, ACLs and search paths inspected.
