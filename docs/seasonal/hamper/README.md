@@ -53,4 +53,4 @@ This tree owns Hamper business and data contracts, its roadmap and detailed impl
 
 ## HMP-RD-05 current slice
 
-HMP-VS-00 has a detailed specification and a standalone interactive exploration prototype comparing three visual directions. The prototype is for owner review, not an application runtime implementation. The Hamper Kit workspace remains a feature-local View within the existing Seasonal Tết Page, with no new global Journey destination.
+HMP-VS-00 has a detailed specification and an owner-directed interactive prototype covering Tết Hamper art direction, Mobile center-focused carousel, shared-card transition and collapsible local dock. The prototype is not application runtime code. Hamper Kit remains a feature-local View inside the existing Seasonal Tết Page, with no new global Journey destination.
