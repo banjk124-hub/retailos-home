@@ -8,11 +8,12 @@
 ## Start here
 
 1. [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARCHITECTURE-GATE.md) — integrated decisions, blockers, implementation boundaries and exit criteria.
-2. [Business model](./BUSINESS_MODEL.md) — the three capabilities, business objects, confirmed rules and unresolved decisions.
-3. [Experience Design record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md) — the complete ED architecture, journeys, surfaces, layout, visual language, interaction and motion choreography.
-4. [PCR-01 Data Architecture](./PCR01_DATA_ARCHITECTURE.md) — Seasonal inputs, feature-owned caches, transient Working State, commit, Supabase and reconciliation.
-5. [Roadmap](./ROADMAP.md) — restructured phases, dependencies, vertical slices and acceptance gates.
-6. [Implementation Status](./IMPLEMENTATION_STATUS.md) — current verified source, data and delivery state.
+2. [HMP-VS-00 Workspace Specification](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md) — landing View, navigation, three peer Spotlights, Picked List, data truth, visual direction, motion and acceptance.
+3. [Business model](./BUSINESS_MODEL.md) — the three capabilities, business objects, confirmed rules and unresolved decisions.
+4. [Experience Design record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md) — the complete ED architecture, journeys, surfaces, layout, visual language, interaction and motion choreography.
+5. [PCR-01 Data Architecture](./PCR01_DATA_ARCHITECTURE.md) — Seasonal inputs, feature-owned caches, transient Working State, commit, Supabase and reconciliation.
+6. [Roadmap](./ROADMAP.md) — restructured phases, dependencies, vertical slices and acceptance gates.
+7. [Implementation Status](./IMPLEMENTATION_STATUS.md) — current verified source, data and delivery state.
 
 ## Owner-confirmed capability model
 
@@ -48,3 +49,8 @@ Display and Customer consume the Seasonal normalized product projection for loos
 ## Reading rule
 
 This tree owns Hamper business and data contracts, its roadmap and detailed implementation status. The feature Experience Design record owns experience composition and choreography. Shared Context files route to these authorities; they must not duplicate the full domain contract.
+
+
+## HMP-RD-05 current slice
+
+HMP-VS-00 has a detailed specification. Its recommended visual direction remains subject to prototype and owner review; it is not a runtime implementation. The Hamper Kit workspace is specified as a feature-local View within the existing Seasonal Tết Page, with no new global Journey destination.
