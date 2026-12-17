@@ -3,7 +3,7 @@
 .tet-seasonal-workspaces__heading > div > span { color: var(--color-text-muted); font-size: 9px; font-weight: 800; letter-spacing: .13em; }
 .tet-seasonal-workspaces__heading h2 { margin: 4px 0 0; color: var(--color-text-primary); font-size: 20px; letter-spacing: -.03em; }
 .tet-seasonal-workspaces__heading small { color: var(--color-text-muted); font-size: 8px; font-weight: 700; letter-spacing: .08em; }
-.tet-seasonal-workspaces__grid { display: grid; grid-template-columns: minmax(0, 1fr); width: min(100%, 620px); gap: 14px; }
+.tet-seasonal-workspaces__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .tet-seasonal-spotlight { position: relative; display: grid; align-content: start; gap: 16px; min-width: 0; min-height: 230px; padding: 20px; overflow: hidden; border: 1px solid rgba(145, 59, 55, .12); border-radius: 20px; background: linear-gradient(145deg, #FFFDFC, #F8F0E9); color: var(--color-text-primary); text-align: left; }
 .tet-seasonal-spotlight__art { display: grid; width: 58px; height: 58px; place-items: center; border-radius: 17px; background: #F5E0D6; color: #963D3B; }
 .tet-seasonal-spotlight > div { display: grid; gap: 6px; }
@@ -12,6 +12,10 @@
 .tet-seasonal-spotlight p { max-width: 290px; margin: 0; color: #756B64; font-size: 11px; line-height: 1.55; }
 .tet-seasonal-spotlight__status { justify-self: start; padding: 6px 9px; border: 1px solid rgba(143, 104, 65, .18); border-radius: 999px; background: rgba(255,255,255,.72); color: #8A6A48; font-size: 9px; font-weight: 700; }
 .tet-seasonal-spotlight--catalog { background: linear-gradient(145deg, #FFFDFC, #F8EAE5); }
+.tet-seasonal-spotlight--custom { border-color: rgba(135, 43, 47, .28); background: linear-gradient(145deg, #7D292F, #A43B3E 68%, #B76A4D); color: #FFF7EC; box-shadow: 0 12px 30px rgba(105, 39, 39, .14); }
+.tet-seasonal-spotlight--custom .tet-seasonal-spotlight__art { background: rgba(255, 240, 215, .16); color: #FFE8C7; }
+.tet-seasonal-spotlight--custom .tet-seasonal-spotlight__kicker { color: #F5D3B3; }
+.tet-seasonal-spotlight--custom p { color: rgba(255, 247, 236, .78); }
 @media (max-width: 700px) {
   .tet-seasonal-workspaces { margin-top: 18px; }
   .tet-seasonal-workspaces__heading { align-items: start; }
