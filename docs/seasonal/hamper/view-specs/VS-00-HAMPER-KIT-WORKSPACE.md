@@ -674,7 +674,7 @@ A revised standalone interactive HTML prototype is maintained outside the Retail
 
 Prototype Chromium checks: Desktop 1440×1000 and Mobile 390×1000; same entry card remains connected through the morph; workspace content appears above it; Back restores entry; Mobile centers the Display card with adjacent previews; existing Shell dock handle expands and Escape collapses it; no document horizontal overflow; Reduced Motion reveals immediately. These checks validate the revised standalone prototype, not the integrated RetailOS Page/Shell.
 
-Not tested: integration into the real React Page/Shell lifecycle, screen-reader behavior, actual iOS Safari/Android Chrome, physical device performance, production CSS collision, or full WCAG audit. Tablet remains review-required. The prototype is only a visual interaction aid. The React/Shell implementation is now present on PR #377 and must be accepted by exact-head CI and integrated runtime evidence.
+Prototype-only limitation at the time of prototype evaluation: the standalone prototype did not validate the real React Page/Shell lifecycle, screen-reader behavior, physical iOS Safari/Android Chrome, device performance, production CSS collision or full WCAG. The React/Shell implementation was subsequently integrated through PR #377 and refined by PR #378/#379; owner visual acceptance and exact post-merge CI are recorded in §16. Physical-device, screen-reader, Tablet and full WCAG checks remain open under RD-06/platform acceptance.
 
 **Current disposition:** VS-00 landing/workspace is closed and merged. Capability workflows, feature caches, business records, database, Worker, Realtime and Production remain outside VS-00.
 
