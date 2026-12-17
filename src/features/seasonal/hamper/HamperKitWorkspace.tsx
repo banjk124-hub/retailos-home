@@ -123,6 +123,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
       ], { duration: 390, easing: 'cubic-bezier(.55,.08,.72,.32)', fill: 'both' });
       animationRef.current = animation;
       try { await animation.finished; } catch { /* Interrupted by unmount/navigation. */ }
+      animation.cancel();
     }
     animationRef.current = null;
     setOpen(false);
