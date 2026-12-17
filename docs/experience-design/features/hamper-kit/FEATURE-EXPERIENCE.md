@@ -270,3 +270,43 @@ Before each slice is accepted:
 - No animation blocks operation, camera/scanner, typing, scrolling or navigation.
 - Desktop/mobile composition and physical-device risks are tested separately.
 - Prototype and runtime evidence, not a static screenshot alone, support acceptance.
+
+
+## 13. RD-04 implementation design freedom and view-spec contract
+
+The binding architecture decisions and unresolved dependencies are recorded in [HMP-RD-04 Architecture Gate](../../../seasonal/hamper/HMP-RD-04-ARCHITECTURE-GATE.md). This section clarifies how ED should be applied without turning the gate into a visual straitjacket.
+
+### 13.1 What is fixed and what remains open
+
+**Fixed:** three peer capabilities; picked-list is committed Display/Customer output; Seasonal projection is the product source; each capability owns its feature cache and processing; Working State is local and not a Draft business entity; only authoritative commit creates shared records; customer privacy and price truth cannot be bypassed.
+
+**Open to exploration:** page composition, navigation pattern inside the feature Page, full-screen versus nested workspace, sheets, side panels, inline expansion, dialogs, card anatomy, visual art direction, material treatment, typography, bespoke SVG, motion style, interaction gestures and the technology used to implement them. The same pattern need not be used by all three capabilities.
+
+### 13.2 View specification is an implementation artifact
+
+Before implementing a View, produce a View Specification containing:
+- task, user intent, entry/exit, parent context, Back behavior and focus return;
+- exact information hierarchy and content model;
+- mobile, tablet and desktop composition, with rationale;
+- Page/route/nested View/sheet/drawer/dialog/popover decision and why it best fits the task;
+- surface stack, scroll containers, sticky/floating regions, safe-area and keyboard behavior;
+- component anatomy and all visible content fields;
+- color roles and concrete values/token references; typography family, sizes, weights, line-height and numeric alignment;
+- icon source/geometry and bespoke asset requirements;
+- hover, focus, pressed, selected, disabled, loading, empty, stale, offline, error, pending, conflict and success states as applicable;
+- transition choreography from origin to destination, including element order, transform/opacity/clip/blur/material changes, timing, easing, interruption, cancellation, reverse and cleanup;
+- reduced-motion and assistive-technology behavior;
+- implementation technology choice, alternatives considered and measurable reason;
+- tests and visual/device acceptance evidence.
+
+A generic statement such as “use a bottom sheet”, “use cards” or “add a smooth transition” is not an implementation specification. The selected pattern must be described in its actual dimensions, states, lifecycle and behavior.
+
+### 13.3 Technology is selected per interaction, not by blanket convention
+
+Do not require all Hamper styling to live in one CSS file or every View to use one component library. Scoped CSS/CSS Modules, CSS custom properties, SVG, native browser primitives, Web Animations API, Motion for React, GSAP or other installed/justified tools may be combined when each has a clear role. Avoid duplicate engines writing the same animated property and account for bundle/runtime cost, accessibility, interruption, cleanup and physical-device performance.
+
+The design system supplies useful shared semantic foundations; it does not forbid feature-specific components, visual effects or local tokens. Reuse is a means to consistency, not a reason to erase meaningful differences between Display, Customer and Ready-made workflows.
+
+### 13.4 Creative iteration without business drift
+
+A prototype may challenge the proposed layout or discover a better interaction. Record the evidence and update the View Specification before implementation. It may not change business meaning, invent a source field, imply stock reservation, expose PII or claim commit success without the corresponding domain contract. If a creative direction requires a new business rule, raise it as an explicit decision rather than silently embedding it in the UI.
