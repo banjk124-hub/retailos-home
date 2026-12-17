@@ -41,7 +41,7 @@
 
 ## Hamper Kit rebuild — selective reading
 
-- Start at [Hamper domain entry](../seasonal/hamper/README.md).
+- Start at [Hamper domain entry](../seasonal/hamper/README.md), then read [HMP-RD-04 Architecture Gate](../seasonal/hamper/HMP-RD-04-ARCHITECTURE-GATE.md) before any implementation.
 - Business capability and inherited rules: [BUSINESS_MODEL.md](../seasonal/hamper/BUSINESS_MODEL.md).
 - Complete feature ED: [Hamper Kit Experience Record](../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md).
 - PCR-01 feature data/cache/commit architecture: [PCR01_DATA_ARCHITECTURE.md](../seasonal/hamper/PCR01_DATA_ARCHITECTURE.md).
