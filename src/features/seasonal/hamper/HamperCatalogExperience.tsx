@@ -42,7 +42,7 @@ function WorkingSessionSummary({ session }: { session: WorkingSessionRecord }) {
   );
 }
 
-export default function HamperBuilder({ employeeName, onBack }: Props) {
+export default function HamperBuilder({ isOffline, employeeName, onBack }: Props) {
   const vm = useHamperCatalogWorkingSession();
   const [recoveryViewOpen, setRecoveryViewOpen] = useState(false);
   const [recoveryViewModalOpen, setRecoveryViewModalOpen] = useState(false);
