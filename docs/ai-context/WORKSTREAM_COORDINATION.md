@@ -167,10 +167,10 @@ The gate record, not this coordination summary, owns the detailed decisions and 
 | Owned paths | `docs/seasonal/hamper/view-specs/VS-00-HAMPER-KIT-WORKSPACE.md`, Hamper roadmap/status/README, feature Experience Record and this coordination entry |
 | Consumed contracts | HMP-RD-04, Business Model, PCR-01 Data Architecture, ED Workflow/Experience Engine/Engineering Tree/Quality Gates, PCR-01 v1.2, Experience System, Journey/Shell, Platform Capability Matrix |
 | Produced contract | Local workspace View, navigation/focus/return behavior, three peer Spotlight readiness, Picked List data truth, visual/motion/technology proposal and acceptance matrix |
-| Dependencies | Owner review of visual direction; child capability slices remain governed by their RD-04 blockers |
-| State | Specification documented; standalone exploration prototype prepared; owner visual direction pending; application runtime not implemented |
-| Evidence | Source audit of `TetSeasonalPage.tsx`, Journey registry, Seasonal styles and destination tests; prototype smoke tests for 3 concepts, Desktop/Mobile, Back/focus, Escape during entry, Reduced Motion and narrow-width overflow; no runtime change |
-| Gaps | Owner visual direction approval; actual app-runtime/Shell integration; screen-reader and physical-device acceptance; final motion tuning |
-| Next action | Owner compares the three prototype directions and accepts/revises the visual direction; then authorize bounded VS-00 runtime implementation |
+| Dependencies | Owner-directed VS-00 visual/interaction decisions recorded; real React/Shell integration and physical-device acceptance remain before slice completion; child capability slices remain governed by RD-04 blockers |
+| State | Owner-directed art direction, Mobile carousel, shared-card transition and collapsible dock specified; standalone prototype smoke-tested; application runtime not implemented |
+| Evidence | Source audit of `TetSeasonalPage.tsx`, Journey registry and Seasonal styles; Chromium prototype checks at 390/360/320 px, horizontal center selection, dock open/close, Back, Reduced Motion and no document overflow; no runtime change |
+| Gaps | Real React/Page/Shell integration; screen-reader and physical-device acceptance; final motion tuning and safe-area/keyboard/gesture validation in child workflows |
+| Next action | Implement the owner-directed VS-00 View in DEV under a bounded runtime slice; validate actual Shell lifecycle and device behavior before acceptance |
 
 VS-00 does not authorize capability workflows, new Journey destinations, caches, database objects, RPC/RLS, Realtime, Worker or Production changes. The detailed domain authority is [HMP-VS-00](../seasonal/hamper/view-specs/VS-00-HAMPER-KIT-WORKSPACE.md).
