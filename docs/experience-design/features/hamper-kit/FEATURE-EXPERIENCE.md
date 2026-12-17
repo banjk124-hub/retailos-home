@@ -358,5 +358,5 @@ The canonical implementation contract is [HMP-VS-00](../../../seasonal/hamper/vi
 
 - Focus lift/scale stays within an explicit rail padding envelope so card edges, focus outline and external shadow remain fully visible at every Desktop and Mobile position.
 - Desktop Hamper workspace content is centered in the viewport; do not reserve an asymmetric left content margin for the dock.
-- Desktop capability cards remain crisp: no 3D perspective/backface blur or blur-filter focus treatment. Use a small 2D reveal and restrained scale/lift.
+- Desktop capability cards remain crisp: no 3D perspective/backface blur or blur-filter focus treatment. Use an opacity-only capability reveal and restrained CSS scale/lift.
 - Mobile initial carousel positioning is a single layout-based center placement. Avoid transformed-rectangle centering and competing reveal transforms that can trigger repeated scroll-snap/scale settling.
