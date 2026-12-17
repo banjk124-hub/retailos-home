@@ -64,12 +64,9 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     const rail = scrollRef.current;
     const mobileRoot = card.closest('.authenticated-shell-root--mobile');
     if (rail && mobileRoot) {
-      const centerCard = rail.querySelector<HTMLElement>('[data-capability-card="display"]');
-      if (centerCard) {
-        const railBounds = rail.getBoundingClientRect();
-        const cardBounds = centerCard.getBoundingClientRect();
-        rail.scrollLeft += cardBounds.left - railBounds.left - (rail.clientWidth - cardBounds.width) / 2;
-      }
+      // Symmetric padding and equal peer widths place the middle card at the scroll midpoint.
+      // Use untransformed layout dimensions; transformed rectangles cause unstable snap settling.
+      rail.scrollLeft = Math.max(0, (rail.scrollWidth - rail.clientWidth) / 2);
     }
     setActiveIndex(1);
     const target = card.getBoundingClientRect();
@@ -96,7 +93,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
       header: [{ opacity: 0, transform: 'translate3d(-18px, 4px, 0)', clipPath: 'inset(0 100% 0 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0)', clipPath: 'inset(0 0 0 0)' }],
       title: [{ opacity: 0, transform: 'translate3d(0, 16px, 0) scale(.96)', filter: 'blur(4px)' }, { opacity: 1, transform: 'translate3d(0, -2px, 0) scale(1.01)', filter: 'blur(0)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
       section: [{ opacity: 0, transform: 'translate3d(18px, 0, 0) scale(.98)' }, { opacity: 1, transform: 'translate3d(-2px, 0, 0) scale(1.01)' }, { opacity: 1, transform: 'none' }],
-      cards: [{ opacity: 0, transform: 'translate3d(0, 12px, 0) scale(.97)', clipPath: 'inset(0 0 10% 0)' }, { opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0)' }],
+      cards: [{ opacity: 0, clipPath: 'inset(0 0 8% 0)' }, { opacity: 1, clipPath: 'inset(0 0 0 0)' }],
       picked: [{ opacity: 0, transform: 'translate3d(24px, 0, 0) scale(.98)', clipPath: 'inset(0 0 0 100%)' }, { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)', clipPath: 'inset(0 0 0 0)' }],
       ornament: [{ opacity: 0, transform: 'scale(.72) rotate(-18deg)' }, { opacity: .7, transform: 'scale(1.04) rotate(2deg)' }, { opacity: .7, transform: 'scale(1) rotate(0deg)' }],
       footer: [{ opacity: 0, transform: 'translate3d(0, 9px, 0)' }, { opacity: .75, transform: 'none' }],
@@ -115,12 +112,10 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     const capabilityCards = Array.from(workspaceRef.current?.querySelectorAll<HTMLElement>('[data-capability-card]') ?? []);
     const capabilityAnimations: Animation[] = [];
     capabilityCards.forEach((element, index) => {
-      const from = index === 0 ? 'translate3d(-22px, 10px, 0) rotateY(7deg) scale(.95)' : index === 1 ? 'translate3d(0, 24px, 0) rotateX(7deg) scale(.94)' : 'translate3d(22px, 10px, 0) rotateY(-7deg) scale(.95)';
       const animation = element.animate([
-        { opacity: 0, transform: from, filter: 'blur(4px)' },
-        { opacity: 1, transform: 'translate3d(0, -3px, 0) scale(1.018)', filter: 'blur(0)' },
-        { opacity: 1, transform: 'none', filter: 'blur(0)' },
-      ], { duration: 540, delay: 170 + index * 52, easing: 'cubic-bezier(.22,1.18,.36,1)', fill: 'none' });
+        { opacity: 0, transform: 'translate3d(0, 8px, 0) scale(.99)' },
+        { opacity: 1, transform: 'none' },
+      ], { duration: 420, delay: 150 + index * 36, easing: 'cubic-bezier(.22,.82,.24,1)', fill: 'none' });
       capabilityAnimations.push(animation);
     });
     return () => {
