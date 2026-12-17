@@ -1,4 +1,4 @@
-# RetailOS Roadmap — whole-application view (2026-12-03, PS-01–PS-06)
+# RetailOS Roadmap — whole-application view (reconciled 2026-12-17)
 
 This is the cross-app sequencing authority. Domain documents own detailed implementation contracts and acceptance criteria; they do not independently define the entire RetailOS roadmap.
 
@@ -15,8 +15,9 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 
 ## Current verified baseline
 
-- `main`: `16f7f8fc53b89a7d636c2d9700e01041075d1205` (PR #272 merge, 2026-12-03).
-- Latest merged application capability work remains PR #261 (Stocktake Import); PR #260/#259 are also merged.
+- `main`: `d5851db6043f1f8f7528fda0532413ecf3bbf945` (PR #375 merge, 2026-12-17).
+- Post-merge RetailOS CI run `49989116714` passed on that exact commit. PR #375 changed only the static Seasonal Tết Hamper Kit entry Spotlight and its two-column layout; it did not implement Hamper workflows.
+- The current Hamper state is clean-slate: legacy feature source/schema was retired by PR #371 and DEV reset migration `20261217052549`; no replacement Hamper runtime/schema is present. See `docs/seasonal/hamper/` for the rebuild architecture and roadmap.
 - Latest merged Design System implementation: PR #268 / DS-03B residual color audit + DS-03C semantic migration. PR-head CI #2527 / run `46916168045` passed (27/27 Playwright tests); post-merge CI #2528 / run `46921210873` and Pages deployment run `46921210853` succeeded. DS-01/02 remain merged.
 - DS-01's in-app Typography Specimen is accepted by owner without manual inspection. This is not a claim of physical-device visual QA or manual cold/warm offline verification.
 - PR #258 remains closed unmerged and superseded by PR #263. Do not revive the stale branch.
@@ -27,6 +28,7 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 | Workstream | Current state | Next useful action |
 |---|---|---|
 | Product capability development | Active; should resume without waiting for Harness completion | Prioritize the next business workflow/defect with the owner; use bounded source-first branches |
+| Hamper Kit rebuild | Architecture and PCR-01 data design documented on the current workstream branch; runtime remains clean-slate | Close HMP-RD-04 business/source/security gates, then deliver HMP-VS-00 onward; see docs/seasonal/hamper/ROADMAP.md |
 | Application foundation / PWA | Existing React + TypeScript + Vite PWA, IndexedDB, Service Worker and Pages deployment | Preserve startup/offline/update/release contracts; validate relevant lifecycle changes |
 | Auth and Production authorization | DEV employee identity, provisioned accounts, Auth Worker JWT/live-session verification and operational-data session checks are implemented. Module-level permission matrix and Production rollout remain separate open scopes. | Complete AUTH-FINDING-001/002 decisions and real DEV first-login acceptance; design module authorization and Production migration/release only when the owner authorizes them. |
 | Shell / platform presentation | SH-01 and UI-04 work merged; PS-04 maps navigation, dock, Library and persistent-action ownership | Review PS-04 contract and validate candidate risks before source changes |
@@ -57,6 +59,16 @@ This is the cross-app sequencing authority. Domain documents own detailed implem
 - DP-06 diagnostics/performance remains a separate workstream; do not add employee-facing pipeline UI or Feature dependency orchestration to DP.
 - Feature dependency registry, central scheduler, universal recalculation and generic Feature Cache coordinator are explicitly out of Data Platform scope. Each Feature owns its own processing and cross-Feature integration.
 - PR #322 is not the accepted implementation baseline because it suppresses Cloud discovery when local cache is complete.
+
+## Hamper Kit — clean-slate rebuild (2026-12-17)
+
+- PR #371 retired the previous Hamper implementation and reset its DEV feature schema; do not resume the old Draft Library or legacy VS-01/VS-02 implementation sequence.
+- PR #375 restored only a static Hamper Kit entry Spotlight; it is not an implemented workflow.
+- The owner-confirmed new capability model has three peer entry points: Hamper Kit có sẵn, Hamper trưng bày and Hamper khách đặt. The picked-list section below them contains committed Display and Customer Hampers only.
+- All three capabilities consume the Seasonal normalized product projection and own separate feature caches. The picked-list replica is separate and contains only authoritative committed records.
+- No user-managed Draft business entity: pre-confirmation work is transient local Working State; successful authoritative commit creates the shared Hamper.
+- Canonical detailed authority: docs/seasonal/hamper/README.md; ED record: docs/experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md; PCR-01 architecture: docs/seasonal/hamper/PCR01_DATA_ARCHITECTURE.md; delivery sequence: docs/seasonal/hamper/ROADMAP.md.
+- Current architecture docs are not runtime/schema authorization. Close HMP-RD-04 before implementation; ready-made kit integration remains dependent on an upstream source contract.
 
 ## Immediate sequence
 
