@@ -1,6 +1,6 @@
 # Feature Experience Record — Hamper Kit
 
-**Status:** Architecture and owner-directed VS-00 art/interaction decisions documented; revised standalone prototype smoke-tested. Shared-card FLIP, Mobile center-focused carousel and collapsible local dock are selected for the VS-00 implementation; actual React/Shell/device acceptance remains pending.  
+**Status:** Architecture and owner-directed VS-00 decisions documented; runtime implementation is underway in PR #377. The same live entry card becomes the workspace background, content reveals above it with independent choreography, and the existing Shell dock contracts in place. Integrated browser/device acceptance remains pending.  
 **Owner approval scope:** Three peer capabilities, their purpose and the picked-list output structure.  
 **Last verified source commit:** `ab843fd9c7a22b5ec5df8394ddda494179669ca6`  
 **Related domain contract:** [Hamper business model](../../../seasonal/hamper/BUSINESS_MODEL.md)  
@@ -175,7 +175,7 @@ Touch targets, focus order, Escape behavior, focus restoration, screen-reader la
 
 ### 8.1 Landing entry
 
-The accepted Journey/Page transition begins from its navigation trigger and does not wait for Seasonal or Hamper cache readiness.
+The accepted workspace transition begins from the actual Hamper Kit card and does not wait for Seasonal or Hamper cache readiness.
 
 Proposed reveal order:
 1. Page structure and stable background/surface establish.
@@ -189,7 +189,7 @@ Within each Spotlight, the intended reading order is icon → kicker → title �
 ### 8.2 Spotlight activation
 
 - Press feedback is immediate and proportional, with a small compression/settle response rather than exaggerated bounce.
-- The selected Spotlight provides spatial continuity into its target View (for example, a bounded surface expansion or shared identity transition) only if prototype testing proves it stable and performant.
+- The same live Hamper Kit card expands continuously into the workspace and remains its background. Workspace clusters reveal above it while the card is still moving; there is no pause followed by a replacement panel.
 - Non-selected cards and the picked list leave or remain according to a single documented View transition; do not create competing animations over the same element/property.
 - Back/return reverses or settles to the original landing context and restores focus to the invoking Spotlight.
 
@@ -316,6 +316,19 @@ A prototype may challenge the proposed layout or discover a better interaction. 
 
 The canonical, implementation-oriented specification for the Hamper Kit landing/workspace View lives in [HMP-VS-00 — Hamper Kit Workspace](../../../seasonal/hamper/view-specs/VS-00-HAMPER-KIT-WORKSPACE.md). It refines the provisional landing composition and records the navigation host, exact content hierarchy, capability readiness, Picked List data truth, Desktop/Mobile composition, concept directions, prototype palette/type values, interaction states, per-element choreography, technology selection, accessibility and acceptance.
 
-**Owner-directed VS-00 refinement:** Mobile uses a horizontal center-focused carousel with elevated active card and adjacent previews. Entry expands the original Hamper Kit card to the full workspace before element-specific reveals. A feature-local dock collapses to the lower-right edge and opens only on demand. See the canonical VS-00 spec for behavior and technology decisions.
+**Owner-directed VS-00 refinement:** Mobile uses a horizontal center-focused carousel with elevated active card and adjacent previews. Entry expands the original Hamper Kit card to the full workspace before element-specific reveals. A existing Shell dock collapses to the lower-right edge and opens only on demand. See the canonical VS-00 spec for behavior and technology decisions.
 
 The current runtime still contains only the static Hamper Kit entry Spotlight. The new workspace View and Picked List are not implemented. Capability cards must not be wired to placeholder business actions; they become interactive only when their actual destination slices exist. Picked List must distinguish a missing integration from a verified empty committed projection.
+
+
+## 15. VS-00 implementation reconciliation — 2026-12-17
+
+The owner has refined the first workspace direction during source implementation:
+
+- **Shared visual continuity:** the original live Hamper Kit card is the workspace background. It expands continuously and remains visible as the material surface; internal content reveals above it while the card is still moving. Do not stop, replace the card, then reveal a second panel.
+- **Existing Shell dock:** use the existing persistent Shell navigation and LiquidDock component. It contracts in place at workspace entry and expands from its own compact handle. Do not add a Hamper-local dock or duplicate Home/Tết destinations.
+- **Independent reveal choreography:** header, title, ornaments, capability group and Picked List each have their own motion recipe and timing. Avoid a generic top-to-bottom stagger.
+- **Capability cards:** make the group more spacious and the individual cards more compact. On Mobile retain the horizontal center-focused carousel, adjacent previews and restrained VFX-like elevation with controlled spring/settle behavior.
+- **Data:** Display and Customer consume the committed Seasonal Derived Cache and recalculate their own feature projection after its successful update. Ready-made has its own upstream kit feed and may recalculate explicit Seasonal product references/enrichment. The three Hamper Feature Caches are not created/populated by opening VS-00; each belongs to its own capability slice when its real data/calculation exists.
+
+The canonical implementation contract is [HMP-VS-00](../../../seasonal/hamper/view-specs/VS-00-HAMPER-KIT-WORKSPACE.md). RD-04 remains authoritative for all business, source, cache, security and commit boundaries.
