@@ -46,6 +46,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const animationRef = useRef<Animation | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const workspaceRef = useRef<HTMLElement>(null);
   const closingRef = useRef(false);
   const { prefersReducedMotion } = useMotionState();
 
@@ -79,7 +80,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
       headingRef.current?.focus({ preventScroll: true });
     }).catch(() => undefined);
 
-    const reveals = Array.from(document.querySelectorAll<HTMLElement>('[data-hamper-reveal]'));
+    const reveals = Array.from(workspaceRef.current?.querySelectorAll<HTMLElement>('[data-hamper-reveal]') ?? []);
     const recipes: Record<string, Keyframe[]> = {
       identity: [{ opacity: 0, transform: 'translate3d(-18px, 4px, 0) scale(.98)', clipPath: 'inset(0 100% 0 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)', clipPath: 'inset(0 0 0 0)' }],
       cards: [{ opacity: 0, transform: 'translate3d(0, 22px, 0) rotateX(7deg) scale(.96)', filter: 'blur(5px)' }, { opacity: 1, transform: 'translate3d(0, 0, 0) rotateX(0) scale(1)', filter: 'blur(0)' }],
@@ -171,7 +172,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
       </button>
 
       {open && (
-        <section className={`hamper-workspace${closing ? ' is-closing' : ''}`} aria-labelledby="hamper-workspace-title">
+        <section ref={workspaceRef} className={`hamper-workspace${closing ? ' is-closing' : ''}`} aria-labelledby="hamper-workspace-title">
           <div className="hamper-workspace__grain" aria-hidden="true" />
           <div className="hamper-workspace__ornament hamper-workspace__ornament--one" data-hamper-reveal="ornament" aria-hidden="true" />
           <div className="hamper-workspace__ornament hamper-workspace__ornament--two" data-hamper-reveal="ornament" data-reveal-delay="90" aria-hidden="true" />
