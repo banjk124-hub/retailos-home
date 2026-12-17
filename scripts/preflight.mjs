@@ -44,6 +44,11 @@ const checks = [
     args: ["scripts/test-seasonal-destinations.mjs"],
   },
   {
+    name: "HMP-VS-00 workspace, Shell dock and experience boundary contracts",
+    command: process.execPath,
+    args: ["scripts/test-hamper-vs00-runtime-contract.mjs"],
+  },
+  {
     name: "JRN-03B Stocktake Page ownership and exit guard contracts",
     command: process.execPath,
     args: ["scripts/test-jrn-03b-stocktake-page.mjs"],
