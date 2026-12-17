@@ -67,4 +67,6 @@ Proceed with the HMP-VS-00 prototype and owner review using [the detailed View S
 - No runtime code, cache, schema, RPC, RLS, Realtime, Worker, deployment or Production change has been made for VS-00.
 - Post-merge CI run `49998458861` completed SUCCESS on merge commit `ab843fd9c7a22b5ec5df8394ddda494179669ca6`.
 
-- Documentation PR: [#377 — VS-00 workspace landing experience](https://github.com/banjk124-hub/retailos-home/pull/377), head `3006ca939d0a4716b92c7a1046eb3cc2fdd21339` at creation; verify live head before review/merge.
+- Documentation PR: [#377 — VS-00 workspace landing experience](https://github.com/banjk124-hub/retailos-home/pull/377), head `717481496d9d9af6da34d65ba4ca95bb6a6fce3a`; exact-head CI #4126 / run `49999603700` completed SUCCESS (all workflow steps successful).
+
+- Exact-head CI evidence for PR #377: [run #4126 / 49999603700](https://github.com/banjk124-hub/retailos-home/actions/runs/49999603700) — SUCCESS on `717481496d9d9af6da34d65ba4ca95bb6a6fce3a`; this verifies CI checks only, not owner visual approval or runtime acceptance.
