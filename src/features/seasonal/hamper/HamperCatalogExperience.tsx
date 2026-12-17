@@ -7,7 +7,7 @@ import { Surface } from '../../../shared/components/surface/Surface';
 import BarcodeScanner from '../../scanner/components/BarcodeScanner';
 import { isScannerSupportedDevice } from '../../scanner/integration';
 import { formatHamperMoney, formatHamperSnapshotDate, getHamperCatalogRowId, hasHamperPriceChanged, resolveHamperDraftProduct, type HamperProduct } from './hamperPricing';
-import { useHamperCatalogDrafts } from './useHamperCatalogDrafts';
+import { useHamperCatalogWorkingSession } from './useHamperCatalogDrafts';
 import HamperWorkingSessionRecoveryView from './HamperWorkingSessionRecoveryView';
 import { useModalFocus } from './useModalFocus';
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
@@ -43,7 +43,7 @@ function WorkingSessionSummary({ session }: { session: WorkingSessionRecord }) {
 }
 
 export default function HamperBuilder({ employeeName, onBack }: Props) {
-  const vm = useHamperCatalogDrafts();
+  const vm = useHamperCatalogWorkingSession();
   const [recoveryViewOpen, setRecoveryViewOpen] = useState(false);
   const [recoveryViewModalOpen, setRecoveryViewModalOpen] = useState(false);
   const [startNewWorkingSession, setStartNewWorkingSession] = useState(false);
