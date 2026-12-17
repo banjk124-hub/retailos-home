@@ -119,8 +119,8 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
       const animation = element.animate([
         { opacity: 0, transform: from, filter: 'blur(4px)' },
         { opacity: 1, transform: 'translate3d(0, -3px, 0) scale(1.018)', filter: 'blur(0)' },
-        { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)', filter: 'blur(0)' },
-      ], { duration: 540, delay: 170 + index * 52, easing: 'cubic-bezier(.22,1.18,.36,1)', fill: 'both' });
+        { opacity: 1, transform: 'none', filter: 'blur(0)' },
+      ], { duration: 540, delay: 170 + index * 52, easing: 'cubic-bezier(.22,1.18,.36,1)', fill: 'none' });
       capabilityAnimations.push(animation);
     });
     return () => {
