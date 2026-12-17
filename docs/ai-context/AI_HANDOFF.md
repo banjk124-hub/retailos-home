@@ -3,9 +3,8 @@
 **Active repository:** `banjk124-hub/retailos-home`  
 **Active PR:** [#370 — feat(hamper): migrate active flow to Working Sessions](https://github.com/banjk124-hub/retailos-home/pull/370)  
 **Branch:** `docs/hamper-ra01-ra02-audit`  
-**Current PR HEAD:** `135b9abe5b61bc3f01f2cbdad7f7a64d430bd5a0`  
-**Exact-head CI:** #4087 / run `49974715864` — SUCCESS on `de6d2f0bf568069421872c18b6b2dbe209ff58f3`. Preflight, TypeScript/production build, Auth Worker, Data Worker, responsive/runtime and IndexedDB/recovery all passed. The current follow-up commit only reconciles documentation and is awaiting its own exact-head CI.  
-**PR state:** Open/Draft; source implementation CI #4087 passed; documentation follow-up commit is awaiting exact-head CI. Runtime/device acceptance remains a tracked follow-up, not claimed complete. Runtime/device acceptance remains a tracked follow-up, not claimed complete. No Supabase schema/data/RPC/RLS/grant change, Production access or deployment was performed.
+**CI evidence:** #4087 / run `49974715864` passed on implementation HEAD `de6d2f0bf568069421872c18b6b2dbe209ff58f3`. Subsequent commits in this PR reconcile documentation and are checked by the live PR status; always use the current PR Checks tab as the merge gate.  
+**PR state:** Draft/Open; implementation CI #4087 passed. The latest documentation-only reconciliation is awaiting exact-head CI. Runtime/device acceptance remains an explicit follow-up and is not claimed complete. No Supabase schema/data/RPC/RLS/grant change, Production access or deployment was performed.  
 
 ## Current Hamper checkpoint
 

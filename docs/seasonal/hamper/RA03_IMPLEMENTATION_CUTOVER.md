@@ -1,6 +1,6 @@
 # RA-03 Implementation Cutover — Working Session, Recovery and Commit
 
-**Status:** RA-03A–E implementation and the RA-03F unused Draft Library UI retirement are verified by CI #4087 / run `49974715864` — SUCCESS on exact implementation HEAD `de6d2f0bf568069421872c18b6b2dbe209ff58f3`. A documentation-only reconciliation commit is current PR HEAD `135b9abe5b61bc3f01f2cbdad7f7a64d430bd5a0` and is awaiting exact-head CI. Physical IndexedDB-store/RPC/deployed-client retirement and authenticated device acceptance remain open.  
+**Status:** RA-03A–E implementation and the RA-03F unused Draft Library UI retirement passed CI #4087 / run `49974715864` on implementation HEAD `de6d2f0bf568069421872c18b6b2dbe209ff58f3`. Later commits in this PR reconcile documentation; verify the live PR Checks tab for the final exact-head result. Physical IndexedDB-store/RPC/deployed-client retirement and authenticated device acceptance remain open.  
 **Date:** 2026-12-17  
 **Authority:** `RA03_TRANSIENT_WORKING_STATE_ARCHITECTURE.md`, PCR-01 and the Hamper Product Completion Charter.  
 **Database boundary:** no Supabase migration, RPC, RLS, grant, table or data change.  
@@ -99,7 +99,7 @@ The old Draft storage module, physical store names and legacy flat database RPCs
 
 ### Repository/automated
 - [x] CI #4087 passed on implementation HEAD `de6d2f0bf568069421872c18b6b2dbe209ff58f3`.
-- [ ] Exact-head CI for documentation follow-up HEAD `135b9abe5b61bc3f01f2cbdad7f7a64d430bd5a0` passes.
+- [ ] Final exact-head CI for the documentation-reconciled PR head passes (source implementation baseline CI #4087 is already green).
 - [x] TypeScript and production build pass in exact-head CI #4087.
 - [x] Browser commit tests pass for first commit, same-request retry, receipt persisted before readback and no second mutation after receipt.
 - [x] Existing IndexedDB v5 recovery, quarantine, owner isolation and local revision tests pass.
@@ -129,4 +129,4 @@ These runtime/device gates are not claimed by a successful TypeScript build or m
 4. RA-03F consumer audit: `HamperCatalogExperience.tsx` imports `HamperWorkingSessionRecoveryView` and the Working Session adapter; no source/test consumer imports `HamperDraftLibraryView.tsx`. That dead UI file is removed. `hamper-vs02.css` remains because the recovery view imports it. `hamperDraftStore.ts` remains behind `hamperWorkingSession.ts` and is also used by migration/quarantine/recovery fixtures. The `useHamperCatalogDrafts.ts` filename remains an active compatibility filename; its hook uses the Working Session adapter. Legacy repository RPCs and flat workspace compatibility are not retired in this slice.
 5. Any later IndexedDB schema migration must be forward-only, idempotent, restart-safe and preserve pending Commit Intent/Receipt and quarantined raw records.
 
-**Conclusion:** RA-03A through the first RA-03E active journey cutover are implemented; the unused Draft Library UI component is retired after consumer proof; CI #4087 passed on implementation HEAD `de6d2f0bf568069421872c18b6b2dbe209ff58f3`; the current documentation follow-up HEAD is awaiting exact-head CI. RA-03F has retired the unreferenced Draft Library UI component only; physical IndexedDB stores, compatibility APIs and legacy RPCs remain pending persisted-data/deployed-client proof. Authenticated DEV transaction, two-device/reconnect, iOS/Android and accessibility acceptance remain open. No Supabase schema/data mutation or Production change is included.
+**Conclusion:** RA-03A through the first RA-03E active journey cutover are implemented; the unused Draft Library UI component is retired after consumer proof; CI #4087 passed on implementation HEAD `de6d2f0bf568069421872c18b6b2dbe209ff58f3`; the final documentation-reconciled PR head remains subject to its own exact-head CI. RA-03F has retired the unreferenced Draft Library UI component only; physical IndexedDB stores, compatibility APIs and legacy RPCs remain pending persisted-data/deployed-client proof. Authenticated DEV transaction, two-device/reconnect, iOS/Android and accessibility acceptance remain open. No Supabase schema/data mutation or Production change is included.
