@@ -53,4 +53,4 @@ This tree owns Hamper business and data contracts, its roadmap and detailed impl
 
 ## HMP-RD-05 current slice
 
-HMP-VS-00 has a detailed specification. Its recommended visual direction remains subject to prototype and owner review; it is not a runtime implementation. The Hamper Kit workspace is specified as a feature-local View within the existing Seasonal Tết Page, with no new global Journey destination.
+HMP-VS-00 has a detailed specification and a standalone interactive exploration prototype comparing three visual directions. The prototype is for owner review, not an application runtime implementation. The Hamper Kit workspace remains a feature-local View within the existing Seasonal Tết Page, with no new global Journey destination.
