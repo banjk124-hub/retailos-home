@@ -1,9 +1,9 @@
 # HMP-VS-00 — Hamper Kit Workspace / Landing View Specification
 
 **Specification ID:** HMP-VS-00  
-**Status:** Owner-directed VS-00 runtime implementation started on DEV branch/PR #377. The live entry card, workspace View, capability presentation, independent reveal choreography and existing Shell dock compact mode are being implemented; exact-head CI and integrated browser acceptance remain pending.  
+**Status:** CLOSED for the defined landing/workspace scope. PR #377/#378/#379 merged; owner visual acceptance recorded; post-merge CI #4201 / run `50023878977` passed on `efc4058eccb909e7d14da81422db65f526c292b7`. Physical-device, Tablet, screen-reader and full WCAG certification remain RD-06/platform acceptance items.  
 **Authority:** Hamper feature ED for this View; HMP-RD-04 remains authority for business, source, cache, security and commit boundaries.  
-**Baseline:** DEV `main` at `ab843fd9c7a22b5ec5df8394ddda494179669ca6` (PR #376 merge).  
+**Baseline:** DEV `main` at `efc4058eccb909e7d14da81422db65f526c292b7` (PR #379 merge).  
 **Scope:** Entry from Seasonal Tết, workspace composition, three peer capability Spotlights, committed Picked Hamper List presentation, local navigation and first-entry/readiness states.  
 **Out of scope:** Display/Customer composition, product catalog, customer fields, ready-made feed, pricing, stock reservation, commit, Supabase schema/RPC/RLS, Realtime, cross-device writes and committed-record management.
 
@@ -676,7 +676,7 @@ Prototype Chromium checks: Desktop 1440×1000 and Mobile 390×1000; same entry c
 
 Not tested: integration into the real React Page/Shell lifecycle, screen-reader behavior, actual iOS Safari/Android Chrome, physical device performance, production CSS collision, or full WCAG audit. Tablet remains review-required. The prototype is only a visual interaction aid. The React/Shell implementation is now present on PR #377 and must be accepted by exact-head CI and integrated runtime evidence.
 
-**Current disposition:** owner direction refined and VS-00 runtime implementation has begun in this PR. Capability workflows, feature caches, business records, database, Worker, Realtime and Production remain outside VS-00.
+**Current disposition:** VS-00 landing/workspace is closed and merged. Capability workflows, feature caches, business records, database, Worker, Realtime and Production remain outside VS-00.
 
 ### 10.5 Center focus and tactile capability-card states
 
