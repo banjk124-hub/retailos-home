@@ -45,7 +45,7 @@ RD-04 may close with a clearly isolated ready-made feed dependency deferred, pro
 - Add Picked Hamper List below the Spotlights; distinguish not-integrated from verified-empty and show committed Display/Customer records only.
 - Specify local View navigation, Back/focus restoration, interruption, per-element motion, accessibility and feature-owned visual/technology choices.
 - No fabricated kit/product records, fake picked Hamper or placeholder business action.
-- **Status: CLOSED for VS-00 scope.** PR #377 delivered the workspace; PR #378 refined Back/focus/tactile states; PR #379 fixed clipping, Desktop centering/clarity and Mobile opening stability. All are merged. Owner visual acceptance is recorded. Post-merge CI #4201 passed on `${merge}`, including the HMP-VS-00 preflight contract test. Physical-device, screen-reader and full WCAG acceptance remain carry-forward items for RD-06/platform QA, not claims of completed certification.
+- **Status: CLOSED for VS-00 scope.** PR #377 delivered the workspace; PR #378 refined Back/focus/tactile states; PR #379 fixed clipping, Desktop centering/clarity and Mobile opening stability. All are merged. Owner visual acceptance is recorded. Post-merge CI #4201 passed on `efc4058eccb909e7d14da81422db65f526c292b7`, including the HMP-VS-00 preflight contract test. Physical-device, screen-reader and full WCAG acceptance remain carry-forward items for RD-06/platform QA, not claims of completed certification.
 
 ### HMP-VS-01 — Display Hamper end-to-end
 
