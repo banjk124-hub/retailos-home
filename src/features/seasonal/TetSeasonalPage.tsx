@@ -40,7 +40,7 @@ export default function TetSeasonalPage() {
             <ArrowLeft size={16} /> Về Home
           </button>
         </header>
-        <section className="seasonal-hero seasonal-hero--tet" aria-labelledby="tet-page-title" inert={isHamperWorkspaceOpen || undefined} aria-hidden={isHamperWorkspaceOpen || undefined}>
+        <section className="seasonal-hero seasonal-hero--tet" aria-labelledby="tet-page-title" aria-hidden={isHamperWorkspaceOpen || undefined}>
           <div className="seasonal-hero__art" aria-hidden="true">
             <span className="seasonal-hero__sun" />
             <span className="seasonal-hero__ring" />
@@ -59,7 +59,7 @@ export default function TetSeasonalPage() {
             <small>KHÔNG GIAN ĐANG ĐƯỢC HOÀN THIỆN</small>
           </header>
           <div className="tet-seasonal-workspaces__grid">
-            <article className="tet-seasonal-spotlight tet-seasonal-spotlight--catalog" inert={isHamperWorkspaceOpen || undefined} aria-hidden={isHamperWorkspaceOpen || undefined}>
+            <article className="tet-seasonal-spotlight tet-seasonal-spotlight--catalog" aria-hidden={isHamperWorkspaceOpen || undefined}>
               <span className="tet-seasonal-spotlight__art"><Package size={34} strokeWidth={1.4} /></span>
               <div>
                 <span className="tet-seasonal-spotlight__kicker">TẾT COLLECTION</span>
