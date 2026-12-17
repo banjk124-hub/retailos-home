@@ -131,7 +131,26 @@ The current Seasonal normalized cache exposes raw display price and raw source c
 
 The policy for editing an existing committed Hamper, archive/restore, concurrent edit ownership and uncertain-commit recovery remains a required architecture decision before those capabilities are implemented.
 
-## 7. Explicit non-goals and deferred capabilities
+## 7. Full capability inventory — discovery checklist
+
+This inventory prevents the three Spotlight entry points from being mistaken for the entire product scope. Items are not automatically approved just because they appear here; the status column distinguishes required discovery from confirmed behavior.
+
+| Capability area | Items to assess | Current status |
+|---|---|---|
+| Product discovery | Catalog readiness, search/query, filtering, sorting, category/department grouping where source supports it, row identity, duplicate/ambiguous rows, product images, product detail, price/promotion/stock context | Required for Display and Customer slices |
+| Product selection | Barcode lookup/scanning if operationally required, quantity intent, explicit add/remove, return to exact search/filter/scroll/focus context | Barcode scanner remains a candidate to revalidate; selection is required |
+| Composition | Multiple Product Lines, Gift Set configurations, quantity per set, set quantity, add/edit/remove lines, preserve work across catalog/detail/composition | Required; exact edit/reorder/duplicate controls need ED/business review |
+| Customer planning | Name, phone, planned set count, budget per set, validation/privacy, planned-versus-actual and budget-versus-actual | Historical owner-confirmed fields; revalidate before schema/UI |
+| Pricing and review | Applied price/promotion provenance, line/set/group/overall totals, Gift Set adjustment, rounding, price drift, unknown price, stock change, exact pre-commit review | Price source and adjustment policy are open; no invented totals |
+| Commit and shared lifecycle | New committed record, idempotent retry, unknown outcome, atomic parent/child graph, authoritative readback, local committed cache, Realtime invalidation, revision conflict | Required for Display and Customer |
+| Committed Hamper management | List/detail, reopen, edit/revision, archive/tombstone/restore, audit/provenance | List is confirmed; edit/archive/restore policy remains open |
+| Local continuity | Transient Working State, interrupted work, recovery/abandon, retention/expiry, account switch, browser crash, storage eviction/quota, app update, multi-tab | Required architecture; detailed policy remains HMP-RD-04 |
+| Cross-device | New-device bootstrap, committed cache, event replay/cursor gap, reconnect, concurrent update, stale revision rejection, employee isolation | Required for shared picked list |
+| Adjacent operations | Print/export/share, picking/handover checklist, customer approval, delivery/collection, discount authorization, reporting | Candidate only; not included without business confirmation |
+
+A candidate must be classified as Confirmed, Rejected, Deferred or Needs owner decision, with actor, trigger, source of truth, privacy impact and acceptance criteria. The known no-stock-reservation/no-POS boundaries remain in force unless explicitly changed by the owner.
+
+## 8. Explicit non-goals and deferred capabilities
 
 Not approved by the current capability brief:
 - stock reservation, stock issue or inventory decrement;
