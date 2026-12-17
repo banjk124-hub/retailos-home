@@ -65,6 +65,7 @@ assert.match(workspaceCss, /width:min\(1240px,calc\(100% - 112px\)\);margin-inli
 assert.doesNotMatch(workspaceCss, /perspective:1000px|backface-visibility:hidden|filter:blur/);
 assert.match(workspaceCss, /cubic-bezier\(\.2,1\.16,\.32,1\)/);
 assert.match(workspace, /rail\.scrollLeft = Math\.max\(0, \(rail\.scrollWidth - rail\.clientWidth\) \/ 2\)/);
-assert.doesNotMatch(workspace, /rotateY\(7deg\)|rotateX\(7deg\)|filter: 'blur\(4px\)'|transform: 'translate3d\(0, 8px, 0\) scale\(\.99\)'/);
+const capabilityRevealBlock = workspace.slice(workspace.indexOf('const capabilityCards'), workspace.indexOf('return () => {', workspace.indexOf('const capabilityCards')));
+assert.doesNotMatch(capabilityRevealBlock, /rotateY\\(|rotateX\\(|filter:|transform:/);
 
 console.log('HMP-VS-00 same-card exit lifecycle, center-focused capability depth, tactile focus/press feedback, independent reveals, Shell dock and business-boundary contracts passed.');
