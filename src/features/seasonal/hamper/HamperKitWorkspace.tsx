@@ -83,7 +83,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     const reveals = Array.from(workspaceRef.current?.querySelectorAll<HTMLElement>('[data-hamper-reveal]') ?? []);
     const recipes: Record<string, Keyframe[]> = {
       identity: [{ opacity: 0, transform: 'translate3d(-18px, 4px, 0) scale(.98)', clipPath: 'inset(0 100% 0 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)', clipPath: 'inset(0 0 0 0)' }],
-      cards: [{ opacity: 0, transform: 'translate3d(0, 22px, 0) rotateX(7deg) scale(.96)', filter: 'blur(5px)' }, { opacity: 1, transform: 'translate3d(0, 0, 0) rotateX(0) scale(1)', filter: 'blur(0)' }],
+      cards: [{ opacity: 0, transform: 'translate3d(0, 22px, 0) rotateX(7deg) scale(.96)', filter: 'blur(5px)' }, { opacity: 1, transform: 'translate3d(0, -3px, 0) rotateX(0) scale(1.018)', filter: 'blur(0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0) rotateX(0) scale(1)', filter: 'blur(0)' }],
       picked: [{ opacity: 0, transform: 'translate3d(24px, 0, 0) scale(.98)', clipPath: 'inset(0 0 0 100%)' }, { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)', clipPath: 'inset(0 0 0 0)' }],
       ornament: [{ opacity: 0, transform: 'scale(.72) rotate(-18deg)' }, { opacity: .7, transform: 'scale(1) rotate(0deg)' }],
     };
@@ -94,7 +94,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
       element.animate(recipes[key] ?? recipes.identity, {
         duration,
         delay,
-        easing: key === 'cards' ? 'cubic-bezier(.2,.85,.2,1)' : 'cubic-bezier(.22,.72,.2,1)',
+        easing: key === 'cards' ? 'cubic-bezier(.22,1.18,.36,1)' : 'cubic-bezier(.22,.72,.2,1)',
         fill: 'both',
       });
     });
