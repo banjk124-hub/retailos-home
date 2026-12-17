@@ -1,0 +1,49 @@
+# Seasonal Tết — Hamper Kit
+
+**Status:** Rebuild architecture established as a documentation proposal; no Hamper feature runtime is implemented.  
+**Current source baseline:** DEV main `d5851db6043f1f8f7528fda0532413ecf3bbf945` (2026-12-17).  
+**Scope:** Three peer Hamper capabilities, their local caches and the committed cross-device picked list.  
+**Production boundary:** No Production database, data, deployment or rollout action is authorized.
+
+## Start here
+
+1. [Business model](./BUSINESS_MODEL.md) — the three capabilities, business objects, confirmed rules and unresolved decisions.
+2. [Experience Design record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md) — the complete ED architecture, journeys, surfaces, layout, visual language, interaction and motion choreography.
+3. [PCR-01 Data Architecture](./PCR01_DATA_ARCHITECTURE.md) — Seasonal inputs, feature-owned caches, transient Working State, commit, Supabase and reconciliation.
+4. [Roadmap](./ROADMAP.md) — restructured phases, dependencies, vertical slices and acceptance gates.
+5. [Implementation Status](./IMPLEMENTATION_STATUS.md) — current verified source, data and delivery state.
+
+## Owner-confirmed capability model
+
+Hamper Kit contains three peer Spotlight entry points:
+
+- **Hamper Kit có sẵn:** read/present the ready-made kits supplied to the store by the upstream provider. Its feed has not yet been supplied or integrated.
+- **Hamper trưng bày:** employees pick individual products not supplied as a prebuilt kit and prepare display hampers.
+- **Hamper khách đặt:** employees prepare hampers/baskets in a customer planning context.
+
+The landing page also contains **Danh sách Hamper đã pick** below the three Spotlights. It is an output/read surface for successfully committed Hamper trưng bày and Hamper khách đặt records only. It is not a fourth creation workflow and does not include the ready-made catalog by default.
+
+All three capabilities consume the Seasonal product data projection and own separate feature caches. The picked list has a separate committed-record replica/cache.
+
+## Governing boundaries
+
+- ED is the complete experience discipline; read the feature Experience Design record and canonical ED standards before every material slice.
+- PCR-01 v1.2 governs data validity, timing, continuity, LKG and truthful data-backed presentation.
+- Before confirmation, employee work is transient local Working State, not a user-managed Draft business entity.
+- After successful authoritative commit, the result is a real committed Hamper, cached locally and propagated to other devices by invalidation plus authoritative reconciliation.
+- Seasonal Shared Derived Cache remains a source projection, not a Hamper business store.
+- Each feature owns its business interpretation, processing, cache and Working State. Do not create a universal Feature Cache coordinator or a Data Platform business-rule engine.
+- No legacy Hamper source, database schema, RPC, IndexedDB store, migration or UI is restored by this rebuild.
+- Historical migrations remain immutable history. The DEV clean-slate reset remains the current database boundary; Production remains untouched.
+
+## Evidence and history
+
+- PR #369 established the owner-directed product completion charter and corrected the Draft business model. Its surviving business rules are historical inputs and are revalidated in this rebuild.
+- PR #370 merged the RA-01/RA-02 reassessment and Working Session implementation lineage. Its implementation was subsequently retired; do not treat its code or stores as current.
+- PR #371 removed the legacy Hamper implementation and applied the DEV-only clean-slate reset.
+- PR #375 restored only the static Hamper Kit entry Spotlight. It did not implement the three inner workflows.
+- The principles-only reference remains at [ED and PCR-01 guardrails](../../product-principles/hamper/ED_AND_PCR01_GUARDRAILS.md).
+
+## Reading rule
+
+This tree owns Hamper business and data contracts, its roadmap and detailed implementation status. The feature Experience Design record owns experience composition and choreography. Shared Context files route to these authorities; they must not duplicate the full domain contract.
