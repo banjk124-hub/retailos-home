@@ -128,7 +128,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
     if (target?.isConnected) target.focus();
     else if (detailReturnFocusRef.current?.isConnected) detailReturnFocusRef.current.focus();
   };
-  const workingPanelRef = useModalFocus<HTMLElement>(isMobileViewport && vm.workingPanelOpen, closeDraftPanel, false);
+  const workingPanelRef = useModalFocus<HTMLElement>(isMobileViewport && vm.workingPanelOpen, closeWorkingPanel, false);
   // Page-owned modal surfaces must sit above the persistent Shell and lock the viewport.
   // Keep both contracts active through the complete presence/exit lifecycle.
   const hasBlockingOverlay = scannerOpen || destinationMotion.isPresent || recoveryViewModalOpen || reviewOpen
