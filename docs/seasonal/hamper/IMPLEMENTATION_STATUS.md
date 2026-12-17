@@ -44,3 +44,15 @@
 ## 4. Next action
 
 Complete HMP-RD-04 architecture closure against [Business Model](./BUSINESS_MODEL.md), [ED Experience Record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md) and [PCR-01 Data Architecture](./PCR01_DATA_ARCHITECTURE.md). Then start HMP-VS-00 only after the gate is recorded as closed. Do not begin product-picking/commit UI or Supabase schema work ahead of that gate.
+
+
+## 6. HMP-RD-04 gate update — 2026-12-17
+
+- Architecture decision record: [HMP-RD-04-ARCHITECTURE-GATE.md](./HMP-RD-04-ARCHITECTURE-GATE.md).
+- PR #376 exact-head CI run `49994127126` completed SUCCESS on `da1e26df3a1229f9cbe8f8dc027506359d8aef86`.
+- RD-04 has closed the business/source/cache/identity/stock/commit/technology-selection architecture where evidence supports a deterministic rule.
+- Explicit blockers remain: validated applied-price/promotion/rounding source; Customer field and local PII recovery/retention approval; trusted site scope and server-side Hamper authorization.
+- Explicit deferrals: ready-made upstream feed (VS-03), committed-record management (VS-04), and any ready-made-to-custom copy action.
+- No Hamper runtime, feature cache, schema, RPC, RLS, migration, Realtime channel, Worker or deployment was created by this documentation update.
+- VS-00 may proceed after its view-level ED specification. Display product discovery/non-monetary composition may be explored; price-dependent commit is blocked. Customer PII persistence and commit are blocked pending the decisions above.
+- CI success is not runtime, DEV database, physical-device or Production acceptance.
