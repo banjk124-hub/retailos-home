@@ -1,7 +1,7 @@
 # Seasonal Tết — Hamper Kit
 
 **Status:** Rebuild architecture established as a documentation proposal; no Hamper feature runtime is implemented.  
-**Current source baseline:** DEV main `d5851db6043f1f8f7528fda0532413ecf3bbf945` (2026-12-17).  
+**Current source baseline:** DEV main `ab843fd9c7a22b5ec5df8394ddda494179669ca6` (2026-12-17; PR #376 merge).  
 **Scope:** Three peer Hamper capabilities, their local caches and the committed cross-device picked list.  
 **Production boundary:** No Production database, data, deployment or rollout action is authorized.
 
