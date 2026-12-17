@@ -525,7 +525,7 @@ assert.match(hamperArchiveTombstoneMigration, /customer',null/);
 assert.match(hamperArchiveTombstoneMigration, /drop index if exists public\.tet_hamper_product_lines_goldcode_idx/);
 assert.match(hamperArchiveTombstoneMigration, /Archived rows are reconciliation tombstones/);
 assert.match(hamperLegacyBroadcastMigration, /requiresSnapshot/);
-assert.match(hamperLegacyBroadcastMigration, /collection\\.changed/);
+assert.match(hamperLegacyBroadcastMigration, /collection\.changed/);
 assert.equal(fs.existsSync(hamperLegacyBroadcastMigrationPath), true, "Canonical invalidation-only migration must match the live DEV migration ledger.");
 assert.equal(fs.existsSync("supabase/migrations/20261215164720_tet_hamper_legacy_broadcast_invalidation_only.sql"), false, "Do not retain the same migration under the drifted version.");
 assert.match(hamperLegacyBroadcastMigrationPath, /20261215170119/);
