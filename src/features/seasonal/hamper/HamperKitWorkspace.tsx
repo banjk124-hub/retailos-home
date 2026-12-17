@@ -39,7 +39,7 @@ const CAPABILITIES = [
 
 export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
   const [open, setOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(1);
   const [closing, setClosing] = useState(false);
   const entryRef = useRef<HTMLButtonElement>(null);
   const placeholderRef = useRef<HTMLDivElement>(null);
@@ -61,6 +61,17 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
   useLayoutEffect(() => {
     if (!open || !entryRef.current) return;
     const card = entryRef.current;
+    const rail = scrollRef.current;
+    const mobileRoot = card.closest('.authenticated-shell-root--mobile');
+    if (rail && mobileRoot) {
+      const centerCard = rail.querySelector<HTMLElement>('[data-capability-card="display"]');
+      if (centerCard) {
+        const railBounds = rail.getBoundingClientRect();
+        const cardBounds = centerCard.getBoundingClientRect();
+        rail.scrollLeft += cardBounds.left - railBounds.left - (rail.clientWidth - cardBounds.width) / 2;
+      }
+    }
+    setActiveIndex(1);
     const target = card.getBoundingClientRect();
     const source = placeholderRef.current?.getBoundingClientRect() ?? target;
     if (prefersReducedMotion) {
@@ -169,7 +180,6 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
       ], { duration: 390, easing: 'cubic-bezier(.55,.08,.72,.32)', fill: 'both' });
       animationRef.current = animation;
       try { await animation.finished; } catch { /* Interrupted by unmount/navigation. */ }
-      animation.cancel();
       if (animationRef.current === animation) animationRef.current = null;
       exitAnimationsRef.current.forEach((item) => item.cancel());
       exitAnimationsRef.current = [];
@@ -255,7 +265,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
                 {CAPABILITIES.map((item, index) => {
                   const Icon = item.icon;
                   return (
-                    <article key={item.id} className={`hamper-capability hamper-capability--${item.tone}${activeIndex === index ? ' is-centered' : ''}`} data-capability-card={item.id}>
+                    <article key={item.id} className={`hamper-capability hamper-capability--${item.tone}${activeIndex === index ? ' is-centered' : ''}`} data-capability-card={item.id} tabIndex={0} aria-current={activeIndex === index ? 'true' : undefined} onFocus={() => setActiveIndex(index)} onPointerDown={() => setActiveIndex(index)}>
                       <span className="hamper-capability__number">0{index + 1}</span>
                       <span className="hamper-capability__icon"><Icon size={24} strokeWidth={1.55} /></span>
                       <span className="hamper-capability__eyebrow">{item.eyebrow}</span>
