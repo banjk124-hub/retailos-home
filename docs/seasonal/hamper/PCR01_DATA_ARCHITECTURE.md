@@ -10,7 +10,8 @@
 Provide three independently owned Hamper capabilities with separate feature caches and local transient Working State. Display and Customer consume the existing Seasonal normalized product projection for loose-product selection. Ready-made consumes a separate upstream supplied-kit feed and may resolve validated references to Seasonal products where applicable. Publish only confirmed Display/Customer Hampers as authoritative shared records.
 
 The architecture must preserve:
-- one authoritative Seasonal product source path;
+- one authoritative Seasonal normalized product projection for Display/Customer loose-product selection and validated kit references;
+- a distinct upstream supplied-kit source for Ready-made, once its contract is available;
 - three separate feature cache/processing boundaries;
 - transient uncommitted work distinct from committed business records;
 - one committed-record replica for the picked list;
@@ -44,7 +45,7 @@ Current normalized product row fields include:
 - `imageUrl`, `displayPriceRaw`;
 - `identityMode`, `identityAmbiguous`, `fingerprint`.
 
-The current `displayPriceRaw` is a raw value. `GIÁ BÁN` and other source fields are retained in `sourceColumns`; they are not yet a complete normalized applied-price/promotion contract. No Hamper parser or second product lookup is permitted.
+The current `displayPriceRaw` is a raw value. `GIÁ BÁN` and other source fields are retained in `sourceColumns`; they are not yet a complete normalized applied-price/promotion contract. Do not create a duplicate parser or alternate lookup for the Seasonal `ton-gia` projection. Ready-made will require its own feed adapter/parser once the upstream contract is known; it must not be invented before then.
 
 ### 2.2 Existing lifecycle primitives
 
@@ -58,44 +59,44 @@ Display and Customer consume the Seasonal derived projection, not the raw source
 ## 3. Target data flow
 
 ```text
-Upstream supplied-kit feed              Publisher / Snapshot release
-          |                                      |
-          v                                      v
-Ready-made Kit Cache                 Data Platform Shared Local Cache
-  supplied kits + version              dataset:ton-gia
-  + validated Seasonal refs                      |
-          |                                      v
-          |                            Existing Seasonal processor
-          |                                      |
-          |                            Seasonal Shared Derived Cache
-          |                              retailos-seasonal-derived-cache
-          |                                      |
-          |                         +------------+------------+
-          |                         |                         |
-          v                         v                         v
-  Read-only catalog          Display Hamper Cache     Customer Hamper Cache
-  supplied kit feed          transient work           transient work
-  + Seasonal refs             + feature output         + feature output
-                                  |                         |
-                                  v                         v
-        |               Explicit commit         Explicit commit
-        |                      |                      |
-        |                      +----------+-----------+
-        |                                 |
-        |                                 v
-        |                       Supabase authoritative
-        |                       committed Hamper records
-        |                                 |
-        |                        post-commit invalidation
-        |                                 |
-        +--------------------------+------+
-                                   |
-                                   v
-                         Picked Hamper List Cache
-                         (committed replica only)
-                                   |
-                                   v
-                         Danh sách Hamper đã pick
+Upstream supplied-kit feed                 Publisher / Snapshot release
+          |                                          |
+          v                                          v
+Ready-made Kit Cache                    Data Platform Shared Local Cache
+  supplied kits + version                  dataset:ton-gia
+  + validated Seasonal refs                          |
+          |                                          v
+          |                                Existing Seasonal processor
+          |                                          |
+          |                                Seasonal Shared Derived Cache
+          |                                  retailos-seasonal-derived-cache
+          |                                          |
+          |                              +-----------+-----------+
+          |                              |                       |
+          |                              v                       v
+          |                      Display Hamper Cache   Customer Hamper Cache
+          |                       transient work         transient work
+          |                       + feature output       + feature output
+          |                              |                       |
+          |                              v                       v
+          |                       Explicit commit         Explicit commit
+          |                              |                       |
+          |                              +-----------+-----------+
+          |                                          |
+          |                                          v
+          |                               Supabase authoritative
+          |                               committed Hamper records
+          |                                          |
+          |                                 post-commit invalidation
+          |                                          |
+          +------------------------------------------+
+                                                     |
+                                                     v
+                                           Picked Hamper List Cache
+                                           (committed replica only)
+                                                     |
+                                                     v
+                                           Danh sách Hamper đã pick
 ```
 
 The ready-made feed is a separate upstream dependency not yet identified. Its source may later be a versioned Snapshot dataset or another authorized feed. Do not assume a dataset ID, supplier API or schema. If it becomes a Snapshot dataset, the publisher, manifest, Worker and client schema-validation contract must be extended together; the current operational publisher/runtime has a five-dataset hard-coded contract.
