@@ -241,7 +241,7 @@ export default function HamperWorkingSessionRecoveryView({
         <aside className="hamper-vs02__inspector">
           <div className="hamper-vs02__inspector-empty">
             <Clock3 size={30} />
-            <strong>Tiếp tục, không quản lý bản nháp</strong>
+            <strong>Tiếp tục công việc chưa xác nhận</strong>
             <p>Chọn một công việc để tiếp tục đúng trạng thái đã lưu. Dữ liệu chưa xác nhận không xuất hiện trong danh sách Hamper đã cam kết.</p>
           </div>
         </aside>
