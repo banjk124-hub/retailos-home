@@ -92,3 +92,4 @@
 @media(prefers-reduced-motion:reduce){
  .hamper-kit-entry__arrow,.hamper-capability,.hamper-capabilities__pagination span{transition:none!important}
 }
+@media(min-width:1024px){.authenticated-shell-root--desktop .hamper-workspace__content{width:min(1240px,calc(100% - 96px));margin-left:96px;margin-right:0}}
