@@ -131,7 +131,7 @@ test('HMP-RA-03D VS-01 preserves catalog context, creates local Working Sessions
   expect(await listDrafts('employee-a')).toHaveLength(0);
   await addToGiftSet.click();
   await expect(destination).toBeVisible();
-  await page.getByRole('button', { name: 'Tạo bộ quà mới' }).click();
+  await page.getByRole('button', { name: 'Tạo công việc mới' }).click();
   await page.getByLabel('Tên bộ quà', { exact: true }).fill('Bộ trưng bày thử nghiệm');
 
   await context.setOffline(true);
@@ -164,15 +164,15 @@ test('HMP-RA-03D VS-01 preserves catalog context, creates local Working Sessions
   });
 
   await page.locator('.hamper-vs01__draft-inspector')
-    .getByRole('button', { name: 'Đóng bảng bản nháp' }).click();
+    .getByRole('button', { name: 'Đóng bảng công việc' }).click();
   await expect(productTrigger).toBeFocused();
   const duplicateProductTrigger = page.getByRole('button', { name: /Bơ lạt Anchor 200G - dòng khác/ }).first();
   await expect(duplicateProductTrigger).toBeVisible();
   await duplicateProductTrigger.click();
   await page.getByRole('button', { name: 'Thêm vào bộ quà' }).click();
   await expect(destination).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Bản nháp có sẵn' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: 'Tạo bộ quà mới' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'Công việc đang chuẩn bị' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Tạo công việc mới' })).toHaveAttribute('aria-pressed', 'false');
   const existingDisplayDraft = page.getByRole('button', { name: /Bộ trưng bày thử nghiệm/ });
   await expect(existingDisplayDraft).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Xác nhận thêm' }).click();
@@ -187,10 +187,10 @@ test('HMP-RA-03D VS-01 preserves catalog context, creates local Working Sessions
   ]);
 
   await page.locator('.hamper-vs01__draft-inspector')
-    .getByRole('button', { name: 'Đóng bảng bản nháp' }).click();
+    .getByRole('button', { name: 'Đóng bảng công việc' }).click();
   await productTrigger.click();
   await page.getByRole('button', { name: 'Thêm vào bộ quà' }).click();
-  await page.getByRole('button', { name: 'Tạo bộ quà mới' }).click();
+  await page.getByRole('button', { name: 'Tạo công việc mới' }).click();
   await page.getByRole('button', { name: 'Bộ khách hàng' }).click();
   await page.getByRole('button', { name: 'Xác nhận thêm' }).click();
   await expect(destination.getByRole('alert')).toBeVisible();
@@ -211,7 +211,7 @@ test('HMP-RA-03D VS-01 preserves catalog context, creates local Working Sessions
   await expect(page.getByText(/Đã tạo công việc chưa xác nhận và thêm sản phẩm đầu tiên/)).toBeVisible();
 
   await page.locator('.hamper-vs01__draft-inspector')
-    .getByRole('button', { name: 'Đóng bảng bản nháp' }).click();
+    .getByRole('button', { name: 'Đóng bảng công việc' }).click();
   await productTrigger.click();
   await page.getByRole('button', { name: 'Thêm vào bộ quà' }).click();
   await expect(destination).toBeVisible();
@@ -343,7 +343,7 @@ test('HMP-RA-03D VS-01 preserves catalog context, creates local Working Sessions
   await expect(page.locator('.hamper-vs01__active-draft-name')).toContainText('Bộ quà khách hàng — cập nhật từ tab B');
   await stalePage.close();
 
-  await page.locator('.hamper-vs01__draft-inspector').getByRole('button', { name: 'Đóng bảng bản nháp' }).click();
+  await page.locator('.hamper-vs01__draft-inspector').getByRole('button', { name: 'Đóng bảng công việc' }).click();
   await page.setViewportSize({ width: 1440, height: 900 });
   await search.fill('Bơ lạt Anchor');
   await productTrigger.click();
