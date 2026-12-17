@@ -325,7 +325,7 @@
   padding:4px;
   border-radius:18px;
   transform:translateZ(0);
-  transition:width 420ms cubic-bezier(.2,.85,.2,1),border-radius 360ms cubic-bezier(.2,.85,.2,1),box-shadow 360ms ease,transform 360ms cubic-bezier(.2,.85,.2,1);
+  transition:width 420ms cubic-bezier(.22,1.22,.36,1),border-radius 360ms cubic-bezier(.22,1.18,.36,1),box-shadow 360ms ease,transform 360ms cubic-bezier(.2,.85,.2,1);
 }
 .liquid-dock.is-compact .liquid-dock__compact-toggle {
   position:relative;
@@ -355,3 +355,6 @@
  .mobile-shell-navigation .liquid-dock.is-compact.is-compact-expanded{width:min(390px,calc(100vw - 24px))}
 }
 @media(prefers-reduced-motion:reduce){.liquid-dock.is-compact{transition:none!important}}
+
+.liquid-dock.is-compact .liquid-dock__compact-toggle{transition:transform 180ms cubic-bezier(.2,1.25,.3,1),box-shadow 180ms ease}
+.liquid-dock.is-compact .liquid-dock__compact-toggle:active{transform:scale(.94)}
