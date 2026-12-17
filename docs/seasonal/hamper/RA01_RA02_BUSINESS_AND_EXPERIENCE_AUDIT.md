@@ -412,3 +412,161 @@ A green historical CI run is not acceptance of the corrected business model.
 5. **First missing end-to-end VS:** likely session + Gift Set composition, then review/commit, then committed list/detail/edit/archive and integrated replication; re-evaluate after RA-03/04.
 
 **Conclusion:** The largest missing capability is not a better Draft Library. It is the real Hamper journey: prepare one transient working Hamper, compose multiple Gift Sets and Product Lines, review the whole Collection, explicitly confirm it, then manage and share the resulting committed Hamper.
+
+
+---
+
+## 10. RA-02B — complete consumer, rendering, CSS and Shell trace
+
+**Audit date:** 2026-12-17  
+**Source baseline:** DEV main `2dbbd4d307da3ae6cbbaef08e2ec448acb3cbf0d` (PR #368 merge).  
+**Method:** repository code search + direct source inspection of route, experience, presentation components, styles, Shell navigation context, body-scroll hook and authenticated browser fixture. Search results are treated as evidence of references, not proof of runtime behavior unless the call site was inspected.
+
+### 10.1 Runtime route and ownership chain
+
+| Layer | Source | Verified responsibility | RA-02B disposition |
+|---|---|---|---|
+| App/auth lifecycle | `src/App.tsx` | After employee session is available, starts shared dataset bridge, Seasonal catalog sync, Hamper Catalog sync and Hamper Collection sync; renders AuthenticatedAppShell | Keep as app/runtime owner; Hamper route must not start duplicate processors |
+| Authenticated Shell | `AuthenticatedAppShell` (mounted by App) | Persistent authenticated platform and navigation context | Keep Shell ownership; no feature-local Shell replacement |
+| Journey host | `ActivePageHost`, Journey Controller | Mounts the active Journey page and preserves page identity/lifecycle | Keep as route/page host |
+| Tết page | `src/features/seasonal/TetSeasonalPage.tsx` | Registers Tết Shell navigation; switches overview ↔ custom Hamper workspace | Keep entry owner; custom Hamper remains a distinct task workspace |
+| Route adapter | `HamperBuilder.tsx` | One-line re-export of `HamperCatalogExperience`; legacy single-draft builder is not mounted through this route | Keep adapter or collapse only with route migration proof |
+| Active feature | `HamperCatalogExperience.tsx` | Owns Catalog-first rendering, Draft commands, product detail, Add Destination, mobile inspector, scanner, delete confirmation and page-level overlay coordination | Active runtime owner, but domain and surface responsibilities are overloaded |
+| Draft Library | `HamperDraftLibraryView.tsx` | Rendered by active feature when `draftLibraryOpen`; owns its own rename/delete/recovery dialogs and reports modal state upward | Runtime-active; business lifecycle must be replaced, not mistaken for dead code |
+| Shell navigation | `shellNavigationContext.tsx` | Page registration keyed by Journey page instance; overlay owner set suppresses persistent Shell navigation while a Page-owned blocking surface is active | Keep shared registry; do not introduce a second overlay manager |
+| Body scroll lock | `useBodyScrollLock.ts` → `acquireBodyScrollLock` | Reference-counted lock acquired/released through effect lifecycle | Keep shared service; no direct body overflow snapshots in Hamper |
+
+**Route chain:** authenticated App → AuthenticatedAppShell → Journey/ActivePageHost → Tết page → HamperBuilder adapter → HamperCatalogExperience. This is a real source chain, not a direct fixture mount.
+
+### 10.2 Component consumer classification
+
+The classification below distinguishes production route consumers from test-only consumers and historical documentation references.
+
+| Component | Production consumer found | Test/fixture consumer | Classification | Decision |
+|---|---|---|---|---|
+| `HamperCatalogExperience` | `HamperBuilder.tsx` default re-export | Authenticated Shell fixture reaches it through real Tết route | Active route | Keep; redesign after RA-03/ED/PCR-01 |
+| `HamperDraftLibraryView` | Imported and conditionally rendered by `HamperCatalogExperience` | VS-02 and authenticated Shell browser tests exercise it | Active runtime, wrong business abstraction | Replace Draft Library UX with transient-work recovery/continuation only after lifecycle design |
+| `HamperProductResults` | No production import/call site found in source search | `tests/fixtures/hamper-presentation.tsx`; `scripts/test-seasonal-tet-data.mjs` reads it | Test-only/standalone presentation component at audited baseline | Do not treat as active Catalog renderer; decide reuse or retire after test migration |
+| `HamperProductDetailSheet` | No production import/call site found in source search | Presentation fixture; source-contract script | Test-only/standalone presentation component | Active route uses its own local ProductDetail composition; consolidate only after replacement test coverage |
+| `HamperLibraryView` | No production import/call site found in active route/source search | Presentation fixture; source-contract script; legacy docs | Legacy/test-only presentation | Do not reactivate as target; committed nested library requires a new owned journey |
+| `HamperSelectedProductsPanel` | No production import/call site found in active route/source search | Presentation fixture; source-contract script | Legacy/test-only flat basket | Retire only after legacy API/test dependency review; do not use as nested Gift Set editor |
+| `HamperArchiveConfirmation` | No production import/call site found in active route/source search | Presentation fixture; source-contract script | Legacy/test-only archive UI | Reassess behavior and rebuild/reuse only after archive policy BIZ-13 |
+| Local `ProductDetail` in active experience | Rendered by active route | Authenticated Shell integration tests open it | Active | Owns current Product Detail surface; avoid parallel detail sheet |
+| Local `DraftSummary` and inline draft list | Rendered by active route/Add Destination | VS-01/02 browser suites | Active but Draft-model-specific | Replace with session/task destination language and transient state |
+| `useHamperCatalogDrafts` | Imported by active experience | VS-01/02 tests exercise Draft APIs | Active hook | Redesign command boundary in RA-03; do not preserve Draft CRUD merely because hook is active |
+| `useHamperWorkspace` | Not mounted by current Hamper route adapter | Legacy browser/source tests and historical components | Legacy flat workspace | Do not reactivate; consumer-by-consumer retirement after migration |
+
+**Important distinction:** “No production consumer found” is a repository source-search result at the audited baseline, not proof that the file can be deleted without checking dynamic imports, build entry points, test harnesses, external references and historical branch usage. The report therefore records a disposition, not a deletion authorization.
+
+### 10.3 Test, fixture and script ownership
+
+| Test/support source | What it mounts or verifies | Evidence classification | Required action |
+|---|---|---|---|
+| `tests/fixtures/hamper-presentation.tsx` | Directly imports legacy Library, Archive, Product Detail, Results and Selected Products components | Isolated component presentation fixture | Keep only while those components remain under active test; replace with tests for target surfaces |
+| `tests/browser/hamper-presentation.spec.ts` | Legacy `.tet-hamper-*` layout, detail and mobile bar behavior | Legacy component presentation acceptance | Do not interpret as active Catalog route acceptance |
+| `tests/fixtures/hamper-auth-shell.tsx` | Real ShellNavigationProvider, JourneyControllerProvider, ActivePageHost, AuthenticatedShellPresentationRoot and PersistentShellNavigation; seeds authenticated session and Catalog cache | Integrated Shell/Journey fixture | Keep as critical regression harness; evolve with corrected lifecycle |
+| `tests/browser/hamper-auth-shell.spec.ts` | Enters from real Home → Tết → Hamper; tests Product Detail, Add Destination, Draft Library child dialog, Shell suppression, body lock, focus and Dock clearance; includes scanner path | Integrated route/overlay behavior evidence | Keep and migrate assertions away from Draft Library semantics when new recovery UX is implemented |
+| `hamper-vs01.spec.ts`, `hamper-vs02-library.spec.ts`, `hamper-drafts.spec.ts` | Direct Draft store seeding, owner isolation, multi-Draft and Library behavior | Tests of current Draft entity model | Split invariant tests from obsolete product-model assertions before retirement |
+| `hamper-local-cache.spec.ts`, `hamper-account-switch.spec.ts`, `hamper-commit-coordinator.spec.ts` | Cache, isolation, migration, concurrency and commit infrastructure | Data/runtime contract suites | Preserve valid PCR-01 guarantees; revise only assertions that encode Draft as a business entity |
+| `scripts/test-seasonal-tet-data.mjs` | Reads Hamper source/components/CSS and asserts source patterns including legacy workspace and selector presence | Source-contract guard; not runtime proof | Replace brittle implementation-fingerprint assertions with target behavior/contracts as architecture changes |
+| `scripts/test-tet-hamper-pricing.mjs` | Pricing/identity contract | Domain-level test | Keep and reconcile with price policy |
+| `scripts/preflight.mjs` | Registers Hamper pricing and general overlay viewport/content-scroll checks | CI/preflight orchestration | Keep; add target Hamper behavior tests rather than relying on string assertions |
+
+### 10.4 CSS import and selector ownership
+
+| Stylesheet | Runtime import evidence | Selector family | Decision |
+|---|---|---|---|
+| `hamper-vs01.css` | Imported by active `HamperCatalogExperience.tsx` | `.hamper-vs01__*` | Active Catalog-first experience stylesheet; keep until new ED surface ownership replaces it |
+| `hamper-vs02.css` | Imported by active `HamperDraftLibraryView.tsx` | `.hamper-vs02__*` | Active Draft Library stylesheet; replace together with recovery journey, not as an isolated CSS cleanup |
+| `hamperBuilder.css` | No production import found in audited source search | Legacy `.tet-hamper-*` | Legacy stylesheet; current references are legacy component/fixture/source-test lineage. Candidate retirement only after complete import graph and test migration |
+| `seasonalPageBase.css`, `tetSeasonalPage.css`, `tetSeasonalWorkspaces.css` | Imported by `TetSeasonalPage.tsx` | Tết page/overview | Page-level ownership; not Hamper feature stylesheet |
+
+**Selector ownership finding:** active VS-01 and VS-02 use separate BEM-like namespaces and explicit local stylesheet imports. The legacy flat components use `.tet-hamper-*` classes and are exercised by an isolated fixture. This confirms parallel presentation lineages, not a single coherent design system. The CSS files must not be merged or deleted by filename similarity; use actual class/consumer migration and visual parity evidence.
+
+The source search did not establish a complete global CSS cascade/stacking-context graph for every app stylesheet. That remains outside the closure claim and is not inferred from these local imports.
+
+### 10.5 Shell, Journey, Dock, overlay and focus contract
+
+**Verified ownership chain**
+- Tết page registers its navigation configuration through `useShellNavigationRegistration('seasonal-tet', ...)`.
+- Active Hamper computes one Page-owned `hasBlockingOverlay` signal from scanner, Add Destination presence, destructive confirmation, Draft Library child dialog and mobile inspector/detail states.
+- That signal is sent to both `useShellNavigationOverlay` and `useBodyScrollLock`.
+- Shell context stores overlay owners by Journey page instance. If any owner is active, `PersistentShellNavigation` returns null; it does not create a competing feature-level Dock.
+- Body scroll lock delegates to the shared reference-counted `acquireBodyScrollLock` service.
+- Modal focus is local to Hamper via `useModalFocus`; it filters disabled/hidden/inert/aria-hidden/non-rendered controls, traps Tab, routes Escape to the supplied close coordinator and restores focus only to a still-connected previous target.
+- Scanner is mounted via portal under `document.body`; scanner close is coordinated with its own close/camera-disposal lifecycle rather than treating detection as immediate unmount.
+- Mobile Draft Library reserves clearance for the persistent Shell Dock; authenticated test checks content/Dock geometry.
+
+**Surface ownership matrix**
+
+| Surface | Rendering owner | Shell suppression | Body lock | Focus/exit owner | Remaining risk |
+|---|---|---|---|---|---|
+| Catalog base page | Hamper Page | No | No | Page navigation | Verify Journey exit while transient work exists (BIZ-02/03) |
+| Desktop Product Detail | Hamper Page local inspector | Not blocking persistent Shell by current predicate | No | Hamper local detail return focus | Validate desktop interaction and focus semantics |
+| Mobile Product Detail | Hamper Page local sheet | Yes while detail presence remains | Yes | `useModalFocus` + detail return-focus ref | Verify overlapping/nested sheet transition on real iOS |
+| Add Destination | Hamper Page motion sheet | Yes through full presence/exit | Yes | Destination focus hook + Escape close | Business purpose currently expressed as Draft destination |
+| Mobile active inspector | Hamper Page | Yes | Yes | Draft panel focus hook and return-focus ref | Surface is Draft-shaped; replace with task/Gift Set workspace |
+| Desktop active inspector | Hamper Page contextual panel | No | No | Page-level focus | Validate desktop split-pane density and responsive resize |
+| Draft Library list | Child route-like return surface within feature | Not by itself unless child modal open | Not by itself | Child navigation/back action | Wrong business object/library model |
+| Draft Library rename/delete dialog | Draft Library owns dialog; Page coordinates visibility | Yes via child callback | Yes via parent signal | Child dialog's local focus hook | Retain parent/child coordination pattern if recovery dialogs remain |
+| Scanner | BarcodeScanner portal; Page owns mount | Yes | Yes | Scanner close coordinator + focus restoration | Hardware/permission/background interruption requires device acceptance |
+| Delete Draft confirmation | Page-owned confirmation | Yes | Yes | Page local focus hook | Delete operation is Draft CRUD; replace with explicit abandon/clear transient policy |
+| Tết overview | Tết page | No | No | Journey/Shell | Entry text still promises “lưu danh sách dùng chung”; align after lifecycle/commit design |
+
+**Important nuance:** desktop Product Detail and desktop inspector are intentionally non-blocking contextual surfaces under the current predicate; mobile modal surfaces suppress the persistent Shell and lock body scrolling. This is a responsive ownership difference, not evidence that every desktop inspector is a modal.
+
+### 10.6 ED/runtime acceptance limits
+
+The authenticated Shell browser suite is materially stronger than the isolated VS-01/02 fixtures: it enters from real Home and Tết, mounts the Journey/Shell providers, and checks overlay suppression, body lock, focus, return focus and Dock clearance. Preserve this distinction in test reporting.
+
+Still not proven by this source audit:
+- actual iOS Safari and Android camera permission/focus/scroll behavior on physical devices;
+- screen-reader announcement order and VoiceOver/TalkBack traversal;
+- keyboard-only desktop journey across all modal and contextual surfaces;
+- every global stacking context, portal collision and overlay z-index across all app features;
+- interruption during animation, app background/foreground, route pop and employee switch under all overlay states;
+- staff workflow usability or operational suitability.
+
+The prior ED audit's open findings remain open unless explicitly closed by their own acceptance gates. RA-02B does not close visual language, motion physics, complete journey design or device acceptance.
+
+### 10.7 Component/surface decision register
+
+| ID | Item | Decision | Preconditions |
+|---|---|---|---|
+| RA02B-01 | `HamperCatalogExperience` | Keep as temporary active route host; redesign responsibility boundaries | RA-03 command/session model and ED surface architecture |
+| RA02B-02 | `HamperDraftLibraryView` + `hamper-vs02.css` | Replace user-facing Draft Library with transient recovery/continuation | BIZ-01..05 policy and migration/recovery proof |
+| RA02B-03 | `HamperProductResults` | Candidate retire or reuse; not active route consumer found | Replacement Catalog tests and final component API |
+| RA02B-04 | `HamperProductDetailSheet` | Candidate retire/consolidate; active route owns local detail | Product Detail behavior parity and accessibility tests |
+| RA02B-05 | `HamperLibraryView` | Do not reactivate; legacy flat list | New committed nested Collection list/detail journey |
+| RA02B-06 | `HamperSelectedProductsPanel` | Do not reactivate as Gift Set editor | Nested Gift Set composition replaces flat basket |
+| RA02B-07 | `HamperArchiveConfirmation` | Candidate reuse/rebuild after archive policy | BIZ-13 and committed list/detail |
+| RA02B-08 | `hamperBuilder.css` | Legacy candidate retirement | Full import/selector/test/build proof |
+| RA02B-09 | `hamper-vs01.css` | Keep temporarily; redesign with new ED surface owners | Surface architecture, responsive parity |
+| RA02B-10 | Shell overlay registry/body lock | Keep shared platform owners | No duplicate overlay or body-lock service |
+| RA02B-11 | Authenticated Shell fixture | Keep as required integration harness | Update assertions with corrected journey |
+| RA02B-12 | Source-pattern tests | Replace brittle fingerprints incrementally | Behavior/contract tests cover target model |
+
+### 10.8 RA-02B closure status
+
+| Audit dimension | Status | Evidence |
+|---|---|---|
+| Production route chain | **Closed at source level** | App → Authenticated Shell/Journey → Tết → adapter → active experience |
+| Active route consumer graph | **Closed for named components** | Direct imports/re-exports and render sites inspected |
+| Named legacy/test-only consumers | **Closed for named components** | Presentation fixture and source-contract script references identified |
+| Test/fixture distinction | **Closed for Hamper suites inspected** | Isolated presentation vs authenticated Shell fixture classified |
+| Local stylesheet imports | **Closed for named Hamper stylesheets** | VS-01/VS-02 direct imports; legacy CSS no production import found |
+| Complete global CSS cascade/stacking graph | **Open** | Requires broader app-wide computed-style/runtime sweep |
+| Shell/Journey/Dock ownership | **Closed at source level** | Tết registration, Shell context and PersistentShellNavigation inspected |
+| Hamper overlay/body-lock/focus ownership | **Closed at source level** | Active route, focus hook, shared lock hook and integrated fixture inspected |
+| Physical device/accessibility acceptance | **Open** | Not performed in this audit |
+| Staff workflow observation | **Open** | Source audit cannot substitute for store observation |
+| Destructive component/store retirement | **Not authorized** | Requires RA-03/RA-04, migration and test proof |
+
+### 10.9 Required next gates
+
+1. **RA-03 — PCR-01 transient Working State architecture:** replace Draft entity/ID/API with task/session state; define persistence start, recovery, retention, multi-session and employee handover policy; preserve atomic local writes, commit intent, idempotency, revision/CAS, LKG and authoritative reconciliation.
+2. **RA-04 — live DEV Supabase forensic audit:** inspect current schema, migration history, RPCs, RLS, triggers, Realtime publication and client call sites. No Production mutation.
+3. **ED reconciliation:** define complete journey, surface/layout ownership, desktop/mobile compositions, typography/color/spacing, component contracts, motion physics, focus/scroll/overlay behavior and accessibility before implementation slices.
+4. **Consumer-led retirement:** remove legacy components/CSS/stores only after every runtime/test/script/dynamic import and migration consumer is accounted for and replacement tests pass.
+
+**RA-02B conclusion:** The current runtime has one active Catalog-first route and one active Draft Library branch, surrounded by a parallel legacy flat UI/test lineage. Shell and overlay coordination are shared-platform-owned and should be preserved. The immediate architectural correction is not to clean up old files; it is to replace the Draft-shaped task model while retaining valid recovery, commit, cache, Shell and synchronization guarantees.
