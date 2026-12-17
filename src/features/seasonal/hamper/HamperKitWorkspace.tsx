@@ -185,12 +185,14 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
   const updateActiveCard = useCallback(() => {
     const rail = scrollRef.current;
     if (!rail) return;
-    const center = rail.scrollLeft + rail.clientWidth / 2;
+    const railBounds = rail.getBoundingClientRect();
+    const center = railBounds.left + rail.clientWidth / 2;
     const cards = Array.from(rail.querySelectorAll<HTMLElement>('[data-capability-card]'));
     let nearest = 0;
     let distance = Number.POSITIVE_INFINITY;
     cards.forEach((card, index) => {
-      const cardCenter = card.offsetLeft + card.offsetWidth / 2;
+      const cardBounds = card.getBoundingClientRect();
+      const cardCenter = cardBounds.left + cardBounds.width / 2;
       const nextDistance = Math.abs(center - cardCenter);
       if (nextDistance < distance) { distance = nextDistance; nearest = index; }
     });
