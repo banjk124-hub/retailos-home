@@ -65,15 +65,6 @@ export default function TetSeasonalPage() {
               </div>
               <span className="tet-seasonal-spotlight__status">Sắp triển khai</span>
             </article>
-            <article className="tet-seasonal-spotlight tet-seasonal-spotlight--kit">
-              <span className="tet-seasonal-spotlight__art"><Gift size={34} strokeWidth={1.4} /></span>
-              <div>
-                <span className="tet-seasonal-spotlight__kicker">READY-MADE SETS</span>
-                <h3>Hamper Kit</h3>
-                <p>Không gian giới thiệu các bộ quà Tết được chuẩn bị sẵn theo bộ.</p>
-              </div>
-              <span className="tet-seasonal-spotlight__status">Sắp triển khai</span>
-            </article>
           </div>
         </section>
       </div>
