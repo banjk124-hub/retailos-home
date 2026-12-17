@@ -491,6 +491,8 @@ The exact live Hamper Kit entry card becomes the workspace background. It is not
 
 - Back returns to the exact Seasonal overview context and restores focus to the invoking Hamper Kit card.
 - Reverse the shared-card expansion to the original card bounds when the source Page is still mounted. If interrupted or source geometry is unavailable, settle safely to the parent View without a visual jump.
+- Workspace clusters retreat with their own reverse choreography while the card contracts: Picked List, capability group/cards, title, header and ornaments do not disappear in one abrupt cut. The exit timelines overlap the card morph and finish before the View unmounts.
+- Cancel the opening FLIP before measuring the reverse geometry. Cancel the completed reverse fill effect before restoring the source card's normal layout; retain and clean all animation handles on unmount/navigation.
 - The compact state belongs to the existing Shell dock; leaving the workspace restores its normal presentation.
 
 ### 10.3 Interaction micro-motion
