@@ -7,7 +7,7 @@
 
 ## 1. Architectural objective
 
-Provide three independently owned Hamper capabilities that consume the existing Seasonal normalized product projection, preserve separate feature caches and local transient Working State, and publish only confirmed Display/Customer Hampers as authoritative shared records.
+Provide three independently owned Hamper capabilities with separate feature caches and local transient Working State. Display and Customer consume the existing Seasonal normalized product projection for loose-product selection. Ready-made consumes a separate upstream supplied-kit feed and may resolve validated references to Seasonal products where applicable. Publish only confirmed Display/Customer Hampers as authoritative shared records.
 
 The architecture must preserve:
 - one authoritative Seasonal product source path;
@@ -53,33 +53,31 @@ The current `displayPriceRaw` is a raw value. `GIÁ BÁN` and other source field
 - The Seasonal derived cache emits `retailos:seasonal-derived-cache-updated` after a successful derived-cache reconciliation.
 - Feature processing remains Feature-owned. Do not add a central business dependency registry, universal recalculation engine, scheduler or Feature Cache coordinator.
 
-Hamper consumes the Seasonal derived projection, not the raw source sheet. The implementation must bridge successful Seasonal-derived-cache changes to each relevant Hamper consumer and must re-read the authoritative local Seasonal cache. An event payload is only an invalidation hint. Do not assume the raw Shared Cache event means the derived Seasonal cache is already committed.
+Display and Customer consume the Seasonal derived projection, not the raw source sheet. Their implementations must bridge successful Seasonal-derived-cache changes to the relevant feature consumers and reread the authoritative local Seasonal cache. An event payload is only an invalidation hint. Do not assume the raw Shared Cache event means the derived Seasonal cache is already committed. Ready-made is different: its primary source is the as-yet-unknown upstream supplied-kit feed; it may resolve references against Seasonal products but must not treat Seasonal as the source of the supplied kit itself.
 
 ## 3. Target data flow
 
 ```text
-Publisher / Snapshot release
-        |
-        v
-Data Platform Shared Local Cache
-  dataset:ton-gia
-        |
-        v
-Existing Seasonal processor
-        |
-        v
-Seasonal Shared Derived Cache
-  retailos-seasonal-derived-cache
-        |
-        +----------------------+----------------------+
-        |                      |                      |
-        v                      v                      v
-Ready-made Kit Cache     Display Hamper Cache   Customer Hamper Cache
-        |                      |                      |
-        | read-only            | transient work       | transient work
-        | supplied kit feed    | + feature output     | + feature output
-        | + Seasonal refs      |                      |
-        |                      v                      v
+Upstream supplied-kit feed              Publisher / Snapshot release
+          |                                      |
+          v                                      v
+Ready-made Kit Cache                 Data Platform Shared Local Cache
+  supplied kits + version              dataset:ton-gia
+  + validated Seasonal refs                      |
+          |                                      v
+          |                            Existing Seasonal processor
+          |                                      |
+          |                            Seasonal Shared Derived Cache
+          |                              retailos-seasonal-derived-cache
+          |                                      |
+          |                         +------------+------------+
+          |                         |                         |
+          v                         v                         v
+  Read-only catalog          Display Hamper Cache     Customer Hamper Cache
+  supplied kit feed          transient work           transient work
+  + Seasonal refs             + feature output         + feature output
+                                  |                         |
+                                  v                         v
         |               Explicit commit         Explicit commit
         |                      |                      |
         |                      +----------+-----------+
@@ -104,7 +102,7 @@ The ready-made feed is a separate upstream dependency not yet identified. Its so
 
 ## 4. Cache ownership and separation
 
-The three feature caches are mandatory and independent. The picked-list replica is a fourth, separate read cache.
+The three feature caches are mandatory and independent. Display and Customer depend on the Seasonal normalized product projection; Ready-made depends on its own upstream supplied-kit feed and optionally validated Seasonal product references. The picked-list replica is a fourth, separate read cache.
 
 | Cache | Owner | Contains | Must not contain |
 |---|---|---|---|
@@ -320,9 +318,9 @@ Do not ask the owner to choose a library, cache engine, database object name or 
 
 ## 12. PCR-01 acceptance criteria for Hamper
 
-- Each of the three capabilities has its own feature cache, schema/version and processing identity.
+- Each capability has its own feature cache, schema/version and processing identity. Display/Customer also record Seasonal input identity; Ready-made records its upstream feed identity and any referenced Seasonal projection identity.
 - Picked-list committed replica is separate from all three feature caches.
-- Seasonal cache remains the only normalized product projection; no duplicate parser or Supabase product lookup.
+- Seasonal cache remains the normalized projection for loose products and referenced Seasonal items; Ready-made supplied-kit records retain their distinct upstream source. No duplicate Seasonal parser or Supabase product lookup.
 - Feature consumers reconcile independent of route mounting and skip unchanged inputs.
 - LKG remains usable during refresh/recompute/failure.
 - Feature output and processed identity commit atomically and are verified by read-back.
