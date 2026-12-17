@@ -1,6 +1,6 @@
 # Feature Experience Record — Hamper Kit
 
-**Status:** Architecture documented; three visual directions and responsive compositions prototyped; visual direction remains unapproved pending owner review. Runtime choreography remains a prototype candidate, not an accepted app-runtime behavior.  
+**Status:** Architecture and owner-directed VS-00 art/interaction decisions documented; revised standalone prototype smoke-tested. Shared-card FLIP, Mobile center-focused carousel and collapsible local dock are selected for the VS-00 implementation; actual React/Shell/device acceptance remains pending.  
 **Owner approval scope:** Three peer capabilities, their purpose and the picked-list output structure.  
 **Last verified source commit:** `ab843fd9c7a22b5ec5df8394ddda494179669ca6`  
 **Related domain contract:** [Hamper business model](../../../seasonal/hamper/BUSINESS_MODEL.md)  
@@ -316,6 +316,6 @@ A prototype may challenge the proposed layout or discover a better interaction. 
 
 The canonical, implementation-oriented specification for the Hamper Kit landing/workspace View lives in [HMP-VS-00 — Hamper Kit Workspace](../../../seasonal/hamper/view-specs/VS-00-HAMPER-KIT-WORKSPACE.md). It refines the provisional landing composition and records the navigation host, exact content hierarchy, capability readiness, Picked List data truth, Desktop/Mobile composition, concept directions, prototype palette/type values, interaction states, per-element choreography, technology selection, accessibility and acceptance.
 
-**Important refinement:** the earlier horizontal mobile Spotlight rail in §3.2 was a proposal, not an owner-approved requirement. VS-00 recommends a vertical stack for initial prototype because all three peer choices remain discoverable without hidden horizontal overflow. This remains open to evidence and owner review.
+**Owner-directed VS-00 refinement:** Mobile uses a horizontal center-focused carousel with elevated active card and adjacent previews. Entry expands the original Hamper Kit card to the full workspace before element-specific reveals. A feature-local dock collapses to the lower-right edge and opens only on demand. See the canonical VS-00 spec for behavior and technology decisions.
 
 The current runtime still contains only the static Hamper Kit entry Spotlight. The new workspace View and Picked List are not implemented. Capability cards must not be wired to placeholder business actions; they become interactive only when their actual destination slices exist. Picked List must distinguish a missing integration from a verified empty committed projection.
