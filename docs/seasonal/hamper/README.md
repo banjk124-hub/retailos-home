@@ -7,11 +7,12 @@
 
 ## Start here
 
-1. [Business model](./BUSINESS_MODEL.md) — the three capabilities, business objects, confirmed rules and unresolved decisions.
-2. [Experience Design record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md) — the complete ED architecture, journeys, surfaces, layout, visual language, interaction and motion choreography.
-3. [PCR-01 Data Architecture](./PCR01_DATA_ARCHITECTURE.md) — Seasonal inputs, feature-owned caches, transient Working State, commit, Supabase and reconciliation.
-4. [Roadmap](./ROADMAP.md) — restructured phases, dependencies, vertical slices and acceptance gates.
-5. [Implementation Status](./IMPLEMENTATION_STATUS.md) — current verified source, data and delivery state.
+1. [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARCHITECTURE-GATE.md) — integrated decisions, blockers, implementation boundaries and exit criteria.
+2. [Business model](./BUSINESS_MODEL.md) — the three capabilities, business objects, confirmed rules and unresolved decisions.
+3. [Experience Design record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md) — the complete ED architecture, journeys, surfaces, layout, visual language, interaction and motion choreography.
+4. [PCR-01 Data Architecture](./PCR01_DATA_ARCHITECTURE.md) — Seasonal inputs, feature-owned caches, transient Working State, commit, Supabase and reconciliation.
+5. [Roadmap](./ROADMAP.md) — restructured phases, dependencies, vertical slices and acceptance gates.
+6. [Implementation Status](./IMPLEMENTATION_STATUS.md) — current verified source, data and delivery state.
 
 ## Owner-confirmed capability model
 
