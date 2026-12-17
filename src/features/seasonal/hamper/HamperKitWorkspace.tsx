@@ -188,6 +188,18 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     requestAnimationFrame(() => entryRef.current?.focus({ preventScroll: true }));
   }, [open, onWorkspaceChange, prefersReducedMotion]);
 
+  const focusCapability = useCallback((index: number) => {
+    setActiveIndex(index);
+    const rail = scrollRef.current;
+    const mobileRoot = entryRef.current?.closest('.authenticated-shell-root--mobile');
+    const card = rail?.querySelector<HTMLElement>(`[data-capability-card="${CAPABILITIES[index].id}"]`);
+    if (!rail || !card || !mobileRoot) return;
+    const railBounds = rail.getBoundingClientRect();
+    const cardBounds = card.getBoundingClientRect();
+    const left = rail.scrollLeft + cardBounds.left - railBounds.left - (rail.clientWidth - cardBounds.width) / 2;
+    rail.scrollTo({ left, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+  }, [prefersReducedMotion]);
+
   const updateActiveCard = useCallback(() => {
     const rail = scrollRef.current;
     if (!rail) return;
@@ -261,7 +273,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
                 {CAPABILITIES.map((item, index) => {
                   const Icon = item.icon;
                   return (
-                    <article key={item.id} className={`hamper-capability hamper-capability--${item.tone}${activeIndex === index ? ' is-centered' : ''}`} data-capability-card={item.id} tabIndex={0} onFocus={() => setActiveIndex(index)} onPointerDown={() => setActiveIndex(index)}>
+                    <article key={item.id} className={`hamper-capability hamper-capability--${item.tone}${activeIndex === index ? ' is-centered' : ''}`} data-capability-card={item.id} tabIndex={0} onFocus={() => focusCapability(index)} onClick={() => focusCapability(index)}>
                       <span className="hamper-capability__number">0{index + 1}</span>
                       <span className="hamper-capability__icon"><Icon size={24} strokeWidth={1.55} /></span>
                       <span className="hamper-capability__eyebrow">{item.eyebrow}</span>
