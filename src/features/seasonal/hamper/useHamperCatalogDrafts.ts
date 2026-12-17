@@ -243,13 +243,17 @@ export function useHamperCatalogDrafts() {
             ? {
                 ...line,
                 quantityPerSet: Math.min(999, line.quantityPerSet + quantityPerSet),
-                savedItem: captureWorkingProductSnapshot({
-                  lineId: line.lineId,
-                  product,
-                  quantityPerSet: Math.min(999, line.quantityPerSet + quantityPerSet),
-                  catalogMeta,
-                  baseCollectionId: session.baseCollectionId,
-                }),
+                // Preserve the original captured price/provenance when quantity is increased.
+                // A missing legacy snapshot is populated once from the current validated catalog row.
+                savedItem: line.savedItem
+                  ? { ...line.savedItem, quantity: Math.min(999, line.quantityPerSet + quantityPerSet) }
+                  : captureWorkingProductSnapshot({
+                      lineId: line.lineId,
+                      product,
+                      quantityPerSet: Math.min(999, line.quantityPerSet + quantityPerSet),
+                      catalogMeta,
+                      baseCollectionId: session.baseCollectionId,
+                    }),
               }
             : line)
           : (() => {
