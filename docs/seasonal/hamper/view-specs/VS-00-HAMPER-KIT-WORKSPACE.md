@@ -637,6 +637,7 @@ Technology is selected per responsibility. This is a VS-00 recommendation, not a
 1. Accept or revise Hamper Atelier visual direction.
 2. Review mobile vertical stack against earlier horizontal-rail proposal.
 3. Review local View transition character/timing in actual RetailOS runtime.
+4. Confirm whether the local “Quay lại Tết” action replaces the current Page-level “Về Home” shortcut while Shell Home remains available, or whether both distinct destinations need visible controls. The prototype currently explores replacement; this is not an owner-approved navigation decision.
 
 These are experience/art-direction decisions. They do not reopen RD-04 business/data contracts.
 
@@ -662,9 +663,11 @@ A standalone interactive HTML prototype was prepared outside the RetailOS applic
 - B. Retail Operations Board — compact neutral surfaces and denser operational scan pattern.
 - C. Seasonal Campaign Gallery — warmer seasonal treatment and more expressive surface color.
 
-The prototype includes the Seasonal entry context, local workspace open/Back, three peer Spotlights, Picked List not-integrated state, Desktop and Mobile compositions, a Tablet exploratory layout (not a support decision), keyboard Escape, focus transfer/return and Reduced Motion control. It creates no Working State, sample business record, cache, network request or Realtime connection.
+The prototype includes the Seasonal entry context, local workspace open/Back, three peer Spotlights, Picked List not-integrated state, Desktop and Mobile compositions, a Tablet exploratory layout (not a support decision), keyboard Escape, focus transfer/return and Reduced Motion control. Its current workspace topbar replaces the existing Page-level “Về Home” shortcut with “Quay lại Tết”, while the Shell Home item remains. This navigation composition is an exploration choice pending owner review. The prototype creates no Working State, sample business record, cache, network request or Realtime connection.
 
 Chromium smoke checks: three capability Spotlights render; Mobile widths 390/360/320 CSS px show no horizontal overflow; cards reflow without clipping; 200% browser-zoom simulation shows no horizontal overflow; Back restores focus to the Hamper entry; Escape during entry returns to the parent; Reduced Motion opens the View without spatial animation. Candidate normal-text contrast checks for the three directions were 4.78:1 (A), 4.58:1 (B) and 4.86:1 (C); candidate focus and status treatments were 5.72:1 and 5.61:1. These are prototype color-pair checks, not a full WCAG audit of the application.
+
+Comparative outcome: A is the strongest overall balance of seasonal identity and operational readability; B is the strongest scan-density fallback; C is the most campaign-oriented and is not recommended for a daily operational workspace without genuine approved campaign imagery. The recommended exploration is A's visual language with selected B-style status/divider discipline. This remains a recommendation, not an owner decision.
 
 Not tested by this prototype: integration into the real React Page/Shell lifecycle, screen-reader behavior, actual iOS Safari/Android Chrome, physical device performance, or production CSS collision. Tablet remains review-required. Prototype evidence narrows the design choices but does not select an owner-approved direction.
 
