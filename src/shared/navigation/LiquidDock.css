@@ -354,7 +354,7 @@
  .mobile-shell-navigation .liquid-dock.is-compact{right:max(10px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));left:auto;width:48px;margin:0;transform:none}
  .mobile-shell-navigation .liquid-dock.is-compact.is-compact-expanded{width:min(390px,calc(100vw - 24px))}
 }
-@media(prefers-reduced-motion:reduce){.liquid-dock.is-compact{transition:none!important}}
+@media(prefers-reduced-motion:reduce){.liquid-dock.is-compact,.liquid-dock.is-compact .liquid-dock__compact-toggle{transition:none!important}}
 
 .liquid-dock.is-compact .liquid-dock__compact-toggle{transition:transform 180ms cubic-bezier(.2,1.25,.3,1),box-shadow 180ms ease}
 .liquid-dock.is-compact .liquid-dock__compact-toggle:active{transform:scale(.94)}
