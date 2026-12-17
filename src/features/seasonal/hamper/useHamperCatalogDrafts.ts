@@ -401,7 +401,7 @@ export function useHamperCatalogWorkingSession() {
     const ownerId = userId;
     if (!ownerId || currentOwnerIdRef.current !== ownerId) return false;
     const session = workingSessions.find((item) => item.workingSessionId === workingSessionId);
-    if (!session) { setError('Không tìm thấy công việc chưa xác nhận trong thư viện hiện tại. Hãy làm mới trước khi xóa.'); return false; }
+    if (!session) { setError('Không tìm thấy công việc chưa xác nhận trong danh sách tiếp tục hiện tại. Hãy làm mới trước khi bỏ công việc.'); return false; }
     if (session.commitIntent) { setError('Công việc chưa xác nhận đang có giao dịch lưu chưa xác định; không thể xóa.'); return false; }
     try {
       await abandonWorkingSession(ownerId, workingSessionId, session.localRevision);
@@ -464,7 +464,7 @@ export function useHamperCatalogWorkingSession() {
       setActiveSession(restored);
       setSelectedGiftSetIdState(restored.lastSelectedGiftSetId ?? restored.collection.giftSets[0]?.giftSetId ?? null);
       await refreshWorkingSessions(ownerId);
-      if (currentOwnerIdRef.current === ownerId) setNotice('Đã khôi phục công việc chưa xác nhận vào thư viện trên thiết bị này.');
+      if (currentOwnerIdRef.current === ownerId) setNotice('Đã khôi phục công việc chưa xác nhận vào danh sách công việc cần tiếp tục trên thiết bị này.');
       return restored;
     } catch (cause) {
       if (currentOwnerIdRef.current === ownerId) setError(cause instanceof Error ? cause.message : 'Không thể khôi phục công việc chưa xác nhận.');
