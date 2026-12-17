@@ -75,7 +75,8 @@ Hamper must:
 - Display and Customer consume the committed Seasonal derived cache, not raw Shared Cache rows;
 - Ready-made consumes its own validated upstream feed and may resolve explicit product references against the Seasonal derived cache;
 - treat events as invalidation hints and reread the authoritative local IndexedDB projection;
-- not build another parser, product catalog, network product lookup or central processing coordinator;
+- do not duplicate the Seasonal `ton-gia` parser or create an alternate lookup for loose products; Ready-made may own a feed adapter/parser once its upstream contract is supplied, and must not invent that contract;
+- do not add a central processing coordinator;
 - own its own feature interpretation, processor, cache, Working State and processed-input identity;
 - invalidate/recompute only the capability output affected by a changed Seasonal input.
 
