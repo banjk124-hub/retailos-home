@@ -86,7 +86,7 @@ test('02C authenticated Shell integration keeps Hamper modal ownership, focus an
   await createDestination.getByRole('button', { name: 'Xác nhận thêm' }).click();
   await expect(page.locator('.hamper-vs01__active-draft-name')).toContainText('02C draft modal fixture');
   await expect(createDestination).toHaveCount(0);
-  await page.locator('.hamper-vs01__header-actions').getByRole('button', { name: /^Công việc/ }).click();
+  // Adding the first Product Line opens the Working Session drawer by design.
   const workDrawer = page.locator('.hamper-vs01__draft-inspector');
   await expect(workDrawer).toBeVisible();
   await workDrawer.getByRole('button', { name: 'Công việc cần tiếp tục' }).click();
