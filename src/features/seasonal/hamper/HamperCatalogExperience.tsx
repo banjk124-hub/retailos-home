@@ -276,9 +276,9 @@ export default function HamperBuilder({ isOffline, employeeName, onBack }: Props
         </div>
         <div className="hamper-vs01__header-actions">
           <span className="hamper-vs01__employee">{employeeName}</span>
-          <MotionButton variant="control" type="button" className={recoveryViewOpen ? 'is-active' : ''} onClick={() => {
-            vm.setWorkingPanelOpen(false);
-            setRecoveryViewOpen(true);
+          <MotionButton variant="control" type="button" className={vm.workingPanelOpen || recoveryViewOpen ? 'is-active' : ''} onClick={() => {
+            setRecoveryViewOpen(false);
+            vm.setWorkingPanelOpen(true);
           }}>
             <Icon icon={ClipboardList} size={17} /> Công việc <span className="hamper-vs01__count">{vm.workingSessions.length + vm.quarantinedSessions.length}</span>
           </MotionButton>
