@@ -161,3 +161,10 @@ Not approved by the current capability brief:
 - printing/export/share, handover checklist, approvals, reporting or employee handoff.
 
 These are not silently included in implementation. Each candidate requires a real business actor, trigger, source of truth, privacy impact and acceptance criteria.
+
+
+## 8. Integrated architecture gate
+
+See [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARCHITECTURE-GATE.md) for the source-verified decisions and implementation consequences covering product identity, price/promotion, stock, Working State, customer privacy, authorization, commit/reconciliation and deferred capabilities.
+
+Do not treat historical PR #369 fields as silently reapproved. Customer field necessity, local persistence and visibility require explicit revalidation. The price contract and trusted site/feature authorization are hard prerequisites for monetary commit and Supabase writes. Ready-made feed integration and committed-record management remain separately gated.
