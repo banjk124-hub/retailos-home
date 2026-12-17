@@ -119,7 +119,7 @@ The lifecycle is capability-owned and local-only:
 1. No Working State is created merely by opening a Spotlight or browsing the catalog.
 2. Create the transient context on the first meaningful mutating action (e.g. adding a product or entering customer planning data).
 3. Persist changes locally after a successful state transition; do not wait for cloud sync.
-4. Keep one active composition context per capability and authenticated employee/device in the first release. Customer context is the parent and can contain multiple Gift Sets/Hampers; employees do not select a target basket for every product line.
+4. First-release interaction default: one active composition context per capability and authenticated employee/device. Customer context is the parent and can contain multiple Gift Sets/Hampers; employees do not select a target basket for every product line. This is a reversible workflow simplification, not a universal data-model limitation. Validate against real concurrent-customer work during VS-02 ED; if parallel customer contexts are operationally necessary, design explicit context switching/recovery without reviving Draft Library CRUD.
 5. If an active context exists on re-entry, offer **Continue** or an explicit **Discard and start over**. Do not expose a Draft Library, Draft CRUD, rename/archive or a list of user-managed Draft entities.
 6. Switching capability does not delete another capability's Working State.
 7. A failed or uncertain commit freezes the exact intent/request identity and requires reconciliation before another commit attempt.
@@ -349,7 +349,7 @@ Record each answer in BUSINESS_MODEL.md and this gate before schema/UI behavior 
 | HMP-ADR-011 | First-release committed records immutable; management deferred | Closed for initial scope |
 | HMP-ADR-012 | Ready-made cross-use disabled | Closed |
 | HMP-ADR-013 | Per-View technology chosen by ED/runtime evidence; no single-stack mandate | Closed |
-| HMP-ADR-014 | One active Working State per capability/account/device; Customer parent contains multiple Gift Sets | Closed for first-release interaction model |
+| HMP-ADR-014 | One active Working State per capability/account/device; Customer parent contains multiple Gift Sets | Proposed first-release default; validate during VS-02 ED |
 | HMP-ADR-015 | Exact transient retention/expiry | Open pending privacy/owner decision |
 
 **Final gate statement:** The architecture is sufficiently defined to begin VS-00 and safe, non-monetary Display discovery. It is not permission to implement price-dependent commit, Customer PII persistence or Supabase Hamper writes until their open decisions and trusted authorization boundary are closed.
