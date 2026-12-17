@@ -336,3 +336,14 @@ Do not ask the owner to choose a library, cache engine, database object name or 
 - Customer PII is scoped, minimized and absent from invalidation payloads/diagnostics.
 - Offline, account-switch, multi-tab, interrupted commit, cursor-gap and two-device cases are tested.
 - No schema, RPC, migration, Realtime channel or Production change is treated as approved by this architecture document alone.
+
+
+## 13. Integrated architecture gate and implementation blockers
+
+The binding decision and readiness matrix is [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARCHITECTURE-GATE.md).
+
+The source audit confirms that the Seasonal projection preserves `displayPriceRaw` and raw source columns but does not expose a validated applied-price/promotion contract. Therefore price-dependent totals and commit remain blocked; no Hamper implementation may infer applied price from a display string or raw source cell.
+
+AUTH establishes employee identity and live session, but does not provide a complete module permission matrix or a verified Hamper site/branch authorization claim. Client `EmployeeSession` fields are presentation context, not server authorization. Supabase Hamper schema/RLS/RPC/Realtime writes remain blocked until trusted scope, customer PII policy and server-side permissions are approved.
+
+The first-release Working State is local-only and distinct from any business Draft. Customer PII persistence, expiry and at-rest protection are not specified by the current AUTH contract and must be approved before Customer recovery is implemented. See the gate for the full commit, ambiguity, stock, retry and reconciliation contracts.
