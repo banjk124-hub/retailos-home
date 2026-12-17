@@ -14,7 +14,7 @@
 - PR #371 clean-slated the former Hamper implementation and DEV feature schema. PR #375 merged only a static Hamper Kit entry Spotlight; main CI run 49989116714 passed on d5851db6043f1f8f7528fda0532413ecf3bbf945.
 - The current owner-confirmed product model has three peer capabilities: ready-made supplied kits, independently picked display Hampers and customer-order Hampers. The lower picked list is a committed output of Display + Customer only.
 - Pre-commit work is transient local Working State, not a user-managed Draft business entity. Only authoritative successful commit creates a shared Hamper.
-- The Hamper domain tree and ED/PCR-01 architecture are being established in the current documentation workstream. No Hamper runtime, feature cache, replacement Supabase schema/RPC, Realtime consumer or ready-made feed is implemented.
+- HMP-RD-04 Architecture Gate and slice-specific blockers are recorded in `docs/seasonal/hamper/HMP-RD-04-ARCHITECTURE-GATE.md`; the documentation workstream is PR #376. VS-00 and safe non-monetary Display discovery may proceed after view-level ED specification. Price-dependent commit, Customer PII persistence and Supabase writes remain blocked. No Hamper runtime, feature cache, replacement Supabase schema/RPC, Realtime consumer or ready-made feed is implemented.
 - Do not resume legacy VS-01/VS-02, Draft Library, old IndexedDB stores or historical Hamper migrations as current implementation instructions. See docs/seasonal/hamper/ROADMAP.md for the new sequence.
 
 ## Current AUTH platform role
