@@ -162,7 +162,7 @@ The gate record, not this coordination summary, owns the detailed decisions and 
 | Lane | Feature + Experience Design |
 | Objective | Specify the landing workspace hosted inside the existing Seasonal Tết Page before runtime implementation |
 | Owner / executor | Product owner reviews visual/interaction direction; implementation agent owns prototype, source audit and delivery evidence |
-| Branch / PR | `docs/hamper-vs-00-workspace-spec`; PR opened after documentation validation |
+| Branch / PR | `docs/hamper-vs-00-workspace-spec`; PR #377 open |
 | Base | DEV main `ab843fd9c7a22b5ec5df8394ddda494179669ca6` |
 | Owned paths | `docs/seasonal/hamper/view-specs/VS-00-HAMPER-KIT-WORKSPACE.md`, Hamper roadmap/status/README, feature Experience Record and this coordination entry |
 | Consumed contracts | HMP-RD-04, Business Model, PCR-01 Data Architecture, ED Workflow/Experience Engine/Engineering Tree/Quality Gates, PCR-01 v1.2, Experience System, Journey/Shell, Platform Capability Matrix |
@@ -171,6 +171,6 @@ The gate record, not this coordination summary, owns the detailed decisions and 
 | State | Specification documented; not implemented; prototype/owner review pending |
 | Evidence | Source audit of `TetSeasonalPage.tsx`, Journey registry, Seasonal styles and destination tests; no runtime change |
 | Gaps | Visual direction owner approval; prototype/device evidence; final motion tuning |
-| Next action | Build and compare the source-faithful VS-00 prototype, then implement only after direction review |
+| Next action | Review PR #377 and exact-head evidence; then build/compare the source-faithful VS-00 prototype |
 
 VS-00 does not authorize capability workflows, new Journey destinations, caches, database objects, RPC/RLS, Realtime, Worker or Production changes. The detailed domain authority is [HMP-VS-00](../seasonal/hamper/view-specs/VS-00-HAMPER-KIT-WORKSPACE.md).
