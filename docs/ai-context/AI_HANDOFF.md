@@ -15,11 +15,21 @@
 
 ## Latest verified environment state
 
-- Cloudflare Pages Preview check succeeded for commit `c7b05b9`: https://129227fd.retailos-home-eah.pages.dev
+- The previously recorded Cloudflare Pages Preview https://129227fd.retailos-home-eah.pages.dev belongs to the earlier c7b05b9 commit; no new Preview/deployment claim is made for PR #375.
 - Supabase Preview check succeeded against DEV project `vaqljqzriyhcdudpfupk`.
 - The DEV reset migration is recorded as `20261217052549`; the associated legacy schema objects and retained Realtime messages were verified absent.
 - The separate Production Supabase project was not modified. Its last observed status was `INACTIVE`.
 - The Cloudflare URL above is a Preview URL, not a Production promotion.
+
+## Current feature handoff — Hamper Kit rebuild
+
+- Current main contains only the static Hamper Kit entry Spotlight from PR #375; no inner workflow or feature data implementation exists.
+- The former Hamper source and DEV business schema were retired by PR #371. Do not restore the old Draft Library, old stores, old RPCs or historical migrations as a target.
+- Canonical Hamper context: docs/seasonal/hamper/README.md; business rules: BUSINESS_MODEL.md; ED: docs/experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md; PCR-01 data architecture: PCR01_DATA_ARCHITECTURE.md; roadmap/status: ROADMAP.md / IMPLEMENTATION_STATUS.md.
+- Owner-confirmed model: three peer Spotlights (ready-made supplied kits, display pick, customer order); picked list below contains committed Display and Customer records only. Each capability has a separate cache; picked-list replica is separate.
+- No user-managed Draft entity. Before confirmation, retain transient local Working State; after authoritative commit, cache and propagate the real committed Hamper.
+- Active documentation branch: docs/hamper-rebuild-architecture-roadmap, based on main d5851db6043f1f8f7528fda0532413ecf3bbf945. Exact PR/HEAD/CI must be rechecked after the documentation PR is opened.
+- Next gate: HMP-RD-04 architecture closure. No runtime implementation, Supabase migration, Realtime schema or Production action before that gate.
 
 ## Execution rules
 
