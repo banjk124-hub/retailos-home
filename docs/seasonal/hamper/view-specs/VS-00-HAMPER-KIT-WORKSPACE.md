@@ -1,7 +1,7 @@
 # HMP-VS-00 — Hamper Kit Workspace / Landing View Specification
 
 **Specification ID:** HMP-VS-00  
-**Status:** Design specification complete; recommended direction awaits owner review/prototype validation. Not implemented.  
+**Status:** Design specification complete; standalone interactive prototype prepared and smoke-tested. Visual direction awaits owner review. Not implemented in RetailOS runtime.  
 **Authority:** Hamper feature ED for this View; HMP-RD-04 remains authority for business, source, cache, security and commit boundaries.  
 **Baseline:** DEV `main` at `ab843fd9c7a22b5ec5df8394ddda494179669ca6` (PR #376 merge).  
 **Scope:** Entry from Seasonal Tết, workspace composition, three peer capability Spotlights, committed Picked Hamper List presentation, local navigation and first-entry/readiness states.  
@@ -654,4 +654,18 @@ These are experience/art-direction decisions. They do not reopen RD-04 business/
 
 VS-00 specification is complete when this document, linked feature ED record and RD-04 constraints agree. Runtime implementation may begin after owner accepts visual/interaction direction or explicitly authorizes a bounded prototype-first implementation. Completion still requires source, tests, exact-head CI and DEV runtime evidence.
 
-**Current disposition:** specification ready for prototype and owner review; no code or database implementation authorized by this document alone.
+### 15.4 Prototype evidence (exploration only)
+
+A standalone interactive HTML prototype was prepared outside the RetailOS application bundle. It preserves the verified business states and compares:
+
+- A. Hamper Atelier — warm mineral canvas, restrained capability accents and editorial hierarchy.
+- B. Retail Operations Board — compact neutral surfaces and denser operational scan pattern.
+- C. Seasonal Campaign Gallery — warmer seasonal treatment and more expressive surface color.
+
+The prototype includes the Seasonal entry context, local workspace open/Back, three peer Spotlights, Picked List not-integrated state, Desktop and Mobile compositions, a Tablet exploratory layout (not a support decision), keyboard Escape, focus transfer/return and Reduced Motion control. It creates no Working State, sample business record, cache, network request or Realtime connection.
+
+Chromium smoke checks: three capability Spotlights render; Mobile widths 390/360/320 CSS px show no horizontal overflow; cards reflow without clipping; 200% browser-zoom simulation shows no horizontal overflow; Back restores focus to the Hamper entry; Escape during entry returns to the parent; Reduced Motion opens the View without spatial animation. Candidate normal-text contrast checks for the three directions were 4.78:1 (A), 4.58:1 (B) and 4.86:1 (C); candidate focus and status treatments were 5.72:1 and 5.61:1. These are prototype color-pair checks, not a full WCAG audit of the application.
+
+Not tested by this prototype: integration into the real React Page/Shell lifecycle, screen-reader behavior, actual iOS Safari/Android Chrome, physical device performance, or production CSS collision. Tablet remains review-required. Prototype evidence narrows the design choices but does not select an owner-approved direction.
+
+**Current disposition:** specification and exploration prototype are ready for owner review. No RetailOS runtime code, business workflow, cache, database, Worker, Realtime or Production change is authorized by this artifact.
