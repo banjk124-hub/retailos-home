@@ -313,12 +313,12 @@ The landing View is static capability metadata plus the not-integrated Picked Li
 **Owner decision:** a horizontal, centered Spotlight carousel, not a vertical stack.
 
 - The track uses native horizontal scrolling with CSS Scroll Snap; each card has a stable width and centered snap target.
-- The active card is the one nearest the carousel viewport center. It rises optically through scale, vertical offset, elevation/shadow and full opacity. Adjacent cards remain partially visible at lower scale/elevation to communicate that more peers exist.
+- The cards are compact enough to leave adjacent previews and generous breathing room. The card nearest the viewport center rises through controlled scale, vertical offset, layered shadow and a restrained physical settle; adjacent cards remain visible at lower elevation.
 - Active state is derived from measured visibility/center distance, not a hardcoded first-card selection.
 - A deliberate swipe changes the centered card. The page itself remains vertically scrollable; horizontal gesture ownership is limited to the carousel track.
 - All three capability Spotlights remain equal in business priority. Elevation communicates current focus, not capability priority or readiness.
 - Picked List remains in the same vertical page flow below the carousel; no second independent vertical scroller.
-- Respect safe areas and Shell dock. Keep a right-edge clearance for the collapsed feature-local dock handle so it never covers carousel copy or Picked List content.
+- Respect safe areas and the existing Shell dock's compact handle. Reserve the lower-right/bottom gutter so it never covers carousel copy or Picked List content.
 - At widths where a centered card plus useful adjacent peeks cannot be maintained, tune card width/peek geometry rather than silently switching to a vertical stack. Tablet remains separately review-required.
 
 ### 6.3 Tablet
@@ -491,7 +491,7 @@ The exact live Hamper Kit entry card becomes the workspace background. It is not
 
 - Back returns to the exact Seasonal overview context and restores focus to the invoking Hamper Kit card.
 - Reverse the shared-card expansion to the original card bounds when the source Page is still mounted. If interrupted or source geometry is unavailable, settle safely to the parent View without a visual jump.
-- Closing the feature-local dock is independent from leaving the workspace; leaving always collapses it and releases gesture listeners.
+- The compact state belongs to the existing Shell dock; leaving the workspace restores its normal presentation.
 
 ### 10.3 Interaction micro-motion
 
@@ -640,7 +640,7 @@ No Motion/GSAP dependency is justified for this View. Re-evaluate if later workf
 ### 15.1 Owner decisions recorded
 
 1. Art direction must be more expressive/artful, aligned to RetailOS global typography and brand/DS colors, while feature-local Tết/Hamper visual layers retain their own identity.
-2. Mobile uses a horizontal center-focused swipe carousel. The centered Spotlight is elevated/floating; adjacent peer cards remain visible as previews.
+2. Mobile uses a horizontal center-focused swipe carousel with compact cards, visible adjacent previews, negative space and controlled VFX-like lift.
 3. The same Hamper Kit card continuously expands into the workspace and remains its background; content reveals above it during the transformation. Every cluster uses independent, asynchronous choreography rather than one top-down sequence.
 4. The existing Shell Mobile dock itself contracts to a lower-right edge handle as the Hamper workspace opens. Tapping expands that same dock. No second feature dock or duplicate navigation model is created.
 5. Technology selection is delegated to implementation: WAAPI/FLIP for shared-card transition, native CSS Scroll Snap + center geometry for carousel, and CSS + Pointer Events for the local dock. No extra animation dependency is selected.
