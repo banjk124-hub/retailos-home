@@ -143,3 +143,12 @@ Before merging shared contracts:
 - **Closed:** all gates for stated scope complete.
 
 Never infer a later state from an earlier one.
+
+
+## 9. Hamper Kit RD-04 handoff — 2026-12-17
+
+| Track | State | Boundary / next action |
+|---|---|---|
+| HMP-RD-04 Architecture Gate | Documentation decisions recorded on PR #376; exact-head CI must be checked before merge | Canonical decision record: `docs/seasonal/hamper/HMP-RD-04-ARCHITECTURE-GATE.md`. VS-00 and safe non-monetary Display discovery may proceed after View Specification. Price-dependent commit, Customer PII persistence and Supabase writes remain blocked. Ready-made feed is deferred to VS-03; committed management to a separately approved scope. |
+
+The gate record, not this coordination summary, owns the detailed decisions and exit criteria. No runtime/schema/Production work is authorized by this documentation update.
