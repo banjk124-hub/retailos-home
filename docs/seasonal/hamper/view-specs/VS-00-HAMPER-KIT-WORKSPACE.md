@@ -683,7 +683,7 @@ Not tested: integration into the real React Page/Shell lifecycle, screen-reader 
 - On Desktop, the middle capability card is the initial focus surface. On Mobile, the Display card is initially brought to the carousel viewport center; subsequent center identity is measured from actual viewport/card geometry.
 - The centered/focused card is the only card with strong elevation: modestly larger scale, upward float, layered shadow, full opacity/saturation and a restrained spring settle.
 - Non-centered peers remain visually flat, smaller, lower contrast and low-elevation. They remain visible and equal in business priority; the treatment expresses current focus only.
-- Pointer focus and keyboard focus move the active treatment to the corresponding card. Horizontal scrolling/swiping continues to update the center card from geometry.
+- Tapping/clicking or keyboard-focusing a peer moves it to the center on Mobile and applies the active treatment; Desktop focus updates the active surface without changing the three-column layout. Horizontal scrolling/swiping continues to update the center card from geometry.
 - Press feedback is distinct from focus: a press briefly compresses/sinks the card; release returns with bounded elastic settle. The centered card has a shorter, shallower press response so it does not lose its floating hierarchy.
 - Preserve native horizontal touch scrolling/momentum. Do not apply touch-action: pan-y to the cards because it prevents a horizontal gesture that begins on a card from reaching the carousel.
 - Entry reveal animations must release the capability card's transform/opacity to CSS after completion; a persistent WAAPI fill effect must not override the focus-state transforms.
