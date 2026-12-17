@@ -128,7 +128,7 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
     if (target?.isConnected) target.focus();
     else if (detailReturnFocusRef.current?.isConnected) detailReturnFocusRef.current.focus();
   };
-  const workingPanelRef = useModalFocus<HTMLElement>(isMobileViewport && vm.workingPanelOpen, closeWorkingPanel, false);
+  const workingPanelRef = useModalFocus<HTMLElement>(isMobileViewport && vm.workingPanelOpen && !reviewOpen, closeWorkingPanel, false);
   // Page-owned modal surfaces must sit above the persistent Shell and lock the viewport.
   // Keep both contracts active through the complete presence/exit lifecycle.
   const hasBlockingOverlay = scannerOpen || destinationMotion.isPresent || recoveryViewModalOpen || reviewOpen
@@ -364,11 +364,11 @@ export default function HamperBuilder({ employeeName, onBack }: Props) {
           )}
         </main>
 
-        {vm.workingPanelOpen && <button type="button" className="hamper-vs01__draft-backdrop" aria-label="Đóng bảng bản nháp" onClick={closeDraftPanel} />}
+        {vm.workingPanelOpen && <button type="button" className="hamper-vs01__draft-backdrop" aria-label="Đóng bảng bản nháp" onClick={closeWorkingPanel} />}
         <aside ref={draftPanelRef} aria-label="Bảng thông tin và bản nháp" role={isMobileViewport && vm.workingPanelOpen ? 'dialog' : undefined} aria-modal={isMobileViewport && vm.workingPanelOpen ? true : undefined} tabIndex={isMobileViewport && vm.workingPanelOpen ? -1 : undefined} className={'hamper-vs01__inspector' + (vm.workingPanelOpen ? ' is-draft' : '')}>
           {vm.workingPanelOpen ? (
             <section className="hamper-vs01__draft-inspector">
-              <header><div><span className="hamper-vs01__section-kicker">02 / CÔNG VIỆC CỦA BẠN</span><h2>{vm.activeSession ? 'Bộ quà đang làm' : 'Công việc trên thiết bị'}</h2></div><button type="button" className="hamper-vs01__icon-button" onClick={closeDraftPanel} aria-label="Đóng bảng bản nháp"><Icon icon={X} size={18} /></button></header>
+              <header><div><span className="hamper-vs01__section-kicker">02 / CÔNG VIỆC CỦA BẠN</span><h2>{vm.activeSession ? 'Bộ quà đang làm' : 'Công việc trên thiết bị'}</h2></div><button type="button" className="hamper-vs01__icon-button" onClick={closeWorkingPanel} aria-label="Đóng bảng bản nháp"><Icon icon={X} size={18} /></button></header>
               {vm.error && !destinationMotion.isPresent && <div className="hamper-vs01__notice is-error" role="alert"><span>{vm.error}</span><button type="button" onClick={() => vm.setError('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
               {vm.notice && !destinationMotion.isPresent && <div className="hamper-vs01__notice" role="status"><Icon icon={Check} size={17} />{vm.notice}<button type="button" onClick={() => vm.setNotice('')} aria-label="Đóng"><Icon icon={X} size={16} /></button></div>}
               {!vm.sessionsReady ? <p className="hamper-vs01__muted">Đang kiểm tra công việc đã lưu…</p> : vm.activeSession ? (
