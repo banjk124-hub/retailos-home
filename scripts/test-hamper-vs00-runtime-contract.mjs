@@ -59,12 +59,12 @@ assert.match(workspaceCss, /\.hamper-capability:active/);
 assert.match(workspaceCss, /\.hamper-capability:focus-visible/);
 assert.doesNotMatch(workspaceCss, /touch-action:pan-y/);
 assert.match(workspaceCss, /-webkit-overflow-scrolling:touch/);
-assert.match(workspaceCss, /padding:26px 28px 38px;margin:-12px -28px -14px/);
-assert.match(workspaceCss, /padding:32px 28px 42px/);
+assert.match(workspaceCss, /padding:40px 28px 54px;margin:-26px -28px -30px/);
+assert.match(workspaceCss, /padding:40px 28px 54px/);
 assert.match(workspaceCss, /width:min\(1240px,calc\(100% - 112px\)\);margin-inline:auto/);
 assert.doesNotMatch(workspaceCss, /perspective:1000px|backface-visibility:hidden|filter:blur/);
 assert.match(workspaceCss, /cubic-bezier\(\.2,1\.16,\.32,1\)/);
 assert.match(workspace, /rail\.scrollLeft = Math\.max\(0, \(rail\.scrollWidth - rail\.clientWidth\) \/ 2\)/);
-assert.doesNotMatch(workspace, /rotateY\(7deg\)|rotateX\(7deg\)|filter: 'blur\(4px\)'/);
+assert.doesNotMatch(workspace, /rotateY\(7deg\)|rotateX\(7deg\)|filter: 'blur\(4px\)'|transform: 'translate3d\(0, 8px, 0\) scale\(\.99\)'/);
 
 console.log('HMP-VS-00 same-card exit lifecycle, center-focused capability depth, tactile focus/press feedback, independent reveals, Shell dock and business-boundary contracts passed.');
