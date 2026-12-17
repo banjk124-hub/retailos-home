@@ -98,3 +98,14 @@ A narrow post-merge correction is in progress on `fix/hamper-vs00-exit-focus-mot
 - Add tactile press/sink/release feedback without turning the capability cards into business actions. Preserve native horizontal touch momentum and Reduced Motion behavior.
 - No data, business workflow, cache, Shell ownership or production behavior changes are included.
 - Closure remains pending exact-head CI and integrated DEV verification of the close/re-entry frame, Desktop/Mobile focus hierarchy and touch interaction.
+
+
+## VS-00 follow-up correction — clipping, Desktop alignment and Mobile opening stability
+
+A further owner-reported visual correction is being implemented on a new DEV branch:
+
+- Reduce capability focus scale/lift and shadow envelope; reserve matching rail padding so no card edge or shadow is clipped on Desktop or Mobile.
+- Remove Desktop 3D/backface/blur-prone reveal behavior so focused cards remain crisp.
+- Center the Desktop workspace content in the viewport without applying a corresponding layout change to Mobile.
+- Position the Mobile center card once from untransformed rail layout dimensions and remove competing transform/blur reveal motion that can cause repeated zoom/snap settling.
+- No capability workflow, data contract, cache, Realtime, Shell ownership or Production behavior is changed.

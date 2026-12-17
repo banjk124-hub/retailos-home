@@ -352,3 +352,11 @@ The canonical implementation contract is [HMP-VS-00](../../../seasonal/hamper/vi
 - Focus hierarchy is explicit: the centered card floats slightly larger with layered shadow and full visual weight; non-centered cards are smaller, flat and low-elevation. A tap/click or keyboard focus brings that card to center on Mobile; Desktop retains its three-column layout. Capability priority remains equal.
 - Press temporarily sinks/compresses the card; release returns with bounded elastic settle. The card reveal animation must release its transform to CSS on completion so the focus treatment remains authoritative.
 - Keep native horizontal swipe momentum. Card touch behavior must not block horizontal gestures; Reduced Motion removes spatial/elastic transitions without changing state or navigation.
+
+
+### VS-00 owner refinement — card bounds and platform alignment
+
+- Focus lift/scale stays within an explicit rail padding envelope so card edges, focus outline and external shadow remain fully visible at every Desktop and Mobile position.
+- Desktop Hamper workspace content is centered in the viewport; do not reserve an asymmetric left content margin for the dock.
+- Desktop capability cards remain crisp: no 3D perspective/backface blur or blur-filter focus treatment. Use an opacity-only capability reveal and restrained CSS scale/lift.
+- Mobile initial carousel positioning is a single layout-based center placement. Avoid transformed-rectangle centering and competing reveal transforms that can trigger repeated scroll-snap/scale settling.

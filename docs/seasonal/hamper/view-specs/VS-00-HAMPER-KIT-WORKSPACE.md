@@ -688,3 +688,13 @@ Not tested: integration into the real React Page/Shell lifecycle, screen-reader 
 - Preserve native horizontal touch scrolling/momentum. Do not apply touch-action: pan-y to the cards because it prevents a horizontal gesture that begins on a card from reaching the carousel.
 - Entry reveal animations must release the capability card's transform/opacity to CSS after completion; a persistent WAAPI fill effect must not override the focus-state transforms.
 - Reduced Motion disables the spatial/elastic transitions while retaining the same active-card state and usable horizontal navigation.
+
+
+### 10.6 Focus scale, clipping and entry stability correction
+
+- Keep focus emphasis compact: non-focused cards use a restrained reduction; the centered card uses only a small scale/lift increase. Do not use oversized hover/focus expansion.
+- The capability rail reserves explicit top, bottom and inline breathing room for the focused card transform and external shadow. Its scrollport padding contains the full shadow envelope at the first, center and last snap positions; do not hide overflow or accept clipped shadows as a visual workaround.
+- Desktop capability cards remain crisp during focus. Avoid 3D perspective/backface rasterization and blur filters for this simple focus hierarchy. Capability cards use an opacity-only reveal; CSS owns the resting transform and focus movement.
+- Desktop workspace content is centered within the viewport. Do not apply a fixed left offset to compensate for the Shell dock; Shell navigation remains a separate layer and does not redefine the content center.
+- Mobile initial positioning is derived from symmetric rail layout and applied once from layout dimensions before the first visible frame. Do not calculate the initial center from scaled/transformed card rectangles. Initial reveal must not animate the rail scale or apply competing 3D transforms to cards; this prevents repeated snap/scale corrections while opening.
+- Keep the Mobile-only horizontal carousel and native momentum. These spacing/positioning corrections do not alter card meaning, capability order or business priority.
