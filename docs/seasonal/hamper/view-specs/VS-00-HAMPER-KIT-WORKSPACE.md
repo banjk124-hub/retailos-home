@@ -77,10 +77,10 @@ Only the static Hamper Kit entry Spotlight exists. The Hamper Kit landing View, 
 - [ED Experience Engine](../../../experience-design/EXPERIENCE-ENGINE.md)
 - [ED Engineering Tree](../../../experience-design/ED-ENGINEERING-TREE.md)
 - [ED Quality Gates](../../../experience-design/QUALITY-GATES.md)
-- [PCR-01 v1.2](../../ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md)
-- [RetailOS Experience System](../../ai-context/EXPERIENCE_SYSTEM_SPEC.md)
-- [Platform Capability Matrix](../../ai-context/PLATFORM_CAPABILITY_MATRIX.md)
-- [JRN-06 System Journey contract](../../ai-context/JRN_06_SYSTEM_JOURNEY_ROADMAP.md)
+- [PCR-01 v1.2](../../../ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md)
+- [RetailOS Experience System](../../../ai-context/EXPERIENCE_SYSTEM_SPEC.md)
+- [Platform Capability Matrix](../../../ai-context/PLATFORM_CAPABILITY_MATRIX.md)
+- [JRN-06 System Journey contract](../../../ai-context/JRN_06_SYSTEM_JOURNEY_ROADMAP.md)
 
 ---
 
