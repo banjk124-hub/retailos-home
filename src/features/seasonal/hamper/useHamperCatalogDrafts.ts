@@ -3,6 +3,7 @@ import { supabaseClient } from '../../auth/services/supabaseClient';
 import { HAMPER_CATALOG_CACHE_UPDATED_EVENT } from './hamperCatalogSync';
 import {
   getHamperCatalogCache,
+  type HamperSavedItemSnapshot,
 } from './hamperLocalStore';
 import {
   activateWorkingSession, startWorkingSession, abandonWorkingSession, getActiveWorkingSession,
@@ -33,6 +34,39 @@ function toWorkingError(error: unknown, fallback: string): string {
 
 function createCollection(name: string, type: 'display' | 'customer', customer: WorkingCollection['customer']): WorkingCollection {
   return { collectionType: type, name: name.trim(), customer, giftSets: [defaultGiftSet()] };
+}
+
+function captureWorkingProductSnapshot(input: {
+  lineId: string;
+  product: HamperProduct;
+  quantityPerSet: number;
+  catalogMeta: CatalogMeta | null;
+  baseCollectionId: string | null;
+}): HamperSavedItemSnapshot {
+  const { lineId, product, quantityPerSet, catalogMeta, baseCollectionId } = input;
+  if (!catalogMeta?.releaseId || !catalogMeta.snapshotDate) {
+    throw new Error('Thiếu Catalog release/snapshot metadata. Không thể tạo Product Line có provenance hợp lệ.');
+  }
+  if (!product.price.valid || product.price.appliedPrice === null) {
+    throw new Error('Không thể ghi snapshot cho Product Line chưa xác định được giá.');
+  }
+  return {
+    id: lineId,
+    // Legacy local type compatibility only. New unsaved Collections have no server ID yet.
+    // This field is excluded when building the nested Collection RPC payload.
+    hamper_id: baseCollectionId ?? '',
+    goldcode: product.goldcode,
+    barcode: product.barcode,
+    product_name: product.name,
+    image_url: product.imageUrl,
+    quantity: quantityPerSet,
+    applied_price: product.price.appliedPrice,
+    regular_price: product.price.regularPrice,
+    promotion_label: product.price.promotionLabel,
+    raw_display_price: product.displayPriceRaw,
+    snapshot_release_id: catalogMeta.releaseId,
+    snapshot_date: catalogMeta.snapshotDate,
+  };
 }
 
 export function useHamperCatalogDrafts() {
@@ -206,17 +240,33 @@ export function useHamperCatalogDrafts() {
         ...item,
         lines: existing
           ? item.lines.map((line) => line.lineId === existing.lineId
-            ? { ...line, quantityPerSet: Math.min(999, line.quantityPerSet + quantityPerSet) }
+            ? {
+                ...line,
+                quantityPerSet: Math.min(999, line.quantityPerSet + quantityPerSet),
+                savedItem: captureWorkingProductSnapshot({
+                  lineId: line.lineId,
+                  product,
+                  quantityPerSet: Math.min(999, line.quantityPerSet + quantityPerSet),
+                  catalogMeta,
+                  baseCollectionId: session.baseCollectionId,
+                }),
+              }
             : line)
-          : [...item.lines, {
-            lineId: crypto.randomUUID(),
-            goldcode: product.goldcode,
-            barcode: product.barcode,
-            catalogRowId: rowId,
-            catalogIdentityMode: product.catalogIdentityMode,
-            quantityPerSet,
-            priceBaseline: captureHamperPriceBaseline(product, catalogMeta?.releaseId ?? '', catalogMeta?.snapshotDate ?? ''),
-          }],
+          : (() => {
+              const lineId = crypto.randomUUID();
+              return [...item.lines, {
+                lineId,
+                goldcode: product.goldcode,
+                barcode: product.barcode,
+                catalogRowId: rowId,
+                catalogIdentityMode: product.catalogIdentityMode,
+                quantityPerSet,
+                savedItem: captureWorkingProductSnapshot({
+                  lineId, product, quantityPerSet, catalogMeta, baseCollectionId: session.baseCollectionId,
+                }),
+                priceBaseline: captureHamperPriceBaseline(product, catalogMeta?.releaseId ?? '', catalogMeta?.snapshotDate ?? ''),
+              }];
+            })(),
       }),
     };
     const saved = await checkpointWorkingSession({
@@ -263,13 +313,17 @@ export function useHamperCatalogDrafts() {
         const collection = createCollection(input.collectionName, input.createType, input.createType === 'customer' ? input.customer ?? null : null);
         const firstSet = collection.giftSets[0];
         firstSet.name = input.giftSetName?.trim() || 'Bộ quà 01';
+        const lineId = crypto.randomUUID();
         firstSet.lines.push({
-          lineId: crypto.randomUUID(),
+          lineId,
           goldcode: product.goldcode,
           barcode: product.barcode,
           catalogRowId: getHamperCatalogRowId(product, catalog),
           catalogIdentityMode: product.catalogIdentityMode,
           quantityPerSet: pendingQuantity,
+          savedItem: captureWorkingProductSnapshot({
+            lineId, product, quantityPerSet: pendingQuantity, catalogMeta, baseCollectionId: null,
+          }),
           priceBaseline: captureHamperPriceBaseline(product, catalogMeta?.releaseId ?? '', catalogMeta?.snapshotDate ?? ''),
         });
         const created = await startWorkingSession({ ownerId, collection });
