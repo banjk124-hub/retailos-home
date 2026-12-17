@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { Gift } from 'lucide-react';
 import { Surface } from '../components/surface/Surface';
 import { MotionIcon } from '../icons';
 import { useMotionState } from '../motion';
@@ -68,19 +69,31 @@ export const LiquidDock = memo(function LiquidDock({
   };
 
   return (
+    <div ref={dockRef} className="liquid-dock__interaction-root">
     <Surface
       as="nav"
       variant="floating"
-      className={`liquid-dock${className ? ` ${className}` : ''}`}
+      className={`liquid-dock${className ? ` ${className}` : ''}${compact ? ' is-compact' : ''}${compact && isCompactExpanded ? ' is-compact-expanded' : ''}`}
       aria-label={label}
       aria-hidden={isKeyboardOpen || hidden || undefined}
       data-motion-preference={prefersReducedMotion ? 'reduced' : 'full'}
       data-keyboard-open={isKeyboardOpen ? 'true' : undefined}
       data-hidden={hidden ? 'true' : undefined}
+      data-compact={compact ? 'true' : undefined}
       onKeyDown={focusRelativeItem}
     >
+      {compact && (
+        <button type="button" className="liquid-dock__compact-toggle"
+          aria-label={isCompactExpanded ? 'Thu gọn điều hướng' : 'Mở điều hướng'}
+          aria-expanded={isCompactExpanded}
+          onClick={() => setIsCompactExpanded((value) => !value)}>
+          <span className="liquid-dock__compact-mark" aria-hidden="true"><Gift size={19} /></span>
+          <span className="liquid-dock__compact-dot" aria-hidden="true" />
+        </button>
+      )}
       <span
         className="liquid-dock__track"
+        aria-hidden={compact && !isCompactExpanded || undefined}
         style={{ '--dock-slot-count': slotCount } as CSSProperties & { '--dock-slot-count': number }}
       >
         {activeSlot >= 0 && (
@@ -137,5 +150,6 @@ export const LiquidDock = memo(function LiquidDock({
         })}
       </span>
     </Surface>
+    </div>
   );
 });
