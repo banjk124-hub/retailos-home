@@ -37,6 +37,8 @@ const hamperArchiveTombstoneMigration = read("supabase/migrations/20261215164554
 const hamperLegacyBroadcastMigration = read("supabase/migrations/20261215164720_tet_hamper_legacy_broadcast_invalidation_only.sql");
 const hamperLegacyProjectionMigration = read("supabase/migrations/20261215164314_tet_hamper_legacy_rpc_nested_projection.sql");
 const hamperNestedSqlTest = read("supabase/tests/hamper_nested_collection_contract.sql");
+const accountDirectorySecurityTest = read("supabase/tests/account_directory_revision_security_contract.sql");
+const hamperLegacyBroadcastMigrationPath = "supabase/migrations/20261215170119_tet_hamper_legacy_broadcast_invalidation_only.sql";
 
 const hamperCss = read("src/features/seasonal/hamper/hamper-vs01.css");
 const motionSheet = read("src/shared/motion/MotionSheet.tsx");
@@ -505,6 +507,13 @@ assert.match(hamperArchiveTombstoneMigration, /customer',null/);
 assert.match(hamperArchiveTombstoneMigration, /drop index if exists public\.tet_hamper_product_lines_goldcode_idx/);
 assert.match(hamperArchiveTombstoneMigration, /Archived rows are reconciliation tombstones/);
 assert.match(hamperLegacyBroadcastMigration, /requiresSnapshot/);
+assert.match(hamperLegacyBroadcastMigration, /collection\\.changed/);
+assert.match(hamperLegacyBroadcastMigrationPath, /20261215170119/);
+assert.doesNotMatch(hamperLegacyBroadcastMigrationPath, /20261215164720/);
+assert.match(accountDirectorySecurityTest, /account_directory_revision must keep RLS enabled/);
+assert.match(accountDirectorySecurityTest, /Client roles must not access account_directory_revision directly/);
+assert.match(accountDirectorySecurityTest, /employee_accounts_directory_revision/);
+assert.match(accountDirectorySecurityTest, /Do not add client RLS policies/);
 assert.match(hamperLegacyBroadcastMigration, /collection\.changed/);
 assert.doesNotMatch(hamperLegacyBroadcastMigration, /jsonb_agg/);
 assert.match(hamperLegacyProjectionMigration, /tet_hamper_collections_receive_private_broadcast/);
