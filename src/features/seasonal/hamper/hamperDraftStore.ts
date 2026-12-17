@@ -138,9 +138,14 @@ function validDraft(value: unknown, ownerId: string): value is HamperDraftRecord
       (draft.commitIntent.collectionId === null ? draft.commitIntent.expectedRemoteRevision === 0 : UUID_PATTERN.test(draft.commitIntent.collectionId)) &&
       Number.isSafeInteger(draft.commitIntent.expectedRemoteRevision) &&
       draft.commitIntent.expectedRemoteRevision >= 0 &&
-      /^[0-9a-f]{64}$/i.test(draft.commitIntent.payloadFingerprint) &&
+      typeof draft.commitIntent.payloadFingerprint === 'string' && Boolean(draft.commitIntent.payloadFingerprint) &&
+      // Legacy v5 intents may contain older non-SHA labels. Tighten to SHA-256 only
+      // once the immutable RA-03C payload or a server receipt is present.
+      (draft.commitIntent.frozenPayload === undefined || (
+        Boolean(draft.commitIntent.frozenPayload && typeof draft.commitIntent.frozenPayload === 'object') &&
+        /^[0-9a-f]{64}$/i.test(draft.commitIntent.payloadFingerprint)
+      )) &&
       typeof draft.commitIntent.createdAt === 'string' && typeof draft.commitIntent.outcomeUnknown === 'boolean' &&
-      (draft.commitIntent.frozenPayload === undefined || Boolean(draft.commitIntent.frozenPayload && typeof draft.commitIntent.frozenPayload === 'object')) &&
       (draft.commitIntent.receipt === undefined || Boolean(
         draft.commitIntent.receipt &&
         draft.commitIntent.receipt.requestId === draft.commitIntent.requestId &&
