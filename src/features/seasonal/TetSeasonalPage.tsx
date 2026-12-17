@@ -1,7 +1,8 @@
-import { useCallback, useMemo } from 'react';
-import { ArrowLeft, Gift, House, Package, ShoppingBasket } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
+import { ArrowLeft, Gift, House, Package } from 'lucide-react';
 import { useJourneyController } from '../../platform/journey/JourneyControllerProvider';
 import { useShellNavigationRegistration } from '../../platform/shell/shellNavigationContext';
+import { HamperKitWorkspace } from './hamper/HamperKitWorkspace';
 import './seasonalPageBase.css';
 import './tetSeasonalPage.css';
 import './tetSeasonalWorkspaces.css';
@@ -13,6 +14,7 @@ const NAV_ITEMS = [
 
 export default function TetSeasonalPage() {
   const journey = useJourneyController();
+  const [isHamperWorkspaceOpen, setIsHamperWorkspaceOpen] = useState(false);
   const returnHome = useCallback(() => {
     void journey.dispatch({ kind: 'popToHome' });
   }, [journey]);
@@ -24,7 +26,8 @@ export default function TetSeasonalPage() {
     activeId: 'tet',
     onSelect: handleShellSelect,
     label: 'Điều hướng không gian Tết',
-  }), [handleShellSelect]);
+    compact: isHamperWorkspaceOpen,
+  }), [handleShellSelect, isHamperWorkspaceOpen]);
 
   useShellNavigationRegistration('seasonal-tet', navigationConfig);
 
@@ -65,15 +68,7 @@ export default function TetSeasonalPage() {
               </div>
               <span className="tet-seasonal-spotlight__status">Sắp triển khai</span>
             </article>
-            <article className="tet-seasonal-spotlight tet-seasonal-spotlight--custom" aria-label="Hamper Kit, sắp triển khai">
-              <span className="tet-seasonal-spotlight__art"><ShoppingBasket size={34} strokeWidth={1.4} /></span>
-              <div>
-                <span className="tet-seasonal-spotlight__kicker">HAMPER KIT</span>
-                <h3>Hamper Kit</h3>
-                <p>Không gian Hamper Kit đang được chuẩn bị.</p>
-              </div>
-              <span className="tet-seasonal-spotlight__status">Sắp triển khai</span>
-            </article>
+            <HamperKitWorkspace onWorkspaceChange={setIsHamperWorkspaceOpen} />
           </div>
         </section>
       </div>
