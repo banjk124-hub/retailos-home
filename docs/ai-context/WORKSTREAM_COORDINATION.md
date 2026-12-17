@@ -119,16 +119,16 @@ Before merging shared contracts:
 | Lane | Feature + Experience + Data integration |
 | Objective | Establish the new three-capability Hamper Kit model and data continuity contract before runtime implementation |
 | Owner / executor | Product owner defines business boundaries; implementation agent owns source audit, architecture proposal and delivery evidence |
-| Branch / PR | docs/hamper-rebuild-architecture-roadmap; PR #376 open |
+| Branch / PR | docs/hamper-rebuild-architecture-roadmap; PR #376 merged at `ab843fd9c7a22b5ec5df8394ddda494179669ca6` |
 | Base | DEV main d5851db6043f1f8f7528fda0532413ecf3bbf945 |
 | Owned paths | docs/seasonal/hamper/**, docs/experience-design/features/hamper-kit/**, linked Shared Context and Seasonal/Data map entries |
 | Consumed contracts | ED full workflow, PCR-01 v1.2, Seasonal Derived Cache, Shared Dataset Consumer lifecycle, AUTH/session boundaries |
 | Produced contracts | Three peer capability model, four-cache separation, transient Working State/commit contract, feature ED record and new HMP roadmap |
 | Dependencies | HMP-RD-04 business/source/security decision closure before any runtime slice |
-| State | Review; PR #376 open; HMP-RD-04 decisions documented with slice-specific blockers; no Hamper runtime/schema implementation |
+| State | Merged; HMP-RD-04 closed with slice-specific blockers; no Hamper runtime/schema implementation |
 | Evidence | Base CI run 49989116714 passed; recheck exact live PR head and CI before merge |
 | Gaps | Ready-made feed, pricing contract, transient recovery policy, customer privacy/scope and committed edit/archive semantics remain gated |
-| Next action | Review exact docs diff, validate links and exact-head CI on live PR #376 head; then close HMP-RD-04 before HMP-VS-00 |
+| Next action | HMP-RD-05: complete VS-00 prototype/owner review, then implement the approved landing View |
 
 ## 9. State vocabulary
 
@@ -152,3 +152,25 @@ Never infer a later state from an earlier one.
 | HMP-RD-04 Architecture Gate | Documentation decisions recorded on PR #376; exact-head CI must be checked before merge | Canonical decision record: `docs/seasonal/hamper/HMP-RD-04-ARCHITECTURE-GATE.md`. VS-00 and safe non-monetary Display discovery may proceed after View Specification. Price-dependent commit, Customer PII persistence and Supabase writes remain blocked. Ready-made feed is deferred to VS-03; committed management to a separately approved scope. |
 
 The gate record, not this coordination summary, owns the detailed decisions and exit criteria. No runtime/schema/Production work is authorized by this documentation update.
+
+
+## 10. HMP-RD-05 — VS-00 active handoff (2026-12-17)
+
+| Field | Current record |
+|---|---|
+| ID / name | HMP-VS-00 — Hamper Kit Workspace / Landing View Specification |
+| Lane | Feature + Experience Design |
+| Objective | Specify the landing workspace hosted inside the existing Seasonal Tết Page before runtime implementation |
+| Owner / executor | Product owner reviews visual/interaction direction; implementation agent owns prototype, source audit and delivery evidence |
+| Branch / PR | `docs/hamper-vs-00-workspace-spec`; PR opened after documentation validation |
+| Base | DEV main `ab843fd9c7a22b5ec5df8394ddda494179669ca6` |
+| Owned paths | `docs/seasonal/hamper/view-specs/VS-00-HAMPER-KIT-WORKSPACE.md`, Hamper roadmap/status/README, feature Experience Record and this coordination entry |
+| Consumed contracts | HMP-RD-04, Business Model, PCR-01 Data Architecture, ED Workflow/Experience Engine/Engineering Tree/Quality Gates, PCR-01 v1.2, Experience System, Journey/Shell, Platform Capability Matrix |
+| Produced contract | Local workspace View, navigation/focus/return behavior, three peer Spotlight readiness, Picked List data truth, visual/motion/technology proposal and acceptance matrix |
+| Dependencies | Owner review/prototype for visual direction; child capability slices remain governed by their RD-04 blockers |
+| State | Specification documented; not implemented; prototype/owner review pending |
+| Evidence | Source audit of `TetSeasonalPage.tsx`, Journey registry, Seasonal styles and destination tests; no runtime change |
+| Gaps | Visual direction owner approval; prototype/device evidence; final motion tuning |
+| Next action | Build and compare the source-faithful VS-00 prototype, then implement only after direction review |
+
+VS-00 does not authorize capability workflows, new Journey destinations, caches, database objects, RPC/RLS, Realtime, Worker or Production changes. The detailed domain authority is [HMP-VS-00](../seasonal/hamper/view-specs/VS-00-HAMPER-KIT-WORKSPACE.md).
