@@ -402,7 +402,15 @@ DEV migration versions `20261215163200` through `20261215164720` are applied and
 RD-04 is not complete by documentation alone. RD-05 must not begin until the required persistence/integration gates above are closed or explicitly re-scoped by the owner.
 
 
-## 12. Implementation checkpoint — DEV verification (2026-12-15)
+## 12. RA-04 — live DEV forensic reassessment
+
+See [RA-04 — Live DEV Supabase Forensic Audit](./RA04_LIVE_DEV_SUPABASE_FORENSIC_AUDIT.md) for the read-only schema, migration ledger, RPC, RLS/grant, trigger, Realtime and client-source evidence captured on 2026-12-17.
+
+**Important correction:** The live DEV migration ledger ends at `20261215170119_tet_hamper_legacy_broadcast_invalidation_only`. The repository contains the same-purpose invalidation-only SQL file stamped `20261215164720`. The legacy RPC nested projection is a separate migration at `20261215164314`. The earlier checkpoint table incorrectly assigned the nested-projection name to `20261215164720`; that mapping is corrected above. The live/repository version discrepancy remains a hard blocker until the exact deployed SQL provenance is reconciled. Do not repair or rewrite the live ledger as part of this audit.
+
+RA-04 verified the live nested schema and the intended no-direct-DML/RPC/Broadcast security boundary. It did not prove nested commit usage by live data: the current nested Collection mutation ledger is empty and the only parent remains an archived schema-version-1 record. See the audit for exact counts and limitations.
+
+## 13. Implementation checkpoint — DEV verification (2026-12-15)
 
 ### Applied DEV migrations
 
@@ -413,7 +421,8 @@ RD-04 is not complete by documentation alone. RD-05 must not begin until the req
 | `20261215163253` | `tet_hamper_customer_collection_constraint_hardening` | Explicit non-null Customer Collection constraints. |
 | `20261215163323` | `tet_hamper_collection_mutation_actor_index` | Cover mutation-ledger actor FK. |
 | `20261215163415` | `tet_hamper_collection_read_legacy_projection_compatibility` | Return nested aggregate plus flat read projection for existing cache consumers. |
-| `20261215164720` | `tet_hamper_legacy_rpc_nested_projection` | Authorize the private Realtime topic, dual-write legacy v1 RPC mutations into the nested projection, and emit nested invalidation events for both v1 and v2 records. |
+| `20261215164314` | `tet_hamper_legacy_rpc_nested_projection` | Authorize the private Realtime topic, dual-write legacy v1 RPC mutations into the nested projection, and emit nested invalidation events for both v1 and v2 records. |
+| `20261215164720` | `tet_hamper_legacy_broadcast_invalidation_only` | Replace legacy Broadcast snapshots with invalidation-only payloads. Repository file exists at this version; live DEV ledger records the same migration name at `20261215170119`. See RA-04; provenance remains unresolved. |
 
 ### DEV data verification
 
