@@ -1,5 +1,16 @@
 # Hamper & Product Workspace
 
+
+> **Current execution authority — 2026-12-17:** The [Hamper Product Completion Charter](./HAMPER_PRODUCT_COMPLETION_CHARTER.md) owns the RA-01–RA-07 sequence and current completion definition. Older HMP-RD / VS-01–VS-06 notes below are retained as historical implementation and design records; they do not override the reassessment.
+>
+> **Active implementation:** PR [#370](https://github.com/banjk124-hub/retailos-home/pull/370), branch `docs/hamper-ra01-ra02-audit`, HEAD `10c45650e400b72682a69cfdd7d5abdf12544c4d`. RA-01/02/02B and RA-04 audits are recorded; RA-03A–E implementation is in place; the unused Draft Library UI component has been retired after consumer proof. Exact-head CI #4085 is SUCCESS (51 Data Platform browser tests and 6 responsive/runtime tests).
+>
+> **Still open:** RA-03F physical-store/RPC/deployed-client retirement proof; authenticated DEV transaction/recovery tests; two-device/reconnect/account-switch; physical iOS/Android and accessibility acceptance. PR remains Draft/Open. No Production change is authorized.
+>
+> Current architecture: uncommitted work is transient local Working State; Working Session is a device-local recovery envelope, not a Draft business entity. Explicit successful Commit is the shared-state boundary. See [RA-03 architecture](./RA03_TRANSIENT_WORKING_STATE_ARCHITECTURE.md) and [implementation cutover](./RA03_IMPLEMENTATION_CUTOVER.md).
+>
+> ---
+
 **Current repository baseline:** DEV `main` post-PR #366 squash merge `91875f2cbdab50adb51941d5464221710a215b66` (2026-12-16). VS-01 PR #365 and VS-02 PR #366 are merged. Their implementation/browser/CI evidence remains recorded per exact tested head; Production rollout is not claimed.
 
 

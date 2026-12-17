@@ -1,5 +1,16 @@
 # Hamper & Product Workspace — Integrated Technical Workstream
 
+
+> **Current reassessment authority — 2026-12-17:** [HAMPER_PRODUCT_COMPLETION_CHARTER.md](./hamper/HAMPER_PRODUCT_COMPLETION_CHARTER.md) supersedes the older HMP-RD-01..06 delivery sequence as the active execution order. The HMP-01..12 issue register remains useful historical source findings and capability evidence; do not treat the old Working Draft / Draft Library lifecycle or VS sequence as current.
+>
+> **Current checkpoint:** PR [#370](https://github.com/banjk124-hub/retailos-home/pull/370), branch `docs/hamper-ra01-ra02-audit`, HEAD `10c45650e400b72682a69cfdd7d5abdf12544c4d`. RA-01/02/02B and RA-04 audit evidence is recorded. RA-03A–E implementation is present; RA-03F has retired the unreferenced Draft Library UI only. CI #4085 is SUCCESS (51 Data Platform browser tests, 6 responsive/runtime tests, preflight and both Workers).
+>
+> **Current state model:** transient local Working State → device-local Working Session recovery envelope → explicit Commit Intent/Receipt → authoritative committed Collection → invalidation + authoritative reconciliation. No user-managed Draft entity/library. Legacy IndexedDB stores and flat RPCs remain until persisted-data and deployed-client proof.
+>
+> **Next sequence:** finish RA-03F compatibility proof and runtime gates; then RA-05 architecture reconciliation, RA-06 missing vertical slices, and RA-07 whole-product/device acceptance as defined by the Charter. Production remains untouched.
+>
+> ---
+
 **Status:** Active owner-directed workstream; source audit and technical documentation are underway. Existing Hamper source from PR #339 is already merged; HMP issues are assessed individually.
 **Current documentation baseline reviewed:** DEV `main` after HMP-RD-03 merge `69ebf12b378c118390e0f0f1d96be2e1c90e01fd` (2026-12-15).
 **Technical authority:** [Hamper documentation tree](./hamper/README.md).

@@ -130,3 +130,13 @@ This entry records scope correction only; it does not claim implementation, runt
 - RA-03B/C persist immutable Commit Intent payload and server Commit Receipt before authoritative readback/cache cleanup; ambiguous PGRST/network failures reuse the same request ID and frozen payload. Added browser coverage for receipt-first recovery without a second mutation.
 - RA-03D/E replace the active Draft Library flow with contextual Working Session recovery, explicit abandon and Collection Review/commit. Product Line snapshots now retain Catalog release/date and original captured price while quantity edits update only quantity. No stock reservation, stock issue or POS transaction is created.
 - Supabase schema/data, RPC, RLS, grants, live migration ledger and Production were not modified. Exact-head CI and authenticated device acceptance are still pending.
+
+
+## 2026-12-17 — RA-03 modal regression, exact-head CI and RA-03F UI retirement
+
+- CI #4079 / #4081 exposed three browser failures caused by tests clicking the page Header behind an already-open Working Session modal. Runtime intentionally opens the drawer after first Add/Resume; its backdrop and focus boundary correctly block outside interaction. Preserved the modal layering contract and corrected tests to use the in-drawer continuation action.
+- CI #4084 passed responsive/runtime tests and 50/51 Data Platform tests; the remaining failure was an obsolete expected conflict-message string. Updated the assertion to the current Working Session copy without changing runtime behavior.
+- Exact-head CI #4085 passed on `10c45650e400b72682a69cfdd7d5abdf12544c4d`: preflight, Auth Worker, Data Worker, 6 responsive/runtime tests and 51 Data Platform browser tests.
+- Exact-branch source consumer audit found no active source/test imports of `HamperDraftLibraryView.tsx`; the active route uses `HamperWorkingSessionRecoveryView.tsx`. Removed the dead Draft Library UI component. Retained `hamper-vs02.css` because the recovery view uses it.
+- Retained IndexedDB v5 physical stores, `hamperDraftStore.ts` behind the Working Session adapter, migration/quarantine metadata and legacy flat RPCs. Their removal remains gated by persisted-data, call-site and deployed-client proof.
+- No Supabase schema/data/RPC/RLS/grant mutation, Production access or deployment was performed. Authenticated DEV transaction, two-device/reconnect, iOS/Android and accessibility acceptance remain open.

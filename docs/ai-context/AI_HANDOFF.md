@@ -1,4 +1,34 @@
-# Current handoff — parallel RetailOS workstreams (2026-12-14)
+# Current handoff — Hamper / Product Workspace (2026-12-17)
+
+**Active repository:** `banjk124-hub/retailos-home`  
+**Active PR:** [#370 — feat(hamper): migrate active flow to Working Sessions](https://github.com/banjk124-hub/retailos-home/pull/370)  
+**Branch:** `docs/hamper-ra01-ra02-audit`  
+**Verified HEAD:** `10c45650e400b72682a69cfdd7d5abdf12544c4d`  
+**Exact-head CI:** #4085 / run `49973884445` — SUCCESS. Preflight, TypeScript/production build, Auth Worker, Data Worker, 6 responsive/runtime tests and 51 Data Platform browser tests passed.  
+**PR state:** Draft/Open; not merged. No Supabase schema/data/RPC/RLS/grant change, Production access or deployment was performed.
+
+## Current Hamper checkpoint
+
+- RA-01 / RA-02 / RA-02B: source/business/ED and consumer/runtime ownership audits recorded.
+- RA-04: DEV migration provenance and security audit closed with read-only evidence; live ledger was not repaired or reapplied.
+- RA-03A–E: Working Session adapter, durable checkpoint/recovery, immutable Commit Intent, receipt-first recovery, Collection Review/Commit surface and active route cutover implemented.
+- RA-03F: exact-branch source audit proved `HamperDraftLibraryView.tsx` has no active source/test imports; it has been removed. `hamper-vs02.css` remains because the Working Session recovery view uses it.
+- Keep `hamperDraftStore.ts`, IndexedDB v5 physical stores, migration/quarantine metadata, legacy flat RPCs and compatibility exports until persisted-data, call-site and deployed-browser-client proof.
+- Working State is transient local work; Working Session is a device-local recovery envelope, not a business Draft entity. Only explicit successful authoritative Commit creates shared Collection state. Realtime is invalidation only, followed by authoritative reconciliation.
+
+## Remaining gates / next action
+
+1. Complete RA-03F compatibility proof: full legacy store/RPC/export call-site inventory, persisted-data retention and deployed-client compatibility criteria. Do not delete stores or RPCs yet.
+2. Run disposable authenticated DEV transaction/recovery tests without mutating the live DEV dataset.
+3. Verify two-device, reconnect/replay and employee account-switch behavior.
+4. Verify iOS Safari, Android Chrome, keyboard/focus, VoiceOver/TalkBack and reduced-motion behavior.
+5. After RA-03 closure, proceed to RA-05 architecture reconciliation, RA-06 missing end-to-end vertical slices and RA-07 whole-product acceptance per `HAMPER_PRODUCT_COMPLETION_CHARTER.md`.
+
+Resume from live GitHub state and the charter; do not repeat completed audits or ask the owner to restate architecture. Production remains untouched.
+
+---
+
+# Historical handoff baseline — parallel RetailOS workstreams (2026-12-14)
 
 **Repository:** `banjk124-hub/retailos-home`  
 **Latest inspected DEV `main`:** `06a81ae51d498cf66e0bae4f4a4d5f82dfb98507` (2026-12-14 documentation handoff commit).  

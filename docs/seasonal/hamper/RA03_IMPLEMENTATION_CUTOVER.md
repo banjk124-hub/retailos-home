@@ -1,6 +1,6 @@
 # RA-03 Implementation Cutover — Working Session, Recovery and Commit
 
-**Status:** Implementation slice recorded in PR #370; exact-head CI and real-device acceptance remain pending.  
+**Status:** RA-03A–E implementation slice is verified by exact-head CI #4085 (SUCCESS, 51/51 Data Platform browser tests plus 6/6 responsive/runtime tests). RA-03F has completed the proven removal of the unused Draft Library UI component; physical-store/RPC/deployed-client retirement and authenticated device acceptance remain open.  
 **Date:** 2026-12-17  
 **Authority:** `RA03_TRANSIENT_WORKING_STATE_ARCHITECTURE.md`, PCR-01 and the Hamper Product Completion Charter.  
 **Database boundary:** no Supabase migration, RPC, RLS, grant, table or data change.  
@@ -91,20 +91,20 @@ The current pricing/stock display is informational only. The commit does not res
 - `scripts/test-seasonal-tet-data.mjs` — static contracts for migration identity, Working Session adapter, snapshot provenance, no Draft Library on the active route and account-directory security.
 - `supabase/tests/account_directory_revision_security_contract.sql` — read-only SQL contract assertion for the internal account revision singleton.
 
-The old Draft storage module, Draft Library component, physical store names and legacy flat database RPCs are not deleted in this slice. They remain compatibility objects pending RA-03F consumer and persisted-data proof.
+The old Draft storage module, physical store names and legacy flat database RPCs remain compatibility objects pending RA-03F persisted-data and deployed-client proof. `HamperDraftLibraryView.tsx` was retired after the exact-branch consumer audit confirmed it had no active source/test imports; `HamperWorkingSessionRecoveryView.tsx` is the active recovery surface and continues to use the shared `hamper-vs02.css`.
 
 ---
 
 ## 3. Required acceptance
 
 ### Repository/automated
-- [ ] Exact-head RetailOS CI passes after all source, test and documentation changes.
-- [ ] TypeScript and production build pass.
-- [ ] Browser commit tests pass for first commit, same-request retry, receipt persisted before readback and no second mutation after receipt.
-- [ ] Existing IndexedDB v5 recovery, quarantine, owner isolation and local revision tests pass.
+- [x] Exact-head RetailOS CI #4085 passes on `10c45650e400b72682a69cfdd7d5abdf12544c4d`.
+- [x] TypeScript and production build pass in exact-head CI #4085.
+- [x] Browser commit tests pass for first commit, same-request retry, receipt persisted before readback and no second mutation after receipt.
+- [x] Existing IndexedDB v5 recovery, quarantine, owner isolation and local revision tests pass.
 - [ ] Active route browser journey verifies Catalog → add → Working Session checkpoint → review → commit → committed cache.
-- [ ] No active route import or action exposes Draft Library rename/CRUD.
-- [ ] Migration filename/source manifest and account-directory security contract checks pass.
+- [x] No active route import or action exposes Draft Library rename/CRUD; the unused legacy component has been removed after consumer proof.
+- [x] Migration filename/source manifest and account-directory security contract checks pass.
 
 ### Runtime/device
 - [ ] Real authenticated DEV commit and readback in a disposable/test workspace; the existing live DEV dataset is not to be used for a test mutation.
@@ -125,7 +125,7 @@ These runtime/device gates are not claimed by a successful TypeScript build or m
 1. Preserve IndexedDB v5 physical stores `working-state`, `working-drafts`, `active-working-drafts`, migration metadata and quarantine.
 2. Do not remove legacy `save_tet_hamper`, `archive_tet_hamper`, flat `tet_hamper_items` projection or old local store exports until all active source consumers and deployed browser clients are inventoried.
 3. Keep the existing shared cache, LKG, app-scoped Realtime invalidation and authoritative reconciliation sequence.
-4. Run an explicit source consumer audit before deleting `HamperDraftLibraryView`, old hook/file names, or any database compatibility API.
+4. RA-03F consumer audit: `HamperCatalogExperience.tsx` imports `HamperWorkingSessionRecoveryView` and the Working Session adapter; no source/test consumer imports `HamperDraftLibraryView.tsx`. That dead UI file is removed. `hamper-vs02.css` remains because the recovery view imports it. `hamperDraftStore.ts` remains behind `hamperWorkingSession.ts` and is also used by migration/quarantine/recovery fixtures. The `useHamperCatalogDrafts.ts` filename remains an active compatibility filename; its hook uses the Working Session adapter. Legacy repository RPCs and flat workspace compatibility are not retired in this slice.
 5. Any later IndexedDB schema migration must be forward-only, idempotent, restart-safe and preserve pending Commit Intent/Receipt and quarantined raw records.
 
-**Conclusion:** RA-03A through the first RA-03E active journey cutover are implemented in source as a compatibility-preserving slice. The domain model and user-facing flow no longer require a Draft business object. Automated exact-head CI and runtime/device acceptance remain open, and no Supabase or Production mutation is included.
+**Conclusion:** RA-03A through the first RA-03E active journey cutover are implemented and exact-head CI #4085 passes. RA-03F has retired the unreferenced Draft Library UI component only; physical IndexedDB stores, compatibility APIs and legacy RPCs remain pending persisted-data/deployed-client proof. Authenticated DEV transaction, two-device/reconnect, iOS/Android and accessibility acceptance remain open. No Supabase schema/data mutation or Production change is included.
