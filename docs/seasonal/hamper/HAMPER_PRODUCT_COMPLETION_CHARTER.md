@@ -667,4 +667,5 @@ Hamper is complete only when:
 
 - [RA-01 + RA-02 — Business & Experience Source Audit](./RA01_RA02_BUSINESS_AND_EXPERIENCE_AUDIT.md): first-pass lifecycle reconstruction, capability register, unresolved business decisions, active/legacy component inventory, missing journeys, ED findings and evidence boundaries.
 - Audit baseline: DEV main `f1bef8b054c58cbec80a30f19f9641bc68c7a95b`. The report does not claim live DEV database, staff-observation or physical-device verification.
-- Next: RA-02B complete consumer/rendering/CSS/Shell/Dock trace, then RA-03 transient Working State/PCR-01 redesign and RA-04 live DEV Supabase forensic audit. No destructive Draft retirement before these gates.
+- RA-02B — [Complete Consumer, Rendering, CSS & Shell Trace](./RA01_RA02_BUSINESS_AND_EXPERIENCE_AUDIT.md#10-ra-02b--complete-consumer-rendering-css-and-shell-trace): source-level route/consumer/test/fixture/CSS/Shell/Dock/overlay ownership completed for the named Hamper components. Global CSS cascade, physical-device/accessibility and staff observation remain explicitly open.
+- Next: RA-03 transient Working State/PCR-01 redesign, then RA-04 live DEV Supabase forensic audit. No destructive Draft retirement before these gates.
