@@ -13,7 +13,7 @@
 | HMP-RD-02 — ED Experience Architecture | Documented proposal | [Feature Experience Record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md). Business structure is confirmed; visual direction, exact composition and runtime choreography require prototype/acceptance. |
 | HMP-RD-03 — PCR-01 Data Architecture | Documented proposal | [Data Architecture](./PCR01_DATA_ARCHITECTURE.md). No Hamper cache, schema, RPC or sync implementation is claimed. |
 | HMP-RD-04 — Integrated architecture gate | Architecture closed with explicit slice-specific blockers | See [gate decision record](./HMP-RD-04-ARCHITECTURE-GATE.md). VS-00 and safe non-monetary Display discovery may proceed; price-dependent commit, Customer PII persistence and Supabase writes remain blocked. |
-| HMP-RD-05 — Foundation and vertical-slice delivery | Partially authorized; not started | VS-00 and safe non-monetary Display discovery may begin after their View Specifications. Price-dependent commit, Customer PII persistence and Supabase writes remain blocked by RD-04 dependencies. |
+| HMP-RD-05 — Foundation and vertical-slice delivery | Active — VS-00 specification prepared | Detailed [HMP-VS-00 View Specification](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md) documented; prototype/owner review precedes runtime implementation. Price-dependent commit, Customer PII persistence and Supabase writes remain blocked by RD-04 dependencies. |
 | HMP-RD-06 — Whole-product ED and integrated acceptance | Not started | Final audit after all required journeys are end-to-end; includes physical-device, offline/recovery and cross-device evidence. |
 
 The old RD-05 VS-01/VS-02 sequence, Draft Library scope and implementation phase numbers are superseded by the clean-slate reset. Historical PRs remain evidence, not current implementation instructions. Do not continue old branches or restore old code/stores/RPCs.
@@ -39,12 +39,13 @@ RD-04 may close with a clearly isolated ready-made feed dependency deferred, pro
 
 ### HMP-VS-00 — Hamper Kit workspace foundation
 
-- Build the Hamper Kit Page inside the existing Seasonal Tết Journey.
-- Present three equal peer Spotlights in the approved horizontal composition.
-- Add the picked-list section below the Spotlights with truthful empty/readiness states.
-- Establish local View navigation, back/return/focus, surface ownership and ED choreography.
-- No fabricated kit/product records, no fake picked Hamper and no business action wired to a placeholder.
-- Acceptance: Desktop/Mobile composition, keyboard/touch access, reduced motion, responsive scroll and Journey integration.
+- **Canonical specification:** [HMP-VS-00 — Hamper Kit Workspace](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md).
+- Host the landing as a feature-local View inside the existing Seasonal Tết Journey Page; do not add a new Journey destination or RetailModule.
+- Present three equal peer capability Spotlights. Recommended Desktop: three columns where readable; recommended Mobile: vertical stack. The earlier horizontal rail was provisional and is superseded for prototype evaluation.
+- Add Picked Hamper List below the Spotlights; distinguish not-integrated from verified-empty and show committed Display/Customer records only.
+- Specify local View navigation, Back/focus restoration, interruption, per-element motion, accessibility and feature-owned visual/technology choices.
+- No fabricated kit/product records, fake picked Hamper or placeholder business action.
+- **Current status:** specification documented; visual direction/prototype await owner review. No VS-00 runtime code exists.
 
 ### HMP-VS-01 — Display Hamper end-to-end
 
@@ -130,3 +131,13 @@ PR #376 exact-head CI and merge status are volatile evidence; consult the live P
 Each vertical slice must add a view-level implementation specification before code. The specification must cover Page/View/Overlay choice, navigation and return context, responsive layout, surface/material, visual hierarchy, exact data/interaction states, per-element motion choreography, technology choices, accessibility and testable acceptance. The ED record is allowed to evolve through prototype evidence; the gate protects business/data truth, not one fixed visual solution.
 
 No implementation branch may silently convert a blocked item into an assumed rule. A deferred item needs its own owner, reason, measurable exit condition and downstream impact.
+
+
+## 8. HMP-VS-00 specification handoff — 2026-12-17
+
+- Canonical spec: [HMP-VS-00 — Hamper Kit Workspace](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md).
+- The workspace is a feature-local View inside the existing Seasonal Tết Page; global Journey/Shell ownership remains unchanged.
+- Recommended visual direction: Hamper Atelier, subject to prototype and owner review. Mobile vertical stack is recommended over the earlier provisional horizontal rail for discoverability.
+- Capability cards remain non-interactive until their real destination workflows exist. Ready-made remains source-not-integrated; Display/Customer remain not implemented.
+- Picked List current state is not-integrated, not verified-empty. It may show committed Display/Customer projections only; no Working State or ready-made catalog rows.
+- VS-00 remains documentation/prototype scope. No runtime, cache, database, RPC, RLS, Realtime, Worker or Production change is authorized by the specification.
