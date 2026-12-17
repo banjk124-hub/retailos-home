@@ -208,3 +208,10 @@ The following records were added after the historical inventory baseline above; 
 
 The inventory covers tracked Markdown files at the recorded Git tree. It does not claim to inventory every non-Markdown artifact, external Figma/Canva asset, GitHub discussion, connected app record or local uncommitted file. Those sources require their own retrieval and provenance when a task depends on them.
 
+
+
+## HMP-RD-04 architecture gate addition — 2026-12-17
+
+| Path | Primary responsibility | Classification |
+|---|---|---|
+| `docs/seasonal/hamper/HMP-RD-04-ARCHITECTURE-GATE.md` | Integrated business/source/cache/identity/price/stock/commit/security/ED decisions, explicit blockers, implementation readiness and exit criteria | Current HMP-RD-04 decision authority |
