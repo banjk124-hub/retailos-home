@@ -1,6 +1,6 @@
 # Feature Experience Record — Hamper Kit
 
-**Status:** Architecture documented; visual direction and runtime choreography remain proposed until prototype/runtime review.  
+**Status:** Architecture documented; three visual directions and responsive compositions prototyped; visual direction remains unapproved pending owner review. Runtime choreography remains a prototype candidate, not an accepted app-runtime behavior.  
 **Owner approval scope:** Three peer capabilities, their purpose and the picked-list output structure.  
 **Last verified source commit:** `ab843fd9c7a22b5ec5df8394ddda494179669ca6`  
 **Related domain contract:** [Hamper business model](../../../seasonal/hamper/BUSINESS_MODEL.md)  
