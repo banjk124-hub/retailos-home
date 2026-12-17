@@ -8,8 +8,8 @@
 
 ## 1. Verified current state
 
-- Seasonal Tết page contains the existing product-catalog Spotlight and a static Hamper Kit Spotlight.
-- The Hamper Kit card has no business action, route, feature cache or workflow implementation.
+- Seasonal Tết page contains the existing product-catalog Spotlight and the Hamper Kit feature-local workspace entry.
+- The Hamper Kit entry opens the implemented VS-00 workspace View inside the same Seasonal Tết Page; it does not create a global Journey route or capability workflow.
 - The retained Seasonal Derived Cache consumes `ton-gia`; normalized row contract and event are owned by Seasonal.
 - `startSharedDatasetConsumer` remains the app/session lifecycle primitive for Shared Cache consumers.
 - Hamper feature source, feature-specific IndexedDB caches, transient Working State, committed-record cache, Supabase schema/RPC and Realtime consumer are absent after clean-slate.
@@ -78,7 +78,7 @@ Start HMP-VS-01A: Display Hamper non-monetary discovery/composition foundation. 
 - Capability Spotlights are presentational and remain unavailable until their own workflow slices exist. Picked List truthfully says the committed Hamper integration is not connected.
 - The existing Shell LiquidDock receives a compact presentation state from the Seasonal Page registration. It is not replaced with a new Hamper dock.
 - Display/Customer Seasonal data consumption and Ready-made feed/reference behavior remain governed by HMP-RD-04 and PCR-01 Data Architecture. VS-00 does not create/populate feature caches.
-- PR #377 is the active DEV source branch. Exact-head CI and browser/runtime tests must be checked after the latest commit. No merge, Production change, database change, feature cache or business workflow is claimed.
+- PR #377 workspace source is merged; PR #378 and #379 corrections are also merged. The final main baseline and exact post-merge CI are recorded in §11. No Production, database, feature cache or capability workflow change is claimed.
 
 ## 9. VS-00 implementation boundary
 
@@ -90,19 +90,19 @@ Start HMP-VS-01A: Display Hamper non-monetary discovery/composition foundation. 
 
 ## 10. VS-00 owner refinement after merge
 
-A narrow post-merge correction is in progress on `fix/hamper-vs00-exit-focus-motion`:
+A narrow post-merge correction was delivered by PR #378 (`fix/hamper-vs00-exit-focus-motion`):
 
 - Fix the one-frame full-screen Hamper Kit flash during Back by retaining the reverse FLIP fill through the React close-state commit and cleaning WAAPI handles in layout-effect cleanup.
 - Default the visual focus to the middle Desktop card and the centered Display card on Mobile; subsequent focus follows actual carousel center geometry and keyboard/pointer focus.
 - Non-focused cards are smaller, flatter and low-elevation. The focused card floats slightly larger with layered shadow and restrained spring settle.
 - Add tactile press/sink/release feedback without turning the capability cards into business actions. Preserve native horizontal touch momentum and Reduced Motion behavior.
 - No data, business workflow, cache, Shell ownership or production behavior changes are included.
-- Closure remains pending exact-head CI and integrated DEV verification of the close/re-entry frame, Desktop/Mobile focus hierarchy and touch interaction.
+- This correction was followed by PR #379 for card clipping, Desktop centering/clarity and Mobile entry stability; both are merged. VS-00 closure evidence is recorded in §11.
 
 
 ## VS-00 follow-up correction — clipping, Desktop alignment and Mobile opening stability
 
-A further owner-reported visual correction is being implemented on a new DEV branch:
+A further owner-reported visual correction was delivered by PR #379 and merged:
 
 - Reduce capability focus scale/lift and shadow envelope; reserve matching rail padding so no card edge or shadow is clipped on Desktop or Mobile.
 - Remove Desktop 3D/backface/blur-prone reveal behavior so focused cards remain crisp.
