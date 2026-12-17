@@ -1,6 +1,6 @@
 # Seasonal Tết — Hamper Kit
 
-**Status:** Rebuild architecture established as a documentation proposal; no Hamper feature runtime is implemented.  
+**Status:** Rebuild architecture is established; HMP-VS-00 workspace runtime is under implementation in PR #377. Capability workflows, feature caches and committed Hamper data remain unimplemented.  
 **Current source baseline:** DEV main `ab843fd9c7a22b5ec5df8394ddda494179669ca6` (2026-12-17; PR #376 merge).  
 **Scope:** Three peer Hamper capabilities, their local caches and the committed cross-device picked list.  
 **Production boundary:** No Production database, data, deployment or rollout action is authorized.
@@ -53,4 +53,4 @@ This tree owns Hamper business and data contracts, its roadmap and detailed impl
 
 ## HMP-RD-05 current slice
 
-HMP-VS-00 has a detailed specification and an owner-directed interactive prototype covering Tết Hamper art direction, Mobile center-focused carousel, shared-card transition and collapsible local dock. The prototype is not application runtime code. Hamper Kit remains a feature-local View inside the existing Seasonal Tết Page, with no new global Journey destination.
+HMP-VS-00 has an implementation-oriented specification and runtime source in PR #377. The same Hamper Kit card becomes the continuous workspace background; the existing Shell dock contracts in place; capability cards use compact/spacious carousel composition and per-cluster reveal choreography. Hamper Kit remains a feature-local View inside the existing Seasonal Tết Page, with no new global Journey destination. Display/Customer Seasonal input and Ready-made feed/reference rules remain as defined by RD-04/PCR-01.
