@@ -61,6 +61,19 @@ Không xây một central registry/scheduler để điều phối mọi nghiệp
 
 Một Feature có thể có nhiều output phục vụ mục đích khác nhau. Ví dụ cache projection để hiển thị không đồng nhất với Working State của phiên Stocktake. Feature phải tự bảo vệ dữ liệu thao tác khi Shared Cache thay đổi.
 
+### 3.2.1. Planned Hamper consumers — architecture only, not runtime evidence
+
+The following mapping is owner-approved as the target consumer boundary for the Hamper Kit rebuild. No Hamper consumer is currently implemented after the clean-slate reset.
+
+| Feature ID | Planned input | Planned output cache | Business rule / recompute owner | Evidence / state |
+|---|---|---|---|---|
+| HMP-READY-MADE | Seasonal derived ton-gia product references plus a future upstream supplied-kit feed (ID/schema unknown) | Ready-made Kit Cache | Ready-made capability | Proposed; upstream feed blocks data integration |
+| HMP-DISPLAY | Seasonal derived ton-gia product rows and source metadata | Display Hamper Cache + separate transient Working State | Display capability | Proposed; no runtime consumer |
+| HMP-CUSTOMER | Seasonal derived ton-gia product rows and source metadata | Customer Hamper Cache + separate transient Working State | Customer capability | Proposed; no runtime consumer |
+| HMP-PICKED-LIST | Authoritative committed Display/Customer Hamper records from Supabase; no direct ton-gia dependency | Picked Hamper List Cache | Picked-list read model | Proposed; no replacement schema or consumer |
+
+The three capability caches are separate from one another. The picked-list cache is a fourth, separate committed-record replica. The Ready-made cache must not be treated as a committed picked-list record. Display/Customer transient Working State is local-only until authoritative commit; it is not a Draft business entity. See [Hamper PCR-01 Data Architecture](../seasonal/hamper/PCR01_DATA_ARCHITECTURE.md).
+
 ### 3.3. Data classes và publication policy
 
 | Class | Nơi sở hữu | Cập nhật | Có nằm trong daily Snapshot? |
