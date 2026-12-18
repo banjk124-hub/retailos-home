@@ -9,7 +9,7 @@ const javascript = ts.transpileModule(source, {
 }).outputText;
 const module = { exports: {} };
 vm.runInNewContext(javascript, { module, exports: module.exports });
-const { reconcileWorkingLine } = module.exports;
+const { reconcileWorkingLine, calculateDisplayComposition } = module.exports;
 
 const baseLine = {
   rowId: 'row-1', name: 'Sản phẩm cũ', goldcode: '0001', barcode: '8930001',
@@ -68,5 +68,28 @@ const unchanged = reconcileWorkingLine(baseLine, product({
   identityAmbiguous: false,
 }));
 assert.equal(unchanged, baseLine);
+
+const composition = calculateDisplayComposition([
+  { ...baseLine, quantity: 2, appliedUnitPrice: 10000, collectionState: 'needs-resolution' },
+  { ...baseLine, rowId: 'row-2', quantity: 1, appliedUnitPrice: 15000 },
+]);
+assert.equal(composition.itemCount, 3);
+assert.equal(composition.total, 35000);
+assert.equal(composition.unresolvedCount, 0);
+
+const unresolvedComposition = calculateDisplayComposition([
+  { ...baseLine, appliedUnitPrice: null },
+]);
+assert.equal(unresolvedComposition.total, null);
+assert.equal(unresolvedComposition.unresolvedCount, 1);
+
+const missingSourceComposition = calculateDisplayComposition([
+  { ...baseLine, sourceMissing: true },
+]);
+assert.equal(missingSourceComposition.total, null);
+assert.equal(missingSourceComposition.unresolvedCount, 1);
+
+const emptyComposition = calculateDisplayComposition([]);
+assert.deepEqual(emptyComposition, { itemCount: 0, total: null, unresolvedCount: 0 });
 
 console.log('Hamper Display Working State reconciliation fixtures passed.');

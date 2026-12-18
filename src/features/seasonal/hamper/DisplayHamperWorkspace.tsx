@@ -18,7 +18,7 @@ import { unlockScannerAudio } from '../../scanner/services/scannerAudio';
 import { CAMERA_SCANNER_PLATFORM_AVAILABILITY, isScannerSupportedDevice } from '../../scanner/services/scannerCapabilities';
 import { useRetailPlatform } from '../../../shared/platform/platformContext';
 import { DisplaySeasonalScanner } from './DisplaySeasonalScanner';
-import { reconcileWorkingLine } from './displayWorkingState';
+import { calculateDisplayComposition, reconcileWorkingLine } from './displayWorkingState';
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
 import { notifyPwaUpdateSafetyChanged, registerPwaUpdateBlocker } from '../../../shared/pwa/updateSafety';
 import { useJourneyController, useJourneyPageIdentity } from '../../../platform/journey/JourneyControllerProvider';
@@ -133,10 +133,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   }, [detail, productById]);
 
   const results = useMemo(() => searchDisplayProducts(products, deferredQuery, 36), [products, deferredQuery]);
-  const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0);
-  const totalKnown = lines.every((line) => line.appliedUnitPrice !== null && !line.sourceMissing);
-  const total = lines.length > 0 && totalKnown ? lines.reduce((sum, line) => sum + (line.appliedUnitPrice ?? 0) * line.quantity, 0) : null;
-  const unresolvedCount = lines.filter((line) => line.appliedUnitPrice === null || line.sourceMissing).length;
+  const { itemCount, total, unresolvedCount } = useMemo(() => calculateDisplayComposition(lines), [lines]);
   const detailUnavailable = Boolean(detail && !productById.has(detail.rowId));
   const activeModal = exitPrompt ? 'exit' : resumeGate ? 'resume' : reviewOpen ? 'review' : detail ? 'detail' : null;
 

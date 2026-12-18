@@ -29,3 +29,17 @@ export function reconcileWorkingLine(line: DisplayWorkingLine, latest?: DisplayP
     sourceMissing: latest.identityAmbiguous,
   };
 }
+
+export function calculateDisplayComposition(lines: readonly DisplayWorkingLine[]): {
+  itemCount: number;
+  total: number | null;
+  unresolvedCount: number;
+} {
+  const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const unresolvedCount = lines.filter((line) => line.appliedUnitPrice === null || line.sourceMissing).length;
+  const totalKnown = unresolvedCount === 0;
+  const total = lines.length > 0 && totalKnown
+    ? lines.reduce((sum, line) => sum + (line.appliedUnitPrice ?? 0) * line.quantity, 0)
+    : null;
+  return { itemCount, total, unresolvedCount };
+}
