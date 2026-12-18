@@ -82,9 +82,10 @@ export function parseDisplayPrice(rawValue: string, regularPriceRaw = ''): Displ
     const distinctPrices = [...new Set(programPrices.filter((price): price is number => price !== null))];
     if (programPrices.every((price) => price !== null) && distinctPrices.length === 1) {
       effectiveUnitPrice = distinctPrices[0];
-      if (explicitRegularPrice !== null && effectiveUnitPrice < explicitRegularPrice) {
-        regularUnitPrice = explicitRegularPrice;
-        discountPercentage = Math.round(((explicitRegularPrice - effectiveUnitPrice) / explicitRegularPrice) * 100);
+      const comparisonRegularPrice = explicitRegularPrice ?? sourceRegularPrice;
+      if (comparisonRegularPrice !== null && effectiveUnitPrice < comparisonRegularPrice) {
+        regularUnitPrice = comparisonRegularPrice;
+        discountPercentage = Math.round(((comparisonRegularPrice - effectiveUnitPrice) / comparisonRegularPrice) * 100);
         presentation = discountPercentage > 0 ? 'discount' : 'single';
       } else {
         regularUnitPrice = null;
@@ -93,7 +94,7 @@ export function parseDisplayPrice(rawValue: string, regularPriceRaw = ''): Displ
     } else {
       effectiveUnitPrice = regularFallback;
       regularUnitPrice = regularFallback;
-      promotionNote = programLines.map(stripProgramLabel).join(' · ');
+      promotionNote = programLines.join(' · ');
       presentation = 'special';
     }
   } else if (clearLine) {

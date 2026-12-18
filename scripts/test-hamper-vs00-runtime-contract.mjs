@@ -218,10 +218,15 @@ assert.equal(regularOnly.effectiveUnitPrice, 100000);
 assert.equal(regularOnly.discountPercentage, null);
 
 const oneProgramType = parsePrice('SPOT: 80.000', '100000');
-assert.equal(oneProgramType.presentation, 'single');
+assert.equal(oneProgramType.presentation, 'discount');
 assert.equal(oneProgramType.effectiveUnitPrice, 80000);
-assert.equal(oneProgramType.regularUnitPrice, null);
-assert.equal(oneProgramType.discountPercentage, null);
+assert.equal(oneProgramType.regularUnitPrice, 100000);
+assert.equal(oneProgramType.discountPercentage, 20);
+
+const oneProgramWithoutComparator = parsePrice('SPOT: 80.000', '');
+assert.equal(oneProgramWithoutComparator.presentation, 'single');
+assert.equal(oneProgramWithoutComparator.effectiveUnitPrice, 80000);
+assert.equal(oneProgramWithoutComparator.regularUnitPrice, null);
 
 const regularAndProgram = parsePrice('THƯỜNG: 100.000\nSPOT: 80.000', '100000');
 assert.equal(regularAndProgram.presentation, 'discount');

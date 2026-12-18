@@ -11,7 +11,7 @@ const module = { exports: {} };
 vm.runInNewContext(javascript, { module, exports: module.exports });
 const { DISPLAY_PRICE_PARSER_VERSION, normalizeDisplaySearch, parseDisplayPrice } = module.exports;
 
-assert.equal(DISPLAY_PRICE_PARSER_VERSION, 5);
+assert.equal(DISPLAY_PRICE_PARSER_VERSION, 6);
 assert.equal(normalizeDisplaySearch('Đường Phố Bánh Mì'), 'duong pho banh mi');
 
 const fixtures = [
