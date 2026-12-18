@@ -52,7 +52,7 @@ assert.match(displayView, /getDisplayCatalogSnapshot/);
 assert.match(displayView, /searchDisplayProducts/);
 assert.match(displayView, /resumeSavedSession/);
 assert.match(displayView, /reconcileWorkingLine/);
-assert.match(displayView, /Không thể lưu phiên làm việc/);
+assert.match(displayView, /Không thể lưu Working State trên thiết bị/);
 assert.match(displayView, /persistWorkingRef/);
 assert.match(displayView, /registerExitGuard\('hamper-display'/);
 assert.match(displayView, /registerPwaUpdateBlocker\('hamper-display'/);
