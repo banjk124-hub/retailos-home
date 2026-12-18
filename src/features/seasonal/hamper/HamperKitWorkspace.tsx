@@ -216,6 +216,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     void animation.finished.then(() => {
       setDisplayPhase('open');
       window.requestAnimationFrame(() => {
+        overlay.querySelector<HTMLButtonElement>('.display-hamper__back')?.focus({ preventScroll: true });
         const elements = Array.from(overlay.querySelectorAll<HTMLElement>('[data-display-reveal]'));
         const recipes: Record<string, Keyframe[]> = {
           header: [{ opacity: 0, transform: 'translate3d(-16px,-5px,0)', clipPath: 'inset(0 100% 0 0)' }, { opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0)' }],
@@ -416,7 +417,10 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
         <div
           ref={displayOverlayRef}
           className={`hamper-display-overlay hamper-display-overlay--${displayPhase}`}
+          role="dialog"
+          aria-modal="true"
           aria-label="Không gian Hamper trưng bày"
+          tabIndex={-1}
         >
           <DisplayHamperWorkspace onBack={() => void closeDisplay()} />
         </div>,
