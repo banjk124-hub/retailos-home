@@ -707,7 +707,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
             onQuantityChange={changeQuantity}
             onRemove={removeLine}
             onResolveCollection={resolveCollection}
-            onReview={() => { setBasketExpanded(false); setReviewOpen(true); }}
+            onReview={() => setReviewOpen(true)}
           />
         )}
       </div>
