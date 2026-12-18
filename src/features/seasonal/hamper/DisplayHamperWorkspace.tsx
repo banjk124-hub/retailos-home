@@ -902,7 +902,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
             {savedSessions.length + (interruptedWorking ? 1 : 0) > 0 && <sup>{savedSessions.length + (interruptedWorking ? 1 : 0)}</sup>}
           </button>
           {sessionSwitcherOpen && <section ref={sessionSwitcherRef} id="display-sessions-popover" className="display-hamper__session-switcher" role="region" aria-label="Phiên làm việc">
-            {interruptedWorking && <button type="button" className="display-hamper__session-row is-interrupted" onClick={() => resumeSavedSession(interruptedWorking)}><span><b>Phiên gián đoạn</b><small>{interruptedWorking.lines.length} mặt hàng · {describeUpdatedAt(interruptedWorking.updatedAt)}</small></span><strong>Tiếp tục</strong></button>}
+            {interruptedWorking && <button type="button" className="display-hamper__session-row is-interrupted" onClick={() => resumeSavedSession(interruptedWorking)}><span><b>Phiên gián đoạn</b><small>{interruptedWorking.lines.length} mặt hàng · {describeUpdatedAt(interruptedWorking.updatedAt)}</small></span><strong>Tiếp tục phiên này</strong></button>}
             {savedSessions.map((session) => <div className="display-hamper__session-row-wrap" key={session.sessionId}>
               <button type="button" className="display-hamper__session-row" onClick={() => resumeSavedSession(session)}><span><b>{describeSession(session)}</b><small>{session.lines.length} mặt hàng · {describeUpdatedAt(session.retainedAt)}</small></span><strong>Mở</strong></button>
               <button type="button" className="display-hamper__session-delete" onClick={() => void deleteSavedSession(session.sessionId)} aria-label={'Xóa ' + describeSession(session)}><Trash2 size={15} /></button>
@@ -910,7 +910,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
             {savedSessions.length === 0 && !interruptedWorking && <span className="display-hamper__sessions-empty">Chưa có phiên được giữ</span>}
             <div className="display-hamper__session-actions">
               <button type="button" className="display-hamper__session-delete-all" disabled={savedSessions.length === 0} onClick={() => void deleteAllSavedSessions()}>Xóa tất cả</button>
-              <button type="button" className="display-hamper__session-new" onClick={startNewWorkingSession}>Phiên mới</button>
+              <button type="button" className="display-hamper__session-new" onClick={startNewWorkingSession}>Bắt đầu phiên mới</button>
             </div>
           </section>}
         </div>
