@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Barcode, Check, ChevronRight, Minus, Plus, Search, ShoppingBag, X } from 'lucide-react';
 import {
   clearDisplayWorkingState,
@@ -17,6 +17,10 @@ import { DEFAULT_SCANNER_CAMERA_REQUEST } from '../../../platform/scanner/contra
 import { unlockScannerAudio } from '../../scanner/services/scannerAudio';
 import { isScannerSupportedDevice } from '../../scanner/services/scannerCapabilities';
 import { DisplaySeasonalScanner } from './DisplaySeasonalScanner';
+import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
+import { notifyPwaUpdateSafetyChanged, registerPwaUpdateBlocker } from '../../../shared/pwa/updateSafety';
+import { useJourneyController, useJourneyPageIdentity } from '../../../platform/journey/JourneyControllerProvider';
+import type { JourneyExitGuard } from '../../../platform/journey/journeyController';
 import './display-hamper-workspace.css';
 
 type Props = { onBack: () => void };
@@ -53,6 +57,8 @@ function reconcileWorkingLine(line: DisplayWorkingLine, latest?: DisplayProduct)
 }
 
 export function DisplayHamperWorkspace({ onBack }: Props) {
+  const journeyController = useJourneyController();
+  const journeyPageIdentity = useJourneyPageIdentity();
   const [products, setProducts] = useState<DisplayProduct[]>([]);
   const [catalogMeta, setCatalogMeta] = useState<{ releaseId: string; snapshotDate: string } | null>(null);
   const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'unavailable' | 'error'>('loading');
@@ -67,6 +73,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const [resumeGate, setResumeGate] = useState(false);
   const [workingStateReady, setWorkingStateReady] = useState(false);
   const [workingStateError, setWorkingStateError] = useState('');
+  const [savingWorkingState, setSavingWorkingState] = useState(false);
   const [exitPrompt, setExitPrompt] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [mobileCompositionOpen, setMobileCompositionOpen] = useState(false);
@@ -76,6 +83,14 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const [sourceNotice, setSourceNotice] = useState('');
   const pendingBarcodeRef = useRef('');
   const persistWorkingRef = useRef(true);
+  const persistedFingerprintRef = useRef<string | null>(null);
+  const guardStateRef = useRef({
+    lines: [] as DisplayWorkingLine[], scopeId: null as string | null,
+    catalogMeta: null as { releaseId: string; snapshotDate: string } | null,
+    scannerOpen: false, detailOpen: false, reviewOpen: false, exitPrompt: false,
+    resumeGate: false, workingStateReady: false, workingStateError: '', saving: false,
+    persistedFingerprint: null as string | null,
+  });
   const sessionIdRef = useRef(createId());
   const createdAtRef = useRef(new Date().toISOString());
   const productById = useMemo(() => new Map(products.map((product) => [product.rowId, product])), [products]);
@@ -130,22 +145,10 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     const sessionId = sessionIdRef.current;
     const timeout = window.setTimeout(() => {
       if (!persistWorkingRef.current || sessionId !== sessionIdRef.current) return;
-      const state: DisplayWorkingState = {
-        userId: scopeId,
-        sessionId,
-        createdAt: createdAtRef.current,
-        updatedAt: new Date().toISOString(),
-        sourceReleaseId: catalogMeta.releaseId,
-        sourceSnapshotDate: catalogMeta.snapshotDate,
-        lines,
-      };
-      void saveDisplayWorkingState(state).then(() => setWorkingStateError('')).catch((error) => {
-        console.warn('[Display Hamper] Could not persist local Working State.', error);
-        setWorkingStateError('Không thể lưu Working State trên thiết bị. Hãy thử lại trước khi rời không gian.');
-      });
+      void persistCurrentWorkingState();
     }, 180);
     return () => window.clearTimeout(timeout);
-  }, [scopeId, catalogMeta, lines, resumeGate, workingStateReady]);
+  }, [scopeId, catalogMeta, lines, resumeGate, workingStateReady, persistCurrentWorkingState]);
 
   useEffect(() => {
     if (!products.length || !lines.length) return;
@@ -164,6 +167,97 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const total = lines.length > 0 && totalKnown ? lines.reduce((sum, line) => sum + (line.appliedUnitPrice ?? 0) * line.quantity, 0) : null;
   const unresolvedCount = lines.filter((line) => line.appliedUnitPrice === null || line.sourceMissing).length;
 
+  guardStateRef.current = {
+    lines, scopeId, catalogMeta, scannerOpen, detailOpen: Boolean(detail), reviewOpen,
+    exitPrompt, resumeGate, workingStateReady, workingStateError, saving: savingWorkingState,
+    persistedFingerprint: persistedFingerprintRef.current,
+  };
+  useBodyScrollLock(Boolean(detail || reviewOpen || exitPrompt || resumeGate || scannerOpen));
+
+  const persistCurrentWorkingState = useCallback(async (): Promise<boolean> => {
+    const state = guardStateRef.current;
+    if (!state.scopeId || !state.catalogMeta || state.lines.length === 0) return false;
+    guardStateRef.current.saving = true;
+    setSavingWorkingState(true);
+    notifyPwaUpdateSafetyChanged();
+    try {
+      await saveDisplayWorkingState({
+        userId: state.scopeId,
+        sessionId: sessionIdRef.current,
+        createdAt: createdAtRef.current,
+        updatedAt: new Date().toISOString(),
+        sourceReleaseId: state.catalogMeta.releaseId,
+        sourceSnapshotDate: state.catalogMeta.snapshotDate,
+        lines: state.lines,
+      });
+      persistedFingerprintRef.current = JSON.stringify(state.lines);
+      guardStateRef.current.persistedFingerprint = persistedFingerprintRef.current;
+      guardStateRef.current.workingStateError = '';
+      setWorkingStateError('');
+      return true;
+    } catch (error) {
+      console.warn('[Display Hamper] Could not persist local Working State.', error);
+      guardStateRef.current.workingStateError = 'Không thể lưu Working State trên thiết bị. Hãy thử lại trước khi rời không gian.';
+      setWorkingStateError(guardStateRef.current.workingStateError);
+      return false;
+    } finally {
+      guardStateRef.current.saving = false;
+      setSavingWorkingState(false);
+      notifyPwaUpdateSafetyChanged();
+    }
+  }, []);
+
+  const exitGuard = useMemo<JourneyExitGuard>(() => ({
+    evaluate: () => {
+      const state = guardStateRef.current;
+      if (!state.workingStateReady) {
+        return { status: 'block', reason: 'Display đang xác định Working State của tài khoản.', resolution: 'stay' };
+      }
+      if (state.scannerOpen) {
+        return { status: 'block', reason: 'Máy quét Display đang hoạt động. Hãy đóng camera trước khi rời trang.', resolution: 'stay' };
+      }
+      if (state.detailOpen || state.reviewOpen || state.exitPrompt || state.resumeGate) {
+        return { status: 'block', reason: 'Display đang có một quyết định hoặc lớp tương tác cần hoàn tất.', resolution: 'stay' };
+      }
+      if (state.lines.length === 0) return { status: 'allow' };
+      if (!state.scopeId || !state.catalogMeta || state.workingStateError) {
+        return { status: 'block', reason: 'Working State chưa có nơi lưu cục bộ hợp lệ. Hãy ở lại Display để xử lý an toàn.', resolution: 'stay' };
+      }
+      if (state.saving || state.persistedFingerprint !== JSON.stringify(state.lines)) {
+        return { status: 'block', reason: 'Display đang lưu Working State trước khi rời trang.', resolution: 'wait' };
+      }
+      return {
+        status: 'confirm',
+        title: 'Rời trang khi Hamper chưa commit?',
+        message: 'Working State đã được lưu trên thiết bị và có thể được tiếp tục bằng lựa chọn rõ ràng ở lần mở sau. Rời trang không tạo Hamper record và không xác nhận đã gom hàng.',
+        confirmLabel: 'Rời trang',
+        cancelLabel: 'Tiếp tục làm',
+      };
+    },
+    waitForSafeExit: async () => { await persistCurrentWorkingState(); },
+  }), [persistCurrentWorkingState]);
+
+  useLayoutEffect(
+    () => journeyController.registerExitGuard('hamper-display', exitGuard, journeyPageIdentity),
+    [journeyController, exitGuard, journeyPageIdentity],
+  );
+
+  useLayoutEffect(() => registerPwaUpdateBlocker('hamper-display', () => {
+    const state = guardStateRef.current;
+    if (!state.workingStateReady) return 'Display đang xác định Working State.';
+    if (state.scannerOpen) return 'Máy quét Display đang hoạt động.';
+    if (state.detailOpen || state.reviewOpen || state.exitPrompt || state.resumeGate) return 'Display đang có lớp tương tác hoặc quyết định chưa hoàn tất.';
+    if (state.lines.length > 0 && (!state.scopeId || !state.catalogMeta || state.saving || state.workingStateError
+      || state.persistedFingerprint !== JSON.stringify(state.lines))) {
+      return 'Working State của Hamper trưng bày chưa được lưu an toàn trên thiết bị.';
+    }
+    return null;
+  }), []);
+
+  useEffect(() => {
+    notifyPwaUpdateSafetyChanged();
+  }, [lines, scannerOpen, detail, reviewOpen, exitPrompt, resumeGate, workingStateReady, workingStateError, savingWorkingState]);
+
   const resumeSavedSession = () => {
     if (!savedWorking) return;
     sessionIdRef.current = savedWorking.sessionId;
@@ -173,6 +267,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       setSourceNotice('Nguồn Seasonal đã thay đổi trong thời gian phiên được lưu. Giá và trạng thái nguồn đã được đối soát trước khi tiếp tục.');
     }
     persistWorkingRef.current = true;
+    persistedFingerprintRef.current = null;
     setWorkingStateError('');
     setLines(reconciledLines);
     setResumeGate(false);
@@ -191,10 +286,12 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     }
     sessionIdRef.current = createId();
     createdAtRef.current = new Date().toISOString();
+    persistedFingerprintRef.current = null;
     setWorkingStateError('');
     setSavedWorking(null);
     setResumeGate(false);
     setLines([]);
+    persistedFingerprintRef.current = null;
     persistWorkingRef.current = true;
   };
 
@@ -256,20 +353,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
   const keepWorkingAndLeave = async () => {
     if (scopeId && catalogMeta && lines.length > 0) {
-      try {
-        await saveDisplayWorkingState({
-          userId: scopeId,
-          sessionId: sessionIdRef.current,
-          createdAt: createdAtRef.current,
-          updatedAt: new Date().toISOString(),
-          sourceReleaseId: catalogMeta.releaseId,
-          sourceSnapshotDate: catalogMeta.snapshotDate,
-          lines,
-        });
-      } catch {
-        setWorkingStateError('Không thể lưu phiên làm việc. Chưa rời khỏi không gian để tránh mất dữ liệu.');
-        return;
-      }
+      const saved = await persistCurrentWorkingState();
+      if (!saved) return;
     }
     persistWorkingRef.current = false;
     setWorkingStateError('');
@@ -288,6 +373,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       }
     }
     setLines([]);
+    persistedFingerprintRef.current = null;
     setWorkingStateError('');
     setExitPrompt(false);
     onBack();
