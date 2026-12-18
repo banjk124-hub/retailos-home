@@ -1,7 +1,9 @@
-# Current implementation status — repository-wide snapshot (2026-12-17)
+# Current implementation status — repository-wide snapshot (2026-12-19)
 
-**Last verified application/runtime baseline:** `c7b05b92b1b944b2f8bcd9250ed75ae97d74bacb`.  
-**Post-merge RetailOS CI:** run `49984636048` — SUCCESS on the exact merge commit.  
+**Verified DEV runtime baseline:** `b589434efea7dbcbd5f7303347c3936d5187a82e` (PR #391 merge; exact base SHA of PR #392).  
+**Exact-baseline RetailOS CI:** run `50361375447` — SUCCESS on the exact runtime baseline.  
+**Recovery:** PR #392 post-merge state remains preserved on `recovery/backup-main-after-pr392-2026-12-19` at `37100a4f8657a81efbf77ab4b5b697bf714aacbb`; current DEV `main` is at the PR #392 base.  
+**Detailed evidence:** [Phase 0–1 baseline and ED/PCR-01 reconciliation](./RECOVERY_PHASE_00_01_BASELINE_AND_RECONCILIATION.md).  
 **Cloudflare Pages:** Preview deployment succeeded at https://129227fd.retailos-home-eah.pages.dev; this is not a Production promotion.  
 **Supabase DEV:** reset migration `20261217052549` is recorded; legacy feature-specific tables, functions and dependent objects are absent. AUTH/account infrastructure remains present.  
 **Production:** no schema, data or deployment change was performed in this workstream.  
@@ -9,7 +11,7 @@
 
 > **Historical-section rule:** dated records below preserve earlier baselines. Treat them as historical unless reverified against current main.
 
-## Current Hamper Kit rebuild state — 2026-12-17
+## Historical Hamper Kit rebuild snapshot — 2026-12-17
 
 - PR #371 clean-slated the former Hamper implementation and DEV feature schema. PR #375 merged only a static Hamper Kit entry Spotlight; main CI run 49989116714 passed on d5851db6043f1f8f7528fda0532413ecf3bbf945.
 - The current owner-confirmed product model has three peer capabilities: ready-made supplied kits, independently picked display Hampers and customer-order Hampers. The lower picked list is a committed output of Display + Customer only.
