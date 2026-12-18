@@ -1,8 +1,8 @@
 # Feature Experience Record — Hamper Kit
 
-**Status:** VS-00 landing/workspace experience CLOSED for its defined scope. PR #377/#378/#379 merged; owner visual acceptance recorded; post-merge CI #4201 passed on `efc4058eccb909e7d14da81422db65f526c292b7`. Physical-device, Tablet and assistive-technology certification remains a separate RD-06/platform acceptance item.  
-**Owner approval scope:** Three peer capabilities, their purpose and the picked-list output structure.  
-**Last verified source commit:** `efc4058eccb909e7d14da81422db65f526c292b7`  
+**Status:** VS-00 landing/workspace experience remains CLOSED for its defined scope. Display VS-01 runtime is present through PR #390/#391 but its full ED audit, platform presentation reconciliation and owner/device acceptance remain open.  
+**Owner approval scope:** Three peer capabilities, their purpose and the picked-list output structure. This does not imply approval of every child View or runtime interaction.  
+**Last verified source commit:** `b589434efea7dbcbd5f7303347c3936d5187a82e` (PR #391 merge; restored pre-PR #392 baseline).  
 **Related domain contract:** [Hamper business model](../../../seasonal/hamper/BUSINESS_MODEL.md)  
 **Data contract:** [Hamper PCR-01 Data Architecture](../../../seasonal/hamper/PCR01_DATA_ARCHITECTURE.md)
 
