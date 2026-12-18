@@ -276,7 +276,7 @@ Continue the VS-01 sequence inside the Display Hamper using VS-01A business rule
 
 ## 13. Implementation audit correction — Display Spotlight
 
-The actual existing Hamper Kit card is the \`display\` capability Spotlight in \`HamperKitWorkspace.tsx\`. Source audit confirms it is currently a static \`article\` with title/description/status and focus/scroll behavior only; it does not open an existing Hamper record or a Display workspace. No Display runtime workflow or committed Hamper record exists yet.
+The actual existing Hamper Kit card is the `display` capability Spotlight in `HamperKitWorkspace.tsx`. Source audit confirms it is currently a static `article` with title/description/status and focus/scroll behavior only; it does not open an existing Hamper record or a Display workspace. No Display runtime workflow or committed Hamper record exists yet.
 
 The next experience seam is the existing Display Spotlight → Display workflow workspace → return to the same Hamper Kit context. Do not create a new entity/card or redesign Seasonal → Hamper Kit. Normal activation begins a fresh Working session; saved-session resumption remains an explicit separate action. Canonical source audit: [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
 
