@@ -372,6 +372,7 @@
 .display-hamper-basket.is-detail-context {
   position: relative;
   z-index: 3;
+  pointer-events: auto;
   align-self: stretch;
   flex: 0 0 auto;
   width: 100%;
