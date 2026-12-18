@@ -393,7 +393,7 @@ PR #391: https://github.com/banjk124-hub/retailos-home/pull/391. Branch: fix/ham
 
 ## 26. Corrective responsive and Working Session interaction pass — 2026-12-19
 
-Follow-up branch: `fix/hamper-responsive-session-popover` (PR pending).
+Follow-up branch: `fix/hamper-responsive-session-popover` ([PR #392](https://github.com/banjk124-hub/retailos-home/pull/392), Draft).
 
 ### Corrective changes in this pass
 - Replaced the previous shared Detail/Basket height assumptions with explicit responsive ownership: Mobile uses a full-height Detail surface with a compact Basket rail and independently scrolling Detail content; Desktop uses a bounded dialog with a shallow Basket rail above the remaining Detail content.
