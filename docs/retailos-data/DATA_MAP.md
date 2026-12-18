@@ -145,3 +145,7 @@ The legacy module snapshot cache remains the input for business notice calculati
 ## Hamper consumer contract correction — 2026-12-18
 
 For Hamper, the owner-approved product input is the existing Seasonal Derived Cache built from ton-gia. This is not a request to re-audit ETL or join thay-doi-gia/thung-lo for price interpretation. Hamper owns the downstream projection of GIÁ BÁN HIỂN THỊ (raw source text, effective unit price, promotion note) and reconciles every relevant source-derived field when Seasonal publishes a new snapshot. The feature projection is incremental and designed for the same 7k→30k scale. See [Hamper Owner Decisions & Next Plan](../seasonal/hamper/OWNER_DECISIONS_AND_NEXT_PLAN.md).
+
+## Display-specific consumer semantics — 2026-12-18
+
+The Display consumer's selected fields, price interpretation, stock/collection handling and incremental refresh expectations are specified in [HMP-VS-01A Display Discovery](../seasonal/hamper/view-specs/VS-01A-DISPLAY-DISCOVERY.md). This is a downstream Feature-owned interpretation of the existing Seasonal Derived Cache, not a change to publisher payload or ETL semantics. The Display feature must preserve raw source provenance and separate source stock from employee-confirmed physical collection.
