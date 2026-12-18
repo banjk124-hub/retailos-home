@@ -504,3 +504,37 @@ The prototype should start from the real, existing Hamper Kit UI and demonstrate
 ED determines card recognition, affordance, transition continuity, distinct art direction, workspace hierarchy, responsive composition, motion, focus and return context. PCR-01 jointly constrains identity, source truth, Working State versus committed state, explicit resume, cache freshness, background reconciliation and no-mutation-on-open behavior. The prototype must show truthful states and must not imply that opening itself commits or resumes data.
 
 **Authorization remains design/prototype only.** No runtime changes are authorized by this clarification.
+
+
+## 16. Owner correction — open the existing Display Hamper from its Hamper Kit card
+
+This section supersedes any conflicting interpretation in §§14–15 and in earlier cross-document summaries. The owner clarified the exact continuation point:
+
+### 16.1 Implemented baseline — do not redesign
+
+- The Seasonal → Hamper Kit opening transition already exists.
+- The Hamper Kit landing/workspace UI already exists, including the card surface that represents/contains the Display Hamper.
+- Neither the Seasonal entry transition nor the Hamper Kit landing/workspace is a new design deliverable. Preserve the current implementation and visual language as the starting point.
+
+### 16.2 Actual missing connection
+
+The experience work starts **inside the existing Hamper Kit**. The employee activates the existing card that already represents/contains the Display Hamper and opens that Display Hamper. This is the card → existing Display Hamper → Display workspace journey.
+
+Do not reinterpret this as a request to open a separate “Self-selected Hamper” entity, create a new card/launcher, redesign the Hamper Kit, or rebuild Seasonal → Hamper Kit. Use the exact existing card and target record found in the current implementation; verify their identity and placement before prototyping rather than inventing a replacement.
+
+The design scope is the missing continuation: card activation/affordance where the current UI does not yet complete the journey, transition from that card into the selected Display Hamper, the Display interior workspace, and the return path to the same Hamper Kit context/card.
+
+### 16.3 Display interior and state integrity
+
+- The opened destination is the Display Hamper workflow defined by VS-01A: product discovery, scan-to-detail, Product Detail, add/quantity, composition, price/stock/collection handling and explicit commit.
+- Preserve the existing Hamper Kit/Seasonal visual language as continuity, but author the Display interior for its actual task. Do not assume the interior must copy the Hamper Kit landing layout or Seasonal page composition.
+- Opening must target the exact existing Display Hamper represented by the card. It must not create a duplicate, clear existing content, silently commit, or silently resume a Working State. Explicit-resume and Working/committed contracts remain binding.
+- Back/return must restore the correct Hamper Kit context and card/focus/scroll state where applicable.
+
+### 16.4 Continue the VS-01 sequence from this entry point
+
+VS-01B-02 must begin from the existing Hamper Kit and demonstrate the actual card → Display Hamper → Display interior → return journey. Within the Display interior, continue the previously defined VS-01B exploration: Search-led and Workbench interaction patterns, responsive combinations based on real Desktop/Tablet/Mobile constraints, Product Detail, Add, scanner convergence and basket awareness. These remain alternatives to evaluate, not a preselected layout or permission to redesign the existing Hamper Kit.
+
+ED and PCR-01 jointly shape every iteration. ED governs recognition, journey, hierarchy, visual authorship, responsive composition, interaction, motion, focus/accessibility and return continuity. PCR-01 constrains exact Hamper identity, source truth/freshness, cache/background ownership, Working State, explicit resume, commit/revision, reconciliation, recovery and no-mutation-on-open. Neither is a late-stage audit.
+
+**Authorization remains design/prototype only.** No runtime implementation, dependency, scanner-engine, cache/schema, database, Worker or Production change is authorized by this clarification.
