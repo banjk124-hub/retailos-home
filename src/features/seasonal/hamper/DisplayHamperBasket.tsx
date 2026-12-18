@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
 import { Check, ChevronDown, Minus, Plus, ShoppingBasket, Trash2 } from 'lucide-react';
 import type { DisplayWorkingLine } from './displayHamperData';
 import './display-hamper-basket.css';
@@ -92,6 +92,17 @@ export function DisplayHamperBasket({
     if (panelRef.current) panelRef.current.inert = detailOpen || !expanded;
   }, [detailOpen, expanded]);
 
+  useEffect(() => {
+    if (!expanded || detailOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      onExpandedChange(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [detailOpen, expanded, onExpandedChange]);
+
   if (lines.length === 0) return null;
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -136,6 +147,7 @@ export function DisplayHamperBasket({
         className="display-hamper-basket__summary"
         aria-expanded={expanded}
         aria-controls="display-hamper-basket-panel"
+        aria-live="polite"
         onClick={() => onExpandedChange(!expanded)}
         disabled={detailOpen}
       >
@@ -156,6 +168,8 @@ export function DisplayHamperBasket({
         ref={panelRef}
         id="display-hamper-basket-panel"
         className="display-hamper-basket__panel"
+        role="region"
+        aria-label="Sản phẩm trong Giỏ Hamper"
         aria-hidden={!expanded}
       >
         <div
