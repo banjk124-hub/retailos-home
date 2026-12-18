@@ -1,4 +1,4 @@
-.display-hamper__session-backdrop{align-items:flex-start;justify-content:flex-end;padding:96px clamp(18px,4vw,52px) 24px;background:rgba(35,24,24,.12);backdrop-filter:blur(3px)}
+.display-hamper__session-backdrop{align-items:flex-start;justify-content:flex-end;padding:96px clamp(18px,4vw,52px) 24px;background:rgba(35,24,24,.12)}
 .display-hamper__session-switcher {
   position: relative;
   display: grid;
