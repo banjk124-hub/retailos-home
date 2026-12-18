@@ -393,3 +393,10 @@ This record does not prescribe the final visual direction or exact View architec
 ## 19. VS-01B-01 — Product Discovery exploration
 
 The first Display design-exploration artifact is [VS-01B-01 Product Discovery & Selection](../../../seasonal/hamper/view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). It compares Search-led Catalog, Persistent Discovery Workbench and Intent-first Scan & Search Dock, records the current scanner-engine versus Home-presentation boundary, and documents external research provenance. The preliminary recommendation is a search-led baseline with a controlled Desktop workbench comparison. This is not yet an owner-approved direction or a runtime specification.
+
+
+## 20. VS-01B hybrid entry direction — Seasonal-origin and Self-selected Hamper
+
+VS-01B now explores two first-class Hamper entry contexts. Seasonal-origin retains the HamperKit-style entry from Seasonal, including Seasonal art/background continuity and an interior composition authored for that context. Self-selected Hamper uses the same recognizable opening principle where appropriate, but receives its own art/background direction and internal layout; it is not a stripped-down Seasonal screen. Shared business/state contracts may be reused without flattening the two experiences into one presentation.
+
+The owner delegated design alternatives and evaluation. Do not assume Search-led Catalog is globally selected, or assign Search-led to Mobile and Workbench to Desktop without evidence. Explore responsive combinations across actual viewports and task contexts. ED and PCR-01 jointly shape each iteration, including visual authorship, journey, responsive composition, motion/accessibility, source truth, Working State and background/recovery behavior. See [VS-01B-01 §14](../../../seasonal/hamper/view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md) for the canonical exploration update. Prototype only; no runtime authorization is implied.
