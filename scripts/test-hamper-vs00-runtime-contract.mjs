@@ -70,7 +70,7 @@ assert.match(displayData, /SEASONAL_DERIVED_CACHE_UPDATED_EVENT/);
 assert.match(displayData, /startDisplayCatalogSync/);
 assert.match(displayData, /parseDisplayPrice/);
 assert.match(displayData, /parseDisplayPrice\(row\.displayPriceRaw, regularPriceRaw\)/);
-assert.match(displayPriceParser, /DISPLAY_PRICE_PARSER_VERSION = 4/);
+assert.match(displayPriceParser, /DISPLAY_PRICE_PARSER_VERSION = 5/);
 assert.match(displayPriceParser, /parseDisplayPrice\(rawValue: string, regularPriceRaw = ''\)/);
 assert.match(displayPriceParser, /distinctPrices\.length === 1/);
 assert.match(displayPriceParser, /promotionNote = programLines\.join/);
