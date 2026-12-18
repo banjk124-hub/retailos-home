@@ -351,3 +351,15 @@ The first-release Working State is local-only and distinct from any business Dra
 ## 14. Owner decision reconciliation — 2026-12-18
 
 The binding latest data/lifecycle decisions are in [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md). Seasonal Derived Cache remains the sole loose-product source; no ETL audit or alternate price dataset is required. Every new Seasonal snapshot refreshes all Hamper-relevant source-derived fields through feature-owned incremental reconciliation, without overwriting Working State. Hamper owns a versioned parser projection of GIÁ BÁN HIỂN THỊ: preserve raw text, effective unit price and promotion note; clear simple numeric program prices may be applied, while combo/gift/conditional offers use regular price and retain a staff-visible note. Use one incremental architecture for current ~7k and future ~30k rows. Working State is retained on exit only after confirmation and resumed only by explicit selection. Committed records support capability-routed editing with baseRevision; Picked List changes only after authoritative new revision commit/read-back. One shared Realtime invalidation covers commit/update/archive/restore/purge; receivers reconcile against authority and recover missed events through cursor/snapshot bootstrap. Archive restore is 3 days from server timestamp; trusted purge follows expiry, never a client timer.
+
+## VS-01A Display-specific PCR-01 contract
+
+See [HMP-VS-01A Display Discovery](./view-specs/VS-01A-DISPLAY-DISCOVERY.md) §§6–8 and §14 for the owner-confirmed applied-price projection, source refresh behavior, stock-zero collection decision, Working State isolation and commit boundary.
+
+Implementation implications:
+- Display consumes Seasonal Derived Cache from `ton-gia`; no raw ETL read or alternate price dataset.
+- Reconcile every Display-relevant source-derived field incrementally; never overwrite employee Working State.
+- Keep raw display-price text, applied unit price, regular/reference price, promotion note and valid discount presentation separate.
+- Before commit, a changed price is surfaced and recalculates the working total; stock-zero for a selected line requires employee collection resolution.
+- Commit confirms physical collection. After commit/Realtime, source snapshots do not mutate committed content. During committed-record editing, unchanged lines retain their prior collection confirmation; only new/changed lines are reconfirmed when applicable.
+- These are data/business contracts, not authorization to implement a cache, runtime UI or Supabase writes.
