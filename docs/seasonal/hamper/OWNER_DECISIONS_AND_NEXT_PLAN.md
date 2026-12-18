@@ -219,3 +219,20 @@ The following documents must link to this decision record and remove or mark sup
 - `docs/experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md`
 
 No document should continue to state that committed records are immutable, archive/edit is deferred, restore retention is unknown, price must be derived from other ETL datasets, or VS-01 is restricted to non-monetary discovery. Price parsing is now defined as a Hamper-owned projection policy; monetary implementation still requires parser fixtures and review, but it is no longer blocked on an ETL audit.
+
+## 8. VS-01A Display discovery — owner decisions consolidated
+
+The detailed Display discovery record is [HMP-VS-01A — Display Business & Experience Discovery](./view-specs/VS-01A-DISPLAY-DISCOVERY.md). It is the canonical source for the Display journey, search/scan/detail/composition requirements, price and stock interpretation, collection confirmation, feedback/motion principles, open design decisions and VS-01A exit gate.
+
+Additional binding Display decisions consolidated during VS-01A:
+- Display is a physical hamper prepared for in-store display/sale.
+- Manual search accepts any useful product information and returns relevance-ranked approximate matches; barcode scan resolves directly to product detail using the existing scanner engine.
+- Product detail uses a Bottom Sheet with useful full product context, quantity and Add action; composition emphasizes name, applied price and quantity.
+- Total is the sum of applied unit price × quantity. Packaging/accessories are ordinary manually selected items; no packaging labor fee or separate hierarchy.
+- If normal and program prices are both ordinary clear numeric unit prices, apply the program price, strike the regular price and show a valid discount percentage. Special/non-unit offers use the regular price plus a promotion note; never reconstruct gift/combo unit economics.
+- Stock zero blocks new picks. If a selected Working State line becomes zero after a snapshot, ask whether it was only a reference or physically collected. Reference-only is removed with localized feedback; physically collected remains.
+- Commit confirms physical collection for all lines in that committed Hamper. When editing, unchanged committed lines are not reconfirmed; only newly added/changed lines require confirmation when applicable. After commit/Realtime, later source snapshots do not mutate the committed record.
+- On a Working Hamper, source price changes are surfaced and applied with localized animation to price/subtotal/total. Do not create layout-shifting text alerts.
+- Preserve Seasonal ED continuity while designing motion independently for each Display View and interaction.
+
+The above does not alter the shared security, commit, revision, archive, cache ownership or no-auto-resume contracts in §§1–7. VS-01A is consolidated and awaiting owner acceptance; no runtime or Supabase write authorization is implied.
