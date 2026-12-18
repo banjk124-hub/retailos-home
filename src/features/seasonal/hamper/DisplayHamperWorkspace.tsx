@@ -122,7 +122,6 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   }, [scopeId, catalogMeta, lines, resumeGate, workingStateReady]);
 
   useEffect(() => {
-  useEffect(() => {
     if (!products.length || !lines.length) return;
     const priceChanged = lines.some((line) => {
       const latest = productById.get(line.rowId);
