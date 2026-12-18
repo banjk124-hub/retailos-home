@@ -258,3 +258,16 @@ The current runtime branch contains the pre-merge corrections for the issues fou
 - Mobile Composition now has a bounded viewport-height work area with an independently scrolling line list and non-shrinking summary/footer, keeping the applied total and review action visible while the employee scrolls selected items.
 
 This is source/test remediation only. It does not constitute catalog-scale relevance benchmarking or device acceptance. Real iOS Safari and Android Chrome review remains the next gate after exact-HEAD CI passes.
+
+## 19. Post-merge iOS Display viewport correction
+
+After PR #385 was merged, the owner supplied an iPhone recording showing that opening Hamper trưng bày left the Display workspace clipped to the Hamper capability carousel viewport. The root cause was the full-screen fixed Spotlight being rendered as a descendant of the mobile horizontal-scroll rail (overflow-x: auto), which allows the ancestor scroll container to clip the fixed descendant.
+
+Follow-up branch `fix/hamper-display-portal-clipping` changes the presentation boundary:
+- Keep the original Hamper trưng bày Spotlight in the carousel as the morph origin and focus-return target.
+- Render the actual Display workspace through a React body-level portal, outside the clipped carousel and Hamper Kit scroll container.
+- Animate the portal surface from the captured Spotlight rectangle to the viewport, then reverse that same surface on close.
+- Preserve the existing Display component instance, Working State, scanner, Journey Exit Guard, PWA update blocker and data ownership; this is a presentation-layer correction, not a new data workflow.
+- Add runtime contract assertions that the Display workspace is portaled and its viewport surface is no longer positioned as a fixed descendant of the horizontal rail.
+
+This source change is not physical-device acceptance. Recheck iOS Safari and Android Chrome for opening, full viewport coverage, scrolling, safe-area behavior, close morph, focus restoration and camera overlay layering after the follow-up branch passes exact-HEAD CI.
