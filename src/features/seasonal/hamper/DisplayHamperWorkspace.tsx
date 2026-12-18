@@ -391,9 +391,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   useEffect(() => {
     if (!activeModal) return;
     const selector = activeModal === 'exit' ? '.display-hamper__exit-dialog'
-      : activeModal === 'sessions' ? '.display-hamper__session-switcher'
-        : activeModal === 'review' ? '.display-hamper__review'
-          : '.display-hamper__detail-dialog';
+      : activeModal === 'review' ? '.display-hamper__review'
+        : '.display-hamper__detail-dialog';
     const dialog = document.querySelector<HTMLElement>(selector);
     if (!dialog) return;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -414,7 +413,6 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         event.preventDefault();
         event.stopPropagation();
         if (activeModal === 'exit') void closeExitPrompt();
-        else if (activeModal === 'sessions') void closeSessionSwitcher();
         else if (activeModal === 'review') void closeReview();
         else if (activeModal === 'detail') void closeProductDetail(true);
         return;
@@ -431,10 +429,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     return () => {
       document.removeEventListener('keydown', onKeyDown, true);
       const nextModal = activeModalRef.current;
-      const openingNestedModal = (activeModal === 'detail' && nextModal === 'review')
-        || (activeModal === 'sessions' && nextModal === 'exit');
-      const returningToParentModal = (activeModal === 'review' && nextModal === 'detail')
-        || (activeModal === 'exit' && nextModal === 'sessions');
+      const openingNestedModal = activeModal === 'detail' && nextModal === 'review';
+      const returningToParentModal = activeModal === 'review' && nextModal === 'detail';
       if (openingNestedModal) return;
       if (returningToParentModal) {
         const returnFocus = modalReturnFocusRef.current.get(activeModal) ?? previousFocus;
