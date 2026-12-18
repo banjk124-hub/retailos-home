@@ -135,7 +135,7 @@ assert.match(displayBasket, /panelRef\.current\.inert = !expanded/);
 assert.doesNotMatch(displayBasket, /dockRef\.current\.inert/);
 assert.doesNotMatch(displayBasket, /aria-hidden=\{detailOpen\}/);
 assert.match(displayBasket, /data-display-line-quantity/);
-assert.match(displayBasket, /line\.pricePresentation === 'special'/);
+assert.match(displayBasket, /line\.promotionNote/);
 assert.match(displayBasket, /role="region"/);
 assert.match(displayBasket, /aria-live="polite"/);
 assert.match(displayBasket, /event\.key !== 'Escape'/);

@@ -852,7 +852,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
                 <b data-display-price-value>{product.displayPrice.effectiveUnitPrice === null ? 'Chưa rõ giá' : money(product.displayPrice.effectiveUnitPrice)}</b>
                 {product.displayPrice.presentation === 'discount' && product.displayPrice.discountPercentage !== null && product.displayPrice.regularUnitPrice !== null
                   && <small className="display-hamper__discount">-{product.displayPrice.discountPercentage}% · <s>{money(product.displayPrice.regularUnitPrice)}</s></small>}
-                {product.displayPrice.presentation === 'special' && product.displayPrice.promotionNote
+                {product.displayPrice.promotionNote
                   && <small className="display-hamper__promotion-note-inline">{product.displayPrice.promotionNote}</small>}
                 <small className="display-hamper__stock-status" data-display-stock-value>{describeStock(product.stock)}</small>
               </span>

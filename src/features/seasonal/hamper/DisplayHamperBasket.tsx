@@ -212,7 +212,7 @@ export function DisplayHamperBasket({
                       <strong>{money(subtotal ?? 0)}</strong>
                     </>
                   )}
-                  {line.pricePresentation === 'special' && line.promotionNote
+                  {line.promotionNote
                     && <small className="display-hamper-basket__promotion-note">{line.promotionNote}</small>}
                 </div>
                 {line.sourceMissing && <p className="display-hamper-basket__line-warning">Nguồn hoặc định danh đã thay đổi. Giữ nguyên dòng hàng và cần xác minh trước khi tiếp tục.</p>}
