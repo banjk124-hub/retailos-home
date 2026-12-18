@@ -610,6 +610,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
   const resumeSavedSession = (session: SessionCandidate) => {
     if (lines.length > 0 && sessionIdRef.current) {
+      setSessionSwitcherOpen(false);
       setExitPromptMode('switch');
       captureModalReturnFocus('exit');
       setExitPrompt(true);
