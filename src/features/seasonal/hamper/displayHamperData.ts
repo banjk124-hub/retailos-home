@@ -154,10 +154,7 @@ function openDatabase(): Promise<IDBDatabase> {
     request.onupgradeneeded = (event) => {
       const db = request.result;
       const transaction = request.transaction;
-      if (!transaction) {
-        request.transaction?.abort();
-        return;
-      }
+      if (!transaction) return;
       if (!db.objectStoreNames.contains(META_STORE)) db.createObjectStore(META_STORE, { keyPath: 'id' });
       if (!db.objectStoreNames.contains(PRODUCT_STORE)) {
         const products = db.createObjectStore(PRODUCT_STORE, { keyPath: 'rowId' });
