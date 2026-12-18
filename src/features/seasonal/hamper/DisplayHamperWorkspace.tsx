@@ -143,16 +143,6 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   }, []);
 
   useEffect(() => {
-    if (!workingStateReady || !scopeId || !catalogMeta || lines.length === 0 || resumeGate || !persistWorkingRef.current) return;
-    const sessionId = sessionIdRef.current;
-    const timeout = window.setTimeout(() => {
-      if (!persistWorkingRef.current || sessionId !== sessionIdRef.current) return;
-      void persistCurrentWorkingState();
-    }, 180);
-    return () => window.clearTimeout(timeout);
-  }, [scopeId, catalogMeta, lines, resumeGate, workingStateReady, persistCurrentWorkingState]);
-
-  useEffect(() => {
     if (!products.length || !lines.length) return;
     const priceChanged = lines.some((line) => {
       const latest = productById.get(line.rowId);
@@ -246,6 +236,16 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       notifyPwaUpdateSafetyChanged();
     }
   }, []);
+
+  useEffect(() => {
+    if (!workingStateReady || !scopeId || !catalogMeta || lines.length === 0 || resumeGate || !persistWorkingRef.current) return;
+    const sessionId = sessionIdRef.current;
+    const timeout = window.setTimeout(() => {
+      if (!persistWorkingRef.current || sessionId !== sessionIdRef.current) return;
+      void persistCurrentWorkingState();
+    }, 180);
+    return () => window.clearTimeout(timeout);
+  }, [scopeId, catalogMeta, lines, resumeGate, workingStateReady, persistCurrentWorkingState]);
 
   const exitGuard = useMemo<JourneyExitGuard>(() => ({
     evaluate: () => {
