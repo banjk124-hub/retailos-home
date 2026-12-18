@@ -206,9 +206,9 @@ VS-01B-02 should prototype card → Display Hamper → Display interior → retu
 
 ## 14. VS-01B source audit result — Display Spotlight is the entry point, not an existing Hamper record
 
-Audited DEV \`main\` source at \`10926a3d591eac74b9de696a6087e65a09412150\`:
-- \`HamperKitWorkspace.tsx\` defines the existing \`display\` capability in \`CAPABILITIES\` and renders it as a static \`article\`.
-- Its pointer/focus behavior only centers the card via \`focusCapability(index)\`; there is no Display launch action or destination.
+Audited DEV `main` source at `10926a3d591eac74b9de696a6087e65a09412150`:
+- `HamperKitWorkspace.tsx` defines the existing `display` capability in `CAPABILITIES` and renders it as a static `article`.
+- Its pointer/focus behavior only centers the card via `focusCapability(index)`; there is no Display launch action or destination.
 - Display is still marked “Quy trình đang được triển khai”. No Display workspace, feature cache, Working State, product picker or committed record is present in runtime.
 - The existing Hamper Kit View and Seasonal → Hamper Kit same-card transition are implemented baselines and must not be redesigned.
 
