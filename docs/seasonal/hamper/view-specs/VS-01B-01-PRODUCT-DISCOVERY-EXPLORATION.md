@@ -397,3 +397,15 @@ No need to choose final color, typography, component library or motion engine at
 | Owner direction selection | Pending |
 
 **Next action:** review A vs B with the actual staff operating rhythm. Once the direction is selected, create a focused inspectable prototype for Search Results → Bottom Sheet → Add, then test the scan convergence. Do not move to full composition or runtime code until the discovery interaction has been evaluated.
+
+## 13. Scanner source-trace refinement
+
+A deeper source search confirmed the existing scanner handoff pattern:
+- Home acquires `requestCameraLease(DEFAULT_SCANNER_CAMERA_REQUEST)` directly in the initiating user gesture, then mounts the Home scanner with that one-shot lease.
+- Stocktake follows the same camera-lease-in-gesture pattern and owns a separate `StocktakeScanner` presentation.
+- `useScannerEngine` accepts `cameraLeaseRequest`, mode/cooldown and a lifecycle observer; it bridges React presentation to `UniversalScannerSession` and platform scanner contracts.
+- The Home scanner's close lifecycle waits for presentation completion plus camera-lease release and session disposal before its owner unmounts it. This ordering is a protected camera-lifecycle concern, not a visual detail.
+
+**Seasonal implementation implication:** create a feature-owned Seasonal scanner presentation that uses the existing `useScannerEngine`/camera-lease/session boundary, starts the lease synchronously from the user's scan action, and keeps the camera mounted until the engine's terminal lifecycle is satisfied. Do not import Home's `BarcodeScanner` as the Seasonal surface; do not clone the decoder/session or weaken the close gate. Reuse lifecycle contracts and design a new Seasonal visual geometry.
+
+The exact scanner support policy by platform, audio unlock requirements, camera request defaults, and close/disposal callbacks must be traced again at VS-01D/01F implementation planning. This document does not yet authorize any scanner source change.
