@@ -542,6 +542,8 @@ ED and PCR-01 jointly shape every iteration. ED governs recognition, journey, hi
 
 ## 17. Implementation audit — actual Display card and current runtime boundary
 
+**Supersession:** This verified source audit supersedes §§15–16 wherever they describe the card as opening an already-created Display Hamper record or a separate Self-selected Hamper entity. The existing card is the Display capability Spotlight; the actual target is the Display workflow workspace.
+
 **Audit baseline:** DEV `main` at `10926a3d591eac74b9de696a6087e65a09412150` (post VS-01A merge). Source files inspected: `HamperKitWorkspace.tsx`, `HamperKitWorkspace.css`, `TetSeasonalPage.tsx`, `tetSeasonalWorkspaces.css` and `test-hamper-vs00-runtime-contract.mjs`. This section records observed implementation, not inferred product intent.
 
 ### 17.1 What the existing card actually is
