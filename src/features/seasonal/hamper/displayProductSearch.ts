@@ -11,7 +11,7 @@ export type DisplaySearchCandidate = {
 };
 
 function editDistanceWithin(left: string, right: string, maximum: number): number | null {
-  if (Math.abs(left.length - right.length) > maximum) return null;
+  if (Math.abs(left.length - right.length) > maximum || right.length > 32) return null;
   let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
   for (let row = 1; row <= left.length; row += 1) {
     const current = [row];
@@ -43,34 +43,52 @@ function tokenMatchScore(token: string, fieldValue: string, weight: number, allo
   return distance === null ? 0 : weight * (distance === 1 ? 1.5 : 0.8);
 }
 
-export function searchDisplayProducts<T extends DisplaySearchCandidate>(products: readonly T[], query: string, limit = 36): T[] {
-  const normalized = normalizeDisplaySearch(query);
-  if (!normalized) return [];
-  const tokens = normalized.split(/\s+/).filter(Boolean);
-  const identifierQuery = /^[a-z0-9]+$/.test(normalized.replace(/\s/g, '')) && /\d/.test(normalized);
-  const ranked = products.map((product) => {
+function rankCandidates<T extends DisplaySearchCandidate>(
+  products: readonly T[],
+  tokens: readonly string[],
+  allowFuzzyName: boolean,
+  normalizedQuery: string,
+): Array<{ product: T; score: number }> {
+  return products.map((product) => {
+    const name = normalizeDisplaySearch(product.name);
     const fields = [
       { value: normalizeDisplaySearch(product.barcode), weight: 24, fuzzy: false },
       { value: normalizeDisplaySearch(product.goldcode), weight: 22, fuzzy: false },
-      { value: normalizeDisplaySearch(product.name), weight: 14, fuzzy: true },
-      { value: normalizeDisplaySearch(product.information), weight: 5, fuzzy: true },
+      { value: name, weight: 14, fuzzy: allowFuzzyName },
+      { value: normalizeDisplaySearch(product.information), weight: 5, fuzzy: false },
       { value: normalizeDisplaySearch(product.source), weight: 3, fuzzy: false },
       { value: normalizeDisplaySearch(product.regularPriceRaw + ' ' + product.displayPrice.raw), weight: 1, fuzzy: false },
     ];
-    const exactIdentifier = fields.slice(0, 2).some((field) => field.value === normalized);
+    const exactIdentifier = fields.slice(0, 2).some((field) => field.value === normalizedQuery);
     let score = 0;
     for (const token of tokens) {
       let best = 0;
       for (const field of fields) {
-        best = Math.max(best, tokenMatchScore(token, field.value, field.weight, field.fuzzy && !identifierQuery));
+        best = Math.max(best, tokenMatchScore(token, field.value, field.weight, field.fuzzy));
       }
       if (best === 0) return { product, score: 0 };
       score += best;
     }
     if (exactIdentifier) score += 10000;
-    else if (normalizeDisplaySearch(product.name) === normalized) score += 5000;
+    if (name === normalizedQuery) score += 5000;
+    const nameTokenCount = name.split(/\s+/).filter(Boolean).length;
+    if (tokens.every((token) => tokenMatchScore(token, name, 14, false) > 0)) {
+      score += Math.max(0, 120 - Math.max(0, nameTokenCount - tokens.length) * 12);
+    }
     return { product, score };
   }).filter((item) => item.score > 0);
-  return ranked.sort((a, b) => b.score - a.score || a.product.name.localeCompare(b.product.name, 'vi')).slice(0, limit).map((item) => item.product);
 }
 
+export function searchDisplayProducts<T extends DisplaySearchCandidate>(products: readonly T[], query: string, limit = 36): T[] {
+  const normalized = normalizeDisplaySearch(query);
+  if (!normalized) return [];
+  const tokens = normalized.split(/\s+/).filter(Boolean);
+  const exactAndPartial = rankCandidates(products, tokens, false, normalized);
+  // Fuzzy work is a fallback only: it runs only when no exact/prefix/substring candidate exists.
+  // It is limited to product names; identifiers and long descriptive fields are never fuzzy-matched.
+  const ranked = exactAndPartial.length > 0
+    ? exactAndPartial
+    : rankCandidates(products, tokens, true, normalized);
+  return ranked.sort((a, b) => b.score - a.score || a.product.name.localeCompare(b.product.name, 'vi'))
+    .slice(0, limit).map((item) => item.product);
+}

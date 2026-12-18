@@ -25,12 +25,13 @@ const { searchDisplayProducts } = module.exports;
 const rows = [
   { id: 'exact-barcode', name: 'Nước giặt OMO Matic', barcode: '8936039018315', goldcode: '000123', source: 'Hóa mỹ phẩm', information: '', regularPriceRaw: '120.000', displayPrice: { raw: '' } },
   { id: 'similar-name', name: 'Nước giặt OMO Matic cửa trước', barcode: '8936039018322', goldcode: '000124', source: 'Hóa mỹ phẩm', information: '', regularPriceRaw: '120.000', displayPrice: { raw: '' } },
-  { id: 'fuzzy-name', name: 'Nước giặt OMO Matic túi', barcode: '8936039018339', goldcode: '000125', source: 'Hóa mỹ phẩm', information: '', regularPriceRaw: '120.000', displayPrice: { raw: '' } },
+  { id: 'fuzzy-name', name: 'Nước giặt OMO Mtaic túi', barcode: '8936039018339', goldcode: '000125', source: 'Hóa mỹ phẩm', information: '', regularPriceRaw: '120.000', displayPrice: { raw: '' } },
   { id: 'other', name: 'Bánh mì sandwich', barcode: '8930000000000', goldcode: '000126', source: 'Thực phẩm', information: '', regularPriceRaw: '20.000', displayPrice: { raw: '' } },
 ];
 
 assert.equal(searchDisplayProducts(rows, '8936039018315')[0]?.id, 'exact-barcode');
 assert.equal(searchDisplayProducts(rows, 'OMO Matic')[0]?.id, 'exact-barcode');
+assert.equal(searchDisplayProducts(rows, 'OMO Matic').some((row) => row.id === 'fuzzy-name'), false);
 assert.ok(searchDisplayProducts(rows, 'nuoc giat OMO Mtaic tui').some((row) => row.id === 'fuzzy-name'));
 assert.equal(searchDisplayProducts(rows, '8936039018316').some((row) => row.id === 'exact-barcode'), false);
 assert.equal(searchDisplayProducts(rows, 'sandwich').map((row) => row.id).join(','), 'other');
