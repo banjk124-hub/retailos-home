@@ -195,3 +195,10 @@ Next gate: finish cross-document reconciliation, then begin VS-01 Display discov
 The existing Hamper Kit UI and Seasonal → Hamper Kit opening transition are implemented baselines; neither is part of the redesign scope.
 
 The continuation is to open an already-existing Self-selected Hamper from the card representing it inside Hamper Kit. VS-01B focuses on that card's recognition/activation, transition into the exact selected Hamper, its own art/background and interior workspace, and return/context restoration. Do not create a new entry card or duplicate Hamper, and do not treat opening as implicit resume or data mutation. ED and PCR-01 jointly shape the interaction and enforce identity/state/source truth. See [VS-01B-01 §15](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+
+
+## 13. VS-01 continuation correction — existing Display Hamper card
+
+The Seasonal → Hamper Kit opening transition and Hamper Kit landing/workspace are implemented baselines. The continuation starts from the existing Hamper Kit card representing/containing the Display Hamper and opens that exact Display Hamper. It is not a separate Self-selected Hamper entity, a new card/launcher, or a redesign of Hamper Kit.
+
+VS-01B-02 should prototype card → Display Hamper → Display interior → return. Continue product discovery and responsive composition exploration inside the Display interior, under VS-01A business rules and joint ED/PCR-01 constraints. See [VS-01B-01 §16](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
