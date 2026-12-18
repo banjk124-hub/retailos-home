@@ -24,8 +24,7 @@
   border-bottom: 1px solid rgba(110, 70, 56, .14);
 }
 
-.display-hamper__back,
-.display-hamper__session {
+.display-hamper__back {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
@@ -43,9 +42,21 @@
   white-space: nowrap;
 }
 .display-hamper__session {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
   gap: 7px;
+  padding: 0 12px;
+  border: 1px solid rgba(117, 66, 54, .2);
   border-radius: 12px;
   background: #fffaf4;
+  color: #74373a;
+  font: inherit;
+  font-size: var(--font-size-label, .8125rem);
+  font-weight: var(--font-weight-semibold, 600);
+  cursor: pointer;
+  white-space: nowrap;
 }
 
 .display-hamper__back svg,
@@ -66,7 +77,8 @@
 .display-hamper__section-heading > div > span,
 .display-hamper__resume-gate > div > span,
 .display-hamper__detail-kicker,
-.display-hamper__review > span {
+.display-hamper__review > span,
+.display-hamper__exit-dialog > span {
   color: #9c7359;
   font-size: var(--font-size-meta, .75rem);
   font-weight: 800;
@@ -483,14 +495,6 @@
   background: #fff;
   color: #673c3d;
   cursor: pointer;
-}
-
-.display-hamper__detail-kicker,
-.display-hamper__review > span {
-  color: #a07154;
-  font-size: var(--font-size-meta, .75rem);
-  font-weight: 850;
-  letter-spacing: .13em;
 }
 
 .display-hamper__sheet h2,
