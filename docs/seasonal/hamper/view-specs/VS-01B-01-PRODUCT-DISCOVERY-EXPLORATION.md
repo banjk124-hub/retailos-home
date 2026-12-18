@@ -542,21 +542,21 @@ ED and PCR-01 jointly shape every iteration. ED governs recognition, journey, hi
 
 ## 17. Implementation audit — actual Display card and current runtime boundary
 
-**Audit baseline:** DEV \`main\` at \`10926a3d591eac74b9de696a6087e65a09412150\` (post VS-01A merge). Source files inspected: \`HamperKitWorkspace.tsx\`, \`HamperKitWorkspace.css\`, \`TetSeasonalPage.tsx\`, \`tetSeasonalWorkspaces.css\` and \`test-hamper-vs00-runtime-contract.mjs\`. This section records observed implementation, not inferred product intent.
+**Audit baseline:** DEV `main` at `10926a3d591eac74b9de696a6087e65a09412150` (post VS-01A merge). Source files inspected: `HamperKitWorkspace.tsx`, `HamperKitWorkspace.css`, `TetSeasonalPage.tsx`, `tetSeasonalWorkspaces.css` and `test-hamper-vs00-runtime-contract.mjs`. This section records observed implementation, not inferred product intent.
 
 ### 17.1 What the existing card actually is
 
-- The relevant card is the existing **Hamper trưng bày / Display capability Spotlight** inside the Hamper Kit workspace, represented by the \`CAPABILITIES\` entry with \`id: 'display'\`.
-- It is currently rendered as an \`<article>\` with title, description, status and icon. It is not a button or link and has no navigation/launch callback.
-- Its current click/focus handlers only call \`focusCapability(index)\` to center the card in the Mobile rail. They do not open Display.
+- The relevant card is the existing **Hamper trưng bày / Display capability Spotlight** inside the Hamper Kit workspace, represented by the `CAPABILITIES` entry with `id: 'display'`.
+- It is currently rendered as an `<article>` with title, description, status and icon. It is not a button or link and has no navigation/launch callback.
+- Its current click/focus handlers only call `focusCapability(index)` to center the card in the Mobile rail. They do not open Display.
 - Its status is the static presentation text “Quy trình đang được triển khai”. No Display destination, View, feature cache, Working State, product catalog, builder or committed Hamper record is connected.
-- The Hamper Kit UI itself is hosted in \`TetSeasonalPage\` as a feature-local View. It is not a separate Journey destination. The existing Seasonal → Hamper Kit entry and same-card FLIP transition are already implemented and remain out of redesign scope.
+- The Hamper Kit UI itself is hosted in `TetSeasonalPage` as a feature-local View. It is not a separate Journey destination. The existing Seasonal → Hamper Kit entry and same-card FLIP transition are already implemented and remain out of redesign scope.
 
 ### 17.2 Correct interpretation of the requested continuation
 
 The user-designated “card chứa Hamper trưng bày” is the existing Display capability Spotlight, not a card for an already-created committed Hamper instance. The next transition is therefore:
 
-\`Seasonal Tết → Hamper Kit (existing) → existing Display Spotlight → Display Hamper workflow workspace → return to Hamper Kit\`
+`Seasonal Tết → Hamper Kit (existing) → existing Display Spotlight → Display Hamper workflow workspace → return to Hamper Kit`
 
 Do not invent an existing Display Hamper record, a list of previously created Hampers, a second card, or a separate Self-selected Hamper entity. Opening the Display Spotlight enters the Display capability. Under the VS-01A lifecycle, ordinary entry starts a new Working session; resumption of a saved session is a separate explicit choice and must not happen implicitly on open. A committed Hamper is a distinct later state/output, not the initial target of this card.
 
@@ -578,7 +578,7 @@ The Display interior then continues the already-approved VS-01A journey: multi-f
 |---|---|---|
 | Seasonal → Hamper Kit | Implemented; existing same-card FLIP entry/exit | Preserve; not redesigned |
 | Hamper Kit workspace | Implemented; feature-local View | Preserve as prototype starting point |
-| Display Spotlight | Static \`article\`; focus/scroll only | Needs a real capability activation contract |
+| Display Spotlight | Static `article`; focus/scroll only | Needs a real capability activation contract |
 | Display workspace | Absent | Design/prototype as the next View |
 | Product discovery/detail/composition | Absent from runtime | Continue from VS-01A requirements inside Display |
 | Working State / Display cache / committed record integration | Absent from runtime | PCR-01 and later technical slices; do not fake in prototype |
