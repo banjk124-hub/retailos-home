@@ -525,19 +525,21 @@ export async function clearDisplayActiveWorkingState(userId: string, sessionId?:
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(ACTIVE_WORKING_STORE, 'readwrite');
       const store = tx.objectStore(ACTIVE_WORKING_STORE);
-      let deleted = false;
+      let mismatchError: Error | null = null;
       const current = store.get(userId);
       current.onerror = () => { try { tx.abort(); } catch {} };
       current.onsuccess = () => {
         const state = current.result as DisplayWorkingState | undefined;
-        if (state && (!sessionId || state.sessionId === sessionId)) {
-          store.delete(userId);
-          deleted = true;
+        if (state && sessionId && state.sessionId !== sessionId) {
+          mismatchError = new Error('Active Working Session đã thay đổi; không xóa checkpoint của phiên khác.');
+          try { tx.abort(); } catch {}
+          return;
         }
+        if (state) store.delete(userId);
       };
-      tx.oncomplete = () => { void deleted; resolve(); };
-      tx.onerror = () => reject(tx.error ?? new Error('Không thể xóa active Working State.'));
-      tx.onabort = () => reject(tx.error ?? new Error('Active Working State delete aborted.'));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(mismatchError ?? tx.error ?? new Error('Không thể xóa active Working State.'));
+      tx.onabort = () => reject(mismatchError ?? tx.error ?? new Error('Active Working State delete aborted.'));
     });
   } finally {
     db.close();
