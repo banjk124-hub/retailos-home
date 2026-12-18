@@ -282,3 +282,18 @@ A follow-up source review identified two concrete presentation defects after the
 The existing session lifecycle remains unchanged: opening checks the local Working State; a saved session is never auto-resumed and requires an explicit choice to continue it or start a fresh session. The loading gate now exposes `aria-busy` while account-scoped session readiness is being resolved.
 
 Contract tests now protect shared typography token usage, the explicit session gate, and the no-cancel-before-portal-unmount close sequence. Desktop and physical-device rendering still require visual verification; CI alone cannot certify font appearance or animation smoothness on actual Safari/Chrome devices.
+
+
+## 21. Display visual hierarchy and responsive spacing refinement
+
+A focused UI audit found operational text and metadata frequently rendered between 7px and 12px, with quantity controls as small as 23px and primary controls around 36px high. This weakened hierarchy and touch affordance without changing the underlying workflow.
+
+The refinement is CSS-only and scoped to `.display-hamper`:
+- Establish clearer page, section, component, body, label and metadata roles using the existing RetailOS typography tokens.
+- Increase product name, applied price, stock/status, composition line and detail content readability; keep only decorative eyebrow/caption treatments intentionally compact.
+- Increase primary control heights to 44–46px and quantity controls to 36–40px, with larger icon glyphs and retained visible focus.
+- Normalize gaps and insets across toolbar, catalog, product cards, composition, detail sheet, review and resume gate.
+- Preserve the existing information architecture, labels, actions, mobile tabs, catalog/composition switching, modal sequence, data behavior and motion language.
+- Add narrow-phone rules (including 380px and below), tablet behavior and a wider desktop layout; no horizontal scrolling should be introduced by the typography changes.
+
+The change is presentation-only. Responsive browser evidence and physical-device review remain required to confirm there is no text clipping or unexpected vertical overflow at narrow viewport sizes.
