@@ -106,7 +106,7 @@ assert.match(displayPriceParser, /DISPLAY_PRICE_PARSER_VERSION = 6/);
 assert.match(displayPriceParser, /parseDisplayPrice\(rawValue: string, regularPriceRaw = ''\)/);
 assert.match(displayPriceParser, /distinctPrices\.length === 1/);
 assert.match(displayPriceParser, /promotionNote = programLines\.map\(stripProgramLabel\)/);
-assert.match(displayPriceParser, /A lone program-price type is one price/);
+assert.match(displayPriceParser, /regularUnitPrice = null/);
 assert.match(displayPriceParser, /presentation: 'single' \| 'discount' \| 'special' \| 'unresolved'/);
 assert.match(displayData, /sourceRowSetFingerprint/);
 assert.match(displayData, /projectionFingerprint/);
