@@ -32,7 +32,7 @@ export function DisplayHamperBasket({
   const activeAnimationRef = useRef<Animation | null>(null);
   const previousExpandedRef = useRef(expanded);
   const previousLineStateRef = useRef(new Map<string, { quantity: number; price: number | null; note: string | null }>());
-  const previousTotalRef = useRef<number | null>(total);
+  const previousTotalRef = useRef<number | null>(null);
   const dragStartYRef = useRef<number | null>(null);
 
   useLayoutEffect(() => {
