@@ -417,3 +417,8 @@ The key ED work is card recognition and affordance, card-to-workspace transition
 The Seasonal → Hamper Kit transition and the Hamper Kit landing/workspace UI already exist. The continuation is not a new Self-selected Hamper entity or a redesign of that landing experience. Start from the existing card that represents/contains the Display Hamper inside Hamper Kit; open that exact Display Hamper, enter its Display workspace, and return to the same Hamper Kit context.
 
 Use the existing card and target record from implementation evidence; do not invent a new card or duplicate Hamper. The Display interior is authored for the VS-01A task while maintaining visual continuity with the established Hamper Kit language. VS-01B continues inside that interior with product discovery, responsive Search-led/Workbench alternatives, detail, Add, scanner convergence and composition. ED and PCR-01 jointly govern the journey, art direction, motion, identity/state integrity, explicit resume, source truth and recovery. Canonical correction: [VS-01B-01 §16](../../../seasonal/hamper/view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+
+
+## 23. VS-01 source audit — actual Display entry point
+
+The existing Hamper Kit \`Hamper trưng bày\` card is the Display capability Spotlight. Current source renders it as a static article with focus/scroll behavior only; it does not open a pre-existing Hamper record and no Display workflow runtime exists. Continue from that existing Spotlight into the Display workspace and return to the same Hamper Kit context. Do not create another card/entity or redesign the existing Seasonal/Hamper Kit opening. Canonical evidence: [VS-01B-01 §17](../../../seasonal/hamper/view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
