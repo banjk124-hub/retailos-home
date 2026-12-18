@@ -76,6 +76,8 @@ export function parseDisplayPrice(rawValue: string, regularPriceRaw = ''): Displ
     effectiveUnitPrice = amountFromLabeledLine(clearLine);
   } else if (regularLine) {
     effectiveUnitPrice = regularLinePrice;
+  } else if (regularUnitPrice !== null) {
+    effectiveUnitPrice = regularUnitPrice;
   } else if (lines.length === 1) {
     effectiveUnitPrice = parseStandaloneAmount(lines[0]);
   }

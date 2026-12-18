@@ -34,7 +34,7 @@ const fixtures = [
   { raw: 'SPOT: 10.900đ\nTHƯỜNG: 13.900đ', expected: 10900, discount: 22 },
   { raw: 'SPOT: 10.900đ - chỉ áp dụng khi mua từ 2 sản phẩm\nTHƯỜNG: 13.900đ', expected: 13900, note: 'chỉ áp dụng', discount: null },
   { raw: 'SPOT: 10.900đ / 12.900đ\nTHƯỜNG: 15.100đ', expected: 15100, note: 'SPOT:', discount: null },
-  { raw: '', regular: '13.900đ', expected: null },
+  { raw: '', regular: '13.900đ', expected: 13900 },
   { raw: '', regular: 'Giá 13.900đ (tham khảo)', expected: null },
   { raw: 'CLEAR: 19.000đ', regular: '25.000', expected: 19000, discount: null },
 ];

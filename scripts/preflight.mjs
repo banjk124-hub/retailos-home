@@ -54,6 +54,11 @@ const checks = [
     args: ["scripts/test-hamper-display-price-parser.mjs"],
   },
   {
+    name: "HMP-VS-01 Display product search ranking",
+    command: process.execPath,
+    args: ["scripts/test-hamper-display-search.mjs"],
+  },
+  {
     name: "JRN-03B Stocktake Page ownership and exit guard contracts",
     command: process.execPath,
     args: ["scripts/test-jrn-03b-stocktake-page.mjs"],
