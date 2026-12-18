@@ -307,3 +307,20 @@ This does not close the physical-device gate. Before merge, review on real iOS S
 
 
 The runtime branch also extracts the Working State source-reconciliation rule into a pure unit-tested module. Fixtures cover missing source rows, source price/stock changes, stock-zero collection resolution, preservation of already-collected lines, identity ambiguity, and parser-version reprocessing when the underlying source fingerprint has not changed. Scanner contract checks protect the shared single-scan close boundary (presentation, camera lease release and session disposal). Mobile Composition is bounded to a viewport-relative work area; only the selected-line list scrolls while the total/review footer remains visible.
+
+
+## 18. Owner clarification — Giỏ Hamper compact / expanded workspace
+
+On 2026-12-18 the owner confirmed the selected Display workspace interaction direction for VS-01B-02:
+
+- Do not split product discovery and the basket into two places/tabs. The employee remains in one continuous discovery workspace.
+- After the first successful product add, reveal a compact **Giỏ Hamper** view. It inherits the current Composition's selected lines, applied-price calculation and total; it is not a second basket or independent data model.
+- The compact view shows the product-line count, total units and applied total. It remains visually secondary while the employee searches and selects products.
+- The same view can expand by tap/click or an upward swipe to reveal the basket detail. It collapses again by an explicit control or downward swipe. Motion and inner content choreography are delegated to ED design.
+- Product Detail remains its own Bottom Sheet. The basket must be compact while Product Detail owns the lower overlay/gesture/focus layer; an expanded basket and Product Detail must never compete.
+- The empty workspace is not a saved session. A local Working Session begins only after the first product is added. Prior non-empty sessions are opened only through an explicit Session Switcher selection; starting fresh must not delete or overwrite prior sessions.
+- All user-facing Display labels use **Giỏ Hamper**, not “Composition”.
+
+The canonical interaction, platform composition, lifecycle, motion and acceptance contract is [HMP-VS-01B-02 — Display Workspace & Giỏ Hamper](./view-specs/VS-01B-02-DISPLAY-WORKSPACE.md). The companion HTML prototype is [VS-01B-02-prototype.html](./view-specs/VS-01B-02-prototype.html).
+
+**Authorization boundary:** this decision authorizes design specification and prototype review. It does not itself authorize another runtime refactor, IndexedDB migration, Supabase write, Production change or deployment. The prototype is mock-data-only and is not evidence of persistence, scanner, commit or physical-device behavior.
