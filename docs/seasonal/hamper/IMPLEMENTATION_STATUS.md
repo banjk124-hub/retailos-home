@@ -187,3 +187,11 @@ Next gate: finish cross-document reconciliation, then begin VS-01 Display discov
 - A — Search-led and B — Workbench remain candidates; responsive combinations are to be designed and evaluated rather than assigned mechanically to Mobile/Desktop.
 - ED and PCR-01 are joint design determinants for each iteration.
 - Next artifact: VS-01B-02 inspectable prototype across both entry contexts and responsive ranges. No runtime UI, dependency, scanner-engine, cache/schema, database, Worker or Production change is authorized.
+
+
+
+## 12. VS-01B owner clarification — Self-selected Hamper opens from its existing card
+
+The existing Hamper Kit UI and Seasonal → Hamper Kit opening transition are implemented baselines; neither is part of the redesign scope.
+
+The continuation is to open an already-existing Self-selected Hamper from the card representing it inside Hamper Kit. VS-01B focuses on that card's recognition/activation, transition into the exact selected Hamper, its own art/background and interior workspace, and return/context restoration. Do not create a new entry card or duplicate Hamper, and do not treat opening as implicit resume or data mutation. ED and PCR-01 jointly shape the interaction and enforce identity/state/source truth. See [VS-01B-01 §15](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
