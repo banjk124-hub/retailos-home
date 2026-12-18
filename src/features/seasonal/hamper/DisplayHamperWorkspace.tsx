@@ -1000,13 +1000,17 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
           {detail.displayPrice.raw && <details className="display-hamper__source-price"><summary>Thông tin giá nguồn</summary><p>{detail.displayPrice.raw}</p></details>}
           {detail.information && <section className="display-hamper__detail-information"><span>THÔNG TIN SẢN PHẨM</span><p>{detail.information}</p></section>}
           <div className="display-hamper__detail-source"><span>Cập nhật nguồn</span><b>{detail.sourceUpdatedAt || 'Không có thông tin'}</b><span>Định danh</span><b>{detail.identityAmbiguous ? 'Chưa đủ duy nhất · Không thể chọn' : detail.identityMode}</b></div>
-          <div className="display-hamper__detail-add"><div className="display-hamper__quantity"><button type="button" onClick={() => setDetailQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng"><Minus size={14} /></button><b>{detailQuantity}</b><button type="button" onClick={() => setDetailQuantity((value) => value + 1)} aria-label="Tăng số lượng"><Plus size={14} /></button></div>
-            <button ref={addButtonRef} type="button" className={'display-hamper__add' + (addAccepted ? ' is-accepted' : '')} disabled={detailUnavailable || detail.identityAmbiguous || (detail.stock !== null && detail.stock <= 0)} onClick={() => void addToHamper()}><span className="display-hamper__add-icon">{addAccepted ? <Check size={16} /> : <Plus size={16} />}</span><span>Thêm vào Giỏ Hamper</span></button></div>
-          {(detailUnavailable || detail.identityAmbiguous || (detail.stock !== null && detail.stock <= 0)) && <div className={'display-hamper__add-state ' + (detailUnavailable || detail.identityAmbiguous ? 'is-warning' : 'is-unavailable')} role="status">
-            <span aria-hidden="true">{detailUnavailable || detail.identityAmbiguous ? '!' : '○'}</span>
-            <strong>{detailUnavailable ? 'Không còn trong snapshot' : detail.identityAmbiguous ? 'Cần xác minh định danh' : 'Hết hàng'}</strong>
-            <small>{detailUnavailable ? 'Đóng chi tiết và tìm lại sản phẩm từ nguồn hiện tại.' : detail.identityAmbiguous ? 'Không tự chọn hoặc gộp dòng hàng trùng định danh.' : 'Tồn snapshot bằng 0; không thể thêm mới.'}</small>
-          </div>}
+          <div className="display-hamper__detail-add">
+            <div className="display-hamper__quantity"><button type="button" onClick={() => setDetailQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng"><Minus size={14} /></button><b>{detailQuantity}</b><button type="button" onClick={() => setDetailQuantity((value) => value + 1)} aria-label="Tăng số lượng"><Plus size={14} /></button></div>
+            <div className="display-hamper__add-control">
+              <button ref={addButtonRef} type="button" className={'display-hamper__add' + (addAccepted ? ' is-accepted' : '')} disabled={detailUnavailable || detail.identityAmbiguous || (detail.stock !== null && detail.stock <= 0)} onClick={() => void addToHamper()}><span className="display-hamper__add-icon">{addAccepted ? <Check size={16} /> : <Plus size={16} />}</span><span>Thêm vào Giỏ Hamper</span></button>
+              {(detailUnavailable || detail.identityAmbiguous || (detail.stock !== null && detail.stock <= 0)) && <div className={'display-hamper__add-state ' + (detailUnavailable || detail.identityAmbiguous ? 'is-warning' : 'is-unavailable')} role="status">
+                <span aria-hidden="true">{detailUnavailable || detail.identityAmbiguous ? '!' : '○'}</span>
+                <strong>{detailUnavailable ? 'Không còn trong snapshot' : detail.identityAmbiguous ? 'Cần xác minh định danh' : 'Hết hàng'}</strong>
+                <small>{detailUnavailable ? 'Đóng chi tiết và tìm lại sản phẩm từ nguồn hiện tại.' : detail.identityAmbiguous ? 'Không tự chọn hoặc gộp dòng hàng trùng định danh.' : 'Tồn snapshot bằng 0; không thể thêm mới.'}</small>
+              </div>}
+            </div>
+          </div>
           </div>
         </section>
       </div>}
