@@ -80,11 +80,19 @@
   color: #4b3030;
   cursor: pointer;
   text-align: left;
+  transition: transform 150ms cubic-bezier(.2,.85,.25,1.1), border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
 }
 
-.display-hamper__session-row:hover:not(:disabled) {
+ .display-hamper__session-row:hover:not(:disabled) {
+  transform: translateY(-1px);
   border-color: rgba(130, 70, 57, .42);
   background: #fff8ef;
+  box-shadow: 0 5px 14px rgba(83,45,33,.07);
+}
+
+.display-hamper__session-row:active:not(:disabled) {
+  transform: scale(.99);
+  box-shadow: none;
 }
 
 .display-hamper__session-row:disabled {

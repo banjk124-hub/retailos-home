@@ -192,6 +192,11 @@
   background: #fff;
   color: #793b3e;
   cursor: pointer;
+  transition: transform 140ms cubic-bezier(.2,.85,.25,1.1), background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.display-hamper-basket__line-actions button:active {
+  transform: scale(.93);
 }
 
 .display-hamper-basket__line-actions b {
@@ -336,6 +341,11 @@
   font-size: var(--font-size-label, .8125rem);
   font-weight: var(--font-weight-bold, 700);
   cursor: pointer;
+  transition: transform 140ms cubic-bezier(.2,.85,.25,1.1), background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.display-hamper-basket__footer-actions button:active {
+  transform: scale(.97);
 }
 
 .display-hamper-basket__collapse {
@@ -469,7 +479,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .display-hamper-basket__chevron {
-    transition: none;
+  .display-hamper-basket__summary,
+  .display-hamper-basket__icon,
+  .display-hamper-basket__chevron,
+  .display-hamper-basket__line-actions button,
+  .display-hamper-basket__footer-actions button {
+    transition: none !important;
+  }
+  .display-hamper-basket__summary:active,
+  .display-hamper-basket__line-actions button:active,
+  .display-hamper-basket__footer-actions button:active {
+    transform: none;
   }
 }
