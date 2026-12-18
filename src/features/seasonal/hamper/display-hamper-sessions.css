@@ -212,3 +212,103 @@
     animation: none;
   }
 }
+/* Saved sessions are managed from the Gift with care seal, not a detached header control. */
+.display-hamper__seal {
+  position: relative;
+  padding: 0;
+  border-color: rgba(148,91,62,.34);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+.display-hamper__seal:focus-visible {
+  outline: var(--focus-outline, 3px solid rgba(166,31,45,.78));
+  outline-offset: 6px;
+}
+.display-hamper__seal sup {
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  display: grid;
+  min-width: 21px;
+  height: 21px;
+  place-items: center;
+  padding: 0 5px;
+  border: 2px solid #fffaf4;
+  border-radius: 99px;
+  background: #762f37;
+  color: #fff8ef;
+  font: 750 10px/1 var(--font-family-data, Inter, sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+.display-hamper__session-backdrop {
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 96px clamp(18px, 4vw, 52px) 24px;
+  background: rgba(35,24,24,.12);
+  backdrop-filter: blur(3px);
+}
+.display-hamper__session-switcher {
+  width: min(480px, calc(100vw - 36px));
+  max-height: min(78dvh, 720px);
+  margin: 0;
+  border-radius: 18px;
+  transform-origin: top right;
+  animation: display-review-enter 220ms cubic-bezier(.18,.82,.18,1) both;
+}
+.display-hamper__session-row-wrap {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 40px;
+  align-items: stretch;
+  gap: 6px;
+}
+.display-hamper__session-row-wrap .display-hamper__session-row { min-width: 0; }
+.display-hamper__session-delete,
+.display-hamper__session-delete-all {
+  display: grid;
+  min-width: 40px;
+  min-height: 40px;
+  place-items: center;
+  border: 1px solid #ead8ca;
+  border-radius: 9px;
+  background: #fff8f4;
+  color: #99534b;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, transform 140ms ease;
+}
+.display-hamper__session-delete:hover,
+.display-hamper__session-delete-all:hover:not(:disabled) {
+  border-color: rgba(153,83,75,.4);
+  background: #f8e9e4;
+}
+.display-hamper__session-delete:active,
+.display-hamper__session-delete-all:active:not(:disabled) { transform: scale(.96); }
+.display-hamper__session-delete:disabled,
+.display-hamper__session-delete-all:disabled { opacity: .42; cursor: not-allowed; }
+.display-hamper__session-delete-all {
+  display: inline-flex;
+  padding: 0 12px;
+  color: #914d43;
+  font: inherit;
+  font-size: var(--font-size-meta,.75rem);
+  font-weight: 700;
+}
+@media (max-width: 600px) {
+  .display-hamper__session-backdrop {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+    background: rgba(35,24,24,.38);
+  }
+  .display-hamper__session-switcher {
+    width: 100%;
+    max-height: 84dvh;
+    margin: 0;
+    border-radius: 20px 20px 0 0;
+    transform-origin: bottom center;
+  }
+  .display-hamper__session-delete-all {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+}
