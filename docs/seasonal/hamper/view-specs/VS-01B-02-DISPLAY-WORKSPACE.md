@@ -470,3 +470,53 @@ Implementation comparison:
 - [ ] Confirm Search and Detail show Còn hàng + quantity / Hết hàng / unknown consistently.
 - [ ] Review on physical iOS Safari and Android Chrome; CI/Chromium is not owner/device acceptance.
 - [ ] Update this specification and implementation record with observed results; source code alone does not close owner acceptance.
+
+### 18. Owner refinement — Detail/Basket composition, state feedback, linked motion and session access — 2026-12-19
+
+This section extends §17 and is binding for the next Display runtime implementation.
+
+#### 18.1 Detail and Basket are one responsive composition
+
+- In Product Detail, Giỏ Hamper remains visible as a compact rail. The rail must always show the number of product lines/units and the current valid total (or unresolved-total state); it must not disappear merely because Detail owns the foreground.
+- The compact rail is an opposing surface to the Detail Bottom Sheet. Expanding the Basket consumes available vertical space and makes the Detail content yield; collapsing it returns that space. Do not create two independently stacked cards with competing shadows or clipped overflow.
+- Desktop pointer hover may raise the rail's visual elevation; click expands/collapses it. Mobile uses touch/click and must preserve enough width for count and total simultaneously.
+- The Detail dialog must not clip the Basket's visible shadow, focus ring or interactive hit area. Scroll ownership stays explicit: Basket lines scroll inside Basket; product content scrolls inside Detail.
+- While Detail is open, Basket interaction cannot dismiss Detail or navigate back to Search. Detail retains focus and gesture ownership except for explicit Basket controls.
+- On Detail close, restore the previous valid Basket state. Add from Detail closes Detail and leaves Basket compact.
+
+#### 18.2 Typography and information density
+
+- Remove repeated descriptions and repeated count/total values when one persistent location already communicates the same fact.
+- Compact rail owns the always-visible line count, unit count and total/unresolved state. Expanded Basket must not repeat the same summary in a second footer block.
+- Product identity appears once per information hierarchy. Do not repeat source identity in both identifier chips and metadata unless the second occurrence adds a distinct fact (e.g. source update timestamp).
+- Keep persistent operational information: promotion conditions, unresolved price, stock, source/identity warning and collection decision. Reduce decorative eyebrow/metadata before reducing business facts.
+
+#### 18.3 Availability feedback belongs to the Add component
+
+- Do not append separate paragraphs below Add for ordinary persistent product availability states.
+- The Add component owns its semantic states: available, out of stock, identity requires resolution, and source row no longer exists.
+- State is expressed by button availability, icon, semantic surface/color and a concise persistent inline state within the Add component. It must not be a transient toast or layout-breaking system notice.
+- Stock remains snapshot-only. Zero/negative blocks Add; null remains unknown and is not treated as zero.
+
+#### 18.4 Linked motion choreography
+
+- Detail content reveals after its parent sheet has established geometry; individual identity, price, stock, promotion and action elements have localized entrance and data-change feedback.
+- A successful Add is one connected sequence: Add control confirms the accepted action, Detail exits, a new Basket appears if absent, the new line enters, quantity settles and the summary total updates. If the line already exists, animate the quantity/value change rather than presenting a duplicate row.
+- Creating the first Basket is a distinct transition from adding to an existing Basket. No animation may imply Add before the state update is accepted.
+- Removing a line reverses the local line presentation and updates the summary; total and count changes animate at their own locations.
+- Keep one animation writer per property; cancel/reverse/settle on interruption; cleanup on unmount; honor shared Reduced Motion.
+
+#### 18.5 Working Session access and deletion
+
+- Move Session access to the circular Gift with care seal. A badge shows the count of retained sessions plus any interrupted session; the control opens a contextual dropdown/popover (Mobile may use a bottom-anchored sheet).
+- List retained sessions with explicit resume and delete actions. A single-session delete affects only that retained session.
+- “Delete all retained sessions” deletes all records in the retained-session store for the current scope in one IndexedDB read-write transaction. It must not delete the active Working State checkpoint or an interrupted working session.
+- The active/interrupted session remains governed by the existing keep/discard/stay flow. Do not conflate “delete all retained” with deleting the current active work.
+- Confirm destructive actions before deletion and refresh the list from IndexedDB after completion. On failure, retain truthful error feedback and do not optimistically clear the list.
+
+#### 18.6 Implementation evidence and open acceptance
+
+The follow-up branch fix/hamper-detail-basket-ed-sessions begins the source-level reconciliation: Detail dialog overflow is made visible, the sheet height reserves the compact rail, the Basket detail-context rail has responsive height limits, duplicate Basket footer totals are removed, Add availability is represented inside the Add component, and retained-session delete APIs/UI are introduced. The first-line arrival and summary-total feedback are connected to Basket state changes.
+
+This is not owner/device acceptance. Verify Desktop hover/click, Mobile touch, small-screen widths, long product names, large totals, unresolved prices, multiple Basket lines, Detail scroll, keyboard focus, modal return, Reduced Motion and interrupted gestures. Run CI on the final branch head and perform physical iOS Safari/Android Chrome review before closing the requirements.
+

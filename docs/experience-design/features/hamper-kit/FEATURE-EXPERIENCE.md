@@ -475,3 +475,10 @@ Parent View transition and child content reveal are one choreography. Children m
 ### 25.4 Current implementation comparison
 
 PR #390 contains a baseline for Spotlight/Display entry/exit, Detail modal transitions, local result/data-value reveals, basket expansion/line/quantity feedback, scanner presentation and Reduced Motion. It does not yet establish complete choreography for every page/state. Mobile Dock ↔ Bottom Sheet interaction is explicitly open. See Implementation Status §24 for source-level comparison and remaining gates.
+
+## 26. Display follow-up — integrated surfaces and Working Session lifecycle
+
+The follow-up implementation extends the established Display workspace rather than adding a parallel UI layer. Detail and Giỏ Hamper are treated as one responsive vertical composition; the compact Basket summary remains visible while Detail is open, and expansion consumes available space rather than escaping the dialog. Product availability feedback is owned by the Add component. Motion connects accepted Add, line arrival and summary-total change. Session access is anchored to Gift with care, with explicit retained-session deletion and atomic bulk deletion.
+
+The canonical behavioral details and boundaries are in [VS-01B-02 §18](../../../seasonal/hamper/view-specs/VS-01B-02-DISPLAY-WORKSPACE.md). Implementation evidence and verification status are tracked in [Implementation Status §25](../../../seasonal/hamper/IMPLEMENTATION_STATUS.md). The follow-up branch is not considered accepted until final-head CI, responsive review, physical-device testing and owner review are complete.
+

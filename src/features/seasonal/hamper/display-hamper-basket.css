@@ -367,21 +367,30 @@
   line-height: var(--line-height-description, 1.55);
 }
 
+/* Detail owns one vertical composition: the basket remains readable as a
+   compact rail and expansion consumes space instead of overlapping the sheet. */
 .display-hamper-basket.is-detail-context {
   position: relative;
-  z-index: 2;
-  align-self: center;
-  flex: 0 0 auto;
-  width: min(640px, calc(100vw - 24px));
-  max-height: min(42dvh, 420px);
-  margin: 0 auto;
-  border-radius: 14px 14px 0 0;
-  box-shadow: 0 10px 30px rgba(48, 31, 28, .2);
+  z-index: 3;
   pointer-events: auto;
+  align-self: stretch;
+  flex: 0 0 auto;
+  width: 100%;
+  max-height: min(42dvh, 420px);
+  margin: 0;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 8px 24px rgba(48, 31, 28, .14);
+  transition: box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.display-hamper-basket.is-detail-context:hover,
+.display-hamper-basket.is-detail-context:focus-within {
+  border-color: rgba(117, 77, 59, .34);
+  box-shadow: 0 12px 30px rgba(48, 31, 28, .2);
 }
 
 .display-hamper-basket.is-detail-context .display-hamper-basket__summary {
-  min-height: 60px;
+  min-height: 62px;
   padding-block: 8px;
   background: #fffaf4;
 }
@@ -392,17 +401,17 @@
   flex-basis: 34px;
 }
 
- .display-hamper-basket.is-detail-context .display-hamper-basket__summary-copy small {
+.display-hamper-basket.is-detail-context .display-hamper-basket__summary-copy small {
   font-size: var(--font-size-meta, .75rem);
 }
 
- .display-hamper-basket.is-detail-context .display-hamper-basket__summary-total strong {
+.display-hamper-basket.is-detail-context .display-hamper-basket__summary-total strong {
   font-size: var(--font-size-label, .8125rem);
 }
 
 .display-hamper-basket.is-detail-context .display-hamper-basket__panel {
   display: block;
-  max-height: calc(min(42dvh, 420px) - 60px);
+  max-height: min(36dvh, 330px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -469,12 +478,22 @@
 
   .display-hamper-basket.is-detail-context {
     width: 100%;
-    max-height: min(40dvh, 360px);
+    max-height: min(38dvh, 320px);
     border-radius: 14px 14px 0 0;
   }
 
+  .display-hamper-basket.is-detail-context .display-hamper-basket__summary {
+    min-height: 60px;
+    gap: 7px;
+    padding-inline: 10px;
+  }
+
+  .display-hamper-basket.is-detail-context .display-hamper-basket__summary-total {
+    max-width: 112px;
+  }
+
   .display-hamper-basket.is-detail-context .display-hamper-basket__panel {
-    max-height: calc(min(40dvh, 360px) - 60px);
+    max-height: min(30dvh, 250px);
   }
 }
 

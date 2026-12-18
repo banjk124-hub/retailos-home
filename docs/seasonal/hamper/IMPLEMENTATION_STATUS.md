@@ -362,3 +362,30 @@ CI #4329 passed: local-equivalent preflight/Hamper contracts and fixtures, TypeS
 4. Owner experiences runtime on real devices; record concrete observations.
 5. Update canonical spec, ED record and PCR-01 with accepted behavior and remaining gates.
 6. Only then decide whether to mark the design slice accepted and move PR out of Draft.
+
+## 25. Follow-up runtime reconciliation — Detail/Basket, Add state and Working Sessions — 2026-12-19
+
+PR #391: https://github.com/banjk124-hub/retailos-home/pull/391. Branch: fix/hamper-detail-basket-ed-sessions. This is a follow-up to the merged Display baseline; it is not a Production deployment or owner acceptance.
+
+### Source changes
+- Product Detail dialog no longer clips overflow at its outer boundary. The Detail sheet reserves vertical space for the compact Basket rail.
+- Basket detail-context is now a full-width compact rail with responsive panel limits and hover/focus elevation. The summary remains visible and retains line count, unit count and total/unresolved state.
+- Removed the repeated line-count/total block from the expanded Basket footer; the persistent compact summary remains the canonical summary.
+- New Basket lines receive a localized entrance; summary total changes receive localized value feedback. Existing quantity and line-price feedback remain.
+- Product availability/identity/source-blocking states are rendered inside the Add component rather than as separate blocking-note paragraphs; unknown stock remains a distinct non-blocking state and is not inferred as available.
+- Removed repeated source identity from the Detail identifier row; source update metadata remains separate.
+- Session access is anchored to the Gift with care seal with a session-count badge. Retained sessions gain per-session deletion and a bulk-delete control.
+- Added an atomic IndexedDB bulk delete for retained sessions. It operates only on the retained-session store and does not clear the active Working State store.
+
+### Safety and behavior boundaries
+- Deleting one retained session cannot delete another session.
+- Delete-all applies only to retained sessions for the current scope; active/interrupted work remains separate.
+- Stock remains a snapshot; no reservation/decrement is introduced.
+- No Supabase write, authoritative commit, POS operation, or Production deployment is introduced.
+- Existing keep/discard/stay flow remains the authority for active work.
+
+### Verification state
+- CI #4340 on the earlier PR head failed at the local-equivalent preflight because the Basket total live region no longer matched the accessibility contract. The live announcement was restored in a follow-up commit. The failed run is not evidence for the corrected latest head; rerun CI against the final PR head before considering the branch green.
+- Responsive CSS and source-level tests do not prove physical iOS/Android behavior.
+- Open gates: visual review of Detail/Basket reciprocal space, session popover behavior, long-content layout, all motion states, interruption/Reduced Motion, and owner acceptance.
+
