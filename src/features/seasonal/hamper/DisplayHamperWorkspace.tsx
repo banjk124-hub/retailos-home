@@ -45,6 +45,10 @@ function describeStock(stock: number | null): string {
   return stock > 0 ? 'Còn hàng · ' + new Intl.NumberFormat('vi-VN').format(stock) : 'Hết hàng';
 }
 
+function stockTone(stock: number | null): string {
+  return stock === null ? 'is-unknown' : stock > 0 ? 'is-in-stock' : 'is-out-of-stock';
+}
+
 function createId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
@@ -104,8 +108,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const modalReturnFocusRef = useRef(new Map<string, HTMLElement | null>());
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
   const resultsRef = useRef<HTMLDivElement | null>(null);
-  const resultMotionRef = useRef(new Map<string, { price: string; stock: string }>());
-  const detailMotionRef = useRef<{ rowId: string; fingerprint: string; price: string; stock: string } | null>(null);
+  const resultMotionRef = useRef(new Map<string, { price: string; stock: string; note: string }>());
+  const detailMotionRef = useRef<{ rowId: string; fingerprint: string; price: string; stock: string; note: string } | null>(null);
   const guardStateRef = useRef({
     lines: [] as DisplayWorkingLine[],
     scopeId: null as string | null,
@@ -212,13 +216,14 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       return;
     }
     const previous = resultMotionRef.current;
-    const next = new Map<string, { price: string; stock: string }>();
+    const next = new Map<string, { price: string; stock: string; note: string }>();
     const rows = Array.from(root.querySelectorAll<HTMLElement>('[data-display-result-id]'));
     rows.forEach((row) => {
       const id = row.dataset.displayResultId ?? '';
       const current = {
         price: row.dataset.displayPrice ?? 'unresolved',
         stock: row.dataset.displayStock ?? 'unknown',
+        note: row.dataset.displayPromotionNote ?? '',
       };
       const before = previous.get(id);
       if (!prefersReducedMotion && before) {
@@ -232,6 +237,12 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
           row.querySelector<HTMLElement>('[data-display-stock-value]')?.animate(
             [{ opacity: .45, transform: 'scale(.96)' }, { opacity: 1, transform: 'scale(1)' }],
             { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1.1)' },
+          );
+        }
+        if (before.note !== current.note) {
+          row.querySelector<HTMLElement>('[data-display-promotion-note-value]')?.animate(
+            [{ opacity: .45, transform: 'translateY(3px)' }, { opacity: 1, transform: 'translateY(0)' }],
+            { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' },
           );
         }
       } else if (!prefersReducedMotion && !before) {
@@ -255,6 +266,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       fingerprint: detail.fingerprint,
       price: String(detail.displayPrice.effectiveUnitPrice ?? 'unresolved') + ':' + String(detail.displayPrice.presentation),
       stock: String(detail.stock ?? 'unknown'),
+      note: detail.displayPrice.promotionNote ?? '',
     };
     const previous = detailMotionRef.current;
     if (previous && previous.rowId === current.rowId && previous.fingerprint !== current.fingerprint && !prefersReducedMotion) {
@@ -268,6 +280,12 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         detailDialogRef.current?.querySelector<HTMLElement>('.display-hamper__detail-stock')?.animate(
           [{ opacity: .5, transform: 'scale(.97)' }, { opacity: 1, transform: 'scale(1)' }],
           { duration: 280, easing: 'cubic-bezier(.2,.85,.25,1.1)' },
+        );
+      }
+      if (previous.note !== current.note) {
+        detailDialogRef.current?.querySelector<HTMLElement>('.display-hamper__promotion-note')?.animate(
+          [{ opacity: .45, transform: 'translateY(3px)' }, { opacity: 1, transform: 'translateY(0)' }],
+          { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' },
         );
       }
     }
@@ -867,7 +885,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
           {catalogState === 'ready' && results.length > 0 && <div ref={resultsRef} className="display-hamper__results" aria-live="polite">
             {results.map((product, index) => <button type="button" className="display-hamper__result" key={product.rowId}
               data-display-reveal="product" data-product-index={index} data-display-result-id={product.rowId}
-              data-display-price={product.displayPrice.effectiveUnitPrice ?? 'unresolved'} data-display-stock={product.stock ?? 'unknown'}
+              data-display-price={product.displayPrice.effectiveUnitPrice ?? 'unresolved'} data-display-stock={product.stock ?? 'unknown'} data-display-promotion-note={product.displayPrice.promotionNote ?? ''}
               onClick={() => openProductDetailFromResult(product)}>
               <span className="display-hamper__result-number">{String(index + 1).padStart(2, '0')}</span>
               <span className="display-hamper__result-copy"><strong>{product.name}</strong><small>{product.goldcode} {product.barcode ? '· ' + product.barcode : ''}</small><span>{product.source || 'Nguồn Seasonal'}{product.identityAmbiguous ? ' · Định danh trùng cần xác minh' : ''}</span></span>
@@ -876,8 +894,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
                 {product.displayPrice.presentation === 'discount' && product.displayPrice.discountPercentage !== null && product.displayPrice.regularUnitPrice !== null
                   && <small className="display-hamper__discount">-{product.displayPrice.discountPercentage}% · <s>{money(product.displayPrice.regularUnitPrice)}</s></small>}
                 {product.displayPrice.promotionNote
-                  && <small className="display-hamper__promotion-note-inline">{product.displayPrice.promotionNote}</small>}
-                <small className="display-hamper__stock-status" data-display-stock-value>{describeStock(product.stock)}</small>
+                  && <small className="display-hamper__promotion-note-inline" data-display-promotion-note-value>{product.displayPrice.promotionNote}</small>}
+                <small className={"display-hamper__stock-status " + stockTone(product.stock)} data-display-stock-value>{describeStock(product.stock)}</small>
               </span>
               <ChevronRight size={17} />
             </button>)}
@@ -951,7 +969,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
             </div>
             <div className="display-hamper__detail-stock">
               <span>Tình trạng hàng</span>
-              <strong>{describeStock(detail.stock)}</strong>
+              <strong className={stockTone(detail.stock)}>{describeStock(detail.stock)}</strong>
             </div>
           </div>
           {detail.displayPrice.promotionNote && <p className="display-hamper__promotion-note">{detail.displayPrice.promotionNote}</p>}
