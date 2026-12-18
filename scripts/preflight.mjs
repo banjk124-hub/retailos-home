@@ -49,6 +49,11 @@ const checks = [
     args: ["scripts/test-hamper-vs00-runtime-contract.mjs"],
   },
   {
+    name: "HMP-VS-01 Display price parser source fixtures",
+    command: process.execPath,
+    args: ["scripts/test-hamper-display-price-parser.mjs"],
+  },
+  {
     name: "JRN-03B Stocktake Page ownership and exit guard contracts",
     command: process.execPath,
     args: ["scripts/test-jrn-03b-stocktake-page.mjs"],

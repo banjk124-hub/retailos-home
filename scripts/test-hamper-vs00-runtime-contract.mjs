@@ -6,6 +6,7 @@ const workspace = fs.readFileSync('src/features/seasonal/hamper/HamperKitWorkspa
 const workspaceCss = fs.readFileSync('src/features/seasonal/hamper/HamperKitWorkspace.css', 'utf8');
 const displayView = fs.readFileSync('src/features/seasonal/hamper/DisplayHamperWorkspace.tsx', 'utf8');
 const displayData = fs.readFileSync('src/features/seasonal/hamper/displayHamperData.ts', 'utf8');
+const displayPriceParser = fs.readFileSync('src/features/seasonal/hamper/displayPriceParser.ts', 'utf8');
 const displayScanner = fs.readFileSync('src/features/seasonal/hamper/DisplaySeasonalScanner.tsx', 'utf8');
 const dock = fs.readFileSync('src/shared/navigation/LiquidDock.tsx', 'utf8');
 const dockCss = fs.readFileSync('src/shared/navigation/LiquidDock.css', 'utf8');
@@ -68,6 +69,9 @@ assert.match(displayData, /getSeasonalCatalogSnapshot/);
 assert.match(displayData, /SEASONAL_DERIVED_CACHE_UPDATED_EVENT/);
 assert.match(displayData, /startDisplayCatalogSync/);
 assert.match(displayData, /parseDisplayPrice/);
+assert.match(displayData, /parseDisplayPrice\(row\.displayPriceRaw, regularPriceRaw\)/);
+assert.match(displayPriceParser, /DISPLAY_PRICE_PARSER_VERSION = 4/);
+assert.match(displayPriceParser, /parseDisplayPrice\(rawValue: string, regularPriceRaw = ''\)/);
 assert.match(displayData, /distinctPrices\.length === 1/);
 assert.match(displayData, /promotionNote = programLines\.join/);
 assert.match(displayData, /sourceRowSetFingerprint/);

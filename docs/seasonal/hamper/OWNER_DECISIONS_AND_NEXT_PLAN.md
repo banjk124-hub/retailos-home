@@ -47,7 +47,7 @@ Hamper derived projection should preserve at least:
 - source snapshot/row identity and parser version.
 
 Rules:
-1. A single clear normal/regular numeric price is the fallback price.
+1. A single clear normal/regular numeric price is the fallback price. If the free-text display field has no explicit THƯỜNG line, the parser may use the Seasonal GIÁ BÁN column only when it is itself one clear numeric unit price; do not infer a unit price from conditional or descriptive text.
 2. If a program-price line is a clear simple numeric unit price with no bundle, gift, quantity condition or other special condition, use that program price.
 3. If a special condition or non-unit offer is present (e.g. buy-one-get-one, gift, combo, bundle/lô, buy-N, conditional offer), use the regular price and preserve the special offer as `promotionNote`. Do not calculate the value of gifts, combo economics or reconstructed promotion totals.
 4. A standalone simple CLEAR numeric price may be used as the price when no special condition text changes its meaning.
