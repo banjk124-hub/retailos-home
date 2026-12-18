@@ -23,7 +23,7 @@ const CAPABILITIES = [
     eyebrow: '02 · DISPLAY ATELIER',
     title: 'Hamper trưng bày',
     description: 'Chọn sản phẩm Seasonal để xây dựng bộ Hamper trưng bày.',
-    status: 'Quy trình đang được triển khai',
+    status: 'Mở không gian trưng bày',
     icon: Layers3,
     tone: 'display',
   },
