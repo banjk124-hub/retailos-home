@@ -1,6 +1,6 @@
 # HMP-VS-01B-02 — Display Workspace & Giỏ Hamper
 
-**Status:** DESIGN SPECIFICATION + INTERACTIVE PROTOTYPE — refined for preliminary owner inspection; not accepted for runtime implementation.  
+**Status:** CANONICAL EXPERIENCE / RUNTIME RECONCILIATION — runtime implementation is in PR #390; the full ED audit and Mobile Dock behavior remain open for owner verification.  
 **Parent:** HMP-VS-01A (owner accepted); HMP-VS-01B-01 (discovery exploration).  
 **Capability:** Hamper trưng bày (Display).  
 **Scope:** Existing Display Spotlight → Display workspace → product discovery/detail/add → Giỏ Hamper compact/expanded → explicit session recovery → return to Hamper Kit.  
@@ -18,7 +18,7 @@ The employee must be able to search, inspect and add products continuously witho
 
 Compact and expanded are not separate data stores, tabs, routes or business objects. They are two presentations of one basket state. The product detail Bottom Sheet remains a separate surface and takes interaction priority.
 
-This is the selected direction for the prototype, not owner acceptance of the final visual or runtime implementation.
+This is the selected workspace direction. PR #390 is an implementation and comparison baseline, not proof that every ED behavior has been owner-accepted. The latest requirements in §17 supersede narrower motion or Dock assumptions elsewhere in this document.
 
 ## 2. Fixed scope and source-of-truth boundaries
 
@@ -284,7 +284,7 @@ Open [VS-01B-02-prototype.html](./VS-01B-02-prototype.html) directly in a modern
 
 The prototype is a behavior/visual exploration artifact, not a data or persistence test. Its sample values are illustrative and must not be used as production price fixtures.
 
-## 13. Acceptance gates before runtime implementation
+## 13. Acceptance gates for runtime and owner-experience closure
 
 ### Experience / workflow
 - [ ] Existing Hamper Kit entry and landing remain unchanged.
@@ -317,17 +317,13 @@ The prototype is a behavior/visual exploration artifact, not a data or persisten
 - [ ] Real iOS Safari and Android Chrome checks cover safe-area, touch gestures, keyboard, scanner lifecycle and motion.
 - [ ] CI passes on the exact proposed implementation head.
 
-## 14. Explicit non-scope and authorization boundary
+## 14. Scope and authorization boundary
 
-This artifact authorizes **design review and prototype evaluation only**. It does not authorize:
-- Runtime UI refactor or migration.
-- Supabase schema/RPC/RLS/Realtime changes.
-- Remote persistence, cross-device sessions or shared Draft entities.
-- Stock reservation/decrement or POS behavior.
-- Scanner engine replacement or camera behavior changes.
-- Production changes, deployment or merge.
+The owner explicitly authorized the existing Display runtime implementation in PR #390. This supersedes the historical prototype-only authorization wording. PR #390 is an implementation and review baseline, not blanket acceptance of all motion, responsive behavior or price presentation.
 
-Owner acceptance of this specification/prototype is the gate before the next implementation slice. Any separate prior runtime authorization must be reconciled with this explicit design gate; the runtime should not be treated as visually/interaction-approved merely because it exists or its CI passed.
+This slice does not authorize Supabase schema/RPC/RLS/Realtime writes, cross-device Working Session sync, stock reservation/decrement, POS behavior, simulated commit success, scanner-engine replacement, Production deployment or merge without separate authorization.
+
+The requirements and remaining gaps in §17 are binding inputs for the next implementation/review pass. CI success is engineering evidence only; it does not close physical-device, ED or owner acceptance gates.
 
 ## 15. Evidence and provenance
 
@@ -352,3 +348,125 @@ Owner acceptance of this specification/prototype is the gate before the next imp
 | Desktop/tablet/mobile compositions | Proposed | ED source audit and prototype |
 | Motion engine implementation | Open to engineering selection | ED Engineering Tree |
 | Runtime implementation | Not authorized by this artifact | Prototype/ED/PCR-01 acceptance gate |
+
+
+## 17. Owner-requested ED, Dock, price and stock reconciliation — 2026-12-18
+
+This section is the current change-control baseline. **Implemented** means source code exists, not that the owner accepted it. **Partial / verify** means the code path exists but behavior is not proven. **Open** means further implementation or owner/device verification is required.
+
+### 17.1 ED: complete motion and feedback system
+
+The Display experience must be audited end-to-end. A few WAAPI calls or CSS transitions do not constitute ED completion.
+
+| Motion layer | Required behavior | PR #390 evidence | Status |
+|---|---|---|---|
+| Host entry | Preserve existing Seasonal → Hamper Kit transition | Existing host transition reused | Preserve / regression-check |
+| Spotlight ↔ Display | Same-origin element morph/FLIP in; reverse on exit; preserve card identity, scroll and focus | Existing portal/shared-element entry and reverse close retained | Implemented; device polish open |
+| Page/View lifecycle | Parent surface enters first; child content reveals in hierarchy; reverse exit without flash/reset | Existing reveal attributes and portal lifecycle; local result reveal | Partial; full choreography audit open |
+| Product Detail | Result-to-Bottom-Sheet enter/exit, backdrop, content reveal, focus return; no full-page replay | Detail/backdrop WAAPI and focus handling | Implemented; device verification open |
+| Dock ↔ Bottom Sheet | Opposing surfaces share vertical space; expanding one makes the other yield; no overlap or hit-test leakage | Desktop reported correct; Mobile defect reported by owner | Open on Mobile |
+| Scanner | Overlay enter/exit, scanline, Torch state, focus/press; close respects camera-lease lifecycle | Scanner presentation and Reduced Motion close fallback | Partial; real-device camera verification open |
+| Session / Review / Exit | Correct overlay hierarchy, nested modal transitions and focus containment/return | Modal lifecycle and nested Detail → Review focus handling | Partial; full audit open |
+| Results/content reveal | New results reveal locally; existing rows do not replay; no layout jump | Per-result reveal and local data-change animation | Partial; sequence/stagger coverage open |
+| Basket | Compact/expanded, drag, collapse, remove, quantity and price feedback | WAAPI height/opacity, pointer handle, Escape and local line feedback | Implemented baseline; Dock collision open |
+| Data feedback | Price, promotion, stock and collection changes animate only affected values | Local result/detail price, stock and promotion-note WAAPI | Partial; source-change and device review open |
+
+#### Motion choreography
+
+1. **Macro transitions**
+   - Entry and exit are a matched pair. The same visual object or continuous surface travels between source and destination; do not replace a morph with an unrelated fade.
+   - Parent surface transition precedes or coordinates with child reveal. Heading, search, result list, Dock and secondary controls enter in a deliberate hierarchy, not all at once.
+   - Exit reverses the correct layers. Do not expose the underlying page early, flash a full-screen source card, or reset the page before exit completes.
+   - Product Detail, Scanner, Session Switcher, Review and Exit Prompt each have their own enter/exit and overlay priority. Nested overlays must not run competing focus traps/backdrops.
+   - Returning from an overlay restores View state, query, result position, basket state and focus; it must not replay Display page entrance.
+
+2. **Element reveal and state transitions**
+   - Reveal children only after parent geometry is stable. Use short, bounded opacity/translation/scale with intentional sequencing; avoid blanket blur, excessive travel/stagger or decorative motion without meaning.
+   - Search-result changes reveal only inserted/changed rows. Source refresh must not replay the page or move the employee's working position.
+   - Availability, selected/unselected, expanded/collapsed, added/removed, Torch on/off and issue resolved/unresolved update icon shape/orientation/weight, color and surface treatment coherently.
+   - A value change animates at its own location. Price, promotion note, stock, quantity, subtotal and total must not cause unrelated controls or the whole Dock to bounce.
+
+3. **Micro-interaction and physical response**
+   - **Focus:** persistent visible focus ring/halo with correct contrast; distinct from hover and preserved through keyboard navigation.
+   - **Hover:** restrained elevation/surface/icon response on pointer devices only; never the only feedback.
+   - **Press:** immediate bounded compression/sink, then controlled elastic settle on release; no loose or toy-like overshoot.
+   - **Hold:** only for actions that genuinely require holding; show progressive visual state and cancel cleanly on pointer exit/cancel.
+   - **Drag/swipe:** capture only from designated handle/region; bounded resistance and snap/settle. Detail and Dock gestures never control one another.
+   - **Open/close:** icon morph/orientation, elevation and surface state follow real state; reverse motion is interruptible and settles at the latest request.
+   - **Toggle/state:** color and icon communicate semantic state using ED tokens, not decoration alone.
+   - **Elasticity/physics:** bounded spring-like easing for direct manipulation; calmer deceleration for exits. Keep a consistent physical character across the same surface.
+   - **Reduced Motion:** preserve state and information hierarchy while removing spatial travel, elastic movement, scanline and non-essential interpolation. No action depends on animation to complete or be understood.
+
+4. **Feedback without layout-breaking text**
+   - Transient feedback is local and visual: icon morph (e.g. plus → check), short controlled scale/settle, semantic color transition, value tick, localized highlight, line exit or disabled state.
+   - Do **not** insert toast text, banners, temporary labels, success sentences or inline text that shifts layout or obscures product information.
+   - Persistent business information remains visible: promotion conditions, unresolved price, stock, source/identity warnings and collection decisions. These are data, not transient feedback.
+   - Accessibility announcements may use an existing live region without visible layout text. Actionable errors remain perceivable and actionable; do not disguise them as success animation.
+   - Do not claim haptic feedback where PWA/browser support is unreliable. Visual/tactile-style response must work without device vibration.
+
+5. **Engineering discipline**
+   - One writer per animated property at a time; WAAPI and CSS must not fight over transform/height/opacity.
+   - Every animation needs cancellation, interruption, reverse/settle and unmount cleanup.
+   - Motion follows a real committed UI state change; it must not imply success before the underlying operation succeeds.
+   - Reduced Motion comes from the shared preference contract and applies to CSS, WAAPI and JavaScript-timed lifecycle.
+   - Use component-owned styles and existing ED tokens/primitives. No broad global overrides or appended patch layers.
+
+### 17.2 Dock and Product Detail — opposing surfaces
+
+Dock and Product Detail Bottom Sheet are two sides of one constrained vertical composition, not independent overlays.
+
+**Required behavior**
+- Desktop and Mobile share one interaction contract.
+- Expanding Dock makes Bottom Sheet yield/retract to the remaining space; collapsing Dock returns that space. Conversely, when the sheet takes more space, Dock returns to its compact rail. The surfaces push/pull instead of overlapping.
+- Gestures are owned by the surface on which they begin. Hit testing must match visible geometry.
+- While Detail is open, Dock interaction must not close Detail, navigate to product selection or reset discovery. The user remains in Product Detail context.
+- If Dock action is unavailable while Detail owns interaction, Dock must be visibly and semantically inert; it must not look tappable and pass events through to the backdrop.
+- On close, restore the previous valid Dock presentation and exact Detail-origin context. Add from Detail closes Detail and settles Dock compact; it does not reopen expanded Dock automatically.
+
+**Current code comparison**
+- DisplayHamperWorkspace stores previous expanded state, collapses before opening Detail and restores it on close when valid.
+- DisplayHamperBasket renders Dock inside the Detail dialog while Detail is active; detail-context CSS changes its placement.
+- The detail-context summary still renders as a button; the panel is made inert based on expanded state while detail-context CSS explicitly displays it. This needs focused interaction/accessibility review and is not proof of a fully inert compact rail.
+- Owner reports Desktop behavior is correct but Mobile is not: Dock interaction while Detail is open returns/pushes the interface toward product selection instead of maintaining Detail context and reciprocal Dock/Sheet behavior.
+- Mobile Dock ↔ Detail is **not closed** by PR #390. Do not mark complete from Chromium responsive tests alone.
+
+### 17.3 Price presentation — exact source and display contract
+
+Primary interpretation source is Seasonal column **GIÁ BÁN HIỂN THỊ**, exposed as displayPriceRaw. **GIÁ BÁN** is a separate numeric comparison/fallback input (regularPriceRaw), usable only when safe and unambiguous. UI consumes the typed Display projection; it never parses raw text itself.
+
+| Source situation | Required presentation |
+|---|---|
+| Only one valid price (regular only, standalone CLEAR, or one ordinary program price without safe regular comparator) | Show one price only; do not duplicate it as regular and program |
+| Valid ordinary regular + valid ordinary numeric program price, with program lower | Show program price primary; strike regular; show computed discount percentage |
+| Regular price + special/non-unit/conditional program (buy X get Y, combo, member/conditional price, bundle/lot, etc.) | Show regular as usable unit price and special program wording as promotion note; no discount percentage or invented unit economics |
+| Multiple/ambiguous program amounts or contradictory labels | Do not select arbitrary amount; use safe regular fallback only where parser allows it, retain condition note, otherwise unresolved |
+| No safe unit price | Unresolved; never treat null as zero or show complete total |
+
+Implementation comparison:
+- displayPriceParser.ts is version 6 and parses displayPriceRaw with a separate regular-price input.
+- Parser emits effectiveUnitPrice, regularUnitPrice, discountPercentage, promotionNote and presentation kind: single, discount, special or unresolved.
+- Search Result, Product Detail and Basket consume the typed projection. Fixtures cover regular-only, CLEAR, numeric SPOT/THE1, special conditions, ambiguous amounts and unresolved cases.
+- Fixtures are engineering evidence, not owner-verified examples from actual Seasonal snapshots. Add real store snapshot examples before accepting price interpretation.
+- Confirm the same presentation in Session Switcher and Review; no surface may reconstruct a second price rule.
+
+### 17.4 Stock presentation — replace numeric zero with availability language
+
+- Positive stock in Search Result and Product Detail: **Còn hàng · [snapshot quantity]**.
+- Zero or negative stock: **Hết hàng**, never bare 0 as employee-facing availability.
+- Null/unknown stock remains a distinct unknown state, never silently available or out of stock.
+- Use semantic color plus readable text/icon, not color alone.
+- Zero/negative blocks new Add. This is snapshot information only; it does not reserve, decrement or guarantee live stock.
+- Current describeStock()/stockTone() helpers and Search/Detail rendering implement this baseline. Owner visual acceptance and device verification remain open.
+
+### 17.5 Owner review / closure checklist
+
+- [ ] Audit every transition from host entry through Display, Detail, Scanner, Basket, Session Switcher, Review and exit, including reverse transitions.
+- [ ] Audit element reveal order after each parent transition and after data/result changes.
+- [ ] Audit focus, hover, press, hold where used, drag, elastic settle, open/close, icon morph, semantic color and state feedback on every interactive element.
+- [ ] Confirm transient feedback never inserts visible text or shifts layout; persistent business conditions remain visible.
+- [ ] Confirm animation interruption, cancellation, reverse/settle, cleanup and Reduced Motion.
+- [ ] Fix and verify Mobile Dock ↔ Bottom Sheet reciprocal expansion and hit testing; Dock interaction must not return to product selection while Detail is open.
+- [ ] Verify parser fixtures against actual Seasonal GIÁ BÁN HIỂN THỊ and GIÁ BÁN rows, including special and ambiguous programs.
+- [ ] Confirm Search and Detail show Còn hàng + quantity / Hết hàng / unknown consistently.
+- [ ] Review on physical iOS Safari and Android Chrome; CI/Chromium is not owner/device acceptance.
+- [ ] Update this specification and implementation record with observed results; source code alone does not close owner acceptance.

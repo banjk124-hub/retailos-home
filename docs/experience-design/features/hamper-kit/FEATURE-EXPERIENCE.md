@@ -435,3 +435,41 @@ The Session Switcher is separate from the basket. Empty workspace is ephemeral a
 The Display price projection is typed and shared across Search, Detail, basket and Session Switcher. Unresolved lines remain visible, but they prevent a complete numeric total; no partial sum or fabricated price is allowed.
 
 This is a design/prototype artifact only. The HTML prototype uses mock data and does not prove source integration, IndexedDB persistence, scanner lifecycle, commit behavior, physical-device quality or runtime acceptance. See the canonical specification for the complete ED/PCR-01, motion, accessibility and acceptance contracts.
+
+
+## 25. VS-01B-02 — Display motion grammar and feedback contract — 2026-12-18
+
+The complete current Display motion/feedback requirements are canonicalized in [VS-01B-02 §17](../../../seasonal/hamper/view-specs/VS-01B-02-DISPLAY-WORKSPACE.md). This binds those requirements to the Hamper Kit ED system; it does not declare the current PR fully accepted.
+
+### 25.1 Motion is part of View architecture
+
+Every Display View/state specifies its entry, exit, content reveal, focus behavior, interruption behavior and Reduced Motion equivalent. ED review covers:
+- Macro transitions: existing Hamper Kit → Display Spotlight → Display workspace and the exact reverse path.
+- Overlay transitions: Product Detail, Scanner, Session Switcher, Review and Exit Prompt, including nested modal hierarchy.
+- Component choreography: search/results, compact/expanded Giỏ Hamper, product lines, price/stock/promotion regions and action controls.
+- Micro-interactions: focus, hover, press, hold where meaningful, drag/swipe, spring-like settle, icon morph, semantic color and open/close state.
+- Data feedback: localized changes to price, promotion note, stock, quantity, subtotal, total, collection state and add/remove state.
+
+Parent View transition and child content reveal are one choreography. Children must not appear before parent geometry is stable; returning from an overlay must not replay the parent View.
+
+### 25.2 Physical response and feedback grammar
+
+- Press response is immediate bounded compression/sink; release uses restrained elastic settle.
+- Direct manipulation uses bounded resistance and snap behavior; gestures are confined to designated handles/surfaces.
+- Focus is persistent and distinct from hover. Hover is pointer-only and never the only state cue.
+- Icons, colors, elevation and surface treatments change with semantic state. State changes are reversible and interruptible.
+- Routine transient feedback is visual and local: icon morph, short value emphasis, localized state-color change, controlled line exit or surface response.
+- Do not insert transient text, toast, banner or temporary inline labels that alter layout. Persistent business information and actionable errors are not suppressed.
+- Do not claim vibration/haptics where browser/platform support is unreliable. The experience remains understandable without device haptics.
+
+### 25.3 Motion implementation discipline
+
+- Use shared ED tokens/primitives and component-owned styling; no broad ad-hoc CSS override layers.
+- One animation writer per property; define cancellation, reverse, settle and cleanup.
+- Honor shared Reduced Motion preference in CSS, WAAPI and JavaScript-timed lifecycle.
+- Motion follows a real committed UI state change and never implies persistence, stock reservation or authoritative commit.
+- CI/Chromium is engineering evidence; physical-device motion quality, touch arbitration and owner acceptance remain separate gates.
+
+### 25.4 Current implementation comparison
+
+PR #390 contains a baseline for Spotlight/Display entry/exit, Detail modal transitions, local result/data-value reveals, basket expansion/line/quantity feedback, scanner presentation and Reduced Motion. It does not yet establish complete choreography for every page/state. Mobile Dock ↔ Bottom Sheet interaction is explicitly open. See Implementation Status §24 for source-level comparison and remaining gates.

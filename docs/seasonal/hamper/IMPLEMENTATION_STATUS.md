@@ -316,3 +316,47 @@ The Display-owned typed price projection is shared by Search, Detail, basket and
 **Current DEV main audited for this design slice:** `1dc0d3b7fd54f1333bb3ae26672bf4740f9ca167`. The existing Display runtime and its CSS are evidence to reconcile, not a design approval. No runtime source, IndexedDB schema, Supabase contract, scanner engine, Production deployment or merge was changed by this specification/prototype work.
 
 **Acceptance gate:** owner review of VS-01B-02 is required before the next bounded runtime refactor. Browser mock interactions do not establish real source-data correctness, persistence, CI, assistive-technology acceptance or physical iOS/Android behavior.
+
+
+## 24. PR #390 — Display runtime implementation and owner-requested reconciliation — 2026-12-18
+
+**PR:** [#390 — Display ED, Dock, price and stock implementation](https://github.com/banjk124-hub/retailos-home/pull/390)  
+**Branch:** fix/hamper-ed-motion-dock-price-stock  
+**Exact CI-tested head:** 4098bab42a0025aa1d7503c66a283600a40bf540  
+**CI:** [Run #4329](https://github.com/banjk124-hub/retailos-home/actions/runs/50337310578) — PASS. PR remains Draft/open; no merge or Production deployment is implied.
+
+### Implemented runtime baseline
+
+| Area | Current source evidence | Current state |
+|---|---|---|
+| Display workspace | DisplayHamperWorkspace.tsx, existing portal/Spotlight entry, reverse exit, local query/result context | Implemented baseline; visual/device acceptance open |
+| Basket | DisplayHamperBasket.tsx, component-owned CSS, compact/expanded same Working State, WAAPI height/opacity, pointer handle, Escape, quantity and line-removal feedback | Implemented baseline |
+| Working Sessions | displayHamperData.ts, IndexedDB v2 active/retained stores, legacy non-empty migration, explicit keep/discard/stay and explicit resume | Implemented baseline; physical interruption/device acceptance open |
+| Product Detail | Bottom Sheet, backdrop/dialog enter/exit, focus handling, detail-local price/stock/promotion updates | Implemented baseline; Mobile Dock interaction open |
+| Scanner | Shared scanner engine with Display-owned presentation, scanline/Torch/focus/press styling and Reduced Motion close fallback | Partial; real camera/device verification open |
+| Price | Parser v6, typed presentation discriminator, raw text, safe unit price, regular comparator, promotion note, discount metadata | Implemented baseline; owner source-fixture review open |
+| Stock | Search and Detail use Còn hàng + quantity / Hết hàng / Tồn chưa rõ; zero blocks Add | Implemented baseline; owner/device visual review open |
+| Motion/feedback | Local WAAPI for results, price/stock/note changes, Detail, Dock, quantity, removal, Scanner and overlays; Reduced Motion integration | Partial; not a complete ED motion audit |
+
+### Owner-requested requirements versus current implementation
+
+The latest owner request requires a complete ED audit—not isolated animations—including macro entry/exit transitions, per-View choreography, reveal sequencing, focus/hover/press/hold/drag, bounded physical response, icon/color/state transitions and local feedback. Transient feedback must not insert text or cause layout shift. Persistent product/business information (promotion conditions, stock, unresolved price and collection decisions) remains visible.
+
+The owner also identified a Mobile-specific Dock defect: while Product Detail is open, Dock interaction must not return to product selection. Dock and Bottom Sheet must act as opposing surfaces: expanding one makes the other yield; collapsing returns the space. Desktop was reported correct; Mobile remains open. Current code preserves previous expanded state and moves the basket into the Detail dialog, but its detail-context summary/panel interaction has not been accepted as satisfying the Mobile contract.
+
+Price interpretation is based primarily on **GIÁ BÁN HIỂN THỊ** (displayPriceRaw), with **GIÁ BÁN** used only as a safe regular comparator/fallback. One valid price renders once; ordinary numeric program + valid regular price renders program price + struck regular + percentage; a special/non-unit offer renders regular price + special-condition note without invented discount economics.
+
+Stock in Search and Detail must display positive stock as **Còn hàng · quantity**, zero/negative as **Hết hàng**, and unknown as a separate state. Current describeStock() / stockTone() implements this baseline.
+
+### CI evidence and limits
+
+CI #4329 passed: local-equivalent preflight/Hamper contracts and fixtures, TypeScript/Vite production build, Cloudflare Auth and Data Worker tests, responsive/runtime Playwright evidence and Data Platform IndexedDB/recovery tests. This does not prove physical iOS Safari / Android Chrome behavior, actual store-catalog price correctness, complete ED quality or owner acceptance.
+
+### Next controlled sequence
+
+1. Complete owner-requested ED audit and motion coverage review across every Display View/state.
+2. Fix Mobile Dock ↔ Detail hit testing and reciprocal expansion.
+3. Verify parser fixtures against actual Seasonal snapshot rows and align edge cases.
+4. Owner experiences runtime on real devices; record concrete observations.
+5. Update canonical spec, ED record and PCR-01 with accepted behavior and remaining gates.
+6. Only then decide whether to mark the design slice accepted and move PR out of Draft.
