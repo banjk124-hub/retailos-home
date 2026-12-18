@@ -56,3 +56,7 @@ This tree owns Hamper business and data contracts, its roadmap and detailed impl
 HMP-VS-00 is closed for the landing/workspace scope after PR #377, #378 and #379 merged. The same Hamper Kit card remains the continuous workspace background; the existing Shell dock contracts in place; Desktop content is centered and crisp; Mobile uses the stable center-focused carousel with sufficient shadow clearance. Owner visual acceptance and post-merge CI #4201 are recorded in [Implementation Status](./IMPLEMENTATION_STATUS.md). Physical-device/screen-reader/full WCAG certification is not claimed and remains in RD-06/platform acceptance.
 
 **Next delivery:** VS-01 Display discovery and composition, proceeding one View/flow/state at a time through ED + PCR-01 and an interactive prototype. The old “non-monetary only” limitation and ETL price-source audit are superseded by [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md): Hamper owns interpretation of Seasonal `GIÁ BÁN HIỂN THỊ`; price parser fixtures and validation are required, while Seasonal remains the source authority.
+
+## VS-01A Display discovery
+
+Canonical detailed record: [HMP-VS-01A — Display Business & Experience Discovery](./view-specs/VS-01A-DISPLAY-DISCOVERY.md). It consolidates owner-confirmed Display business rules, employee journey, discovery/scan/detail/composition, price/stock/collection handling, motion and PCR-01 implications, plus the remaining design decisions. VS-01A is ready for owner review; VS-01B exploration starts only after acceptance.
