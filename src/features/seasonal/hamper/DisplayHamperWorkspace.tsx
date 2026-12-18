@@ -104,6 +104,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const detailDialogRef = useRef<HTMLElement | null>(null);
   const sessionSwitcherRef = useRef<HTMLElement | null>(null);
   const sessionAnchorRef = useRef<HTMLDivElement | null>(null);
+  const startNewAfterExitRef = useRef(false);
   const detailClosingRef = useRef(false);
   const overlayClosingRef = useRef(new Set<string>());
   const activeModalRef = useRef<string | null>(null);
@@ -597,6 +598,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const startNewWorkingSession = () => {
     setSessionSwitcherOpen(false);
     if (lines.length > 0 && sessionIdRef.current) {
+      startNewAfterExitRef.current = true;
       setExitPromptMode('switch');
       setExitPrompt(true);
       return;
@@ -822,6 +824,13 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     await closeExitPrompt();
     if (mode === 'exit') {
       onBack();
+      return;
+    }
+    if (startNewAfterExitRef.current) {
+      startNewAfterExitRef.current = false;
+      setSessionSwitcherOpen(false);
+      setDetail(null);
+      setBasketExpanded(false);
       return;
     }
     try {
