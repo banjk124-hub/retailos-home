@@ -47,7 +47,7 @@ Hamper derived projection should preserve at least:
 - source snapshot/row identity and parser version.
 
 Rules:
-1. A single clear normal/regular numeric price is the fallback price.
+1. A single clear normal/regular numeric price is the fallback price. If the free-text display field has no explicit THƯỜNG line, the parser may use the Seasonal GIÁ BÁN column only when it is itself one clear numeric unit price; do not infer a unit price from conditional or descriptive text.
 2. If a program-price line is a clear simple numeric unit price with no bundle, gift, quantity condition or other special condition, use that program price.
 3. If a special condition or non-unit offer is present (e.g. buy-one-get-one, gift, combo, bundle/lô, buy-N, conditional offer), use the regular price and preserve the special offer as `promotionNote`. Do not calculate the value of gifts, combo economics or reconstructed promotion totals.
 4. A standalone simple CLEAR numeric price may be used as the price when no special condition text changes its meaning.
@@ -286,3 +286,24 @@ The next experience seam is the existing Display Spotlight → Display workflow 
 The owner subsequently confirmed VS-01A closed after PR #382 was merged. This supersedes the pending-acceptance wording in §8 and earlier status references. The business and experience discovery requirements are accepted; detailed view design, prototype, parser fixtures and technical contracts remain downstream VS-01B/01C/01D/01E work. No runtime or database authorization is implied.
 
 Next work is VS-01B, beginning from the existing Display capability Spotlight inside the existing Hamper Kit, as specified in [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+
+
+## 16. Owner direction — proceed from VS-01B prototype into Display runtime implementation
+
+On 2026-12-18 the owner directed implementation to proceed using the already agreed VS-01A business rules, VS-01B exploration, ED principles and PCR-01 data/state contracts. This supersedes the earlier planning-only / no-runtime wording for the specific existing Display Spotlight → Display workspace journey; it does not authorize unrelated feature work or waive the security and commit gates below.
+
+Implementation must preserve the existing Hamper Kit and Seasonal entry experience, open from the existing Display Spotlight, use the Seasonal Derived Cache as the source of truth, keep a Display-owned derived projection, maintain a separate local Working State, use the shared scanner engine with a Seasonal-owned presentation, and restore the same Hamper Kit context on exit.
+
+The first implementation slice is tracked in [PR #385](https://github.com/banjk124-hub/retailos-home/pull/385). The previous prototype PR #384 was merged into the documentation branch rather than DEV main; PR #385 is based directly on DEV main to correct that delivery gap.
+
+Commit remains gated by trusted server-side site scope, authenticated employee permission, authoritative commit/RLS contract and required recovery/idempotency behavior. Local Working State must never be represented as a committed Hamper. No Supabase schema/RPC/RLS/Realtime write or Production change is authorized by this direction.
+
+
+## 17. VS-01 pre-merge remediation record
+
+PR #385's pre-merge remediation is tracked on the existing runtime branch. The current scope addresses the previously identified issues: bounded fuzzy search with identifier-safe ranking; strict numeric-unit price fallback; explicit discount metadata only for valid regular/program comparisons; localized price/subtotal/total refresh instead of a layout-shifting banner; and expanded parser fixtures.
+
+This does not close the physical-device gate. Before merge, review on real iOS Safari and Android Chrome must still verify scanner/camera lifecycle, responsive composition, focus restoration, motion/reduced-motion behavior, and real-world catalog/search relevance. No commit/RLS/Supabase write or Production scope is added.
+
+
+The runtime branch also extracts the Working State source-reconciliation rule into a pure unit-tested module. Fixtures cover missing source rows, source price/stock changes, stock-zero collection resolution, preservation of already-collected lines, identity ambiguity, and parser-version reprocessing when the underlying source fingerprint has not changed. Scanner contract checks protect the shared single-scan close boundary (presentation, camera lease release and session disposal). Mobile Composition is bounded to a viewport-relative work area; only the selected-line list scrolls while the total/review footer remains visible.

@@ -1,6 +1,6 @@
 # HMP-VS-01A — Display Hamper Business & Experience Discovery
 
-**Status:** Discovery consolidated; owner review required before VS-01B.  
+**Status:** CLOSED — owner accepted after PR #382 merge. The business and experience requirements below remain canonical for VS-01 implementation.  
 **Capability:** Hamper trưng bày (Display).  
 **Authority:** This document records owner-confirmed VS-01A requirements and separates them from design decisions still open for exploration. For cross-capability and platform boundaries, [Owner Decisions & Next Plan](../OWNER_DECISIONS_AND_NEXT_PLAN.md) remains authoritative.  
 **Scope:** Business journey, employee tasks, product discovery, composition, price/stock interpretation, working continuity, commit intent and ED/PCR-01 implications.  
@@ -285,11 +285,11 @@ These are design/contract details not yet owner-approved; they must not be silen
 | Detailed per-View architecture and motion choreography | Not VS-01A; VS-01B/01C |
 | Interactive prototype | Not started; VS-01D |
 | Detailed PCR-01 field/state/test contracts | Partially specified; complete in VS-01E |
-| Owner acceptance of consolidated VS-01A record | Pending |
+| Owner acceptance of consolidated VS-01A record | Accepted; VS-01A closed |
 
 ## 17. Exit gate and next step
 
-VS-01A is ready for owner review, but is not formally closed until the owner accepts this consolidated record and any corrections are incorporated.
+This was the pre-closure gate and is superseded by §18. VS-01A is closed following owner acceptance after PR #382 merge.
 
 After acceptance, proceed to **VS-01B — Design Exploration**:
 - explore genuinely different product-discovery, scan-to-detail, composition and review directions;
@@ -311,3 +311,12 @@ Closure means:
 - No runtime implementation or database/Supabase write authorization is implied.
 
 **Next:** VS-01B Design Exploration, using the implementation-audited entry seam in §17: the existing Display capability Spotlight inside the already-implemented Hamper Kit opens the Display workflow workspace. Preserve the existing Seasonal → Hamper Kit transition and Hamper Kit landing UI.
+
+
+## 19. Downstream implementation authorization and status
+
+The owner subsequently authorized the existing Display Spotlight → Display workspace runtime slice on 2026-12-18. This authorization is recorded in [Owner Decisions & Next Plan §16](../OWNER_DECISIONS_AND_NEXT_PLAN.md) and is implemented through PR #385.
+
+This does not reopen VS-01A or change its accepted business rules. VS-01A remains the requirements authority; VS-01B owns the experience exploration and entry/interior design decisions; implementation and technical validation are tracked as downstream VS-01 work. The original non-scope statement about runtime implementation describes the discovery phase and does not prohibit the later, explicitly authorized runtime slice.
+
+Commit, authoritative Hamper persistence, server-side permission/RLS, idempotency, revision handling and Production remain gated and are not authorized by PR #385.

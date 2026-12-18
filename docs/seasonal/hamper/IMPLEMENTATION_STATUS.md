@@ -222,3 +222,39 @@ Canonical evidence and design boundary: [VS-01B-01 §17](./view-specs/VS-01B-01-
 The owner subsequently confirmed VS-01A closed after PR #382 merge. The “ready for owner review / pending acceptance” status in §9 and the older next-gate statements are superseded. VS-01A business/experience requirements are accepted; VS-01B/01C/01D/01E own detailed design, prototype, parser fixtures and technical contracts. This does not authorize runtime or Supabase writes.
 
 Next: VS-01B, starting from the existing Display capability Spotlight. See [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+
+
+## 16. VS-01 Display runtime implementation — 2026-12-18
+
+- Owner direction now authorizes proceeding from the VS-01B inspectable prototype into the specific Display runtime journey using the accepted VS-01A rules and the joint ED/PCR-01 constraints. This supersedes the earlier planning-only statements for this Display slice.
+- PR #384 was merged into the documentation branch, not DEV main; its source therefore did not reach the app. PR #385 is the corrected implementation PR based directly on current DEV main.
+- PR #385 implements same-card Spotlight morph/return, Display-owned projection from Seasonal Derived Cache, versioned price interpretation, multi-field search, Product Detail, add/quantity, composition, source-refresh and stock-zero resolution, shared-engine scan-to-detail, and account-scoped local Working State with explicit resume/exit decisions.
+- Display registers the existing System Journey Exit Guard and PWA update blocker. Page navigation uses the global Journey confirmation; the local Display-to-Hamper-Kit back decision remains feature-owned. Persisted Working State can survive a safe PWA release activation and is never auto-resumed.
+- Commit is intentionally unavailable pending trusted server-side site scope, employee authorization and authoritative commit/RLS/idempotency contract. No local action is described as a committed Hamper.
+- No stock reservation/decrement, duplicate source parser, Supabase schema/write, Worker or Production change is included.
+- Exact-head CI and owner inspection on physical iOS/Android devices remain required before merge. PR #385 is open; no deployment to DEV Pages is claimed.
+
+
+## 17. VS-01 pre-merge remediation — search, price and ED feedback
+
+PR #385 remediation on the VS-01 runtime branch:
+
+- Search ranking now prioritizes exact barcode/Goldcode, then exact product name, prefix and substring matches. A bounded edit-distance fallback is limited to product names and runs only when no exact/prefix/substring candidate exists; identifier-like queries and long descriptive fields are not fuzzily matched.
+- Display price parser v5 accepts only a single unambiguous numeric unit price from the Seasonal GIÁ BÁN fallback; descriptive/multi-amount text is not treated as a price.
+- Applied discount percentage is exposed only when both the regular and program prices are ordinary numeric unit prices and the program price is lower. Special/non-unit offers continue to use the regular price and a promotion note; no gift/combo economics are inferred.
+- Product result, detail and composition surfaces show valid regular-price strike-through and discount metadata.
+- Source price changes update the affected composition price region and total locally. The previous layout-shifting source banner is removed; Reduced Motion disables the price transition.
+- Added parser fixtures for ambiguous amounts, strict source fallback and discount eligibility.
+
+These changes are implementation remediation, not physical-device acceptance. Search relevance still requires evaluation against a representative store catalog; price fixtures still require owner-verified source examples. iOS Safari, Android Chrome, tablet, assistive-technology and camera lifecycle acceptance remain outstanding.
+
+## 18. VS-01 runtime remediation — final pre-device work
+
+The current runtime branch contains the pre-merge corrections for the issues found in review:
+- Search ranking is isolated in a pure module with fixtures. Exact barcode/Goldcode and strong partial matches are evaluated first; bounded edit-distance matching is a fallback only when no strong candidate exists. Fuzzy matching is limited to product names and disabled for identifier-like queries.
+- Price parser v5 accepts only clear standalone numeric unit prices from the Seasonal GIÁ BÁN fallback. A discount percentage is emitted only for an ordinary numeric program price below a valid regular price; special and non-unit offers never receive an inferred discount.
+- Product result, detail and composition show regular-price comparison where valid. Source price changes animate only the affected price/subtotal and total regions; the layout-shifting banner is removed and Reduced Motion disables the animation.
+- Preflight includes parser, product-search and Working State reconciliation fixtures. Reconciliation tests include parser-version reprocessing when source row identity is unchanged. Scanner contract checks assert single-result closure waits for presentation, camera lease release and session disposal.
+- Mobile Composition now has a bounded viewport-height work area with an independently scrolling line list and non-shrinking summary/footer, keeping the applied total and review action visible while the employee scrolls selected items.
+
+This is source/test remediation only. It does not constitute catalog-scale relevance benchmarking or device acceptance. Real iOS Safari and Android Chrome review remains the next gate after exact-HEAD CI passes.

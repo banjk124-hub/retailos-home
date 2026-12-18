@@ -1,0 +1,27 @@
+.display-seasonal-scanner{position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;gap:16px;padding:calc(18px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));overflow:auto;background:radial-gradient(circle at 85% 0,rgba(208,158,111,.2),transparent 32%),linear-gradient(155deg,#271c20,#171417 72%);color:#fff7ed;animation:display-scanner-enter 280ms cubic-bezier(.2,.8,.2,1) both}
+.display-seasonal-scanner.is-closing{animation:display-scanner-close 320ms cubic-bezier(.55,.08,.72,.32) both;pointer-events:none}
+.display-seasonal-scanner__header{display:flex;align-items:center;gap:10px;max-width:760px;width:100%;margin:0 auto}
+.display-seasonal-scanner__header>div{flex:1;min-width:0}
+.display-seasonal-scanner__header>div>span{color:#d7ad83;font-size:8px;font-weight:850;letter-spacing:.16em}
+.display-seasonal-scanner__header h2{margin:6px 0 3px;font:500 27px/1.1 Georgia,serif;color:#fff4e7}
+.display-seasonal-scanner__header p{margin:0;color:rgba(255,242,224,.65);font-size:11px}
+.display-seasonal-scanner__icon{display:grid;flex:0 0 42px;width:42px;height:42px;place-items:center;border:1px solid rgba(255,235,211,.2);border-radius:50%;background:rgba(255,255,255,.07);color:#fff0dc;cursor:pointer}
+.display-seasonal-scanner__icon:disabled{opacity:.45}
+.display-seasonal-scanner__preview{position:relative;display:grid;flex:1;min-height:260px;max-height:calc(100dvh - 230px);place-items:center;overflow:hidden;border:1px solid rgba(239,205,164,.3);border-radius:24px;background:#0d0b0d;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.display-seasonal-scanner__preview video,.display-seasonal-scanner__exit-frame{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.display-seasonal-scanner__preview video{opacity:0;transition:opacity 180ms ease}
+.display-seasonal-scanner__preview.has-preview video{opacity:1}
+.display-seasonal-scanner__exit-frame{z-index:2}
+.display-seasonal-scanner__reticle{position:absolute;z-index:3;width:min(76%,440px);height:170px;border:1px solid rgba(255,221,173,.72);border-radius:17px;box-shadow:0 0 0 999px rgba(0,0,0,.24),0 0 28px rgba(231,180,119,.16);pointer-events:none}
+.display-seasonal-scanner__reticle::before,.display-seasonal-scanner__reticle::after{position:absolute;inset:-2px;content:"";border:3px solid transparent;border-radius:17px}
+.display-seasonal-scanner__reticle::before{border-top-color:#f1c18d;border-left-color:#f1c18d;clip-path:polygon(0 0,24% 0,24% 4%,4% 4%,4% 24%,0 24%)}
+.display-seasonal-scanner__reticle i{position:absolute;top:50%;right:10px;left:10px;height:1px;background:linear-gradient(90deg,transparent,rgba(244,194,137,.75),transparent);box-shadow:0 0 12px rgba(244,194,137,.5)}
+.display-seasonal-scanner__message{position:absolute;z-index:4;display:flex;align-items:center;gap:9px;padding:12px 16px;border:1px solid rgba(255,235,211,.18);border-radius:99px;background:rgba(24,18,19,.78);color:#fff1de;font-size:11px}
+.display-seasonal-scanner__message.is-error{color:#ffd3c8}
+.display-seasonal-scanner__hint{max-width:760px;width:100%;margin:0 auto;color:rgba(255,238,218,.62);font-size:10px;line-height:1.5;text-align:center}
+.display-seasonal-scanner__error{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:760px;width:100%;margin:0 auto;padding:11px 13px;border:1px solid rgba(244,147,131,.3);border-radius:12px;background:rgba(123,47,43,.2);color:#ffd7ce;font-size:10px}
+.display-seasonal-scanner__error button,.display-seasonal-scanner__close{min-height:40px;padding:0 16px;border:1px solid rgba(255,235,211,.22);border-radius:99px;background:rgba(255,255,255,.08);color:#fff1df;font:inherit;font-size:11px;font-weight:750;cursor:pointer}
+.display-seasonal-scanner__close{width:min(760px,100%);margin:0 auto;background:#f1d2ad;border-color:#f1d2ad;color:#3a2524}
+@keyframes display-scanner-enter{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:none}}
+@keyframes display-scanner-close{to{opacity:0;transform:translateY(10px) scale(.985)}}
+@media(prefers-reduced-motion:reduce){.display-seasonal-scanner,.display-seasonal-scanner.is-closing{animation:none!important}.display-seasonal-scanner__preview video{transition:none!important}}

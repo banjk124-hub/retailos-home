@@ -1,0 +1,45 @@
+import type { DisplayProduct, DisplayWorkingLine } from './displayHamperData';
+
+export function reconcileWorkingLine(line: DisplayWorkingLine, latest?: DisplayProduct): DisplayWorkingLine {
+  if (!latest) return line.sourceMissing ? line : { ...line, sourceMissing: true };
+  const priceProjectionChanged = latest.displayPrice.effectiveUnitPrice !== line.appliedUnitPrice
+    || latest.displayPrice.regularUnitPrice !== (line.regularUnitPrice ?? null)
+    || latest.displayPrice.discountPercentage !== (line.discountPercentage ?? null)
+    || latest.displayPrice.raw !== line.rawDisplayPrice;
+  const identityChanged = latest.name !== line.name || latest.goldcode !== line.goldcode || latest.barcode !== line.barcode;
+  if (latest.sourceFingerprint === line.sourceFingerprint
+    && line.sourceMissing === latest.identityAmbiguous
+    && !priceProjectionChanged && !identityChanged) return line;
+  const collectionState = latest.stock === 0 && line.stockAtSelection !== 0 && line.collectionState !== 'collected'
+    ? 'needs-resolution'
+    : line.collectionState === 'needs-resolution' && latest.stock !== 0 && latest.stock !== null
+      ? 'not-collected'
+      : line.collectionState;
+  return {
+    ...line,
+    name: latest.name,
+    goldcode: latest.goldcode,
+    barcode: latest.barcode,
+    appliedUnitPrice: latest.displayPrice.effectiveUnitPrice,
+    regularUnitPrice: latest.displayPrice.regularUnitPrice,
+    discountPercentage: latest.displayPrice.discountPercentage,
+    rawDisplayPrice: latest.displayPrice.raw,
+    sourceFingerprint: latest.sourceFingerprint,
+    collectionState,
+    sourceMissing: latest.identityAmbiguous,
+  };
+}
+
+export function calculateDisplayComposition(lines: readonly DisplayWorkingLine[]): {
+  itemCount: number;
+  total: number | null;
+  unresolvedCount: number;
+} {
+  const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const unresolvedCount = lines.filter((line) => line.appliedUnitPrice === null || line.sourceMissing).length;
+  const totalKnown = unresolvedCount === 0;
+  const total = lines.length > 0 && totalKnown
+    ? lines.reduce((sum, line) => sum + (line.appliedUnitPrice ?? 0) * line.quantity, 0)
+    : null;
+  return { itemCount, total, unresolvedCount };
+}
