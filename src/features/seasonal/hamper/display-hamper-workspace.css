@@ -142,3 +142,5 @@
 
 .display-hamper__source-notice{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:9px 0 0;padding:8px 11px;border:1px solid rgba(133,101,66,.18);border-radius:9px;background:#f8eddf;color:#805c43;font-size:9px;line-height:1.45}
 .display-hamper__source-notice button{display:grid;flex:0 0 24px;width:24px;height:24px;place-items:center;border:0;border-radius:50%;background:transparent;color:#805c43;cursor:pointer}
+
+.display-hamper__notice.is-error{border:1px solid rgba(172,98,85,.22);background:#fff0ed;color:#984f49}
