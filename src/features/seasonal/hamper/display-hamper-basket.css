@@ -1,11 +1,11 @@
 .display-hamper-basket {
-  position: fixed;
+  position: sticky;
   z-index: 72;
-  right: clamp(16px, 2.6vw, 36px);
-  bottom: max(18px, env(safe-area-inset-bottom));
+  top: 18px;
+  align-self: start;
   display: flex;
-  width: min(410px, calc(100vw - 28px));
-  max-height: min(66dvh, 680px);
+  width: 100%;
+  max-height: min(76dvh, 760px);
   flex-direction: column;
   overflow: hidden;
   border: 1px solid rgba(117, 77, 59, .22);
@@ -340,6 +340,7 @@
 }
 
 .display-hamper-basket.is-detail-context {
+  position: fixed;
   z-index: 110;
   right: auto;
   bottom: var(--display-hamper-detail-offset, 340px);
@@ -379,8 +380,21 @@
   display: none;
 }
 
+@media (max-width: 900px) and (min-width: 701px) {
+  .display-hamper-basket {
+    position: fixed;
+    top: auto;
+    right: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    left: auto;
+    width: min(370px, calc(100vw - 32px));
+  }
+}
+
 @media (max-width: 700px) {
   .display-hamper-basket {
+    position: fixed;
+    top: auto;
     right: 10px;
     bottom: max(8px, env(safe-area-inset-bottom));
     left: 10px;
