@@ -37,7 +37,7 @@ assert.match(workspace, /data-display-reveal/);
 assert.match(displayPrototype, /WORKING SESSION MỚI/);
 assert.match(displayPrototype, /Product Detail|Xem chi tiết/);
 assert.match(displayPrototype, /changeQuantity/);
-assert.match(displayPrototype, /Chưa tạo Hamper record/);
+assert.match(displayPrototype, /chưa tạo Hamper record/i);
 assert.match(displayCss, /display-hamper__products/);
 assert.match(displayCss, /prefers-reduced-motion:reduce/);
 assert.match(workspace, /rail\.scrollTo\(\{ left, behavior:/);
