@@ -206,3 +206,11 @@ VS-01A is ready for owner review, not formally closed until accepted. After acce
 ## VS-01B direction update — Hybrid Experience
 
 VS-01B includes both Seasonal-origin Hamper and Self-selected Hamper as first-class entry contexts. Seasonal-origin preserves HamperKit-style entry continuity and Seasonal art/background; Self-selected uses the same opening principle where appropriate but owns a distinct art direction, background and interior layout. Search-led and Workbench patterns remain candidates to combine responsively; do not preassign one to Mobile and the other to Desktop. The owner delegated detailed design and evaluation. ED and PCR-01 jointly shape each prototype. Next: VS-01B-02 inspectable prototype across both entry contexts and realistic responsive ranges. No runtime change is authorized.
+
+
+
+## VS-01B scope correction — existing Hamper Kit is the baseline
+
+The Hamper Kit workspace UI and Seasonal → Hamper Kit opening transition are already implemented. VS-01B must not redesign or rebuild either.
+
+The remaining experience slice is the path from the existing Hamper Kit UI through the card representing an existing Self-selected Hamper, into that exact Hamper's own art-directed interior workspace, and back to the correct card/context. The card-to-workspace transition, identity/state preservation, distinct Self-selected background/layout and responsive interior composition are the design targets. Do not create a new launcher, duplicate Seasonal entry flow or treat opening as creating/resuming a Hamper. ED and PCR-01 jointly govern the experience and data/state truth. See [VS-01B-01 §15](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
