@@ -2,9 +2,28 @@
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f7f1e8"><title>HMP-VS-01B-02 · Display Hamper</title>
 <style>
 :root{--paper:#f7f1e8;--surface:#fffaf3;--ink:#38272a;--muted:#83736b;--line:#e8dbcc;--wine:#762d38;--gold:#c59a61;--ease:cubic-bezier(.2,.78,.2,1);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#eadbc6 0,transparent 36%),var(--paper)}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #c59a61;outline-offset:3px}.app{max-width:1160px;margin:auto;padding:24px 30px 130px}.top,.brand,.actions,.search,.heading,.compact,.footer,.qty,.detail-head,.session-head{display:flex;align-items:center}.top,.heading,.footer,.detail-head,.session-head{justify-content:space-between}.top{gap:12px}.brand{gap:10px}.seal{width:36px;height:36px;border:1px solid #d6b98e;border-radius:12px;display:grid;place-items:center;background:#fdf5e8;color:var(--wine);font:22px Georgia}.brand small,.eyebrow,.heading small,.detail-head small,.session-head small{display:block;font-size:9px;letter-spacing:.16em;color:#a17655;font-weight:800}.brand b{font-size:13px}.btn{min-height:40px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:#fffaf3;color:var(--ink);font-size:11px;font-weight:700}.hero{padding:38px 0 22px}.hero h1{font:clamp(32px,4vw,46px)/1.05 Georgia,serif;letter-spacing:-.04em;margin:9px 0}.hero p{max-width:570px;margin:0;color:var(--muted);font-size:12px;line-height:1.6}.search{gap:8px;padding:8px;border:1px solid var(--line);border-radius:15px;background:#fffaf3}.search input{flex:1;min-width:0;min-height:40px;border:0;outline:0;background:transparent;padding:0 8px;font-size:13px}.primary{min-height:40px;padding:0 15px;border:0;border-radius:11px;background:var(--wine);color:#fff8ed;font-size:11px;font-weight:800}.layout{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:26px;margin-top:26px}.heading{align-items:end;margin-bottom:12px}.heading h2{margin:5px 0 0;font-size:18px}.heading>small{font-size:9px;color:var(--muted)}.products{display:grid;gap:8px}.product{display:grid;grid-template-columns:30px minmax(0,1fr) auto 12px;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:#fffaf3;color:var(--ink);text-align:left;transition:transform .2s var(--ease),box-shadow .2s}.product:hover{transform:translateY(-2px);box-shadow:0 8px 22px #4b302012}.num{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:#f0e4d4;color:#96704f;font-size:10px;font-weight:800}.name{font-size:12px;font-weight:750;line-height:1.4}.meta{display:block;margin-top:4px;color:var(--muted);font-size:9px}.price{text-align:right;white-space:nowrap;color:var(--wine);font-size:11px;font-weight:800}.price s{display:block;color:#a39488;font-size:9px;font-weight:500}.note{padding:18px;border:1px solid var(--line);border-radius:16px;background:#fff8eea8;align-self:start}.note h3{font:20px Georgia;margin:8px 0}.note p,.note li{font-size:11px;line-height:1.6;color:var(--muted)}.note ul{padding-left:16px}
-.dock{position:fixed;z-index:20;right:max(22px,calc((100vw - 1160px)/2 + 30px));bottom:22px;width:340px;border:1px solid #dfcdb5;border-radius:17px;background:#fffaf3;box-shadow:0 18px 48px #43262020;overflow:hidden;opacity:0;transform:translateY(16px);pointer-events:none;transition:opacity .22s,transform .3s var(--ease),width .3s}.dock.visible{opacity:1;transform:none;pointer-events:auto}.dock.expanded{width:380px}.compact{width:100%;gap:10px;padding:11px 13px;min-height:70px;border:0;background:linear-gradient(110deg,#fffaf3,#f4e8d8);text-align:left;color:var(--ink)}.basket-icon{width:33px;height:33px;border-radius:10px;background:var(--wine);color:white;display:grid;place-items:center}.summary{flex:1;min-width:0}.summary b{display:block;font-size:11px}.summary small{display:block;margin-top:4px;color:var(--muted);font-size:9px}.total{text-align:right;color:var(--wine);font-size:13px;font-weight:800}.total small{display:block;color:var(--muted);font-size:8px;margin-top:3px}.chevron{color:#967d6b;transition:transform .3s}.expanded .chevron{transform:rotate(180deg)}.body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s var(--ease)}.expanded .body{grid-template-rows:1fr}.inner{min-height:0;overflow:hidden}.basket-content{padding:11px 14px 14px;border-top:1px solid var(--line)}.grab{width:38px;height:4px;border-radius:8px;background:#d8c8b5;margin:0 auto 10px;touch-action:none}.lines{max-height:31dvh;overflow:auto}.line{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #eee4d8}.line b{font-size:10px;line-height:1.35}.line small{display:block;color:var(--muted);font-size:9px;margin-top:4px}.line-right{text-align:right;white-space:nowrap}.qty{justify-content:flex-end;gap:7px;margin-top:5px}.qty button{width:23px;height:23px;border:1px solid var(--line);border-radius:7px;background:white;color:var(--wine)}.qty span{font-size:10px}.footer{padding-top:12px;margin-top:3px}.footer span{font-size:9px;color:var(--muted)}.footer b{font-size:16px;color:var(--wine)}.basket-actions{display:flex;gap:8px;margin-top:10px}.basket-actions button{flex:1;min-height:37px;border-radius:10px;font-size:10px;font-weight:750}.secondary{border:1px solid var(--line);background:white;color:#765d50}
+.dock{position:fixed;z-index:20;right:max(22px,calc((100vw - 1160px)/2 + 30px));bottom:22px;width:340px;border:1px solid #dfcdb5;border-radius:17px;background:#fffaf3;box-shadow:0 18px 48px #43262020;overflow:hidden;opacity:0;transform:translateY(16px);pointer-events:none;transition:opacity .22s,transform .3s var(--ease),width .3s}.dock.visible{opacity:1;transform:none;pointer-events:auto}.dock.expanded{width:380px}
+.dock.detail-context{z-index:31;left:50%;right:auto;bottom:calc(var(--detail-height,0px) + 8px);width:min(640px,calc(100vw - 18px));border-radius:13px;transform:translateX(-50%);pointer-events:none;box-shadow:0 10px 30px #43262024}
+.dock.detail-context.visible{transform:translateX(-50%);opacity:1;pointer-events:none}
+.dock.detail-context .compact{min-height:58px;background:#fffaf3}
+.basket-issue{display:block;margin-top:3px;color:#9b594b;font-size:8px;font-weight:750}
+.price-kind{display:block;margin-top:4px;color:var(--muted);font-size:8px;font-weight:650}
+.price-unresolved{color:#9b594b!important}
+.line-status{display:block;margin-top:4px;color:#9b594b;font-size:8px;font-weight:700;white-space:normal}
+.price-source{margin-top:9px;padding:8px 10px;border:1px dashed var(--line);border-radius:9px;color:var(--muted);font-size:9px;line-height:1.5;white-space:pre-line}
+.session-gate{padding:13px;border:1px solid var(--line);border-radius:13px;background:#fff8ee}
+.session-gate p{font-size:11px;line-height:1.55;color:var(--muted)}
+.gate-actions{display:grid;gap:8px;margin-top:12px}
+.gate-actions button{min-height:40px;padding:8px 12px;border-radius:10px;font-size:10px;font-weight:750}
+.gate-keep{border:0;background:var(--wine);color:#fff8ed}
+.gate-discard{border:1px solid #d9b9ac;background:#fff8f5;color:#914d43}
+.gate-stay{border:1px solid var(--line);background:white;color:var(--ink)}
+.session-list{margin-top:12px}
+[hidden]{display:none!important}
+.compact{width:100%;gap:10px;padding:11px 13px;min-height:70px;border:0;background:linear-gradient(110deg,#fffaf3,#f4e8d8);text-align:left;color:var(--ink)}.basket-icon{width:33px;height:33px;border-radius:10px;background:var(--wine);color:white;display:grid;place-items:center}.summary{flex:1;min-width:0}.summary b{display:block;font-size:11px}.summary small{display:block;margin-top:4px;color:var(--muted);font-size:9px}.total{text-align:right;color:var(--wine);font-size:13px;font-weight:800}.total small{display:block;color:var(--muted);font-size:8px;margin-top:3px}.chevron{color:#967d6b;transition:transform .3s}.expanded .chevron{transform:rotate(180deg)}.body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s var(--ease)}.expanded .body{grid-template-rows:1fr}.inner{min-height:0;overflow:hidden}.basket-content{padding:11px 14px 14px;border-top:1px solid var(--line)}.grab{width:38px;height:4px;border-radius:8px;background:#d8c8b5;margin:0 auto 10px;touch-action:none}.lines{max-height:31dvh;overflow:auto}.line{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #eee4d8}.line b{font-size:10px;line-height:1.35}.line small{display:block;color:var(--muted);font-size:9px;margin-top:4px}.line-right{text-align:right;white-space:nowrap}.qty{justify-content:flex-end;gap:7px;margin-top:5px}.qty button{width:23px;height:23px;border:1px solid var(--line);border-radius:7px;background:white;color:var(--wine)}.qty span{font-size:10px}.footer{padding-top:12px;margin-top:3px}.footer span{font-size:9px;color:var(--muted)}.footer b{font-size:16px;color:var(--wine)}.basket-actions{display:flex;gap:8px;margin-top:10px}.basket-actions button{flex:1;min-height:37px;border-radius:10px;font-size:10px;font-weight:750}.secondary{border:1px solid var(--line);background:white;color:#765d50}
 .scrim{position:fixed;z-index:29;inset:0;background:#24161655;backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity .2s}.scrim.open{opacity:1;pointer-events:auto}.detail{position:fixed;z-index:30;left:50%;bottom:0;width:min(640px,100%);max-height:84dvh;overflow:auto;padding:12px 22px calc(20px + env(safe-area-inset-bottom));border:1px solid var(--line);border-bottom:0;border-radius:23px 23px 0 0;background:var(--surface);box-shadow:0 -16px 50px #24161630;transform:translate(-50%,105%);transition:transform .38s var(--ease)}.detail.open{transform:translate(-50%,0)}.handle{width:42px;height:4px;background:#d8c8b5;border-radius:8px;margin:0 auto 18px}.detail-head h2{font:25px Georgia;margin:7px 0}.close{width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:white;font-size:20px}.identifiers{display:flex;gap:22px;padding:12px 0;border-bottom:1px solid var(--line);font-size:9px;color:var(--muted)}.identifiers b{display:block;margin-top:4px;color:var(--ink);font-size:11px}.detail-price{display:flex;justify-content:space-between;align-items:center;padding:17px 0}.detail-price small{display:block;color:var(--muted);font-size:10px}.detail-price strong{display:block;color:var(--wine);font-size:22px;margin-top:5px}.detail-price s{color:#a39488;font-size:11px;margin-left:7px}.promo{padding:11px 13px;border:1px solid #ead7bc;border-radius:11px;background:#fbf1e1;color:#765a3e;font-size:10px;line-height:1.5}.detail-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px}.stepper{display:flex;align-items:center;gap:10px}.stepper button{width:38px;height:38px;border:1px solid var(--line);border-radius:10px;background:white;color:var(--wine)}.stepper b{min-width:16px;text-align:center}.modal{position:fixed;z-index:40;inset:0;display:grid;place-items:center;padding:18px;background:#24161655;backdrop-filter:blur(5px);opacity:0;pointer-events:none;transition:opacity .2s}.modal.open{opacity:1;pointer-events:auto}.session-box{width:min(500px,100%);max-height:80dvh;overflow:auto;padding:21px;border:1px solid var(--line);border-radius:19px;background:var(--surface);transform:translateY(10px);transition:transform .25s var(--ease)}.modal.open .session-box{transform:none}.session-head h2{font:24px Georgia;margin:7px 0}.session-box p{font-size:10px;color:var(--muted);line-height:1.5}.session-list{display:grid;gap:8px}.session-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fffaf3;text-align:left}.session-row b{display:block;font-size:11px}.session-row small{display:block;color:var(--muted);font-size:9px;margin-top:4px}.status{padding:5px 8px;border-radius:999px;background:#f0e5d5;color:#805f3f;font-size:8px;font-weight:800;white-space:nowrap}.status.warn{background:#f7e5df;color:#995347}.modal-foot{text-align:right;margin-top:12px}.modal-foot button{min-height:37px;padding:0 13px;border:1px solid var(--line);border-radius:9px;background:white;font-size:10px;font-weight:700}.toast{position:fixed;z-index:50;top:16px;left:50%;transform:translate(-50%,-10px);opacity:0;padding:9px 13px;border-radius:999px;background:#3d302d;color:#fff7eb;font-size:10px;transition:.2s}.toast.show{opacity:1;transform:translate(-50%,0)}.mark{position:fixed;left:12px;bottom:12px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:#fffaf3c9;color:#927b69;font-size:8px;letter-spacing:.1em}
-@media(max-width:760px){.app{padding:15px 13px 140px}.top{gap:6px}.brand small{font-size:7px}.brand b{font-size:10px}.btn{min-height:37px;padding:0 9px;font-size:9px}.hero{padding:27px 0 17px}.hero h1{font-size:33px}.hero p{font-size:11px}.layout{display:block;margin-top:20px}.note{display:none}.heading h2{font-size:16px}.heading>small{font-size:8px}.product{grid-template-columns:25px minmax(0,1fr) auto 10px;gap:7px;padding:10px 8px}.num{width:24px;height:24px;font-size:9px}.name{font-size:10px}.meta{font-size:8px}.price{font-size:9px}.price s{font-size:8px}.dock{left:9px;right:9px;bottom:calc(7px + env(safe-area-inset-bottom));width:auto;border-radius:15px}.dock.expanded{width:auto}.compact{min-height:63px;padding:8px 11px}.summary b{font-size:10px}.summary small{font-size:8px}.total{font-size:12px}.lines{max-height:33dvh}.detail{max-height:87dvh;padding:10px 16px calc(18px + env(safe-area-inset-bottom))}.detail-head h2{font-size:22px}.identifiers{gap:15px}.detail-price strong{font-size:20px}.mark{bottom:calc(78px + env(safe-area-inset-bottom));left:9px}}@media(max-width:370px){.app{padding-inline:10px}.brand small{display:none}.hero h1{font-size:29px}.name{font-size:9px}.price{font-size:8px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;scroll-behavior:auto!important}}
+@media(min-width:761px) and (max-width:1024px){.app{padding-inline:22px}.layout{grid-template-columns:minmax(0,1fr) 210px;gap:18px}.dock{right:18px;width:320px}.dock.expanded{width:350px}}
+@media(max-width:760px){.app{padding:15px 13px 150px}.top{gap:6px}.brand small{font-size:7px}.brand b{font-size:10px}.btn{min-height:37px;padding:0 9px;font-size:9px}.hero{padding:27px 0 17px}.hero h1{font-size:33px}.hero p{font-size:11px}.layout{display:block;margin-top:20px}.note{display:none}.heading h2{font-size:16px}.heading>small{font-size:8px}.product{grid-template-columns:25px minmax(0,1fr) auto 10px;gap:7px;padding:10px 8px}.num{width:24px;height:24px;font-size:9px}.name{font-size:10px}.meta{font-size:8px}.price{font-size:9px}.price s{font-size:8px}.dock{left:9px;right:9px;bottom:calc(7px + env(safe-area-inset-bottom));width:auto;border-radius:15px}.dock.expanded{width:auto}.compact{min-height:63px;padding:8px 11px}.summary b{font-size:10px}.summary small{font-size:8px}.total{font-size:12px}.lines{max-height:33dvh}.detail{max-height:87dvh;padding:10px 16px calc(18px + env(safe-area-inset-bottom))}.detail-head h2{font-size:22px}.identifiers{gap:15px}.detail-price strong{font-size:20px}.mark{bottom:calc(78px + env(safe-area-inset-bottom));left:9px}}@media(max-width:370px){.app{padding-inline:10px}.brand small{display:none}.hero h1{font-size:29px}.name{font-size:9px}.price{font-size:8px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;scroll-behavior:auto!important}}
 
 #kitView{min-height:100dvh;padding:clamp(22px,4vw,52px);color:#fff7ea;background:radial-gradient(circle at 80% 10%,#8a4440 0,transparent 30%),linear-gradient(135deg,#261116,#55202a 58%,#713139)}
 .kit-content{width:min(1120px,100%);margin:auto}.kit-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.kit-brand{display:flex;align-items:center;gap:10px}.kit-brand-mark{width:42px;height:42px;display:grid;place-items:center;border:1px solid #e3c39a;border-radius:14px;color:#f2d4a8;font:25px Georgia;background:#ffffff12}.kit-brand small{display:block;color:#f0c99d;font-size:8px;letter-spacing:.17em;font-weight:800}.kit-brand b{font-size:13px}.kit-top>span{color:#f2d4a8;font-size:9px;letter-spacing:.16em;font-weight:800}.kit-intro{padding:clamp(36px,7vh,68px) 0 28px}.kit-intro small{color:#e9b98c;font-size:9px;font-weight:800;letter-spacing:.18em}.kit-intro h1{font:clamp(36px,6vw,60px)/1 Georgia,serif;letter-spacing:-.05em;margin:12px 0}.kit-intro p{color:#f8e9d5bb;font-size:13px;line-height:1.55;margin:0}.kit-heading{display:flex;justify-content:space-between;align-items:end;margin-bottom:15px}.kit-heading small{color:#e9b98c;font-size:8px;letter-spacing:.16em;font-weight:800}.kit-heading h2{margin:5px 0 0;font-size:20px}.kit-heading>span{color:#f8e9d577;font-size:10px}.kit-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.kit-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-height:230px;padding:21px;border:1px solid #ffebcf55;border-radius:20px;background:linear-gradient(145deg,#fff9ed,#f1dcc4);color:#47272a;text-align:left;box-shadow:0 2px 8px #270a0f14,inset 0 1px #ffffffd1}.kit-card:disabled{opacity:.75;cursor:default}.kit-card:not(:disabled){cursor:pointer;transition:transform .3s var(--ease),box-shadow .3s}.kit-card:not(:disabled):hover{transform:translateY(-5px);box-shadow:0 16px 30px #270a0f30}.kit-card:focus-visible{outline:3px solid #f0b977;outline-offset:4px}.kit-card .number{margin-left:auto;color:#70404066;font-size:10px;font-weight:800}.kit-card .icon{width:45px;height:45px;display:grid;place-items:center;margin:0 0 15px;border:1px solid #8c393333;border-radius:14px;background:#ffffff95;color:#913b3a;font-size:20px}.kit-card small{color:#9a6250;font-size:7px;font-weight:800;letter-spacing:.12em}.kit-card strong{margin:7px 0 6px;font-size:17px}.kit-card p{margin:0 0 14px;color:#745d55;font-size:10px;line-height:1.55}.kit-card .status{margin-top:auto;padding:6px 9px;border:1px solid #8b5b3a33;border-radius:999px;background:#ffffffa6;color:#886044;font-size:8px;font-weight:750}.kit-picked{margin-top:26px;padding:18px 20px;border:1px solid #ffebcf33;border-radius:18px;background:#3d111733}.kit-picked small{color:#e9b98c;font-size:8px;letter-spacing:.16em;font-weight:800}.kit-picked h3{margin:6px 0 0;font-size:16px}.kit-picked p{color:#f8eedd99;font-size:10px}.morph-ghost{position:fixed!important;z-index:100!important;margin:0!important;transform-origin:top left!important;pointer-events:none!important;overflow:hidden!important}.kit-view-hidden{visibility:hidden}
@@ -15,33 +34,295 @@
 <section class="hero"><span class="eyebrow">DISPLAY ATELIER · PRODUCT DISCOVERY</span><h1>Chọn sản phẩm</h1><p>Tìm theo tên, barcode hoặc Goldcode. Chọn sản phẩm để xem chi tiết rồi thêm thẳng vào Giỏ Hamper.</p></section>
 <label class="search">⌕ <input id="query" placeholder="Tên sản phẩm, barcode, Goldcode…" aria-label="Tìm sản phẩm"><button class="primary" onclick="toast('Prototype: dùng scanner engine hiện tại')">▦ Quét mã</button></label>
 <main class="layout"><section><div class="heading"><div><small>PRODUCT DISCOVERY</small><h2>Kết quả phù hợp</h2></div><small id="count">6 SẢN PHẨM</small></div><div class="products" id="products"></div></section><aside class="note"><span class="eyebrow">WORKSPACE PRINCIPLE</span><h3>Một luồng thao tác</h3><p>Giỏ Hamper là một View có hai mức hiển thị. Không cần chuyển tab để xem giỏ.</p><ul><li>Compact: số món và tổng tiền</li><li>Expanded: chi tiết cùng trạng thái giỏ</li><li>Phiên cũ chỉ mở khi được chọn</li><li>Workspace rỗng không phải phiên lưu</li></ul></aside></main></div>
-<aside class="dock" id="dock"><button class="compact" id="toggle" aria-expanded="false" aria-controls="basketBody"><span class="basket-icon">▤</span><span class="summary"><b>Giỏ Hamper</b><small id="meta">Chưa có sản phẩm</small></span><span class="total"><span id="total">0 đ</span><small>TỔNG TẠM TÍNH</small></span><span class="chevron">⌃</span></button><div class="body" id="basketBody"><div class="inner"><div class="basket-content"><div class="grab" id="grab" aria-label="Vuốt để mở rộng hoặc thu gọn"></div><div class="lines" id="lines"></div><div class="footer"><span id="counts">0 mặt hàng · 0 đơn vị</span><b id="total2">0 đ</b></div><div class="basket-actions"><button class="secondary" id="collapse">Thu gọn</button><button class="primary" onclick="toast('Prototype · bước rà soát trước commit')">Rà soát giỏ</button></div></div></div></div></aside>
-<div class="scrim" id="scrim"></div><section class="detail" id="detail" role="dialog" aria-modal="true" aria-hidden="true"><div class="handle"></div><div class="detail-head"><div><small>PRODUCT DETAIL · SEASONAL SOURCE</small><h2 id="dName"></h2></div><button class="close" id="closeDetail" aria-label="Đóng">×</button></div><div class="identifiers"><span>GOLDCODE<b id="dGold"></b></span><span>BARCODE<b id="dBarcode"></b></span><span>TỒN<b id="dStock"></b></span></div><div class="detail-price"><div><small id="dLabel">Giá áp dụng</small><strong id="dPrice"></strong><s id="dRegular"></s></div><b id="dDiscount"></b></div><div class="promo" id="dNote"></div><div class="detail-actions"><div class="stepper"><button id="minus">−</button><b id="qty">1</b><button id="plus">+</button></div><button class="primary" id="add">Thêm vào Giỏ Hamper</button></div></section>
-<div class="modal" id="modal"><section class="session-box" role="dialog" aria-modal="true"><div class="session-head"><div><small>WORKING SESSION RECOVERY</small><h2>Phiên làm việc đã lưu</h2></div><button class="close" id="closeSessions">×</button></div><p>Chỉ phiên có ít nhất một sản phẩm mới xuất hiện. Chọn rõ phiên cần tiếp tục; không tự khôi phục khi mở Display.</p><div class="session-list" id="sessionList"></div><div class="modal-foot"><button id="fresh">Bắt đầu phiên mới</button></div></section></div><div class="toast" id="toast" role="status"></div><div class="mark">INTERACTIVE PROTOTYPE · MOCK DATA ONLY</div>
+<aside class="dock" id="dock"><button class="compact" id="toggle" aria-expanded="false" aria-controls="basketBody"><span class="basket-icon">▤</span><span class="summary"><b>Giỏ Hamper</b><small id="meta">Chưa có sản phẩm</small><small id="basketIssue" class="basket-issue" hidden></small></span><span class="total"><span id="total">0 đ</span><small id="totalLabel">TỔNG TẠM TÍNH</small></span><span class="chevron">⌃</span></button><div class="body" id="basketBody"><div class="inner"><div class="basket-content"><div class="grab" id="grab" aria-label="Vuốt để mở rộng hoặc thu gọn"></div><div class="lines" id="lines"></div><div class="footer"><span id="counts">0 mặt hàng · 0 đơn vị</span><b id="total2">0 đ</b></div><div class="basket-actions"><button class="secondary" id="collapse">Thu gọn</button><button class="primary" onclick="toast('Prototype · bước rà soát trước commit')">Rà soát giỏ</button></div></div></div></div></aside>
+<div class="scrim" id="scrim"></div><section class="detail" id="detail" role="dialog" aria-modal="true" aria-hidden="true"><div class="handle"></div><div class="detail-head"><div><small>PRODUCT DETAIL · SEASONAL SOURCE</small><h2 id="dName"></h2></div><button class="close" id="closeDetail" aria-label="Đóng">×</button></div><div class="identifiers"><span>GOLDCODE<b id="dGold"></b></span><span>BARCODE<b id="dBarcode"></b></span><span>TỒN<b id="dStock"></b></span></div><div class="detail-price"><div><small id="dLabel">Giá áp dụng</small><strong id="dPrice"></strong><s id="dRegular"></s></div><b id="dDiscount"></b></div><div class="price-source" id="dSource"></div><div class="promo" id="dNote"></div><div class="detail-actions"><div class="stepper"><button id="minus">−</button><b id="qty">1</b><button id="plus">+</button></div><button class="primary" id="add">Thêm vào Giỏ Hamper</button></div></section>
+<div class="modal" id="modal"><section class="session-box" role="dialog" aria-modal="true" aria-labelledby="sessionTitle"><div class="session-head"><div><small>WORKING SESSION RECOVERY</small><h2 id="sessionTitle">Phiên làm việc đã lưu</h2></div><button class="close" id="closeSessions" aria-label="Đóng">×</button></div><div class="session-gate" id="sessionGate" hidden><p id="gateCopy">Bạn đang có công việc chưa hoàn tất. Chọn cách xử lý trước khi đổi phiên.</p><div class="gate-actions"><button class="gate-keep" id="keepCurrent">Giữ phiên để tiếp tục</button><button class="gate-discard" id="discardCurrent">Bỏ phiên đang làm</button><button class="gate-stay" id="stayCurrent">Ở lại phiên hiện tại</button></div></div><div id="sessionPicker" hidden><p>Chỉ các phiên không rỗng đã được nhân viên chủ động giữ lại mới xuất hiện. Không tự khôi phục khi mở Display.</p><div class="session-list" id="sessionList"></div><div class="modal-foot"><button id="fresh">Bắt đầu workspace mới</button></div></div></section></div><div class="toast" id="toast" role="status"></div><div class="mark">INTERACTIVE PROTOTYPE · MOCK DATA ONLY</div>
 <script>
 const data=[
-{id:'a',n:'Bánh quy bơ Danisa hộp thiếc 681g',g:'10028461',b:'8888003320018',s:24,p:189000,r:215000,d:'12% GIẢM',note:'Giá chương trình dạng số rõ ràng; áp dụng 189.000 đ.',m:'Bánh kẹo · Hộp thiếc'},
-{id:'b',n:'Trà ô long Cozy hộp quà 200g',g:'10039127',b:'8936036021189',s:18,p:98000,r:0,d:'',note:'Giá áp dụng theo dữ liệu Seasonal.',m:'Trà · Hộp quà'},
-{id:'c',n:'Cà phê hòa tan G7 3in1 hộp 18 gói',g:'10011753',b:'8935024141012',s:42,p:72000,r:0,d:'',note:'Giá áp dụng theo dữ liệu Seasonal.',m:'Cà phê · Hộp'},
-{id:'d',n:'Hạt điều rang muối Golden Farm 250g',g:'10088216',b:'8938501234105',s:0,p:135000,r:0,d:'',note:'SPOT mua 2 tặng 1 là điều kiện đặc biệt; không quy đổi thành giá đơn vị hoặc phần trăm giảm. Tồn nguồn bằng 0 nên không thể thêm mới.',m:'Hạt dinh dưỡng · Túi',special:true},
-{id:'e',n:'Socola Ferrero Rocher hộp 16 viên',g:'10076521',b:'8000500037683',s:11,p:159000,r:179000,d:'11% GIẢM',note:'Giá chương trình dạng số rõ ràng; áp dụng 159.000 đ.',m:'Socola · Hộp'},
-{id:'f',n:'Hộp quà giấy mỹ thuật đỏ rượu vang',g:'10099002',b:'8939900002001',s:30,p:25000,r:0,d:'',note:'Bao bì là hàng hóa thông thường; không cộng thêm phí đóng gói.',m:'Bao bì · Phụ kiện'}];
-const sessions=[{id:'s1',name:'Hamper Tết · Quà đối tác',status:'Đang làm',time:'Hôm nay · 15:42',items:[['a',1],['b',2],['f',1]]},{id:'s2',name:'Hamper gia đình · Mẫu A',status:'Cần rà soát',time:'Hôm qua · 17:18',items:[['c',2],['e',1]]}];
-let basket=[],detail=null,qty=1,expanded=false,session=null,restoreExpanded=false;const $=id=>document.getElementById(id),money=n=>new Intl.NumberFormat('vi-VN').format(n)+' đ';
+{id:'a',n:'Bánh quy bơ Danisa hộp thiếc 681g',g:'10028461',b:'8888003320018',stock:24,applied:189000,regular:215000,kind:'PROGRAM_NUMERIC',raw:'SPOT: 189.000đ\nTHƯỜNG: 215.000đ',note:'Giá chương trình dạng số rõ ràng; áp dụng giá chương trình. Chỉ so sánh khi cả hai là giá đơn vị hợp lệ.',m:'Bánh kẹo · Hộp thiếc'},
+{id:'b',n:'Trà ô long Cozy hộp quà 200g',g:'10039127',b:'8936036021189',stock:18,applied:98000,regular:98000,kind:'REGULAR_NUMERIC',raw:'THƯỜNG: 98.000đ',note:'Giá thường là giá áp dụng.',m:'Trà · Hộp quà'},
+{id:'c',n:'Cà phê hòa tan G7 3in1 hộp 18 gói',g:'10011753',b:'8935024141012',stock:42,applied:72000,regular:72000,kind:'REGULAR_NUMERIC',raw:'GIÁ BÁN: 72.000đ',note:'Giá thường hợp lệ; không có giá chương trình để so sánh.',m:'Cà phê · Hộp'},
+{id:'d',n:'Hạt điều rang muối Golden Farm 250g',g:'10088216',b:'8938501234105',stock:0,applied:135000,regular:135000,kind:'SPECIAL_NON_UNIT',raw:'SPOT: Mua 1 tặng 1\nTHƯỜNG: 135.000đ',note:'Ưu đãi có điều kiện; dùng giá thường an toàn và giữ nguyên điều kiện. Tồn snapshot bằng 0 nên không thể thêm mới.',m:'Hạt dinh dưỡng · Túi'},
+{id:'e',n:'Socola Ferrero Rocher hộp 16 viên',g:'10076521',b:'8000500037683',stock:11,applied:159000,regular:179000,kind:'PROGRAM_NUMERIC',raw:'THE1: 159.000đ\nTHƯỜNG: 179.000đ',note:'Giá chương trình dạng số rõ ràng.',m:'Socola · Hộp'},
+{id:'f',n:'Hộp quà giấy mỹ thuật đỏ rượu vang',g:'10099002',b:'8939900002001',stock:30,applied:25000,regular:25000,kind:'REGULAR_NUMERIC',raw:'GIÁ BÁN: 25.000đ',note:'Bao bì là hàng hóa thông thường; không cộng thêm phí đóng gói.',m:'Bao bì · Phụ kiện'},
+{id:'g',n:'Bánh quy bơ CLEAR hộp 300g',g:'10044201',b:'8937000000442',stock:16,applied:49000,regular:49000,kind:'CLEAR_NUMERIC',raw:'CLEAR: 49.000đ',note:'CLEAR độc lập, số đơn giá rõ nghĩa; dùng làm giá áp dụng. Không tự tạo giá thường để so sánh.',m:'Bánh kẹo · Hộp'},
+{id:'h',n:'Bộ quà tặng đặc biệt theo chương trình',g:'10112004',b:'8937000011204',stock:7,applied:null,regular:null,kind:'UNRESOLVED',raw:'SPOT: Combo quà tặng theo điều kiện riêng',note:'Không có giá đơn vị an toàn để suy ra. Có thể giữ dòng ở trạng thái chưa xác định; không được tự gán giá hoặc đưa vào tổng tiền hoàn chỉnh.',m:'Quà tặng · Bộ'}];
+const sessions=[
+{id:'s1',name:'Hamper Tết · Quà đối tác',status:'Đang làm',time:'Hôm nay · 15:42',items:[['a',1],['b',2],['f',1]]},
+{id:'s2',name:'Hamper gia đình · Mẫu A',status:'Cần rà soát',time:'Hôm qua · 17:18',items:[['c',2],['e',1]]}
+];
+let basket=[],detail=null,qty=1,expanded=false,session=null,restoreExpanded=false,sessionBaseline=null,gateMode='switcher',lastProductTrigger=null;
+const $=id=>document.getElementById(id);
+const money=n=>new Intl.NumberFormat('vi-VN').format(n)+' đ';
 function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(window.tt);window.tt=setTimeout(()=>$('toast').classList.remove('show'),1700)}
-function drawProducts(){let q=$('query').value.toLocaleLowerCase('vi').trim(),rows=data.filter(p=>(p.n+' '+p.g+' '+p.b+' '+p.m).toLocaleLowerCase('vi').includes(q));$('count').textContent=rows.length+' SẢN PHẨM';$('products').innerHTML=rows.map((p,i)=>'<button class="product" data-id="'+p.id+'"><span class="num">'+String(i+1).padStart(2,'0')+'</span><span><span class="name">'+p.n+'</span><small class="meta">'+p.g+' · '+p.m+' · Tồn '+p.s+'</small></span><span class="price">'+money(p.p)+(p.r?'<s>'+money(p.r)+'</s>':'')+'</span><span>›</span></button>').join('')||'<div class="note">Không tìm thấy kết quả phù hợp.</div>';document.querySelectorAll('.product').forEach(el=>el.onclick=()=>openDetail(el.dataset.id))}
-function setExpanded(v){expanded=!!v&&basket.length>0;$('dock').classList.toggle('expanded',expanded);$('toggle').setAttribute('aria-expanded',String(expanded))}
-function openDetail(id){let p=data.find(x=>x.id===id);restoreExpanded=expanded;if(expanded)setExpanded(false);detail=p;qty=1;$('dName').textContent=p.n;$('dGold').textContent=p.g;$('dBarcode').textContent=p.b;$('dStock').textContent=p.s+' đơn vị';$('dLabel').textContent=p.d?'Giá chương trình':p.special?'Giá áp dụng · ưu đãi có điều kiện':'Giá áp dụng';$('dPrice').textContent=money(p.p);$('dRegular').textContent=p.r?money(p.r):'';$('dDiscount').textContent=p.d;$('dNote').textContent=p.note;$('qty').textContent=qty;$('add').disabled=p.s===0;$('add').textContent=p.s===0?'Không thể thêm · hết tồn':'Thêm vào Giỏ Hamper';$('scrim').classList.add('open');$('detail').classList.add('open');$('detail').setAttribute('aria-hidden','false')}
-function closeDetail(){if(!detail)return;$('scrim').classList.remove('open');$('detail').classList.remove('open');$('detail').setAttribute('aria-hidden','true');detail=null;if(restoreExpanded&&basket.length)setTimeout(()=>setExpanded(true),160)}
-function add(){if(!detail||detail.s===0)return;let old=basket.find(x=>x.id===detail.id);if(old)old.q+=qty;else basket.push({id:detail.id,q:qty});if(!session)session='local-'+Date.now();closeDetail();drawBasket();toast('Đã thêm vào Giỏ Hamper')}
-function sum(){return basket.reduce((v,x)=>v+data.find(p=>p.id===x.id).p*x.q,0)}
-function saveCurrentDemo(){if(!session||!basket.length)return;let current=sessions.find(x=>x.id===session);let payload={id:session,name:current?.name||'Phiên hiện tại',status:'Đang làm',time:'Vừa cập nhật',items:basket.map(x=>[x.id,x.q])};if(current)Object.assign(current,payload);else sessions.unshift(payload)}
-function drawBasket(){let count=basket.reduce((v,x)=>v+x.q,0);$('dock').classList.toggle('visible',basket.length>0);$('meta').textContent=basket.length+' mặt hàng · '+count+' sản phẩm';$('total').textContent=money(sum());$('total2').textContent=money(sum());$('counts').textContent=basket.length+' mặt hàng · '+count+' đơn vị';$('lines').innerHTML=basket.map(x=>{let p=data.find(z=>z.id===x.id);return '<div class="line"><div><b>'+p.n+'</b><small>'+money(p.p)+' / sản phẩm</small></div><div class="line-right"><b>'+money(p.p*x.q)+'</b><div class="qty"><button data-step="-1" data-id="'+p.id+'">−</button><span>'+x.q+'</span><button data-step="1" data-id="'+p.id+'">+</button></div></div></div>'}).join('');document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>change(b.dataset.id,Number(b.dataset.step)));if(!basket.length){setExpanded(false);if(session)sessions.splice(0,sessions.length,...sessions.filter(x=>x.id!==session));session=null}}
-function change(id,delta){let x=basket.find(z=>z.id===id);if(!x)return;x.q+=delta;if(x.q<1)basket=basket.filter(z=>z.id!==id);drawBasket()}
-function showSessions(){saveCurrentDemo(); $('sessionList').innerHTML=sessions.map(s=>'<button class="session-row" data-session="'+s.id+'"><span><b>'+s.name+'</b><small>'+s.items.length+' mặt hàng · '+s.time+'</small></span><span class="status '+(s.status==='Cần rà soát'?'warn':'')+'">'+s.status+'</span></button>').join('');$('modal').classList.add('open');document.querySelectorAll('[data-session]').forEach(b=>b.onclick=()=>{let s=sessions.find(x=>x.id===b.dataset.session);basket=s.items.map(x=>({id:x[0],q:x[1]}));session=s.id;$('modal').classList.remove('open');drawBasket();setExpanded(false);toast('Đã mở phiên được chọn')})}
-
-function openDisplay(){const card=$('displayCard'),r=card.getBoundingClientRect();if(matchMedia('(prefers-reduced-motion: reduce)').matches){$('kitView').hidden=true;$('displayView').style.display='';$('displayView').classList.add('ready');$('returnKit').focus({preventScroll:true});return}const ghost=card.cloneNode(true);ghost.classList.add('morph-ghost');Object.assign(ghost.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});document.body.appendChild(ghost);card.classList.add('kit-view-hidden');ghost.animate([{transform:'translate(0,0) scale(1)',borderRadius:'20px'},{transform:'translate('+(-r.left)+'px,'+(-r.top)+'px) scale('+(innerWidth/r.width)+','+(innerHeight/r.height)+')',borderRadius:'0px'}],{duration:430,easing:'cubic-bezier(.16,.82,.18,1)',fill:'forwards'}).onfinish=()=>{ghost.remove();$('kitView').hidden=true;$('displayView').style.display='';$('displayView').classList.add('ready');$('returnKit').focus({preventScroll:true})}}
-function returnToKit(){const card=$('displayCard'),r=card.getBoundingClientRect();if(matchMedia('(prefers-reduced-motion: reduce)').matches){$('displayView').classList.remove('ready');$('displayView').style.display='none';$('kitView').hidden=false;card.classList.remove('kit-view-hidden');card.focus({preventScroll:true});return}const ghost=card.cloneNode(true);ghost.classList.add('morph-ghost');Object.assign(ghost.style,{left:'0',top:'0',width:'100vw',height:'100dvh',borderRadius:'0',display:'flex',justifyContent:'center'});document.body.appendChild(ghost);$('displayView').classList.remove('ready');$('displayView').style.display='none';$('kitView').hidden=false;card.classList.add('kit-view-hidden');ghost.animate([{transform:'translate(0,0) scale(1)',borderRadius:'0px'},{transform:'translate('+r.left+'px,'+r.top+'px) scale('+(r.width/innerWidth)+','+(r.height/innerHeight)+')',borderRadius:'20px'}],{duration:390,easing:'cubic-bezier(.58,.06,.72,.32)',fill:'forwards'}).onfinish=()=>{ghost.remove();card.classList.remove('kit-view-hidden');card.focus({preventScroll:true})}}
-$('displayCard').addEventListener('click',openDisplay);$('displayCard').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDisplay()}});$('returnKit').addEventListener('click',returnToKit);
-$('query').addEventListener('input',drawProducts);$('toggle').onclick=()=>setExpanded(!expanded);$('collapse').onclick=()=>setExpanded(false);$('grab').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.dataset.y=e.clientY};$('grab').onpointerup=e=>{let dy=e.clientY-Number(e.currentTarget.dataset.y);if(dy<-24)setExpanded(true);if(dy>24)setExpanded(false)};$('closeDetail').onclick=closeDetail;$('scrim').onclick=closeDetail;$('add').onclick=add;$('minus').onclick=()=>{$('qty').textContent=qty=Math.max(1,qty-1)};$('plus').onclick=()=>{$('qty').textContent=qty=Math.min(99,qty+1)};$('sessionOpen').onclick=showSessions;$('closeSessions').onclick=()=>$('modal').classList.remove('open');$('modal').onclick=e=>{if(e.target===$('modal'))$('modal').classList.remove('open')};$('fresh').onclick=()=>{saveCurrentDemo();basket=[];session=null;$('modal').classList.remove('open');drawBasket();toast('Workspace mới · phiên cũ vẫn được giữ')};document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(detail)closeDetail();else if($('modal').classList.contains('open'))$('modal').classList.remove('open');else setExpanded(false)}});drawProducts();drawBasket();
+function priceLabel(p){
+ if(p.kind==='PROGRAM_NUMERIC')return 'Giá chương trình';
+ if(p.kind==='CLEAR_NUMERIC')return 'Giá CLEAR';
+ if(p.kind==='SPECIAL_NON_UNIT')return 'Giá thường · ưu đãi có điều kiện';
+ if(p.kind==='UNRESOLVED')return 'Giá chưa xác định';
+ return 'Giá thường';
+}
+function validDiscount(p){return p.kind==='PROGRAM_NUMERIC'&&Number.isFinite(p.applied)&&Number.isFinite(p.regular)&&p.applied>0&&p.regular>p.applied}
+function priceText(p){return Number.isFinite(p.applied)?money(p.applied):'Chưa xác định'}
+function priceTotal(lines=basket){
+ if(lines.some(x=>!Number.isFinite(data.find(p=>p.id===x.id)?.applied)))return null;
+ return lines.reduce((v,x)=>v+data.find(p=>p.id===x.id).applied*x.q,0);
+}
+function unitCount(lines=basket){return lines.reduce((v,x)=>v+x.q,0)}
+function drawProducts(){
+ const q=$('query').value.toLocaleLowerCase('vi').trim();
+ const rows=data.filter(p=>(p.n+' '+p.g+' '+p.b+' '+p.m+' '+p.raw).toLocaleLowerCase('vi').includes(q));
+ $('count').textContent=rows.length+' SẢN PHẨM';
+ $('products').innerHTML=rows.map((p,i)=>{
+  const compare=validDiscount(p)?'<s>'+money(p.regular)+'</s>':'';
+  const priceClass=p.kind==='UNRESOLVED'?'price price-unresolved':'price';
+  return '<button class="product" data-id="'+p.id+'"><span class="num">'+String(i+1).padStart(2,'0')+'</span><span><span class="name">'+p.n+'</span><small class="meta">'+p.g+' · '+p.m+' · Tồn '+p.stock+'</small></span><span class="'+priceClass+'">'+priceText(p)+compare+'<small class="price-kind">'+priceLabel(p)+'</small></span><span>›</span></button>';
+ }).join('')||'<div class="note">Không tìm thấy kết quả phù hợp.</div>';
+ document.querySelectorAll('.product').forEach(el=>el.onclick=()=>openDetail(el.dataset.id));
+}
+function setExpanded(v){
+ expanded=!!v&&basket.length>0&&!detail;
+ $('dock').classList.toggle('expanded',expanded);
+ $('toggle').setAttribute('aria-expanded',String(expanded));
+}
+function syncDetailContext(){
+ if(!detail||!basket.length)return;
+ $('dock').style.setProperty('--detail-height',$('detail').offsetHeight+'px');
+}
+function openDetail(id){
+ const p=data.find(x=>x.id===id);
+ if(!p)return;
+ lastProductTrigger=document.querySelector('.product[data-id="'+id+'"]');
+ restoreExpanded=expanded;
+ if(expanded)setExpanded(false);
+ detail=p;qty=1;
+ $('dName').textContent=p.n;
+ $('dGold').textContent=p.g;
+ $('dBarcode').textContent=p.b;
+ $('dStock').textContent=p.stock+' đơn vị · snapshot';
+ $('dLabel').textContent=priceLabel(p);
+ $('dPrice').textContent=priceText(p);
+ $('dRegular').textContent=validDiscount(p)?money(p.regular):'';
+ $('dDiscount').textContent=validDiscount(p)?Math.round((1-p.applied/p.regular)*100)+'% GIẢM':'';
+ $('dSource').textContent='DỮ LIỆU MẪU · '+p.raw;
+ $('dNote').textContent=p.note;
+ $('dNote').classList.toggle('price-unresolved',p.kind==='UNRESOLVED');
+ $('qty').textContent=qty;
+ $('add').disabled=p.stock===0;
+ $('add').textContent=p.stock===0?'Không thể thêm · hết tồn':'Thêm vào Giỏ Hamper';
+ $('scrim').classList.add('open');
+ $('detail').classList.add('open');
+ $('detail').setAttribute('aria-hidden','false');
+ document.body.classList.add('detail-open');
+ if(basket.length){
+  $('dock').classList.add('detail-context');
+  $('dock').inert=true;
+  $('dock').setAttribute('aria-hidden','true');
+  requestAnimationFrame(syncDetailContext);
+  setTimeout(syncDetailContext,420);
+ }
+ $('closeDetail').focus({preventScroll:true});
+}
+function closeDetail(){
+ if(!detail)return;
+ $('scrim').classList.remove('open');
+ $('detail').classList.remove('open');
+ $('detail').setAttribute('aria-hidden','true');
+ document.body.classList.remove('detail-open');
+ $('dock').classList.remove('detail-context');
+ $('dock').style.removeProperty('--detail-height');
+ $('dock').inert=false;
+ $('dock').removeAttribute('aria-hidden');
+ detail=null;
+ const shouldRestore=restoreExpanded&&basket.length>0;
+ restoreExpanded=false;
+ if(shouldRestore)setTimeout(()=>setExpanded(true),180);
+ if(lastProductTrigger&&lastProductTrigger.isConnected)lastProductTrigger.focus({preventScroll:true});
+}
+function add(){
+ if(!detail||detail.stock===0)return;
+ const p=detail;
+ const old=basket.find(x=>x.id===p.id);
+ if(old)old.q+=qty;else basket.push({id:p.id,q:qty});
+ if(!session){session='local-'+Date.now();sessionBaseline=null;}
+ restoreExpanded=false;
+ closeDetail();
+ drawBasket();
+ toast('Đã thêm vào Giỏ Hamper');
+}
+function saveCurrentDemo(){
+ if(!session||!basket.length)return false;
+ const current=sessions.find(x=>x.id===session);
+ const total=priceTotal();
+ const payload={id:session,name:current?.name||'Phiên hiện tại',status:basket.some(x=>!Number.isFinite(data.find(p=>p.id===x.id)?.applied))?'Cần xác định giá':'Đang làm',time:'Vừa cập nhật',items:basket.map(x=>[x.id,x.q]),total};
+ if(current)Object.assign(current,payload);else sessions.unshift(payload);
+ sessionBaseline={sessionId:session,items:basket.map(x=>({id:x.id,q:x.q}))};
+ return true;
+}
+function discardCurrentDemo(){
+ if(sessionBaseline){
+  basket=sessionBaseline.items.map(x=>({id:x.id,q:x.q}));
+  session=sessionBaseline.sessionId;
+ }else{
+  basket=[];
+  session=null;
+ }
+ sessionBaseline=null;
+ drawBasket();
+ setExpanded(false);
+}
+function drawBasket(){
+ const lines=basket.length;
+ const units=unitCount();
+ const issueCount=basket.filter(x=>!Number.isFinite(data.find(p=>p.id===x.id)?.applied)).length;
+ const total=priceTotal();
+ $('dock').classList.toggle('visible',lines>0);
+ $('meta').textContent=lines+' mặt hàng · '+units+' đơn vị';
+ $('basketIssue').hidden=issueCount===0;
+ $('basketIssue').textContent=issueCount?issueCount+' dòng cần xác định giá':'';
+ $('total').textContent=total===null?'Chưa đủ dữ liệu giá':money(total);
+ $('totalLabel').textContent=total===null?'CẦN XÁC ĐỊNH GIÁ':'TỔNG TẠM TÍNH';
+ $('total2').textContent=total===null?'Chưa đủ dữ liệu giá':money(total);
+ $('counts').textContent=lines+' mặt hàng · '+units+' đơn vị';
+ $('lines').innerHTML=basket.map(x=>{
+  const p=data.find(z=>z.id===x.id);
+  const subtotal=Number.isFinite(p.applied)?money(p.applied*x.q):'Chưa đủ căn cứ';
+  const issue=p.kind==='UNRESOLVED'?'<small class="line-status">Giá chưa xác định · chưa được tính vào tổng hoàn chỉnh</small>':'';
+  return '<div class="line"><div><b>'+p.n+'</b><small>'+priceLabel(p)+' · '+priceText(p)+'/đơn vị</small>'+issue+'</div><div class="line-right"><b>'+subtotal+'</b><div class="qty"><button data-step="-1" data-id="'+p.id+'" aria-label="Giảm số lượng">−</button><span>'+x.q+'</span><button data-step="1" data-id="'+p.id+'" aria-label="Tăng số lượng">+</button></div></div></div>';
+ }).join('');
+ document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>change(b.dataset.id,Number(b.dataset.step)));
+ if(!basket.length){
+  setExpanded(false);
+  if(session){const idx=sessions.findIndex(x=>x.id===session);if(idx>=0)sessions.splice(idx,1);}
+  session=null;sessionBaseline=null;
+ }
+}
+function change(id,delta){
+ const x=basket.find(z=>z.id===id);if(!x)return;
+ x.q+=delta;
+ if(x.q<1)basket=basket.filter(z=>z.id!==id);
+ drawBasket();
+}
+function renderSessionPicker(){
+ gateMode='switcher';
+ $('sessionGate').hidden=true;
+ $('sessionPicker').hidden=false;
+ $('sessionTitle').textContent='Phiên làm việc đã lưu';
+ $('sessionList').innerHTML=sessions.map(s=>{
+  const items=s.items.map(x=>({id:x[0],q:x[1]}));
+  const total=priceTotal(items);
+  const units=unitCount(items);
+  const issue=items.some(x=>!Number.isFinite(data.find(p=>p.id===x.id)?.applied));
+  return '<button class="session-row" data-session="'+s.id+'"><span><b>'+s.name+'</b><small>'+items.length+' mặt hàng · '+units+' đơn vị · '+(total===null?'Chưa đủ dữ liệu giá':money(total))+'<br>'+s.time+'</small></span><span class="status '+(issue?'warn':'')+'">'+(issue?'Cần xác định giá':s.status)+'</span></button>';
+ }).join('')||'<div class="note">Chưa có phiên nào được giữ lại.</div>';
+ $('modal').classList.add('open');
+ document.querySelectorAll('[data-session]').forEach(b=>b.onclick=()=>{
+  const s=sessions.find(x=>x.id===b.dataset.session);if(!s)return;
+  basket=s.items.map(x=>({id:x[0],q:x[1]}));
+  session=s.id;
+  sessionBaseline={sessionId:s.id,items:basket.map(x=>({id:x.id,q:x.q}))};
+  $('modal').classList.remove('open');
+  drawBasket();setExpanded(false);
+  toast('Đã mở đúng phiên được chọn');
+ });
+}
+function showRetentionGate(mode){
+ gateMode=mode;
+ $('sessionPicker').hidden=true;
+ $('sessionGate').hidden=false;
+ $('sessionTitle').textContent=mode==='exit'?'Rời Display workspace?':'Đổi phiên làm việc?';
+ $('gateCopy').textContent=mode==='exit'
+  ?'Bạn đang có Giỏ Hamper chưa hoàn tất. Hãy chọn giữ lại để tiếp tục sau, bỏ phần thao tác hiện tại, hoặc ở lại workspace.'
+  :'Bạn đang có một phiên chưa hoàn tất. Hãy quyết định giữ hoặc bỏ phiên hiện tại trước khi chọn phiên khác.';
+ $('modal').classList.add('open');
+}
+function resolveRetention(choice){
+ const mode=gateMode;
+ if(choice==='stay'){$('modal').classList.remove('open');return;}
+ if(choice==='keep'){
+  if(!saveCurrentDemo()){toast('Không thể xác minh phiên đã lưu; bạn vẫn ở workspace hiện tại.');return;}
+ }else if(choice==='discard'){
+  discardCurrentDemo();
+ }
+ if(mode==='exit'){
+  $('modal').classList.remove('open');
+  performReturnToKit();
+ }else{
+  renderSessionPicker();
+ }
+}
+function showSessions(){
+ if(basket.length&&session)showRetentionGate('switcher');
+ else renderSessionPicker();
+}
+function resetToFreshWorkspace(){
+ basket=[];session=null;sessionBaseline=null;
+ $('modal').classList.remove('open');
+ drawBasket();setExpanded(false);
+ toast('Workspace mới · các phiên đã lưu vẫn được giữ');
+}
+function clearWorkspaceAfterExit(){
+ basket=[];session=null;sessionBaseline=null;detail=null;
+ drawBasket();setExpanded(false);
+}
+function openDisplay(){
+ const card=$('displayCard'),r=card.getBoundingClientRect();
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+  $('kitView').hidden=true;$('displayView').style.display='';$('displayView').classList.add('ready');
+  $('returnKit').focus({preventScroll:true});return;
+ }
+ const ghost=card.cloneNode(true);ghost.classList.add('morph-ghost');
+ Object.assign(ghost.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+ document.body.appendChild(ghost);card.classList.add('kit-view-hidden');
+ ghost.animate([{transform:'translate(0,0) scale(1)',borderRadius:'20px'},{transform:'translate('+(-r.left)+'px,'+(-r.top)+'px) scale('+(innerWidth/r.width)+','+(innerHeight/r.height)+')',borderRadius:'0px'}],{duration:430,easing:'cubic-bezier(.16,.82,.18,1)',fill:'forwards'}).onfinish=()=>{
+  ghost.remove();$('kitView').hidden=true;$('displayView').style.display='';$('displayView').classList.add('ready');
+  $('returnKit').focus({preventScroll:true});
+ };
+}
+function performReturnToKit(){
+ const card=$('displayCard'),r=card.getBoundingClientRect();
+ const finish=()=>{
+  $('displayView').classList.remove('ready');$('displayView').style.display='none';$('kitView').hidden=false;
+  card.classList.remove('kit-view-hidden');card.focus({preventScroll:true});clearWorkspaceAfterExit();
+ };
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return;}
+ const ghost=card.cloneNode(true);ghost.classList.add('morph-ghost');
+ Object.assign(ghost.style,{left:'0',top:'0',width:'100vw',height:'100dvh',borderRadius:'0',display:'flex',justifyContent:'center'});
+ document.body.appendChild(ghost);
+ $('displayView').classList.remove('ready');$('displayView').style.display='none';$('kitView').hidden=false;card.classList.add('kit-view-hidden');
+ ghost.animate([{transform:'translate(0,0) scale(1)',borderRadius:'0px'},{transform:'translate('+r.left+'px,'+r.top+'px) scale('+(r.width/innerWidth)+','+(r.height/innerHeight)+')',borderRadius:'20px'}],{duration:390,easing:'cubic-bezier(.58,.06,.72,.32)',fill:'forwards'}).onfinish=()=>{ghost.remove();finish();};
+}
+function returnToKit(){
+ if(basket.length&&session){showRetentionGate('exit');return;}
+ performReturnToKit();
+}
+$('displayCard').addEventListener('click',openDisplay);
+$('displayCard').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDisplay();}});
+$('returnKit').addEventListener('click',returnToKit);
+$('query').addEventListener('input',drawProducts);
+$('toggle').onclick=()=>setExpanded(!expanded);
+$('collapse').onclick=()=>setExpanded(false);
+$('grab').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.dataset.y=e.clientY;};
+$('grab').onpointerup=e=>{const dy=e.clientY-Number(e.currentTarget.dataset.y);if(dy<-24)setExpanded(true);if(dy>24)setExpanded(false);};
+$('closeDetail').onclick=closeDetail;
+$('scrim').onclick=closeDetail;
+$('add').onclick=add;
+$('minus').onclick=()=>{$('qty').textContent=qty=Math.max(1,qty-1);};
+$('plus').onclick=()=>{$('qty').textContent=qty=Math.min(99,qty+1);};
+$('sessionOpen').onclick=showSessions;
+$('closeSessions').onclick=()=>$('modal').classList.remove('open');
+$('modal').onclick=e=>{if(e.target===$('modal'))$('modal').classList.remove('open');};
+$('keepCurrent').onclick=()=>resolveRetention('keep');
+$('discardCurrent').onclick=()=>resolveRetention('discard');
+$('stayCurrent').onclick=()=>resolveRetention('stay');
+$('fresh').onclick=resetToFreshWorkspace;
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){
+  if(detail)closeDetail();
+  else if($('modal').classList.contains('open'))$('modal').classList.remove('open');
+  else setExpanded(false);
+ }
+});
+window.addEventListener('resize',syncDetailContext);
+drawProducts();drawBasket();
 </script></body></html>
