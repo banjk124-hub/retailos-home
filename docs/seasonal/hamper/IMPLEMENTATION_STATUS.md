@@ -202,3 +202,16 @@ The continuation is to open an already-existing Self-selected Hamper from the ca
 The Seasonal → Hamper Kit opening transition and Hamper Kit landing/workspace are implemented baselines. The continuation starts from the existing Hamper Kit card representing/containing the Display Hamper and opens that exact Display Hamper. It is not a separate Self-selected Hamper entity, a new card/launcher, or a redesign of Hamper Kit.
 
 VS-01B-02 should prototype card → Display Hamper → Display interior → return. Continue product discovery and responsive composition exploration inside the Display interior, under VS-01A business rules and joint ED/PCR-01 constraints. See [VS-01B-01 §16](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+
+
+## 14. VS-01B source audit result — Display Spotlight is the entry point, not an existing Hamper record
+
+Audited DEV \`main\` source at \`10926a3d591eac74b9de696a6087e65a09412150\`:
+- \`HamperKitWorkspace.tsx\` defines the existing \`display\` capability in \`CAPABILITIES\` and renders it as a static \`article\`.
+- Its pointer/focus behavior only centers the card via \`focusCapability(index)\`; there is no Display launch action or destination.
+- Display is still marked “Quy trình đang được triển khai”. No Display workspace, feature cache, Working State, product picker or committed record is present in runtime.
+- The existing Hamper Kit View and Seasonal → Hamper Kit same-card transition are implemented baselines and must not be redesigned.
+
+Correct next flow: existing Hamper Kit → existing Display capability Spotlight → Display workflow workspace → return to the same Hamper Kit context. The Spotlight is not a card for a pre-existing committed Hamper instance. Ordinary activation enters a new Working session; saved-session resumption remains explicit and separate. Do not create another card/entity or fabricate an existing record.
+
+Canonical evidence and design boundary: [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). No runtime change is included in this audit.
