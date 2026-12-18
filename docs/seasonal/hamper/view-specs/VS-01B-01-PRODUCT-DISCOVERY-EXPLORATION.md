@@ -538,3 +538,51 @@ VS-01B-02 must begin from the existing Hamper Kit and demonstrate the actual car
 ED and PCR-01 jointly shape every iteration. ED governs recognition, journey, hierarchy, visual authorship, responsive composition, interaction, motion, focus/accessibility and return continuity. PCR-01 constrains exact Hamper identity, source truth/freshness, cache/background ownership, Working State, explicit resume, commit/revision, reconciliation, recovery and no-mutation-on-open. Neither is a late-stage audit.
 
 **Authorization remains design/prototype only.** No runtime implementation, dependency, scanner-engine, cache/schema, database, Worker or Production change is authorized by this clarification.
+
+
+## 17. Implementation audit — actual Display card and current runtime boundary
+
+**Audit baseline:** DEV \`main\` at \`10926a3d591eac74b9de696a6087e65a09412150\` (post VS-01A merge). Source files inspected: \`HamperKitWorkspace.tsx\`, \`HamperKitWorkspace.css\`, \`TetSeasonalPage.tsx\`, \`tetSeasonalWorkspaces.css\` and \`test-hamper-vs00-runtime-contract.mjs\`. This section records observed implementation, not inferred product intent.
+
+### 17.1 What the existing card actually is
+
+- The relevant card is the existing **Hamper trưng bày / Display capability Spotlight** inside the Hamper Kit workspace, represented by the \`CAPABILITIES\` entry with \`id: 'display'\`.
+- It is currently rendered as an \`<article>\` with title, description, status and icon. It is not a button or link and has no navigation/launch callback.
+- Its current click/focus handlers only call \`focusCapability(index)\` to center the card in the Mobile rail. They do not open Display.
+- Its status is the static presentation text “Quy trình đang được triển khai”. No Display destination, View, feature cache, Working State, product catalog, builder or committed Hamper record is connected.
+- The Hamper Kit UI itself is hosted in \`TetSeasonalPage\` as a feature-local View. It is not a separate Journey destination. The existing Seasonal → Hamper Kit entry and same-card FLIP transition are already implemented and remain out of redesign scope.
+
+### 17.2 Correct interpretation of the requested continuation
+
+The user-designated “card chứa Hamper trưng bày” is the existing Display capability Spotlight, not a card for an already-created committed Hamper instance. The next transition is therefore:
+
+\`Seasonal Tết → Hamper Kit (existing) → existing Display Spotlight → Display Hamper workflow workspace → return to Hamper Kit\`
+
+Do not invent an existing Display Hamper record, a list of previously created Hampers, a second card, or a separate Self-selected Hamper entity. Opening the Display Spotlight enters the Display capability. Under the VS-01A lifecycle, ordinary entry starts a new Working session; resumption of a saved session is a separate explicit choice and must not happen implicitly on open. A committed Hamper is a distinct later state/output, not the initial target of this card.
+
+### 17.3 Required design/implementation seam
+
+VS-01B-02 must begin with the real Hamper Kit UI and demonstrate the existing Display Spotlight becoming an actionable capability entry. Design the card activation, transition from the card into a Display-authored workspace, and return/focus/scroll restoration to the same card and Hamper Kit View. The Seasonal → Hamper Kit transition and Hamper Kit landing composition must remain unchanged.
+
+The Display interior then continues the already-approved VS-01A journey: multi-field product discovery, scanner-to-detail, Product Detail, Add/quantity, composition, applied price/stock/collection states and explicit commit. VS-01B explores the interaction/layout alternatives inside that interior; it must not treat the whole Hamper Kit landing page as a redesign canvas.
+
+### 17.4 ED and PCR-01 constraints at this seam
+
+- **ED:** preserve the established Hamper Kit art and motion language as the transition origin; give the Display workspace its own task-specific visual composition; provide a clear visual handoff and a deliberate return path; adapt composition to actual Desktop/Tablet/Mobile input and viewport constraints.
+- **PCR-01:** opening is navigation and must not create a committed entity, commit, mutate the source projection, or silently restore Working State. The workspace must distinguish a fresh Working session from an explicitly resumed one. Product source truth, snapshot freshness, local cache ownership, background reconciliation, recovery and commit/revision boundaries remain those defined by VS-01A/PCR-01.
+- Reuse existing shell/Journey ownership and shared scanner engine contracts; do not create a second navigation owner or scanner engine.
+
+### 17.5 Explicit implementation audit disposition
+
+| Element | Verified state | Consequence |
+|---|---|---|
+| Seasonal → Hamper Kit | Implemented; existing same-card FLIP entry/exit | Preserve; not redesigned |
+| Hamper Kit workspace | Implemented; feature-local View | Preserve as prototype starting point |
+| Display Spotlight | Static \`article\`; focus/scroll only | Needs a real capability activation contract |
+| Display workspace | Absent | Design/prototype as the next View |
+| Product discovery/detail/composition | Absent from runtime | Continue from VS-01A requirements inside Display |
+| Working State / Display cache / committed record integration | Absent from runtime | PCR-01 and later technical slices; do not fake in prototype |
+
+The existing HMP-VS-00 contract test explicitly protects the three peer capability cards as presentation-only and checks that no Supabase/IndexedDB/fetch path leaks into this shell. That is correct for VS-00 and must be evolved deliberately with VS-01; do not weaken the old contract merely to make the card clickable without adding the new Display-specific behavior and tests.
+
+**No runtime code was changed by this audit.** VS-01B-02 remains the next design/prototype deliverable; runtime authorization remains gated by prototype, ED and PCR-01 acceptance.
