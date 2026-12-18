@@ -1,6 +1,6 @@
 # HMP-VS-01B-02 — Display Workspace & Giỏ Hamper
 
-**Status:** CANONICAL EXPERIENCE / RUNTIME RECONCILIATION — runtime implementation is in PR #390; the full ED audit and Mobile Dock behavior remain open for owner verification.  
+**Status:** CANONICAL EXPERIENCE SPEC; runtime baseline includes PR #390 and PR #391 on restored main. Full ED audit, Desktop/Mobile presentation ownership, Detail/Basket interaction, Session Switcher behavior and owner/device acceptance remain open. PR #391 added retained-session deletion actions that diverge from §6.2's no-manual-delete rule; see the Phase 0–1 reconciliation report. 
 **Parent:** HMP-VS-01A (owner accepted); HMP-VS-01B-01 (discovery exploration).  
 **Capability:** Hamper trưng bày (Display).  
 **Scope:** Existing Display Spotlight → Display workspace → product discovery/detail/add → Giỏ Hamper compact/expanded → explicit session recovery → return to Hamper Kit.  
