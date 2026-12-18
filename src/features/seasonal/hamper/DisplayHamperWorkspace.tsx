@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Barcode, Check, ChevronRight, Minus, Plus, Search, X } from 'lucide-react';
+import { ArrowLeft, Barcode, Check, ChevronRight, Minus, Plus, Search, Trash2, X } from 'lucide-react';
 import {
   clearDisplayActiveWorkingState,
   deleteDisplayWorkingSession,
@@ -959,7 +959,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
                         <span><b>{describeSession(session)}</b><small>{session.lines.length} mặt hàng · {summary.itemCount} đơn vị · {summary.total === null ? 'Chưa đủ dữ liệu giá' : money(summary.total)}<br />Giữ lúc {describeUpdatedAt(session.retainedAt)}</small></span>
                         <strong>Mở phiên</strong>
                       </button>
-                      <button type="button" className="display-hamper__session-delete" onClick={() => void deleteSavedSession(session.sessionId)} aria-label={'Xóa ' + describeSession(session)}><X size={15} /></button>
+                      <button type="button" className="display-hamper__session-delete" onClick={() => void deleteSavedSession(session.sessionId)} aria-label={'Xóa ' + describeSession(session)}><Trash2 size={15} /></button>
                     </div>
                   );
                 })}
