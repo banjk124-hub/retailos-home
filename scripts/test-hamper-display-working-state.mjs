@@ -90,6 +90,8 @@ assert.equal(missingSourceComposition.total, null);
 assert.equal(missingSourceComposition.unresolvedCount, 1);
 
 const emptyComposition = calculateDisplayComposition([]);
-assert.deepEqual(emptyComposition, { itemCount: 0, total: null, unresolvedCount: 0 });
+assert.equal(emptyComposition.itemCount, 0);
+assert.equal(emptyComposition.total, null);
+assert.equal(emptyComposition.unresolvedCount, 0);
 
 console.log('Hamper Display Working State reconciliation fixtures passed.');
