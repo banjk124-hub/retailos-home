@@ -325,9 +325,10 @@ Customer name/phone and any additional approved customer data require minimal co
 |---|---|---|
 | Upstream ready-made kit feed, owner, schema and version policy | Unknown | Blocks ready-made data integration |
 | Customer field set | Historical owner-confirmed fields: name, phone, planned count, budget/set; revalidate | Blocks customer schema/UI finalization |
-| Number of concurrent transient work contexts and recovery UX | Open | Blocks transient recovery/library behavior |
-| Retention, expiry, account-switch and cleanup policy | Open | Blocks destructive cleanup behavior |
-| Price source, applied-price/promotion provenance, currency/rounding | Not present in current Seasonal normalized contract | Blocks price-dependent totals/commit |
+| Display concurrent local sessions and recovery UX | Logical lifecycle specified in VS-01B-02 §6: one active, multiple explicitly retained non-empty sessions, keep/discard/stay, explicit resume | IndexedDB schema/migration and runtime recovery remain blocked pending implementation acceptance |
+| Customer concurrent contexts and recovery UX | Open; separate from Display | Blocks Customer recovery design until VS-02 ED and owner/security review |
+| Local Working State retention horizon, expiry and cleanup | Display keep/discard behavior is specified; duration/expiry and safe cleanup policy remain open. Customer PII retention is separately gated | Blocks destructive cleanup/expiry implementation; never infer an arbitrary TTL |
+| Hamper applied-price interpretation | Owner-approved for Display in Owner Decisions §2.2 / VS-01A §6; Seasonal remains raw and Display must implement a typed projection | Typed projection, parser fixtures, precision/rounding and price-drift evidence remain implementation gates; authoritative commit also requires trusted security/server contract |
 | Gift Set adjustment/discount policy | Open | Blocks adjustment UI/calculation |
 | Ambiguous product identity resolution | Open; safe default is commit-blocking | Blocks ambiguous Product Line commit |
 | Stock unknown/insufficient validation | Informational baseline; policy open | Blocks hard stock validation |
