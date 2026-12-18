@@ -138,8 +138,7 @@
   cursor: pointer;
 }
 
-.display-hamper__session-hint,
-.display-hamper__sessions-empty {
+.display-hamper__session-hint {
   margin: 0;
   color: #927d6e;
   font-size: var(--font-size-meta, .75rem);
@@ -147,7 +146,11 @@
 }
 
 .display-hamper__sessions-empty {
+  margin: 0;
   padding: 18px;
+  color: #927d6e;
+  font-size: var(--font-size-meta, .75rem);
+  line-height: var(--line-height-description, 1.55);
   border: 1px dashed #e5d6c7;
   border-radius: 10px;
   background: rgba(255, 255, 255, .55);
