@@ -124,12 +124,16 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   useEffect(() => {
   useEffect(() => {
     if (!products.length || !lines.length) return;
-    let priceChanged = false;
+    const priceChanged = lines.some((line) => {
+      const latest = productById.get(line.rowId);
+      return Boolean(latest && latest.sourceFingerprint !== line.sourceFingerprint
+        && latest.displayPrice.effectiveUnitPrice !== line.appliedUnitPrice);
+    });
+    if (priceChanged) setSourceNotice('Nguồn Seasonal vừa cập nhật giá áp dụng. Các dòng đang làm được cập nhật cục bộ; số lượng và ý định chọn vẫn được giữ nguyên.');
     setLines((current) => current.map((line) => {
       const latest = productById.get(line.rowId);
-      if (!latest) return { ...line, sourceMissing: true };
-      if (latest.sourceFingerprint === line.sourceFingerprint) return line;
-      if (latest.displayPrice.effectiveUnitPrice !== line.appliedUnitPrice) priceChanged = true;
+      if (!latest) return line.sourceMissing ? line : { ...line, sourceMissing: true };
+      if (latest.sourceFingerprint === line.sourceFingerprint && line.sourceMissing === latest.identityAmbiguous) return line;
       const collectionState = latest.stock === 0 && line.stockAtSelection !== 0 && line.collectionState !== 'collected'
         ? 'needs-resolution'
         : line.collectionState === 'needs-resolution' && latest.stock !== 0
@@ -147,7 +151,6 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         sourceMissing: latest.identityAmbiguous,
       };
     }));
-    if (priceChanged) setSourceNotice('Nguồn Seasonal vừa cập nhật giá áp dụng. Các dòng đang làm được cập nhật cục bộ; số lượng và ý định chọn vẫn được giữ nguyên.');
   }, [productById, products.length]);
 
   const results = useMemo(() => searchDisplayProducts(products, deferredQuery, 36), [products, deferredQuery]);
@@ -319,7 +322,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         <section className="display-hamper__catalog">
           <div className="display-hamper__section-heading" data-display-reveal="section">
             <div><span>PRODUCT DISCOVERY</span><h2>Kết quả tìm kiếm</h2></div>
-            <small>{query.trim() ? results.length + ' KẾT QUẢ HIỂN THỊ' : 'NHẬP THÔNG TIN ĐỂ TÌM'}</small>
+            <small>{query.trim() ? results.length + ' KẾT QUẢ HIỂN THỊ' : 'NHẬP THÔNG TIN ĐỂ TÌM'}{catalogMeta ? ' · SNAPSHOT ' + catalogMeta.snapshotDate : ''}</small>
           </div>
 
           {catalogState === 'loading' && <div className="display-hamper__state">Đang mở danh mục sản phẩm…</div>}
