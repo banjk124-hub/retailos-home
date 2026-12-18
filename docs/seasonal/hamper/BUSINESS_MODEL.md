@@ -168,3 +168,8 @@ These are not silently included in implementation. Each candidate requires a rea
 See [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARCHITECTURE-GATE.md) for the source-verified decisions and implementation consequences covering product identity, price/promotion, stock, Working State, customer privacy, authorization, commit/reconciliation and deferred capabilities.
 
 Do not treat historical PR #369 fields as silently reapproved. Customer field necessity, local persistence and visibility require explicit revalidation. The price contract and trusted site/feature authorization are hard prerequisites for monetary commit and Supabase writes. Ready-made feed integration and committed-record management remain separately gated.
+
+
+## 9. Owner decision reconciliation — 2026-12-18
+
+The latest binding lifecycle, pricing and scope decisions are recorded in [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md). They supersede conflicting older statements: Ready-made is deferred; committed Display/Customer Hampers are editable through capability-owned local Working State and explicit revision commit; Picked List retains the previous revision until the new revision commits and reads back successfully; archive is restorable for 3 days from the authoritative archive timestamp and then purged by a trusted server process; Working State is saved on exit only after confirmation and resumed only by explicit employee choice; Seasonal Derived Cache remains the product source and Hamper owns interpretation of GIÁ BÁN HIỂN THỊ. No stock reservation/decrement or POS bundle behavior is introduced.

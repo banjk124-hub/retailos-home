@@ -151,3 +151,12 @@ A further owner-reported visual correction was delivered by PR #379 and merged:
 ### Next workstream
 
 HMP-VS-01A — Display Hamper non-monetary discovery and composition foundation. Begin with source/consumer audit of Seasonal normalized product rows and identity/provenance/freshness contracts; define the ED journey and PCR-01 local/transient state boundary before code. Keep price-dependent totals and commit out of scope until the applied-price contract is closed.
+
+
+## 12. Owner decision baseline and next progress — 2026-12-18
+
+Latest owner decisions are captured in [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md). This is documentation/architecture only; no capability runtime, Hamper cache, database schema, RPC, RLS, Realtime channel or Worker has been implemented by this record.
+
+Confirmed: archive restore window is 3 days from authoritative archive timestamp, then purge; committed Display/Customer records may be edited through a new revision; Picked List retains the old revision until authoritative commit/read-back; Seasonal ton-gia Derived Cache is the product source and Hamper owns the GIÁ BÁN HIỂN THỊ parser projection; all relevant Hamper product fields refresh incrementally on a new snapshot; Working State is retained on exit only after confirmation and resumed only by explicit choice; delivery focuses on Display then Customer and Ready-made is deferred. VS-00 is the creative-quality reference, not a template. VS-01/02 require independent ED/PCR-01 discovery, view specifications and interactive prototype acceptance before runtime UI.
+
+Next gate: finish cross-document reconciliation, then begin VS-01 Display discovery and prototype one View/flow/state at a time. CI success alone is not prototype, owner, runtime or device acceptance.

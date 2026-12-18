@@ -140,3 +140,8 @@ Home's operational statusline reads:
 - Seasonal processing health from the `retailos-seasonal-derived-cache` metadata and the separate local `retailos-seasonal-diagnostics` database.
 
 The legacy module snapshot cache remains the input for business notice calculation only. Its empty/ready state is not a signal that the Shared Local Cache release is empty/ready. Home displays these indicators separately and refreshes them from local commit/status events without polling or network requests. See [Home Shared Data Status](../home/HOME_SHARED_DATA_STATUS.md).
+
+
+## Hamper consumer contract correction — 2026-12-18
+
+For Hamper, the owner-approved product input is the existing Seasonal Derived Cache built from ton-gia. This is not a request to re-audit ETL or join thay-doi-gia/thung-lo for price interpretation. Hamper owns the downstream projection of GIÁ BÁN HIỂN THỊ (raw source text, effective unit price, promotion note) and reconciles every relevant source-derived field when Seasonal publishes a new snapshot. The feature projection is incremental and designed for the same 7k→30k scale. See [Hamper Owner Decisions & Next Plan](../seasonal/hamper/OWNER_DECISIONS_AND_NEXT_PLAN.md).

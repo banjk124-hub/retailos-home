@@ -43,3 +43,8 @@ See [Hamper domain entry](./hamper/README.md) and [Hamper PCR-01 Data Architectu
 This cache does not own pricing rules, inventory actions, customer workflows, remote feature persistence or presentation choreography. It does not introduce a network sync/realtime path for derived product rows. Consumers may use the shared projection where its source contract fits, but must not move business meaning into the Seasonal parser.
 
 Home status indicators read the committed Shared Cache and Seasonal processing diagnostics separately. See [Home Shared Data Status](../home/HOME_SHARED_DATA_STATUS.md).
+
+
+## Hamper downstream owner decisions — 2026-12-18
+
+See [Hamper Owner Decisions & Next Plan](./hamper/OWNER_DECISIONS_AND_NEXT_PLAN.md). Seasonal remains the normalized source authority and preserves raw GIÁ BÁN HIỂN THỊ; Hamper owns its price/promotion interpretation in a feature-derived projection. Display and Customer reconcile every relevant source-derived field on a new Seasonal snapshot, not price alone. Each capability owns incremental processing and must not overwrite Working State. Use one architecture for approximately 7k to 30k rows. No ETL re-audit or alternate price dataset is a Hamper prerequisite.

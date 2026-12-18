@@ -7,13 +7,14 @@
 
 ## Start here
 
-1. [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARCHITECTURE-GATE.md) — integrated decisions, blockers, implementation boundaries and exit criteria.
-2. [HMP-VS-00 Workspace Specification](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md) — landing View, navigation, three peer Spotlights, Picked List, data truth, visual direction, motion and acceptance.
-3. [Business model](./BUSINESS_MODEL.md) — the three capabilities, business objects, confirmed rules and unresolved decisions.
-4. [Experience Design record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md) — the complete ED architecture, journeys, surfaces, layout, visual language, interaction and motion choreography.
-5. [PCR-01 Data Architecture](./PCR01_DATA_ARCHITECTURE.md) — Seasonal inputs, feature-owned caches, transient Working State, commit, Supabase and reconciliation.
-6. [Roadmap](./ROADMAP.md) — restructured phases, dependencies, vertical slices and acceptance gates.
-7. [Implementation Status](./IMPLEMENTATION_STATUS.md) — current verified source, data and delivery state.
+1. [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md) — latest binding owner decisions, supersession rules, data/price projection, revision, 3-day archive lifecycle and delivery plan.
+2. [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARCHITECTURE-GATE.md) — integrated decisions, blockers, implementation boundaries and exit criteria.
+3. [HMP-VS-00 Workspace Specification](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md) — landing View, navigation, three peer Spotlights, Picked List, data truth, visual direction, motion and acceptance.
+4. [Business model](./BUSINESS_MODEL.md) — the three capabilities, business objects, confirmed rules and unresolved decisions.
+5. [Experience Design record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md) — the complete ED architecture, journeys, surfaces, layout, visual language, interaction and motion choreography.
+6. [PCR-01 Data Architecture](./PCR01_DATA_ARCHITECTURE.md) — Seasonal inputs, feature-owned caches, transient Working State, commit, Supabase and reconciliation.
+7. [Roadmap](./ROADMAP.md) — restructured phases, dependencies, vertical slices and acceptance gates.
+8. [Implementation Status](./IMPLEMENTATION_STATUS.md) — current verified source, data and delivery state.
 
 ## Owner-confirmed capability model
 
@@ -50,9 +51,8 @@ Display and Customer consume the Seasonal normalized product projection for loos
 
 This tree owns Hamper business and data contracts, its roadmap and detailed implementation status. The feature Experience Design record owns experience composition and choreography. Shared Context files route to these authorities; they must not duplicate the full domain contract.
 
-
 ## HMP-RD-05 current slice
 
 HMP-VS-00 is closed for the landing/workspace scope after PR #377, #378 and #379 merged. The same Hamper Kit card remains the continuous workspace background; the existing Shell dock contracts in place; Desktop content is centered and crisp; Mobile uses the stable center-focused carousel with sufficient shadow clearance. Owner visual acceptance and post-merge CI #4201 are recorded in [Implementation Status](./IMPLEMENTATION_STATUS.md). Physical-device/screen-reader/full WCAG certification is not claimed and remains in RD-06/platform acceptance.
 
-**Next delivery:** HMP-VS-01A — Display non-monetary discovery/composition foundation. Audit Seasonal product identity/provenance/freshness and Shared Cache consumption first, then author the slice-specific ED + PCR-01 specification. Price-dependent totals/commit, Customer PII persistence and Supabase writes remain blocked by RD-04.
+**Next delivery:** VS-01 Display discovery and composition, proceeding one View/flow/state at a time through ED + PCR-01 and an interactive prototype. The old “non-monetary only” limitation and ETL price-source audit are superseded by [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md): Hamper owns interpretation of Seasonal `GIÁ BÁN HIỂN THỊ`; price parser fixtures and validation are required, while Seasonal remains the source authority.

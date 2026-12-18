@@ -161,3 +161,17 @@ HMP-VS-00 is **closed for its defined landing/workspace scope**. See the closure
 5. Run exact-head CI and DEV runtime acceptance before advancing to a commit-capable Display slice.
 
 Customer PII persistence/commit remains blocked pending privacy/retention and trusted site authorization decisions. Ready-made remains deferred to VS-03 until its upstream feed is available.
+
+
+## 9. Owner-directed roadmap correction — 2026-12-18
+
+This section supersedes conflicting older sequencing and blockers above. See [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md) for the detailed plan.
+
+1. Documentation reconciliation across business, data, ED and roadmap contracts.
+2. VS-01 Display: discover workflow, then design/prototype each View, flow and state independently through ED + PCR-01. No runtime UI until prototype and specifications are accepted.
+3. VS-01 technical prerequisites: implement only justified source-derived projection/background capabilities and price-parser fixtures ahead of UI. Seasonal remains the source; Hamper owns interpretation of GIÁ BÁN HIỂN THỊ. Reconcile every relevant field on snapshot updates, incrementally for 7k→30k rows.
+4. VS-02 Customer: begin after Display foundations are stable; conduct independent discovery, privacy/PII review, ED/PCR-01 specification and interactive prototype before runtime UI.
+5. Shared committed lifecycle: one authoritative database contract and one Realtime invalidation mechanism for both capabilities; revision edits, archive/restore (3 days), trusted purge, cursor/snapshot recovery and offline reconciliation.
+6. Ready-made remains deferred and is not a VS-01/VS-02 dependency.
+
+Old immutable-record, non-monetary-only VS-01, ETL price-audit and unknown-retention statements are no longer current decisions.

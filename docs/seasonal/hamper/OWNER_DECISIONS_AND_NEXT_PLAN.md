@@ -1,0 +1,221 @@
+# Hamper Kit — Owner Decision Reconciliation & Next Delivery Plan
+
+**Decision baseline:** owner clarification in the 2026-12-18 continuation. This document supersedes conflicting earlier statements in the Hamper documentation tree. It does not authorize runtime UI, database schema, RPC, RLS, Realtime channel, Worker, deployment or Production changes.
+**Target:** DEV documentation and design planning only.
+**VS-00 reference:** completed and owner-accepted landing/workspace experience; final DEV main baseline `efc4058eccb909e7d14da81422db65f526c292b7`, post-merge CI #4201 / run `50023878977` passed.
+
+## 1. Binding owner decisions
+
+| Topic | Binding decision | Implementation consequence |
+|---|---|---|
+| Current capability scope | Implement Display and Customer only. Ready-made remains deferred in the roadmap. | Do not design or implement Ready-made as part of VS-01/02. |
+| Product data source | Display and Customer consume the existing Seasonal Derived Cache, which already consumes `ton-gia` from Shared Cache. | No ETL re-audit, alternate source, duplicate Seasonal parser or price lookup. |
+| Snapshot refresh | When a new Seasonal snapshot is committed, refresh every Hamper-relevant source-derived product field, not only price. | Feature projections reconcile against the complete Seasonal input identity and update only changed rows/fields. |
+| Scale | Current source is approximately 7,000 rows; expected future scale may be approximately 30,000. | One incremental architecture for both scales; avoid full redundant copies, full recalculation and unnecessary writes. |
+| Display-price interpretation | Hamper owns the business interpretation of Seasonal `GIÁ BÁN HIỂN THỊ`. | Preserve raw text; parse only unambiguous simple numeric price lines; special conditions use regular price plus a staff-visible note. |
+| Archive | Archived Hamper can be restored for 3 days. After that it must be purged from the authoritative database. | Server-side retention/purge contract and client reconciliation must use the same lifecycle. |
+| Edit committed record | Allowed for Display and Customer. | Reopen through the owning capability; edit in local Working State; commit as a new revision. |
+| Picked List during edit | Keep the prior committed revision visible until the new revision commits successfully. | Working edits never mutate the committed Picked List projection. |
+| Cross-device | One shared authoritative committed-record store and one shared Realtime invalidation mechanism. | Events are hints; receivers reread/compare authoritative state and reconcile by record ID, capability and revision/state. |
+| Design approach | VS-00 is the quality reference for exploration, creativity and experience execution, not a reusable fixed layout template. | Each subsequent VS discovers its own journeys, views, states, interaction model and visual direction. |
+| Implementation order | Design/prototype/review first. Data/background prerequisites may be prepared ahead only where justified. | No UI runtime implementation before the relevant prototype, ED and PCR-01 acceptance. |
+
+## 2. Product projection and price interpretation
+
+### 2.1 Source ownership
+
+The source chain is:
+
+`Shared Cache snapshot → Seasonal consumer → Seasonal Derived Cache → Display-owned projection`
+and independently
+`Shared Cache snapshot → Seasonal consumer → Seasonal Derived Cache → Customer-owned projection`.
+
+Seasonal remains responsible for source parsing, normalized product rows, source identity, freshness, LKG and atomic reconciliation. Hamper does not reread raw ETL files or rebuild the Seasonal catalog. Hamper feature processors consume only the selected fields they need and retain source provenance/identity sufficient to explain and reconcile a selected line.
+
+A new Seasonal snapshot invalidates the affected feature projection. The feature processor compares the full committed Seasonal input identity, processes changed rows, and commits its output plus processed marker atomically. It must not overwrite employee Working State or silently replace a selected product. Preserve last-known-good output if parsing, calculation or local commit fails.
+
+The 7k→30k scale change must not require a second architecture. Use stable row identity, incremental row-level reconciliation, selective projection, bounded work and no redundant writes. Avoid rendering the full catalog as thousands of live UI components; the eventual View should use a measured search/virtualized presentation where appropriate, selected per View during ED/prototype.
+
+### 2.2 Hamper-owned display-price parser
+
+Seasonal source field: `GIÁ BÁN HIỂN THỊ` (free-text, may contain multiple lines and promotion wording).
+
+Hamper derived projection should preserve at least:
+- `rawDisplayPrice`: exact source string for traceability and re-interpretation;
+- `effectiveUnitPrice`: numeric unit price selected under the rules below, nullable when no safe price can be determined;
+- `promotionNote`: relevant special promotion/condition text to show staff, nullable when absent;
+- source snapshot/row identity and parser version.
+
+Rules:
+1. A single clear normal/regular numeric price is the fallback price.
+2. If a program-price line is a clear simple numeric unit price with no bundle, gift, quantity condition or other special condition, use that program price.
+3. If a special condition or non-unit offer is present (e.g. buy-one-get-one, gift, combo, bundle/lô, buy-N, conditional offer), use the regular price and preserve the special offer as `promotionNote`. Do not calculate the value of gifts, combo economics or reconstructed promotion totals.
+4. A standalone simple CLEAR numeric price may be used as the price when no special condition text changes its meaning.
+5. If a value is ambiguous (for example `Combo 2 - 82k`), do not interpret the amount as a unit price; use the regular numeric price if present and retain the offer note.
+6. If there is no safe numeric fallback, leave `effectiveUnitPrice` null and preserve the raw source. Do not fabricate a price.
+
+The parser must be fixture-tested against real examples including:
+- `THƯỜNG: 15.100đ`
+- `CLEAR: 19.000đ`
+- `SPOT: 10.900đ\nTHƯỜNG: 13.900đ`
+- `THE1: 167.000đ\nTHƯỜNG: 242.000đ`
+- `SPOT: 255.000đ - Mua 1 tặng 1\nTHƯỜNG: 266.700đ`
+- `SPOT: combo lô 2 _35000 tặng 1 bánh mì Baguette 400g\nTHƯỜNG: 19.900đ`
+- `THE1: Mua 1 tặng 1\nTHƯỜNG: 140.200đ`
+- `SPOT: Combo 2 - 82k\nTHƯỜNG: 51.000đ`
+
+Do not modify the Seasonal source parser to encode Hamper pricing policy. This is a Hamper-owned derived interpretation. Preserve the source raw text so a future parser revision can recompute without losing source evidence.
+
+## 3. Working State, committed revisions and Picked List
+
+### 3.1 Working State
+
+Working State is local transient employee intent, not a Draft business entity. It is not automatically resumed on every entry. When an employee leaves meaningful unfinished work, request confirmation before saving/retaining it. Once saved, it is available as resumable work/history; the employee explicitly chooses to resume it. Normal entry starts a new work session unless the employee selects a saved session.
+
+Catalog refreshes update the capability-owned source projection, never overwrite Working State. A selected line retains its source identity and captured provenance. If source identity disappears or changes materially, preserve the employee's selection and surface a resolution state; do not silently substitute.
+
+### 3.2 Editing a committed Hamper
+
+1. Employee opens a committed record from Picked List/detail.
+2. System routes to Display or Customer capability based on the record's immutable capability kind.
+3. The capability loads the latest authoritative committed revision and creates a local edit Working State with `baseRevision`.
+4. Employee adds/edits/removes lines locally. Picked List remains on the prior committed revision.
+5. On explicit commit, server validates the expected `baseRevision`, atomically stores the new revision, and returns authoritative identity/revision.
+6. Only after authoritative read-back does the local committed projection replace the prior Picked List revision and cleanup the matching Working State.
+7. If the server revision differs from `baseRevision`, preserve local intent and report a revision conflict. Do not auto-merge or overwrite the newer revision without an explicit conflict-resolution design.
+
+### 3.3 Shared Realtime and reconciliation
+
+Use one shared Realtime mechanism for committed Hamper lifecycle changes. The event is a minimal invalidation envelope, not a record payload and never customer PII. It should identify the record, capability kind, revision/state and event/cursor metadata required by the agreed server contract.
+
+On event:
+- validate the signal's scope/shape;
+- reread the authoritative record or authoritative change feed;
+- compare current authoritative existence, revision and lifecycle state with the local committed cache;
+- apply insert/update/archive/restore/purge reconciliation atomically;
+- ignore duplicate/stale signals;
+- recover missed events using startup/foreground/reconnect bootstrap and a durable cursor or authoritative snapshot;
+- never trust the event body as the final business record.
+
+Archive and purge must both invalidate other devices. Offline clients may temporarily retain last-known-good content but must reconcile and remove records that are no longer authoritative after reconnect.
+
+### 3.4 Archive / restore / purge lifecycle
+
+`committed → archived (restore available for 3 days) → purged`
+
+- The 3-day restore window begins from the authoritative archive timestamp, not a client clock.
+- Restore during the window returns the record to its prior active lifecycle with a new authoritative revision/state transition and synchronized invalidation.
+- At expiry, a trusted server-side process purges the record and its child composition from the authoritative database according to the approved retention contract.
+- Purge is irreversible in the application lifecycle. Clients must remove the record on the next authoritative reconciliation.
+- Realtime is not a durable queue; missed purge events must be repaired by cursor/snapshot reconciliation.
+- Do not keep an indefinite client-side tombstone that contradicts the requirement to keep the authoritative database clean. A compact sync cursor/change watermark may be retained if required for offline correctness, subject to security and retention review.
+
+The 3-day business restore window is confirmed. The implementation mechanism (scheduled database job/Edge Function/other trusted server process), exact schema and deletion semantics must be chosen during the Supabase technical design; never rely on a browser timer or client clock to purge.
+
+## 4. Security and Supabase gate
+
+One shared committed Hamper database boundary and one Realtime invalidation mechanism are intended. Before any schema/RPC/RLS/Realtime write implementation:
+- verify trusted site/branch scope from server-controlled claims or membership data;
+- define server-side employee permissions for Display/Customer create, read, edit, archive and restore;
+- define customer PII field necessity, access and retention separately from the 3-day archive restore window;
+- validate capability kind, record ownership/scope, expected revision and payload server-side;
+- keep PII out of Realtime events, broad Picked List summaries, logs and diagnostics;
+- define idempotency, atomic parent/child writes, authoritative read-back and cursor/bootstrap behavior.
+
+Do not treat client EmployeeSession, department, position or local role as authorization. Do not implement Supabase writes merely because the conceptual architecture is agreed. The archive restore window is not a blanket customer-PII retention policy.
+
+## 5. ED and PCR-01 operating standard for VS-01/VS-02
+
+ED and PCR-01 are broad, connected disciplines, not UI-only and data-only checklists.
+
+**ED scope:** business task and actor; journey; information architecture; Page/View/Overlay boundaries; content hierarchy; interaction grammar; visual/art direction; responsive composition; motion choreography and physics; focus and accessibility; empty/loading/stale/offline/error/conflict/success states; interruption and return; device/runtime performance; operational clarity.
+
+**PCR-01 scope:** source truth and provenance; snapshot timing; data validity and readiness; LKG; cache ownership; incremental reconciliation; Working State isolation; derived calculations; commit/idempotency; revision; cross-device invalidation; offline recovery; cursor gaps; archive/restore/purge; security boundaries; resource/performance costs.
+
+The disciplines must be designed together:
+- ED decides what the employee needs to understand and do at each moment.
+- PCR-01 guarantees the information and state shown are valid, timely and recoverable.
+- ED must not imply an operation has completed before PCR-01 confirms it.
+- PCR-01 must not expose technical sync machinery as unnecessary UI noise.
+- Every significant View state has a corresponding data/state contract and test.
+
+**VS-00 quality principle:** preserve the exploratory ambition, visual craft, interaction detail, and iterative refinement that made VS-00 successful. Do not copy its layout, motion or visual recipe mechanically. Treat it as a benchmark for design quality and willingness to explore alternatives. VS-01 and VS-02 must discover solutions appropriate to their distinct jobs.
+
+## 6. Delivery plan and gates
+
+### Stage 0 — Documentation reconciliation (this change)
+- Record binding decisions and explicitly supersede outdated statements.
+- Align README, Business Model, RD-04, PCR-01, Roadmap, Implementation Status, Seasonal cache contract and ED feature record.
+- No runtime/schema change.
+
+### Stage 1 — VS-01 Display discovery and architecture
+One View/flow/state at a time:
+1. Reconfirm real Display task, actor, entry/exit and operational outcome.
+2. Explore product discovery and selection concepts without assuming existing layout.
+3. Specify each View separately: intent, content hierarchy, layout, responsive behavior, transitions, interaction states, accessibility and failure states.
+4. Define source-derived Display projection, incremental update, price parser fixtures, Working State lifecycle and selected-product continuity.
+5. Produce an interactive prototype with enough real interactions to evaluate the journey, not merely static screens.
+6. Review alternatives and record owner acceptance before runtime implementation.
+
+VS-01 does not automatically inherit Customer fields or Customer's planning workflow. No stock reservation or POS bundle behavior.
+
+### Stage 2 — VS-01 technical foundation and implementation authorization
+Only after design acceptance:
+- implement/test Display feature projection and incremental source reconciliation if not already justified as a prerequisite;
+- validate parser fixtures and effective-price/promotion-note outputs;
+- implement local Working State/recovery contracts;
+- complete trusted authorization and database contract before any commit schema/RPC/RLS/Realtime write;
+- then implement the accepted View(s), commit/revision lifecycle and Picked List reconciliation in separate reviewable slices.
+
+### Stage 3 — VS-02 Customer discovery and architecture
+Start after VS-01 direction and shared foundations are stable, but do not clone Display:
+1. Discover Customer workflow and customer planning context independently.
+2. Revalidate minimal customer fields, PII visibility and retention.
+3. Explore customer-specific composition, planning, review and edit journeys.
+4. Specify each View/flow/state independently.
+5. Define Customer-owned projection and Working State while reusing only genuinely shared source/commit primitives.
+6. Produce and review an interactive prototype; obtain acceptance before Customer runtime UI.
+
+### Stage 4 — Shared commit and lifecycle
+Design and implement one authoritative committed Hamper contract supporting both capability kinds:
+- atomic create/update by revision;
+- idempotent requests and unknown-outcome recovery;
+- one shared Realtime invalidation;
+- authoritative reconciliation and bootstrap/cursor-gap recovery;
+- archive/restore within 3 days and trusted purge after expiry;
+- offline, multi-device, stale/duplicate event and concurrent revision tests.
+
+This stage may be decomposed and partly prepared earlier only when prerequisites are closed and it does not force premature UI decisions.
+
+### Stage 5 — Integrated ED/PCR-01 acceptance
+- Full Display and Customer journey tests.
+- Source refresh while composing and while editing a committed record.
+- 7k and representative 30k dataset performance.
+- Revision conflict, archive/restore/purge, offline reconnect and missed-event repair.
+- Account/employee isolation and PII review.
+- Desktop/Mobile/Tablet, physical-device, keyboard, screen-reader and Reduced Motion evidence.
+- Reconcile all docs, code, tests, migrations and CI.
+
+### Explicit stop gates
+
+Do not:
+- begin VS-02 UI before Customer discovery/prototype acceptance;
+- code VS-01 UI before its prototype/ED/PCR-01 acceptance;
+- create Supabase schema/RPC/RLS/Realtime writes before trusted scope and PII/permission contracts are closed;
+- treat CI green as device/UX/business acceptance;
+- merge or deploy to Production without separate authorization.
+
+## 7. Required documentation alignment
+
+The following documents must link to this decision record and remove or mark superseded any contradictory old policy:
+- `README.md`
+- `BUSINESS_MODEL.md`
+- `HMP-RD-04-ARCHITECTURE-GATE.md`
+- `PCR01_DATA_ARCHITECTURE.md`
+- `ROADMAP.md`
+- `IMPLEMENTATION_STATUS.md`
+- `docs/seasonal/SEASONAL_SHARED_DERIVED_CACHE.md`
+- `docs/retailos-data/DATA_MAP.md`
+- `docs/experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md`
+
+No document should continue to state that committed records are immutable, archive/edit is deferred, restore retention is unknown, price must be derived from other ETL datasets, or VS-01 is restricted to non-monetary discovery. Price parsing is now defined as a Hamper-owned projection policy; monetary implementation still requires parser fixtures and review, but it is no longer blocked on an ETL audit.
