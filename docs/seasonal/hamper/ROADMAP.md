@@ -192,3 +192,12 @@ The former shorthand “non-monetary discovery/composition” is superseded. Dis
 | Runtime implementation | Not authorized | After prototype + ED + PCR-01 acceptance |
 
 VS-01A is ready for owner review, not formally closed until accepted. After acceptance, VS-01B begins with product discovery and selection as the first journey slice. No runtime UI or Supabase write implementation is authorized by this discovery document.
+
+## VS-01B progress — Product Discovery exploration
+
+- VS-01A was accepted and merged in PR #382.
+- Initial VS-01B exploration is documented in [VS-01B-01 Product Discovery & Selection](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+- The exploration compares three materially different discovery models and audits the existing scanner engine versus Home-specific presentation.
+- Preliminary recommendation: prototype Search-led Catalog first, compare against a Persistent Workbench Desktop variant, and design scanner as a Seasonal-owned presentation over the existing scanner engine.
+- Owner direction is pending. The next artifact is a focused interaction prototype for Search Results → Bottom Sheet → Add, followed by scan convergence.
+- No runtime UI, dependency, scanner engine or data architecture change is authorized.
