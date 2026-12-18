@@ -263,3 +263,12 @@ The Hamper Kit workspace UI and the Seasonal → Hamper Kit opening transition a
 The continuation is specifically to open an **existing Self-selected Hamper from the card representing that Hamper inside the existing Hamper Kit**. VS-01B should design the card affordance, card-to-Hamper transition, distinct Self-selected art/background and interior workspace, and return/context restoration. Do not invent a new launcher/card, create a duplicate Hamper, or treat opening as a new creation flow.
 
 The existing Seasonal entry transition is a reference only. Self-selected may share transition primitives, but its interior must retain its own visual authorship and layout. ED and PCR-01 jointly govern card recognition, transition, responsive workspace, identity/state preservation, explicit resume, cache/source truth and no-mutation-on-open. See canonical [VS-01B-01 §15](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+
+
+## 12. Owner correction — Display Hamper opens from its existing Hamper Kit card
+
+This correction supersedes §§10–11 wherever they imply a separate Self-selected Hamper entity or a redesign of the Hamper Kit entry. The Seasonal → Hamper Kit opening transition and Hamper Kit landing/workspace UI already exist, including the existing card representing/containing the Display Hamper.
+
+The next experience slice is the actual **existing Hamper Kit card → existing Display Hamper → Display interior → return to the same Hamper Kit context** journey. Do not create a new card, launcher, Hamper entity or duplicate entry flow. Verify the actual card and target record in the implementation before finalizing the prototype.
+
+Continue the VS-01 sequence inside the Display Hamper using VS-01A business rules and VS-01B discovery alternatives. Evaluate Search-led/Workbench combinations responsively; do not redesign the Hamper Kit landing UI. ED and PCR-01 jointly govern transition, Display workspace, identity/state preservation, explicit resume, source truth, commit and recovery. Canonical correction: [VS-01B-01 §16](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). Runtime remains unauthorized pending prototype and ED/PCR-01 acceptance.
