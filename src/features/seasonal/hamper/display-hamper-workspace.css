@@ -114,6 +114,8 @@
 .display-hamper__detail-information p{margin:7px 0 0;color:#75655d;font-size:11px;line-height:1.6;white-space:pre-wrap}
 .display-hamper__detail-source{display:grid;grid-template-columns:110px minmax(0,1fr);gap:9px;padding:12px 0;border-top:1px solid #eee3d8}
 .display-hamper__detail-add{display:flex;align-items:center;gap:12px;padding-top:14px;border-top:1px solid #eee3d8}
+.display-hamper__add-control{display:grid;flex:1;min-width:0;gap:8px}
+.display-hamper__add-control .display-hamper__add{width:100%}
 .display-hamper__quantity{display:flex;align-items:center;gap:10px}
 .display-hamper__quantity button{width:32px;height:32px;transition:transform 140ms cubic-bezier(.2,.85,.25,1.1),background 160ms ease,border-color 160ms ease}
 .display-hamper__quantity b{font-size:12px}
