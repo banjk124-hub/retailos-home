@@ -236,3 +236,9 @@ Additional binding Display decisions consolidated during VS-01A:
 - Preserve Seasonal ED continuity while designing motion independently for each Display View and interaction.
 
 The above does not alter the shared security, commit, revision, archive, cache ownership or no-auto-resume contracts in §§1–7. VS-01A is consolidated and awaiting owner acceptance; no runtime or Supabase write authorization is implied.
+
+## 9. VS-01B Design Exploration — current progress
+
+VS-01A was accepted and merged through PR #382. The first VS-01B exploration slice is [HMP-VS-01B-01 — Product Discovery & Selection](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). It compares three materially different discovery architectures (Search-led Catalog, Persistent Discovery Workbench and Intent-first Scan & Search Dock), audits the current scanner boundary, records targeted external research and proposes a baseline for prototype testing.
+
+This is an exploration proposal only. No visual direction, component source, dependency, scanner-engine change or runtime UI is approved. The owner must select/refine the discovery direction before the focused interactive prototype is treated as the next design artifact.
