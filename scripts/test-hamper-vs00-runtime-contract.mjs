@@ -75,6 +75,8 @@ assert.match(dock, /liquid-dock__compact-toggle/);
 assert.match(dockCss, /\.liquid-dock\.is-compact/);
 assert.match(dockCss, /prefers-reduced-motion:reduce/);
 assert.match(workspaceCss, /scroll-snap-type:x mandatory/);
+assert.match(workspaceCss, /hamper-capability\.is-display-open>:not\(\.display-hamper\)\{display:none/);
+assert.match(workspaceCss, /hamper-capability\.is-display-open>\.display-hamper\{position:absolute/);
 assert.match(workspaceCss, /hamper-kit-experience__origin\{position:absolute/);
 assert.match(workspaceCss, /hamper-kit-experience\.is-open \.hamper-kit-experience__origin\{position:relative/);
 assert.match(workspaceCss, /authenticated-shell-root--mobile \.hamper-capabilities__rail/);
