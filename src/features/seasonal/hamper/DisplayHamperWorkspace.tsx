@@ -1,0 +1,410 @@
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Barcode, Check, ChevronRight, Minus, Plus, Search, ShoppingBag, X } from 'lucide-react';
+import {
+  clearDisplayWorkingState,
+  getDisplayCatalogSnapshot,
+  getDisplayWorkingScopeId,
+  readDisplayWorkingState,
+  saveDisplayWorkingState,
+  searchDisplayProducts,
+  DISPLAY_CATALOG_UPDATED_EVENT,
+  type DisplayProduct,
+  type DisplayWorkingLine,
+  type DisplayWorkingState,
+} from './displayHamperData';
+import { requestCameraLease, type CameraLeaseRequest } from '../../../shared/services/cameraSession';
+import { DEFAULT_SCANNER_CAMERA_REQUEST } from '../../../platform/scanner/contracts';
+import { unlockScannerAudio } from '../../scanner/services/scannerAudio';
+import { isScannerSupportedDevice } from '../../scanner/services/scannerCapabilities';
+import { DisplaySeasonalScanner } from './DisplaySeasonalScanner';
+import './display-hamper-workspace.css';
+
+type Props = { onBack: () => void };
+
+function money(value: number): string {
+  return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(value) + ' ₫';
+}
+
+function createId(): string {
+  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : 'display-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+}
+
+export function DisplayHamperWorkspace({ onBack }: Props) {
+  const [products, setProducts] = useState<DisplayProduct[]>([]);
+  const [catalogMeta, setCatalogMeta] = useState<{ releaseId: string; snapshotDate: string } | null>(null);
+  const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'unavailable' | 'error'>('loading');
+  const [catalogError, setCatalogError] = useState('');
+  const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
+  const [detail, setDetail] = useState<DisplayProduct | null>(null);
+  const [detailQuantity, setDetailQuantity] = useState(1);
+  const [lines, setLines] = useState<DisplayWorkingLine[]>([]);
+  const [scopeId, setScopeId] = useState<string | null>(null);
+  const [savedWorking, setSavedWorking] = useState<DisplayWorkingState | null>(null);
+  const [resumeGate, setResumeGate] = useState(false);
+  const [workingStateReady, setWorkingStateReady] = useState(false);
+  const [exitPrompt, setExitPrompt] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [mobileCompositionOpen, setMobileCompositionOpen] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [scannerNotice, setScannerNotice] = useState('');
+  const [cameraLeaseRequest, setCameraLeaseRequest] = useState<CameraLeaseRequest | null>(null);
+  const [sourceNotice, setSourceNotice] = useState('');
+  const pendingBarcodeRef = useRef('');
+  const sessionIdRef = useRef(createId());
+  const createdAtRef = useRef(new Date().toISOString());
+  const productById = useMemo(() => new Map(products.map((product) => [product.rowId, product])), [products]);
+  const scannerAvailable = isScannerSupportedDevice() && document.querySelector('.authenticated-shell-root--mobile') !== null;
+
+  const loadCatalog = useCallback(async () => {
+    try {
+      const snapshot = await getDisplayCatalogSnapshot();
+      if (!snapshot) {
+        setProducts([]);
+        setCatalogMeta(null);
+        setCatalogState('unavailable');
+        return;
+      }
+      setProducts(snapshot.products);
+      setCatalogMeta({ releaseId: snapshot.meta.sourceReleaseId, snapshotDate: snapshot.meta.sourceSnapshotDate });
+      setCatalogState('ready');
+      setCatalogError('');
+    } catch (error) {
+      setCatalogError(error instanceof Error ? error.message : 'Không thể đọc danh mục Display.');
+      setCatalogState((current) => current === 'ready' ? 'ready' : 'error');
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadCatalog();
+    const onCatalogUpdate = () => { void loadCatalog(); };
+    window.addEventListener(DISPLAY_CATALOG_UPDATED_EVENT, onCatalogUpdate);
+    return () => window.removeEventListener(DISPLAY_CATALOG_UPDATED_EVENT, onCatalogUpdate);
+  }, [loadCatalog]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const userId = await getDisplayWorkingScopeId();
+      if (cancelled) return;
+      setScopeId(userId);
+      if (!userId) { setWorkingStateReady(true); return; }
+      const saved = await readDisplayWorkingState(userId).catch(() => undefined);
+      if (cancelled) return;
+      if (saved && saved.lines.length > 0) {
+        setSavedWorking(saved);
+        setResumeGate(true);
+      }
+      setWorkingStateReady(true);
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!workingStateReady || !scopeId || !catalogMeta || lines.length === 0 || resumeGate) return;
+    const timeout = window.setTimeout(() => {
+      const state: DisplayWorkingState = {
+        userId: scopeId,
+        sessionId: sessionIdRef.current,
+        createdAt: createdAtRef.current,
+        updatedAt: new Date().toISOString(),
+        sourceReleaseId: catalogMeta.releaseId,
+        sourceSnapshotDate: catalogMeta.snapshotDate,
+        lines,
+      };
+      void saveDisplayWorkingState(state).catch((error) => {
+        console.warn('[Display Hamper] Could not persist local Working State.', error);
+      });
+    }, 180);
+    return () => window.clearTimeout(timeout);
+  }, [scopeId, catalogMeta, lines, resumeGate, workingStateReady]);
+
+  useEffect(() => {
+  useEffect(() => {
+    if (!products.length || !lines.length) return;
+    let priceChanged = false;
+    setLines((current) => current.map((line) => {
+      const latest = productById.get(line.rowId);
+      if (!latest) return { ...line, sourceMissing: true };
+      if (latest.sourceFingerprint === line.sourceFingerprint) return line;
+      if (latest.displayPrice.effectiveUnitPrice !== line.appliedUnitPrice) priceChanged = true;
+      const collectionState = latest.stock === 0 && line.stockAtSelection !== 0 && line.collectionState !== 'collected'
+        ? 'needs-resolution'
+        : line.collectionState === 'needs-resolution' && latest.stock !== 0
+          ? 'not-collected'
+          : line.collectionState;
+      return {
+        ...line,
+        name: latest.name,
+        goldcode: latest.goldcode,
+        barcode: latest.barcode,
+        appliedUnitPrice: latest.displayPrice.effectiveUnitPrice,
+        rawDisplayPrice: latest.displayPrice.raw,
+        sourceFingerprint: latest.sourceFingerprint,
+        collectionState,
+        sourceMissing: latest.identityAmbiguous,
+      };
+    }));
+    if (priceChanged) setSourceNotice('Nguồn Seasonal vừa cập nhật giá áp dụng. Các dòng đang làm được cập nhật cục bộ; số lượng và ý định chọn vẫn được giữ nguyên.');
+  }, [productById, products.length]);
+
+  const results = useMemo(() => searchDisplayProducts(products, deferredQuery, 36), [products, deferredQuery]);
+  const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const totalKnown = lines.every((line) => line.appliedUnitPrice !== null && !line.sourceMissing);
+  const total = totalKnown ? lines.reduce((sum, line) => sum + (line.appliedUnitPrice ?? 0) * line.quantity, 0) : null;
+  const unresolvedCount = lines.filter((line) => line.appliedUnitPrice === null || line.sourceMissing).length;
+
+  const resumeSavedSession = () => {
+    if (!savedWorking) return;
+    sessionIdRef.current = savedWorking.sessionId;
+    createdAtRef.current = savedWorking.createdAt;
+    setLines(savedWorking.lines);
+    setResumeGate(false);
+    setSavedWorking(null);
+  };
+
+  const startFreshSession = async () => {
+    if (scopeId) await clearDisplayWorkingState(scopeId).catch(() => undefined);
+    sessionIdRef.current = createId();
+    createdAtRef.current = new Date().toISOString();
+    setSavedWorking(null);
+    setResumeGate(false);
+    setLines([]);
+  };
+
+  const openProductDetail = (product: DisplayProduct) => {
+    setDetail(product);
+    setDetailQuantity(1);
+  };
+
+  const addToHamper = () => {
+    if (!detail || detail.identityAmbiguous || detail.stock === 0) return;
+    const product = detail;
+    setLines((current) => {
+      const existing = current.find((line) => line.rowId === product.rowId);
+      if (existing) {
+        return current.map((line) => line.rowId === product.rowId
+          ? { ...line, quantity: line.quantity + detailQuantity }
+          : line);
+      }
+      const line: DisplayWorkingLine = {
+        rowId: product.rowId,
+        name: product.name,
+        goldcode: product.goldcode,
+        barcode: product.barcode,
+        quantity: detailQuantity,
+        appliedUnitPrice: product.displayPrice.effectiveUnitPrice,
+        rawDisplayPrice: product.displayPrice.raw,
+        sourceFingerprint: product.sourceFingerprint,
+        stockAtSelection: product.stock,
+        collectionState: 'not-collected',
+        sourceMissing: false,
+      };
+      return [...current, line];
+    });
+    setDetail(null);
+  };
+
+  const changeQuantity = (rowId: string, delta: number) => {
+    setLines((current) => current.map((line) => line.rowId === rowId
+      ? { ...line, quantity: Math.max(1, line.quantity + delta) }
+      : line));
+  };
+
+  const removeLine = (rowId: string) => setLines((current) => current.filter((line) => line.rowId !== rowId));
+
+  const resolveCollection = (rowId: string, collected: boolean) => {
+    if (!collected) {
+      removeLine(rowId);
+      return;
+    }
+    setLines((current) => current.map((line) => line.rowId === rowId
+      ? { ...line, collectionState: 'collected', stockAtSelection: 0 }
+      : line));
+  };
+
+  const requestBack = () => {
+    if (lines.length > 0) setExitPrompt(true);
+    else onBack();
+  };
+
+  const keepWorkingAndLeave = async () => {
+    if (scopeId && catalogMeta && lines.length > 0) {
+      await saveDisplayWorkingState({
+        userId: scopeId,
+        sessionId: sessionIdRef.current,
+        createdAt: createdAtRef.current,
+        updatedAt: new Date().toISOString(),
+        sourceReleaseId: catalogMeta.releaseId,
+        sourceSnapshotDate: catalogMeta.snapshotDate,
+        lines,
+      });
+    }
+    setExitPrompt(false);
+    onBack();
+  };
+
+  const discardAndLeave = async () => {
+    if (scopeId) await clearDisplayWorkingState(scopeId).catch(() => undefined);
+    setLines([]);
+    setExitPrompt(false);
+    onBack();
+  };
+
+  const openScanner = () => {
+    if (!scannerAvailable) {
+      setScannerNotice('Quét camera hiện chỉ được cung cấp trên thiết bị Mobile được hỗ trợ.');
+      return;
+    }
+    try {
+      const request = requestCameraLease(DEFAULT_SCANNER_CAMERA_REQUEST);
+      void unlockScannerAudio();
+      setCameraLeaseRequest(request);
+      setScannerOpen(true);
+      setScannerNotice('');
+    } catch (error) {
+      setScannerNotice(error instanceof Error ? error.message : 'Không thể yêu cầu camera.');
+    }
+  };
+
+  const handleScannerDetected = (barcode: string) => {
+    pendingBarcodeRef.current = barcode;
+    pendingBarcodeRef.current = barcode;
+  };
+
+  const closeScanner = () => {
+    cameraLeaseRequest?.cancel();
+    setCameraLeaseRequest(null);
+    setScannerOpen(false);
+    const barcode = pendingBarcodeRef.current;
+    pendingBarcodeRef.current = '';
+    if (barcode) {
+      const product = products.find((item) => item.barcode === barcode);
+      if (product) openProductDetail(product);
+      else setScannerNotice('Barcode vừa quét chưa có trong Seasonal Derived Cache.');
+    }
+  };
+
+  return (
+    <div className="display-hamper">
+      <header className="display-hamper__top" data-display-reveal="header">
+        <button type="button" className="display-hamper__back" onClick={requestBack}><ArrowLeft size={16} /> Về Hamper Kit</button>
+        <div className="display-hamper__identity"><span>DISPLAY ATELIER</span><strong>Hamper trưng bày</strong></div>
+        <span className="display-hamper__session"><i /> WORKING · CHƯA COMMIT</span>
+      </header>
+
+      <section className="display-hamper__intro" data-display-reveal="title">
+        <div><span className="display-hamper__eyebrow">TẾT COLLECTION / PRODUCT COMPOSITION</span><h1>Chọn sản phẩm</h1><p>Tìm theo tên, barcode, Goldcode hoặc thông tin nhận diện có trong nguồn Seasonal.</p></div>
+        <div className="display-hamper__seal" data-display-reveal="ornament"><span>GIFT</span><strong>贈</strong><small>WITH CARE</small></div>
+      </section>
+
+      {!workingStateReady && <div className="display-hamper__resume-gate" role="status"><div><span>WORKING STATE</span><h2>Đang kiểm tra phiên làm việc</h2><p>Đang xác định phiên cục bộ thuộc tài khoản hiện tại.</p></div></div>}
+      {resumeGate && savedWorking && <div className="display-hamper__resume-gate" role="dialog" aria-modal="true" aria-labelledby="display-resume-title">
+        <div><span>LOCAL WORKING STATE</span><h2 id="display-resume-title">Có phiên làm việc đã lưu</h2><p>{savedWorking.lines.length} dòng sản phẩm · cập nhật {new Date(savedWorking.updatedAt).toLocaleString('vi-VN')}. Phiên không tự mở lại nếu bạn chưa chọn.</p></div>
+        <button type="button" className="display-hamper__primary" onClick={resumeSavedSession}>Tiếp tục phiên này</button>
+        <button type="button" className="display-hamper__secondary" onClick={() => void startFreshSession()}>Bắt đầu phiên mới</button>
+      </div>}
+
+      <div className="display-hamper__toolbar" data-display-reveal="toolbar">
+        <label className="display-hamper__search"><Search size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tên sản phẩm, barcode, Goldcode, thông tin…" aria-label="Tìm sản phẩm" /><kbd>⌕</kbd></label>
+        {scannerAvailable && <button type="button" className="display-hamper__scan" onClick={openScanner}><Barcode size={17} /> Quét barcode</button>}
+      </div>
+
+      {scannerNotice && <p className="display-hamper__notice" role="status">{scannerNotice}</p>}
+      {sourceNotice && <p className="display-hamper__source-notice" role="status">{sourceNotice}<button type="button" onClick={() => setSourceNotice('')} aria-label="Đóng thông báo"><X size={13} /></button></p>}
+
+      <div className="display-hamper__body">
+        <section className="display-hamper__catalog">
+          <div className="display-hamper__section-heading" data-display-reveal="section">
+            <div><span>PRODUCT DISCOVERY</span><h2>Kết quả tìm kiếm</h2></div>
+            <small>{query.trim() ? results.length + ' KẾT QUẢ HIỂN THỊ' : 'NHẬP THÔNG TIN ĐỂ TÌM'}</small>
+          </div>
+
+          {catalogState === 'loading' && <div className="display-hamper__state">Đang mở danh mục sản phẩm…</div>}
+          {catalogState === 'unavailable' && <div className="display-hamper__state"><strong>Danh mục Seasonal chưa sẵn sàng</strong><span>Display chỉ đọc từ Seasonal Derived Cache. Hãy chờ nguồn dữ liệu hợp lệ được xử lý.</span></div>}
+          {catalogState === 'error' && <div className="display-hamper__state is-error"><strong>Không thể đọc danh mục</strong><span>{catalogError}</span><button type="button" onClick={() => void loadCatalog()}>Thử đọc lại</button></div>}
+          {catalogState === 'ready' && !query.trim() && <div className="display-hamper__empty-search"><Search size={25} /><strong>Bắt đầu bằng một thông tin bạn biết</strong><span>Nhập một phần tên, mã barcode, Goldcode hoặc chi tiết sản phẩm. Kết quả sẽ được xếp theo mức độ phù hợp.</span></div>}
+          {catalogState === 'ready' && query.trim() && results.length === 0 && <div className="display-hamper__empty-search"><strong>Không tìm thấy kết quả phù hợp</strong><span>Thử một phần tên khác hoặc quét barcode trực tiếp.</span></div>}
+          {catalogState === 'ready' && results.length > 0 && <div className="display-hamper__results" aria-live="polite">
+            {results.map((product, index) => <button type="button" className="display-hamper__result" key={product.rowId}
+              data-display-reveal="product" data-product-index={index} onClick={() => openProductDetail(product)}>
+              <span className="display-hamper__result-number">{String(index + 1).padStart(2, '0')}</span>
+              <span className="display-hamper__result-copy"><strong>{product.name}</strong><small>{product.goldcode} {product.barcode ? '· ' + product.barcode : ''}</small><span>{product.source || 'Nguồn Seasonal'}{product.identityAmbiguous ? ' · Định danh trùng cần xác minh' : ''}</span></span>
+              <span className="display-hamper__result-meta"><b>{product.displayPrice.effectiveUnitPrice === null ? 'Chưa rõ giá' : money(product.displayPrice.effectiveUnitPrice)}</b><small>{product.stock === null ? 'Tồn chưa rõ' : 'Tồn ' + product.stock}</small></span>
+              <ChevronRight size={17} />
+            </button>)}
+          </div>}
+        </section>
+
+        <aside className={'display-hamper__composition' + (mobileCompositionOpen ? ' is-mobile-open' : '')} data-display-reveal="basket">
+          <div className="display-hamper__composition-head"><div><span>YOUR COMPOSITION</span><h2>Composition</h2></div><b>{itemCount} MÓN</b></div>
+          <div className="display-hamper__lines">
+            {lines.length === 0 && <div className="display-hamper__composition-empty"><ShoppingBag size={25} /><strong>Chưa có sản phẩm</strong><span>Chọn một sản phẩm từ kết quả để xem chi tiết và thêm vào Hamper.</span></div>}
+            {lines.map((line) => <article className="display-hamper__line" key={line.rowId}>
+              <div className="display-hamper__line-main"><strong>{line.name}</strong><small>{line.goldcode} · {line.barcode || 'Chưa có barcode'}</small>
+                <div className="display-hamper__line-controls"><button type="button" onClick={() => changeQuantity(line.rowId, -1)} aria-label="Giảm số lượng"><Minus size={12} /></button><b>{line.quantity}</b><button type="button" onClick={() => changeQuantity(line.rowId, 1)} aria-label="Tăng số lượng"><Plus size={12} /></button><button type="button" className="display-hamper__remove" onClick={() => removeLine(line.rowId)}>Bỏ</button></div>
+              </div>
+              <div className="display-hamper__line-price">{line.appliedUnitPrice === null ? <span>Chưa xác định giá</span> : <><small>{money(line.appliedUnitPrice)} × {line.quantity}</small><strong>{money(line.appliedUnitPrice * line.quantity)}</strong></>}</div>
+              {line.sourceMissing && <div className="display-hamper__line-warning">Nguồn hoặc định danh sản phẩm đã thay đổi. Giữ nguyên ý định; cần xác minh trước khi tiếp tục.</div>}
+              {line.collectionState === 'needs-resolution' && <div className="display-hamper__collection-resolution"><strong>Snapshot mới báo tồn bằng 0</strong><span>Sản phẩm này đã được gom thực tế hay chỉ chọn tham chiếu?</span><div><button type="button" onClick={() => resolveCollection(line.rowId, false)}>Chưa gom · Bỏ dòng</button><button type="button" onClick={() => resolveCollection(line.rowId, true)}><Check size={13} /> Đã gom · Giữ lại</button></div></div>}
+            </article>)}
+          </div>
+          <div className="display-hamper__composition-foot">
+            <div><span>Tạm tính theo giá áp dụng</span><strong>{total === null ? 'Chưa đủ dữ liệu giá' : money(total)}</strong></div>
+            {unresolvedCount > 0 && <small>{unresolvedCount} dòng cần xác minh giá hoặc nguồn trước khi tính tổng.</small>}
+            <button type="button" disabled={lines.length === 0} onClick={() => setReviewOpen(true)}>Rà soát composition <ChevronRight size={15} /></button>
+            <p>Working State chỉ nằm trên thiết bị của nhân viên; chưa tạo Hamper record và không giữ/trừ tồn kho.</p>
+          </div>
+        </aside>
+      </div>
+
+      <nav className="display-hamper__mobile-tabs"><button type="button" className={!mobileCompositionOpen ? 'is-active' : ''} onClick={() => setMobileCompositionOpen(false)}>Khám phá</button><button type="button" className={mobileCompositionOpen ? 'is-active' : ''} onClick={() => setMobileCompositionOpen(true)}>Composition ({itemCount})</button></nav>
+
+      {detail && <div className="display-hamper__sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetail(null); }}>
+        <section className="display-hamper__sheet" role="dialog" aria-modal="true" aria-labelledby="display-detail-title">
+          <div className="display-hamper__sheet-handle" />
+          <button type="button" className="display-hamper__sheet-close" onClick={() => setDetail(null)} aria-label="Đóng chi tiết"><X size={18} /></button>
+          <span className="display-hamper__detail-kicker">PRODUCT DETAIL · {detail.source || 'SEASONAL'}</span>
+          <h2 id="display-detail-title">{detail.name}</h2>
+          <div className="display-hamper__detail-identifiers"><span>Goldcode <b>{detail.goldcode || '—'}</b></span><span>Barcode <b>{detail.barcode || '—'}</b></span><span>Nguồn <b>{detail.source || '—'}</b></span></div>
+          <div className="display-hamper__detail-price"><div><span>Giá áp dụng</span><strong>{detail.displayPrice.effectiveUnitPrice === null ? 'Chưa xác định' : money(detail.displayPrice.effectiveUnitPrice)}</strong></div><div><span>Tồn snapshot</span><strong>{detail.stock === null ? 'Chưa rõ' : String(detail.stock)}</strong></div></div>
+          {detail.displayPrice.promotionNote && <p className="display-hamper__promotion-note">{detail.displayPrice.promotionNote}</p>}
+          {detail.displayPrice.raw && <details className="display-hamper__source-price"><summary>Thông tin giá nguồn</summary><p>{detail.displayPrice.raw}</p></details>}
+          {detail.information && <section className="display-hamper__detail-information"><span>THÔNG TIN SẢN PHẨM</span><p>{detail.information}</p></section>}
+          <div className="display-hamper__detail-source"><span>Cập nhật nguồn</span><b>{detail.sourceUpdatedAt || 'Không có thông tin'}</b><span>Định danh</span><b>{detail.identityAmbiguous ? 'Chưa đủ duy nhất · Không thể chọn' : detail.identityMode}</b></div>
+          <div className="display-hamper__detail-add"><div className="display-hamper__quantity"><button type="button" onClick={() => setDetailQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng"><Minus size={14} /></button><b>{detailQuantity}</b><button type="button" onClick={() => setDetailQuantity((value) => value + 1)} aria-label="Tăng số lượng"><Plus size={14} /></button></div>
+            <button type="button" className="display-hamper__add" disabled={detail.identityAmbiguous || detail.stock === 0} onClick={addToHamper}>+ Thêm vào Hamper</button></div>
+          {detail.identityAmbiguous && <p className="display-hamper__blocking-note">Dòng hàng có định danh trùng lặp trong Seasonal. Không chọn tự động hoặc gộp theo Goldcode.</p>}
+          {detail.stock === 0 && <p className="display-hamper__blocking-note">Snapshot hiện báo tồn bằng 0. Không thể thêm mới sản phẩm này.</p>}
+        </section>
+      </div>}
+
+      {reviewOpen && <div className="display-hamper__sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setReviewOpen(false); }}>
+        <section className="display-hamper__review" role="dialog" aria-modal="true" aria-labelledby="display-review-title">
+          <button type="button" className="display-hamper__sheet-close" onClick={() => setReviewOpen(false)} aria-label="Đóng rà soát"><X size={18} /></button>
+          <span>WORKING SESSION · REVIEW</span><h2 id="display-review-title">Kiểm tra composition</h2>
+          <p>{itemCount} sản phẩm · {total === null ? 'Tổng chưa thể xác định' : money(total)}.</p>
+          <p>{lines.filter((line) => line.collectionState === 'needs-resolution' || line.sourceMissing).length} dòng còn trạng thái nguồn/thu gom cần xử lý.</p>
+          <div className="display-hamper__review-lines">{lines.map((line) => <div key={line.rowId}><span>{line.name} × {line.quantity}</span><b>{line.appliedUnitPrice === null ? 'Chưa rõ giá' : money(line.appliedUnitPrice * line.quantity)}</b></div>)}</div>
+          <button type="button" className="display-hamper__secondary" onClick={() => setReviewOpen(false)}>Quay lại composition</button>
+          <button type="button" className="display-hamper__commit" disabled>Commit chưa khả dụng</button>
+          <small>Không giả lập thành công: commit cần trusted site scope và quyền ghi được xác thực phía server.</small>
+        </section>
+      </div>}
+
+      {exitPrompt && <div className="display-hamper__sheet-backdrop" role="presentation">
+        <section className="display-hamper__exit-dialog" role="dialog" aria-modal="true" aria-labelledby="display-exit-title">
+          <span>WORKING STATE</span><h2 id="display-exit-title">Rời không gian trưng bày?</h2>
+          <p>{scopeId ? 'Bạn có thể giữ phiên làm việc trên thiết bị để chủ động tiếp tục ở lần mở sau.' : 'Phiên hiện tại chưa có định danh tài khoản để lưu cục bộ. Nếu rời đi, nội dung sẽ không được giữ lại.'}</p>
+          <button type="button" className="display-hamper__secondary" onClick={() => setExitPrompt(false)}>Tiếp tục làm</button>
+          {scopeId && <button type="button" className="display-hamper__primary" onClick={() => void keepWorkingAndLeave()}>Giữ phiên và rời đi</button>}
+          <button type="button" className="display-hamper__discard" onClick={() => void discardAndLeave()}>Bỏ thay đổi và rời đi</button>
+        </section>
+      </div>}
+
+      {scannerOpen && <DisplaySeasonalScanner cameraLeaseRequest={cameraLeaseRequest} onDetected={handleScannerDetected} onClose={closeScanner} />}
+    </div>
+  );
+}

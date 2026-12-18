@@ -1,7 +1,9 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Gift, Layers3, PackageCheck, ShoppingBasket, Sparkles } from 'lucide-react';
 import { useMotionState } from '../../../shared/motion';
+import { useShellNavigationOverlay } from '../../../platform/shell/shellNavigationContext';
 import './HamperKitWorkspace.css';
+import { DisplayHamperWorkspace } from './DisplayHamperWorkspace';
 
 type Props = {
   onWorkspaceChange: (open: boolean) => void;
@@ -22,7 +24,7 @@ const CAPABILITIES = [
     eyebrow: '02 · DISPLAY ATELIER',
     title: 'Hamper trưng bày',
     description: 'Chọn sản phẩm Seasonal để xây dựng bộ Hamper trưng bày.',
-    status: 'Quy trình đang được triển khai',
+    status: 'Mở không gian trưng bày',
     icon: Layers3,
     tone: 'display',
   },
@@ -41,6 +43,10 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(1);
   const [closing, setClosing] = useState(false);
+  const [displayPhase, setDisplayPhase] = useState<'closed' | 'opening' | 'open' | 'closing'>('closed');
+  const displayCardRef = useRef<HTMLElement | null>(null);
+  const displayOriginRef = useRef<DOMRect | null>(null);
+  const displayAnimationRef = useRef<Animation | null>(null);
   const entryRef = useRef<HTMLButtonElement>(null);
   const placeholderRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -50,6 +56,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
   const workspaceRef = useRef<HTMLElement>(null);
   const closingRef = useRef(false);
   const { prefersReducedMotion } = useMotionState();
+  useShellNavigationOverlay(displayPhase !== 'closed');
 
   const openWorkspace = useCallback(() => {
     if (open || closingRef.current || !entryRef.current) return;
@@ -183,6 +190,82 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     requestAnimationFrame(() => entryRef.current?.focus({ preventScroll: true }));
   }, [open, onWorkspaceChange, prefersReducedMotion]);
 
+  const openDisplay = useCallback(() => {
+    if (displayPhase !== 'closed' || !displayCardRef.current) return;
+    displayOriginRef.current = displayOriginRef.current ?? displayCardRef.current.getBoundingClientRect();
+    setDisplayPhase('opening');
+  }, [displayPhase]);
+
+  useLayoutEffect(() => {
+    if (displayPhase !== 'opening') return;
+    const card = displayCardRef.current;
+    const origin = displayOriginRef.current;
+    if (!card || !origin || prefersReducedMotion) {
+      setDisplayPhase('open');
+      return;
+    }
+    const sx = origin.width / Math.max(1, window.innerWidth);
+    const sy = origin.height / Math.max(1, window.innerHeight);
+    const animation = card.animate([
+      { transformOrigin: 'top left', transform: 'translate(' + origin.left + 'px,' + origin.top + 'px) scale(' + sx + ',' + sy + ')', borderRadius: '21px' },
+      { transformOrigin: 'top left', transform: 'translate(0,0) scale(1,1)', borderRadius: '0px' },
+    ], { duration: 430, easing: 'cubic-bezier(.16,.82,.18,1)', fill: 'both' });
+    displayAnimationRef.current = animation;
+    void animation.finished.then(() => {
+      setDisplayPhase('open');
+      window.requestAnimationFrame(() => {
+        const elements = Array.from(card.querySelectorAll<HTMLElement>('[data-display-reveal]'));
+        elements.forEach((element) => {
+          const rect = element.getBoundingClientRect();
+          const kind = element.dataset.displayReveal ?? 'content';
+          const offsets: Record<string, number> = { header: 0, title: 65, ornament: 110, toolbar: 105, section: 145, product: 190, basket: 220 };
+          const positionDelay = Math.max(0, rect.top) / Math.max(1, window.innerHeight) * 180;
+          const delay = Math.min(420, offsets[kind] ?? 130) + positionDelay;
+          const from: Keyframe[] = kind === 'product'
+            ? [{ opacity: 0, transform: 'translate3d(0,18px,0) scale(.98)' }, { opacity: 1, transform: 'none' }]
+            : kind === 'basket'
+              ? [{ opacity: 0, transform: 'translate3d(20px,0,0)' }, { opacity: 1, transform: 'none' }]
+              : [{ opacity: 0, transform: 'translate3d(0,12px,0)' }, { opacity: 1, transform: 'none' }];
+          element.animate(from, { duration: kind === 'product' ? 420 : 380, delay, easing: 'cubic-bezier(.22,.72,.2,1)', fill: 'both' });
+        });
+      });
+    }).catch(() => undefined);
+    return () => animation.cancel();
+  }, [displayPhase, prefersReducedMotion]);
+
+  const closeDisplay = useCallback(async () => {
+    if (displayPhase !== 'open' || !displayCardRef.current) return;
+    const card = displayCardRef.current;
+    const origin = displayOriginRef.current;
+    setDisplayPhase('closing');
+    if (!origin || prefersReducedMotion) {
+      displayAnimationRef.current?.cancel();
+      displayAnimationRef.current = null;
+      setDisplayPhase('closed');
+      displayOriginRef.current = null;
+      requestAnimationFrame(() => card.focus({ preventScroll: true }));
+      return;
+    }
+    const elements = Array.from(card.querySelectorAll<HTMLElement>('[data-display-reveal]'));
+    const exits = elements.map((element) => element.animate([
+      { opacity: 1, transform: 'none' },
+      { opacity: 0, transform: 'translate3d(0,10px,0)' },
+    ], { duration: 180, delay: element.dataset.displayReveal === 'product' ? 0 : 35, easing: 'ease-in', fill: 'both' }).finished.catch(() => undefined));
+    const sx = origin.width / Math.max(1, window.innerWidth);
+    const sy = origin.height / Math.max(1, window.innerHeight);
+    const collapse = card.animate([
+      { transformOrigin: 'top left', transform: 'translate(0,0) scale(1,1)', borderRadius: '0px' },
+      { transformOrigin: 'top left', transform: 'translate(' + origin.left + 'px,' + origin.top + 'px) scale(' + sx + ',' + sy + ')', borderRadius: '21px' },
+    ], { duration: 390, easing: 'cubic-bezier(.58,.06,.72,.32)', fill: 'both' });
+    displayAnimationRef.current = collapse;
+    await Promise.all([collapse.finished.catch(() => undefined), ...exits]);
+    collapse.cancel();
+    displayAnimationRef.current = null;
+    setDisplayPhase('closed');
+    displayOriginRef.current = null;
+    requestAnimationFrame(() => card.focus({ preventScroll: true }));
+  }, [displayPhase, prefersReducedMotion]);
+
   const focusCapability = useCallback((index: number) => {
     setActiveIndex(index);
     const rail = scrollRef.current;
@@ -268,13 +351,27 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
                 {CAPABILITIES.map((item, index) => {
                   const Icon = item.icon;
                   return (
-                    <article key={item.id} className={`hamper-capability hamper-capability--${item.tone}${activeIndex === index ? ' is-centered' : ''}`} data-capability-card={item.id} tabIndex={0} onFocus={() => focusCapability(index)} onClick={() => focusCapability(index)}>
+                    <article
+                      key={item.id}
+                      ref={item.id === 'display' ? displayCardRef : undefined}
+                      className={`hamper-capability hamper-capability--${item.tone}${activeIndex === index ? ' is-centered' : ''}${item.id === 'display' && displayPhase !== 'closed' ? ' is-display-open is-display-' + displayPhase : ''}`}
+                      data-capability-card={item.id}
+                      tabIndex={0}
+                      role={item.id === 'display' ? (displayPhase === 'closed' ? 'button' : 'dialog') : undefined}
+                      aria-label={item.id === 'display' ? 'Mở Hamper trưng bày' : undefined}
+                      aria-modal={item.id === 'display' && displayPhase !== 'closed' ? true : undefined}
+                      onFocus={() => { if (displayPhase === 'closed') { if (item.id === 'display') setActiveIndex(index); else focusCapability(index); } }}
+                      onPointerDown={() => { if (item.id === 'display' && displayPhase === 'closed') displayOriginRef.current = displayCardRef.current?.getBoundingClientRect() ?? null; }}
+                      onKeyDown={item.id === 'display' && displayPhase === 'closed' ? (event) => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); displayOriginRef.current = displayCardRef.current?.getBoundingClientRect() ?? null; openDisplay(); } } : undefined}
+                      onClick={() => { if (item.id === 'display') openDisplay(); else focusCapability(index); }}
+                    >
                       <span className="hamper-capability__number">0{index + 1}</span>
                       <span className="hamper-capability__icon"><Icon size={24} strokeWidth={1.55} /></span>
                       <span className="hamper-capability__eyebrow">{item.eyebrow}</span>
                       <h3>{item.title}</h3>
                       <p>{item.description}</p>
                       <span className="hamper-capability__status">{item.status}</span>
+                      {item.id === 'display' && displayPhase !== 'closed' && <DisplayHamperWorkspace onBack={() => void closeDisplay()} />}
                     </article>
                   );
                 })}
