@@ -10,6 +10,7 @@ const displayView = fs.readFileSync('src/features/seasonal/hamper/DisplayHamperW
 const displayData = fs.readFileSync('src/features/seasonal/hamper/displayHamperData.ts', 'utf8');
 const displayPriceParser = fs.readFileSync('src/features/seasonal/hamper/displayPriceParser.ts', 'utf8');
 const displayScanner = fs.readFileSync('src/features/seasonal/hamper/DisplaySeasonalScanner.tsx', 'utf8');
+const displayScannerCss = fs.readFileSync('src/features/seasonal/hamper/display-seasonal-scanner.css', 'utf8');
 const displayBasket = fs.readFileSync('src/features/seasonal/hamper/DisplayHamperBasket.tsx', 'utf8');
 const displayBasketCss = fs.readFileSync('src/features/seasonal/hamper/display-hamper-basket.css', 'utf8');
 const displaySessionsCss = fs.readFileSync('src/features/seasonal/hamper/display-hamper-sessions.css', 'utf8');
@@ -165,6 +166,10 @@ assert.match(displaySessionsCss, /display-hamper__session-switcher/);
 assert.match(displayScanner, /useScannerEngine/);
 assert.match(displayScanner, /cameraLeaseRequest/);
 assert.match(displayScanner, /CAMERA_LEASE_RELEASED/);
+assert.match(displayScannerCss, /display-scanner-scanline/);
+assert.match(displayScannerCss, /aria-pressed="true"/);
+assert.match(displayScannerCss, /:focus-visible/);
+assert.match(displayScannerCss, /prefers-reduced-motion:reduce/);
 assert.match(displayScanner, /mode: 'single'/);
 assert.match(displayScanner, /milestones\.closeStarted && milestones\.presentation && milestones\.cameraLeaseReleased && milestones\.disposed/);
 assert.match(displayScanner, /onCloseRef\.current\(\)/);
