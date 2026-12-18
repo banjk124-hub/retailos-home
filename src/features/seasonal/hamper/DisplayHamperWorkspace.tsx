@@ -99,8 +99,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const detailClosingRef = useRef(false);
   const overlayClosingRef = useRef(new Set<string>());
   const activeModalRef = useRef<string | null>(null);
-  const detailFocusInitializedRef = useRef(false);
-  const detailReturnFocusRef = useRef<HTMLElement | null>(null);
+  const modalFocusInitializedRef = useRef(new Set<string>());
+  const modalReturnFocusRef = useRef(new Map<string, HTMLElement | null>());
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
   const resultsRef = useRef<HTMLDivElement | null>(null);
   const resultMotionRef = useRef(new Map<string, { price: string; stock: string }>());
@@ -282,9 +282,6 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         : detail ? 'detail' : null;
   activeModalRef.current = activeModal;
 
-  useEffect(() => {
-    if (!detail) detailFocusInitializedRef.current = false;
-  }, [detail]);
 
   const closeProductDetail = async (restoreBasket = true) => {
     if (!detail || detailClosingRef.current) return;
@@ -359,13 +356,11 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     )).filter((node) => !node.closest('[hidden], [aria-hidden="true"]') && node.getClientRects().length > 0);
     const nodes = focusable();
     const initialFocus = dialog.querySelector<HTMLElement>('[data-dialog-initial-focus]') ?? nodes[0];
-    if (activeModal === 'detail') {
-      if (!detailFocusInitializedRef.current) {
-        detailReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        initialFocus?.focus();
-        detailFocusInitializedRef.current = true;
-      }
-    } else initialFocus?.focus();
+    if (!modalFocusInitializedRef.current.has(activeModal)) {
+      modalReturnFocusRef.current.set(activeModal, document.activeElement instanceof HTMLElement ? document.activeElement : null);
+      initialFocus?.focus();
+      modalFocusInitializedRef.current.add(activeModal);
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -388,11 +383,22 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     return () => {
       document.removeEventListener('keydown', onKeyDown, true);
       const nextModal = activeModalRef.current;
-      if (activeModal === 'detail' && nextModal === 'review') return;
-      if (activeModal === 'detail' && nextModal === null) {
-        if (detailReturnFocusRef.current?.isConnected) detailReturnFocusRef.current.focus();
-        detailReturnFocusRef.current = null;
-        detailFocusInitializedRef.current = false;
+      const openingNestedModal = (activeModal === 'detail' && nextModal === 'review')
+        || (activeModal === 'sessions' && nextModal === 'exit');
+      const returningToParentModal = (activeModal === 'review' && nextModal === 'detail')
+        || (activeModal === 'exit' && nextModal === 'sessions');
+      if (openingNestedModal) return;
+      if (returningToParentModal) {
+        if (previousFocus?.isConnected) previousFocus.focus();
+        modalFocusInitializedRef.current.delete(activeModal);
+        modalReturnFocusRef.current.delete(activeModal);
+        return;
+      }
+      if (nextModal === null) {
+        const returnFocus = modalReturnFocusRef.current.get(activeModal);
+        if (returnFocus?.isConnected) returnFocus.focus();
+        modalFocusInitializedRef.current.delete(activeModal);
+        modalReturnFocusRef.current.delete(activeModal);
         return;
       }
       if (previousFocus?.isConnected) previousFocus.focus();
@@ -865,7 +871,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       </div>
 
       {sessionSwitcherOpen && <div className="display-hamper__sheet-backdrop display-hamper__session-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) void closeSessionSwitcher(); }}>
-        <section className="display-hamper__session-switcher" role="dialog" aria-modal="true" aria-labelledby="display-sessions-title">
+        <section className="display-hamper__session-switcher" role="dialog" aria-modal={!exitPrompt} aria-hidden={exitPrompt ? "true" : undefined} inert={exitPrompt} aria-labelledby="display-sessions-title">
           <button type="button" className="display-hamper__sheet-close" onClick={() => void closeSessionSwitcher()} aria-label="Đóng danh sách phiên"><X size={18} /></button>
           <span>LOCAL WORKING SESSIONS</span>
           <h2 id="display-sessions-title">Phiên làm việc</h2>
@@ -911,7 +917,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       </div>}
 
       {detail && <div ref={detailBackdropRef} className="display-hamper__sheet-backdrop display-hamper__detail-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) void closeProductDetail(true); }}>
-        <section ref={detailDialogRef} className="display-hamper__detail-dialog" role="dialog" aria-modal="true" aria-labelledby="display-detail-title">
+        <section ref={detailDialogRef} className="display-hamper__detail-dialog" role="dialog" aria-modal={!reviewOpen} aria-hidden={reviewOpen ? "true" : undefined} inert={reviewOpen} aria-labelledby="display-detail-title">
           {basketElement}
           <div className="display-hamper__sheet">
           <div className="display-hamper__sheet-handle" />
