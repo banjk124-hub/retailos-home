@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Gift, Layers3, PackageCheck, ShoppingBasket, Sparkles } from 'lucide-react';
 import { useMotionState } from '../../../shared/motion';
 import './HamperKitWorkspace.css';
+import { DisplayHamperPrototype } from './DisplayHamperPrototype';
 
 type Props = {
   onWorkspaceChange: (open: boolean) => void;
@@ -22,7 +23,7 @@ const CAPABILITIES = [
     eyebrow: '02 · DISPLAY ATELIER',
     title: 'Hamper trưng bày',
     description: 'Chọn sản phẩm Seasonal để xây dựng bộ Hamper trưng bày.',
-    status: 'Quy trình đang được triển khai',
+    status: 'Mở không gian trưng bày',
     icon: Layers3,
     tone: 'display',
   },
@@ -41,6 +42,10 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(1);
   const [closing, setClosing] = useState(false);
+  const [displayPhase, setDisplayPhase] = useState<'closed' | 'opening' | 'open' | 'closing'>('closed');
+  const displayCardRef = useRef<HTMLElement>(null);
+  const displayOverlayRef = useRef<HTMLDivElement>(null);
+  const displayOriginRef = useRef<DOMRect | null>(null);
   const entryRef = useRef<HTMLButtonElement>(null);
   const placeholderRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -183,6 +188,84 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     requestAnimationFrame(() => entryRef.current?.focus({ preventScroll: true }));
   }, [open, onWorkspaceChange, prefersReducedMotion]);
 
+
+  const openDisplay = useCallback(() => {
+    if (displayPhase !== 'closed' || !displayCardRef.current) return;
+    displayOriginRef.current = displayCardRef.current.getBoundingClientRect();
+    setDisplayPhase('opening');
+  }, [displayPhase]);
+
+  useLayoutEffect(() => {
+    if (displayPhase !== 'opening' || !displayOverlayRef.current) return;
+    const overlay = displayOverlayRef.current;
+    const origin = displayOriginRef.current;
+    if (!origin || prefersReducedMotion) { setDisplayPhase('open'); return; }
+    const sx = origin.width / Math.max(1, window.innerWidth);
+    const sy = origin.height / Math.max(1, window.innerHeight);
+    const expansion = overlay.animate([
+      { transformOrigin: 'top left', transform: 'translate(' + origin.left + 'px,' + origin.top + 'px) scale(' + sx + ',' + sy + ')', borderRadius: '21px' },
+      { transformOrigin: 'top left', transform: 'translate(0,0) scale(1,1)', borderRadius: '0px' },
+    ], { duration: 560, easing: 'cubic-bezier(.16,.82,.18,1)', fill: 'both' });
+    void expansion.finished.then(() => {
+      setDisplayPhase('open');
+      const elements = Array.from(overlay.querySelectorAll<HTMLElement>('[data-display-reveal]'));
+      elements.forEach((element) => {
+        const rect = element.getBoundingClientRect();
+        const key = element.dataset.displayReveal ?? 'content';
+        const vertical = Math.max(0, rect.top) / Math.max(1, window.innerHeight);
+        const horizontal = rect.left / Math.max(1, window.innerWidth);
+        const offsets: Record<string, number> = { header: 0, title: 55, ornament: 125, toolbar: 105, section: 145, filters: 175, product: 210, basket: 245 };
+        const delay = Math.round(Math.min(520, 18 + vertical * 235 + horizontal * 48 + (offsets[key] ?? 130)));
+        const recipes: Record<string, Keyframe[]> = {
+          header: [{ opacity: 0, transform: 'translate3d(-18px,-5px,0)', clipPath: 'inset(0 100% 0 0)' }, { opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0)' }],
+          title: [{ opacity: 0, transform: 'translate3d(0,22px,0) scale(.97)', filter: 'blur(5px)' }, { opacity: 1, transform: 'translate3d(0,-2px,0) scale(1.01)', filter: 'blur(0)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
+          ornament: [{ opacity: 0, transform: 'scale(.7) rotate(-18deg)' }, { opacity: .8, transform: 'scale(1.06) rotate(3deg)' }, { opacity: .8, transform: 'none' }],
+          toolbar: [{ opacity: 0, transform: 'translate3d(0,16px,0) scale(.985)' }, { opacity: 1, transform: 'translate3d(0,-2px,0)' }, { opacity: 1, transform: 'none' }],
+          section: [{ opacity: 0, transform: 'translate3d(-14px,10px,0)' }, { opacity: 1, transform: 'none' }],
+          filters: [{ opacity: 0, transform: 'translate3d(18px,0,0)', clipPath: 'inset(0 0 0 100%)' }, { opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0)' }],
+          product: [{ opacity: 0, transform: 'translate3d(0,24px,0) scale(.96)', filter: 'blur(3px)' }, { opacity: 1, transform: 'translate3d(0,-2px,0) scale(1.01)', filter: 'blur(0)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
+          basket: [{ opacity: 0, transform: 'translate3d(24px,8px,0) scale(.98)' }, { opacity: 1, transform: 'translate3d(-2px,0,0) scale(1.005)' }, { opacity: 1, transform: 'none' }],
+          content: [{ opacity: 0, transform: 'translate3d(0,14px,0)' }, { opacity: 1, transform: 'none' }],
+        };
+        const index = Number(element.dataset.productIndex ?? 0);
+        element.animate(recipes[key] ?? recipes.content, {
+          duration: key === 'ornament' ? 680 : key === 'product' ? 490 : 440,
+          delay: delay + (key === 'product' ? index * 58 : 0),
+          easing: key === 'title' || key === 'ornament' || key === 'product' ? 'cubic-bezier(.2,1.12,.3,1)' : 'cubic-bezier(.22,.72,.2,1)',
+          fill: 'both',
+        });
+      });
+    }).catch(() => undefined);
+    return () => expansion.cancel();
+  }, [displayPhase, prefersReducedMotion]);
+
+  const closeDisplay = useCallback(async () => {
+    if (displayPhase !== 'open' || !displayOverlayRef.current) return;
+    const overlay = displayOverlayRef.current;
+    const origin = displayOriginRef.current;
+    setDisplayPhase('closing');
+    if (!origin || prefersReducedMotion) { setDisplayPhase('closed'); return; }
+    const elements = Array.from(overlay.querySelectorAll<HTMLElement>('[data-display-reveal]'));
+    const exits = elements.map((element) => {
+      const key = element.dataset.displayReveal ?? 'content';
+      const index = Number(element.dataset.productIndex ?? 0);
+      const delay = key === 'product' ? Math.max(0, 120 - index * 22) : key === 'basket' ? 20 : key === 'header' ? 150 : 70;
+      return element.animate([
+        { opacity: 1, transform: 'none', filter: 'blur(0px)' },
+        { opacity: 0, transform: key === 'basket' ? 'translate3d(18px,0,0)' : 'translate3d(0,12px,0) scale(.985)', filter: 'blur(3px)' },
+      ], { duration: 210, delay, easing: 'cubic-bezier(.45,.05,.72,.32)', fill: 'both' }).finished.catch(() => undefined);
+    });
+    const sx = origin.width / Math.max(1, window.innerWidth);
+    const sy = origin.height / Math.max(1, window.innerHeight);
+    const collapse = overlay.animate([
+      { transformOrigin: 'top left', transform: 'translate(0,0) scale(1,1)', borderRadius: '0px' },
+      { transformOrigin: 'top left', transform: 'translate(' + origin.left + 'px,' + origin.top + 'px) scale(' + sx + ',' + sy + ')', borderRadius: '21px' },
+    ], { duration: 470, easing: 'cubic-bezier(.58,.06,.72,.32)', fill: 'both' });
+    await Promise.all([collapse.finished.catch(() => undefined), ...exits]);
+    setDisplayPhase('closed');
+    requestAnimationFrame(() => displayCardRef.current?.focus({ preventScroll: true }));
+  }, [displayPhase, prefersReducedMotion]);
+
   const focusCapability = useCallback((index: number) => {
     setActiveIndex(index);
     const rail = scrollRef.current;
@@ -237,7 +320,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
       </button>
 
       {open && (
-        <section ref={workspaceRef} className={`hamper-workspace${closing ? ' is-closing' : ''}`} aria-labelledby="hamper-workspace-title">
+        <section ref={workspaceRef} className={`hamper-workspace${closing ? ' is-closing' : ''}`} aria-labelledby="hamper-workspace-title" aria-hidden={displayPhase !== "closed" || undefined}>
           <div className="hamper-workspace__grain" aria-hidden="true" />
           <div className="hamper-workspace__ornament hamper-workspace__ornament--one" data-hamper-reveal="ornament" aria-hidden="true" />
           <div className="hamper-workspace__ornament hamper-workspace__ornament--two" data-hamper-reveal="ornament" data-reveal-delay="90" aria-hidden="true" />
@@ -268,7 +351,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
                 {CAPABILITIES.map((item, index) => {
                   const Icon = item.icon;
                   return (
-                    <article key={item.id} className={`hamper-capability hamper-capability--${item.tone}${activeIndex === index ? ' is-centered' : ''}`} data-capability-card={item.id} tabIndex={0} onFocus={() => focusCapability(index)} onClick={() => focusCapability(index)}>
+                    <article key={item.id} ref={item.id === 'display' ? displayCardRef : undefined} className={`hamper-capability hamper-capability--${item.tone}${activeIndex === index ? ' is-centered' : ''}`} data-capability-card={item.id} tabIndex={0} role={item.id === 'display' ? 'button' : undefined} aria-label={item.id === 'display' ? 'Mở Hamper trưng bày' : undefined} onKeyDown={item.id === 'display' ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDisplay(); } } : undefined} onFocus={() => focusCapability(index)} onClick={() => { focusCapability(index); if (item.id === 'display') openDisplay(); }}>
                       <span className="hamper-capability__number">0{index + 1}</span>
                       <span className="hamper-capability__icon"><Icon size={24} strokeWidth={1.55} /></span>
                       <span className="hamper-capability__eyebrow">{item.eyebrow}</span>
@@ -299,6 +382,11 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
             </footer>
           </div>
         </section>
+      )}
+      {displayPhase !== 'closed' && (
+        <div ref={displayOverlayRef} className={`hamper-display-expansion is-${displayPhase}`} role="dialog" aria-modal="true" aria-label="Hamper trưng bày">
+          <DisplayHamperPrototype onBack={() => void closeDisplay()} />
+        </div>
       )}
     </div>
   );
