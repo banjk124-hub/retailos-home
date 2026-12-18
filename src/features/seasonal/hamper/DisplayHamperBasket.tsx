@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
 import { Check, ChevronDown, Minus, Plus, ShoppingBasket, Trash2 } from 'lucide-react';
 import type { DisplayWorkingLine } from './displayHamperData';
 import './display-hamper-basket.css';
@@ -87,16 +87,17 @@ export function DisplayHamperBasket({
 
   useLayoutEffect(() => {
     if (dockRef.current) dockRef.current.inert = detailOpen;
-  }, [detailOpen]);
+    if (panelRef.current) panelRef.current.inert = detailOpen || !expanded;
+  }, [detailOpen, expanded]);
 
   if (lines.length === 0) return null;
 
-  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     dragStartYRef.current = event.clientY;
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
-  const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerUp = (event: PointerEvent<HTMLDivElement>) => {
     if (dragStartYRef.current === null) return;
     const delta = event.clientY - dragStartYRef.current;
     dragStartYRef.current = null;
@@ -104,7 +105,7 @@ export function DisplayHamperBasket({
     else if (delta > 24) onExpandedChange(false);
   };
 
-  const removeWithFeedback = (event: React.MouseEvent<HTMLButtonElement>, rowId: string) => {
+  const removeWithFeedback = (event: MouseEvent<HTMLButtonElement>, rowId: string) => {
     const line = event.currentTarget.closest<HTMLElement>('.display-hamper-basket__line');
     if (!line || prefersReducedMotion) {
       onRemove(rowId);
