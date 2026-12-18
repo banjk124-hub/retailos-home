@@ -389,3 +389,7 @@ VS-01 Display proceeds one View/flow/state at a time with alternatives explored 
 The canonical Display business/experience discovery is [HMP-VS-01A — Display Business & Experience Discovery](../../../seasonal/hamper/view-specs/VS-01A-DISPLAY-DISCOVERY.md). It supersedes earlier VS-01 statements that limited Display discovery to non-monetary composition. It records owner-confirmed product search, direct scan-to-detail, Bottom Sheet, composition, price and promotion hierarchy, total calculation, stock-zero collection resolution, commit/edit behavior, feedback/motion principles, ED journey, opportunities, problem statements and open decisions.
 
 This record does not prescribe the final visual direction or exact View architecture. Those belong to VS-01B/01C and must be explored one journey slice at a time. Runtime implementation remains gated by interactive prototype and ED/PCR-01 acceptance.
+
+## 19. VS-01B-01 — Product Discovery exploration
+
+The first Display design-exploration artifact is [VS-01B-01 Product Discovery & Selection](../../../seasonal/hamper/view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). It compares Search-led Catalog, Persistent Discovery Workbench and Intent-first Scan & Search Dock, records the current scanner-engine versus Home-presentation boundary, and documents external research provenance. The preliminary recommendation is a search-led baseline with a controlled Desktop workbench comparison. This is not yet an owner-approved direction or a runtime specification.
