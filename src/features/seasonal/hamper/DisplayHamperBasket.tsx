@@ -32,6 +32,7 @@ export function DisplayHamperBasket({
   const activeAnimationRef = useRef<Animation | null>(null);
   const previousExpandedRef = useRef(expanded);
   const previousLineStateRef = useRef(new Map<string, { quantity: number; price: number | null; note: string | null }>());
+  const previousTotalRef = useRef<number | null>(total);
   const dragStartYRef = useRef<number | null>(null);
 
   useLayoutEffect(() => {
@@ -123,6 +124,17 @@ export function DisplayHamperBasket({
     }
     previousLineStateRef.current = next;
   }, [lines, prefersReducedMotion]);
+
+  useEffect(() => {
+    const previousTotal = previousTotalRef.current;
+    previousTotalRef.current = total;
+    if (previousTotal === total || prefersReducedMotion) return;
+    const value = dockRef.current?.querySelector<HTMLElement>('.display-hamper-basket__summary-total strong');
+    value?.animate(
+      [{ transform: 'translateY(3px) scale(.97)', opacity: .55 }, { transform: 'translateY(0) scale(1)', opacity: 1 }],
+      { duration: 300, easing: 'cubic-bezier(.2,.85,.25,1.1)' },
+    );
+  }, [total, prefersReducedMotion]);
 
   useEffect(() => {
     if (!expanded || detailOpen) return;
