@@ -204,6 +204,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     const origin = displayOriginRef.current;
     if (!overlay || !origin || prefersReducedMotion) {
       setDisplayPhase('open');
+      window.requestAnimationFrame(() => overlay?.querySelector<HTMLButtonElement>('.display-hamper__back')?.focus({ preventScroll: true }));
       return;
     }
     const sx = origin.width / Math.max(1, window.innerWidth);
