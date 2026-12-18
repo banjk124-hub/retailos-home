@@ -588,3 +588,19 @@ The Display interior then continues the already-approved VS-01A journey: multi-f
 The existing HMP-VS-00 contract test explicitly protects the three peer capability cards as presentation-only and checks that no Supabase/IndexedDB/fetch path leaks into this shell. That is correct for VS-00 and must be evolved deliberately with VS-01; do not weaken the old contract merely to make the card clickable without adding the new Display-specific behavior and tests.
 
 **No runtime code was changed by this audit.** VS-01B-02 remains the next design/prototype deliverable; runtime authorization remains gated by prototype, ED and PCR-01 acceptance.
+
+
+## 18. Owner authorization — Display runtime implementation and pre-merge remediation
+
+**Decision:** On 2026-12-18 the owner authorized the specific existing Display Spotlight → Display workspace runtime implementation, using the accepted VS-01A business rules and the joint ED/PCR-01 constraints. This supersedes the planning-only authorization statements in earlier VS-01B exploration sections for this bounded Display runtime slice.
+
+**Implementation vehicle:** [PR #385](https://github.com/banjk124-hub/retailos-home/pull/385), based on DEV `main`. The Seasonal → Hamper Kit entry and existing Hamper Kit landing are preserved.
+
+**Pre-merge remediation recorded on the runtime branch:**
+- Multi-field search now prioritizes exact identifiers and uses bounded fuzzy matching only on descriptive text; identifier queries are not fuzzily matched.
+- Price parser v5 uses strict standalone numeric parsing for the Seasonal GIÁ BÁN fallback, preserves raw text, and exposes a discount only for a valid ordinary numeric program/regular comparison.
+- Special and non-unit promotions continue to use the safe regular unit price and a promotion note; no gift/combo economics are inferred.
+- Price changes update the affected line, subtotal and total locally. The layout-shifting source banner is removed; Reduced Motion disables the price animation.
+- Parser and search fixtures are part of preflight validation.
+
+**Still not authorized / not claimed:** authoritative commit, Supabase schema/RPC/RLS/Realtime writes, stock reservation/decrement, Production changes, or physical-device acceptance. The latter remains a required separate gate after exact-head CI and source review.
