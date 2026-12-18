@@ -250,7 +250,7 @@ assert.equal(rawSingle.effectiveUnitPrice, 80000);
 assert.equal(rawSingle.discountPercentage, null);
 
 const unresolvedSpecial = parsePrice('SPOT: Mua 2 tặng 1', '');
-assert.equal(unresolvedSpecial.presentation, 'special');
+assert.equal(unresolvedSpecial.presentation, 'unresolved');
 assert.equal(unresolvedSpecial.effectiveUnitPrice, null);
 assert.ok(unresolvedSpecial.promotionNote);
 

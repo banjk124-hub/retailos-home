@@ -98,6 +98,9 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const detailDialogRef = useRef<HTMLElement | null>(null);
   const detailClosingRef = useRef(false);
   const overlayClosingRef = useRef(new Set<string>());
+  const activeModalRef = useRef<string | null>(null);
+  const detailFocusInitializedRef = useRef(false);
+  const detailReturnFocusRef = useRef<HTMLElement | null>(null);
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
   const resultsRef = useRef<HTMLDivElement | null>(null);
   const resultMotionRef = useRef(new Map<string, { price: string; stock: string }>());
@@ -277,6 +280,11 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     : sessionSwitcherOpen ? 'sessions'
       : reviewOpen ? 'review'
         : detail ? 'detail' : null;
+  activeModalRef.current = activeModal;
+
+  useEffect(() => {
+    if (!detail) detailFocusInitializedRef.current = false;
+  }, [detail]);
 
   const closeProductDetail = async (restoreBasket = true) => {
     if (!detail || detailClosingRef.current) return;
@@ -351,7 +359,13 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     )).filter((node) => !node.closest('[hidden], [aria-hidden="true"]') && node.getClientRects().length > 0);
     const nodes = focusable();
     const initialFocus = dialog.querySelector<HTMLElement>('[data-dialog-initial-focus]') ?? nodes[0];
-    initialFocus?.focus();
+    if (activeModal === 'detail') {
+      if (!detailFocusInitializedRef.current) {
+        detailReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        initialFocus?.focus();
+        detailFocusInitializedRef.current = true;
+      }
+    } else initialFocus?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -373,6 +387,14 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     document.addEventListener('keydown', onKeyDown, true);
     return () => {
       document.removeEventListener('keydown', onKeyDown, true);
+      const nextModal = activeModalRef.current;
+      if (activeModal === 'detail' && nextModal === 'review') return;
+      if (activeModal === 'detail' && nextModal === null) {
+        if (detailReturnFocusRef.current?.isConnected) detailReturnFocusRef.current.focus();
+        detailReturnFocusRef.current = null;
+        detailFocusInitializedRef.current = false;
+        return;
+      }
       if (previousFocus?.isConnected) previousFocus.focus();
     };
   }, [activeModal]);
