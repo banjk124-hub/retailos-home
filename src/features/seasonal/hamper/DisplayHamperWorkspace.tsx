@@ -959,7 +959,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
                         <span><b>{describeSession(session)}</b><small>{session.lines.length} mặt hàng · {summary.itemCount} đơn vị · {summary.total === null ? 'Chưa đủ dữ liệu giá' : money(summary.total)}<br />Giữ lúc {describeUpdatedAt(session.retainedAt)}</small></span>
                         <strong>Mở phiên</strong>
                       </button>
-                      <button type="button" className="display-hamper__session-delete" disabled={Boolean(interruptedWorking)} onClick={() => void deleteSavedSession(session.sessionId)} aria-label={'Xóa ' + describeSession(session)}><X size={15} /></button>
+                      <button type="button" className="display-hamper__session-delete" onClick={() => void deleteSavedSession(session.sessionId)} aria-label={'Xóa ' + describeSession(session)}><X size={15} /></button>
                     </div>
                   );
                 })}
@@ -969,7 +969,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
           <footer className="display-hamper__session-footer">
             <button type="button" className="display-hamper__secondary" onClick={() => void closeSessionSwitcher()}>Đóng</button>
-            <button type="button" className="display-hamper__session-delete-all" disabled={Boolean(interruptedWorking) || savedSessions.length === 0} onClick={() => void deleteAllSavedSessions()}>Xóa tất cả phiên đã giữ</button>
+            <button type="button" className="display-hamper__session-delete-all" disabled={savedSessions.length === 0} onClick={() => void deleteAllSavedSessions()}>Xóa tất cả phiên đã giữ</button>
             <button type="button" className="display-hamper__primary" disabled={Boolean(interruptedWorking)} onClick={() => void closeSessionSwitcher()}>Bắt đầu phiên mới</button>
           </footer>
         </section>
