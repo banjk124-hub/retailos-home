@@ -160,3 +160,12 @@ Latest owner decisions are captured in [Owner Decisions & Next Plan](./OWNER_DEC
 Confirmed: archive restore window is 3 days from authoritative archive timestamp, then purge; committed Display/Customer records may be edited through a new revision; Picked List retains the old revision until authoritative commit/read-back; Seasonal ton-gia Derived Cache is the product source and Hamper owns the GIÁ BÁN HIỂN THỊ parser projection; all relevant Hamper product fields refresh incrementally on a new snapshot; Working State is retained on exit only after confirmation and resumed only by explicit choice; delivery focuses on Display then Customer and Ready-made is deferred. VS-00 is the creative-quality reference, not a template. VS-01/02 require independent ED/PCR-01 discovery, view specifications and interactive prototype acceptance before runtime UI.
 
 Next gate: finish cross-document reconciliation, then begin VS-01 Display discovery and prototype one View/flow/state at a time. CI success alone is not prototype, owner, runtime or device acceptance.
+
+## 9. HMP-VS-01A Display discovery — 2026-12-18
+
+- Canonical specification: [HMP-VS-01A — Display Business & Experience Discovery](./view-specs/VS-01A-DISPLAY-DISCOVERY.md).
+- Owner requirements have been consolidated for physical Display Hamper preparation, multi-field approximate search, direct barcode scan-to-detail, Bottom Sheet product detail, compact composition, applied price/discount/special-promotion rules, total formula, stock-zero collection resolution, commit-as-collection, edit confirmation only for new/changed lines, source snapshot updates and ED motion/feedback.
+- The specification includes the employee journey, experience opportunities, problem statements, PCR-01 implications and explicit unresolved design/technical questions.
+- **VS-01A state: Ready for owner review; not yet formally accepted/closed.**
+- No runtime capability, Display feature cache, Working State implementation, Supabase schema/RPC/RLS/Realtime write, Worker or Production change is claimed by this documentation slice.
+- **Next gate:** owner review/acceptance of VS-01A. On acceptance, begin VS-01B Design Exploration, starting with product discovery and selection. Do not implement runtime UI before VS-01B/01C/01D/01E acceptance gates.
