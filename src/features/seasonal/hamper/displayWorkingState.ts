@@ -2,7 +2,14 @@ import type { DisplayProduct, DisplayWorkingLine } from './displayHamperData';
 
 export function reconcileWorkingLine(line: DisplayWorkingLine, latest?: DisplayProduct): DisplayWorkingLine {
   if (!latest) return line.sourceMissing ? line : { ...line, sourceMissing: true };
-  if (latest.sourceFingerprint === line.sourceFingerprint && line.sourceMissing === latest.identityAmbiguous) return line;
+  const priceProjectionChanged = latest.displayPrice.effectiveUnitPrice !== line.appliedUnitPrice
+    || latest.displayPrice.regularUnitPrice !== (line.regularUnitPrice ?? null)
+    || latest.displayPrice.discountPercentage !== (line.discountPercentage ?? null)
+    || latest.displayPrice.raw !== line.rawDisplayPrice;
+  const identityChanged = latest.name !== line.name || latest.goldcode !== line.goldcode || latest.barcode !== line.barcode;
+  if (latest.sourceFingerprint === line.sourceFingerprint
+    && line.sourceMissing === latest.identityAmbiguous
+    && !priceProjectionChanged && !identityChanged) return line;
   const collectionState = latest.stock === 0 && line.stockAtSelection !== 0 && line.collectionState !== 'collected'
     ? 'needs-resolution'
     : line.collectionState === 'needs-resolution' && latest.stock !== 0 && latest.stock !== null

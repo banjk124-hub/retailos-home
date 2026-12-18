@@ -304,3 +304,6 @@ Commit remains gated by trusted server-side site scope, authenticated employee p
 PR #385's pre-merge remediation is tracked on the existing runtime branch. The current scope addresses the previously identified issues: bounded fuzzy search with identifier-safe ranking; strict numeric-unit price fallback; explicit discount metadata only for valid regular/program comparisons; localized price/subtotal/total refresh instead of a layout-shifting banner; and expanded parser fixtures.
 
 This does not close the physical-device gate. Before merge, review on real iOS Safari and Android Chrome must still verify scanner/camera lifecycle, responsive composition, focus restoration, motion/reduced-motion behavior, and real-world catalog/search relevance. No commit/RLS/Supabase write or Production scope is added.
+
+
+The runtime branch also extracts the Working State source-reconciliation rule into a pure unit-tested module. Fixtures cover missing source rows, source price/stock changes, stock-zero collection resolution, preservation of already-collected lines, identity ambiguity, and parser-version reprocessing when the underlying source fingerprint has not changed. Scanner contract checks protect the shared single-scan close boundary (presentation, camera lease release and session disposal).

@@ -49,8 +49,21 @@ assert.equal(resolvedAgain.collectionState, 'not-collected');
 const ambiguous = reconcileWorkingLine(baseLine, product({ identityAmbiguous: true }));
 assert.equal(ambiguous.sourceMissing, true);
 
+const parserReprocessed = reconcileWorkingLine(baseLine, product({
+  sourceFingerprint: 'source-v1',
+  displayPrice: { raw: 'SPOT: 9.000đ', effectiveUnitPrice: 9000, regularUnitPrice: 12000,
+    discountPercentage: 25, promotionNote: null, status: 'resolved', parserVersion: 5 },
+}));
+assert.equal(parserReprocessed.appliedUnitPrice, 9000);
+assert.equal(parserReprocessed.discountPercentage, 25);
+assert.equal(parserReprocessed.quantity, 3);
+
 const unchanged = reconcileWorkingLine(baseLine, product({
   sourceFingerprint: 'source-v1',
+  name: baseLine.name,
+  displayPrice: { raw: baseLine.rawDisplayPrice, effectiveUnitPrice: baseLine.appliedUnitPrice,
+    regularUnitPrice: baseLine.regularUnitPrice, discountPercentage: baseLine.discountPercentage,
+    promotionNote: null, status: 'resolved', parserVersion: 5 },
   identityAmbiguous: false,
 }));
 assert.equal(unchanged, baseLine);

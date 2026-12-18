@@ -239,7 +239,7 @@ Next: VS-01B, starting from the existing Display capability Spotlight. See [VS-0
 
 PR #385 remediation on the VS-01 runtime branch:
 
-- Search ranking now prioritizes exact barcode/Goldcode, then exact product name, prefix and substring matches. A bounded edit-distance fallback is limited to descriptive text fields and is not applied to numeric/identifier queries.
+- Search ranking now prioritizes exact barcode/Goldcode, then exact product name, prefix and substring matches. A bounded edit-distance fallback is limited to product names and runs only when no exact/prefix/substring candidate exists; identifier-like queries and long descriptive fields are not fuzzily matched.
 - Display price parser v5 accepts only a single unambiguous numeric unit price from the Seasonal GIÁ BÁN fallback; descriptive/multi-amount text is not treated as a price.
 - Applied discount percentage is exposed only when both the regular and program prices are ordinary numeric unit prices and the program price is lower. Special/non-unit offers continue to use the regular price and a promotion note; no gift/combo economics are inferred.
 - Product result, detail and composition surfaces show valid regular-price strike-through and discount metadata.
@@ -254,6 +254,6 @@ The current runtime branch contains the pre-merge corrections for the issues fou
 - Search ranking is isolated in a pure module with fixtures. Exact barcode/Goldcode and strong partial matches are evaluated first; bounded edit-distance matching is a fallback only when no strong candidate exists. Fuzzy matching is limited to product names and disabled for identifier-like queries.
 - Price parser v5 accepts only clear standalone numeric unit prices from the Seasonal GIÁ BÁN fallback. A discount percentage is emitted only for an ordinary numeric program price below a valid regular price; special and non-unit offers never receive an inferred discount.
 - Product result, detail and composition show regular-price comparison where valid. Source price changes animate only the affected price/subtotal and total regions; the layout-shifting banner is removed and Reduced Motion disables the animation.
-- Preflight includes parser and product-search fixtures.
+- Preflight includes parser, product-search and Working State reconciliation fixtures. Scanner contract checks also assert single-result closure waits for presentation, camera lease release and session disposal.
 
 This is source/test remediation only. It does not constitute catalog-scale relevance benchmarking or device acceptance. Real iOS Safari and Android Chrome review remains the next gate after exact-HEAD CI passes.
