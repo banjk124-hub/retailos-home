@@ -1,8 +1,9 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Barcode, Check, ChevronRight, History, Minus, Plus, Search, X } from 'lucide-react';
+import { ArrowLeft, Barcode, Check, ChevronRight, Minus, Plus, Search, X } from 'lucide-react';
 import {
   clearDisplayActiveWorkingState,
   deleteDisplayWorkingSession,
+  deleteAllDisplayWorkingSessions,
   getDisplayCatalogSnapshot,
   getDisplayWorkingScopeId,
   listDisplayWorkingSessions,
@@ -616,7 +617,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const deleteAllSavedSessions = async () => {
     if (!scopeId || savedSessions.length === 0 || !window.confirm('Xóa toàn bộ ' + savedSessions.length + ' phiên đã giữ? Phiên đang hoạt động và phiên gián đoạn không bị xóa.')) return;
     try {
-      for (const session of savedSessions) await deleteDisplayWorkingSession(scopeId, session.sessionId);
+      await deleteAllDisplayWorkingSessions(scopeId);
       await refreshWorkingSessions();
     } catch (error) {
       await refreshWorkingSessions();
