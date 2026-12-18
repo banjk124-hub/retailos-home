@@ -64,3 +64,8 @@ Canonical detailed record: [HMP-VS-01A — Display Business & Experience Discove
 ## VS-01B Design Exploration
 
 VS-01A is closed. The active exploration starts with [VS-01B-01 — Product Discovery & Selection](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). Three different experience architectures are compared; the preliminary recommendation is Search-led Catalog, with a Desktop workbench variant tested and a Seasonal-specific scanner presentation converging into the same Product Detail. No direction is owner-approved yet.
+
+
+## VS-01B owner direction update
+
+The active exploration includes Seasonal-origin Hamper and Self-selected Hamper as distinct entry contexts. Preserve Seasonal art/entry continuity for the former; give the latter its own art direction, background and interior layout while reusing shared business contracts where appropriate. Search-led and Workbench patterns remain responsive design candidates, not fixed Mobile/Desktop assignments. ED and PCR-01 jointly shape the design and evaluation. See [VS-01B-01 §14](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). No runtime implementation is authorized by this exploration.
