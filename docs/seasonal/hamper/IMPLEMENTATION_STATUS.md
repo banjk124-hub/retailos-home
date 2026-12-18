@@ -215,3 +215,10 @@ Audited DEV \`main\` source at \`10926a3d591eac74b9de696a6087e65a09412150\`:
 Correct next flow: existing Hamper Kit → existing Display capability Spotlight → Display workflow workspace → return to the same Hamper Kit context. The Spotlight is not a card for a pre-existing committed Hamper instance. Ordinary activation enters a new Working session; saved-session resumption remains explicit and separate. Do not create another card/entity or fabricate an existing record.
 
 Canonical evidence and design boundary: [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). No runtime change is included in this audit.
+
+
+## 15. VS-01A owner closure correction
+
+The owner subsequently confirmed VS-01A closed after PR #382 merge. The “ready for owner review / pending acceptance” status in §9 and the older next-gate statements are superseded. VS-01A business/experience requirements are accepted; VS-01B/01C/01D/01E own detailed design, prototype, parser fixtures and technical contracts. This does not authorize runtime or Supabase writes.
+
+Next: VS-01B, starting from the existing Display capability Spotlight. See [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
