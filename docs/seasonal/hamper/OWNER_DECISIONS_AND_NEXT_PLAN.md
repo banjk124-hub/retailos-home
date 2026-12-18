@@ -297,3 +297,10 @@ Implementation must preserve the existing Hamper Kit and Seasonal entry experien
 The first implementation slice is tracked in [PR #385](https://github.com/banjk124-hub/retailos-home/pull/385). The previous prototype PR #384 was merged into the documentation branch rather than DEV main; PR #385 is based directly on DEV main to correct that delivery gap.
 
 Commit remains gated by trusted server-side site scope, authenticated employee permission, authoritative commit/RLS contract and required recovery/idempotency behavior. Local Working State must never be represented as a committed Hamper. No Supabase schema/RPC/RLS/Realtime write or Production change is authorized by this direction.
+
+
+## 17. VS-01 pre-merge remediation record
+
+PR #385's pre-merge remediation is tracked on the existing runtime branch. The current scope addresses the previously identified issues: bounded fuzzy search with identifier-safe ranking; strict numeric-unit price fallback; explicit discount metadata only for valid regular/program comparisons; localized price/subtotal/total refresh instead of a layout-shifting banner; and expanded parser fixtures.
+
+This does not close the physical-device gate. Before merge, review on real iOS Safari and Android Chrome must still verify scanner/camera lifecycle, responsive composition, focus restoration, motion/reduced-motion behavior, and real-world catalog/search relevance. No commit/RLS/Supabase write or Production scope is added.

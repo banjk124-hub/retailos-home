@@ -11,7 +11,7 @@ const module = { exports: {} };
 vm.runInNewContext(javascript, { module, exports: module.exports });
 const { DISPLAY_PRICE_PARSER_VERSION, normalizeDisplaySearch, parseDisplayPrice } = module.exports;
 
-assert.equal(DISPLAY_PRICE_PARSER_VERSION, 4);
+assert.equal(DISPLAY_PRICE_PARSER_VERSION, 5);
 assert.equal(normalizeDisplaySearch('Đường Phố Bánh Mì'), 'duong pho banh mi');
 
 const fixtures = [
@@ -30,7 +30,13 @@ const fixtures = [
   { raw: 'SPOT: 10.900đ - điều kiện áp dụng theo đơn hàng', regular: '13.900', expected: 13900, note: 'điều kiện' },
   { raw: 'SPOT: 10.900đ\nTHE1: 9.900đ\nTHƯỜNG: 15.100đ', expected: 15100, note: 'SPOT:' },
   { raw: 'SPOT: Combo 2 - 82k', expected: null, note: 'Combo 2 - 82k' },
-  { raw: 'SPOT: 10.900đ', expected: 10900 },
+  { raw: 'SPOT: 10.900đ', regular: '13.900', expected: 10900, discount: 22 },
+  { raw: 'SPOT: 10.900đ\nTHƯỜNG: 13.900đ', expected: 10900, discount: 22 },
+  { raw: 'SPOT: 10.900đ - chỉ áp dụng khi mua từ 2 sản phẩm\nTHƯỜNG: 13.900đ', expected: 13900, note: 'chỉ áp dụng', discount: null },
+  { raw: 'SPOT: 10.900đ / 12.900đ\nTHƯỜNG: 15.100đ', expected: 15100, note: 'SPOT:', discount: null },
+  { raw: '', regular: '13.900đ', expected: null },
+  { raw: '', regular: 'Giá 13.900đ (tham khảo)', expected: null },
+  { raw: 'CLEAR: 19.000đ', regular: '25.000', expected: 19000, discount: null },
 ];
 
 for (const fixture of fixtures) {
@@ -40,6 +46,7 @@ for (const fixture of fixtures) {
   assert.equal(result.status, fixture.expected === null ? 'unresolved' : 'resolved', fixture.raw);
   assert.equal(result.parserVersion, DISPLAY_PRICE_PARSER_VERSION);
   if (fixture.note) assert.ok(result.promotionNote?.includes(fixture.note), fixture.raw);
+  if ('discount' in fixture) assert.equal(result.discountPercentage, fixture.discount, fixture.raw);
 }
 
 console.log('Hamper Display price parser fixtures passed:', fixtures.length);

@@ -1,9 +1,10 @@
-export const DISPLAY_PRICE_PARSER_VERSION = 4;
+export const DISPLAY_PRICE_PARSER_VERSION = 5;
 
 export type DisplayPrice = {
   raw: string;
   effectiveUnitPrice: number | null;
   regularUnitPrice: number | null;
+  discountPercentage: number | null;
   promotionNote: string | null;
   status: 'resolved' | 'unresolved';
   parserVersion: number;
@@ -17,15 +18,24 @@ function parseVietnameseAmount(value: string): number | null {
   const text = value.trim().replace(/\s/g, '').replace(/[₫đ]/gi, '');
   if (!text) return null;
   const compact = text.match(/^(\d+(?:[.,]\d{1,2})?)k$/i);
-  if (compact) return Math.round(Number(compact[1].replace(',', '.')) * 1000);
+  if (compact) {
+    const amount = Math.round(Number(compact[1].replace(',', '.')) * 1000);
+    return Number.isSafeInteger(amount) && amount > 0 ? amount : null;
+  }
   if (!/^\d{1,3}(?:[.,]\d{3})+$|^\d+$/.test(text)) return null;
   const parsed = Number(text.replace(/[.,]/g, ''));
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
-function amountFromLine(line: string): number | null {
-  const match = line.match(/(?:^|[:\s])(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d{1,2})?k?)(?:\s*(?:đ|₫|vnd))?(?:$|\s)/i);
-  return match ? parseVietnameseAmount(match[1]) : null;
+function parseStandaloneAmount(value: string): number | null {
+  const text = value.trim();
+  if (!/^(?:\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d{1,2})?k?)(?:\s*(?:đ|₫|vnd))?$/i.test(text)) return null;
+  return parseVietnameseAmount(text);
+}
+
+function amountFromLabeledLine(line: string): number | null {
+  const match = line.match(/^\s*(?:thường|giá thường|regular|clear|spot|the\s*1|the1|ctkm|khuyến mãi)\s*:\s*(.+)$/i);
+  return match ? parseStandaloneAmount(match[1]) : null;
 }
 
 function isSpecialOffer(text: string): boolean {
@@ -38,39 +48,50 @@ export function parseDisplayPrice(rawValue: string, regularPriceRaw = ''): Displ
   const regularLine = lines.find((line) => /^\s*(thường|giá thường|regular)\s*:/i.test(line));
   const clearLine = lines.find((line) => /^\s*clear\s*:/i.test(line));
   const programLines = lines.filter((line) => /^\s*(spot|the\s*1|the1|ctkm|khuyến mãi)\s*:/i.test(line));
-  const regularLinePrice = regularLine ? amountFromLine(regularLine) : null;
-  const sourceRegularPrice = amountFromLine(regularPriceRaw);
+  const regularLinePrice = regularLine ? amountFromLabeledLine(regularLine) : null;
+  const sourceRegularPrice = parseStandaloneAmount(regularPriceRaw);
   const regularUnitPrice = regularLinePrice ?? sourceRegularPrice;
   const specialLine = lines.find((line) => isSpecialOffer(line));
   let effectiveUnitPrice: number | null = null;
   let promotionNote: string | null = null;
+  let isOrdinaryProgramPrice = false;
 
   if (specialLine) {
     effectiveUnitPrice = regularUnitPrice;
     promotionNote = specialLine.replace(/^\s*(spot|the\s*1|the1|ctkm|khuyến mãi)\s*:\s*/i, '').trim() || specialLine;
   } else if (programLines.length > 0) {
-    const programPrices = programLines.map(amountFromLine);
+    const programPrices = programLines.map(amountFromLabeledLine);
     const distinctPrices = [...new Set(programPrices.filter((price): price is number => price !== null))];
     if (programLines.length === 1 && programPrices[0] !== null) {
       effectiveUnitPrice = programPrices[0];
+      isOrdinaryProgramPrice = true;
     } else if (programPrices.every((price) => price !== null) && distinctPrices.length === 1) {
       effectiveUnitPrice = distinctPrices[0];
+      isOrdinaryProgramPrice = true;
     } else {
       effectiveUnitPrice = regularUnitPrice;
       promotionNote = programLines.join(' · ');
     }
   } else if (clearLine) {
-    effectiveUnitPrice = amountFromLine(clearLine);
-  } else if (regularUnitPrice !== null) {
-    effectiveUnitPrice = regularUnitPrice;
-  } else if (lines.length === 1 && !isSpecialOffer(lines[0])) {
-    effectiveUnitPrice = amountFromLine(lines[0]);
+    effectiveUnitPrice = amountFromLabeledLine(clearLine);
+  } else if (regularLine) {
+    effectiveUnitPrice = regularLinePrice;
+  } else if (lines.length === 1) {
+    effectiveUnitPrice = parseStandaloneAmount(lines[0]);
   }
+
+  const discountPercentage = isOrdinaryProgramPrice
+    && regularUnitPrice !== null
+    && effectiveUnitPrice !== null
+    && effectiveUnitPrice < regularUnitPrice
+    ? Math.round(((regularUnitPrice - effectiveUnitPrice) / regularUnitPrice) * 100)
+    : null;
 
   return {
     raw,
     effectiveUnitPrice,
     regularUnitPrice,
+    discountPercentage,
     promotionNote,
     status: effectiveUnitPrice === null ? 'unresolved' : 'resolved',
     parserVersion: DISPLAY_PRICE_PARSER_VERSION,

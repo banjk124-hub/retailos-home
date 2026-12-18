@@ -233,3 +233,17 @@ Next: VS-01B, starting from the existing Display capability Spotlight. See [VS-0
 - Commit is intentionally unavailable pending trusted server-side site scope, employee authorization and authoritative commit/RLS/idempotency contract. No local action is described as a committed Hamper.
 - No stock reservation/decrement, duplicate source parser, Supabase schema/write, Worker or Production change is included.
 - Exact-head CI and owner inspection on physical iOS/Android devices remain required before merge. PR #385 is open; no deployment to DEV Pages is claimed.
+
+
+## 17. VS-01 pre-merge remediation — search, price and ED feedback
+
+PR #385 remediation on the VS-01 runtime branch:
+
+- Search ranking now prioritizes exact barcode/Goldcode, then exact product name, prefix and substring matches. A bounded edit-distance fallback is limited to descriptive text fields and is not applied to numeric/identifier queries.
+- Display price parser v5 accepts only a single unambiguous numeric unit price from the Seasonal GIÁ BÁN fallback; descriptive/multi-amount text is not treated as a price.
+- Applied discount percentage is exposed only when both the regular and program prices are ordinary numeric unit prices and the program price is lower. Special/non-unit offers continue to use the regular price and a promotion note; no gift/combo economics are inferred.
+- Product result, detail and composition surfaces show valid regular-price strike-through and discount metadata.
+- Source price changes update the affected composition price region and total locally. The previous layout-shifting source banner is removed; Reduced Motion disables the price transition.
+- Added parser fixtures for ambiguous amounts, strict source fallback and discount eligibility.
+
+These changes are implementation remediation, not physical-device acceptance. Search relevance still requires evaluation against a representative store catalog; price fixtures still require owner-verified source examples. iOS Safari, Android Chrome, tablet, assistive-technology and camera lifecycle acceptance remain outstanding.
