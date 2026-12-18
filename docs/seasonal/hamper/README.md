@@ -84,3 +84,10 @@ The Seasonal → Hamper Kit opening transition and Hamper Kit UI already exist. 
 ## VS-01 implementation audit correction
 
 The existing Hamper Kit contains a \`Hamper trưng bày\` capability Spotlight, not a card for an already-created Hamper record. In current source it is a static article with focus/scroll behavior; no Display workflow is connected. The next step is to make this existing Spotlight the entry to the Display workspace and provide a return to the same Hamper Kit context. No new card/entity or redesign of Seasonal → Hamper Kit is needed. See [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+
+
+## VS-01A closure status correction
+
+The owner subsequently confirmed VS-01A closed after PR #382 merge. Earlier “ready for owner review” wording is historical and superseded. VS-01A business/experience requirements are accepted; detailed View design and prototype continue under VS-01B onward. No runtime implementation is implied.
+
+The current next step is VS-01B, beginning from the existing Display capability Spotlight in Hamper Kit. See [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
