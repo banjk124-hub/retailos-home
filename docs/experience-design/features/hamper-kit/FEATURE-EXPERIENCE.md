@@ -422,3 +422,14 @@ Use the existing card and target record from implementation evidence; do not inv
 ## 23. VS-01 source audit — actual Display entry point
 
 The existing Hamper Kit `Hamper trưng bày` card is the Display capability Spotlight. Current source renders it as a static article with focus/scroll behavior only; it does not open a pre-existing Hamper record and no Display workflow runtime exists. Continue from that existing Spotlight into the Display workspace and return to the same Hamper Kit context. Do not create another card/entity or redesign the existing Seasonal/Hamper Kit opening. Canonical evidence: [VS-01B-01 §17](../../../seasonal/hamper/view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+
+
+## 24. VS-01B-02 — Display workspace and Giỏ Hamper
+
+The Display workspace design is specified in [HMP-VS-01B-02](../../../seasonal/hamper/view-specs/VS-01B-02-DISPLAY-WORKSPACE.md), with an [interactive mock prototype](../../../seasonal/hamper/view-specs/VS-01B-02-prototype.html).
+
+The selected model is one continuous discovery workspace and one Giỏ Hamper View with compact/expanded presentation states. The compact view appears only after the first successful add and displays line count, unit count and applied total. It expands in place by tap/click or upward swipe; Product Detail remains a separate Bottom Sheet and has exclusive overlay/gesture/focus priority. There are no Catalog/Composition tabs.
+
+The Session Switcher is separate from the basket. Empty workspace is ephemeral and is not a saved session. A session begins with the first product add; multiple non-empty local Working Sessions can be explicitly selected and resumed, and starting fresh must not clear older sessions. This design exposes a required gap in the current single-record Working State store and requires a safe, idempotent migration before runtime acceptance.
+
+This is a design/prototype artifact only. The HTML prototype uses mock data and does not prove source integration, IndexedDB persistence, scanner lifecycle, commit behavior, physical-device quality or runtime acceptance. See the canonical specification for the complete ED/PCR-01, motion, accessibility and acceptance contracts.
