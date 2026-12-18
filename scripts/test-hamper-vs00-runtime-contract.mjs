@@ -19,7 +19,11 @@ assert.doesNotMatch(page, /kind:\s*'push'[\s\S]{0,180}hamper/i);
 
 assert.match(workspace, /entryRef/);
 assert.match(workspace, /placeholderRef/);
-assert.match(workspace, /card\.animate\(/);
+assert.match(workspace, /card\.animate\(/); // Hamper Kit entry morph remains owned by its workspace.
+assert.match(workspace, /createPortal\(/);
+assert.match(workspace, /displayOverlayRef/);
+assert.match(workspace, /overlay\.animate\(/);
+assert.match(workspace, /overlay\.querySelectorAll<HTMLElement>\('\[data-display-reveal\]'\)/);
 assert.match(workspace, /workspaceRef/);
 assert.match(workspace, /data-hamper-reveal/);
 assert.match(workspace, /data-capability-card=\{item.id\}/);
@@ -35,7 +39,8 @@ assert.match(workspace, /onClick=\{\(\) => \{ if \(item\.id === 'display'\) open
 assert.match(workspace, /const openDisplay = useCallback/);
 assert.match(workspace, /const closeDisplay = useCallback/);
 assert.match(workspace, /displayCardRef\.current\.getBoundingClientRect\(\)/);
-assert.match(workspace, /is-display-open/);
+assert.match(workspace, /is-display-source/);
+assert.doesNotMatch(workspace, /is-display-open/);
 assert.match(workspace, /<DisplayHamperWorkspace/);
 assert.match(workspace, /useShellNavigationOverlay\(displayPhase !== 'closed'\)/);
 assert.match(workspace, /rail\.scrollTo\(\{ left, behavior:/);
@@ -97,8 +102,10 @@ assert.match(dock, /liquid-dock__compact-toggle/);
 assert.match(dockCss, /\.liquid-dock\.is-compact/);
 assert.match(dockCss, /prefers-reduced-motion:reduce/);
 assert.match(workspaceCss, /scroll-snap-type:x mandatory/);
-assert.match(workspaceCss, /hamper-capability\.is-display-open>:not\(\.display-hamper\)\{display:none/);
-assert.match(workspaceCss, /hamper-capability\.is-display-open>\.display-hamper\{position:absolute/);
+assert.match(workspaceCss, /hamper-capability\.is-display-source\{visibility:hidden;pointer-events:none\}/);
+assert.match(workspaceCss, /hamper-display-overlay\{[\s\S]*position:fixed;inset:0;z-index:10000/);
+assert.match(workspaceCss, /hamper-display-overlay--opening>\.display-hamper\{opacity:0\}/);
+assert.doesNotMatch(workspaceCss, /hamper-capability\.is-display-open/);
 assert.match(displayCss, /height:min\(56dvh,480px\);max-height:min\(56dvh,480px\);min-height:220px/);
 assert.match(displayCss, /\.display-hamper__composition-foot\{flex:0 0 auto/);
 assert.match(displayCss, /\.display-hamper__lines\{flex:1;min-height:0;overflow:auto/);
