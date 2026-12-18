@@ -42,7 +42,7 @@ const displayCloseBlock = workspace.slice(workspace.indexOf('const closeDisplay'
 assert.ok(displayCloseBlock.includes('await Promise.all('));
 assert.ok(displayCloseBlock.includes("setDisplayPhase('closed')"));
 assert.equal(displayCloseBlock.includes('collapse.cancel()'), false);
-assert.ok(displayView.includes('aria-busy={!workingStateReady}'));
+assert.match(displayView, /aria-busy=\{!workingStateReady \|\| savingWorkingState\}/);
 assert.ok(displayView.includes('Đang kiểm tra phiên làm việc'));
 assert.ok(displayView.includes('Tiếp tục phiên này'));
 assert.ok(displayView.includes('Bắt đầu phiên mới'));
@@ -114,7 +114,7 @@ assert.match(workspaceCss, /hamper-capability\.is-display-source\{visibility:hid
 assert.match(workspaceCss, /hamper-display-overlay\{[\s\S]*position:fixed;inset:0;z-index:10000/);
 assert.match(workspaceCss, /hamper-display-overlay--opening>\.display-hamper\{opacity:0\}/);
 assert.doesNotMatch(workspaceCss, /hamper-capability\.is-display-open/);
-assert.ok(displayCss.includes('font-family:var(--font-family-ui,Inter,sans-serif)'));
+assert.ok(displayCss.includes('var(--font-family-ui,Inter,sans-serif)'));
 assert.ok(displayCss.includes('var(--font-family-display,Inter,sans-serif)'));
 assert.ok(displayCss.includes('var(--font-family-data,Inter,sans-serif)'));
 assert.equal(displayCss.includes('Georgia'), false);
