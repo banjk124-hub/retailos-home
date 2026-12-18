@@ -73,7 +73,7 @@ assert.match(displayView, /searchDisplayProducts/);
 assert.match(displayView, /resumeSavedSession/);
 assert.match(displayView, /reconcileWorkingLine/);
 assert.match(displayView, /const latest = productById\.get\(detail\.rowId\)/);
-assert.match(displayView, /if \(!product \|\| product\.identityAmbiguous \|\| product\.stock === 0\) return/);
+assert.match(displayView, /if \(!product \|\| product\.identityAmbiguous \|\| \(product\.stock !== null && product\.stock <= 0\)\) return/);
 assert.match(displayView, /detailUnavailable/);
 assert.match(displayView, /display-hamper__detail-dialog/);
 assert.match(displayView, /data-dialog-initial-focus/);

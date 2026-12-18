@@ -233,6 +233,14 @@
   white-space: nowrap;
 }
 
+.display-hamper-basket__promotion-note {
+  max-width: 220px;
+  color: #9b6c50;
+  font-size: var(--font-size-meta, .75rem);
+  line-height: 1.4;
+  text-align: right;
+}
+
 .display-hamper-basket__line-price .is-unresolved,
 .display-hamper-basket__footer .is-unresolved {
   color: #9b594b;
