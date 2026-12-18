@@ -477,6 +477,31 @@ export async function deleteDisplayWorkingSession(userId: string, sessionId: str
   }
 }
 
+/** Delete all retained sessions for one scope in a single IndexedDB transaction.
+ * The active checkpoint is deliberately stored separately and is never touched here.
+ */
+export async function deleteAllDisplayWorkingSessions(userId: string): Promise<void> {
+  const db = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(WORKING_SESSIONS_STORE, 'readwrite');
+      const store = tx.objectStore(WORKING_SESSIONS_STORE);
+      const cursor = store.index('by-user').openKeyCursor(IDBKeyRange.only(userId));
+      cursor.onsuccess = () => {
+        const current = cursor.result;
+        if (!current) return;
+        store.delete(current.primaryKey);
+        current.continue();
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Không thể xóa các Working Session đã giữ.'));
+      tx.onabort = () => reject(tx.error ?? new Error('Working Session bulk delete aborted.'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
 export async function readDisplayActiveWorkingState(userId: string): Promise<DisplayWorkingState | undefined> {
   const db = await openDatabase();
   try {
