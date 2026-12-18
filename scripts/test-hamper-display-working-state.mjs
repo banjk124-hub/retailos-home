@@ -50,6 +50,7 @@ const ambiguous = reconcileWorkingLine(baseLine, product({ identityAmbiguous: tr
 assert.equal(ambiguous.sourceMissing, true);
 
 const parserReprocessed = reconcileWorkingLine(baseLine, product({
+  name: baseLine.name,
   sourceFingerprint: 'source-v1',
   displayPrice: { raw: 'SPOT: 9.000đ', effectiveUnitPrice: 9000, regularUnitPrice: 12000,
     discountPercentage: 25, promotionNote: null, status: 'resolved', parserVersion: 5 },
