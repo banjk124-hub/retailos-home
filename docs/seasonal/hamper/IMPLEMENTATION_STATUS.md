@@ -222,3 +222,13 @@ Canonical evidence and design boundary: [VS-01B-01 §17](./view-specs/VS-01B-01-
 The owner subsequently confirmed VS-01A closed after PR #382 merge. The “ready for owner review / pending acceptance” status in §9 and the older next-gate statements are superseded. VS-01A business/experience requirements are accepted; VS-01B/01C/01D/01E own detailed design, prototype, parser fixtures and technical contracts. This does not authorize runtime or Supabase writes.
 
 Next: VS-01B, starting from the existing Display capability Spotlight. See [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+
+
+## 16. VS-01 Display runtime implementation — 2026-12-18
+
+- Owner direction now authorizes proceeding from the VS-01B inspectable prototype into the specific Display runtime journey using the accepted VS-01A rules and the joint ED/PCR-01 constraints. This supersedes the earlier planning-only statements for this Display slice.
+- PR #384 was merged into the documentation branch, not DEV main; its source therefore did not reach the app. PR #385 is the corrected implementation PR based directly on current DEV main.
+- PR #385 implements same-card Spotlight morph/return, Display-owned projection from Seasonal Derived Cache, versioned price interpretation, multi-field search, Product Detail, add/quantity, composition, source-refresh and stock-zero resolution, shared-engine scan-to-detail, and account-scoped local Working State with explicit resume/exit decisions.
+- Commit is intentionally unavailable pending trusted server-side site scope, employee authorization and authoritative commit/RLS/idempotency contract. No local action is described as a committed Hamper.
+- No stock reservation/decrement, duplicate source parser, Supabase schema/write, Worker or Production change is included.
+- Exact-head CI and owner inspection on physical iOS/Android devices remain required before merge. PR #385 is open; no deployment to DEV Pages is claimed.

@@ -286,3 +286,14 @@ The next experience seam is the existing Display Spotlight → Display workflow 
 The owner subsequently confirmed VS-01A closed after PR #382 was merged. This supersedes the pending-acceptance wording in §8 and earlier status references. The business and experience discovery requirements are accepted; detailed view design, prototype, parser fixtures and technical contracts remain downstream VS-01B/01C/01D/01E work. No runtime or database authorization is implied.
 
 Next work is VS-01B, beginning from the existing Display capability Spotlight inside the existing Hamper Kit, as specified in [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+
+
+## 16. Owner direction — proceed from VS-01B prototype into Display runtime implementation
+
+On 2026-12-18 the owner directed implementation to proceed using the already agreed VS-01A business rules, VS-01B exploration, ED principles and PCR-01 data/state contracts. This supersedes the earlier planning-only / no-runtime wording for the specific existing Display Spotlight → Display workspace journey; it does not authorize unrelated feature work or waive the security and commit gates below.
+
+Implementation must preserve the existing Hamper Kit and Seasonal entry experience, open from the existing Display Spotlight, use the Seasonal Derived Cache as the source of truth, keep a Display-owned derived projection, maintain a separate local Working State, use the shared scanner engine with a Seasonal-owned presentation, and restore the same Hamper Kit context on exit.
+
+The first implementation slice is tracked in [PR #385](https://github.com/banjk124-hub/retailos-home/pull/385). The previous prototype PR #384 was merged into the documentation branch rather than DEV main; PR #385 is based directly on DEV main to correct that delivery gap.
+
+Commit remains gated by trusted server-side site scope, authenticated employee permission, authoritative commit/RLS contract and required recovery/idempotency behavior. Local Working State must never be represented as a committed Hamper. No Supabase schema/RPC/RLS/Realtime write or Production change is authorized by this direction.
