@@ -17,3 +17,5 @@
 @keyframes display-session-pop{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
 @media(max-width:700px){.display-hamper__session-switcher{width:min(310px,calc(100vw - 24px));max-height:min(48dvh,360px);padding:8px}}
 @media(prefers-reduced-motion:reduce){.display-hamper__session-switcher{animation:none}}
+
+.display-hamper__session-row:active:not(:disabled),.display-hamper__session-delete:active,.display-hamper__session-delete-all:active:not(:disabled),.display-hamper__session-new:active{transform:scale(.98)}
