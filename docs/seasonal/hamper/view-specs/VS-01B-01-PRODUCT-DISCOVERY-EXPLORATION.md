@@ -409,3 +409,58 @@ A deeper source search confirmed the existing scanner handoff pattern:
 **Seasonal implementation implication:** create a feature-owned Seasonal scanner presentation that uses the existing `useScannerEngine`/camera-lease/session boundary, starts the lease synchronously from the user's scan action, and keeps the camera mounted until the engine's terminal lifecycle is satisfied. Do not import Home's `BarcodeScanner` as the Seasonal surface; do not clone the decoder/session or weaken the close gate. Reuse lifecycle contracts and design a new Seasonal visual geometry.
 
 The exact scanner support policy by platform, audio unlock requirements, camera request defaults, and close/disposal callbacks must be traced again at VS-01D/01F implementation planning. This document does not yet authorize any scanner source change.
+
+
+## 14. Owner direction update — Hybrid Experience and Self-selected Hamper
+
+**Owner direction received:** do not lock the entire Display experience to A or B. Explore a hybrid experience and let the actual task, content density and viewport determine the composition. The previous §11 recommendation of A as the single baseline is superseded by this section. A remains a strong search interaction candidate; B remains a workbench candidate, but neither is globally preselected.
+
+### 14.1 Two Hamper entry contexts are now in scope
+
+Explore both entry contexts as first-class experience paths:
+
+1. **Seasonal-origin Hamper:** retain the existing HamperKit-style opening relationship from Seasonal. Preserve the Seasonal art direction, background/visual continuity and seasonal character as the user enters the Hamper workspace. The interior composition should feel authored for that Seasonal context rather than becoming a generic catalog screen.
+2. **Self-selected Hamper:** include the ability to open/work on a Hamper assembled through self-selection. Use the same recognizable HamperKit opening/entry principle where appropriate, but do not inherit the Seasonal background, art treatment or interior layout by default. This path needs its own considered visual identity and an interior arrangement optimized for product discovery, selection and composition.
+
+These are distinct experience contexts, not permission to create separate business engines or duplicate the Hamper domain model. Reuse shared business operations and state contracts where they are genuinely the same; allow presentation, art direction, information hierarchy and spatial composition to differ where the job and context require it. Do not assume the self-selected path is a stripped-down Seasonal page.
+
+### 14.2 Responsive composition is an evaluated design decision
+
+The final design may combine A and B differently across Desktop, Tablet and Mobile. Do not hard-code “A = Mobile, B = Desktop” as a decision before testing. Evaluate the actual available viewport, input method, keyboard presence, task frequency, content density, basket awareness and independent scroll needs.
+
+Candidate combinations to explore include:
+- Search-led result canvas with a compact persistent basket summary.
+- Desktop split workbench only where the viewport provides enough useful width without compressing product recognition.
+- Mobile single-primary-surface with a compact basket/total affordance or deliberate transition to composition.
+- Context-sensitive composition differences between Seasonal-origin and Self-selected Hamper while retaining consistent core interaction grammar.
+
+The design should select the simplest composition that preserves the required context and task efficiency at each responsive range. Breakpoints and layout switches must be justified by observed behavior, not device labels alone.
+
+### 14.3 Preserve visual authorship; do not flatten the two contexts
+
+- Seasonal-origin must preserve the Seasonal art/visual language and continuity that make the HamperKit entry meaningful.
+- Self-selected must receive its own coherent art direction, background treatment and internal layout; it may share visual primitives but must not be forced into Seasonal's visual metaphor.
+- Shared interaction components must not erase the distinct identity of each entry context.
+- Explore the visual direction as part of the experience, not as a final skin applied after layout decisions.
+
+### 14.4 ED and PCR-01 jointly determine the solution
+
+ED determines the job, journey, entry/exit continuity, information architecture, view composition, art direction, responsive behavior, interaction grammar, motion, focus/accessibility and meaningful states for both paths.
+
+PCR-01 is designed alongside ED and constrains the experience where source truth, freshness, cache ownership, incremental/background processing, Working State, explicit resume, commit/revision, reconciliation, offline recovery and archive lifecycle affect what the user can safely see or do. Background work remains silent and must not overwrite Working State. The visual design must not imply capabilities or data freshness that the underlying contracts cannot guarantee.
+
+Neither ED nor PCR-01 is a late-stage checklist. Their constraints and opportunities must shape each exploration and prototype iteration. Where a design alternative conflicts with a fixed business/data contract, revise the design rather than weakening the contract.
+
+### 14.5 Updated prototype and evaluation scope
+
+VS-01B-02 must now compare discovery interaction patterns in both entry contexts, not just a generic catalog. At minimum, evaluate:
+- Seasonal-origin entry preserving Seasonal visual continuity.
+- Self-selected Hamper entry with its own art/background and interior layout.
+- Search-led and workbench combinations across realistic Desktop/Tablet/Mobile viewports.
+- Search → result recognition → Product Detail → Add → return to exact context.
+- Basket awareness without stealing priority from discovery.
+- Scanner as a direct parallel action converging on the same Product Detail, with the existing scanner engine and camera lifecycle protected.
+
+Evaluate task completion time, candidate recognition errors, repeated-add efficiency, context restoration, responsive usability, visual coherence, motion/focus stability and PCR-01 correctness. Do not choose a single global A/B direction based on static screenshots alone.
+
+**Current authorization:** design exploration and inspectable prototypes only. No runtime UI, dependency, scanner-engine, cache/schema, Worker, database or Production changes are authorized by this direction update.
