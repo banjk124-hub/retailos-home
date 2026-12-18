@@ -305,9 +305,6 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     sessionIdRef.current = savedWorking.sessionId;
     createdAtRef.current = savedWorking.createdAt;
     const reconciledLines = savedWorking.lines.map((line) => reconcileWorkingLine(line, productById.get(line.rowId)));
-    if (reconciledLines.some((line, index) => line.appliedUnitPrice !== savedWorking.lines[index].appliedUnitPrice)) {
-      setSourceNotice('Nguồn Seasonal đã thay đổi trong thời gian phiên được lưu. Giá và trạng thái nguồn đã được đối soát trước khi tiếp tục.');
-    }
     persistWorkingRef.current = true;
     persistedFingerprintRef.current = null;
     setWorkingStateError('');
@@ -521,7 +518,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
               <div className="display-hamper__line-main"><strong>{line.name}</strong><small>{line.goldcode} · {line.barcode || 'Chưa có barcode'}</small>
                 <div className="display-hamper__line-controls"><button type="button" onClick={() => changeQuantity(line.rowId, -1)} aria-label="Giảm số lượng"><Minus size={12} /></button><b>{line.quantity}</b><button type="button" onClick={() => changeQuantity(line.rowId, 1)} aria-label="Tăng số lượng"><Plus size={12} /></button><button type="button" className="display-hamper__remove" onClick={() => removeLine(line.rowId)}>Bỏ</button></div>
               </div>
-              <div className="display-hamper__line-price" key={String(line.appliedUnitPrice) + ':' + String(line.regularUnitPrice) + ':' + String(line.discountPercentage) + ':' + String(line.quantity)}>{line.appliedUnitPrice === null ? <span>Chưa xác định giá</span> : <>{line.discountPercentage !== null && line.regularUnitPrice !== null && <small className="display-hamper__regular-price"><s>{money(line.regularUnitPrice)}</s> · -{line.discountPercentage}%</small>}<small>{money(line.appliedUnitPrice)} × {line.quantity}</small><strong>{money(line.appliedUnitPrice * line.quantity)}</strong></>}</div>
+              <div className="display-hamper__line-price" key={String(line.appliedUnitPrice) + ':' + String(line.regularUnitPrice) + ':' + String(line.discountPercentage) + ':' + String(line.quantity)}>{line.appliedUnitPrice === null ? <span>Chưa xác định giá</span> : <>{line.discountPercentage != null && line.regularUnitPrice != null && <small className="display-hamper__regular-price"><s>{money(line.regularUnitPrice)}</s> · -{line.discountPercentage}%</small>}<small>{money(line.appliedUnitPrice)} × {line.quantity}</small><strong>{money(line.appliedUnitPrice * line.quantity)}</strong></>}</div>
               {line.sourceMissing && <div className="display-hamper__line-warning">Nguồn hoặc định danh sản phẩm đã thay đổi. Giữ nguyên ý định; cần xác minh trước khi tiếp tục.</div>}
               {line.collectionState === 'needs-resolution' && <div className="display-hamper__collection-resolution"><strong>Snapshot mới báo tồn bằng 0</strong><span>Sản phẩm này đã được gom thực tế hay chỉ chọn tham chiếu?</span><div><button type="button" onClick={() => resolveCollection(line.rowId, false)}>Chưa gom · Bỏ dòng</button><button type="button" onClick={() => resolveCollection(line.rowId, true)}><Check size={13} /> Đã gom · Giữ lại</button></div></div>}
             </article>)}
