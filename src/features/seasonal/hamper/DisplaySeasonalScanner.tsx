@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type AnimationEvent } from 'react';
+import { useMotionState } from '../../../shared/motion';
 import { AlertTriangle, Camera, Flashlight, FlashlightOff, X } from 'lucide-react';
 import type { ScannerLifecycleEvent } from '../../../platform/scanner/contracts';
 import type { CameraLeaseRequest } from '../../../shared/services/cameraSession';
@@ -15,6 +16,7 @@ type Props = {
 };
 
 export function DisplaySeasonalScanner({ cameraLeaseRequest, onDetected, onClose }: Props) {
+  const { prefersReducedMotion } = useMotionState();
   const [isClosing, setIsClosing] = useState(false);
   const [exitFrame, setExitFrame] = useState<string | null>(null);
   const reticleRef = useRef<HTMLDivElement>(null);
@@ -104,9 +106,9 @@ export function DisplaySeasonalScanner({ cameraLeaseRequest, onDetected, onClose
     const timeout = window.setTimeout(() => {
       milestonesRef.current.presentation = true;
       tryCompleteClose();
-    }, 420);
+    }, prefersReducedMotion ? 0 : 420);
     return () => window.clearTimeout(timeout);
-  }, [isClosing]);
+  }, [isClosing, prefersReducedMotion]);
 
   return (
     <section ref={dialogRef} tabIndex={-1} className={'display-seasonal-scanner' + (isClosing ? ' is-closing' : '')}

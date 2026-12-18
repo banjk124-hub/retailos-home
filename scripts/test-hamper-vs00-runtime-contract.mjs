@@ -170,6 +170,8 @@ assert.match(displayScannerCss, /display-scanner-scanline/);
 assert.match(displayScannerCss, /aria-pressed="true"/);
 assert.match(displayScannerCss, /:focus-visible/);
 assert.match(displayScannerCss, /prefers-reduced-motion:reduce/);
+assert.match(displayScanner, /useMotionState/);
+assert.match(displayScanner, /prefersReducedMotion \? 0 : 420/);
 assert.match(displayScanner, /mode: 'single'/);
 assert.match(displayScanner, /milestones\.closeStarted && milestones\.presentation && milestones\.cameraLeaseReleased && milestones\.disposed/);
 assert.match(displayScanner, /onCloseRef\.current\(\)/);
