@@ -610,3 +610,12 @@ The existing HMP-VS-00 contract test explicitly protects the three peer capabili
 The runtime implementation refines the exploration requirement into a bounded two-pass strategy: exact/prefix/substring matching runs first across identifiers and descriptive fields; fuzzy matching is attempted only if that pass returns no candidate. Fuzzy matching is limited to product-name tokens, with a bounded edit distance, and is disabled for identifier-like queries. This protects barcode/Goldcode precision and avoids fuzzy-scanning long multiline product information on every keystroke.
 
 This is an implementation constraint, not proof of production-catalog relevance. The representative catalog must still be used to assess false positives, missed candidates and response time during the physical-device acceptance phase.
+
+
+## 20. VS-01B-02 — consolidated Display workspace direction
+
+The next design artifact is [HMP-VS-01B-02 — Display Workspace & Giỏ Hamper](./VS-01B-02-DISPLAY-WORKSPACE.md), accompanied by an [interactive prototype](./VS-01B-02-prototype.html).
+
+This specification supersedes the earlier open exploration of Catalog/Composition switching and resolves the basket as one View with compact and expanded presentation states. Product discovery remains continuous; Giỏ Hamper appears after the first successful add, and Product Detail retains exclusive Bottom Sheet priority. The Session Switcher is a separate explicit recovery control. The owner clarification and complete interaction contract are recorded in VS-01B-02 and Owner Decisions §18.
+
+VS-01B-01 remains the research/exploration record and its alternatives are historical evidence, not a competing final layout. VS-01B-02 is proposed for owner review; no further runtime refactor or persistence migration is authorized merely by the prototype.
