@@ -297,3 +297,16 @@ The refinement is CSS-only and scoped to `.display-hamper`:
 - Add narrow-phone rules (including 380px and below), tablet behavior and a wider desktop layout; no horizontal scrolling should be introduced by the typography changes.
 
 The change is presentation-only. Responsive browser evidence and physical-device review remain required to confirm there is no text clipping or unexpected vertical overflow at narrow viewport sizes.
+
+
+## 22. VS-01B-02 — Display workspace and Giỏ Hamper design gate
+
+**Design artifact status:** specification and interactive mock prototype prepared on 2026-12-18. Canonical specification: [VS-01B-02](./view-specs/VS-01B-02-DISPLAY-WORKSPACE.md); [interactive prototype](./view-specs/VS-01B-02-prototype.html).
+
+The owner selected a continuous product-discovery workspace with one Giỏ Hamper View that has compact and expanded presentations. The compact view appears only after the first successful add and shows line count, unit count and applied total. Tap/click or upward swipe expands the same basket; Product Detail remains a separate Bottom Sheet and takes priority. The old Catalog/Composition tab split is superseded for the Display workspace.
+
+The specification also closes the empty-workspace/session distinction: no saved session exists until the first product is added; multiple non-empty local Working Sessions are recoverable only through explicit Session Switcher selection; starting fresh must preserve earlier sessions. The current single-record IndexedDB implementation therefore remains a migration/implementation gap, not an accepted multi-session implementation.
+
+**Current DEV main audited for this design slice:** `1dc0d3b7fd54f1333bb3ae26672bf4740f9ca167`. The existing Display runtime and its CSS are evidence to reconcile, not a design approval. No runtime source, IndexedDB schema, Supabase contract, scanner engine, Production deployment or merge was changed by this specification/prototype work.
+
+**Acceptance gate:** owner review of VS-01B-02 is required before the next bounded runtime refactor. Browser mock interactions do not establish real source-data correctness, persistence, CI, assistive-technology acceptance or physical iOS/Android behavior.
