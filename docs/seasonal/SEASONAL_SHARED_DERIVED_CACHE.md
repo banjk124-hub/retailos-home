@@ -48,3 +48,7 @@ Home status indicators read the committed Shared Cache and Seasonal processing d
 ## Hamper downstream owner decisions — 2026-12-18
 
 See [Hamper Owner Decisions & Next Plan](./hamper/OWNER_DECISIONS_AND_NEXT_PLAN.md). Seasonal remains the normalized source authority and preserves raw GIÁ BÁN HIỂN THỊ; Hamper owns its price/promotion interpretation in a feature-derived projection. Display and Customer reconcile every relevant source-derived field on a new Seasonal snapshot, not price alone. Each capability owns incremental processing and must not overwrite Working State. Use one architecture for approximately 7k to 30k rows. No ETL re-audit or alternate price dataset is a Hamper prerequisite.
+
+## Display consumer contract refinement — 2026-12-18
+
+The Display-specific business interpretation and selected-field projection are documented in [HMP-VS-01A Display Discovery](./hamper/view-specs/VS-01A-DISPLAY-DISCOVERY.md). Seasonal continues to preserve the 11-column source and raw `GIÁ BÁN HIỂN THỊ`; Display owns applied-price, regular-price, promotion-note and discount-presentation interpretation. A stock snapshot is source availability, not a record of physical collection. Display resolves stock-zero changes against its local Working State and must not rewrite committed Hamper content after commit.
