@@ -113,6 +113,7 @@
 .hamper-capability[data-capability-card="display"]:focus-visible{outline:3px solid #F0B977;outline-offset:4px;z-index:4}
 .hamper-display-expansion{position:fixed;inset:0;z-index:70;overflow:hidden;transform-origin:top left;background:#F8F1E7;box-shadow:0 24px 70px rgba(39,10,15,.22);will-change:transform,border-radius}
 .hamper-display-expansion.is-opening,.hamper-display-expansion.is-closing{pointer-events:none}
+.hamper-display-expansion.is-opening .display-hamper{visibility:hidden}
 .hamper-display-expansion .display-hamper{min-height:100dvh}
 @media(prefers-reduced-motion:reduce){
   .hamper-display-expansion{transform:none!important}
