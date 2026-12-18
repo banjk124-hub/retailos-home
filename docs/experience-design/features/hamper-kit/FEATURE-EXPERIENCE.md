@@ -421,7 +421,7 @@ Use the existing card and target record from implementation evidence; do not inv
 
 ## 23. VS-01 source audit — actual Display entry point
 
-The existing Hamper Kit `Hamper trưng bày` card is the Display capability Spotlight. Current source renders it as a static article with focus/scroll behavior only; it does not open a pre-existing Hamper record and no Display workflow runtime exists. Continue from that existing Spotlight into the Display workspace and return to the same Hamper Kit context. Do not create another card/entity or redesign the existing Seasonal/Hamper Kit opening. Canonical evidence: [VS-01B-01 §17](../../../seasonal/hamper/view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+**Supersession:** this verified source audit supersedes §§21–22 where they describe a Self-selected Hamper card/record or a separate Hamper entity. The existing Hamper Kit `Hamper trưng bày` card is the Display capability Spotlight. Current source renders it as a static article with focus/scroll behavior only; it does not open a pre-existing Hamper record and no Display workflow runtime exists. Continue from that existing Spotlight into the Display workspace and return to the same Hamper Kit context. Do not create another card/entity or redesign the existing Seasonal/Hamper Kit opening. Canonical evidence: [VS-01B-01 §17](../../../seasonal/hamper/view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
 
 
 ## 24. VS-01B-02 — Display workspace and Giỏ Hamper
