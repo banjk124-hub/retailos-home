@@ -242,3 +242,14 @@ The above does not alter the shared security, commit, revision, archive, cache o
 VS-01A was accepted and merged through PR #382. The first VS-01B exploration slice is [HMP-VS-01B-01 — Product Discovery & Selection](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). It compares three materially different discovery architectures (Search-led Catalog, Persistent Discovery Workbench and Intent-first Scan & Search Dock), audits the current scanner boundary, records targeted external research and proposes a baseline for prototype testing.
 
 This is an exploration proposal only. No visual direction, component source, dependency, scanner-engine change or runtime UI is approved. The owner must select/refine the discovery direction before the focused interactive prototype is treated as the next design artifact.
+
+
+## 10. VS-01B owner direction update — Hybrid Experience
+
+The owner directed VS-01B to include **Self-selected Hamper** as a first-class entry context alongside the existing Seasonal-origin HamperKit experience. The Seasonal-origin path must retain its Seasonal art/background continuity and context-authored interior composition. The Self-selected path should use the recognizable HamperKit-style opening/entry principle where appropriate, but must have its own considered background/art direction and internal layout; it must not be treated as a stripped-down Seasonal page.
+
+The owner has delegated the detailed design alternatives and evaluation. Do not globally lock A — Search-led Catalog or B — Persistent Workbench. Explore combinations according to actual Desktop/Tablet/Mobile constraints, task context and content density. A and B remain interaction/composition candidates, not fixed device assignments. Preserve distinct visual authorship for the two entry contexts while reusing shared business/state contracts where appropriate.
+
+ED and PCR-01 must jointly shape each design iteration: ED governs journey, information architecture, art direction, responsive composition, interaction, motion, focus/accessibility and meaningful states; PCR-01 constrains source truth, freshness, cache/background ownership, Working State, commit/revision, reconciliation and recovery. These are design inputs, not post-design audits.
+
+Canonical detailed update: [VS-01B-01 Product Discovery & Selection Exploration](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md) §14. Next step is VS-01B-02, an inspectable prototype covering both entry contexts and responsive A/B combinations. Runtime remains unauthorized until the relevant ED/PCR-01 and prototype acceptance gates are met.
