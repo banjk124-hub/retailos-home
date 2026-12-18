@@ -434,7 +434,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   };
 
   return (
-    <div className="display-hamper">
+    <div className="display-hamper" aria-busy={!workingStateReady}>
       <header className="display-hamper__top" data-display-reveal="header">
         <button type="button" className="display-hamper__back" onClick={requestBack}><ArrowLeft size={16} /> Về Hamper Kit</button>
         <div className="display-hamper__identity"><span>DISPLAY ATELIER</span><strong>Hamper trưng bày</strong></div>
