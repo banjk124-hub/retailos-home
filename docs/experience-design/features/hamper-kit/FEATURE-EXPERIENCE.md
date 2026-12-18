@@ -410,3 +410,10 @@ The Hamper Kit landing/workspace UI and the Seasonal → Hamper Kit opening tran
 The new experience work begins from the existing Hamper Kit UI: select the card representing an existing Self-selected Hamper, open that exact Hamper, enter its own authored art/background and interior workspace, then return to the correct Hamper Kit context. Do not introduce a second landing UI or duplicate the Seasonal entry flow. The existing Seasonal opening is a baseline/reference only.
 
 The key ED work is card recognition and affordance, card-to-workspace transition, distinct Self-selected art direction, responsive interior composition, motion/focus and return continuity. PCR-01 must preserve Hamper identity and truthful Working/committed state; opening is read/navigation, not implicit creation, commit or resume. Canonical detail: [VS-01B-01 §15](../../../seasonal/hamper/view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+
+
+## 22. VS-01 continuation — open the existing Display Hamper card
+
+The Seasonal → Hamper Kit transition and the Hamper Kit landing/workspace UI already exist. The continuation is not a new Self-selected Hamper entity or a redesign of that landing experience. Start from the existing card that represents/contains the Display Hamper inside Hamper Kit; open that exact Display Hamper, enter its Display workspace, and return to the same Hamper Kit context.
+
+Use the existing card and target record from implementation evidence; do not invent a new card or duplicate Hamper. The Display interior is authored for the VS-01A task while maintaining visual continuity with the established Hamper Kit language. VS-01B continues inside that interior with product discovery, responsive Search-led/Workbench alternatives, detail, Add, scanner convergence and composition. ED and PCR-01 jointly govern the journey, art direction, motion, identity/state integrity, explicit resume, source truth and recovery. Canonical correction: [VS-01B-01 §16](../../../seasonal/hamper/view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
