@@ -169,3 +169,11 @@ Next gate: finish cross-document reconciliation, then begin VS-01 Display discov
 - **VS-01A state: Ready for owner review; not yet formally accepted/closed.**
 - No runtime capability, Display feature cache, Working State implementation, Supabase schema/RPC/RLS/Realtime write, Worker or Production change is claimed by this documentation slice.
 - **Next gate:** owner review/acceptance of VS-01A. On acceptance, begin VS-01B Design Exploration, starting with product discovery and selection. Do not implement runtime UI before VS-01B/01C/01D/01E acceptance gates.
+
+## 10. HMP-VS-01B Design Exploration — 2026-12-18
+
+- VS-01A PR #382 merged into DEV main at `10926a3d591eac74b9de696a6087e65a09412150`; PR-head CI #4207 passed. Post-merge CI #4208 was queued at the time of this status update.
+- First VS-01B artifact: [VS-01B-01 Product Discovery & Selection Exploration](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+- Three discovery architectures are compared; existing scanner engine and Home presentation are separated; Seasonal-specific presentation reuse boundary is recorded.
+- Preliminary recommendation is Search-led Catalog, with a Desktop split-pane workbench experiment and scanner as a dedicated Seasonal subflow.
+- Owner direction is not yet selected. No runtime, dependency, cache, database, scanner-engine or Production change has been made.
