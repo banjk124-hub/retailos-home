@@ -108,24 +108,16 @@
 .authenticated-shell-root--desktop .hamper-workspace__content{width:min(1240px,calc(100% - 112px));margin-inline:auto}
 
 
-/* Display capability morphs in place; the Spotlight remains the live surface. */
-.hamper-capability.is-display-open{
-  position:fixed;inset:0;z-index:80;width:100vw;height:100dvh;min-height:100dvh;
-  padding:0;overflow:hidden;border:0;border-radius:0;transform:none;transform-origin:top left;
-  box-shadow:none;cursor:default;background:#faf5ec;transition:none!important;
+/* Display is rendered in a body-level portal so the mobile carousel cannot clip it. */
+.hamper-capability.is-display-source{visibility:hidden;pointer-events:none}
+.hamper-display-overlay{
+  position:fixed;inset:0;z-index:10000;width:100vw;height:100dvh;min-height:100dvh;
+  overflow:hidden;transform-origin:top left;border-radius:0;background:#faf5ec;
+  box-shadow:none;will-change:transform,border-radius;isolation:isolate;
 }
-.hamper-capability.is-display-open:active{transform:none;box-shadow:none}
-.hamper-capability.is-display-open>.display-hamper{width:100%;height:100%;min-height:100%;opacity:1}
-.hamper-capability.is-display-opening>.display-hamper{opacity:0}
-.hamper-capability.is-display-closing>.display-hamper{pointer-events:none}
-.hamper-capability.is-display-open:focus-visible{outline:0}
+.hamper-display-overlay>.display-hamper{width:100%;height:100%;min-height:100%;max-height:100%;transition:opacity 160ms ease}
+.hamper-display-overlay--opening>.display-hamper{opacity:0}
+.hamper-display-overlay--open>.display-hamper,.hamper-display-overlay--closing>.display-hamper{opacity:1}
 @media(prefers-reduced-motion:reduce){
-  .hamper-capability.is-display-open{transition:none!important}
+  .hamper-display-overlay>.display-hamper{transition:none!important}
 }
-
-.hamper-capability.is-display-open{display:block}
-.hamper-capability.is-display-open>:not(.display-hamper){display:none!important}
-.hamper-capability.is-display-open>.display-hamper{position:absolute;inset:0;width:100%;height:100%;min-height:100%;opacity:1}
-
-.hamper-capability.is-display-opening>.display-hamper{opacity:0}
-.hamper-capability.is-display-closing>.display-hamper{pointer-events:none}

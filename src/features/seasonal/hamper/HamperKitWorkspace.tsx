@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Gift, Layers3, PackageCheck, ShoppingBasket, Sparkles } from 'lucide-react';
 import { useMotionState } from '../../../shared/motion';
 import { useShellNavigationOverlay } from '../../../platform/shell/shellNavigationContext';
@@ -45,6 +46,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
   const [closing, setClosing] = useState(false);
   const [displayPhase, setDisplayPhase] = useState<'closed' | 'opening' | 'open' | 'closing'>('closed');
   const displayCardRef = useRef<HTMLElement | null>(null);
+  const displayOverlayRef = useRef<HTMLDivElement | null>(null);
   const displayOriginRef = useRef<DOMRect | null>(null);
   const displayAnimationRef = useRef<Animation | null>(null);
   const entryRef = useRef<HTMLButtonElement>(null);
@@ -198,15 +200,16 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
 
   useLayoutEffect(() => {
     if (displayPhase !== 'opening') return;
-    const card = displayCardRef.current;
+    const overlay = displayOverlayRef.current;
     const origin = displayOriginRef.current;
-    if (!card || !origin || prefersReducedMotion) {
+    if (!overlay || !origin || prefersReducedMotion) {
       setDisplayPhase('open');
+      window.requestAnimationFrame(() => overlay?.querySelector<HTMLButtonElement>('.display-hamper__back')?.focus({ preventScroll: true }));
       return;
     }
     const sx = origin.width / Math.max(1, window.innerWidth);
     const sy = origin.height / Math.max(1, window.innerHeight);
-    const animation = card.animate([
+    const animation = overlay.animate([
       { transformOrigin: 'top left', transform: 'translate(' + origin.left + 'px,' + origin.top + 'px) scale(' + sx + ',' + sy + ')', borderRadius: '21px' },
       { transformOrigin: 'top left', transform: 'translate(0,0) scale(1,1)', borderRadius: '0px' },
     ], { duration: 430, easing: 'cubic-bezier(.16,.82,.18,1)', fill: 'both' });
@@ -214,7 +217,8 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     void animation.finished.then(() => {
       setDisplayPhase('open');
       window.requestAnimationFrame(() => {
-        const elements = Array.from(card.querySelectorAll<HTMLElement>('[data-display-reveal]'));
+        overlay.querySelector<HTMLButtonElement>('.display-hamper__back')?.focus({ preventScroll: true });
+        const elements = Array.from(overlay.querySelectorAll<HTMLElement>('[data-display-reveal]'));
         const recipes: Record<string, Keyframe[]> = {
           header: [{ opacity: 0, transform: 'translate3d(-16px,-5px,0)', clipPath: 'inset(0 100% 0 0)' }, { opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0)' }],
           title: [{ opacity: 0, transform: 'translate3d(0,24px,0) scale(.97)' }, { opacity: 1, transform: 'translate3d(0,-2px,0) scale(1.015)' }, { opacity: 1, transform: 'none' }],
@@ -247,25 +251,25 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
 
   const closeDisplay = useCallback(async () => {
     if (displayPhase !== 'open' || !displayCardRef.current) return;
-    const card = displayCardRef.current;
+    const overlay = displayOverlayRef.current;
     const origin = displayOriginRef.current;
     setDisplayPhase('closing');
-    if (!origin || prefersReducedMotion) {
+    if (!overlay || !origin || prefersReducedMotion) {
       displayAnimationRef.current?.cancel();
       displayAnimationRef.current = null;
       setDisplayPhase('closed');
       displayOriginRef.current = null;
-      requestAnimationFrame(() => card.focus({ preventScroll: true }));
+      requestAnimationFrame(() => displayCardRef.current?.focus({ preventScroll: true }));
       return;
     }
-    const elements = Array.from(card.querySelectorAll<HTMLElement>('[data-display-reveal]'));
+    const elements = Array.from(overlay.querySelectorAll<HTMLElement>('[data-display-reveal]'));
     const exits = elements.map((element) => element.animate([
       { opacity: 1, transform: 'none' },
       { opacity: 0, transform: 'translate3d(0,10px,0)' },
     ], { duration: 180, delay: element.dataset.displayReveal === 'product' ? 0 : 35, easing: 'ease-in', fill: 'both' }).finished.catch(() => undefined));
     const sx = origin.width / Math.max(1, window.innerWidth);
     const sy = origin.height / Math.max(1, window.innerHeight);
-    const collapse = card.animate([
+    const collapse = overlay.animate([
       { transformOrigin: 'top left', transform: 'translate(0,0) scale(1,1)', borderRadius: '0px' },
       { transformOrigin: 'top left', transform: 'translate(' + origin.left + 'px,' + origin.top + 'px) scale(' + sx + ',' + sy + ')', borderRadius: '21px' },
     ], { duration: 390, easing: 'cubic-bezier(.58,.06,.72,.32)', fill: 'both' });
@@ -275,7 +279,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     displayAnimationRef.current = null;
     setDisplayPhase('closed');
     displayOriginRef.current = null;
-    requestAnimationFrame(() => card.focus({ preventScroll: true }));
+    requestAnimationFrame(() => displayCardRef.current?.focus({ preventScroll: true }));
   }, [displayPhase, prefersReducedMotion]);
 
   const focusCapability = useCallback((index: number) => {
@@ -366,12 +370,12 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
                     <article
                       key={item.id}
                       ref={item.id === 'display' ? displayCardRef : undefined}
-                      className={`hamper-capability hamper-capability--${item.tone}${activeIndex === index ? ' is-centered' : ''}${item.id === 'display' && displayPhase !== 'closed' ? ' is-display-open is-display-' + (displayPhase === 'open' ? 'ready' : displayPhase) : ''}`}
+                      className={`hamper-capability hamper-capability--${item.tone}${activeIndex === index ? ' is-centered' : ''}${item.id === 'display' && displayPhase !== 'closed' ? ' is-display-source' : ''}`}
                       data-capability-card={item.id}
-                      tabIndex={0}
-                      role={item.id === 'display' ? (displayPhase === 'closed' ? 'button' : 'dialog') : undefined}
-                      aria-label={item.id === 'display' ? (displayPhase === 'closed' ? 'Mở Hamper trưng bày' : 'Không gian Hamper trưng bày') : undefined}
-                      aria-modal={item.id === 'display' && displayPhase !== 'closed' ? true : undefined}
+                      role={item.id === 'display' ? 'button' : undefined}
+                      aria-label={item.id === 'display' ? 'Mở Hamper trưng bày' : undefined}
+                      aria-hidden={item.id === 'display' && displayPhase !== 'closed' ? true : undefined}
+                      tabIndex={item.id === 'display' && displayPhase !== 'closed' ? -1 : 0}
                       onFocus={() => { if (displayPhase === 'closed') { if (item.id === 'display') setActiveIndex(index); else focusCapability(index); } }}
                       onPointerDown={() => { if (item.id === 'display' && displayPhase === 'closed') displayOriginRef.current = displayCardRef.current?.getBoundingClientRect() ?? null; }}
                       onKeyDown={item.id === 'display' && displayPhase === 'closed' ? (event) => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); displayOriginRef.current = displayCardRef.current?.getBoundingClientRect() ?? null; openDisplay(); } } : undefined}
@@ -383,7 +387,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
                       <h3>{item.title}</h3>
                       <p>{item.description}</p>
                       <span className="hamper-capability__status">{item.status}</span>
-                      {item.id === 'display' && displayPhase !== 'closed' && <DisplayHamperWorkspace onBack={() => void closeDisplay()} />}
+
                     </article>
                   );
                 })}
@@ -408,6 +412,19 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
             </footer>
           </div>
         </section>
+      )}
+      {displayPhase !== 'closed' && typeof document !== 'undefined' && createPortal(
+        <div
+          ref={displayOverlayRef}
+          className={`hamper-display-overlay hamper-display-overlay--${displayPhase}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Không gian Hamper trưng bày"
+          tabIndex={-1}
+        >
+          <DisplayHamperWorkspace onBack={() => void closeDisplay()} />
+        </div>,
+        document.body,
       )}
     </div>
   );
