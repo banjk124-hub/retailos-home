@@ -358,7 +358,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
                       data-capability-card={item.id}
                       tabIndex={0}
                       role={item.id === 'display' ? (displayPhase === 'closed' ? 'button' : 'dialog') : undefined}
-                      aria-label={item.id === 'display' ? 'Mở Hamper trưng bày' : undefined}
+                      aria-label={item.id === 'display' ? (displayPhase === 'closed' ? 'Mở Hamper trưng bày' : 'Không gian Hamper trưng bày') : undefined}
                       aria-modal={item.id === 'display' && displayPhase !== 'closed' ? true : undefined}
                       onFocus={() => { if (displayPhase === 'closed') { if (item.id === 'display') setActiveIndex(index); else focusCapability(index); } }}
                       onPointerDown={() => { if (item.id === 'display' && displayPhase === 'closed') displayOriginRef.current = displayCardRef.current?.getBoundingClientRect() ?? null; }}

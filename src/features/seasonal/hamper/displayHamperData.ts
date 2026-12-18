@@ -128,9 +128,16 @@ export function parseDisplayPrice(rawValue: string): DisplayPrice {
     effectiveUnitPrice = regularUnitPrice;
     promotionNote = specialLine.replace(/^\s*(spot|the\s*1|the1|ctkm|khuyến mãi)\s*:\s*/i, '').trim() || specialLine;
   } else if (programLines.length > 0) {
-    const programPrice = amountFromLine(programLines[0]);
-    effectiveUnitPrice = programPrice ?? regularUnitPrice;
-    if (programLines.length > 1) promotionNote = programLines.slice(1).join(' · ');
+    const programPrices = programLines.map(amountFromLine);
+    const distinctPrices = [...new Set(programPrices.filter((price): price is number => price !== null))];
+    if (programLines.length === 1 && programPrices[0] !== null) {
+      effectiveUnitPrice = programPrices[0];
+    } else if (programPrices.every((price) => price !== null) && distinctPrices.length === 1) {
+      effectiveUnitPrice = distinctPrices[0];
+    } else {
+      effectiveUnitPrice = regularUnitPrice;
+      promotionNote = programLines.join(' · ');
+    }
   } else if (clearLine) {
     effectiveUnitPrice = amountFromLine(clearLine);
   } else if (regularUnitPrice !== null) {

@@ -57,6 +57,8 @@ assert.match(displayData, /getSeasonalCatalogSnapshot/);
 assert.match(displayData, /SEASONAL_DERIVED_CACHE_UPDATED_EVENT/);
 assert.match(displayData, /startDisplayCatalogSync/);
 assert.match(displayData, /parseDisplayPrice/);
+assert.match(displayData, /distinctPrices\.length === 1/);
+assert.match(displayData, /promotionNote = programLines\.join/);
 assert.match(displayData, /sourceRowSetFingerprint/);
 assert.match(displayData, /projectionFingerprint/);
 assert.match(displayData, /readDisplayWorkingState/);

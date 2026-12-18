@@ -156,7 +156,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const results = useMemo(() => searchDisplayProducts(products, deferredQuery, 36), [products, deferredQuery]);
   const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0);
   const totalKnown = lines.every((line) => line.appliedUnitPrice !== null && !line.sourceMissing);
-  const total = totalKnown ? lines.reduce((sum, line) => sum + (line.appliedUnitPrice ?? 0) * line.quantity, 0) : null;
+  const total = lines.length > 0 && totalKnown ? lines.reduce((sum, line) => sum + (line.appliedUnitPrice ?? 0) * line.quantity, 0) : null;
   const unresolvedCount = lines.filter((line) => line.appliedUnitPrice === null || line.sourceMissing).length;
 
   const resumeSavedSession = () => {
@@ -355,7 +355,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
             </article>)}
           </div>
           <div className="display-hamper__composition-foot">
-            <div><span>Tạm tính theo giá áp dụng</span><strong>{total === null ? 'Chưa đủ dữ liệu giá' : money(total)}</strong></div>
+            <div><span>Tạm tính theo giá áp dụng</span><strong>{lines.length === 0 ? '—' : total === null ? 'Chưa đủ dữ liệu giá' : money(total)}</strong></div>
             {unresolvedCount > 0 && <small>{unresolvedCount} dòng cần xác minh giá hoặc nguồn trước khi tính tổng.</small>}
             <button type="button" disabled={lines.length === 0} onClick={() => setReviewOpen(true)}>Rà soát composition <ChevronRight size={15} /></button>
             <p>Working State chỉ nằm trên thiết bị của nhân viên; chưa tạo Hamper record và không giữ/trừ tồn kho.</p>
