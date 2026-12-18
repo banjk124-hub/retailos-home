@@ -148,11 +148,18 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     setLines((current) => current.map((line) => reconcileWorkingLine(line, productById.get(line.rowId))));
   }, [productById, products.length]);
 
+  useEffect(() => {
+    if (!detail) return;
+    const latest = productById.get(detail.rowId);
+    if (latest && latest.fingerprint !== detail.fingerprint) setDetail(latest);
+  }, [detail, productById]);
+
   const results = useMemo(() => searchDisplayProducts(products, deferredQuery, 36), [products, deferredQuery]);
   const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0);
   const totalKnown = lines.every((line) => line.appliedUnitPrice !== null && !line.sourceMissing);
   const total = lines.length > 0 && totalKnown ? lines.reduce((sum, line) => sum + (line.appliedUnitPrice ?? 0) * line.quantity, 0) : null;
   const unresolvedCount = lines.filter((line) => line.appliedUnitPrice === null || line.sourceMissing).length;
+  const detailUnavailable = Boolean(detail && !productById.has(detail.rowId));
   const activeModal = exitPrompt ? 'exit' : resumeGate ? 'resume' : reviewOpen ? 'review' : detail ? 'detail' : null;
 
   useEffect(() => {
@@ -336,8 +343,9 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   };
 
   const addToHamper = () => {
-    if (!detail || detail.identityAmbiguous || detail.stock === 0) return;
-    const product = detail;
+    if (!detail) return;
+    const product = productById.get(detail.rowId);
+    if (!product || product.identityAmbiguous || product.stock === 0) return;
     setLines((current) => {
       const existing = current.find((line) => line.rowId === product.rowId);
       if (existing) {
@@ -542,7 +550,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
           {detail.information && <section className="display-hamper__detail-information"><span>THÔNG TIN SẢN PHẨM</span><p>{detail.information}</p></section>}
           <div className="display-hamper__detail-source"><span>Cập nhật nguồn</span><b>{detail.sourceUpdatedAt || 'Không có thông tin'}</b><span>Định danh</span><b>{detail.identityAmbiguous ? 'Chưa đủ duy nhất · Không thể chọn' : detail.identityMode}</b></div>
           <div className="display-hamper__detail-add"><div className="display-hamper__quantity"><button type="button" onClick={() => setDetailQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng"><Minus size={14} /></button><b>{detailQuantity}</b><button type="button" onClick={() => setDetailQuantity((value) => value + 1)} aria-label="Tăng số lượng"><Plus size={14} /></button></div>
-            <button type="button" className="display-hamper__add" disabled={detail.identityAmbiguous || detail.stock === 0} onClick={addToHamper}>+ Thêm vào Hamper</button></div>
+            <button type="button" className="display-hamper__add" disabled={detailUnavailable || detail.identityAmbiguous || detail.stock === 0} onClick={addToHamper}>+ Thêm vào Hamper</button></div>
+          {detailUnavailable && <p className="display-hamper__blocking-note">Sản phẩm không còn trong snapshot Seasonal hiện tại. Không thể thêm bằng thông tin cũ; hãy đóng chi tiết và tìm lại.</p>}
           {detail.identityAmbiguous && <p className="display-hamper__blocking-note">Dòng hàng có định danh trùng lặp trong Seasonal. Không chọn tự động hoặc gộp theo Goldcode.</p>}
           {detail.stock === 0 && <p className="display-hamper__blocking-note">Snapshot hiện báo tồn bằng 0. Không thể thêm mới sản phẩm này.</p>}
         </section>
