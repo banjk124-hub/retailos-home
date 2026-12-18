@@ -97,10 +97,17 @@ export function DisplayHamperBasket({
       const current = { quantity: line.quantity, price: line.appliedUnitPrice, note: line.promotionNote ?? null };
       const before = previous.get(line.rowId);
       next.set(line.rowId, current);
-      if (!before || !root || prefersReducedMotion) continue;
+      if (!root || prefersReducedMotion) continue;
       const article = Array.from(root.querySelectorAll<HTMLElement>('[data-display-line-row]'))
         .find((node) => node.dataset.displayLineRow === line.rowId);
       if (!article) continue;
+      if (!before) {
+        article.animate(
+          [{ opacity: 0, transform: 'translate3d(0,12px,0) scale(.985)' }, { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }],
+          { duration: 320, easing: 'cubic-bezier(.2,.82,.18,1)' },
+        );
+        continue;
+      }
       if (before.quantity !== current.quantity) {
         article.querySelector<HTMLElement>('[data-display-line-quantity]')?.animate(
           [{ transform: 'scale(1)', color: '#593d3b' }, { transform: 'scale(1.18)', color: '#9a5b43' }, { transform: 'scale(1)', color: '#593d3b' }],
@@ -167,7 +174,7 @@ export function DisplayHamperBasket({
       data-display-reveal="basket"
     >
       <button type="button" className="display-hamper-basket__summary" aria-expanded={expanded}
-        aria-controls="display-hamper-basket-panel" aria-live="polite" onClick={() => onExpandedChange(!expanded)}>
+        aria-controls="display-hamper-basket-panel" onClick={() => onExpandedChange(!expanded)}>
         <span className="display-hamper-basket__icon"><ShoppingBasket size={19} /></span>
         <span className="display-hamper-basket__summary-copy">
           <strong>Giỏ Hamper</strong>
@@ -231,9 +238,7 @@ export function DisplayHamperBasket({
           })}
         </div>
         <footer className="display-hamper-basket__footer">
-          <div><span>{lines.length} mặt hàng · {itemCount} đơn vị</span>
-            <strong className={total === null ? 'is-unresolved' : ''}>{total === null ? 'Chưa đủ dữ liệu giá' : money(total)}</strong>
-          </div>
+          
           {unresolvedCount > 0 && <small>{unresolvedCount} dòng chưa đủ căn cứ để tính tổng hoàn chỉnh.</small>}
           <div className="display-hamper-basket__footer-actions">
             <button type="button" className="display-hamper-basket__collapse" onClick={() => onExpandedChange(false)}>Thu gọn</button>
