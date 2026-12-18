@@ -194,7 +194,7 @@ export function DisplayHamperBasket({
           {issueCount > 0 && <small className="display-hamper-basket__issue">{issueCount} dòng cần xử lý</small>}
         </span>
         <span className="display-hamper-basket__summary-total">
-          <strong className={total === null ? 'is-unresolved' : ''}>{total === null ? 'Chưa đủ dữ liệu giá' : money(total)}</strong>
+          <strong className={total === null ? 'is-unresolved' : ''} aria-live="polite">{total === null ? 'Chưa đủ dữ liệu giá' : money(total)}</strong>
           <small>{total === null ? 'CẦN XÁC MINH' : 'TỔNG TẠM TÍNH'}</small>
         </span>
         <ChevronDown className="display-hamper-basket__chevron" size={17} />
