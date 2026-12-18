@@ -214,3 +214,8 @@ VS-01B includes both Seasonal-origin Hamper and Self-selected Hamper as first-cl
 The Hamper Kit workspace UI and Seasonal → Hamper Kit opening transition are already implemented. VS-01B must not redesign or rebuild either.
 
 The remaining experience slice is the path from the existing Hamper Kit UI through the card representing an existing Self-selected Hamper, into that exact Hamper's own art-directed interior workspace, and back to the correct card/context. The card-to-workspace transition, identity/state preservation, distinct Self-selected background/layout and responsive interior composition are the design targets. Do not create a new launcher, duplicate Seasonal entry flow or treat opening as creating/resuming a Hamper. ED and PCR-01 jointly govern the experience and data/state truth. See [VS-01B-01 §15](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+
+
+## VS-01A closure status correction
+
+The owner subsequently confirmed VS-01A closed after PR #382 merged. The earlier pending-owner-review status is superseded. VS-01A business/experience requirements are accepted; VS-01B continues with Design Exploration from the existing Display capability Spotlight. This is not runtime authorization. See [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
