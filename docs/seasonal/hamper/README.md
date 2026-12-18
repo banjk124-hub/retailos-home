@@ -69,3 +69,9 @@ VS-01A is closed. The active exploration starts with [VS-01B-01 — Product Disc
 ## VS-01B owner direction update
 
 The active exploration includes Seasonal-origin Hamper and Self-selected Hamper as distinct entry contexts. Preserve Seasonal art/entry continuity for the former; give the latter its own art direction, background and interior layout while reusing shared business contracts where appropriate. Search-led and Workbench patterns remain responsive design candidates, not fixed Mobile/Desktop assignments. ED and PCR-01 jointly shape the design and evaluation. See [VS-01B-01 §14](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). No runtime implementation is authorized by this exploration.
+
+
+
+## VS-01B scope clarification
+
+The Hamper Kit UI and Seasonal → Hamper Kit opening transition already exist and are not redesign targets. The next work is opening an existing Self-selected Hamper from its representing card inside Hamper Kit, designing the card-to-workspace transition, the Self-selected Hamper's own art/background and interior layout, and return/context preservation. See [VS-01B-01 §15](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
