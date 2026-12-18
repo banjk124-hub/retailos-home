@@ -215,18 +215,30 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
       setDisplayPhase('open');
       window.requestAnimationFrame(() => {
         const elements = Array.from(card.querySelectorAll<HTMLElement>('[data-display-reveal]'));
+        const recipes: Record<string, Keyframe[]> = {
+          header: [{ opacity: 0, transform: 'translate3d(-16px,-5px,0)', clipPath: 'inset(0 100% 0 0)' }, { opacity: 1, transform: 'none', clipPath: 'inset(0 0 0 0)' }],
+          title: [{ opacity: 0, transform: 'translate3d(0,24px,0) scale(.97)' }, { opacity: 1, transform: 'translate3d(0,-2px,0) scale(1.015)' }, { opacity: 1, transform: 'none' }],
+          ornament: [{ opacity: 0, transform: 'scale(.72) rotate(-16deg)' }, { opacity: .82, transform: 'scale(1.07) rotate(3deg)' }, { opacity: .82, transform: 'none' }],
+          toolbar: [{ opacity: 0, transform: 'translate3d(0,18px,0) scale(.985)' }, { opacity: 1, transform: 'translate3d(0,-2px,0)' }, { opacity: 1, transform: 'none' }],
+          section: [{ opacity: 0, transform: 'translate3d(-15px,9px,0)' }, { opacity: 1, transform: 'none' }],
+          product: [{ opacity: 0, transform: 'translate3d(0,22px,0) scale(.96)' }, { opacity: 1, transform: 'translate3d(0,-2px,0) scale(1.01)' }, { opacity: 1, transform: 'none' }],
+          basket: [{ opacity: 0, transform: 'translate3d(24px,8px,0) scale(.98)' }, { opacity: 1, transform: 'translate3d(-2px,0,0) scale(1.005)' }, { opacity: 1, transform: 'none' }],
+          content: [{ opacity: 0, transform: 'translate3d(0,13px,0)' }, { opacity: 1, transform: 'none' }],
+        };
+        const offsets: Record<string, number> = { header: 0, title: 55, ornament: 120, toolbar: 105, section: 145, product: 185, basket: 225 };
         elements.forEach((element) => {
           const rect = element.getBoundingClientRect();
           const kind = element.dataset.displayReveal ?? 'content';
-          const offsets: Record<string, number> = { header: 0, title: 65, ornament: 110, toolbar: 105, section: 145, product: 190, basket: 220 };
-          const positionDelay = Math.max(0, rect.top) / Math.max(1, window.innerHeight) * 180;
-          const delay = Math.min(420, offsets[kind] ?? 130) + positionDelay;
-          const from: Keyframe[] = kind === 'product'
-            ? [{ opacity: 0, transform: 'translate3d(0,18px,0) scale(.98)' }, { opacity: 1, transform: 'none' }]
-            : kind === 'basket'
-              ? [{ opacity: 0, transform: 'translate3d(20px,0,0)' }, { opacity: 1, transform: 'none' }]
-              : [{ opacity: 0, transform: 'translate3d(0,12px,0)' }, { opacity: 1, transform: 'none' }];
-          element.animate(from, { duration: kind === 'product' ? 420 : 380, delay, easing: 'cubic-bezier(.22,.72,.2,1)', fill: 'both' });
+          const vertical = Math.max(0, rect.top) / Math.max(1, window.innerHeight);
+          const horizontal = Math.max(0, rect.left) / Math.max(1, window.innerWidth);
+          const index = Number(element.dataset.productIndex ?? 0);
+          const stagger = kind === 'product' ? Math.min(420, index * 48) : 0;
+          const delay = Math.min(760, (offsets[kind] ?? 130) + vertical * 190 + horizontal * 34 + stagger);
+          const duration = kind === 'ornament' ? 620 : kind === 'title' ? 480 : kind === 'product' ? 440 : kind === 'basket' ? 460 : 370;
+          const easing = kind === 'title' || kind === 'ornament' || kind === 'product'
+            ? 'cubic-bezier(.2,1.1,.3,1)'
+            : 'cubic-bezier(.22,.72,.2,1)';
+          element.animate(recipes[kind] ?? recipes.content, { duration, delay, easing, fill: 'both' });
         });
       });
     }).catch(() => undefined);
@@ -354,7 +366,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
                     <article
                       key={item.id}
                       ref={item.id === 'display' ? displayCardRef : undefined}
-                      className={`hamper-capability hamper-capability--${item.tone}${activeIndex === index ? ' is-centered' : ''}${item.id === 'display' && displayPhase !== 'closed' ? ' is-display-open is-display-' + displayPhase : ''}`}
+                      className={`hamper-capability hamper-capability--${item.tone}${activeIndex === index ? ' is-centered' : ''}${item.id === 'display' && displayPhase !== 'closed' ? ' is-display-open is-display-' + (displayPhase === 'open' ? 'ready' : displayPhase) : ''}`}
                       data-capability-card={item.id}
                       tabIndex={0}
                       role={item.id === 'display' ? (displayPhase === 'closed' ? 'button' : 'dialog') : undefined}
