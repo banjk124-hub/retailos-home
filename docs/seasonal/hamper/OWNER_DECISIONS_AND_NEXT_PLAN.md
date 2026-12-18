@@ -272,3 +272,10 @@ This correction supersedes §§10–11 wherever they imply a separate Self-selec
 The next experience slice is the actual **existing Hamper Kit card → existing Display Hamper → Display interior → return to the same Hamper Kit context** journey. Do not create a new card, launcher, Hamper entity or duplicate entry flow. Verify the actual card and target record in the implementation before finalizing the prototype.
 
 Continue the VS-01 sequence inside the Display Hamper using VS-01A business rules and VS-01B discovery alternatives. Evaluate Search-led/Workbench combinations responsively; do not redesign the Hamper Kit landing UI. ED and PCR-01 jointly govern transition, Display workspace, identity/state preservation, explicit resume, source truth, commit and recovery. Canonical correction: [VS-01B-01 §16](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). Runtime remains unauthorized pending prototype and ED/PCR-01 acceptance.
+
+
+## 13. Implementation audit correction — Display Spotlight
+
+The actual existing Hamper Kit card is the \`display\` capability Spotlight in \`HamperKitWorkspace.tsx\`. Source audit confirms it is currently a static \`article\` with title/description/status and focus/scroll behavior only; it does not open an existing Hamper record or a Display workspace. No Display runtime workflow or committed Hamper record exists yet.
+
+The next experience seam is the existing Display Spotlight → Display workflow workspace → return to the same Hamper Kit context. Do not create a new entity/card or redesign Seasonal → Hamper Kit. Normal activation begins a fresh Working session; saved-session resumption remains an explicit separate action. Canonical source audit: [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
