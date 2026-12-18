@@ -177,3 +177,13 @@ Next gate: finish cross-document reconciliation, then begin VS-01 Display discov
 - Three discovery architectures are compared; existing scanner engine and Home presentation are separated; Seasonal-specific presentation reuse boundary is recorded.
 - Preliminary recommendation is Search-led Catalog, with a Desktop split-pane workbench experiment and scanner as a dedicated Seasonal subflow.
 - Owner direction is not yet selected. No runtime, dependency, cache, database, scanner-engine or Production change has been made.
+
+
+## 11. VS-01B owner direction update — 2026-12-18
+
+- Scope expanded to include Self-selected Hamper alongside Seasonal-origin Hamper.
+- Seasonal-origin preserves HamperKit-style opening continuity and Seasonal art/background with a context-authored interior layout.
+- Self-selected Hamper uses the same opening principle where appropriate but owns distinct art/background and internal composition.
+- A — Search-led and B — Workbench remain candidates; responsive combinations are to be designed and evaluated rather than assigned mechanically to Mobile/Desktop.
+- ED and PCR-01 are joint design determinants for each iteration.
+- Next artifact: VS-01B-02 inspectable prototype across both entry contexts and responsive ranges. No runtime UI, dependency, scanner-engine, cache/schema, database, Worker or Production change is authorized.
