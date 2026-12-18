@@ -247,3 +247,13 @@ PR #385 remediation on the VS-01 runtime branch:
 - Added parser fixtures for ambiguous amounts, strict source fallback and discount eligibility.
 
 These changes are implementation remediation, not physical-device acceptance. Search relevance still requires evaluation against a representative store catalog; price fixtures still require owner-verified source examples. iOS Safari, Android Chrome, tablet, assistive-technology and camera lifecycle acceptance remain outstanding.
+
+## 18. VS-01 runtime remediation — final pre-device work
+
+The current runtime branch contains the pre-merge corrections for the issues found in review:
+- Search ranking is isolated in a pure module with fixtures. Exact barcode/Goldcode and strong partial matches are evaluated first; bounded edit-distance matching is a fallback only when no strong candidate exists. Fuzzy matching is limited to product names and disabled for identifier-like queries.
+- Price parser v5 accepts only clear standalone numeric unit prices from the Seasonal GIÁ BÁN fallback. A discount percentage is emitted only for an ordinary numeric program price below a valid regular price; special and non-unit offers never receive an inferred discount.
+- Product result, detail and composition show regular-price comparison where valid. Source price changes animate only the affected price/subtotal and total regions; the layout-shifting banner is removed and Reduced Motion disables the animation.
+- Preflight includes parser and product-search fixtures.
+
+This is source/test remediation only. It does not constitute catalog-scale relevance benchmarking or device acceptance. Real iOS Safari and Android Chrome review remains the next gate after exact-HEAD CI passes.

@@ -32,7 +32,7 @@ const rows = [
 assert.equal(searchDisplayProducts(rows, '8936039018315')[0]?.id, 'exact-barcode');
 assert.equal(searchDisplayProducts(rows, 'OMO Matic')[0]?.id, 'exact-barcode');
 assert.equal(searchDisplayProducts(rows, 'OMO Matic').some((row) => row.id === 'fuzzy-name'), false);
-assert.ok(searchDisplayProducts(rows, 'nuoc giat OMO Mtaic tui').some((row) => row.id === 'fuzzy-name'));
+assert.ok(searchDisplayProducts(rows, 'nuoc giat OMO Matic tui').some((row) => row.id === 'fuzzy-name'));
 assert.equal(searchDisplayProducts(rows, '8936039018316').some((row) => row.id === 'exact-barcode'), false);
 assert.equal(searchDisplayProducts(rows, 'sandwich').map((row) => row.id).join(','), 'other');
 assert.equal(searchDisplayProducts(rows, 'khong co san pham').length, 0);

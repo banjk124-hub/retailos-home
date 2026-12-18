@@ -83,12 +83,13 @@ export function searchDisplayProducts<T extends DisplaySearchCandidate>(products
   const normalized = normalizeDisplaySearch(query);
   if (!normalized) return [];
   const tokens = normalized.split(/\s+/).filter(Boolean);
+  const identifierQuery = /^(?=.*\\d)[a-z0-9]+$/.test(normalized.replace(/\\s/g, ''));
   const exactAndPartial = rankCandidates(products, tokens, false, normalized);
   // Fuzzy work is a fallback only: it runs only when no exact/prefix/substring candidate exists.
   // It is limited to product names; identifiers and long descriptive fields are never fuzzy-matched.
   const ranked = exactAndPartial.length > 0
     ? exactAndPartial
-    : rankCandidates(products, tokens, true, normalized);
+    : rankCandidates(products, tokens, !identifierQuery, normalized);
   return ranked.sort((a, b) => b.score - a.score || a.product.name.localeCompare(b.product.name, 'vi'))
     .slice(0, limit).map((item) => item.product);
 }

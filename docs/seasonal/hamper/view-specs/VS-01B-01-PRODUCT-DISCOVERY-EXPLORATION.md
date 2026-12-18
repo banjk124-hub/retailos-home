@@ -604,3 +604,9 @@ The existing HMP-VS-00 contract test explicitly protects the three peer capabili
 - Parser and search fixtures are part of preflight validation.
 
 **Still not authorized / not claimed:** authoritative commit, Supabase schema/RPC/RLS/Realtime writes, stock reservation/decrement, Production changes, or physical-device acceptance. The latter remains a required separate gate after exact-head CI and source review.
+
+## 19. Search ranking implementation constraint
+
+The runtime implementation refines the exploration requirement into a bounded two-pass strategy: exact/prefix/substring matching runs first across identifiers and descriptive fields; fuzzy matching is attempted only if that pass returns no candidate. Fuzzy matching is limited to product-name tokens, with a bounded edit distance, and is disabled for identifier-like queries. This protects barcode/Goldcode precision and avoids fuzzy-scanning long multiline product information on every keystroke.
+
+This is an implementation constraint, not proof of production-catalog relevance. The representative catalog must still be used to assess false positives, missed candidates and response time during the physical-device acceptance phase.
