@@ -376,3 +376,10 @@ The owner accepted the final integrated landing/workspace experience after the f
 Implementation/CI evidence is recorded in the canonical [HMP-VS-00 closure record](../../../seasonal/hamper/IMPLEMENTATION_STATUS.md). The final merge is `efc4058eccb909e7d14da81422db65f526c292b7`; post-merge CI #4201 / run `50023878977` passed. Physical iOS/Android, Tablet, screen-reader and full WCAG verification remain open under RD-06/platform acceptance and are not implied by the owner visual acceptance.
 
 The next experience design task is HMP-VS-01A: define the Display Hamper non-monetary product discovery/composition journey. Preserve the three-capability ED model and PCR-01 boundaries; do not design price totals, commit success or Customer PII persistence ahead of RD-04 closure.
+
+
+## 17. Owner direction for VS-01 and VS-02 — 2026-12-18
+
+The latest binding plan is [Hamper Owner Decisions & Next Plan](../../../seasonal/hamper/OWNER_DECISIONS_AND_NEXT_PLAN.md). VS-00 is the reference for exploration quality, creative ambition, visual craft and iterative refinement—not a layout or motion template to copy. ED covers business journey, information architecture, Views, interaction grammar, visual/art direction, responsive composition, motion, focus/accessibility, interruption/recovery and all meaningful states. PCR-01 is designed alongside it: source truth, freshness, cache ownership, incremental processing, Working State, commit/revision, cross-device reconciliation, offline recovery and archive lifecycle.
+
+VS-01 Display proceeds one View/flow/state at a time with alternatives explored and an interactive prototype reviewed before runtime UI. VS-02 Customer is an independent workflow and must not inherit Display's layout or interaction model without evidence. Ready-made is deferred. Data/background prerequisites may proceed before UI only when justified and when they do not force premature View decisions. Prototype acceptance is a gate, not automatic authorization to implement every UI idea.
