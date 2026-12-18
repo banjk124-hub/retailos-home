@@ -75,3 +75,7 @@ The active exploration includes Seasonal-origin Hamper and Self-selected Hamper 
 ## VS-01B scope clarification
 
 The Hamper Kit UI and Seasonal → Hamper Kit opening transition already exist and are not redesign targets. The next work is opening an existing Self-selected Hamper from its representing card inside Hamper Kit, designing the card-to-workspace transition, the Self-selected Hamper's own art/background and interior layout, and return/context preservation. See [VS-01B-01 §15](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+
+## VS-01 continuation correction
+
+The Seasonal → Hamper Kit opening transition and Hamper Kit UI already exist. The next slice is opening the existing Display Hamper from the existing card that represents/contains it inside Hamper Kit, then entering the Display workspace and returning to the same context. Do not create a separate Self-selected Hamper entity, new card, or replacement landing UI. Continue VS-01B product discovery exploration inside the Display interior. Canonical details: [VS-01B-01 §16](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
