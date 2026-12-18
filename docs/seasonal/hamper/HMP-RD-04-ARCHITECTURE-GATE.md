@@ -17,10 +17,10 @@ HMP-RD-04 is not a blanket approval to implement every capability. It closes the
 | Product row identity and ambiguity | **CLOSED** | Exact row identity required; ambiguous rows cannot be committed |
 | Stock semantics | **CLOSED** | Informational snapshot only; no reservation/decrement |
 | Ready-made feed | **DEFERRED — external dependency** | VS-03 blocked; VS-00/VS-01/VS-02 architecture unaffected |
-| Applied price/promotion/rounding | **BLOCKED — source/business contract** | No monetary total or price-dependent commit until verified |
+| Applied price/promotion interpretation | **PARTIALLY CLOSED** | Owner-approved Display price interpretation and local total formula are defined in Owner Decisions §2.2 / VS-01A §6. Typed projection, unresolved-line behavior and price precision/rounding evidence remain implementation gates; authoritative commit remains security/commit-gated |
 | Customer fields and local PII recovery | **BLOCKED — owner/security confirmation** | Customer schema, persistence and commit UI cannot be finalized |
 | Site/branch authorization | **BLOCKED — trusted scope absent** | No Supabase Hamper schema/RLS/Realtime implementation |
-| Concurrent Working State and retention | **PARTIALLY CLOSED** | Lifecycle model fixed; retention/PII-specific persistence awaits security decision |
+| Concurrent Working State and retention | **PARTIALLY CLOSED — Display lifecycle specified** | Display supports one active session with multiple explicitly retained local sessions; keep/discard/stay and explicit resume are defined. IndexedDB migration/schema and retention horizon remain implementation gates; Customer PII-specific recovery remains security-gated |
 | Committed edit/archive/restore | **DEFERRED — separate capability** | First release treats committed records as immutable; no management controls |
 | Ready-made-to-custom copy | **CLOSED: disabled** | No cross-capability copy action |
 | ED / implementation technology policy | **CLOSED as a decision framework** | Per-View composition and technology selected by evidence, not one mandated UI stack |
@@ -121,19 +121,20 @@ The lifecycle is capability-owned and local-only:
 1. No Working State is created merely by opening a Spotlight or browsing the catalog.
 2. Create the transient context on the first meaningful mutating action (e.g. adding a product or entering customer planning data).
 3. Persist changes locally after a successful state transition; do not wait for cloud sync.
-4. First-release interaction default: one active composition context per capability and authenticated employee/device. Customer context is the parent and can contain multiple Gift Sets/Hampers; employees do not select a target basket for every product line. This is a reversible workflow simplification, not a universal data-model limitation. Validate against real concurrent-customer work during VS-02 ED; if parallel customer contexts are operationally necessary, design explicit context switching/recovery without reviving Draft Library CRUD.
-5. If an active context exists on re-entry, offer **Continue** or an explicit **Discard and start over**. Do not expose a Draft Library, Draft CRUD, rename/archive or a list of user-managed Draft entities.
+4. First-release interaction default is one active context per capability and authenticated employee/device. **Display:** only one session is active in the workspace at a time, but multiple non-empty local Working Sessions may be explicitly retained and coexist for that employee/device scope; this is a recoverable-work list, not multiple simultaneously active compositions or a Draft Library. **Customer:** the active customer context is the parent and can contain multiple Gift Sets/Hampers; employees do not select a target basket for every product line. Validate Customer concurrency separately during VS-02 ED.
+5. **Display re-entry:** open an empty workspace and do not auto-resume any retained session. The employee opens the Session Switcher and explicitly selects the exact saved session. Before leaving/switching from active non-empty work, ask keep, discard or stay. **Customer:** keep its separately gated recovery behavior until VS-02 defines and obtains approval for its PII/recovery contract. Do not expose Draft CRUD, rename/archive or business-entity management actions.
 6. Switching capability does not delete another capability's Working State.
 7. A failed or uncertain commit freezes the exact intent/request identity and requires reconciliation before another commit attempt.
 8. After authoritative commit and verified local committed read-back, remove the corresponding transient state. If local cleanup fails, mark it for idempotent cleanup; never delete the committed record.
 9. Explicit discard requires a deliberate confirmation when meaningful work exists. A simple Back/close gesture must not silently discard it.
 
-**Concurrency boundary:** first release supports one active Display composition and one active Customer planning context per employee/device. It does not support multiple parallel Display drafts or a Draft Library. A Customer context may contain multiple Gift Sets; this is how one customer can have multiple Hampers without repeatedly selecting a basket for each product.
+**Concurrency boundary:** first release supports one active Display Working Session at a time and one active Customer planning context per employee/device. Display may retain multiple non-empty local Working Sessions for explicit later selection; this does not permit parallel active compositions, cloud-shared work or a Draft Library. A Customer context may contain multiple Gift Sets; this is how one customer can have multiple Hampers without repeatedly selecting a basket for each product.
 
 ### 3.3 Recovery, retention and account switch
 
-- Working State is device-local and scoped by authenticated Supabase user ID plus capability. Do not scope by display name, employee code alone, department or a client-supplied role.
-- Re-entry and app reload should recover the same state if its local record remains valid.
+- Working State is device-local and scoped by authenticated Supabase user ID, capability and the local browser/device storage boundary. Do not scope by display name, employee code alone, department or a client-supplied role.
+- Display normal entry opens an empty workspace; retained sessions are shown only in the explicit Session Switcher and loaded only after employee selection. Never auto-resume. Any separately designed interrupted-work recovery must also require an explicit employee choice.
+- Customer re-entry/recovery remains subject to its separately approved PII and retention contract.
 - A different account must never see or resume another account's Working State or customer data.
 - On account switch/logout, lock the prior account's transient state from the new session; do not automatically copy it to the new identity. Cleanup follows the approved retention policy.
 - Do not place customer PII in diagnostics, analytics, logs, Realtime payloads or broad list summaries.
@@ -144,30 +145,30 @@ The lifecycle is capability-owned and local-only:
 
 ### 4.1 Verified source limitation
 
-Current Seasonal projection exposes `displayPriceRaw`; source `GIÁ BÁN` and other cells remain in `sourceColumns`. It does not expose a validated applied selling price, promotion provenance, effective interval, precedence or currency/rounding contract.
+Current Seasonal projection exposes `displayPriceRaw`; source `GIÁ BÁN` and other cells remain in `sourceColumns`. It does not itself expose the Hamper-applied-price interpretation. The owner-approved Display parser contract lives in Owner Decisions §2.2 / VS-01A §6 and must be implemented as a Hamper-owned typed projection; this source limitation does not reopen the approved business interpretation.
 
 ### 4.2 Binding decision
 
-- Do not parse a display string and assume it is the applied selling price.
-- Do not assume `GIÁ BÁN` is regular price, net price or promotion-adjusted price without source evidence.
-- Do not infer promotion from `THAY ĐỔI GIÁ` or join datasets without a verified field/key/effective-date contract.
-- Do not double-apply a promotion already reflected in the applied price.
-- Do not display totals, per-set totals, budget variance or commit a price-dependent value while the price contract is unresolved.
-- Preserve raw price provenance for diagnostics/traceability, but label it as unverified source data rather than a confirmed price.
+- Never let the UI infer applied price by parsing raw display text or source columns independently.
+- Use the owner-approved Hamper-owned parser rules in Owner Decisions §2.2: clear ordinary numeric program price when valid/comparable; safe regular numeric fallback; standalone clear numeric CLEAR only when its unit meaning is unambiguous; special/non-unit offers use safe regular price with a note; otherwise unresolved.
+- Preserve raw text, typed price kind, safe applied unit price, regular/reference price, promotion note, source row/snapshot provenance and parser version in the feature projection.
+- Do not infer promotion from `THAY ĐỔI GIÁ` or join datasets without a verified source contract; do not double-apply a promotion.
+- Local totals use `Σ(applied unit price × quantity)` only when every selected line has a safe applied unit price. If any line is unresolved, withhold the complete numeric total and surface the unresolved line; do not treat null as zero or show a partial sum as complete.
+- Preserve raw source provenance for traceability. Only valid ordinary numeric unit prices may be compared for strike-through/discount percentage; special offers never generate invented unit economics or discount value.
 
 ### 4.3 Required closure evidence
 
-Before enabling monetary UI/commit, the owning Data/Seasonal source must document and test:
-1. exact field(s) for regular price, applied price and promotion provenance;
-2. precedence when multiple price sources/rules apply;
-3. effective-from/effective-to and snapshot-time semantics;
-4. currency and integer/minor-unit representation;
-5. quantity multiplication and rounding at line, Gift Set, set-group and Hamper levels;
-6. price drift between selection and commit, including employee confirmation behavior;
-7. unknown, malformed, expired and conflicting price behavior;
-8. fixture-backed tests with representative source rows and expected outcomes.
+Before accepting the price-dependent implementation, the owning feature must document and test:
+1. typed parser output and exact raw/source provenance;
+2. precedence for regular, ordinary program, CLEAR and special/non-unit offers;
+3. the parser's safe fallback and unresolved behavior;
+4. valid unit-price comparison and discount eligibility;
+5. currency/number representation and quantity multiplication/rounding at line and Hamper levels;
+6. price drift after selection and the localized employee resolution behavior;
+7. unknown, malformed and conflicting price behavior;
+8. fixture-backed parser tests using representative source rows.
 
-Until then, product discovery/selection may be developed as a non-monetary flow, but any requirement that promises a priced/committed Hamper remains blocked. Do not invent a price contract inside the UI.
+The business interpretation and local total formula are owner-confirmed; the source Seasonal row remains raw, so the feature parser/projection and its evidence are still required. Authoritative commit remains blocked by trusted scope, permissions, atomic/idempotent server contract and any outstanding price precision/rounding gate. Do not invent a second source or UI-side parser.
 
 ## 5. Stock and operational meaning
 
@@ -291,7 +292,7 @@ These are candidates, not a dependency approval list. Before adding a dependency
 |---|---|---|
 | Landing / VS-00 | Page shell, peer Spotlights, picked-list empty/readiness state, local navigation, responsive prototype | Real committed records until authorized data service exists; fabricated data |
 | Ready-made / VS-03 | Contract discovery and static truthful not-connected state | Feed parser, cache schema, real kit list/detail, copy actions |
-| Display / VS-01 | Seasonal browse/search/filter, product detail and non-monetary composition prototype with exact row identity | Price-dependent totals/commit; ambiguous row commit; any stock reservation |
+| Display / VS-01 | Seasonal browse/search/filter, Product Detail, typed price projection, local totals when every line is safely priced, Giỏ Hamper and explicit local Working Session recovery | Authoritative commit until trusted scope/security/server contract is approved; unresolved-price totals; ambiguous-row commit; any stock reservation |
 | Customer / VS-02 | Non-PII journey exploration using synthetic fixtures only; customer-field discovery | Persisted customer PII, customer schema/RLS, real commit until field/PII/site scope approved |
 | Picked list | Layout and empty/loading/LKG states; read-model contract | Supabase source, real cross-device records until security and server contract approved |
 | Management / VS-04 | Discovery only | Edit/archive/restore/delete/revision UI and APIs |
@@ -303,7 +304,7 @@ The engineering team must not ask the owner to choose framework, component libra
 The following are genuine business/privacy decisions:
 1. **Customer planning fields:** confirm name, phone, planned set count and budget per set; mark each required/optional and confirm who can see them.
 2. **Customer local recovery:** may name/phone be persisted locally for interrupted work, and for how long? If not, what is the acceptable recovery behavior?
-3. **Price meaning:** identify the authoritative business price expected in a Hamper (regular, currently applied/promotion price, or another defined value) and whether commit must freeze that price.
+3. **Price precision/rounding and commit freeze:** the applied-price interpretation and line-total formula are owner-confirmed in Owner Decisions §2.2 and VS-01A §6. Engineering must document numeric representation/rounding and how the selected price is frozen/reconciled at the eventual authoritative commit boundary; do not reopen the approved price meaning or ask the UI to infer it.
 4. **Stock policy:** confirm the first-release informational-only rule; any hard block needs a specific threshold and consequence.
 5. **Correction policy:** after commit, should mistakes require a new replacement record or may a later revision/edit be authorized? Until decided, first release is immutable.
 6. **Site scope:** confirm the operational site(s) in scope. Technical implementation must still enforce this through a trusted server-side mapping, not a browser field.
@@ -344,18 +345,18 @@ Record each answer in BUSINESS_MODEL.md and this gate before schema/UI behavior 
 | HMP-ADR-004 | Four independent cache boundaries | Closed |
 | HMP-ADR-005 | Exact row identity; ambiguous identity blocks commit | Closed |
 | HMP-ADR-006 | Stock is informational; no reservation/decrement | Closed |
-| HMP-ADR-007 | Price-dependent totals/commit blocked pending source contract | Closed as safety rule; price semantics open |
+| HMP-ADR-007 | Owner-approved Display applied-price interpretation; typed projection and safe local totals | Business meaning closed for Display; typed projection/fixtures/rounding remain implementation evidence; authoritative commit remains security-gated |
 | HMP-ADR-008 | Ready-made feed deferred to VS-03 | Closed as sequencing decision |
 | HMP-ADR-009 | Customer PII persistence blocked pending owner/privacy approval | Open |
 | HMP-ADR-010 | Trusted site/module authorization required server-side | Open dependency |
 | HMP-ADR-011 | First-release committed records immutable; management deferred | Closed for initial scope |
 | HMP-ADR-012 | Ready-made cross-use disabled | Closed |
 | HMP-ADR-013 | Per-View technology chosen by ED/runtime evidence; no single-stack mandate | Closed |
-| HMP-ADR-014 | One active Working State per capability/account/device; Customer parent contains multiple Gift Sets | Proposed first-release default; validate during VS-02 ED |
+| HMP-ADR-014 | Display: one active Working Session with multiple explicitly retained local sessions; Customer: one active planning context whose parent contains multiple Gift Sets | Display lifecycle specified in VS-01B-02; Customer concurrency remains subject to VS-02 ED |
 | HMP-ADR-015 | Exact transient retention/expiry | Open pending privacy/owner decision |
 
-**Final gate statement:** The architecture is sufficiently defined to begin VS-00 and safe, non-monetary Display discovery. It is not permission to implement price-dependent commit, Customer PII persistence or Supabase Hamper writes until their open decisions and trusted authorization boundary are closed.
+**Final gate statement (read with the 2026-12-18 owner-decision supersession below):** the Display applied-price business interpretation is owner-confirmed. Display may implement a typed price projection and local totals only when every selected line has a safe applied unit price; unresolved lines prevent a complete numeric total. Parser evidence, price precision/rounding and drift behavior remain implementation gates. This does not authorize authoritative price-dependent commit, Customer PII persistence or Supabase Hamper writes while trusted scope, permissions and server contracts remain open.
 
 ## 10. Owner decision supersession — 2026-12-18
 
-Use [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md) as the latest binding owner decision record. Older statements that committed records are immutable, edit/archive/restore are deferred, archive retention is unknown, price depends on ETL audit/other datasets, or VS-01 is non-monetary-only are superseded. Edit/revision is allowed; archive restore is 3 days followed by trusted purge. Seasonal ton-gia is the source; Hamper owns the display-price parser and projection. Current delivery focuses on Display then Customer; Ready-made is deferred. Each VS requires independent ED/PCR-01 discovery and prototype acceptance before runtime UI. Realtime events are invalidation hints; receivers reconcile record existence, revision and lifecycle against authoritative storage.
+Use [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md) as the latest binding owner decision record. Older statements that committed records are immutable, edit/archive/restore are deferred, archive retention is unknown, price depends on ETL audit/other datasets, or VS-01 is non-monetary-only are superseded. Edit/revision is allowed; archive restore is 3 days followed by trusted purge. Seasonal ton-gia is the source; Hamper owns the Display price interpretation and typed projection. Display Working State has one active session at a time with multiple explicitly retained local sessions and a keep/discard/stay gate; Customer recovery remains separately gated. Display may calculate a complete local total only when every line has a safe applied unit price; authoritative price-dependent commit remains subject to remaining precision/rounding, trusted authorization and server-commit gates. Current delivery focuses on Display then Customer; Ready-made is deferred. Each VS requires independent ED/PCR-01 discovery and prototype acceptance before runtime UI. Realtime events are invalidation hints; receivers reconcile record existence, revision and lifecycle against authoritative storage.

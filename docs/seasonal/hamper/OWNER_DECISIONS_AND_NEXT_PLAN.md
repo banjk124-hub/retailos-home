@@ -70,7 +70,9 @@ Do not modify the Seasonal source parser to encode Hamper pricing policy. This i
 
 ### 3.1 Working State
 
-Working State is local transient employee intent, not a Draft business entity. It is not automatically resumed on every entry. When an employee leaves meaningful unfinished work, request confirmation before saving/retaining it. Once saved, it is available as resumable work/history; the employee explicitly chooses to resume it. Normal entry starts a new work session unless the employee selects a saved session.
+Working State is local transient employee intent, not a Draft business entity. It is not automatically resumed on every entry. When an employee leaves meaningful unfinished work, request confirmation before saving/retaining it. Once retained, it is available as resumable work/history and the employee explicitly chooses the exact session to resume.
+
+For Display, VS-01B-02 refines this lifecycle: normal entry opens an empty workspace; the first successful product Add creates one active local Working Session identity; multiple non-empty sessions may be retained in the same employee/device-local scope, but only one is active at a time. Before leaving Display, starting fresh or switching away from non-empty active work, the employee chooses **Giữ phiên để tiếp tục**, **Bỏ phiên đang làm** or **Ở lại**. A failed save/read-back blocks the transition. A discarded active edit must not delete or overwrite a previously retained session. The Session Switcher lists only explicitly retained non-empty sessions and never auto-resumes one. This is a local recovery mechanism, not a Draft business entity or cross-device sync. See [VS-01B-02 §6](./view-specs/VS-01B-02-DISPLAY-WORKSPACE.md) and [PCR01_DATA_ARCHITECTURE §4.1.1](./PCR01_DATA_ARCHITECTURE.md).
 
 Catalog refreshes update the capability-owned source projection, never overwrite Working State. A selected line retains its source identity and captured provenance. If source identity disappears or changes materially, preserve the employee's selection and surface a resolution state; do not silently substitute.
 
@@ -276,9 +278,9 @@ Continue the VS-01 sequence inside the Display Hamper using VS-01A business rule
 
 ## 13. Implementation audit correction — Display Spotlight
 
-The actual existing Hamper Kit card is the `display` capability Spotlight in `HamperKitWorkspace.tsx`. Source audit confirms it is currently a static `article` with title/description/status and focus/scroll behavior only; it does not open an existing Hamper record or a Display workspace. No Display runtime workflow or committed Hamper record exists yet.
+The existing Hamper Kit `display` capability Spotlight in `HamperKitWorkspace.tsx` is still a static `article` with title/description/status and focus/scroll behavior; it does not itself open a committed Hamper record or launch the Display workflow. The source audit for VS-01B-02 also found existing Display workspace/data components in the runtime tree (including `DisplayHamperWorkspace.tsx`, `displayHamperData.ts` and the Display price parser). Therefore the correct task is to connect and reconcile the existing Spotlight with that existing workflow implementation against the accepted VS-01A/VS-01B-02 contracts—not to claim the Display runtime does not exist or recreate it from zero. No claim is made that a committed Display Hamper record already exists.
 
-The next experience seam is the existing Display Spotlight → Display workflow workspace → return to the same Hamper Kit context. Do not create a new entity/card or redesign Seasonal → Hamper Kit. Normal activation begins a fresh Working session; saved-session resumption remains an explicit separate action. Canonical source audit: [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+The next experience seam is the existing Display Spotlight → existing Display workflow workspace → return to the same Hamper Kit context. Do not create a new entity/card or redesign Seasonal → Hamper Kit. Normal activation begins an empty workspace; saved-session resumption remains a separate explicit action. Canonical exploration/source context: [VS-01B-01](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md) and [VS-01B-02](./view-specs/VS-01B-02-DISPLAY-WORKSPACE.md).
 
 
 ## 15. VS-01A closure status correction
@@ -307,3 +309,21 @@ This does not close the physical-device gate. Before merge, review on real iOS S
 
 
 The runtime branch also extracts the Working State source-reconciliation rule into a pure unit-tested module. Fixtures cover missing source rows, source price/stock changes, stock-zero collection resolution, preservation of already-collected lines, identity ambiguity, and parser-version reprocessing when the underlying source fingerprint has not changed. Scanner contract checks protect the shared single-scan close boundary (presentation, camera lease release and session disposal). Mobile Composition is bounded to a viewport-relative work area; only the selected-line list scrolls while the total/review footer remains visible.
+
+
+## 18. Owner clarification — Giỏ Hamper compact / expanded workspace
+
+On 2026-12-18 the owner confirmed the selected Display workspace interaction direction for VS-01B-02:
+
+- Do not split product discovery and the basket into two places/tabs. The employee remains in one continuous discovery workspace.
+- After the first successful product add, reveal a compact **Giỏ Hamper** view. It inherits the current Composition's selected lines, applied-price calculation and total; it is not a second basket or independent data model.
+- The compact view shows the product-line count, total units and applied total. It remains visually secondary while the employee searches and selects products.
+- The same view can expand by tap/click or an upward swipe to reveal the basket detail. It collapses again by an explicit control or downward swipe. Motion and inner content choreography are delegated to ED design.
+- Product Detail remains its own Bottom Sheet. If the basket is Expanded, it collapses first. The compact Giỏ Hamper remains visibly re-anchored immediately above the sheet boundary, outside the dimmed scrim and sheet content; it is inert while Detail owns focus and gestures. The two surfaces never compete.
+- The empty workspace is not a saved session. A local Working Session begins only after the first successful product Add. Multiple non-empty sessions may be explicitly retained, one active at a time. Before leaving/switching from active non-empty work, the employee chooses keep, discard or stay; failure to persist/read back blocks navigation. Prior retained sessions must never be deleted or overwritten when starting fresh.
+- Search, Product Detail, Giỏ Hamper and Session Switcher consume one typed Display price projection. If any line is unresolved, the UI must not claim a complete numeric total or silently price the line.
+- All user-facing Display labels use **Giỏ Hamper**, not “Composition”.
+
+The canonical interaction, platform composition, lifecycle, motion and acceptance contract is [HMP-VS-01B-02 — Display Workspace & Giỏ Hamper](./view-specs/VS-01B-02-DISPLAY-WORKSPACE.md). The companion HTML prototype is [VS-01B-02-prototype.html](./view-specs/VS-01B-02-prototype.html).
+
+**Authorization boundary:** this decision authorizes design specification and prototype review. It does not itself authorize another runtime refactor, IndexedDB migration, Supabase write, Production change or deployment. The prototype is mock-data-only and is not evidence of persistence, scanner, commit or physical-device behavior.

@@ -1,15 +1,19 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Barcode, Check, ChevronRight, Minus, Plus, Search, ShoppingBag, X } from 'lucide-react';
+import { ArrowLeft, Barcode, ChevronRight, History, Minus, Plus, Search, X } from 'lucide-react';
 import {
-  clearDisplayWorkingState,
+  clearDisplayActiveWorkingState,
   getDisplayCatalogSnapshot,
   getDisplayWorkingScopeId,
-  readDisplayWorkingState,
-  saveDisplayWorkingState,
+  listDisplayWorkingSessions,
+  readDisplayActiveWorkingState,
+  readDisplayWorkingSession,
+  saveDisplayActiveWorkingState,
+  saveDisplayWorkingSession,
   searchDisplayProducts,
   DISPLAY_CATALOG_UPDATED_EVENT,
   type DisplayProduct,
   type DisplayWorkingLine,
+  type DisplayWorkingSession,
   type DisplayWorkingState,
 } from './displayHamperData';
 import { requestCameraLease, type CameraLeaseRequest } from '../../../shared/services/cameraSession';
@@ -18,14 +22,19 @@ import { unlockScannerAudio } from '../../scanner/services/scannerAudio';
 import { CAMERA_SCANNER_PLATFORM_AVAILABILITY, isScannerSupportedDevice } from '../../scanner/services/scannerCapabilities';
 import { useRetailPlatform } from '../../../shared/platform/platformContext';
 import { DisplaySeasonalScanner } from './DisplaySeasonalScanner';
+import { DisplayHamperBasket } from './DisplayHamperBasket';
 import { calculateDisplayComposition, reconcileWorkingLine } from './displayWorkingState';
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
+import { useMotionState } from '../../../shared/motion';
 import { notifyPwaUpdateSafetyChanged, registerPwaUpdateBlocker } from '../../../shared/pwa/updateSafety';
 import { useJourneyController, useJourneyPageIdentity } from '../../../platform/journey/JourneyControllerProvider';
 import type { JourneyExitGuard } from '../../../platform/journey/journeyController';
 import './display-hamper-workspace.css';
+import './display-hamper-sessions.css';
 
 type Props = { onBack: () => void };
+type ExitPromptMode = 'exit' | 'switch';
+type SessionCandidate = DisplayWorkingState | DisplayWorkingSession;
 
 function money(value: number): string {
   return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(value) + ' ₫';
@@ -37,9 +46,18 @@ function createId(): string {
     : 'display-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 }
 
+function describeSession(state: DisplayWorkingState): string {
+  return 'Phiên Display · ' + new Date(state.createdAt).toLocaleDateString('vi-VN');
+}
+
+function describeUpdatedAt(value: string): string {
+  return new Date(value).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+}
+
 export function DisplayHamperWorkspace({ onBack }: Props) {
   const journeyController = useJourneyController();
   const journeyPageIdentity = useJourneyPageIdentity();
+  const { prefersReducedMotion } = useMotionState();
   const [products, setProducts] = useState<DisplayProduct[]>([]);
   const [catalogMeta, setCatalogMeta] = useState<{ releaseId: string; snapshotDate: string } | null>(null);
   const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'unavailable' | 'error'>('loading');
@@ -48,16 +66,19 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const deferredQuery = useDeferredValue(query);
   const [detail, setDetail] = useState<DisplayProduct | null>(null);
   const [detailQuantity, setDetailQuantity] = useState(1);
+  const [detailOffset, setDetailOffset] = useState(0);
   const [lines, setLines] = useState<DisplayWorkingLine[]>([]);
+  const [basketExpanded, setBasketExpanded] = useState(false);
   const [scopeId, setScopeId] = useState<string | null>(null);
-  const [savedWorking, setSavedWorking] = useState<DisplayWorkingState | null>(null);
-  const [resumeGate, setResumeGate] = useState(false);
+  const [savedSessions, setSavedSessions] = useState<DisplayWorkingSession[]>([]);
+  const [interruptedWorking, setInterruptedWorking] = useState<DisplayWorkingState | null>(null);
+  const [sessionSwitcherOpen, setSessionSwitcherOpen] = useState(false);
   const [workingStateReady, setWorkingStateReady] = useState(false);
   const [workingStateError, setWorkingStateError] = useState('');
   const [savingWorkingState, setSavingWorkingState] = useState(false);
   const [exitPrompt, setExitPrompt] = useState(false);
+  const [exitPromptMode, setExitPromptMode] = useState<ExitPromptMode>('exit');
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [mobileCompositionOpen, setMobileCompositionOpen] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scannerNotice, setScannerNotice] = useState('');
   const [cameraLeaseRequest, setCameraLeaseRequest] = useState<CameraLeaseRequest | null>(null);
@@ -65,15 +86,26 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const pendingBarcodeRef = useRef('');
   const persistWorkingRef = useRef(true);
   const persistedFingerprintRef = useRef<string | null>(null);
+  const sessionIdRef = useRef<string | null>(null);
+  const createdAtRef = useRef<string | null>(null);
+  const restoreBasketExpandedRef = useRef(false);
+  const detailSheetRef = useRef<HTMLElement | null>(null);
   const guardStateRef = useRef({
-    lines: [] as DisplayWorkingLine[], scopeId: null as string | null,
+    lines: [] as DisplayWorkingLine[],
+    scopeId: null as string | null,
+    sessionId: null as string | null,
+    createdAt: null as string | null,
     catalogMeta: null as { releaseId: string; snapshotDate: string } | null,
-    scannerOpen: false, detailOpen: false, reviewOpen: false, exitPrompt: false,
-    resumeGate: false, workingStateReady: false, workingStateError: '', saving: false,
+    scannerOpen: false,
+    detailOpen: false,
+    reviewOpen: false,
+    exitPrompt: false,
+    sessionSwitcherOpen: false,
+    workingStateReady: false,
+    workingStateError: '',
+    saving: false,
     persistedFingerprint: null as string | null,
   });
-  const sessionIdRef = useRef(createId());
-  const createdAtRef = useRef(new Date().toISOString());
   const productById = useMemo(() => new Map(products.map((product) => [product.rowId, product])), [products]);
   const scannerAvailable = CAMERA_SCANNER_PLATFORM_AVAILABILITY[platform] === 'available' && isScannerSupportedDevice();
 
@@ -96,6 +128,20 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     }
   }, []);
 
+  const refreshWorkingSessions = useCallback(async () => {
+    if (!scopeId) {
+      setSavedSessions([]);
+      setInterruptedWorking(null);
+      return;
+    }
+    const [saved, interrupted] = await Promise.all([
+      listDisplayWorkingSessions(scopeId),
+      readDisplayActiveWorkingState(scopeId),
+    ]);
+    setSavedSessions(saved);
+    setInterruptedWorking(interrupted && interrupted.lines.length > 0 ? interrupted : null);
+  }, [scopeId]);
+
   useEffect(() => {
     void loadCatalog();
     const onCatalogUpdate = () => { void loadCatalog(); };
@@ -109,12 +155,21 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       const userId = await getDisplayWorkingScopeId();
       if (cancelled) return;
       setScopeId(userId);
-      if (!userId) { setWorkingStateReady(true); return; }
-      const saved = await readDisplayWorkingState(userId).catch(() => undefined);
-      if (cancelled) return;
-      if (saved && saved.lines.length > 0) {
-        setSavedWorking(saved);
-        setResumeGate(true);
+      if (!userId) {
+        setWorkingStateReady(true);
+        return;
+      }
+      try {
+        const [saved, interrupted] = await Promise.all([
+          listDisplayWorkingSessions(userId),
+          readDisplayActiveWorkingState(userId),
+        ]);
+        if (cancelled) return;
+        setSavedSessions(saved);
+        setInterruptedWorking(interrupted && interrupted.lines.length > 0 ? interrupted : null);
+      } catch (error) {
+        if (cancelled) return;
+        setWorkingStateError(error instanceof Error ? error.message : 'Không thể đọc Working Session cục bộ.');
       }
       setWorkingStateReady(true);
     })();
@@ -132,16 +187,60 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     if (latest && latest.fingerprint !== detail.fingerprint) setDetail(latest);
   }, [detail, productById]);
 
+  useLayoutEffect(() => {
+    if (!detail) {
+      setDetailOffset(0);
+      return;
+    }
+    const measure = () => {
+      const sheet = detailSheetRef.current;
+      if (!sheet) return;
+      setDetailOffset(Math.max(0, window.innerHeight - sheet.getBoundingClientRect().top));
+    };
+    const frame = window.requestAnimationFrame(measure);
+    const observer = typeof ResizeObserver !== 'undefined' && detailSheetRef.current
+      ? new ResizeObserver(measure)
+      : null;
+    if (observer && detailSheetRef.current) observer.observe(detailSheetRef.current);
+    window.addEventListener('resize', measure);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [detail, detailQuantity]);
+
   const results = useMemo(() => searchDisplayProducts(products, deferredQuery, 36), [products, deferredQuery]);
   const { itemCount, total, unresolvedCount } = useMemo(() => calculateDisplayComposition(lines), [lines]);
+  const issueCount = useMemo(() => lines.filter((line) => line.appliedUnitPrice === null
+    || line.sourceMissing || line.collectionState === 'needs-resolution').length, [lines]);
   const detailUnavailable = Boolean(detail && !productById.has(detail.rowId));
-  const activeModal = exitPrompt ? 'exit' : resumeGate ? 'resume' : reviewOpen ? 'review' : detail ? 'detail' : null;
+  const activeModal = exitPrompt ? 'exit'
+    : sessionSwitcherOpen ? 'sessions'
+      : reviewOpen ? 'review'
+        : detail ? 'detail' : null;
+
+  const closeProductDetail = (restoreBasket = true) => {
+    setDetail(null);
+    if (restoreBasket && restoreBasketExpandedRef.current && lines.length > 0) {
+      setBasketExpanded(true);
+    }
+    restoreBasketExpandedRef.current = false;
+  };
+
+  const openProductDetail = (product: DisplayProduct) => {
+    restoreBasketExpandedRef.current = basketExpanded;
+    if (basketExpanded) setBasketExpanded(false);
+    setDetail(product);
+    setDetailQuantity(1);
+  };
 
   useEffect(() => {
     if (!activeModal) return;
     const selector = activeModal === 'exit' ? '.display-hamper__exit-dialog'
-      : activeModal === 'resume' ? '.display-hamper__resume-gate'
-        : activeModal === 'review' ? '.display-hamper__review' : '.display-hamper__sheet';
+      : activeModal === 'sessions' ? '.display-hamper__session-switcher'
+        : activeModal === 'review' ? '.display-hamper__review'
+          : '.display-hamper__sheet';
     const dialog = document.querySelector<HTMLElement>(selector);
     if (!dialog) return;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -155,8 +254,9 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         event.preventDefault();
         event.stopPropagation();
         if (activeModal === 'exit') setExitPrompt(false);
+        else if (activeModal === 'sessions') setSessionSwitcherOpen(false);
         else if (activeModal === 'review') setReviewOpen(false);
-        else if (activeModal === 'detail') setDetail(null);
+        else if (activeModal === 'detail') closeProductDetail(true);
         return;
       }
       if (event.key !== 'Tab') return;
@@ -175,36 +275,48 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   }, [activeModal]);
 
   guardStateRef.current = {
-    lines, scopeId, catalogMeta, scannerOpen, detailOpen: Boolean(detail), reviewOpen,
-    exitPrompt, resumeGate, workingStateReady, workingStateError, saving: savingWorkingState,
+    lines,
+    scopeId,
+    sessionId: sessionIdRef.current,
+    createdAt: createdAtRef.current,
+    catalogMeta,
+    scannerOpen,
+    detailOpen: Boolean(detail),
+    reviewOpen,
+    exitPrompt,
+    sessionSwitcherOpen,
+    workingStateReady,
+    workingStateError,
+    saving: savingWorkingState,
     persistedFingerprint: persistedFingerprintRef.current,
   };
-  useBodyScrollLock(Boolean(detail || reviewOpen || exitPrompt || resumeGate || scannerOpen));
+  useBodyScrollLock(Boolean(detail || reviewOpen || exitPrompt || sessionSwitcherOpen || scannerOpen));
 
   const persistCurrentWorkingState = useCallback(async (): Promise<boolean> => {
     const state = guardStateRef.current;
-    if (!state.scopeId || !state.catalogMeta || state.lines.length === 0) return false;
+    if (!state.scopeId || !state.catalogMeta || !state.sessionId || !state.createdAt || state.lines.length === 0) return false;
     guardStateRef.current.saving = true;
     setSavingWorkingState(true);
     notifyPwaUpdateSafetyChanged();
     try {
-      await saveDisplayWorkingState({
+      const checkpoint: DisplayWorkingState = {
         userId: state.scopeId,
-        sessionId: sessionIdRef.current,
-        createdAt: createdAtRef.current,
+        sessionId: state.sessionId,
+        createdAt: state.createdAt,
         updatedAt: new Date().toISOString(),
         sourceReleaseId: state.catalogMeta.releaseId,
         sourceSnapshotDate: state.catalogMeta.snapshotDate,
         lines: state.lines,
-      });
-      persistedFingerprintRef.current = JSON.stringify(state.lines);
+      };
+      await saveDisplayActiveWorkingState(checkpoint);
+      persistedFingerprintRef.current = JSON.stringify({ sessionId: state.sessionId, lines: state.lines });
       guardStateRef.current.persistedFingerprint = persistedFingerprintRef.current;
       guardStateRef.current.workingStateError = '';
       setWorkingStateError('');
       return true;
     } catch (error) {
       console.warn('[Display Hamper] Could not persist local Working State.', error);
-      guardStateRef.current.workingStateError = 'Không thể lưu Working State trên thiết bị. Hãy thử lại trước khi rời không gian.';
+      guardStateRef.current.workingStateError = 'Không thể lưu Working Session trên thiết bị. Hãy thử lại trước khi rời không gian.';
       setWorkingStateError(guardStateRef.current.workingStateError);
       return false;
     } finally {
@@ -215,44 +327,158 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   }, []);
 
   useEffect(() => {
-    if (!workingStateReady || !scopeId || !catalogMeta || lines.length === 0 || resumeGate || !persistWorkingRef.current) return;
+    if (!workingStateReady || !scopeId || !catalogMeta || !sessionIdRef.current
+      || lines.length === 0 || !persistWorkingRef.current) return;
     const sessionId = sessionIdRef.current;
     const timeout = window.setTimeout(() => {
       if (!persistWorkingRef.current || sessionId !== sessionIdRef.current) return;
       void persistCurrentWorkingState();
     }, 180);
     return () => window.clearTimeout(timeout);
-  }, [scopeId, catalogMeta, lines, resumeGate, workingStateReady, persistCurrentWorkingState]);
+  }, [scopeId, catalogMeta, lines, workingStateReady, persistCurrentWorkingState]);
+
+  const retainActiveWorkingSession = useCallback(async (): Promise<boolean> => {
+    const state = guardStateRef.current;
+    if (!state.scopeId || !state.catalogMeta || !state.sessionId || !state.createdAt || state.lines.length === 0) {
+      setWorkingStateError('Không có Working Session hợp lệ để giữ lại.');
+      return false;
+    }
+    const persisted = await persistCurrentWorkingState();
+    if (!persisted) return false;
+    try {
+      const snapshot: DisplayWorkingState = {
+        userId: state.scopeId,
+        sessionId: state.sessionId,
+        createdAt: state.createdAt,
+        updatedAt: new Date().toISOString(),
+        sourceReleaseId: state.catalogMeta.releaseId,
+        sourceSnapshotDate: state.catalogMeta.snapshotDate,
+        lines: state.lines,
+      };
+      const saved = await saveDisplayWorkingSession(snapshot);
+      const verified = await readDisplayWorkingSession(snapshot.userId, snapshot.sessionId);
+      if (!verified || verified.sessionId !== snapshot.sessionId
+        || JSON.stringify(verified.lines) !== JSON.stringify(snapshot.lines)
+        || saved.sessionId !== snapshot.sessionId) {
+        throw new Error('Bản ghi giữ lại không khớp sau khi đọc xác minh.');
+      }
+      await clearDisplayActiveWorkingState(snapshot.userId, snapshot.sessionId);
+      persistWorkingRef.current = false;
+      sessionIdRef.current = null;
+      createdAtRef.current = null;
+      persistedFingerprintRef.current = null;
+      setLines([]);
+      setBasketExpanded(false);
+      setInterruptedWorking(null);
+      setWorkingStateError('');
+      await refreshWorkingSessions();
+      return true;
+    } catch (error) {
+      setWorkingStateError(error instanceof Error
+        ? 'Không thể xác minh phiên đã giữ lại: ' + error.message
+        : 'Không thể xác minh phiên đã giữ lại. Phiên hiện tại vẫn được giữ trên thiết bị.');
+      return false;
+    }
+  }, [persistCurrentWorkingState, refreshWorkingSessions]);
+
+  const discardActiveWorkingSession = useCallback(async (): Promise<boolean> => {
+    const state = guardStateRef.current;
+    persistWorkingRef.current = false;
+    try {
+      if (state.scopeId && state.sessionId) {
+        await clearDisplayActiveWorkingState(state.scopeId, state.sessionId);
+      }
+      sessionIdRef.current = null;
+      createdAtRef.current = null;
+      persistedFingerprintRef.current = null;
+      setLines([]);
+      setBasketExpanded(false);
+      setWorkingStateError('');
+      setInterruptedWorking((current) => current?.sessionId === state.sessionId ? null : current);
+      return true;
+    } catch (error) {
+      persistWorkingRef.current = true;
+      setWorkingStateError(error instanceof Error
+        ? 'Không thể bỏ phiên đang làm: ' + error.message
+        : 'Không thể xóa checkpoint cục bộ. Chưa rời Display để tránh phiên cũ xuất hiện lại.');
+      return false;
+    }
+  }, []);
+
+  const openSessionSwitcher = async () => {
+    if (lines.length > 0 && sessionIdRef.current) {
+      setExitPromptMode('switch');
+      setExitPrompt(true);
+      return;
+    }
+    try {
+      await refreshWorkingSessions();
+      setSessionSwitcherOpen(true);
+    } catch (error) {
+      setWorkingStateError(error instanceof Error ? error.message : 'Không thể đọc danh sách phiên.');
+    }
+  };
+
+  const resumeSavedSession = (session: SessionCandidate) => {
+    if (lines.length > 0 && sessionIdRef.current) {
+      setExitPromptMode('switch');
+      setExitPrompt(true);
+      return;
+    }
+    sessionIdRef.current = session.sessionId;
+    createdAtRef.current = session.createdAt;
+    persistedFingerprintRef.current = null;
+    persistWorkingRef.current = true;
+    setWorkingStateError('');
+    setLines(session.lines.map((line) => reconcileWorkingLine(line, productById.get(line.rowId))));
+    setBasketExpanded(false);
+    setInterruptedWorking((current) => current?.sessionId === session.sessionId ? null : current);
+    setSessionSwitcherOpen(false);
+  };
+
+  const discardInterruptedWorking = async () => {
+    if (!scopeId || !interruptedWorking) return;
+    try {
+      await clearDisplayActiveWorkingState(scopeId, interruptedWorking.sessionId);
+      setInterruptedWorking(null);
+      await refreshWorkingSessions();
+    } catch (error) {
+      setWorkingStateError(error instanceof Error ? error.message : 'Không thể bỏ phiên gián đoạn.');
+    }
+  };
 
   const exitGuard = useMemo<JourneyExitGuard>(() => ({
     evaluate: () => {
       const state = guardStateRef.current;
       if (!state.workingStateReady) {
-        return { status: 'block', reason: 'Display đang xác định Working State của tài khoản.', resolution: 'stay' };
+        return { status: 'block', reason: 'Display đang xác định Working Session của tài khoản.', resolution: 'stay' };
       }
       if (state.scannerOpen) {
         return { status: 'block', reason: 'Máy quét Display đang hoạt động. Hãy đóng camera trước khi rời trang.', resolution: 'stay' };
       }
-      if (state.detailOpen || state.reviewOpen || state.exitPrompt || state.resumeGate) {
+      if (state.detailOpen || state.reviewOpen || state.exitPrompt || state.sessionSwitcherOpen) {
         return { status: 'block', reason: 'Display đang có một quyết định hoặc lớp tương tác cần hoàn tất.', resolution: 'stay' };
       }
       if (state.lines.length === 0) return { status: 'allow' };
-      if (!state.scopeId || !state.catalogMeta || state.workingStateError) {
-        return { status: 'block', reason: 'Working State chưa có nơi lưu cục bộ hợp lệ. Hãy ở lại Display để xử lý an toàn.', resolution: 'stay' };
+      if (!state.scopeId || !state.catalogMeta || !state.sessionId || state.workingStateError) {
+        return { status: 'block', reason: 'Working Session chưa có nơi lưu cục bộ hợp lệ. Hãy ở lại Display để xử lý an toàn.', resolution: 'stay' };
       }
-      if (state.saving || state.persistedFingerprint !== JSON.stringify(state.lines)) {
-        return { status: 'block', reason: 'Display đang lưu Working State trước khi rời trang.', resolution: 'wait' };
+      if (state.saving || state.persistedFingerprint !== JSON.stringify({ sessionId: state.sessionId, lines: state.lines })) {
+        return { status: 'block', reason: 'Display đang lưu Working Session trước khi rời trang.', resolution: 'wait' };
       }
       return {
         status: 'confirm',
-        title: 'Rời trang khi Hamper chưa commit?',
-        message: 'Working State đã được lưu trên thiết bị và có thể được tiếp tục bằng lựa chọn rõ ràng ở lần mở sau. Rời trang không tạo Hamper record và không xác nhận đã gom hàng.',
-        confirmLabel: 'Rời trang',
+        title: 'Giữ phiên làm việc trước khi rời Display?',
+        message: 'Xác nhận sẽ đưa phiên hiện tại vào danh sách phiên được giữ lại. Thao tác này không tạo Hamper record và không xác nhận đã commit / gom hàng.',
+        confirmLabel: 'Giữ phiên và rời đi',
         cancelLabel: 'Tiếp tục làm',
       };
     },
-    waitForSafeExit: async () => { await persistCurrentWorkingState(); },
-  }), [persistCurrentWorkingState]);
+    waitForSafeExit: async () => {
+      const retained = await retainActiveWorkingSession();
+      if (!retained) throw new Error('Không thể giữ Working Session an toàn.');
+    },
+  }), [retainActiveWorkingSession]);
 
   useLayoutEffect(
     () => journeyController.registerExitGuard('hamper-display', exitGuard, journeyPageIdentity),
@@ -261,63 +487,48 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
   useLayoutEffect(() => registerPwaUpdateBlocker('hamper-display', () => {
     const state = guardStateRef.current;
-    if (!state.workingStateReady) return 'Display đang xác định Working State.';
+    if (!state.workingStateReady) return 'Display đang xác định Working Session.';
     if (state.scannerOpen) return 'Máy quét Display đang hoạt động.';
-    if (state.detailOpen || state.reviewOpen || state.exitPrompt || state.resumeGate) return 'Display đang có lớp tương tác hoặc quyết định chưa hoàn tất.';
-    if (state.lines.length > 0 && (!state.scopeId || !state.catalogMeta || state.saving || state.workingStateError
-      || state.persistedFingerprint !== JSON.stringify(state.lines))) {
-      return 'Working State của Hamper trưng bày chưa được lưu an toàn trên thiết bị.';
+    if (state.detailOpen || state.reviewOpen || state.exitPrompt || state.sessionSwitcherOpen) return 'Display đang có lớp tương tác hoặc quyết định chưa hoàn tất.';
+    if (state.lines.length > 0 && (!state.scopeId || !state.catalogMeta || !state.sessionId
+      || state.saving || state.workingStateError
+      || state.persistedFingerprint !== JSON.stringify({ sessionId: state.sessionId, lines: state.lines }))) {
+      return 'Working Session của Hamper trưng bày chưa được lưu an toàn trên thiết bị.';
     }
     return null;
   }), []);
 
   useEffect(() => {
     notifyPwaUpdateSafetyChanged();
-  }, [lines, scannerOpen, detail, reviewOpen, exitPrompt, resumeGate, workingStateReady, workingStateError, savingWorkingState]);
+  }, [lines, scannerOpen, detail, reviewOpen, exitPrompt, sessionSwitcherOpen, workingStateReady, workingStateError, savingWorkingState]);
 
-  const resumeSavedSession = () => {
-    if (!savedWorking) return;
-    sessionIdRef.current = savedWorking.sessionId;
-    createdAtRef.current = savedWorking.createdAt;
-    const reconciledLines = savedWorking.lines.map((line) => reconcileWorkingLine(line, productById.get(line.rowId)));
-    persistWorkingRef.current = true;
-    persistedFingerprintRef.current = null;
-    setWorkingStateError('');
-    setLines(reconciledLines);
-    setResumeGate(false);
-    setSavedWorking(null);
-  };
-
-  const startFreshSession = async () => {
+  useEffect(() => {
+    if (lines.length !== 0 || !scopeId || !sessionIdRef.current || !workingStateReady) return;
+    const emptySessionId = sessionIdRef.current;
     persistWorkingRef.current = false;
-    if (scopeId) {
-      try { await clearDisplayWorkingState(scopeId); }
-      catch {
-        setWorkingStateError('Không thể xóa phiên đã lưu. Giữ nguyên phiên cũ để tránh mất dữ liệu.');
-        persistWorkingRef.current = true;
-        return;
-      }
-    }
-    sessionIdRef.current = createId();
-    createdAtRef.current = new Date().toISOString();
+    sessionIdRef.current = null;
+    createdAtRef.current = null;
     persistedFingerprintRef.current = null;
-    setWorkingStateError('');
-    setSavedWorking(null);
-    setResumeGate(false);
-    setLines([]);
-    persistedFingerprintRef.current = null;
-    persistWorkingRef.current = true;
-  };
+    setBasketExpanded(false);
+    void clearDisplayActiveWorkingState(scopeId, emptySessionId).then(() => {
+      setInterruptedWorking((current) => current?.sessionId === emptySessionId ? null : current);
+    }).catch((error) => {
+      setWorkingStateError(error instanceof Error ? error.message : 'Không thể dọn phiên rỗng khỏi thiết bị.');
+    });
+  }, [lines.length, scopeId, workingStateReady]);
 
-  const openProductDetail = (product: DisplayProduct) => {
-    setDetail(product);
-    setDetailQuantity(1);
-  };
+  const openProductDetailFromResult = (product: DisplayProduct) => openProductDetail(product);
 
   const addToHamper = () => {
     if (!detail) return;
     const product = productById.get(detail.rowId);
     if (!product || product.identityAmbiguous || product.stock === 0) return;
+    if (!sessionIdRef.current) {
+      sessionIdRef.current = createId();
+      createdAtRef.current = new Date().toISOString();
+    }
+    persistWorkingRef.current = true;
+    persistedFingerprintRef.current = null;
     setLines((current) => {
       const existing = current.find((line) => line.rowId === product.rowId);
       if (existing) {
@@ -342,6 +553,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       };
       return [...current, line];
     });
+    restoreBasketExpandedRef.current = false;
+    setBasketExpanded(false);
     setDetail(null);
   };
 
@@ -364,36 +577,33 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   };
 
   const requestBack = () => {
-    if (lines.length > 0) setExitPrompt(true);
-    else onBack();
+    if (lines.length > 0) {
+      setExitPromptMode('exit');
+      setExitPrompt(true);
+    } else onBack();
   };
 
-  const keepWorkingAndLeave = async () => {
-    if (scopeId && catalogMeta && lines.length > 0) {
-      const saved = await persistCurrentWorkingState();
-      if (!saved) return;
+  const resolveExitPrompt = async (choice: 'keep' | 'discard' | 'stay') => {
+    if (choice === 'stay') {
+      setExitPrompt(false);
+      return;
     }
-    persistWorkingRef.current = false;
-    setWorkingStateError('');
+    const mode = exitPromptMode;
+    const success = choice === 'keep'
+      ? await retainActiveWorkingSession()
+      : await discardActiveWorkingSession();
+    if (!success) return;
     setExitPrompt(false);
-    onBack();
-  };
-
-  const discardAndLeave = async () => {
-    persistWorkingRef.current = false;
-    if (scopeId) {
-      try { await clearDisplayWorkingState(scopeId); }
-      catch {
-        setWorkingStateError('Không thể xóa Working State đã lưu. Chưa rời khỏi không gian để tránh phiên cũ xuất hiện lại.');
-        persistWorkingRef.current = true;
-        return;
-      }
+    if (mode === 'exit') {
+      onBack();
+      return;
     }
-    setLines([]);
-    persistedFingerprintRef.current = null;
-    setWorkingStateError('');
-    setExitPrompt(false);
-    onBack();
+    try {
+      await refreshWorkingSessions();
+      setSessionSwitcherOpen(true);
+    } catch (error) {
+      setWorkingStateError(error instanceof Error ? error.message : 'Không thể đọc danh sách phiên.');
+    }
   };
 
   const openScanner = () => {
@@ -427,18 +637,22 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       if (matches.length === 1) openProductDetail(matches[0]);
       else if (matches.length > 1) {
         setQuery(barcode);
-        setMobileCompositionOpen(false);
         setScannerNotice('Barcode khớp nhiều dòng hàng. Chọn đúng sản phẩm trong kết quả; hệ thống không tự chọn dòng đầu tiên.');
       } else setScannerNotice('Barcode vừa quét chưa có trong Seasonal Derived Cache.');
     }
   };
 
   return (
-    <div className="display-hamper" aria-busy={!workingStateReady}>
+    <div className="display-hamper" aria-busy={!workingStateReady || savingWorkingState}>
       <header className="display-hamper__top" data-display-reveal="header">
         <button type="button" className="display-hamper__back" onClick={requestBack}><ArrowLeft size={16} /> Về Hamper Kit</button>
         <div className="display-hamper__identity"><span>DISPLAY ATELIER</span><strong>Hamper trưng bày</strong></div>
-        <span className="display-hamper__session"><i /> WORKING · CHƯA COMMIT</span>
+        <button type="button" className="display-hamper__session" onClick={() => void openSessionSwitcher()} aria-haspopup="dialog" aria-expanded={sessionSwitcherOpen}>
+          <History size={16} />
+          <span>Phiên làm việc</span>
+          <b>{savedSessions.length + (interruptedWorking ? 1 : 0)}</b>
+        </button>
+        <span className="display-hamper__session-state"><i /> {lines.length > 0 ? 'WORKING · CHƯA COMMIT' : 'WORKSPACE · EMPTY'}</span>
       </header>
 
       <section className="display-hamper__intro" data-display-reveal="title">
@@ -446,14 +660,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         <div className="display-hamper__seal" data-display-reveal="ornament"><span>GIFT</span><strong>贈</strong><small>WITH CARE</small></div>
       </section>
 
-      {!workingStateReady && <div className="display-hamper__resume-gate" role="status"><div><span>WORKING STATE</span><h2>Đang kiểm tra phiên làm việc</h2><p>Đang xác định phiên cục bộ thuộc tài khoản hiện tại.</p></div></div>}
-      {resumeGate && savedWorking && <div className="display-hamper__resume-gate" role="dialog" aria-modal="true" aria-labelledby="display-resume-title">
-        <div><span>LOCAL WORKING STATE</span><h2 id="display-resume-title">Có phiên làm việc đã lưu</h2><p>{savedWorking.lines.length} dòng sản phẩm · cập nhật {new Date(savedWorking.updatedAt).toLocaleString('vi-VN')}. Phiên không tự mở lại nếu bạn chưa chọn.</p></div>
-        {workingStateError && <p className="display-hamper__notice is-error" role="alert">{workingStateError}</p>}
-        <button type="button" className="display-hamper__primary" onClick={resumeSavedSession}>Tiếp tục phiên này</button>
-        <button type="button" className="display-hamper__secondary" onClick={() => void startFreshSession()}>Bắt đầu phiên mới</button>
-      </div>}
-
+      {!workingStateReady && <div className="display-hamper__state" role="status"><strong>Đang kiểm tra phiên làm việc</strong><span>Danh mục và trạng thái cục bộ được đọc trong nền.</span></div>}
       <div className="display-hamper__toolbar" data-display-reveal="toolbar">
         <label className="display-hamper__search"><Search size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tên sản phẩm, barcode, Goldcode, thông tin…" aria-label="Tìm sản phẩm" /><kbd>⌕</kbd></label>
         {scannerAvailable && <button type="button" className="display-hamper__scan" onClick={openScanner}><Barcode size={17} /> Quét barcode</button>}
@@ -462,7 +669,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       {scannerNotice && <p className="display-hamper__notice" role="status">{scannerNotice}</p>}
       {workingStateError && <p className="display-hamper__notice is-error" role="alert">{workingStateError}</p>}
 
-      <div className="display-hamper__body">
+      <div className={'display-hamper__body' + (lines.length > 0 ? ' has-basket' : '')}>
         <section className="display-hamper__catalog">
           <div className="display-hamper__section-heading" data-display-reveal="section">
             <div><span>PRODUCT DISCOVERY</span><h2>Kết quả tìm kiếm</h2></div>
@@ -476,7 +683,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
           {catalogState === 'ready' && query.trim() && results.length === 0 && <div className="display-hamper__empty-search"><strong>Không tìm thấy kết quả phù hợp</strong><span>Thử một phần tên khác hoặc quét barcode trực tiếp.</span></div>}
           {catalogState === 'ready' && results.length > 0 && <div className="display-hamper__results" aria-live="polite">
             {results.map((product, index) => <button type="button" className="display-hamper__result" key={product.rowId}
-              data-display-reveal="product" data-product-index={index} onClick={() => openProductDetail(product)}>
+              data-display-reveal="product" data-product-index={index} onClick={() => openProductDetailFromResult(product)}>
               <span className="display-hamper__result-number">{String(index + 1).padStart(2, '0')}</span>
               <span className="display-hamper__result-copy"><strong>{product.name}</strong><small>{product.goldcode} {product.barcode ? '· ' + product.barcode : ''}</small><span>{product.source || 'Nguồn Seasonal'}{product.identityAmbiguous ? ' · Định danh trùng cần xác minh' : ''}</span></span>
               <span className="display-hamper__result-meta"><b>{product.displayPrice.effectiveUnitPrice === null ? 'Chưa rõ giá' : money(product.displayPrice.effectiveUnitPrice)}</b>{product.displayPrice.discountPercentage !== null && <small className="display-hamper__discount">-{product.displayPrice.discountPercentage}% · <s>{money(product.displayPrice.regularUnitPrice ?? 0)}</s></small>}<small>{product.stock === null ? 'Tồn chưa rõ' : 'Tồn ' + product.stock}</small></span>
@@ -485,34 +692,76 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
           </div>}
         </section>
 
-        <aside className={'display-hamper__composition' + (mobileCompositionOpen ? ' is-mobile-open' : '')} data-display-reveal="basket">
-          <div className="display-hamper__composition-head"><div><span>YOUR COMPOSITION</span><h2>Composition</h2></div><b>{itemCount} MÓN</b></div>
-          <div className="display-hamper__lines">
-            {lines.length === 0 && <div className="display-hamper__composition-empty"><ShoppingBag size={25} /><strong>Chưa có sản phẩm</strong><span>Chọn một sản phẩm từ kết quả để xem chi tiết và thêm vào Hamper.</span></div>}
-            {lines.map((line) => <article className="display-hamper__line" key={line.rowId}>
-              <div className="display-hamper__line-main"><strong>{line.name}</strong><small>{line.goldcode} · {line.barcode || 'Chưa có barcode'}</small>
-                <div className="display-hamper__line-controls"><button type="button" onClick={() => changeQuantity(line.rowId, -1)} aria-label="Giảm số lượng"><Minus size={12} /></button><b>{line.quantity}</b><button type="button" onClick={() => changeQuantity(line.rowId, 1)} aria-label="Tăng số lượng"><Plus size={12} /></button><button type="button" className="display-hamper__remove" onClick={() => removeLine(line.rowId)}>Bỏ</button></div>
-              </div>
-              <div className="display-hamper__line-price" key={String(line.appliedUnitPrice) + ':' + String(line.regularUnitPrice) + ':' + String(line.discountPercentage) + ':' + String(line.quantity)}>{line.appliedUnitPrice === null ? <span>Chưa xác định giá</span> : <>{line.discountPercentage != null && line.regularUnitPrice != null && <small className="display-hamper__regular-price"><s>{money(line.regularUnitPrice)}</s> · -{line.discountPercentage}%</small>}<small>{money(line.appliedUnitPrice)} × {line.quantity}</small><strong>{money(line.appliedUnitPrice * line.quantity)}</strong></>}</div>
-              {line.sourceMissing && <div className="display-hamper__line-warning">Nguồn hoặc định danh sản phẩm đã thay đổi. Giữ nguyên ý định; cần xác minh trước khi tiếp tục.</div>}
-              {line.collectionState === 'needs-resolution' && <div className="display-hamper__collection-resolution"><strong>Snapshot mới báo tồn bằng 0</strong><span>Sản phẩm này đã được gom thực tế hay chỉ chọn tham chiếu?</span><div><button type="button" onClick={() => resolveCollection(line.rowId, false)}>Chưa gom · Bỏ dòng</button><button type="button" onClick={() => resolveCollection(line.rowId, true)}><Check size={13} /> Đã gom · Giữ lại</button></div></div>}
-            </article>)}
-          </div>
-          <div className="display-hamper__composition-foot">
-            <div><span>Tạm tính theo giá áp dụng</span><strong key={total === null ? 'unresolved' : String(total)} className="display-hamper__total-value">{lines.length === 0 ? '—' : total === null ? 'Chưa đủ dữ liệu giá' : money(total)}</strong></div>
-            {unresolvedCount > 0 && <small>{unresolvedCount} dòng cần xác minh giá hoặc nguồn trước khi tính tổng.</small>}
-            <button type="button" disabled={lines.length === 0} onClick={() => setReviewOpen(true)}>Rà soát composition <ChevronRight size={15} /></button>
-            <p>Working State chỉ nằm trên thiết bị của nhân viên; chưa tạo Hamper record và không giữ/trừ tồn kho.</p>
-          </div>
-        </aside>
+        {lines.length > 0 && (
+          <DisplayHamperBasket
+            lines={lines}
+            itemCount={itemCount}
+            total={total}
+            unresolvedCount={unresolvedCount}
+            issueCount={issueCount}
+            expanded={basketExpanded}
+            detailOpen={Boolean(detail)}
+            detailOffset={detailOffset}
+            prefersReducedMotion={prefersReducedMotion}
+            onExpandedChange={setBasketExpanded}
+            onQuantityChange={changeQuantity}
+            onRemove={removeLine}
+            onResolveCollection={resolveCollection}
+            onReview={() => setReviewOpen(true)}
+          />
+        )}
       </div>
 
-      <nav className="display-hamper__mobile-tabs"><button type="button" className={!mobileCompositionOpen ? 'is-active' : ''} onClick={() => setMobileCompositionOpen(false)}>Khám phá</button><button type="button" className={mobileCompositionOpen ? 'is-active' : ''} onClick={() => setMobileCompositionOpen(true)}>Composition ({itemCount})</button></nav>
+      {sessionSwitcherOpen && <div className="display-hamper__sheet-backdrop display-hamper__session-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSessionSwitcherOpen(false); }}>
+        <section className="display-hamper__session-switcher" role="dialog" aria-modal="true" aria-labelledby="display-sessions-title">
+          <button type="button" className="display-hamper__sheet-close" onClick={() => setSessionSwitcherOpen(false)} aria-label="Đóng danh sách phiên"><X size={18} /></button>
+          <span>LOCAL WORKING SESSIONS</span>
+          <h2 id="display-sessions-title">Phiên làm việc</h2>
+          <p>Workspace mới luôn bắt đầu rỗng. Chỉ mở lại một phiên khi bạn chủ động chọn đúng phiên cần tiếp tục.</p>
 
-      {detail && <div className="display-hamper__sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetail(null); }}>
-        <section className="display-hamper__sheet" role="dialog" aria-modal="true" aria-labelledby="display-detail-title">
+          {interruptedWorking && (
+            <section className="display-hamper__session-group">
+              <div className="display-hamper__session-group-heading"><strong>Phiên gián đoạn</strong><small>Chưa được xác nhận giữ lại trước khi rời lần trước</small></div>
+              <button type="button" className="display-hamper__session-row is-interrupted" onClick={() => resumeSavedSession(interruptedWorking)}>
+                <span><b>{describeSession(interruptedWorking)}</b><small>{interruptedWorking.lines.length} mặt hàng · {interruptedWorking.lines.reduce((sum, line) => sum + line.quantity, 0)} đơn vị · cập nhật {describeUpdatedAt(interruptedWorking.updatedAt)}</small></span>
+                <strong>Tiếp tục phiên này</strong>
+              </button>
+              <button type="button" className="display-hamper__session-discard" onClick={() => void discardInterruptedWorking()}>Bỏ phần thao tác gián đoạn</button>
+              <p className="display-hamper__session-hint">Xử lý phiên gián đoạn trước khi mở một phiên đã giữ khác. Bản đã giữ trước đó, nếu có, vẫn được bảo toàn.</p>
+            </section>
+          )}
+
+          <section className="display-hamper__session-group">
+            <div className="display-hamper__session-group-heading"><strong>Đã giữ để tiếp tục</strong><small>{savedSessions.length} phiên</small></div>
+            {savedSessions.length === 0 ? (
+              <div className="display-hamper__sessions-empty">Chưa có phiên nào được giữ lại.</div>
+            ) : (
+              <div className="display-hamper__session-list">
+                {savedSessions.map((session) => {
+                  const summary = calculateDisplayComposition(session.lines);
+                  return (
+                    <button type="button" className="display-hamper__session-row" key={session.sessionId}
+                      disabled={Boolean(interruptedWorking)} onClick={() => resumeSavedSession(session)}>
+                      <span><b>{describeSession(session)}</b><small>{session.lines.length} mặt hàng · {summary.itemCount} đơn vị · {summary.total === null ? 'Chưa đủ dữ liệu giá' : money(summary.total)}<br />Giữ lúc {describeUpdatedAt(session.retainedAt)}</small></span>
+                      <strong>Mở phiên</strong>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <footer className="display-hamper__session-footer">
+            <button type="button" className="display-hamper__secondary" onClick={() => setSessionSwitcherOpen(false)}>Đóng</button>
+            <button type="button" className="display-hamper__primary" disabled={Boolean(interruptedWorking)} onClick={() => setSessionSwitcherOpen(false)}>Bắt đầu phiên mới</button>
+          </footer>
+        </section>
+      </div>}
+
+      {detail && <div className="display-hamper__sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeProductDetail(true); }}>
+        <section ref={detailSheetRef} className="display-hamper__sheet" role="dialog" aria-modal="true" aria-labelledby="display-detail-title">
           <div className="display-hamper__sheet-handle" />
-          <button type="button" className="display-hamper__sheet-close" onClick={() => setDetail(null)} aria-label="Đóng chi tiết"><X size={18} /></button>
+          <button type="button" className="display-hamper__sheet-close" onClick={() => closeProductDetail(true)} aria-label="Đóng chi tiết"><X size={18} /></button>
           <span className="display-hamper__detail-kicker">PRODUCT DETAIL · {detail.source || 'SEASONAL'}</span>
           <h2 id="display-detail-title">{detail.name}</h2>
           <div className="display-hamper__detail-identifiers"><span>Goldcode <b>{detail.goldcode || '—'}</b></span><span>Barcode <b>{detail.barcode || '—'}</b></span><span>Nguồn <b>{detail.source || '—'}</b></span></div>
@@ -522,7 +771,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
           {detail.information && <section className="display-hamper__detail-information"><span>THÔNG TIN SẢN PHẨM</span><p>{detail.information}</p></section>}
           <div className="display-hamper__detail-source"><span>Cập nhật nguồn</span><b>{detail.sourceUpdatedAt || 'Không có thông tin'}</b><span>Định danh</span><b>{detail.identityAmbiguous ? 'Chưa đủ duy nhất · Không thể chọn' : detail.identityMode}</b></div>
           <div className="display-hamper__detail-add"><div className="display-hamper__quantity"><button type="button" onClick={() => setDetailQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng"><Minus size={14} /></button><b>{detailQuantity}</b><button type="button" onClick={() => setDetailQuantity((value) => value + 1)} aria-label="Tăng số lượng"><Plus size={14} /></button></div>
-            <button type="button" className="display-hamper__add" disabled={detailUnavailable || detail.identityAmbiguous || detail.stock === 0} onClick={addToHamper}>+ Thêm vào Hamper</button></div>
+            <button type="button" className="display-hamper__add" disabled={detailUnavailable || detail.identityAmbiguous || detail.stock === 0} onClick={addToHamper}>+ Thêm vào Giỏ Hamper</button></div>
           {detailUnavailable && <p className="display-hamper__blocking-note">Sản phẩm không còn trong snapshot Seasonal hiện tại. Không thể thêm bằng thông tin cũ; hãy đóng chi tiết và tìm lại.</p>}
           {detail.identityAmbiguous && <p className="display-hamper__blocking-note">Dòng hàng có định danh trùng lặp trong Seasonal. Không chọn tự động hoặc gộp theo Goldcode.</p>}
           {detail.stock === 0 && <p className="display-hamper__blocking-note">Snapshot hiện báo tồn bằng 0. Không thể thêm mới sản phẩm này.</p>}
@@ -532,11 +781,11 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       {reviewOpen && <div className="display-hamper__sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setReviewOpen(false); }}>
         <section className="display-hamper__review" role="dialog" aria-modal="true" aria-labelledby="display-review-title">
           <button type="button" className="display-hamper__sheet-close" onClick={() => setReviewOpen(false)} aria-label="Đóng rà soát"><X size={18} /></button>
-          <span>WORKING SESSION · REVIEW</span><h2 id="display-review-title">Kiểm tra composition</h2>
-          <p>{itemCount} sản phẩm · {total === null ? 'Tổng chưa thể xác định' : money(total)}.</p>
-          <p>{lines.filter((line) => line.collectionState === 'needs-resolution' || line.sourceMissing).length} dòng còn trạng thái nguồn/thu gom cần xử lý.</p>
+          <span>WORKING SESSION · REVIEW</span><h2 id="display-review-title">Rà soát Giỏ Hamper</h2>
+          <p>{itemCount} đơn vị · {lines.length} mặt hàng · {total === null ? 'Tổng chưa thể xác định' : money(total)}.</p>
+          <p>{lines.filter((line) => line.collectionState === 'needs-resolution' || line.sourceMissing).length} dòng còn trạng thái nguồn / thu gom cần xử lý.</p>
           <div className="display-hamper__review-lines">{lines.map((line) => <div key={line.rowId}><span>{line.name} × {line.quantity}</span><b>{line.appliedUnitPrice === null ? 'Chưa rõ giá' : money(line.appliedUnitPrice * line.quantity)}</b></div>)}</div>
-          <button type="button" className="display-hamper__secondary" onClick={() => setReviewOpen(false)}>Quay lại composition</button>
+          <button type="button" className="display-hamper__secondary" onClick={() => setReviewOpen(false)}>Quay lại Giỏ Hamper</button>
           <button type="button" className="display-hamper__commit" disabled>Commit chưa khả dụng</button>
           <small>Không giả lập thành công: commit cần trusted site scope và quyền ghi được xác thực phía server.</small>
         </section>
@@ -544,12 +793,19 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
       {exitPrompt && <div className="display-hamper__sheet-backdrop" role="presentation">
         <section className="display-hamper__exit-dialog" role="dialog" aria-modal="true" aria-labelledby="display-exit-title">
-          <span>WORKING STATE</span><h2 id="display-exit-title">Rời không gian trưng bày?</h2>
-          <p>{scopeId ? 'Bạn có thể giữ phiên làm việc trên thiết bị để chủ động tiếp tục ở lần mở sau.' : 'Phiên hiện tại chưa có định danh tài khoản để lưu cục bộ. Nếu rời đi, nội dung sẽ không được giữ lại.'}</p>
+          <span>WORKING SESSION</span>
+          <h2 id="display-exit-title">{exitPromptMode === 'exit' ? 'Rời không gian trưng bày?' : 'Đổi phiên làm việc?'}</h2>
+          <p>{scopeId
+            ? 'Phiên hiện tại có ' + lines.length + ' mặt hàng. Hãy quyết định giữ lại để tiếp tục sau, bỏ phần thao tác đang làm, hoặc ở lại.'
+            : 'Tài khoản hiện tại chưa có định danh lưu cục bộ. Chỉ có thể bỏ phiên đang làm hoặc ở lại workspace.'}</p>
           {workingStateError && <p className="display-hamper__notice is-error" role="alert">{workingStateError}</p>}
-          <button type="button" className="display-hamper__secondary" onClick={() => setExitPrompt(false)}>Tiếp tục làm</button>
-          {scopeId && <button type="button" className="display-hamper__primary" onClick={() => void keepWorkingAndLeave()}>Giữ phiên và rời đi</button>}
-          <button type="button" className="display-hamper__discard" onClick={() => void discardAndLeave()}>Bỏ thay đổi và rời đi</button>
+          {scopeId && <button type="button" className="display-hamper__primary" onClick={() => void resolveExitPrompt('keep')}>
+            {exitPromptMode === 'exit' ? 'Giữ phiên và rời đi' : 'Giữ phiên và xem phiên khác'}
+          </button>}
+          <button type="button" className="display-hamper__discard" onClick={() => void resolveExitPrompt('discard')}>
+            {exitPromptMode === 'exit' ? 'Bỏ phiên đang làm và rời đi' : 'Bỏ phiên đang làm'}
+          </button>
+          <button type="button" className="display-hamper__secondary" onClick={() => void resolveExitPrompt('stay')}>Ở lại phiên hiện tại</button>
         </section>
       </div>}
 

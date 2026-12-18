@@ -13,10 +13,12 @@ export type { DisplayPrice } from './displayPriceParser';
 
 export const DISPLAY_CATALOG_UPDATED_EVENT = 'retailos:hamper-display-catalog-updated';
 const DATABASE_NAME = 'retailos-hamper-display-cache';
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 const META_STORE = 'meta';
 const PRODUCT_STORE = 'products';
-const WORKING_STORE = 'working';
+const LEGACY_WORKING_STORE = 'working';
+const ACTIVE_WORKING_STORE = 'working-active';
+const WORKING_SESSIONS_STORE = 'working-sessions';
 
 export type DisplayProduct = {
   rowId: string;
@@ -85,6 +87,11 @@ export type DisplayWorkingState = {
   sourceReleaseId: string;
   sourceSnapshotDate: string;
   lines: DisplayWorkingLine[];
+  retainedAt?: string;
+};
+
+export type DisplayWorkingSession = DisplayWorkingState & {
+  retainedAt: string;
 };
 
 function textAt(row: SeasonalProductRow, index: number): string {
@@ -117,19 +124,96 @@ function projectProduct(row: SeasonalProductRow): DisplayProduct {
   return { ...projected, fingerprint: JSON.stringify(projected) };
 }
 
+function workingStateSignature(state: DisplayWorkingState): string {
+  return JSON.stringify({
+    userId: state.userId,
+    sessionId: state.sessionId,
+    createdAt: state.createdAt,
+    updatedAt: state.updatedAt,
+    sourceReleaseId: state.sourceReleaseId,
+    sourceSnapshotDate: state.sourceSnapshotDate,
+    lines: state.lines,
+    retainedAt: state.retainedAt ?? null,
+  });
+}
+
+function isWorkingStateRecord(value: unknown): value is DisplayWorkingState {
+  if (!value || typeof value !== 'object') return false;
+  const state = value as DisplayWorkingState;
+  return typeof state.userId === 'string' && state.userId.length > 0
+    && typeof state.sessionId === 'string' && state.sessionId.length > 0
+    && typeof state.createdAt === 'string' && typeof state.updatedAt === 'string'
+    && typeof state.sourceReleaseId === 'string' && typeof state.sourceSnapshotDate === 'string'
+    && Array.isArray(state.lines);
+}
+
 function openDatabase(): Promise<IDBDatabase> {
   if (typeof indexedDB === 'undefined') return Promise.reject(new Error('Thiết bị không hỗ trợ IndexedDB cho Display Hamper.'));
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
-    request.onupgradeneeded = () => {
+    request.onupgradeneeded = (event) => {
       const db = request.result;
+      const transaction = request.transaction;
+      if (!transaction) return;
       if (!db.objectStoreNames.contains(META_STORE)) db.createObjectStore(META_STORE, { keyPath: 'id' });
       if (!db.objectStoreNames.contains(PRODUCT_STORE)) {
         const products = db.createObjectStore(PRODUCT_STORE, { keyPath: 'rowId' });
         products.createIndex('name', 'name', { unique: false });
         products.createIndex('barcode', 'barcode', { unique: false });
       }
-      if (!db.objectStoreNames.contains(WORKING_STORE)) db.createObjectStore(WORKING_STORE, { keyPath: 'userId' });
+      if (!db.objectStoreNames.contains(LEGACY_WORKING_STORE)) {
+        db.createObjectStore(LEGACY_WORKING_STORE, { keyPath: 'userId' });
+      }
+      if (!db.objectStoreNames.contains(ACTIVE_WORKING_STORE)) {
+        db.createObjectStore(ACTIVE_WORKING_STORE, { keyPath: 'userId' });
+      }
+      if (!db.objectStoreNames.contains(WORKING_SESSIONS_STORE)) {
+        const sessions = db.createObjectStore(WORKING_SESSIONS_STORE, { keyPath: ['userId', 'sessionId'] });
+        sessions.createIndex('by-user', 'userId', { unique: false });
+      }
+
+      if (event.oldVersion < 2 && db.objectStoreNames.contains(LEGACY_WORKING_STORE)) {
+        const legacyStore = transaction.objectStore(LEGACY_WORKING_STORE);
+        const sessionsStore = transaction.objectStore(WORKING_SESSIONS_STORE);
+        const legacyRequest = legacyStore.getAll();
+        legacyRequest.onsuccess = () => {
+          const legacyStates = Array.isArray(legacyRequest.result)
+            ? legacyRequest.result as DisplayWorkingState[]
+            : [];
+          legacyStates.forEach((legacy) => {
+            if (!isWorkingStateRecord(legacy)) {
+              transaction.abort();
+              return;
+            }
+            // Empty legacy envelopes are not promoted into recoverable sessions.
+            if (legacy.lines.length === 0) {
+              legacyStore.delete(legacy.userId);
+              return;
+            }
+            const migrated: DisplayWorkingSession = {
+              ...legacy,
+              retainedAt: legacy.retainedAt ?? legacy.updatedAt,
+            };
+            const putRequest = sessionsStore.put(migrated);
+            putRequest.onerror = () => transaction.abort();
+            putRequest.onsuccess = () => {
+              const verifyRequest = sessionsStore.get([migrated.userId, migrated.sessionId]);
+              verifyRequest.onerror = () => transaction.abort();
+              verifyRequest.onsuccess = () => {
+                const verified = verifyRequest.result as DisplayWorkingSession | undefined;
+                if (!verified || workingStateSignature(verified) !== workingStateSignature(migrated)) {
+                  transaction.abort();
+                  return;
+                }
+                // The version-change transaction is atomic: the legacy row is removed only
+                // after the new multi-session row has been read back and verified.
+                legacyStore.delete(migrated.userId);
+              };
+            };
+          });
+        };
+        legacyRequest.onerror = () => transaction.abort();
+      }
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error ?? new Error('Không thể mở Display Hamper cache.'));
@@ -311,42 +395,175 @@ export async function getDisplayWorkingScopeId(): Promise<string | null> {
   }
 }
 
-export async function readDisplayWorkingState(userId: string): Promise<DisplayWorkingState | undefined> {
+export async function listDisplayWorkingSessions(userId: string): Promise<DisplayWorkingSession[]> {
   const db = await openDatabase();
   try {
     return await new Promise((resolve, reject) => {
-      const tx = db.transaction(WORKING_STORE, 'readonly');
-      const request = tx.objectStore(WORKING_STORE).get(userId);
-      request.onsuccess = () => resolve(request.result as DisplayWorkingState | undefined);
-      request.onerror = () => reject(request.error ?? new Error('Không thể đọc Display Working State.'));
-      tx.onerror = () => reject(tx.error ?? new Error('Display Working State read failed.'));
+      const tx = db.transaction(WORKING_SESSIONS_STORE, 'readonly');
+      const index = tx.objectStore(WORKING_SESSIONS_STORE).index('by-user');
+      const request = index.getAll(IDBKeyRange.only(userId));
+      request.onsuccess = () => {
+        const sessions = (Array.isArray(request.result) ? request.result : []) as DisplayWorkingSession[];
+        resolve(sessions.filter((session) => session.lines.length > 0)
+          .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt)));
+      };
+      request.onerror = () => reject(request.error ?? new Error('Không thể đọc danh sách Working Session.'));
+      tx.onerror = () => reject(tx.error ?? new Error('Display Working Session list read failed.'));
     });
   } finally {
     db.close();
   }
 }
 
-export async function saveDisplayWorkingState(state: DisplayWorkingState): Promise<void> {
+export async function readDisplayWorkingSession(userId: string, sessionId: string): Promise<DisplayWorkingSession | undefined> {
   const db = await openDatabase();
   try {
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(WORKING_STORE, 'readwrite');
-      tx.objectStore(WORKING_STORE).put(state);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error ?? new Error('Không thể lưu Display Working State.'));
-      tx.onabort = () => reject(tx.error ?? new Error('Display Working State transaction aborted.'));
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(WORKING_SESSIONS_STORE, 'readonly');
+      const request = tx.objectStore(WORKING_SESSIONS_STORE).get([userId, sessionId]);
+      request.onsuccess = () => resolve(request.result as DisplayWorkingSession | undefined);
+      request.onerror = () => reject(request.error ?? new Error('Không thể đọc Working Session được chọn.'));
+      tx.onerror = () => reject(tx.error ?? new Error('Display Working Session read failed.'));
     });
   } finally {
     db.close();
   }
 }
+
+export async function saveDisplayWorkingSession(state: DisplayWorkingState): Promise<DisplayWorkingSession> {
+  if (!state.lines.length) throw new Error('Không thể lưu một Working Session rỗng.');
+  const saved: DisplayWorkingSession = { ...state, retainedAt: new Date().toISOString() };
+  const db = await openDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(WORKING_SESSIONS_STORE, 'readwrite');
+      const store = tx.objectStore(WORKING_SESSIONS_STORE);
+      let verified: DisplayWorkingSession | undefined;
+      const put = store.put(saved);
+      put.onerror = () => { try { tx.abort(); } catch {} };
+      put.onsuccess = () => {
+        const readBack = store.get([saved.userId, saved.sessionId]);
+        readBack.onerror = () => { try { tx.abort(); } catch {} };
+        readBack.onsuccess = () => {
+          verified = readBack.result as DisplayWorkingSession | undefined;
+          if (!verified || workingStateSignature(verified) !== workingStateSignature(saved)) {
+            try { tx.abort(); } catch {}
+          }
+        };
+      };
+      tx.oncomplete = () => verified ? resolve(verified) : reject(new Error('Working Session không được xác minh sau khi lưu.'));
+      tx.onerror = () => reject(tx.error ?? new Error('Không thể lưu Working Session.'));
+      tx.onabort = () => reject(tx.error ?? new Error('Working Session transaction aborted.'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function deleteDisplayWorkingSession(userId: string, sessionId: string): Promise<void> {
+  const db = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(WORKING_SESSIONS_STORE, 'readwrite');
+      tx.objectStore(WORKING_SESSIONS_STORE).delete([userId, sessionId]);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error('Không thể xóa Working Session.'));
+      tx.onabort = () => reject(tx.error ?? new Error('Working Session delete aborted.'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function readDisplayActiveWorkingState(userId: string): Promise<DisplayWorkingState | undefined> {
+  const db = await openDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(ACTIVE_WORKING_STORE, 'readonly');
+      const request = tx.objectStore(ACTIVE_WORKING_STORE).get(userId);
+      request.onsuccess = () => resolve(request.result as DisplayWorkingState | undefined);
+      request.onerror = () => reject(request.error ?? new Error('Không thể đọc phiên Display đang hoạt động.'));
+      tx.onerror = () => reject(tx.error ?? new Error('Display active Working State read failed.'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function saveDisplayActiveWorkingState(state: DisplayWorkingState): Promise<void> {
+  if (!state.lines.length) throw new Error('Không lưu checkpoint cho workspace rỗng.');
+  const db = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(ACTIVE_WORKING_STORE, 'readwrite');
+      const store = tx.objectStore(ACTIVE_WORKING_STORE);
+      let verified: DisplayWorkingState | undefined;
+      const put = store.put(state);
+      put.onerror = () => { try { tx.abort(); } catch {} };
+      put.onsuccess = () => {
+        const readBack = store.get(state.userId);
+        readBack.onerror = () => { try { tx.abort(); } catch {} };
+        readBack.onsuccess = () => {
+          verified = readBack.result as DisplayWorkingState | undefined;
+          if (!verified || workingStateSignature(verified) !== workingStateSignature(state)) {
+            try { tx.abort(); } catch {}
+          }
+        };
+      };
+      tx.oncomplete = () => verified ? resolve() : reject(new Error('Working State checkpoint chưa được xác minh.'));
+      tx.onerror = () => reject(tx.error ?? new Error('Không thể lưu active Working State.'));
+      tx.onabort = () => reject(tx.error ?? new Error('Active Working State transaction aborted.'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function clearDisplayActiveWorkingState(userId: string, sessionId?: string): Promise<void> {
+  const db = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(ACTIVE_WORKING_STORE, 'readwrite');
+      const store = tx.objectStore(ACTIVE_WORKING_STORE);
+      let mismatchError: Error | null = null;
+      const current = store.get(userId);
+      current.onerror = () => { try { tx.abort(); } catch {} };
+      current.onsuccess = () => {
+        const state = current.result as DisplayWorkingState | undefined;
+        if (state && sessionId && state.sessionId !== sessionId) {
+          mismatchError = new Error('Active Working Session đã thay đổi; không xóa checkpoint của phiên khác.');
+          try { tx.abort(); } catch {}
+          return;
+        }
+        if (state) store.delete(userId);
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(mismatchError ?? tx.error ?? new Error('Không thể xóa active Working State.'));
+      tx.onabort = () => reject(mismatchError ?? tx.error ?? new Error('Active Working State delete aborted.'));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+// Compatibility wrappers for any older Display caller; current workspace uses the explicit APIs above.
+export const readDisplayWorkingState = readDisplayActiveWorkingState;
+export const saveDisplayWorkingState = saveDisplayActiveWorkingState;
 
 export async function clearDisplayWorkingState(userId: string): Promise<void> {
   const db = await openDatabase();
   try {
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(WORKING_STORE, 'readwrite');
-      tx.objectStore(WORKING_STORE).delete(userId);
+      const tx = db.transaction([ACTIVE_WORKING_STORE, WORKING_SESSIONS_STORE], 'readwrite');
+      tx.objectStore(ACTIVE_WORKING_STORE).delete(userId);
+      const index = tx.objectStore(WORKING_SESSIONS_STORE).index('by-user');
+      const cursor = index.openKeyCursor(IDBKeyRange.only(userId));
+      cursor.onsuccess = () => {
+        const current = cursor.result;
+        if (!current) return;
+        tx.objectStore(WORKING_SESSIONS_STORE).delete(current.primaryKey);
+        current.continue();
+      };
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error ?? new Error('Không thể xóa Display Working State.'));
       tx.onabort = () => reject(tx.error ?? new Error('Display Working State delete aborted.'));

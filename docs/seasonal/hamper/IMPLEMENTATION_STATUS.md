@@ -214,7 +214,9 @@ Audited DEV `main` source at `10926a3d591eac74b9de696a6087e65a09412150`:
 
 Correct next flow: existing Hamper Kit → existing Display capability Spotlight → Display workflow workspace → return to the same Hamper Kit context. The Spotlight is not a card for a pre-existing committed Hamper instance. Ordinary activation enters a new Working session; saved-session resumption remains explicit and separate. Do not create another card/entity or fabricate an existing record.
 
-Canonical evidence and design boundary: [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). No runtime change is included in this audit.
+**Supersession / later source reconciliation:** the statement above that no Display workspace exists records the earlier audit snapshot only. The later DEV main baseline audited for PR #389 (`1dc0d3b7fd54f1333bb3ae26672bf4740f9ca167`) contains existing Display workspace/data implementation, including `DisplayHamperWorkspace.tsx`, `displayHamperData.ts` and the Display price parser. The `display` Spotlight remains static and is not wired to that workflow. Therefore VS-01B-02 must reconcile and connect the existing implementation against the accepted specification; it must not recreate the workflow from zero. No committed Display Hamper record is asserted to exist.
+
+Canonical evidence and design boundary: [VS-01B-01](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md) and [VS-01B-02](./view-specs/VS-01B-02-DISPLAY-WORKSPACE.md). No runtime change is included in this documentation/prototype PR.
 
 
 ## 15. VS-01A owner closure correction
@@ -297,3 +299,20 @@ The refinement is CSS-only and scoped to `.display-hamper`:
 - Add narrow-phone rules (including 380px and below), tablet behavior and a wider desktop layout; no horizontal scrolling should be introduced by the typography changes.
 
 The change is presentation-only. Responsive browser evidence and physical-device review remain required to confirm there is no text clipping or unexpected vertical overflow at narrow viewport sizes.
+
+
+## 22. VS-01B-02 — Display workspace and Giỏ Hamper design gate
+
+**Design artifact status:** specification and interactive mock prototype refined on 2026-12-18. Canonical specification: [VS-01B-02](./view-specs/VS-01B-02-DISPLAY-WORKSPACE.md); [interactive prototype](./view-specs/VS-01B-02-prototype.html).
+
+**Supersession note:** §21 records a historical CSS-only typography/spacing refinement, including a statement that mobile tabs and Catalog/Composition switching were preserved at that time. That statement is not the target design; VS-01B-02 explicitly supersedes the two-place/two-tab interaction model.
+
+The owner selected a continuous product-discovery workspace with one Giỏ Hamper View and compact/expanded presentations over one Working State. Compact appears only after the first successful Add and shows line count, unit count and applied total only when every line is safely priced. When Product Detail opens, compact remains visible in a context rail immediately above the Bottom Sheet, outside the scrim and sheet content, but is inert. Expanded and Product Detail never compete for focus or gestures.
+
+The session contract distinguishes an empty workspace from a Working Session: first successful Add creates the active local session identity; multiple non-empty sessions may be explicitly retained but only one is active at a time. Leaving/switching requires a keep/discard/stay decision and verified persistence; starting fresh never deletes or overwrites older sessions. The current single-record IndexedDB implementation remains a migration gap, not an accepted multi-session implementation.
+
+The Display-owned typed price projection is shared by Search, Detail, basket and Session Switcher. Unresolved lines remain visible but prevent a complete numeric total. These refinements remain design/prototype only.
+
+**Current DEV main audited for this design slice:** `1dc0d3b7fd54f1333bb3ae26672bf4740f9ca167`. The existing Display runtime and its CSS are evidence to reconcile, not a design approval. No runtime source, IndexedDB schema, Supabase contract, scanner engine, Production deployment or merge was changed by this specification/prototype work.
+
+**Acceptance gate:** owner review of VS-01B-02 is required before the next bounded runtime refactor. Browser mock interactions do not establish real source-data correctness, persistence, CI, assistive-technology acceptance or physical iOS/Android behavior.

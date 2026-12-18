@@ -119,9 +119,27 @@ The three feature caches are mandatory and independent. Display and Customer dep
 - Local uncommitted work is transient and device-local.
 - It has no shared business identity, Draft Library or remote Realtime lifecycle.
 - Its persistence/recovery envelope is a technical mechanism, not a user-managed business object.
-- Whether multiple transient work contexts can coexist, how an interrupted context is resumed and how long abandoned work is retained remain open.
+- Display multi-session coexistence and explicit recovery are owner-confirmed in §4.1.1. Customer-specific concurrent work and recovery remain separately scoped; the retention horizon for abandoned local work is not inferred by the Display decision.
 - A local commit intent/receipt used for safe retry is technical recovery metadata, not a Draft business record.
 - Successful authoritative commit produces the real Hamper and only then permits cleanup of the corresponding transient state.
+
+
+### 4.1.1 Display — multiple local Working Sessions and explicit recovery
+
+Owner-confirmed for HMP-VS-01B-02 on 2026-12-18; this section refines the general Working State principles above for Display only.
+
+- A normal Display entry opens an empty workspace. Mounting the View does not allocate a durable session identity.
+- The first successful product Add creates the active local Working Session identity. This remains uncommitted employee intent, not a Hamper/Draft business entity.
+- Only one Display Working Session is active in the workspace at a time. Multiple non-empty sessions may coexist in the same authorized employee/device-local scope.
+- A non-empty active session is not silently retained when the employee leaves Display, returns to Hamper Kit, starts fresh or switches to another saved session. The employee explicitly chooses keep, discard or stay.
+- Keep persists and verifies the current session before navigation/switch; failure blocks the transition and leaves current work available in place. Only explicitly retained non-empty sessions appear in Session Switcher.
+- Discard affects only the current active work. It must not delete or overwrite any other previously retained session. Stay cancels the transition.
+- A saved session is restored only by explicit employee selection. Display entry never auto-resumes one.
+- Removing the last line returns that session to the empty-workspace state and removes it from the recoverable-session list under the agreed persistence contract.
+- A legacy non-empty user-scoped Working State, if present at migration time, is preserved as one recoverable session after verified idempotent migration. Empty legacy records are not promoted into sessions.
+- This is a logical lifecycle contract, not an approved IndexedDB database/store/key design. Exact schema/version/keying, atomic migration and retention horizon remain implementation gates. No Supabase Working State sync, cross-device session or Realtime channel is implied.
+
+Customer session multiplicity and any Customer-PII local recovery remain outside this Display-specific decision and require their own owner/security approval.
 
 ## 5. Feature input and processed identity
 
@@ -193,17 +211,19 @@ Use the existing lifecycle primitive where compatible. The derived-cache event b
 
 ### 7.3 Price
 
-The current Seasonal derived row has `displayPriceRaw`, while raw `GIÁ BÁN` remains in `sourceColumns[5]`. It does not expose a normalized applied price, regular price, promotion type/provenance, effective period or currency/rounding contract.
+The current Seasonal derived row has `displayPriceRaw`, while raw `GIÁ BÁN` remains in `sourceColumns[5]`. Seasonal does not own the Hamper-applied-price interpretation. The owner-approved Hamper parser contract is in [Owner Decisions §2.2](./OWNER_DECISIONS_AND_NEXT_PLAN.md) and VS-01A §6; Display applies it in a versioned, feature-owned projection.
 
 Therefore:
-- Do not parse a monetary value by guessing locale/separators.
-- Do not infer promotion or applied price from column names.
-- Do not calculate line/set/customer totals until a validated price contract exists.
-- Audit `thay-doi-gia` and the current pricing source path before selecting a price source.
-- Preserve the raw source value and source identity for traceability.
+- Preserve the raw display-price text and source identity for traceability and parser reprocessing.
+- Use a clear numeric program price only when it is an ordinary unit price with no special/non-unit condition; compare against a valid regular unit price only when both are comparable.
+- A clear regular numeric price is the safe fallback; the Seasonal `GIÁ BÁN` value may be used only when it is itself one unambiguous numeric unit price.
+- Use a standalone numeric CLEAR only when its unit-price meaning is unambiguous.
+- For gift, BOGO, combo, bundle/lô or other conditional/non-unit offers, use the safe regular price where available and preserve the offer as a note. Never infer gift value, bundle economics or discount percentage.
+- If no safe applied unit price exists, leave the line unresolved. Do not treat null as zero or expose a partial sum as the complete Hamper total.
+- The UI consumes the typed Display projection; it must not re-parse raw source strings or infer price status from labels.
 - Keep Customer budget per set as an independent planning value, not a price override.
 
-Gift Set adjustment/discount types, stacking, rounding, price drift and commit acknowledgement remain unresolved. These must be closed before pricing-dependent commit behavior is implemented.
+The business interpretation is owner-confirmed; remaining implementation evidence includes typed projection/provenance, parser fixtures, valid unit-price comparison, precision/rounding behavior and price-drift reconciliation before authoritative price-dependent commit. No alternate price dataset or duplicate Seasonal parser is introduced.
 
 ## 8. Transient work, commit and authoritative shared state
 
@@ -305,9 +325,10 @@ Customer name/phone and any additional approved customer data require minimal co
 |---|---|---|
 | Upstream ready-made kit feed, owner, schema and version policy | Unknown | Blocks ready-made data integration |
 | Customer field set | Historical owner-confirmed fields: name, phone, planned count, budget/set; revalidate | Blocks customer schema/UI finalization |
-| Number of concurrent transient work contexts and recovery UX | Open | Blocks transient recovery/library behavior |
-| Retention, expiry, account-switch and cleanup policy | Open | Blocks destructive cleanup behavior |
-| Price source, applied-price/promotion provenance, currency/rounding | Not present in current Seasonal normalized contract | Blocks price-dependent totals/commit |
+| Display concurrent local sessions and recovery UX | Logical lifecycle specified in VS-01B-02 §6: one active, multiple explicitly retained non-empty sessions, keep/discard/stay, explicit resume | IndexedDB schema/migration and runtime recovery remain blocked pending implementation acceptance |
+| Customer concurrent contexts and recovery UX | Open; separate from Display | Blocks Customer recovery design until VS-02 ED and owner/security review |
+| Local Working State retention horizon, expiry and cleanup | Display keep/discard behavior is specified; duration/expiry and safe cleanup policy remain open. Customer PII retention is separately gated | Blocks destructive cleanup/expiry implementation; never infer an arbitrary TTL |
+| Hamper applied-price interpretation | Owner-approved for Display in Owner Decisions §2.2 / VS-01A §6; Seasonal remains raw and Display must implement a typed projection | Typed projection, parser fixtures, precision/rounding and price-drift evidence remain implementation gates; authoritative commit also requires trusted security/server contract |
 | Gift Set adjustment/discount policy | Open | Blocks adjustment UI/calculation |
 | Ambiguous product identity resolution | Open; safe default is commit-blocking | Blocks ambiguous Product Line commit |
 | Stock unknown/insufficient validation | Informational baseline; policy open | Blocks hard stock validation |
@@ -341,7 +362,7 @@ Do not ask the owner to choose a library, cache engine, database object name or 
 
 The binding decision and readiness matrix is [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARCHITECTURE-GATE.md).
 
-The source audit confirms that the Seasonal projection preserves `displayPriceRaw` and raw source columns but does not expose a validated applied-price/promotion contract. Therefore price-dependent totals and commit remain blocked; no Hamper implementation may infer applied price from a display string or raw source cell.
+The Seasonal projection preserves `displayPriceRaw` and raw source columns; it does not itself expose a Hamper-applied-price contract. The owner-approved Hamper price interpretation is recorded in [Owner Decisions §2.2](./OWNER_DECISIONS_AND_NEXT_PLAN.md). Display must produce a versioned typed price projection from that contract. Local monetary totals are valid only when every selected line has a safe applied unit price; if any line is unresolved, withhold the complete numeric total. Authoritative price-dependent commit remains gated by the server-side commit/security contract and any remaining price precision/rounding evidence. No UI may infer price directly from raw source text.
 
 AUTH establishes employee identity and live session, but does not provide a complete module permission matrix or a verified Hamper site/branch authorization claim. Client `EmployeeSession` fields are presentation context, not server authorization. Supabase Hamper schema/RLS/RPC/Realtime writes remain blocked until trusted scope, customer PII policy and server-side permissions are approved.
 
@@ -350,7 +371,7 @@ The first-release Working State is local-only and distinct from any business Dra
 
 ## 14. Owner decision reconciliation — 2026-12-18
 
-The binding latest data/lifecycle decisions are in [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md). Seasonal Derived Cache remains the sole loose-product source; no ETL audit or alternate price dataset is required. Every new Seasonal snapshot refreshes all Hamper-relevant source-derived fields through feature-owned incremental reconciliation, without overwriting Working State. Hamper owns a versioned parser projection of GIÁ BÁN HIỂN THỊ: preserve raw text, effective unit price and promotion note; clear simple numeric program prices may be applied, while combo/gift/conditional offers use regular price and retain a staff-visible note. Use one incremental architecture for current ~7k and future ~30k rows. Working State is retained on exit only after confirmation and resumed only by explicit selection. Committed records support capability-routed editing with baseRevision; Picked List changes only after authoritative new revision commit/read-back. One shared Realtime invalidation covers commit/update/archive/restore/purge; receivers reconcile against authority and recover missed events through cursor/snapshot bootstrap. Archive restore is 3 days from server timestamp; trusted purge follows expiry, never a client timer.
+The binding latest data/lifecycle decisions are in [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md). Seasonal Derived Cache remains the sole loose-product source; no ETL audit or alternate price dataset is required. Every new Seasonal snapshot refreshes all Hamper-relevant source-derived fields through feature-owned incremental reconciliation, without overwriting Working State. Hamper owns a versioned typed parser projection of GIÁ BÁN HIỂN THỊ: preserve raw text, price type, safe applied unit price, regular/reference price, promotion note, valid comparison/discount metadata, source identity and parser version. Only safe ordinary numeric unit prices may drive complete totals; unresolved lines prevent a complete numeric total. Use one incremental architecture for current ~7k and future ~30k rows. Display Working State uses multiple explicitly retained local sessions, one active at a time; retaining work on exit/switch requires employee confirmation, and resume always requires explicit selection. Customer-specific PII recovery remains separately gated. Committed records support capability-routed editing with baseRevision; Picked List changes only after authoritative new revision commit/read-back. One shared Realtime invalidation covers commit/update/archive/restore/purge; receivers reconcile against authority and recover missed events through cursor/snapshot bootstrap. Archive restore is 3 days from server timestamp; trusted purge follows expiry, never a client timer.
 
 ## VS-01A Display-specific PCR-01 contract
 
