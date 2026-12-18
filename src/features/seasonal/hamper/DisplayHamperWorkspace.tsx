@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Barcode, Check, ChevronRight, History, Minus, Plus, Search, ShoppingBag, X } from 'lucide-react';
+import { ArrowLeft, Barcode, ChevronRight, History, Minus, Plus, Search, X } from 'lucide-react';
 import {
   clearDisplayActiveWorkingState,
   getDisplayCatalogSnapshot,
@@ -417,7 +417,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     }
   };
 
-  const selectWorkingSession = (session: SessionCandidate) => {
+  const resumeSavedSession = (session: SessionCandidate) => {
     if (lines.length > 0 && sessionIdRef.current) {
       setExitPromptMode('switch');
       setExitPrompt(true);
@@ -658,7 +658,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         <div className="display-hamper__seal" data-display-reveal="ornament"><span>GIFT</span><strong>贈</strong><small>WITH CARE</small></div>
       </section>
 
-      {!workingStateReady && <div className="display-hamper__state" role="status"><strong>Đang xác định Working Session</strong><span>Danh mục và trạng thái cục bộ được đọc trong nền.</span></div>}
+      {!workingStateReady && <div className="display-hamper__state" role="status"><strong>Đang kiểm tra phiên làm việc</strong><span>Danh mục và trạng thái cục bộ được đọc trong nền.</span></div>}
       <div className="display-hamper__toolbar" data-display-reveal="toolbar">
         <label className="display-hamper__search"><Search size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tên sản phẩm, barcode, Goldcode, thông tin…" aria-label="Tìm sản phẩm" /><kbd>⌕</kbd></label>
         {scannerAvailable && <button type="button" className="display-hamper__scan" onClick={openScanner}><Barcode size={17} /> Quét barcode</button>}
@@ -719,9 +719,9 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
           {interruptedWorking && (
             <section className="display-hamper__session-group">
               <div className="display-hamper__session-group-heading"><strong>Phiên gián đoạn</strong><small>Chưa được xác nhận giữ lại trước khi rời lần trước</small></div>
-              <button type="button" className="display-hamper__session-row is-interrupted" onClick={() => selectWorkingSession(interruptedWorking)}>
+              <button type="button" className="display-hamper__session-row is-interrupted" onClick={() => resumeSavedSession(interruptedWorking)}>
                 <span><b>{describeSession(interruptedWorking)}</b><small>{interruptedWorking.lines.length} mặt hàng · {interruptedWorking.lines.reduce((sum, line) => sum + line.quantity, 0)} đơn vị · cập nhật {describeUpdatedAt(interruptedWorking.updatedAt)}</small></span>
-                <strong>Tiếp tục</strong>
+                <strong>Tiếp tục phiên này</strong>
               </button>
               <button type="button" className="display-hamper__session-discard" onClick={() => void discardInterruptedWorking()}>Bỏ phần thao tác gián đoạn</button>
               <p className="display-hamper__session-hint">Xử lý phiên gián đoạn trước khi mở một phiên đã giữ khác. Bản đã giữ trước đó, nếu có, vẫn được bảo toàn.</p>
@@ -738,7 +738,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
                   const summary = calculateDisplayComposition(session.lines);
                   return (
                     <button type="button" className="display-hamper__session-row" key={session.sessionId}
-                      disabled={Boolean(interruptedWorking)} onClick={() => selectWorkingSession(session)}>
+                      disabled={Boolean(interruptedWorking)} onClick={() => resumeSavedSession(session)}>
                       <span><b>{describeSession(session)}</b><small>{session.lines.length} mặt hàng · {summary.itemCount} đơn vị · {summary.total === null ? 'Chưa đủ dữ liệu giá' : money(summary.total)}<br />Giữ lúc {describeUpdatedAt(session.retainedAt)}</small></span>
                       <strong>Mở phiên</strong>
                     </button>
@@ -750,7 +750,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
           <footer className="display-hamper__session-footer">
             <button type="button" className="display-hamper__secondary" onClick={() => setSessionSwitcherOpen(false)}>Đóng</button>
-            <button type="button" className="display-hamper__primary" disabled={Boolean(interruptedWorking)} onClick={() => setSessionSwitcherOpen(false)}>Bắt đầu workspace mới</button>
+            <button type="button" className="display-hamper__primary" disabled={Boolean(interruptedWorking)} onClick={() => setSessionSwitcherOpen(false)}>Bắt đầu phiên mới</button>
           </footer>
         </section>
       </div>}
