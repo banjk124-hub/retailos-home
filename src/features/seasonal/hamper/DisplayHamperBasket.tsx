@@ -11,7 +11,6 @@ type Props = {
   issueCount: number;
   expanded: boolean;
   detailOpen: boolean;
-  detailOffset: number;
   prefersReducedMotion: boolean;
   onExpandedChange: (expanded: boolean) => void;
   onQuantityChange: (rowId: string, delta: number) => void;
@@ -25,26 +24,25 @@ function money(value: number): string {
 }
 
 export function DisplayHamperBasket({
-  lines,
-  itemCount,
-  total,
-  unresolvedCount,
-  issueCount,
-  expanded,
-  detailOpen,
-  detailOffset,
-  prefersReducedMotion,
-  onExpandedChange,
-  onQuantityChange,
-  onRemove,
-  onResolveCollection,
-  onReview,
+  lines, itemCount, total, unresolvedCount, issueCount, expanded, detailOpen,
+  prefersReducedMotion, onExpandedChange, onQuantityChange, onRemove, onResolveCollection, onReview,
 }: Props) {
   const dockRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const activeAnimationRef = useRef<Animation | null>(null);
   const previousExpandedRef = useRef(expanded);
+  const previousLineStateRef = useRef(new Map<string, { quantity: number; price: number | null; note: string | null }>());
   const dragStartYRef = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    const dock = dockRef.current;
+    if (!dock || prefersReducedMotion) return;
+    const animation = dock.animate(
+      [{ opacity: 0, transform: 'translate3d(0, 14px, 0) scale(.985)' }, { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }],
+      { duration: 300, easing: 'cubic-bezier(.2,.85,.25,1.08)', fill: 'both' },
+    );
+    return () => animation.cancel();
+  }, [prefersReducedMotion]);
 
   useLayoutEffect(() => {
     const panel = panelRef.current;
@@ -56,8 +54,8 @@ export function DisplayHamperBasket({
     activeAnimationRef.current?.cancel();
     const currentHeight = panel.getBoundingClientRect().height;
     const targetHeight = expanded ? panel.scrollHeight : 0;
-    panel.style.height = `${currentHeight}px`;
-    panel.style.opacity = expanded ? '1' : '1';
+    panel.style.height = String(currentHeight) + 'px';
+    panel.style.opacity = '1';
 
     if (prefersReducedMotion) {
       panel.style.height = expanded ? 'auto' : '0px';
@@ -67,8 +65,8 @@ export function DisplayHamperBasket({
 
     const animation = panel.animate(
       [
-        { height: `${currentHeight}px`, opacity: expanded ? 0.72 : 1 },
-        { height: `${targetHeight}px`, opacity: expanded ? 1 : 0 },
+        { height: String(currentHeight) + 'px', opacity: expanded ? 0.72 : 1 },
+        { height: String(targetHeight) + 'px', opacity: expanded ? 1 : 0 },
       ],
       { duration: expanded ? 320 : 250, easing: expanded ? 'cubic-bezier(.2,.82,.18,1)' : 'cubic-bezier(.4,0,.7,.2)', fill: 'both' },
     );
@@ -88,9 +86,36 @@ export function DisplayHamperBasket({
   }, [expanded, prefersReducedMotion]);
 
   useLayoutEffect(() => {
-    if (dockRef.current) dockRef.current.inert = detailOpen;
-    if (panelRef.current) panelRef.current.inert = detailOpen || !expanded;
-  }, [detailOpen, expanded]);
+    if (panelRef.current) panelRef.current.inert = !expanded;
+  }, [expanded]);
+
+  useEffect(() => {
+    const previous = previousLineStateRef.current;
+    const next = new Map<string, { quantity: number; price: number | null; note: string | null }>();
+    const root = dockRef.current;
+    for (const line of lines) {
+      const current = { quantity: line.quantity, price: line.appliedUnitPrice, note: line.promotionNote ?? null };
+      const before = previous.get(line.rowId);
+      next.set(line.rowId, current);
+      if (!before || !root || prefersReducedMotion) continue;
+      const article = Array.from(root.querySelectorAll<HTMLElement>('[data-display-line-row]'))
+        .find((node) => node.dataset.displayLineRow === line.rowId);
+      if (!article) continue;
+      if (before.quantity !== current.quantity) {
+        article.querySelector<HTMLElement>('[data-display-line-quantity]')?.animate(
+          [{ transform: 'scale(1)', color: '#593d3b' }, { transform: 'scale(1.18)', color: '#9a5b43' }, { transform: 'scale(1)', color: '#593d3b' }],
+          { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1.1)' },
+        );
+      }
+      if (before.price !== current.price || before.note !== current.note) {
+        article.querySelector<HTMLElement>('.display-hamper-basket__line-price')?.animate(
+          [{ opacity: .55, transform: 'translateY(3px)' }, { opacity: 1, transform: 'translateY(0)' }],
+          { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' },
+        );
+      }
+    }
+    previousLineStateRef.current = next;
+  }, [lines, prefersReducedMotion]);
 
   useEffect(() => {
     if (!expanded || detailOpen) return;
@@ -126,7 +151,7 @@ export function DisplayHamperBasket({
     }
     const animation = line.animate(
       [
-        { opacity: 1, transform: 'translateX(0)', maxHeight: `${line.offsetHeight}px` },
+        { opacity: 1, transform: 'translateX(0)', maxHeight: String(line.offsetHeight) + 'px' },
         { opacity: 0, transform: 'translateX(12px)', maxHeight: '0px' },
       ],
       { duration: 190, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
@@ -137,20 +162,12 @@ export function DisplayHamperBasket({
   return (
     <aside
       ref={dockRef}
-      className={`display-hamper-basket${expanded ? ' is-expanded' : ''}${detailOpen ? ' is-detail-context' : ''}`}
+      className={'display-hamper-basket' + (expanded ? ' is-expanded' : '') + (detailOpen ? ' is-detail-context' : '')}
       aria-label="Giỏ Hamper"
-      aria-hidden={detailOpen}
-      style={detailOpen ? { ['--display-hamper-detail-offset' as string]: `${Math.max(detailOffset, 0) + 10}px` } : undefined}
+      data-display-reveal="basket"
     >
-      <button
-        type="button"
-        className="display-hamper-basket__summary"
-        aria-expanded={expanded}
-        aria-controls="display-hamper-basket-panel"
-        aria-live="polite"
-        onClick={() => onExpandedChange(!expanded)}
-        disabled={detailOpen}
-      >
+      <button type="button" className="display-hamper-basket__summary" aria-expanded={expanded}
+        aria-controls="display-hamper-basket-panel" aria-live="polite" onClick={() => onExpandedChange(!expanded)}>
         <span className="display-hamper-basket__icon"><ShoppingBasket size={19} /></span>
         <span className="display-hamper-basket__summary-copy">
           <strong>Giỏ Hamper</strong>
@@ -163,52 +180,40 @@ export function DisplayHamperBasket({
         </span>
         <ChevronDown className="display-hamper-basket__chevron" size={17} />
       </button>
-
-      <div
-        ref={panelRef}
-        id="display-hamper-basket-panel"
-        className="display-hamper-basket__panel"
-        role="region"
-        aria-label="Sản phẩm trong Giỏ Hamper"
-        aria-hidden={!expanded}
-      >
-        <div
-          className="display-hamper-basket__handle"
-          role="separator"
+      <div ref={panelRef} id="display-hamper-basket-panel" className="display-hamper-basket__panel"
+        role="region" aria-label="Sản phẩm trong Giỏ Hamper" aria-hidden={!expanded}>
+        <div className="display-hamper-basket__handle" role="separator"
           aria-label="Vuốt lên để mở rộng hoặc vuốt xuống để thu gọn Giỏ Hamper"
-          onPointerDown={handlePointerDown}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={() => { dragStartYRef.current = null; }}
-        >
+          onPointerDown={handlePointerDown} onPointerUp={handlePointerUp}
+          onPointerCancel={() => { dragStartYRef.current = null; }}>
           <span />
         </div>
         <div className="display-hamper-basket__lines">
           {lines.map((line) => {
             const subtotal = line.appliedUnitPrice === null ? null : line.appliedUnitPrice * line.quantity;
             return (
-              <article className="display-hamper-basket__line" key={line.rowId}>
+              <article className="display-hamper-basket__line" key={line.rowId} data-display-line-row={line.rowId}>
                 <div className="display-hamper-basket__line-main">
                   <strong>{line.name}</strong>
                   <small>{line.goldcode} · {line.barcode || 'Chưa có barcode'}</small>
                   <div className="display-hamper-basket__line-actions">
-                    <button type="button" onClick={() => onQuantityChange(line.rowId, -1)} aria-label={`Giảm số lượng ${line.name}`}><Minus size={14} /></button>
-                    <b>{line.quantity}</b>
-                    <button type="button" onClick={() => onQuantityChange(line.rowId, 1)} aria-label={`Tăng số lượng ${line.name}`}><Plus size={14} /></button>
-                    <button type="button" className="display-hamper-basket__remove" onClick={(event) => removeWithFeedback(event, line.rowId)} aria-label={`Bỏ ${line.name} khỏi Giỏ Hamper`}><Trash2 size={14} /></button>
+                    <button type="button" onClick={() => onQuantityChange(line.rowId, -1)} aria-label={'Giảm số lượng ' + line.name}><Minus size={14} /></button>
+                    <b data-display-line-quantity>{line.quantity}</b>
+                    <button type="button" onClick={() => onQuantityChange(line.rowId, 1)} aria-label={'Tăng số lượng ' + line.name}><Plus size={14} /></button>
+                    <button type="button" className="display-hamper-basket__remove" onClick={(event) => removeWithFeedback(event, line.rowId)} aria-label={'Bỏ ' + line.name + ' khỏi Giỏ Hamper'}><Trash2 size={14} /></button>
                   </div>
                 </div>
                 <div className="display-hamper-basket__line-price">
-                  {line.appliedUnitPrice === null ? (
-                    <strong className="is-unresolved">Chưa xác định giá</strong>
-                  ) : (
+                  {line.appliedUnitPrice === null ? <strong className="is-unresolved">Chưa xác định giá</strong> : (
                     <>
-                      {line.discountPercentage !== null && line.discountPercentage !== undefined && line.regularUnitPrice !== null && line.regularUnitPrice !== undefined && (
-                        <small><s>{money(line.regularUnitPrice)}</s> · -{line.discountPercentage}%</small>
-                      )}
+                      {line.pricePresentation === 'discount' && line.discountPercentage !== null && line.discountPercentage !== undefined && line.regularUnitPrice !== null && line.regularUnitPrice !== undefined
+                        && <small><s>{money(line.regularUnitPrice)}</s> · -{line.discountPercentage}%</small>}
                       <small>{money(line.appliedUnitPrice)} × {line.quantity}</small>
                       <strong>{money(subtotal ?? 0)}</strong>
                     </>
                   )}
+                  {line.promotionNote
+                    && <small className="display-hamper-basket__promotion-note">{line.promotionNote}</small>}
                 </div>
                 {line.sourceMissing && <p className="display-hamper-basket__line-warning">Nguồn hoặc định danh đã thay đổi. Giữ nguyên dòng hàng và cần xác minh trước khi tiếp tục.</p>}
                 {line.collectionState === 'needs-resolution' && (
@@ -226,8 +231,7 @@ export function DisplayHamperBasket({
           })}
         </div>
         <footer className="display-hamper-basket__footer">
-          <div>
-            <span>{lines.length} mặt hàng · {itemCount} đơn vị</span>
+          <div><span>{lines.length} mặt hàng · {itemCount} đơn vị</span>
             <strong className={total === null ? 'is-unresolved' : ''}>{total === null ? 'Chưa đủ dữ liệu giá' : money(total)}</strong>
           </div>
           {unresolvedCount > 0 && <small>{unresolvedCount} dòng chưa đủ căn cứ để tính tổng hoàn chỉnh.</small>}

@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Barcode, ChevronRight, History, Minus, Plus, Search, X } from 'lucide-react';
+import { ArrowLeft, Barcode, Check, ChevronRight, History, Minus, Plus, Search, X } from 'lucide-react';
 import {
   clearDisplayActiveWorkingState,
   getDisplayCatalogSnapshot,
@@ -40,6 +40,15 @@ function money(value: number): string {
   return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(value) + ' ₫';
 }
 
+function describeStock(stock: number | null): string {
+  if (stock === null) return 'Tồn chưa rõ';
+  return stock > 0 ? 'Còn hàng · ' + new Intl.NumberFormat('vi-VN').format(stock) : 'Hết hàng';
+}
+
+function stockTone(stock: number | null): string {
+  return stock === null ? 'is-unknown' : stock > 0 ? 'is-in-stock' : 'is-out-of-stock';
+}
+
 function createId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
@@ -66,7 +75,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const deferredQuery = useDeferredValue(query);
   const [detail, setDetail] = useState<DisplayProduct | null>(null);
   const [detailQuantity, setDetailQuantity] = useState(1);
-  const [detailOffset, setDetailOffset] = useState(0);
+  const [addAccepted, setAddAccepted] = useState(false);
   const [lines, setLines] = useState<DisplayWorkingLine[]>([]);
   const [basketExpanded, setBasketExpanded] = useState(false);
   const [scopeId, setScopeId] = useState<string | null>(null);
@@ -89,7 +98,18 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const sessionIdRef = useRef<string | null>(null);
   const createdAtRef = useRef<string | null>(null);
   const restoreBasketExpandedRef = useRef(false);
-  const detailSheetRef = useRef<HTMLElement | null>(null);
+  const detailBackdropRef = useRef<HTMLDivElement | null>(null);
+  const detailDialogRef = useRef<HTMLElement | null>(null);
+  const sessionSwitcherRef = useRef<HTMLElement | null>(null);
+  const detailClosingRef = useRef(false);
+  const overlayClosingRef = useRef(new Set<string>());
+  const activeModalRef = useRef<string | null>(null);
+  const modalFocusInitializedRef = useRef(new Set<string>());
+  const modalReturnFocusRef = useRef(new Map<string, HTMLElement | null>());
+  const addButtonRef = useRef<HTMLButtonElement | null>(null);
+  const resultsRef = useRef<HTMLDivElement | null>(null);
+  const resultMotionRef = useRef(new Map<string, { price: string; stock: string; note: string }>());
+  const detailMotionRef = useRef<{ rowId: string; fingerprint: string; price: string; stock: string; note: string } | null>(null);
   const guardStateRef = useRef({
     lines: [] as DisplayWorkingLine[],
     scopeId: null as string | null,
@@ -187,30 +207,90 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     if (latest && latest.fingerprint !== detail.fingerprint) setDetail(latest);
   }, [detail, productById]);
 
-  useLayoutEffect(() => {
-    if (!detail) {
-      setDetailOffset(0);
+  const results = useMemo(() => searchDisplayProducts(products, deferredQuery, 36), [products, deferredQuery]);
+
+  useEffect(() => {
+    const root = resultsRef.current;
+    if (!root) {
+      resultMotionRef.current = new Map();
       return;
     }
-    const measure = () => {
-      const sheet = detailSheetRef.current;
-      if (!sheet) return;
-      setDetailOffset(Math.max(0, window.innerHeight - sheet.getBoundingClientRect().top));
-    };
-    const frame = window.requestAnimationFrame(measure);
-    const observer = typeof ResizeObserver !== 'undefined' && detailSheetRef.current
-      ? new ResizeObserver(measure)
-      : null;
-    if (observer && detailSheetRef.current) observer.observe(detailSheetRef.current);
-    window.addEventListener('resize', measure);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      observer?.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [detail, detailQuantity]);
+    const previous = resultMotionRef.current;
+    const next = new Map<string, { price: string; stock: string; note: string }>();
+    const rows = Array.from(root.querySelectorAll<HTMLElement>('[data-display-result-id]'));
+    rows.forEach((row) => {
+      const id = row.dataset.displayResultId ?? '';
+      const current = {
+        price: row.dataset.displayPrice ?? 'unresolved',
+        stock: row.dataset.displayStock ?? 'unknown',
+        note: row.dataset.displayPromotionNote ?? '',
+      };
+      const before = previous.get(id);
+      if (!prefersReducedMotion && before) {
+        if (before.price !== current.price) {
+          row.querySelector<HTMLElement>('[data-display-price-value]')?.animate(
+            [{ opacity: .55, transform: 'translateY(3px) scale(.98)' }, { opacity: 1, transform: 'translateY(0) scale(1)' }],
+            { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' },
+          );
+        }
+        if (before.stock !== current.stock) {
+          row.querySelector<HTMLElement>('[data-display-stock-value]')?.animate(
+            [{ opacity: .45, transform: 'scale(.96)' }, { opacity: 1, transform: 'scale(1)' }],
+            { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1.1)' },
+          );
+        }
+        if (before.note !== current.note) {
+          row.querySelector<HTMLElement>('[data-display-promotion-note-value]')?.animate(
+            [{ opacity: .45, transform: 'translateY(3px)' }, { opacity: 1, transform: 'translateY(0)' }],
+            { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' },
+          );
+        }
+      } else if (!prefersReducedMotion && !before) {
+        row.animate(
+          [{ opacity: 0, transform: 'translate3d(0,10px,0) scale(.99)' }, { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }],
+          { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' },
+        );
+      }
+      next.set(id, current);
+    });
+    resultMotionRef.current = next;
+  }, [results, prefersReducedMotion]);
 
-  const results = useMemo(() => searchDisplayProducts(products, deferredQuery, 36), [products, deferredQuery]);
+  useEffect(() => {
+    if (!detail) {
+      detailMotionRef.current = null;
+      return;
+    }
+    const current = {
+      rowId: detail.rowId,
+      fingerprint: detail.fingerprint,
+      price: String(detail.displayPrice.effectiveUnitPrice ?? 'unresolved') + ':' + String(detail.displayPrice.presentation),
+      stock: String(detail.stock ?? 'unknown'),
+      note: detail.displayPrice.promotionNote ?? '',
+    };
+    const previous = detailMotionRef.current;
+    if (previous && previous.rowId === current.rowId && previous.fingerprint !== current.fingerprint && !prefersReducedMotion) {
+      if (previous.price !== current.price) {
+        detailDialogRef.current?.querySelector<HTMLElement>('.display-hamper__detail-price')?.animate(
+          [{ opacity: .55, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }],
+          { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' },
+        );
+      }
+      if (previous.stock !== current.stock) {
+        detailDialogRef.current?.querySelector<HTMLElement>('.display-hamper__detail-stock')?.animate(
+          [{ opacity: .5, transform: 'scale(.97)' }, { opacity: 1, transform: 'scale(1)' }],
+          { duration: 280, easing: 'cubic-bezier(.2,.85,.25,1.1)' },
+        );
+      }
+      if (previous.note !== current.note) {
+        detailDialogRef.current?.querySelector<HTMLElement>('.display-hamper__promotion-note')?.animate(
+          [{ opacity: .45, transform: 'translateY(3px)' }, { opacity: 1, transform: 'translateY(0)' }],
+          { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' },
+        );
+      }
+    }
+    detailMotionRef.current = current;
+  }, [detail, prefersReducedMotion]);
   const { itemCount, total, unresolvedCount } = useMemo(() => calculateDisplayComposition(lines), [lines]);
   const issueCount = useMemo(() => lines.filter((line) => line.appliedUnitPrice === null
     || line.sourceMissing || line.collectionState === 'needs-resolution').length, [lines]);
@@ -219,20 +299,78 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     : sessionSwitcherOpen ? 'sessions'
       : reviewOpen ? 'review'
         : detail ? 'detail' : null;
+  activeModalRef.current = activeModal;
 
-  const closeProductDetail = (restoreBasket = true) => {
-    setDetail(null);
-    if (restoreBasket && restoreBasketExpandedRef.current && lines.length > 0) {
-      setBasketExpanded(true);
-    }
-    restoreBasketExpandedRef.current = false;
+  const captureModalReturnFocus = (modal: string) => {
+    const activeElement = document.activeElement;
+    if (activeElement instanceof HTMLElement) modalReturnFocusRef.current.set(modal, activeElement);
   };
+
+  useLayoutEffect(() => {
+    if (detailDialogRef.current) detailDialogRef.current.inert = reviewOpen;
+  }, [detail, reviewOpen]);
+
+  useLayoutEffect(() => {
+    if (sessionSwitcherRef.current) sessionSwitcherRef.current.inert = exitPrompt;
+  }, [sessionSwitcherOpen, exitPrompt]);
+
+  const closeProductDetail = async (restoreBasket = true) => {
+    if (!detail || detailClosingRef.current) return;
+    detailClosingRef.current = true;
+    if (!prefersReducedMotion) {
+      const backdrop = detailBackdropRef.current;
+      const dialog = detailDialogRef.current;
+      if (backdrop && dialog) {
+        backdrop.getAnimations().forEach((animation) => animation.cancel());
+        const backdropExit = backdrop.animate(
+          [{ opacity: 1 }, { opacity: 0 }],
+          { duration: 180, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
+        );
+        const dialogExit = dialog.animate(
+          [{ opacity: 1, transform: 'translateY(0) scale(1)' }, { opacity: 0, transform: 'translateY(14px) scale(.99)' }],
+          { duration: 210, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
+        );
+        await Promise.all([backdropExit.finished.catch(() => undefined), dialogExit.finished.catch(() => undefined)]);
+      }
+    }
+    setDetail(null);
+    setBasketExpanded(restoreBasket && lines.length > 0 ? restoreBasketExpandedRef.current : false);
+    restoreBasketExpandedRef.current = false;
+    detailClosingRef.current = false;
+  };
+
+  const closeDisplayOverlay = async (key: string, selector: string, onClose: () => void) => {
+    if (overlayClosingRef.current.has(key)) return;
+    overlayClosingRef.current.add(key);
+    const surface = document.querySelector<HTMLElement>(selector);
+    const backdrop = surface?.parentElement;
+    if (!prefersReducedMotion && surface && backdrop) {
+      surface.getAnimations().forEach((animation) => animation.cancel());
+      backdrop.getAnimations().forEach((animation) => animation.cancel());
+      const surfaceExit = surface.animate(
+        [{ opacity: 1, transform: 'translateY(0) scale(1)' }, { opacity: 0, transform: 'translateY(12px) scale(.99)' }],
+        { duration: 190, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
+      );
+      const backdropExit = backdrop.animate(
+        [{ opacity: 1 }, { opacity: 0 }],
+        { duration: 170, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
+      );
+      await Promise.all([surfaceExit.finished.catch(() => undefined), backdropExit.finished.catch(() => undefined)]);
+    }
+    onClose();
+    overlayClosingRef.current.delete(key);
+  };
+
+  const closeSessionSwitcher = () => closeDisplayOverlay('sessions', '.display-hamper__session-switcher', () => setSessionSwitcherOpen(false));
+  const closeReview = () => closeDisplayOverlay('review', '.display-hamper__review', () => setReviewOpen(false));
+  const closeExitPrompt = () => closeDisplayOverlay('exit', '.display-hamper__exit-dialog', () => setExitPrompt(false));
 
   const openProductDetail = (product: DisplayProduct) => {
     restoreBasketExpandedRef.current = basketExpanded;
     if (basketExpanded) setBasketExpanded(false);
     setDetail(product);
     setDetailQuantity(1);
+    setAddAccepted(false);
   };
 
   useEffect(() => {
@@ -240,7 +378,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     const selector = activeModal === 'exit' ? '.display-hamper__exit-dialog'
       : activeModal === 'sessions' ? '.display-hamper__session-switcher'
         : activeModal === 'review' ? '.display-hamper__review'
-          : '.display-hamper__sheet';
+          : '.display-hamper__detail-dialog';
     const dialog = document.querySelector<HTMLElement>(selector);
     if (!dialog) return;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -248,15 +386,22 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
     )).filter((node) => !node.closest('[hidden], [aria-hidden="true"]') && node.getClientRects().length > 0);
     const nodes = focusable();
-    nodes[0]?.focus();
+    const initialFocus = dialog.querySelector<HTMLElement>('[data-dialog-initial-focus]') ?? nodes[0];
+    if (!modalFocusInitializedRef.current.has(activeModal)) {
+      if (!modalReturnFocusRef.current.has(activeModal)) {
+        modalReturnFocusRef.current.set(activeModal, document.activeElement instanceof HTMLElement ? document.activeElement : null);
+      }
+      initialFocus?.focus();
+      modalFocusInitializedRef.current.add(activeModal);
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
-        if (activeModal === 'exit') setExitPrompt(false);
-        else if (activeModal === 'sessions') setSessionSwitcherOpen(false);
-        else if (activeModal === 'review') setReviewOpen(false);
-        else if (activeModal === 'detail') closeProductDetail(true);
+        if (activeModal === 'exit') void closeExitPrompt();
+        else if (activeModal === 'sessions') void closeSessionSwitcher();
+        else if (activeModal === 'review') void closeReview();
+        else if (activeModal === 'detail') void closeProductDetail(true);
         return;
       }
       if (event.key !== 'Tab') return;
@@ -270,6 +415,26 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     document.addEventListener('keydown', onKeyDown, true);
     return () => {
       document.removeEventListener('keydown', onKeyDown, true);
+      const nextModal = activeModalRef.current;
+      const openingNestedModal = (activeModal === 'detail' && nextModal === 'review')
+        || (activeModal === 'sessions' && nextModal === 'exit');
+      const returningToParentModal = (activeModal === 'review' && nextModal === 'detail')
+        || (activeModal === 'exit' && nextModal === 'sessions');
+      if (openingNestedModal) return;
+      if (returningToParentModal) {
+        const returnFocus = modalReturnFocusRef.current.get(activeModal) ?? previousFocus;
+        if (returnFocus?.isConnected) returnFocus.focus();
+        modalFocusInitializedRef.current.delete(activeModal);
+        modalReturnFocusRef.current.delete(activeModal);
+        return;
+      }
+      if (nextModal === null) {
+        const returnFocus = modalReturnFocusRef.current.get(activeModal);
+        if (returnFocus?.isConnected) returnFocus.focus();
+        modalFocusInitializedRef.current.delete(activeModal);
+        modalReturnFocusRef.current.delete(activeModal);
+        return;
+      }
       if (previousFocus?.isConnected) previousFocus.focus();
     };
   }, [activeModal]);
@@ -422,6 +587,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const resumeSavedSession = (session: SessionCandidate) => {
     if (lines.length > 0 && sessionIdRef.current) {
       setExitPromptMode('switch');
+      captureModalReturnFocus('exit');
       setExitPrompt(true);
       return;
     }
@@ -433,7 +599,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     setLines(session.lines.map((line) => reconcileWorkingLine(line, productById.get(line.rowId))));
     setBasketExpanded(false);
     setInterruptedWorking((current) => current?.sessionId === session.sessionId ? null : current);
-    setSessionSwitcherOpen(false);
+    void closeSessionSwitcher();
   };
 
   const discardInterruptedWorking = async () => {
@@ -519,10 +685,10 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
   const openProductDetailFromResult = (product: DisplayProduct) => openProductDetail(product);
 
-  const addToHamper = () => {
+  const addToHamper = async () => {
     if (!detail) return;
     const product = productById.get(detail.rowId);
-    if (!product || product.identityAmbiguous || product.stock === 0) return;
+    if (!product || product.identityAmbiguous || (product.stock !== null && product.stock <= 0)) return;
     if (!sessionIdRef.current) {
       sessionIdRef.current = createId();
       createdAtRef.current = new Date().toISOString();
@@ -546,6 +712,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         regularUnitPrice: product.displayPrice.regularUnitPrice,
         discountPercentage: product.displayPrice.discountPercentage,
         rawDisplayPrice: product.displayPrice.raw,
+        promotionNote: product.displayPrice.promotionNote,
+        pricePresentation: product.displayPrice.presentation,
         sourceFingerprint: product.sourceFingerprint,
         stockAtSelection: product.stock,
         collectionState: 'not-collected',
@@ -555,7 +723,22 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     });
     restoreBasketExpandedRef.current = false;
     setBasketExpanded(false);
-    setDetail(null);
+    setAddAccepted(true);
+    const button = addButtonRef.current;
+    if (button && !prefersReducedMotion) {
+      const accepted = button.animate(
+        [{ transform: 'scale(1)', backgroundColor: '#762f37' }, { transform: 'scale(.97)', backgroundColor: '#52765b' }, { transform: 'scale(1)', backgroundColor: '#52765b' }],
+        { duration: 220, easing: 'cubic-bezier(.2,.85,.25,1.1)', fill: 'forwards' },
+      );
+      await accepted.finished.catch(() => undefined);
+    }
+    await closeProductDetail(false);
+    setAddAccepted(false);
+  };
+
+  const handleBasketExpandedChange = (nextExpanded: boolean) => {
+    setBasketExpanded(nextExpanded);
+    if (detail) restoreBasketExpandedRef.current = nextExpanded;
   };
 
   const changeQuantity = (rowId: string, delta: number) => {
@@ -585,7 +768,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
   const resolveExitPrompt = async (choice: 'keep' | 'discard' | 'stay') => {
     if (choice === 'stay') {
-      setExitPrompt(false);
+      await closeExitPrompt();
       return;
     }
     const mode = exitPromptMode;
@@ -593,7 +776,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       ? await retainActiveWorkingSession()
       : await discardActiveWorkingSession();
     if (!success) return;
-    setExitPrompt(false);
+    await closeExitPrompt();
     if (mode === 'exit') {
       onBack();
       return;
@@ -642,6 +825,24 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     }
   };
 
+  const basketElement = lines.length > 0 ? (
+    <DisplayHamperBasket
+      lines={lines}
+      itemCount={itemCount}
+      total={total}
+      unresolvedCount={unresolvedCount}
+      issueCount={issueCount}
+      expanded={basketExpanded}
+      detailOpen={Boolean(detail)}
+      prefersReducedMotion={prefersReducedMotion}
+      onExpandedChange={handleBasketExpandedChange}
+      onQuantityChange={changeQuantity}
+      onRemove={removeLine}
+      onResolveCollection={resolveCollection}
+      onReview={() => { captureModalReturnFocus('review'); setReviewOpen(true); }}
+    />
+  ) : null;
+
   return (
     <div className="display-hamper" aria-busy={!workingStateReady || savingWorkingState}>
       <header className="display-hamper__top" data-display-reveal="header">
@@ -681,40 +882,32 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
           {catalogState === 'error' && <div className="display-hamper__state is-error"><strong>Không thể đọc danh mục</strong><span>{catalogError}</span><button type="button" onClick={() => void loadCatalog()}>Thử đọc lại</button></div>}
           {catalogState === 'ready' && !query.trim() && <div className="display-hamper__empty-search"><Search size={25} /><strong>Bắt đầu bằng một thông tin bạn biết</strong><span>Nhập một phần tên, mã barcode, Goldcode hoặc chi tiết sản phẩm. Kết quả sẽ được xếp theo mức độ phù hợp.</span></div>}
           {catalogState === 'ready' && query.trim() && results.length === 0 && <div className="display-hamper__empty-search"><strong>Không tìm thấy kết quả phù hợp</strong><span>Thử một phần tên khác hoặc quét barcode trực tiếp.</span></div>}
-          {catalogState === 'ready' && results.length > 0 && <div className="display-hamper__results" aria-live="polite">
+          {catalogState === 'ready' && results.length > 0 && <div ref={resultsRef} className="display-hamper__results" aria-live="polite">
             {results.map((product, index) => <button type="button" className="display-hamper__result" key={product.rowId}
-              data-display-reveal="product" data-product-index={index} onClick={() => openProductDetailFromResult(product)}>
+              data-display-reveal="product" data-product-index={index} data-display-result-id={product.rowId}
+              data-display-price={product.displayPrice.effectiveUnitPrice ?? 'unresolved'} data-display-stock={product.stock ?? 'unknown'} data-display-promotion-note={product.displayPrice.promotionNote ?? ''}
+              onClick={() => openProductDetailFromResult(product)}>
               <span className="display-hamper__result-number">{String(index + 1).padStart(2, '0')}</span>
               <span className="display-hamper__result-copy"><strong>{product.name}</strong><small>{product.goldcode} {product.barcode ? '· ' + product.barcode : ''}</small><span>{product.source || 'Nguồn Seasonal'}{product.identityAmbiguous ? ' · Định danh trùng cần xác minh' : ''}</span></span>
-              <span className="display-hamper__result-meta"><b>{product.displayPrice.effectiveUnitPrice === null ? 'Chưa rõ giá' : money(product.displayPrice.effectiveUnitPrice)}</b>{product.displayPrice.discountPercentage !== null && <small className="display-hamper__discount">-{product.displayPrice.discountPercentage}% · <s>{money(product.displayPrice.regularUnitPrice ?? 0)}</s></small>}<small>{product.stock === null ? 'Tồn chưa rõ' : 'Tồn ' + product.stock}</small></span>
+              <span className="display-hamper__result-meta">
+                <b data-display-price-value>{product.displayPrice.effectiveUnitPrice === null ? 'Chưa rõ giá' : money(product.displayPrice.effectiveUnitPrice)}</b>
+                {product.displayPrice.presentation === 'discount' && product.displayPrice.discountPercentage !== null && product.displayPrice.regularUnitPrice !== null
+                  && <small className="display-hamper__discount">-{product.displayPrice.discountPercentage}% · <s>{money(product.displayPrice.regularUnitPrice)}</s></small>}
+                {product.displayPrice.promotionNote
+                  && <small className="display-hamper__promotion-note-inline" data-display-promotion-note-value>{product.displayPrice.promotionNote}</small>}
+                <small className={"display-hamper__stock-status " + stockTone(product.stock)} data-display-stock-value>{describeStock(product.stock)}</small>
+              </span>
               <ChevronRight size={17} />
             </button>)}
           </div>}
         </section>
 
-        {lines.length > 0 && (
-          <DisplayHamperBasket
-            lines={lines}
-            itemCount={itemCount}
-            total={total}
-            unresolvedCount={unresolvedCount}
-            issueCount={issueCount}
-            expanded={basketExpanded}
-            detailOpen={Boolean(detail)}
-            detailOffset={detailOffset}
-            prefersReducedMotion={prefersReducedMotion}
-            onExpandedChange={setBasketExpanded}
-            onQuantityChange={changeQuantity}
-            onRemove={removeLine}
-            onResolveCollection={resolveCollection}
-            onReview={() => setReviewOpen(true)}
-          />
-        )}
+        {!detail && basketElement}
       </div>
 
-      {sessionSwitcherOpen && <div className="display-hamper__sheet-backdrop display-hamper__session-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSessionSwitcherOpen(false); }}>
-        <section className="display-hamper__session-switcher" role="dialog" aria-modal="true" aria-labelledby="display-sessions-title">
-          <button type="button" className="display-hamper__sheet-close" onClick={() => setSessionSwitcherOpen(false)} aria-label="Đóng danh sách phiên"><X size={18} /></button>
+      {sessionSwitcherOpen && <div className="display-hamper__sheet-backdrop display-hamper__session-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) void closeSessionSwitcher(); }}>
+        <section ref={sessionSwitcherRef} className="display-hamper__session-switcher" role="dialog" aria-modal={!exitPrompt} aria-hidden={exitPrompt ? "true" : undefined} aria-labelledby="display-sessions-title">
+          <button type="button" className="display-hamper__sheet-close" onClick={() => void closeSessionSwitcher()} aria-label="Đóng danh sách phiên"><X size={18} /></button>
           <span>LOCAL WORKING SESSIONS</span>
           <h2 id="display-sessions-title">Phiên làm việc</h2>
           <p>Workspace mới luôn bắt đầu rỗng. Chỉ mở lại một phiên khi bạn chủ động chọn đúng phiên cần tiếp tục.</p>
@@ -752,40 +945,54 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
           </section>
 
           <footer className="display-hamper__session-footer">
-            <button type="button" className="display-hamper__secondary" onClick={() => setSessionSwitcherOpen(false)}>Đóng</button>
-            <button type="button" className="display-hamper__primary" disabled={Boolean(interruptedWorking)} onClick={() => setSessionSwitcherOpen(false)}>Bắt đầu phiên mới</button>
+            <button type="button" className="display-hamper__secondary" onClick={() => void closeSessionSwitcher()}>Đóng</button>
+            <button type="button" className="display-hamper__primary" disabled={Boolean(interruptedWorking)} onClick={() => void closeSessionSwitcher()}>Bắt đầu phiên mới</button>
           </footer>
         </section>
       </div>}
 
-      {detail && <div className="display-hamper__sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeProductDetail(true); }}>
-        <section ref={detailSheetRef} className="display-hamper__sheet" role="dialog" aria-modal="true" aria-labelledby="display-detail-title">
+      {detail && <div ref={detailBackdropRef} className="display-hamper__sheet-backdrop display-hamper__detail-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) void closeProductDetail(true); }}>
+        <section ref={detailDialogRef} className="display-hamper__detail-dialog" role="dialog" aria-modal={!reviewOpen} aria-hidden={reviewOpen ? "true" : undefined} aria-labelledby="display-detail-title">
+          {basketElement}
+          <div className="display-hamper__sheet">
           <div className="display-hamper__sheet-handle" />
-          <button type="button" className="display-hamper__sheet-close" onClick={() => closeProductDetail(true)} aria-label="Đóng chi tiết"><X size={18} /></button>
+          <button type="button" className="display-hamper__sheet-close" data-dialog-initial-focus onClick={() => void closeProductDetail(true)} aria-label="Đóng chi tiết"><X size={18} /></button>
           <span className="display-hamper__detail-kicker">PRODUCT DETAIL · {detail.source || 'SEASONAL'}</span>
           <h2 id="display-detail-title">{detail.name}</h2>
           <div className="display-hamper__detail-identifiers"><span>Goldcode <b>{detail.goldcode || '—'}</b></span><span>Barcode <b>{detail.barcode || '—'}</b></span><span>Nguồn <b>{detail.source || '—'}</b></span></div>
-          <div className="display-hamper__detail-price"><div><span>Giá áp dụng</span><strong>{detail.displayPrice.effectiveUnitPrice === null ? 'Chưa xác định' : money(detail.displayPrice.effectiveUnitPrice)}</strong>{detail.displayPrice.discountPercentage !== null && detail.displayPrice.regularUnitPrice !== null && <small className="display-hamper__discount-detail"><s>{money(detail.displayPrice.regularUnitPrice)}</s> · Giảm {detail.displayPrice.discountPercentage}%</small>}</div><div><span>Tồn snapshot</span><strong>{detail.stock === null ? 'Chưa rõ' : String(detail.stock)}</strong></div></div>
+          <div className="display-hamper__detail-price">
+            <div>
+              <span>{detail.displayPrice.presentation === 'discount' ? 'Giá chương trình' : detail.displayPrice.presentation === 'special' ? 'Giá thường' : 'Giá bán'}</span>
+              <strong>{detail.displayPrice.effectiveUnitPrice === null ? 'Chưa xác định' : money(detail.displayPrice.effectiveUnitPrice)}</strong>
+              {detail.displayPrice.presentation === 'discount' && detail.displayPrice.discountPercentage !== null && detail.displayPrice.regularUnitPrice !== null
+                && <small className="display-hamper__discount-detail"><s>{money(detail.displayPrice.regularUnitPrice)}</s> · Giảm {detail.displayPrice.discountPercentage}%</small>}
+            </div>
+            <div className="display-hamper__detail-stock">
+              <span>Tình trạng hàng</span>
+              <strong className={stockTone(detail.stock)}>{describeStock(detail.stock)}</strong>
+            </div>
+          </div>
           {detail.displayPrice.promotionNote && <p className="display-hamper__promotion-note">{detail.displayPrice.promotionNote}</p>}
           {detail.displayPrice.raw && <details className="display-hamper__source-price"><summary>Thông tin giá nguồn</summary><p>{detail.displayPrice.raw}</p></details>}
           {detail.information && <section className="display-hamper__detail-information"><span>THÔNG TIN SẢN PHẨM</span><p>{detail.information}</p></section>}
           <div className="display-hamper__detail-source"><span>Cập nhật nguồn</span><b>{detail.sourceUpdatedAt || 'Không có thông tin'}</b><span>Định danh</span><b>{detail.identityAmbiguous ? 'Chưa đủ duy nhất · Không thể chọn' : detail.identityMode}</b></div>
           <div className="display-hamper__detail-add"><div className="display-hamper__quantity"><button type="button" onClick={() => setDetailQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng"><Minus size={14} /></button><b>{detailQuantity}</b><button type="button" onClick={() => setDetailQuantity((value) => value + 1)} aria-label="Tăng số lượng"><Plus size={14} /></button></div>
-            <button type="button" className="display-hamper__add" disabled={detailUnavailable || detail.identityAmbiguous || detail.stock === 0} onClick={addToHamper}>+ Thêm vào Giỏ Hamper</button></div>
+            <button ref={addButtonRef} type="button" className={'display-hamper__add' + (addAccepted ? ' is-accepted' : '')} disabled={detailUnavailable || detail.identityAmbiguous || (detail.stock !== null && detail.stock <= 0)} onClick={() => void addToHamper()}><span className="display-hamper__add-icon">{addAccepted ? <Check size={16} /> : <Plus size={16} />}</span><span>Thêm vào Giỏ Hamper</span></button></div>
           {detailUnavailable && <p className="display-hamper__blocking-note">Sản phẩm không còn trong snapshot Seasonal hiện tại. Không thể thêm bằng thông tin cũ; hãy đóng chi tiết và tìm lại.</p>}
           {detail.identityAmbiguous && <p className="display-hamper__blocking-note">Dòng hàng có định danh trùng lặp trong Seasonal. Không chọn tự động hoặc gộp theo Goldcode.</p>}
-          {detail.stock === 0 && <p className="display-hamper__blocking-note">Snapshot hiện báo tồn bằng 0. Không thể thêm mới sản phẩm này.</p>}
+          {detail.stock !== null && detail.stock <= 0 && <p className="display-hamper__blocking-note">Snapshot hiện báo hết hàng. Không thể thêm mới sản phẩm này.</p>}
+          </div>
         </section>
       </div>}
 
-      {reviewOpen && <div className="display-hamper__sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setReviewOpen(false); }}>
+      {reviewOpen && <div className="display-hamper__sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) void closeReview(); }}>
         <section className="display-hamper__review" role="dialog" aria-modal="true" aria-labelledby="display-review-title">
-          <button type="button" className="display-hamper__sheet-close" onClick={() => setReviewOpen(false)} aria-label="Đóng rà soát"><X size={18} /></button>
+          <button type="button" className="display-hamper__sheet-close" onClick={() => void closeReview()} aria-label="Đóng rà soát"><X size={18} /></button>
           <span>WORKING SESSION · REVIEW</span><h2 id="display-review-title">Rà soát Giỏ Hamper</h2>
           <p>{itemCount} đơn vị · {lines.length} mặt hàng · {total === null ? 'Tổng chưa thể xác định' : money(total)}.</p>
           <p>{lines.filter((line) => line.collectionState === 'needs-resolution' || line.sourceMissing).length} dòng còn trạng thái nguồn / thu gom cần xử lý.</p>
           <div className="display-hamper__review-lines">{lines.map((line) => <div key={line.rowId}><span>{line.name} × {line.quantity}</span><b>{line.appliedUnitPrice === null ? 'Chưa rõ giá' : money(line.appliedUnitPrice * line.quantity)}</b></div>)}</div>
-          <button type="button" className="display-hamper__secondary" onClick={() => setReviewOpen(false)}>Quay lại Giỏ Hamper</button>
+          <button type="button" className="display-hamper__secondary" onClick={() => void closeReview()}>Quay lại Giỏ Hamper</button>
           <button type="button" className="display-hamper__commit" disabled>Commit chưa khả dụng</button>
           <small>Không giả lập thành công: commit cần trusted site scope và quyền ghi được xác thực phía server.</small>
         </section>

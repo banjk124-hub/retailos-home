@@ -1,4 +1,4 @@
-export const DISPLAY_PRICE_PARSER_VERSION = 5;
+export const DISPLAY_PRICE_PARSER_VERSION = 6;
 
 export type DisplayPrice = {
   raw: string;
@@ -6,6 +6,7 @@ export type DisplayPrice = {
   regularUnitPrice: number | null;
   discountPercentage: number | null;
   promotionNote: string | null;
+  presentation: 'single' | 'discount' | 'special' | 'unresolved';
   status: 'resolved' | 'unresolved';
   parserVersion: number;
 };
@@ -33,61 +34,95 @@ function parseStandaloneAmount(value: string): number | null {
   return parseVietnameseAmount(text);
 }
 
-function amountFromLabeledLine(line: string): number | null {
-  const match = line.match(/^\s*(?:thường|giá thường|regular|clear|spot|the\s*1|the1|ctkm|khuyến mãi)\s*:\s*(.+)$/i);
-  return match ? parseStandaloneAmount(match[1]) : null;
+function labeledValue(line: string, labels: string): string | null {
+  const match = line.match(new RegExp('^\\s*(?:' + labels + ')\\s*[:\\-]?\\s*(.+)$', 'i'));
+  return match?.[1]?.trim() ?? null;
+}
+
+function amountFromLabeledLine(line: string, labels: string): number | null {
+  const value = labeledValue(line, labels);
+  return value ? parseStandaloneAmount(value) : null;
 }
 
 function isSpecialOffer(text: string): boolean {
   return /(mua\s*\d|tặng|combo|com(?:bo)?\s*lô|lô\s*\d|bundle|mua\s*kèm|đồng\s*giá|áp\s*dụng\s*(?:khi|cho)|điều\s*kiện|khi\s*mua|thành\s*viên|member|từ\s*\d|trở\s*lên)/i.test(text);
 }
 
+function stripProgramLabel(line: string): string {
+  return line.replace(/^\s*(?:spot|the\s*1|the1|ctkm|khuyến mãi)\s*[:\-]?\s*/i, '').trim();
+}
+
+const REGULAR_LABELS = 'thường|giá\\s*thường|regular';
+const PROGRAM_LABELS = 'spot|the\\s*1|the1|ctkm|khuyến\\s*mãi';
+
 export function parseDisplayPrice(rawValue: string, regularPriceRaw = ''): DisplayPrice {
   const raw = String(rawValue ?? '');
   const lines = raw.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  const regularLine = lines.find((line) => /^\s*(thường|giá thường|regular)\s*:/i.test(line));
-  const clearLine = lines.find((line) => /^\s*clear\s*:/i.test(line));
-  const programLines = lines.filter((line) => /^\s*(spot|the\s*1|the1|ctkm|khuyến mãi)\s*:/i.test(line));
-  const regularLinePrice = regularLine ? amountFromLabeledLine(regularLine) : null;
+  const regularLine = lines.find((line) => labeledValue(line, REGULAR_LABELS) !== null);
+  const clearLine = lines.find((line) => labeledValue(line, 'clear') !== null);
+  const programLines = lines.filter((line) => labeledValue(line, PROGRAM_LABELS) !== null);
+  const specialLines = lines.filter(isSpecialOffer);
+  const explicitRegularPrice = regularLine ? amountFromLabeledLine(regularLine, REGULAR_LABELS) : null;
   const sourceRegularPrice = parseStandaloneAmount(regularPriceRaw);
-  const regularUnitPrice = regularLinePrice ?? sourceRegularPrice;
-  const specialLine = lines.find((line) => isSpecialOffer(line));
-  let effectiveUnitPrice: number | null = null;
-  let promotionNote: string | null = null;
-  let isOrdinaryProgramPrice = false;
+  const regularFallback = explicitRegularPrice ?? sourceRegularPrice;
 
-  if (specialLine) {
-    effectiveUnitPrice = regularUnitPrice;
-    promotionNote = specialLine.replace(/^\s*(spot|the\s*1|the1|ctkm|khuyến mãi)\s*:\s*/i, '').trim() || specialLine;
+  let effectiveUnitPrice: number | null = null;
+  let regularUnitPrice: number | null = explicitRegularPrice;
+  let discountPercentage: number | null = null;
+  let promotionNote: string | null = null;
+  let presentation: DisplayPrice['presentation'] = 'unresolved';
+
+  if (specialLines.length > 0) {
+    effectiveUnitPrice = regularFallback;
+    regularUnitPrice = regularFallback;
+    promotionNote = specialLines.map(stripProgramLabel).join(' · ');
+    presentation = 'special';
   } else if (programLines.length > 0) {
-    const programPrices = programLines.map(amountFromLabeledLine);
+    const programPrices = programLines.map((line) => amountFromLabeledLine(line, PROGRAM_LABELS));
     const distinctPrices = [...new Set(programPrices.filter((price): price is number => price !== null))];
-    if (programLines.length === 1 && programPrices[0] !== null) {
-      effectiveUnitPrice = programPrices[0];
-      isOrdinaryProgramPrice = true;
-    } else if (programPrices.every((price) => price !== null) && distinctPrices.length === 1) {
+    if (programPrices.every((price) => price !== null) && distinctPrices.length === 1) {
       effectiveUnitPrice = distinctPrices[0];
-      isOrdinaryProgramPrice = true;
+      const comparisonRegularPrice = explicitRegularPrice ?? sourceRegularPrice;
+      if (comparisonRegularPrice !== null && effectiveUnitPrice < comparisonRegularPrice) {
+        regularUnitPrice = comparisonRegularPrice;
+        discountPercentage = Math.round(((comparisonRegularPrice - effectiveUnitPrice) / comparisonRegularPrice) * 100);
+        presentation = discountPercentage > 0 ? 'discount' : 'single';
+      } else {
+        regularUnitPrice = null;
+        presentation = 'single';
+      }
     } else {
-      effectiveUnitPrice = regularUnitPrice;
+      effectiveUnitPrice = regularFallback;
+      regularUnitPrice = regularFallback;
       promotionNote = programLines.join(' · ');
+      presentation = 'special';
     }
   } else if (clearLine) {
-    effectiveUnitPrice = amountFromLabeledLine(clearLine);
+    effectiveUnitPrice = amountFromLabeledLine(clearLine, 'clear');
+    presentation = effectiveUnitPrice === null ? 'unresolved' : 'single';
   } else if (regularLine) {
-    effectiveUnitPrice = regularLinePrice;
-  } else if (regularUnitPrice !== null) {
-    effectiveUnitPrice = regularUnitPrice;
+    effectiveUnitPrice = explicitRegularPrice;
+    regularUnitPrice = explicitRegularPrice;
+    presentation = effectiveUnitPrice === null ? 'unresolved' : 'single';
   } else if (lines.length === 1) {
     effectiveUnitPrice = parseStandaloneAmount(lines[0]);
+    if (effectiveUnitPrice !== null) presentation = 'single';
   }
 
-  const discountPercentage = isOrdinaryProgramPrice
-    && regularUnitPrice !== null
-    && effectiveUnitPrice !== null
-    && effectiveUnitPrice < regularUnitPrice
-    ? Math.round(((regularUnitPrice - effectiveUnitPrice) / regularUnitPrice) * 100)
-    : null;
+  // GIÁ BÁN is a safe fallback only when GIÁ BÁN HIỂN THỊ does not provide
+  // a usable ordinary price. It must not create a false comparison for one
+  // SPOT/THE 1/CTKM price line.
+  if (effectiveUnitPrice === null && programLines.length === 0 && specialLines.length === 0
+    && sourceRegularPrice !== null) {
+    effectiveUnitPrice = sourceRegularPrice;
+    regularUnitPrice = sourceRegularPrice;
+    presentation = 'single';
+  }
+
+  if (effectiveUnitPrice === null) {
+    presentation = 'unresolved';
+    discountPercentage = null;
+  }
 
   return {
     raw,
@@ -95,6 +130,7 @@ export function parseDisplayPrice(rawValue: string, regularPriceRaw = ''): Displ
     regularUnitPrice,
     discountPercentage,
     promotionNote,
+    presentation,
     status: effectiveUnitPrice === null ? 'unresolved' : 'resolved',
     parserVersion: DISPLAY_PRICE_PARSER_VERSION,
   };

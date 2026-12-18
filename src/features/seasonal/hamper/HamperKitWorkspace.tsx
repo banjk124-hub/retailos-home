@@ -263,10 +263,15 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
       return;
     }
     const elements = Array.from(overlay.querySelectorAll<HTMLElement>('[data-display-reveal]'));
-    const exits = elements.map((element) => element.animate([
-      { opacity: 1, transform: 'none' },
-      { opacity: 0, transform: 'translate3d(0,10px,0)' },
-    ], { duration: 180, delay: element.dataset.displayReveal === 'product' ? 0 : 35, easing: 'ease-in', fill: 'both' }).finished.catch(() => undefined));
+    const exits = elements.map((element) => {
+      // The reveal timeline may still own a filled WAAPI effect. Cancel it before
+      // handing opacity/transform ownership to the exit choreography.
+      element.getAnimations().forEach((animation) => animation.cancel());
+      return element.animate([
+        { opacity: 1, transform: 'none' },
+        { opacity: 0, transform: 'translate3d(0,10px,0)' },
+      ], { duration: 180, delay: element.dataset.displayReveal === 'product' ? 0 : 35, easing: 'ease-in', fill: 'both' }).finished.catch(() => undefined);
+    });
     const sx = origin.width / Math.max(1, window.innerWidth);
     const sy = origin.height / Math.max(1, window.innerHeight);
     const collapse = overlay.animate([

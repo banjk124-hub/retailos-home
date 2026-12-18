@@ -384,3 +384,50 @@ Implementation implications:
 - Before commit, a changed price is surfaced and recalculates the working total; stock-zero for a selected line requires employee collection resolution.
 - Commit confirms physical collection. After commit/Realtime, source snapshots do not mutate committed content. During committed-record editing, unchanged lines retain their prior collection confirmation; only new/changed lines are reconfirmed when applicable.
 - These are data/business contracts, not authorization to implement a cache, runtime UI or Supabase writes.
+
+
+## 15. Display runtime reconciliation — price source, stock display and motion/data feedback — 2026-12-18
+
+This section binds PCR-01 data truth to the owner-requested VS-01B-02 presentation requirements and current PR #390 implementation.
+
+### 15.1 Source-field ownership and price projection
+
+- Seasonal Derived Cache remains the sole product source; Display does not read raw ETL files or invent an alternate product-price source.
+- **GIÁ BÁN HIỂN THỊ** is the primary source for price interpretation. Its raw value is retained in the source projection as displayPriceRaw.
+- **GIÁ BÁN** is a separate regular-price input exposed to the Display adapter as regularPriceRaw; it may be used as comparator/fallback only when it is a clear standalone numeric unit price.
+- Display owns the versioned parser and typed projection. Preserve raw text, parser version, effective unit price, regular/reference price, presentation kind, discount metadata and promotion note.
+- Presentation never parses source strings and never calculates a separate price rule.
+
+Current implementation uses DISPLAY_PRICE_PARSER_VERSION = 6 in displayPriceParser.ts. The adapter calls parseDisplayPrice(row.displayPriceRaw, regularPriceRaw); the regular field is read separately from the normalized source row. The typed projection is then used by Search, Detail, Working Session lines, Basket and Review.
+
+### 15.2 Binding display semantics
+
+| Source condition | Projection / UI behavior |
+|---|---|
+| One valid regular or standalone numeric price | One displayed price; do not duplicate a second price |
+| One ordinary program numeric price, no valid regular comparator | One displayed price |
+| Valid ordinary program numeric price + valid lower-comparable regular price | Program price is effective; regular price is reference/struck; percentage only from valid numeric unit prices |
+| Special/non-unit/conditional program | Safe regular unit price remains effective; special source wording is preserved as promotion note; no invented discount or unit economics |
+| Ambiguous/multiple program values | No arbitrary amount selection; retain source condition and use only safe regular fallback, otherwise unresolved |
+| No safe numeric unit price | Effective price is null; line unresolved; no complete numeric total |
+
+A numeric total is complete only if every selected line has a safe applied unit price. An unresolved line is never treated as zero. This applies to Search, Detail, Basket, Review and retained Working Sessions.
+
+### 15.3 Stock snapshot presentation
+
+- Positive snapshot quantity: **Còn hàng · [quantity]**.
+- Zero or negative quantity: **Hết hàng**; never expose bare 0 as employee-facing availability.
+- Null/unknown source quantity remains **Tồn chưa rõ** (or equivalent unknown state), never silently available or out of stock.
+- Search Result and Product Detail use the same source snapshot and semantic state.
+- This is read-only snapshot information. It does not reserve, decrement or guarantee stock at collection. Zero blocks new Add; a selected line later reconciles through the existing collection-resolution contract.
+
+### 15.4 Data changes and feedback
+
+- Source refresh reconciles the Display projection and Working State without replacing employee intent.
+- Price, promotion note and stock changes update only affected result/detail/line/total regions.
+- Feedback is causal and local. Do not replay the whole View or add layout-shifting banner/toast for routine snapshot changes.
+- Transient success/failure cues do not add visible text; use local icon/state/semantic-color/controlled-motion response. Persistent business conditions and actionable data errors remain visible.
+- Reduced Motion preserves state truth/readability while suppressing non-essential movement.
+- Motion is a presentation response to a completed source/state transition; it never implies persistence, stock reservation or commit success.
+
+PR #390 supplies the current implementation baseline and test evidence. It does not close actual-source fixture verification, physical-device review, Mobile Dock behavior or owner acceptance. See [VS-01B-02 §17](./view-specs/VS-01B-02-DISPLAY-WORKSPACE.md) and [Implementation Status §24](./IMPLEMENTATION_STATUS.md).
