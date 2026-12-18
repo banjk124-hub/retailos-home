@@ -201,3 +201,8 @@ VS-01A is ready for owner review, not formally closed until accepted. After acce
 - Preliminary recommendation: prototype Search-led Catalog first, compare against a Persistent Workbench Desktop variant, and design scanner as a Seasonal-owned presentation over the existing scanner engine.
 - Owner direction is pending. The next artifact is a focused interaction prototype for Search Results → Bottom Sheet → Add, followed by scan convergence.
 - No runtime UI, dependency, scanner engine or data architecture change is authorized.
+
+
+## VS-01B direction update — Hybrid Experience
+
+VS-01B includes both Seasonal-origin Hamper and Self-selected Hamper as first-class entry contexts. Seasonal-origin preserves HamperKit-style entry continuity and Seasonal art/background; Self-selected uses the same opening principle where appropriate but owns a distinct art direction, background and interior layout. Search-led and Workbench patterns remain candidates to combine responsively; do not preassign one to Mobile and the other to Desktop. The owner delegated detailed design and evaluation. ED and PCR-01 jointly shape each prototype. Next: VS-01B-02 inspectable prototype across both entry contexts and realistic responsive ranges. No runtime change is authorized.
