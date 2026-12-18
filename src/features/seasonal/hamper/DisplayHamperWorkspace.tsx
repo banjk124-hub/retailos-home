@@ -212,6 +212,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
   const results = useMemo(() => searchDisplayProducts(products, deferredQuery, 36), [products, deferredQuery]);
   const { itemCount, total, unresolvedCount } = useMemo(() => calculateDisplayComposition(lines), [lines]);
+  const issueCount = useMemo(() => lines.filter((line) => line.appliedUnitPrice === null
+    || line.sourceMissing || line.collectionState === 'needs-resolution').length, [lines]);
   const detailUnavailable = Boolean(detail && !productById.has(detail.rowId));
   const activeModal = exitPrompt ? 'exit'
     : sessionSwitcherOpen ? 'sessions'
@@ -696,6 +698,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
             itemCount={itemCount}
             total={total}
             unresolvedCount={unresolvedCount}
+            issueCount={issueCount}
             expanded={basketExpanded}
             detailOpen={Boolean(detail)}
             detailOffset={detailOffset}
