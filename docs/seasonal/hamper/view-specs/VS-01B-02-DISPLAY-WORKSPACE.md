@@ -241,14 +241,15 @@ ED owns the complete interaction, navigation, composition, feedback and motion m
 
 ## 12. Prototype review guide
 
-Open [VS-01B-02-prototype.html](./VS-01B-02-prototype.html) directly in a modern browser. The prototype uses representative sample data and demonstrates:
-1. Search and open Product Detail.
-2. Add one or more products; observe the Giỏ Hamper compact view appear only after the first add.
-3. Tap the compact view or swipe its handle upward to expand; change quantity and inspect the total.
-4. Open another product while the basket is expanded; the basket collapses before Product Detail opens.
-5. Close Product Detail; return to discovery context and observe the basket state.
-6. Open Session Switcher; choose a prior non-empty session or start fresh. A fresh empty workspace does not appear in history.
-7. Inspect a special-condition offer and a zero-stock product; the offer is not converted into a false discount and zero stock cannot be newly added.
+Open [VS-01B-02-prototype.html](./VS-01B-02-prototype.html) directly in a modern browser. It starts at a reduced, source-faithful review frame of the existing Hamper Kit capability cards; this is an entry/return test surface, not a proposed redesign of the Hamper Kit landing. Activate the existing Display Spotlight to enter the workspace, then use Back to return to the same card. The prototype uses representative sample data and demonstrates:
+1. Existing Hamper Kit → Display Spotlight → Display workspace → return to the same card.
+2. Search and open Product Detail.
+3. Add one or more products; observe the Giỏ Hamper compact view appear only after the first add.
+4. Tap the compact view or swipe its handle upward to expand; change quantity and inspect the total.
+5. Open another product while the basket is expanded; the basket collapses before Product Detail opens.
+6. Close Product Detail; return to discovery context and observe the basket state.
+7. Open Session Switcher; choose a prior non-empty session or start fresh. A fresh empty workspace does not appear in history.
+8. Inspect a special-condition offer and a zero-stock product; the offer is not converted into a false discount and zero stock cannot be newly added.
 
 The prototype is a behavior/visual exploration artifact, not a data or persistence test. Its sample values are illustrative and must not be used as production price fixtures.
 
