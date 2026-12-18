@@ -230,6 +230,8 @@
 
 .display-hamper-basket__line-warning,
 .display-hamper-basket__collection {
+  display: grid;
+  gap: 7px;
   grid-column: 1 / -1;
   padding: 11px;
   border: 1px solid rgba(185, 126, 75, .22);
@@ -238,11 +240,6 @@
   color: #855e43;
   font-size: 11px;
   line-height: 1.5;
-}
-
-.display-hamper-basket__collection {
-  display: grid;
-  gap: 7px;
 }
 
 .display-hamper-basket__collection strong {
