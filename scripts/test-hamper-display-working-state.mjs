@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+
+const source = fs.readFileSync('src/features/seasonal/hamper/displayWorkingState.ts', 'utf8');
+const javascript = ts.transpileModule(source, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const module = { exports: {} };
+vm.runInNewContext(javascript, { module, exports: module.exports });
+const { reconcileWorkingLine } = module.exports;
+
+const baseLine = {
+  rowId: 'row-1', name: 'Sản phẩm cũ', goldcode: '0001', barcode: '8930001',
+  quantity: 3, appliedUnitPrice: 10000, regularUnitPrice: 12000, discountPercentage: 17,
+  rawDisplayPrice: 'SPOT: 10.000đ', sourceFingerprint: 'source-v1',
+  stockAtSelection: 5, collectionState: 'not-collected', sourceMissing: false,
+};
+const product = (overrides = {}) => ({
+  rowId: 'row-1', name: 'Sản phẩm mới', goldcode: '0001', barcode: '8930001',
+  stockRaw: '4', stock: 4, regularPriceRaw: '12.000', sourceUpdatedAt: '',
+  information: '', barcodeImageUrl: null, bannerUrl: null, identityMode: 'barcode',
+  identityAmbiguous: false, sourceFingerprint: 'source-v2',
+  displayPrice: { raw: 'SPOT: 9.000đ', effectiveUnitPrice: 9000, regularUnitPrice: 12000,
+    discountPercentage: 25, promotionNote: null, status: 'resolved', parserVersion: 5 },
+  fingerprint: 'projection-v2',
+  ...overrides,
+});
+
+const missing = reconcileWorkingLine(baseLine);
+assert.equal(missing.sourceMissing, true);
+assert.equal(missing.quantity, 3);
+assert.equal(missing.appliedUnitPrice, 10000);
+
+const priceAndStockChanged = reconcileWorkingLine(baseLine, product({ stock: 0, stockRaw: '0' }));
+assert.equal(priceAndStockChanged.collectionState, 'needs-resolution');
+assert.equal(priceAndStockChanged.appliedUnitPrice, 9000);
+assert.equal(priceAndStockChanged.regularUnitPrice, 12000);
+assert.equal(priceAndStockChanged.discountPercentage, 25);
+assert.equal(priceAndStockChanged.quantity, 3);
+
+const collected = reconcileWorkingLine({ ...baseLine, collectionState: 'collected' }, product({ stock: 0, stockRaw: '0' }));
+assert.equal(collected.collectionState, 'collected');
+
+const resolvedAgain = reconcileWorkingLine({ ...baseLine, collectionState: 'needs-resolution' }, product({ stock: 4 }));
+assert.equal(resolvedAgain.collectionState, 'not-collected');
+
+const ambiguous = reconcileWorkingLine(baseLine, product({ identityAmbiguous: true }));
+assert.equal(ambiguous.sourceMissing, true);
+
+const unchanged = reconcileWorkingLine(baseLine, product({
+  sourceFingerprint: 'source-v1',
+  identityAmbiguous: false,
+}));
+assert.equal(unchanged, baseLine);
+
+console.log('Hamper Display Working State reconciliation fixtures passed.');

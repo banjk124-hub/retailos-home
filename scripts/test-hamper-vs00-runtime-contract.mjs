@@ -84,6 +84,9 @@ assert.match(displayData, /saveDisplayWorkingState/);
 assert.match(displayScanner, /useScannerEngine/);
 assert.match(displayScanner, /cameraLeaseRequest/);
 assert.match(displayScanner, /CAMERA_LEASE_RELEASED/);
+assert.match(displayScanner, /mode: 'single'/);
+assert.match(displayScanner, /milestones\.closeStarted && milestones\.presentation && milestones\.cameraLeaseReleased && milestones\.disposed/);
+assert.match(displayScanner, /onCloseRef\.current\(\)/);
 
 assert.match(dock, /compact = false/);
 assert.match(dock, /isCompactExpanded/);

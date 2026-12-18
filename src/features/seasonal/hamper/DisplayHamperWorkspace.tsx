@@ -18,6 +18,7 @@ import { unlockScannerAudio } from '../../scanner/services/scannerAudio';
 import { CAMERA_SCANNER_PLATFORM_AVAILABILITY, isScannerSupportedDevice } from '../../scanner/services/scannerCapabilities';
 import { useRetailPlatform } from '../../../shared/platform/platformContext';
 import { DisplaySeasonalScanner } from './DisplaySeasonalScanner';
+import { reconcileWorkingLine } from './displayWorkingState';
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
 import { notifyPwaUpdateSafetyChanged, registerPwaUpdateBlocker } from '../../../shared/pwa/updateSafety';
 import { useJourneyController, useJourneyPageIdentity } from '../../../platform/journey/JourneyControllerProvider';
@@ -34,29 +35,6 @@ function createId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
     : 'display-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
-}
-
-function reconcileWorkingLine(line: DisplayWorkingLine, latest?: DisplayProduct): DisplayWorkingLine {
-  if (!latest) return line.sourceMissing ? line : { ...line, sourceMissing: true };
-  if (latest.sourceFingerprint === line.sourceFingerprint && line.sourceMissing === latest.identityAmbiguous) return line;
-  const collectionState = latest.stock === 0 && line.stockAtSelection !== 0 && line.collectionState !== 'collected'
-    ? 'needs-resolution'
-    : line.collectionState === 'needs-resolution' && latest.stock !== 0 && latest.stock !== null
-      ? 'not-collected'
-      : line.collectionState;
-  return {
-    ...line,
-    name: latest.name,
-    goldcode: latest.goldcode,
-    barcode: latest.barcode,
-    appliedUnitPrice: latest.displayPrice.effectiveUnitPrice,
-    regularUnitPrice: latest.displayPrice.regularUnitPrice,
-    discountPercentage: latest.displayPrice.discountPercentage,
-    rawDisplayPrice: latest.displayPrice.raw,
-    sourceFingerprint: latest.sourceFingerprint,
-    collectionState,
-    sourceMissing: latest.identityAmbiguous,
-  };
 }
 
 export function DisplayHamperWorkspace({ onBack }: Props) {
