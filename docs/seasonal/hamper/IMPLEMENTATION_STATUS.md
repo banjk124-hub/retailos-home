@@ -169,3 +169,56 @@ Next gate: finish cross-document reconciliation, then begin VS-01 Display discov
 - **VS-01A state: Ready for owner review; not yet formally accepted/closed.**
 - No runtime capability, Display feature cache, Working State implementation, Supabase schema/RPC/RLS/Realtime write, Worker or Production change is claimed by this documentation slice.
 - **Next gate:** owner review/acceptance of VS-01A. On acceptance, begin VS-01B Design Exploration, starting with product discovery and selection. Do not implement runtime UI before VS-01B/01C/01D/01E acceptance gates.
+
+## 10. HMP-VS-01B Design Exploration — 2026-12-18
+
+- VS-01A PR #382 merged into DEV main at `10926a3d591eac74b9de696a6087e65a09412150`; PR-head CI #4207 passed. Post-merge CI #4208 was queued at the time of this status update.
+- First VS-01B artifact: [VS-01B-01 Product Discovery & Selection Exploration](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+- Three discovery architectures are compared; existing scanner engine and Home presentation are separated; Seasonal-specific presentation reuse boundary is recorded.
+- Preliminary recommendation is Search-led Catalog, with a Desktop split-pane workbench experiment and scanner as a dedicated Seasonal subflow.
+- Owner direction is not yet selected. No runtime, dependency, cache, database, scanner-engine or Production change has been made.
+
+
+## 11. VS-01B owner direction update — 2026-12-18
+
+- Scope expanded to include Self-selected Hamper alongside Seasonal-origin Hamper.
+- Seasonal-origin preserves HamperKit-style opening continuity and Seasonal art/background with a context-authored interior layout.
+- Self-selected Hamper uses the same opening principle where appropriate but owns distinct art/background and internal composition.
+- A — Search-led and B — Workbench remain candidates; responsive combinations are to be designed and evaluated rather than assigned mechanically to Mobile/Desktop.
+- ED and PCR-01 are joint design determinants for each iteration.
+- Next artifact: VS-01B-02 inspectable prototype across both entry contexts and responsive ranges. No runtime UI, dependency, scanner-engine, cache/schema, database, Worker or Production change is authorized.
+
+
+
+## 12. VS-01B owner clarification — Self-selected Hamper opens from its existing card
+
+The existing Hamper Kit UI and Seasonal → Hamper Kit opening transition are implemented baselines; neither is part of the redesign scope.
+
+The continuation is to open an already-existing Self-selected Hamper from the card representing it inside Hamper Kit. VS-01B focuses on that card's recognition/activation, transition into the exact selected Hamper, its own art/background and interior workspace, and return/context restoration. Do not create a new entry card or duplicate Hamper, and do not treat opening as implicit resume or data mutation. ED and PCR-01 jointly shape the interaction and enforce identity/state/source truth. See [VS-01B-01 §15](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+
+
+## 13. VS-01 continuation correction — existing Display Hamper card
+
+The Seasonal → Hamper Kit opening transition and Hamper Kit landing/workspace are implemented baselines. The continuation starts from the existing Hamper Kit card representing/containing the Display Hamper and opens that exact Display Hamper. It is not a separate Self-selected Hamper entity, a new card/launcher, or a redesign of Hamper Kit.
+
+VS-01B-02 should prototype card → Display Hamper → Display interior → return. Continue product discovery and responsive composition exploration inside the Display interior, under VS-01A business rules and joint ED/PCR-01 constraints. See [VS-01B-01 §16](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+
+
+## 14. VS-01B source audit result — Display Spotlight is the entry point, not an existing Hamper record
+
+Audited DEV `main` source at `10926a3d591eac74b9de696a6087e65a09412150`:
+- `HamperKitWorkspace.tsx` defines the existing `display` capability in `CAPABILITIES` and renders it as a static `article`.
+- Its pointer/focus behavior only centers the card via `focusCapability(index)`; there is no Display launch action or destination.
+- Display is still marked “Quy trình đang được triển khai”. No Display workspace, feature cache, Working State, product picker or committed record is present in runtime.
+- The existing Hamper Kit View and Seasonal → Hamper Kit same-card transition are implemented baselines and must not be redesigned.
+
+Correct next flow: existing Hamper Kit → existing Display capability Spotlight → Display workflow workspace → return to the same Hamper Kit context. The Spotlight is not a card for a pre-existing committed Hamper instance. Ordinary activation enters a new Working session; saved-session resumption remains explicit and separate. Do not create another card/entity or fabricate an existing record.
+
+Canonical evidence and design boundary: [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). No runtime change is included in this audit.
+
+
+## 15. VS-01A owner closure correction
+
+The owner subsequently confirmed VS-01A closed after PR #382 merge. The “ready for owner review / pending acceptance” status in §9 and the older next-gate statements are superseded. VS-01A business/experience requirements are accepted; VS-01B/01C/01D/01E own detailed design, prototype, parser fixtures and technical contracts. This does not authorize runtime or Supabase writes.
+
+Next: VS-01B, starting from the existing Display capability Spotlight. See [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).

@@ -60,3 +60,34 @@ HMP-VS-00 is closed for the landing/workspace scope after PR #377, #378 and #379
 ## VS-01A Display discovery
 
 Canonical detailed record: [HMP-VS-01A — Display Business & Experience Discovery](./view-specs/VS-01A-DISPLAY-DISCOVERY.md). It consolidates owner-confirmed Display business rules, employee journey, discovery/scan/detail/composition, price/stock/collection handling, motion and PCR-01 implications, plus the remaining design decisions. VS-01A is ready for owner review; VS-01B exploration starts only after acceptance.
+
+## VS-01B Design Exploration
+
+VS-01A is closed. The active exploration starts with [VS-01B-01 — Product Discovery & Selection](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). Three different experience architectures are compared; the preliminary recommendation is Search-led Catalog, with a Desktop workbench variant tested and a Seasonal-specific scanner presentation converging into the same Product Detail. No direction is owner-approved yet.
+
+
+## VS-01B owner direction update
+
+The active exploration includes Seasonal-origin Hamper and Self-selected Hamper as distinct entry contexts. Preserve Seasonal art/entry continuity for the former; give the latter its own art direction, background and interior layout while reusing shared business contracts where appropriate. Search-led and Workbench patterns remain responsive design candidates, not fixed Mobile/Desktop assignments. ED and PCR-01 jointly shape the design and evaluation. See [VS-01B-01 §14](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). No runtime implementation is authorized by this exploration.
+
+
+
+## VS-01B scope clarification
+
+The Hamper Kit UI and Seasonal → Hamper Kit opening transition already exist and are not redesign targets. The next work is opening an existing Self-selected Hamper from its representing card inside Hamper Kit, designing the card-to-workspace transition, the Self-selected Hamper's own art/background and interior layout, and return/context preservation. See [VS-01B-01 §15](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+
+## VS-01 continuation correction
+
+The Seasonal → Hamper Kit opening transition and Hamper Kit UI already exist. The next slice is opening the existing Display Hamper from the existing card that represents/contains it inside Hamper Kit, then entering the Display workspace and returning to the same context. Do not create a separate Self-selected Hamper entity, new card, or replacement landing UI. Continue VS-01B product discovery exploration inside the Display interior. Canonical details: [VS-01B-01 §16](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+
+
+## VS-01 implementation audit correction
+
+The existing Hamper Kit contains a `Hamper trưng bày` capability Spotlight, not a card for an already-created Hamper record. In current source it is a static article with focus/scroll behavior; no Display workflow is connected. The next step is to make this existing Spotlight the entry to the Display workspace and provide a return to the same Hamper Kit context. No new card/entity or redesign of Seasonal → Hamper Kit is needed. See [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+
+
+## VS-01A closure status correction
+
+The owner subsequently confirmed VS-01A closed after PR #382 merge. Earlier “ready for owner review” wording is historical and superseded. VS-01A business/experience requirements are accepted; detailed View design and prototype continue under VS-01B onward. No runtime implementation is implied.
+
+The current next step is VS-01B, beginning from the existing Display capability Spotlight in Hamper Kit. See [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).

@@ -299,3 +299,15 @@ After acceptance, proceed to **VS-01B — Design Exploration**:
 - then proceed to VS-01C only after a direction is selected.
 
 VS-01B should begin with the first concrete journey slice—product discovery and selection—not by designing every screen or generic component at once.
+
+
+## 18. Owner closure confirmation — VS-01A
+
+**Disposition: CLOSED for the Display business and experience discovery scope.** The owner subsequently confirmed closure after PR #382 was merged. This owner confirmation supersedes the earlier PR #382 body and the pending-acceptance wording in §§16–17, which described the pre-closure review state.
+
+Closure means:
+- The Display business purpose, employee journey, product discovery/scan/detail/add/composition requirements, price and promotion interpretation, stock/physical collection rules, commit-as-collection, edit revision boundary and ED/PCR-01 principles are accepted as the governing requirements.
+- Remaining detailed View architecture, interaction choreography, responsive composition, prototype, parser fixtures, state/test contracts and implementation are downstream VS-01B/01C/01D/01E work—not reasons to keep VS-01A open.
+- No runtime implementation or database/Supabase write authorization is implied.
+
+**Next:** VS-01B Design Exploration, using the implementation-audited entry seam in §17: the existing Display capability Spotlight inside the already-implemented Hamper Kit opens the Display workflow workspace. Preserve the existing Seasonal → Hamper Kit transition and Hamper Kit landing UI.

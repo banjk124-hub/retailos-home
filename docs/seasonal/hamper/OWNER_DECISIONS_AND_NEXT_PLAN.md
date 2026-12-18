@@ -236,3 +236,53 @@ Additional binding Display decisions consolidated during VS-01A:
 - Preserve Seasonal ED continuity while designing motion independently for each Display View and interaction.
 
 The above does not alter the shared security, commit, revision, archive, cache ownership or no-auto-resume contracts in §§1–7. VS-01A is consolidated and awaiting owner acceptance; no runtime or Supabase write authorization is implied.
+
+## 9. VS-01B Design Exploration — current progress
+
+VS-01A was accepted and merged through PR #382. The first VS-01B exploration slice is [HMP-VS-01B-01 — Product Discovery & Selection](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). It compares three materially different discovery architectures (Search-led Catalog, Persistent Discovery Workbench and Intent-first Scan & Search Dock), audits the current scanner boundary, records targeted external research and proposes a baseline for prototype testing.
+
+This is an exploration proposal only. No visual direction, component source, dependency, scanner-engine change or runtime UI is approved. The owner must select/refine the discovery direction before the focused interactive prototype is treated as the next design artifact.
+
+
+## 10. VS-01B owner direction update — Hybrid Experience
+
+The owner directed VS-01B to include **Self-selected Hamper** as a first-class entry context alongside the existing Seasonal-origin HamperKit experience. The Seasonal-origin path must retain its Seasonal art/background continuity and context-authored interior composition. The Self-selected path should use the recognizable HamperKit-style opening/entry principle where appropriate, but must have its own considered background/art direction and internal layout; it must not be treated as a stripped-down Seasonal page.
+
+The owner has delegated the detailed design alternatives and evaluation. Do not globally lock A — Search-led Catalog or B — Persistent Workbench. Explore combinations according to actual Desktop/Tablet/Mobile constraints, task context and content density. A and B remain interaction/composition candidates, not fixed device assignments. Preserve distinct visual authorship for the two entry contexts while reusing shared business/state contracts where appropriate.
+
+ED and PCR-01 must jointly shape each design iteration: ED governs journey, information architecture, art direction, responsive composition, interaction, motion, focus/accessibility and meaningful states; PCR-01 constrains source truth, freshness, cache/background ownership, Working State, commit/revision, reconciliation and recovery. These are design inputs, not post-design audits.
+
+Canonical detailed update: [VS-01B-01 Product Discovery & Selection Exploration](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md) §14. Next step is VS-01B-02, an inspectable prototype covering both entry contexts and responsive A/B combinations. Runtime remains unauthorized until the relevant ED/PCR-01 and prototype acceptance gates are met.
+
+
+
+## 11. Owner clarification — existing Hamper Kit and Self-selected card entry
+
+The Hamper Kit workspace UI and the Seasonal → Hamper Kit opening transition already exist. They are accepted baselines and are not to be redesigned as part of VS-01B.
+
+The continuation is specifically to open an **existing Self-selected Hamper from the card representing that Hamper inside the existing Hamper Kit**. VS-01B should design the card affordance, card-to-Hamper transition, distinct Self-selected art/background and interior workspace, and return/context restoration. Do not invent a new launcher/card, create a duplicate Hamper, or treat opening as a new creation flow.
+
+The existing Seasonal entry transition is a reference only. Self-selected may share transition primitives, but its interior must retain its own visual authorship and layout. ED and PCR-01 jointly govern card recognition, transition, responsive workspace, identity/state preservation, explicit resume, cache/source truth and no-mutation-on-open. See canonical [VS-01B-01 §15](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+
+
+## 12. Owner correction — Display Hamper opens from its existing Hamper Kit card
+
+This correction supersedes §§10–11 wherever they imply a separate Self-selected Hamper entity or a redesign of the Hamper Kit entry. The Seasonal → Hamper Kit opening transition and Hamper Kit landing/workspace UI already exist, including the existing card representing/containing the Display Hamper.
+
+The next experience slice is the actual **existing Hamper Kit card → existing Display Hamper → Display interior → return to the same Hamper Kit context** journey. Do not create a new card, launcher, Hamper entity or duplicate entry flow. Verify the actual card and target record in the implementation before finalizing the prototype.
+
+Continue the VS-01 sequence inside the Display Hamper using VS-01A business rules and VS-01B discovery alternatives. Evaluate Search-led/Workbench combinations responsively; do not redesign the Hamper Kit landing UI. ED and PCR-01 jointly govern transition, Display workspace, identity/state preservation, explicit resume, source truth, commit and recovery. Canonical correction: [VS-01B-01 §16](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). Runtime remains unauthorized pending prototype and ED/PCR-01 acceptance.
+
+
+## 13. Implementation audit correction — Display Spotlight
+
+The actual existing Hamper Kit card is the `display` capability Spotlight in `HamperKitWorkspace.tsx`. Source audit confirms it is currently a static `article` with title/description/status and focus/scroll behavior only; it does not open an existing Hamper record or a Display workspace. No Display runtime workflow or committed Hamper record exists yet.
+
+The next experience seam is the existing Display Spotlight → Display workflow workspace → return to the same Hamper Kit context. Do not create a new entity/card or redesign Seasonal → Hamper Kit. Normal activation begins a fresh Working session; saved-session resumption remains an explicit separate action. Canonical source audit: [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+
+
+## 15. VS-01A closure status correction
+
+The owner subsequently confirmed VS-01A closed after PR #382 was merged. This supersedes the pending-acceptance wording in §8 and earlier status references. The business and experience discovery requirements are accepted; detailed view design, prototype, parser fixtures and technical contracts remain downstream VS-01B/01C/01D/01E work. No runtime or database authorization is implied.
+
+Next work is VS-01B, beginning from the existing Display capability Spotlight inside the existing Hamper Kit, as specified in [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
