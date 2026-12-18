@@ -14,7 +14,7 @@ const { reconcileWorkingLine, calculateDisplayComposition } = module.exports;
 const baseLine = {
   rowId: 'row-1', name: 'Sản phẩm cũ', goldcode: '0001', barcode: '8930001',
   quantity: 3, appliedUnitPrice: 10000, regularUnitPrice: 12000, discountPercentage: 17,
-  rawDisplayPrice: 'SPOT: 10.000đ', sourceFingerprint: 'source-v1',
+  rawDisplayPrice: 'SPOT: 10.000đ', promotionNote: null, pricePresentation: 'discount', sourceFingerprint: 'source-v1',
   stockAtSelection: 5, collectionState: 'not-collected', sourceMissing: false,
 };
 const product = (overrides = {}) => ({
@@ -23,7 +23,7 @@ const product = (overrides = {}) => ({
   information: '', barcodeImageUrl: null, bannerUrl: null, identityMode: 'barcode',
   identityAmbiguous: false, sourceFingerprint: 'source-v2',
   displayPrice: { raw: 'SPOT: 9.000đ', effectiveUnitPrice: 9000, regularUnitPrice: 12000,
-    discountPercentage: 25, promotionNote: null, status: 'resolved', parserVersion: 5 },
+    discountPercentage: 25, promotionNote: null, presentation: 'discount', status: 'resolved', parserVersion: 6 },
   fingerprint: 'projection-v2',
   ...overrides,
 });
@@ -53,7 +53,7 @@ const parserReprocessed = reconcileWorkingLine(baseLine, product({
   name: baseLine.name,
   sourceFingerprint: 'source-v1',
   displayPrice: { raw: 'SPOT: 9.000đ', effectiveUnitPrice: 9000, regularUnitPrice: 12000,
-    discountPercentage: 25, promotionNote: null, status: 'resolved', parserVersion: 5 },
+    discountPercentage: 25, promotionNote: null, presentation: 'discount', status: 'resolved', parserVersion: 6 },
 }));
 assert.equal(parserReprocessed.appliedUnitPrice, 9000);
 assert.equal(parserReprocessed.discountPercentage, 25);
@@ -64,7 +64,7 @@ const unchanged = reconcileWorkingLine(baseLine, product({
   name: baseLine.name,
   displayPrice: { raw: baseLine.rawDisplayPrice, effectiveUnitPrice: baseLine.appliedUnitPrice,
     regularUnitPrice: baseLine.regularUnitPrice, discountPercentage: baseLine.discountPercentage,
-    promotionNote: null, status: 'resolved', parserVersion: 5 },
+    promotionNote: null, presentation: 'discount', status: 'resolved', parserVersion: 6 },
   identityAmbiguous: false,
 }));
 assert.equal(unchanged, baseLine);
