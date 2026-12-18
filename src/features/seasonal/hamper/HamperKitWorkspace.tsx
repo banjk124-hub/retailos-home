@@ -275,7 +275,8 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
     ], { duration: 390, easing: 'cubic-bezier(.58,.06,.72,.32)', fill: 'both' });
     displayAnimationRef.current = collapse;
     await Promise.all([collapse.finished.catch(() => undefined), ...exits]);
-    collapse.cancel();
+    // Keep the finished fill effect until React removes the portal. cancel() here resets
+    // the overlay to full viewport for a frame, which produces a white flash on return.
     displayAnimationRef.current = null;
     setDisplayPhase('closed');
     displayOriginRef.current = null;

@@ -271,3 +271,14 @@ Follow-up branch `fix/hamper-display-portal-clipping` changes the presentation b
 - Add runtime contract assertions that the Display workspace is portaled and its viewport surface is no longer positioned as a fixed descendant of the horizontal rail.
 
 This source change is not physical-device acceptance. Recheck iOS Safari and Android Chrome for opening, full viewport coverage, scrolling, safe-area behavior, close morph, focus restoration and camera overlay layering after the follow-up branch passes exact-HEAD CI.
+
+## 20. Display typography and close-transition correction
+
+A follow-up source review identified two concrete presentation defects after the body-level portal correction:
+
+- Display's operational headings and several component titles explicitly selected `Georgia`, bypassing the RetailOS typography roles. The root UI family is self-hosted Be Vietnam Pro through the shared theme tokens; Hamper Kit operational typography inherits that family. Display now explicitly uses the shared UI, display and data family tokens for its operational text. The Chinese seal glyph remains a deliberate serif ornament, matching the Hamper Kit seal treatment.
+- The close transition canceled the finished WAAPI animation before React removed the portal. Because the animation used `fill: both`, `cancel()` immediately removed its final collapsed transform and exposed the full-size overlay for a frame. The close path now retains the finished visual effect until the portal is unmounted, avoiding that reset frame.
+
+The existing session lifecycle remains unchanged: opening checks the local Working State; a saved session is never auto-resumed and requires an explicit choice to continue it or start a fresh session. The loading gate now exposes `aria-busy` while account-scoped session readiness is being resolved.
+
+Contract tests now protect shared typography token usage, the explicit session gate, and the no-cancel-before-portal-unmount close sequence. Desktop and physical-device rendering still require visual verification; CI alone cannot certify font appearance or animation smoothness on actual Safari/Chrome devices.
