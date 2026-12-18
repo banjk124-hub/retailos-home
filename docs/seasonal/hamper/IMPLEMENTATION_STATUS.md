@@ -365,7 +365,7 @@ CI #4329 passed: local-equivalent preflight/Hamper contracts and fixtures, TypeS
 
 ## 25. Follow-up runtime reconciliation — Detail/Basket, Add state and Working Sessions — 2026-12-19
 
-PR #391: https://github.com/banjk124-hub/retailos-home/pull/391. Branch: fix/hamper-detail-basket-ed-sessions. Final recorded source head at this checkpoint: d724e5a0142aa7019ed8a02b4ae71a2eb624450b. This is a follow-up to the merged Display baseline; it is not a Production deployment or owner acceptance.
+PR #391: https://github.com/banjk124-hub/retailos-home/pull/391. Branch: fix/hamper-detail-basket-ed-sessions. This is a follow-up to the merged Display baseline; it is not a Production deployment or owner acceptance.
 
 ### Source changes
 - Product Detail dialog no longer clips overflow at its outer boundary. The Detail sheet reserves vertical space for the compact Basket rail.
@@ -385,7 +385,7 @@ PR #391: https://github.com/banjk124-hub/retailos-home/pull/391. Branch: fix/ham
 - Existing keep/discard/stay flow remains the authority for active work.
 
 ### Verification state
-- No CI workflow run or status check was returned for the recorded head at the time of this checkpoint; do not treat the prior PR's CI as evidence for this branch. CI and build evidence must be read from the final head SHA.
+- CI #4340 on the earlier PR head failed at the local-equivalent preflight because the Basket total live region no longer matched the accessibility contract. The live announcement was restored in a follow-up commit. The failed run is not evidence for the corrected latest head; rerun CI against the final PR head before considering the branch green.
 - Responsive CSS and source-level tests do not prove physical iOS/Android behavior.
 - Open gates: visual review of Detail/Basket reciprocal space, session popover behavior, long-content layout, all motion states, interruption/Reduced Motion, and owner acceptance.
 
