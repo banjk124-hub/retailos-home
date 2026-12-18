@@ -1,0 +1,399 @@
+# HMP-VS-01B — Design Exploration 01: Product Discovery & Selection
+
+**Status:** Initial exploration completed; no direction approved.  
+**Parent gate:** HMP-VS-01A closed by PR #382.  
+**Capability:** Hamper trưng bày (Display).  
+**Exploration slice:** Enter Display → manual product discovery → result recognition → Product Detail Bottom Sheet → quantity → Add to Hamper → return to exact discovery context. Scanner is explored as a parallel high-intent entry into the same Product Detail, not as a separate business workflow.  
+**No runtime implementation:** This document is an experience exploration artifact. It does not authorize UI code, dependencies, cache/schema changes or scanner-engine changes.
+
+## 1. Exploration objective
+
+Discover a strong product-discovery experience for a staff member assembling a physical Display Hamper from a large flat product catalog.
+
+The experience must serve two different intents without confusing them:
+- **I know something about the product:** type any fragment of information and identify the best candidate among approximate matches.
+- **I have the physical product:** scan its barcode and reach the matching Product Detail directly.
+
+The design must reduce the time between knowing/seeing a product and safely adding the correct item, while preserving the ability to inspect full information and return to the exact prior search context.
+
+This exploration is deliberately limited to the first journey slice. It does not decide the final basket layout, full Display workspace, commit/review or all states across the feature.
+
+## 2. Fixed business and platform contracts
+
+These are not concept variables:
+- Product source is Seasonal Derived Cache from `ton-gia`; no alternate source or ETL re-audit.
+- Catalog is a flat list; no invented category/department taxonomy.
+- Search accepts product name, barcode, Goldcode and other available source-derived recognition details; relevance-ranked approximate matches are required.
+- Scanner uses the existing scanner engine and resolves a successful barcode directly to Product Detail.
+- Product Detail is a Bottom Sheet and contains useful full product information, quantity and Add to Hamper.
+- Search result content is contextual; Bottom Sheet content is more complete and hierarchical.
+- Search results enter/update/retract smoothly; adding a product has localized “enter basket” feedback.
+- Preserve query, result position, scroll and focus when returning from detail.
+- Product image fields are not guaranteed to be packshots or populated.
+- Stock zero blocks new selection; price and stock semantics remain governed by VS-01A.
+- No fake data, no new scanner engine, no command-palette actions and no forced bulk-add workflow.
+- ED motion does not wait for cache readiness. PCR-01 background work stays silent and never overwrites Working State.
+
+## 3. Current-system audit — verified source findings
+
+### 3.1 Existing scanner
+
+The repository currently contains:
+- `src/features/scanner/hooks/useScannerEngine.ts`: React bridge to the platform scanner session and camera lifecycle.
+- `src/platform/scanner/universalScannerSession.ts` (referenced by the hook): platform session/decoder boundary.
+- `src/features/scanner/components/BarcodeScanner.tsx`: Home-specific full-screen scanner presentation.
+- `src/features/scanner/barcode-scanner-presentation.css`: Home-specific geometry and visual treatment.
+- `src/shared/services/cameraSession` and scanner contracts: camera lease and lifecycle ownership.
+
+The Home `BarcodeScanner` is not the Seasonal presentation to reuse unchanged. It is a Home-owned full-screen quick lookup surface with its own title, header, motion origin and close choreography. The scanner engine is the reusable asset; the Seasonal experience should own a dedicated presentation/adapter that consumes the existing engine and camera lease/lifecycle contracts.
+
+**Provisional keep/tune boundary:**
+- Keep the scanner engine, decoder/session, camera lease, symbology configuration, lifecycle/recovery and scanner feedback.
+- Do not fork or rewrite the engine.
+- Do not embed Home's `BarcodeScanner` as the Seasonal UI merely because it already exists.
+- Design a Seasonal scanner shell/geometry around the existing engine hook. Before implementation, trace exact camera lease acquisition and lifecycle integration to ensure permission request occurs in the initiating gesture and close waits for the engine's terminal lifecycle.
+- No source changes in this exploration.
+
+### 3.2 Seasonal catalog
+
+The existing Seasonal Derived Cache is a row-preserving local projection of `ton-gia`, retaining all 11 source columns and source/release/processor metadata. It reconciles changed rows and emits an invalidation event after a valid derived-cache commit.
+
+This exploration assumes the Display feature will consume the committed Seasonal projection, then own a smaller search-optimized projection/index if measurements justify it. The design must not force a duplicate full catalog or full-catalog rendering. Search algorithm, index and cache schema remain technical decisions for VS-01E/implementation planning, not UI assumptions.
+
+### 3.3 Existing Hamper runtime
+
+VS-00 is implemented as the Hamper Kit workspace foundation. The Display product-discovery workflow, Display feature cache, Working State and Seasonal-specific scanner presentation do not yet exist. VS-00's Tết Hamper Atelier is a quality reference, not a layout template.
+
+## 4. Design principles extracted from research
+
+The inspected references suggest several useful principles, not ready-made UI prescriptions:
+
+1. **Search results should be visibly connected to the input.** A result region that appears detached or changes the entire page makes query/result causality harder to follow.
+2. **Relevance is more important than showing many suggestions.** Prioritize the best candidates and expose enough distinguishing attributes; do not flood the employee with a long undifferentiated list.
+3. **Search and command palette are different tools.** A command palette launches actions; this task filters and identifies products. Do not add Cmd/Ctrl-K command-palette behavior by analogy.
+4. **Compact and rich results serve different contexts.** Dense operational lookup favors clear text/metadata; rich media should appear only when reliable imagery materially helps identification.
+5. **Progressive disclosure should follow decision depth.** Search result = recognize; Bottom Sheet = verify and decide; basket = operate on selected items.
+6. **Mobile keyboard and result viewport compete for space.** The search experience must be designed with the on-screen keyboard visible, not just in a full-height static phone frame.
+7. **Keyboard and assistive technology are part of search behavior.** Focus must remain coherent while results update; highlighted option and actual DOM focus should not be confused.
+8. **Motion should preserve the result region's spatial stability.** Animate result entry/retraction and local state changes without shifting the search anchor or jumping scroll.
+
+Sources and inspection limits are listed in §10.
+
+## 5. Three materially different experience directions
+
+The following are three distinct architecture/composition hypotheses, not cosmetic skins. All preserve the fixed contracts in §2.
+
+### Direction A — Search-led Catalog
+
+**Mental model:** “Find an item, inspect it, add it, continue searching.”
+
+**Composition**
+- Search is the dominant persistent control at the top of the Display discovery surface.
+- Manual results appear directly below the field in a connected, smoothly updated result region.
+- Results use a compact recognition row: product name first, then only the most useful distinguishing details for the current query.
+- Product Detail rises as a Bottom Sheet over the current catalog context.
+- On close/add, the sheet returns to the exact query, result position, scroll and focus.
+- Scanner is a sibling action adjacent to the search field, visually distinct but not competing with the primary typing affordance.
+
+**Interaction sequence**
+1. Focus search.
+2. Type any product clue.
+3. Results update in place; top candidates are visually prioritized.
+4. Select a candidate.
+5. Bottom Sheet presents full useful product context, quantity and Add.
+6. Add produces a localized product-to-basket motion; sheet may settle to a clear post-add state or dismiss according to prototype testing.
+7. Employee continues from the preserved result context.
+
+**Desktop**
+- Broad central catalog column with a readable result width.
+- Search stays anchored; result list can use the available vertical canvas.
+- Basket may remain a compact persistent summary elsewhere in the workspace, but its final architecture is outside this exploration.
+
+**Mobile**
+- Search field remains immediately reachable above the result list.
+- The on-screen keyboard must not bury the first useful result or the scanner affordance.
+- Bottom Sheet uses a deliberate partial/expanded state only if it improves the product decision; avoid assuming a fixed height before content testing.
+
+**Strengths**
+- Lowest conceptual complexity.
+- Strong match to repeated “search → inspect → add → search again”.
+- Clear separation between recognition and detailed decision.
+- Easiest to validate first and likely the safest baseline.
+
+**Risks**
+- If the employee needs to compare several candidates, a simple row may not provide enough context.
+- If the employee repeatedly opens/closes detail, the result list can become a navigation bottleneck unless return continuity is excellent.
+- A scanner button can become visually secondary if poorly placed.
+
+**Best fit:** frequent item lookup where one product is identified at a time and query continuity is valuable.
+
+### Direction B — Persistent Discovery Workbench
+
+**Mental model:** “Search and compose side by side; every selection remains visible in the work context.”
+
+**Composition**
+- Desktop uses two coordinated regions: discovery on one side, current composition summary on the other.
+- Search and result list remain visible while the selected basket updates.
+- Product Detail remains a Bottom Sheet/overlay above the workbench, not a separate page.
+- Scanner opens from the discovery region and returns to the same workbench.
+- The workbench's composition summary is not designed in full here; only its role as persistent context is explored.
+
+**Interaction sequence**
+1. Search or scan from the discovery region.
+2. Inspect the candidate in Bottom Sheet.
+3. Add to Hamper.
+4. The composition summary acknowledges the new line without replacing the discovery list.
+5. Employee continues searching without navigating away from the current work context.
+
+**Desktop**
+- True split-pane workspace, with independent scroll ownership for catalog and composition.
+- Resizable proportions are a research candidate only; avoid adding resizing complexity unless staff tasks justify it.
+- The active search and basket are simultaneously visible, reducing context switching.
+
+**Mobile**
+- Do not squeeze two desktop columns into narrow side-by-side panes.
+- Use one primary surface at a time with a persistent compact basket/total affordance, or a controlled switch between Discover and Basket. This choice requires prototype evidence.
+- Bottom Sheet must account for keyboard, safe areas and compact basket affordance so layers do not compete.
+
+**Strengths**
+- Strong continuity between discovery and composition.
+- Immediate visibility of what has already been selected.
+- Potentially efficient when assembling many items and adjusting duplicates/quantities while searching.
+
+**Risks**
+- Desktop split can become crowded at common laptop widths.
+- Mobile can accumulate too many competing layers: keyboard, search results, Bottom Sheet and basket summary.
+- Requires clear scroll/focus ownership and more complex responsive behavior.
+- The visible basket may distract from identifying the next product.
+
+**Best fit:** long composition sessions with frequent cross-checking between the catalog and selected items.
+
+### Direction C — Intent-first Scan & Search Dock
+
+**Mental model:** “Start with how I know the product: type a clue or scan the physical item.”
+
+**Composition**
+- The arrival surface presents two explicit discovery intents: **Tìm theo thông tin** and **Quét mã vạch**.
+- The manual-search state expands into a full-width result canvas; the scanner opens a dedicated Seasonal camera surface.
+- Both routes converge on the same Product Detail Bottom Sheet and Add behavior.
+- The initial chooser is not a command palette and does not introduce a third discovery mode or category tree.
+- The design can use an expressive Seasonal scanner geometry as a distinct experience signature.
+
+**Interaction sequence**
+1. Employee chooses typing or scanning based on available product information.
+2. Manual search enters the result canvas, or scanner opens immediately.
+3. Scan success resolves directly to Product Detail; no intermediate list.
+4. Both paths converge on the same detail/add contract.
+5. Return restores the correct originating context.
+
+**Desktop**
+- The two intents can be presented as a compact control pair while the result canvas remains central.
+- Camera presentation may use a focused camera panel rather than copying the Home full-screen geometry; camera lifecycle still remains engine-owned.
+
+**Mobile**
+- The intent chooser can make scan access highly discoverable, but costs an extra tap for employees who already know they need to type.
+- Scanner can use a dedicated full-screen camera composition with Seasonal framing and safe-area-aware controls.
+- Returning from camera must restore the exact manual search context.
+
+**Strengths**
+- Makes the two discovery modes explicit and easy to learn.
+- Gives Seasonal scanner presentation its own visual identity.
+- Directly supports barcode-first operations without conflating scanner with text search.
+
+**Risks**
+- Adds a choice step even when the employee's intent is already obvious.
+- May overemphasize scanner if scan volume is lower than manual lookup.
+- A dedicated arrival chooser may waste space and interrupt the rapid repeated search/add loop.
+
+**Best fit:** mixed workflows where scan and manual search are both frequent and staff benefit from an explicit mode distinction.
+
+## 6. Comparative assessment
+
+| Evaluation dimension | A — Search-led Catalog | B — Persistent Workbench | C — Intent-first Dock |
+|---|---|---|---|
+| Repeated search/add speed | Strong | Strong if basket context helps | Medium; mode choice adds a step |
+| Candidate recognition | Strong with contextual rows | Strong; can allocate more width | Strong in expanded canvas |
+| Multi-candidate comparison | Medium | Strongest potential | Medium |
+| Basket awareness during discovery | Depends on compact summary | Always visible on Desktop | Depends on compact summary |
+| Mobile layer complexity | Lowest | Highest | Medium |
+| Desktop workspace efficiency | Good | Potentially best | Good |
+| Scan discoverability | Must be deliberately placed | Contextual in discovery pane | Highest |
+| Return-context continuity | Essential | Essential | Essential across mode transitions |
+| Implementation/maintenance cost | Lowest | Highest | Medium |
+| Main failure mode | Search/detail round-trip friction | Crowded split/layer stack | Unnecessary mode-selection friction |
+
+### Preliminary recommendation — not an owner decision
+
+Use **Direction A as the baseline to prototype first**, while borrowing only one measurable benefit from B: a persistent compact basket/total indication that does not compete with search. Keep C's dedicated Seasonal scanner visual language as an independent subflow, not as a mandatory mode-selection screen.
+
+Reason:
+- A is the clearest path for the high-frequency search → identify → add loop.
+- B's always-visible composition has value, but its full split-pane model risks overloading Mobile and should be tested as a Desktop variant rather than accepted globally.
+- C improves scan identity but adds a decision step before every manual lookup; direct scan access can be exposed without making it a mandatory gateway.
+
+This is a hypothesis to test, not a locked layout or approved direction.
+
+## 7. Search result and interaction hypotheses
+
+### 7.1 Result anatomy
+
+The first prototype should compare two information densities:
+- **Compact recognition row:** name + one/two query-relevant differentiators (e.g. barcode/Goldcode or size/variant if present in source data) + stock/price cue only when useful to the current selection decision.
+- **Rich recognition row:** name + multiple metadata fields + a restrained visual/image slot only when a trustworthy image exists.
+
+Do not use an image placeholder as a required card element. The sample source does not guarantee product packshots. Do not show every one of the 11 source columns in the result row.
+
+### 7.2 Query matching model
+
+UI exploration assumes a ranked candidate list, but does not prescribe final algorithm. VS-01E must determine:
+- normalized exact match precedence for barcode/Goldcode;
+- token/prefix/substring and typo-tolerant matching for names and source text;
+- multi-field query composition and candidate score explanation;
+- ranking tie-breaks and duplicate/ambiguous source identity handling;
+- maximum visible candidate count and whether progressive loading is needed;
+- performance at 7k and 30k rows.
+
+Do not claim semantic search or fuzzy quality until tested against representative real queries and ground-truth expected results.
+
+### 7.3 Smoothness contract
+
+- Keep the search input's geometry stable while results change.
+- Animate the result region's height/opacity/position with bounded movement; do not animate each row in a way that causes list instability.
+- Clearing search retracts the result region; it must not flash an empty state before collapse.
+- Preserve scroll anchor when results reorder; avoid yanking the employee to the top on each keystroke.
+- Debounce computation/network work only where necessary; input echo remains immediate.
+- Respect Reduced Motion with immediate state changes or subtle opacity-only treatment.
+- Announce meaningful result-count/state changes to assistive technology without reading every result on each keystroke.
+
+## 8. Product Detail and scanner convergence
+
+### 8.1 Bottom Sheet
+
+Both manual result selection and scan success open the same Product Detail model and Bottom Sheet contract. The source of entry may be retained as navigation context, but must not create two inconsistent detail implementations.
+
+The sheet should support:
+- clear product identity at the top;
+- grouped useful details, including multiline `THÔNG TIN` when relevant;
+- truthful image/no-image treatment;
+- applied price, regular-price strike-through/discount only when valid, or special-offer note;
+- stock state and the implications for new selection;
+- quantity selection;
+- explicit Add to Hamper;
+- clear close/back and return-context behavior.
+
+The exact information grouping, visual anatomy, sheet snap points and gesture model are open until a prototype demonstrates them.
+
+### 8.2 Scanner
+
+The Seasonal scanner is a new presentation, not a new scanner engine:
+- Existing engine/session and camera lease remain the technical authority.
+- Seasonal owns framing geometry, visual art direction, instruction hierarchy, torch/close affordance presentation and entry/exit choreography.
+- Successful single scan resolves to the matching Product Detail. The scanner closes according to the existing engine's camera-release/disposal lifecycle; do not unmount the camera merely because a visual exit animation ended.
+- Unknown barcode, duplicate mapping, camera denial, camera unavailable, no decode, interrupted foreground/background and close-in-progress states need explicit recovery.
+- If a scan maps to more than one product identity, do not silently select one. The safe resolution surface is still to be designed against real identity evidence.
+- The engine remains isolated from feature-specific business price/stock logic.
+
+## 9. Prototype experiment plan
+
+Do not prototype every surface at once. Start with the decision that most changes the overall experience: how employees discover and recognize products.
+
+### Experiment 1 — Search loop
+
+Compare A's search-led result canvas with B's split discovery workbench using the same realistic fixture set:
+- exact barcode;
+- exact Goldcode;
+- full product name;
+- partial name;
+- misspelling;
+- partial multi-word clue;
+- ambiguous near-duplicate products;
+- query that matches more than one field;
+- no match;
+- stock-zero candidate.
+
+Measure:
+- time to identify the intended product;
+- wrong-candidate selection rate;
+- number of keystrokes/requeries;
+- result comprehension without opening detail;
+- preservation of query/scroll/focus after detail return;
+- visual stability while results update.
+
+### Experiment 2 — Detail/add loop
+
+Use the selected search direction and test:
+- open detail from result;
+- inspect price and multiline info;
+- change quantity;
+- add;
+- observe basket feedback;
+- return to exact search context;
+- add a second product without restarting the workflow.
+
+Measure task completion time, misreads, repeated navigation and interaction interruption.
+
+### Experiment 3 — Scan convergence
+
+Test the same product through scan and manual search:
+- scanner entry from the discovery surface;
+- camera permission and preview;
+- scan success directly into the same Bottom Sheet;
+- close/back behavior and exact return context;
+- unknown barcode and camera failure;
+- camera release before feature navigation completes.
+
+Measure scan-to-detail time, camera startup reliability, false/multiple decode handling, focus restoration and transition stability.
+
+### Representative test contexts
+
+- Desktop laptop viewport with pointer and keyboard.
+- Mobile portrait with keyboard open.
+- Mobile portrait with camera permission granted/denied.
+- Narrow viewport with long Vietnamese product names and multiline product info.
+- Reduced Motion.
+- Low/mid-tier Android and iOS Safari physical devices before runtime acceptance.
+
+## 10. Research references and provenance
+
+Only the listed pages were inspected in this exploration; no third-party component source was copied, installed or adopted.
+
+| Source | What was inspected | Extracted principle | Limitation |
+|---|---|---|---|
+| [Visa Product Design — Search](https://design.visa.com/patterns/search/) | Official search/autosuggest guidance | Keep search persistent where it is central; prioritize relevant, concise autosuggest and test responsiveness | General enterprise guidance, not a retail employee workflow |
+| [Shopify Polaris — Pickers](https://polaris.shopify.com/patterns/pickers) | Picker pattern guidance | Scale filtering/sorting progressively with collection size; avoid adding controls when unnecessary | Picker task differs from repeated add-to-hamper workflow |
+| [Shopify Polaris — Autocomplete](https://polaris.shopify.com/components/autocomplete) | Component behavior and states | Combobox/listbox semantics, selectable suggestions and loading/empty/lazy states | Component reference, not a visual direction to clone |
+| [Ontario Design System — Autocomplete](https://designsystem.ontario.ca/components/detail/autocomplete.html) | Usage and suggestion behavior | Suggestions respond to valid input; no-match should not trap the user | Public-service content context differs from retail catalog |
+| [Tchibo Design System — Search](https://design-system.tchibo.com/content/components/DsSearch/guidelines) | Compact versus rich result guidance | Choose result density according to available viewport and recognition need | Exact catalog/image assumptions may not fit Seasonal source |
+| [21st.dev — Search Modal](https://preview.21st.dev/@efferd/components/search-modal) | Public preview/description only | Search overlay, keyboard shortcut and categorized results are possible patterns | Preview does not prove implementation quality; command-palette behavior is not suitable as the default product-search model; no source retrieved |
+| [21st.dev — Search/command palette discussion](https://news.21st.dev/blog/react-command-palette-components) | Public article | Distinguishes command palette (launch actions) from search field (filter content) | Editorial source, not normative interaction standard |
+| [W3C WAI — Provide Search](https://www.w3.org/WAI/WCAG2/supplemental/patterns/o2p06-search/) | Cognitive accessibility pattern | Autocomplete, grouping when appropriate, previous searches and spelling support can aid discovery | Supplemental guidance, not a WCAG conformance criterion |
+| [Baymard — Mobile Search Autocomplete](https://baymard.com/mcommerce-usability/benchmark/mobile-page-types/search-autocomplete) | Public overview page only | Mobile keyboard can consume a large portion of the viewport; autocomplete can mislead if candidate logic is poor | Full benchmark findings are gated; no claim is made about inaccessible material |
+
+**Rights/access:** 21st.dev's public preview was inspected only. No preview image, metadata bundle or source code was copied. No component license is approved. Before any source retrieval or adaptation, verify the exact item license and current 21st.dev terms. The repository's Design Intelligence Source Catalog remains the authority for access and reuse constraints.
+
+## 11. Recommendation and decisions required
+
+The strongest initial path is **A — Search-led Catalog**, with a controlled experiment against B's split-pane Desktop variant. Scanner gets its own Seasonal presentation while converging into the same Product Detail.
+
+The owner review should focus on the consequential choice:
+- Is the employee's primary operating rhythm a rapid repeated search/detail/add loop (A), or do they need to keep the composition visible beside discovery for most of the task (B)?
+- C is not recommended as the default entry because it adds a mode choice; scan can remain a direct action beside search.
+
+No need to choose final color, typography, component library or motion engine at this point. Those decisions belong after the interaction direction proves itself.
+
+## 12. VS-01B progress and next slice
+
+| Work item | Status |
+|---|---|
+| VS-01A closure baseline | Merged; PR #382 |
+| Existing scanner/source audit | Completed at source level for engine hook and Home presentation; full camera lease call-site trace remains before implementation |
+| Seasonal source/cache audit | Existing Seasonal projection inspected; Display consumer not implemented |
+| External design research | Initial targeted research completed; no source code/assets adopted |
+| Materially different directions | A/B/C documented |
+| Preliminary recommendation | A baseline; test B desktop workbench; C scanner intent retained as a subflow |
+| Search result anatomy prototype | Not started |
+| Bottom Sheet anatomy prototype | Not started |
+| Seasonal scanner visual prototype | Not started |
+| Owner direction selection | Pending |
+
+**Next action:** review A vs B with the actual staff operating rhythm. Once the direction is selected, create a focused inspectable prototype for Search Results → Bottom Sheet → Add, then test the scan convergence. Do not move to full composition or runtime code until the discovery interaction has been evaluated.
