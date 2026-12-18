@@ -70,7 +70,7 @@ assert.match(displayView, /reconcileWorkingLine/);
 assert.match(displayView, /const latest = productById\.get\(detail\.rowId\)/);
 assert.match(displayView, /if \(!product \|\| product\.identityAmbiguous \|\| product\.stock === 0\) return/);
 assert.match(displayView, /detailUnavailable/);
-assert.match(displayView, /Không thể lưu Working State trên thiết bị/);
+assert.match(displayView, /Không thể lưu Working Session trên thiết bị/);
 assert.match(displayView, /persistWorkingRef/);
 assert.match(displayView, /registerExitGuard\('hamper-display'/);
 assert.match(displayView, /registerPwaUpdateBlocker\('hamper-display'/);
