@@ -15,7 +15,8 @@ import {
 import { requestCameraLease, type CameraLeaseRequest } from '../../../shared/services/cameraSession';
 import { DEFAULT_SCANNER_CAMERA_REQUEST } from '../../../platform/scanner/contracts';
 import { unlockScannerAudio } from '../../scanner/services/scannerAudio';
-import { isScannerSupportedDevice } from '../../scanner/services/scannerCapabilities';
+import { CAMERA_SCANNER_PLATFORM_AVAILABILITY, isScannerSupportedDevice } from '../../scanner/services/scannerCapabilities';
+import { useRetailPlatform } from '../../../shared/platform/platformContext';
 import { DisplaySeasonalScanner } from './DisplaySeasonalScanner';
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
 import { notifyPwaUpdateSafetyChanged, registerPwaUpdateBlocker } from '../../../shared/pwa/updateSafety';
@@ -80,6 +81,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scannerNotice, setScannerNotice] = useState('');
   const [cameraLeaseRequest, setCameraLeaseRequest] = useState<CameraLeaseRequest | null>(null);
+  const platform = useRetailPlatform();
   const [sourceNotice, setSourceNotice] = useState('');
   const pendingBarcodeRef = useRef('');
   const persistWorkingRef = useRef(true);
@@ -94,7 +96,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const sessionIdRef = useRef(createId());
   const createdAtRef = useRef(new Date().toISOString());
   const productById = useMemo(() => new Map(products.map((product) => [product.rowId, product])), [products]);
-  const scannerAvailable = isScannerSupportedDevice() && document.querySelector('.authenticated-shell-root--mobile') !== null;
+  const scannerAvailable = CAMERA_SCANNER_PLATFORM_AVAILABILITY[platform] === 'available' && isScannerSupportedDevice();
 
   const loadCatalog = useCallback(async () => {
     try {
@@ -166,6 +168,44 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const totalKnown = lines.every((line) => line.appliedUnitPrice !== null && !line.sourceMissing);
   const total = lines.length > 0 && totalKnown ? lines.reduce((sum, line) => sum + (line.appliedUnitPrice ?? 0) * line.quantity, 0) : null;
   const unresolvedCount = lines.filter((line) => line.appliedUnitPrice === null || line.sourceMissing).length;
+  const activeModal = exitPrompt ? 'exit' : resumeGate ? 'resume' : reviewOpen ? 'review' : detail ? 'detail' : null;
+
+  useEffect(() => {
+    if (!activeModal) return;
+    const selector = activeModal === 'exit' ? '.display-hamper__exit-dialog'
+      : activeModal === 'resume' ? '.display-hamper__resume-gate'
+        : activeModal === 'review' ? '.display-hamper__review' : '.display-hamper__sheet';
+    const dialog = document.querySelector<HTMLElement>(selector);
+    if (!dialog) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusable = () => Array.from(dialog.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    )).filter((node) => !node.closest('[hidden], [aria-hidden="true"]') && node.getClientRects().length > 0);
+    const nodes = focusable();
+    nodes[0]?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        if (activeModal === 'exit') setExitPrompt(false);
+        else if (activeModal === 'review') setReviewOpen(false);
+        else if (activeModal === 'detail') setDetail(null);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const current = focusable();
+      if (!current.length) { event.preventDefault(); dialog.focus(); return; }
+      const first = current[0];
+      const last = current[current.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown, true);
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, [activeModal]);
 
   guardStateRef.current = {
     lines, scopeId, catalogMeta, scannerOpen, detailOpen: Boolean(detail), reviewOpen,
