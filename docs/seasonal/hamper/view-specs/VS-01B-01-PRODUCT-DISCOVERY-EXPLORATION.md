@@ -464,3 +464,43 @@ VS-01B-02 must now compare discovery interaction patterns in both entry contexts
 Evaluate task completion time, candidate recognition errors, repeated-add efficiency, context restoration, responsive usability, visual coherence, motion/focus stability and PCR-01 correctness. Do not choose a single global A/B direction based on static screenshots alone.
 
 **Current authorization:** design exploration and inspectable prototypes only. No runtime UI, dependency, scanner-engine, cache/schema, Worker, database or Production changes are authorized by this direction update.
+
+
+
+## 15. Owner clarification — existing Hamper Kit UI and Self-selected Hamper card entry
+
+This section supersedes any interpretation in §14 or earlier text that treats the Seasonal → Hamper Kit opening transition or the Hamper Kit landing/workspace UI as a new design problem.
+
+### 15.1 Existing experience is the baseline, not an exploration target
+
+- The Hamper Kit UI/workspace already exists.
+- The Seasonal → Hamper Kit opening behavior and its visual transition already exist. Preserve them; do not redesign, re-prototype or re-specify that transition in VS-01B.
+- The existing Hamper Kit card/workspace art and its established visual language are source-of-truth references. Do not replace the existing entry mechanic with a new generic modal, route or launcher.
+
+### 15.2 Actual continuation: open an existing Self-selected Hamper from its card
+
+The new experience slice starts inside the existing Hamper Kit: the employee selects the card that already represents/contains an existing Self-selected Hamper, and the system opens that specific Hamper.
+
+Explore and specify only the missing connection:
+1. How the existing Self-selected Hamper card communicates identity, status and the fact that it can be opened.
+2. The selection/activation affordance and transition from that card into the selected Hamper.
+3. How the opened Hamper establishes its own visual environment, background/art direction and internal workspace composition.
+4. How the employee returns to the Hamper Kit and restores the correct card/context.
+5. How the selected Hamper identity and its existing Working/committed state are preserved; opening must not create a duplicate Hamper, reset its content, silently resume a Working State against the explicit-resume rule, or mutate data merely by viewing it.
+
+The exact source surface/card placement must be confirmed against the current implementation before finalizing the prototype. Do not assume a new card, new landing page or new business entity.
+
+### 15.3 Preserve context identity without duplicating the opening system
+
+- Seasonal-origin Hamper continues to use the existing Seasonal → Hamper Kit opening experience. That is an implemented baseline, not a VS-01B deliverable.
+- Self-selected Hamper is opened from its existing Hamper Kit card. It may use a related transition grammar where it improves continuity, but it is not a second copy of the Seasonal entry flow.
+- Once opened, Self-selected Hamper owns its own art direction, background and internal layout. Shared interaction primitives and business/state contracts may be reused; the Seasonal art treatment must not be imposed on it.
+- Do not conflate opening an existing Hamper with creating a new Hamper or entering a fresh selection session.
+
+### 15.4 Revised VS-01B-02 prototype boundary
+
+The prototype should start from the real, existing Hamper Kit UI and demonstrate the card → selected Self-selected Hamper opening → interior workspace → return path. It should reuse the already implemented Seasonal opening only as a visual/interaction reference, not rebuild it. Product discovery patterns (Search-led / Workbench combinations), Product Detail, add-to-Hamper and scan convergence are explored only as the relevant interior task requires; they are not permission to redesign the Hamper Kit landing UI.
+
+ED determines card recognition, affordance, transition continuity, distinct art direction, workspace hierarchy, responsive composition, motion, focus and return context. PCR-01 jointly constrains identity, source truth, Working State versus committed state, explicit resume, cache freshness, background reconciliation and no-mutation-on-open behavior. The prototype must show truthful states and must not imply that opening itself commits or resumes data.
+
+**Authorization remains design/prototype only.** No runtime changes are authorized by this clarification.
