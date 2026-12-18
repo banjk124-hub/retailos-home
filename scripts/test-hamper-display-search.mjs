@@ -25,7 +25,7 @@ const { searchDisplayProducts } = module.exports;
 const rows = [
   { id: 'exact-barcode', name: 'Nước giặt OMO Matic', barcode: '8936039018315', goldcode: '000123', source: 'Hóa mỹ phẩm', information: '', regularPriceRaw: '120.000', displayPrice: { raw: '' } },
   { id: 'similar-name', name: 'Nước giặt OMO Matic cửa trước', barcode: '8936039018322', goldcode: '000124', source: 'Hóa mỹ phẩm', information: '', regularPriceRaw: '120.000', displayPrice: { raw: '' } },
-  { id: 'fuzzy-name', name: 'Nước giặt OMO Mtaic túi', barcode: '8936039018339', goldcode: '000125', source: 'Hóa mỹ phẩm', information: '', regularPriceRaw: '120.000', displayPrice: { raw: '' } },
+  { id: 'fuzzy-name', name: 'Nước giặt OMO Matik túi', barcode: '8936039018339', goldcode: '000125', source: 'Hóa mỹ phẩm', information: '', regularPriceRaw: '120.000', displayPrice: { raw: '' } },
   { id: 'other', name: 'Bánh mì sandwich', barcode: '8930000000000', goldcode: '000126', source: 'Thực phẩm', information: '', regularPriceRaw: '20.000', displayPrice: { raw: '' } },
 ];
 
