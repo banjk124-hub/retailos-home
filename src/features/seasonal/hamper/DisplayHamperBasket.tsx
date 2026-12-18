@@ -1,0 +1,226 @@
+import { useLayoutEffect, useRef } from 'react';
+import { Check, ChevronDown, Minus, Plus, ShoppingBasket, Trash2 } from 'lucide-react';
+import type { DisplayWorkingLine } from './displayHamperData';
+import './display-hamper-basket.css';
+
+type Props = {
+  lines: DisplayWorkingLine[];
+  itemCount: number;
+  total: number | null;
+  unresolvedCount: number;
+  expanded: boolean;
+  detailOpen: boolean;
+  detailOffset: number;
+  prefersReducedMotion: boolean;
+  onExpandedChange: (expanded: boolean) => void;
+  onQuantityChange: (rowId: string, delta: number) => void;
+  onRemove: (rowId: string) => void;
+  onResolveCollection: (rowId: string, collected: boolean) => void;
+  onReview: () => void;
+};
+
+function money(value: number): string {
+  return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(value) + ' ₫';
+}
+
+export function DisplayHamperBasket({
+  lines,
+  itemCount,
+  total,
+  unresolvedCount,
+  expanded,
+  detailOpen,
+  detailOffset,
+  prefersReducedMotion,
+  onExpandedChange,
+  onQuantityChange,
+  onRemove,
+  onResolveCollection,
+  onReview,
+}: Props) {
+  const dockRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const activeAnimationRef = useRef<Animation | null>(null);
+  const previousExpandedRef = useRef(expanded);
+  const dragStartYRef = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    const previousExpanded = previousExpandedRef.current;
+    previousExpandedRef.current = expanded;
+    if (previousExpanded === expanded) return;
+
+    activeAnimationRef.current?.cancel();
+    const currentHeight = panel.getBoundingClientRect().height;
+    const targetHeight = expanded ? panel.scrollHeight : 0;
+    panel.style.height = `${currentHeight}px`;
+    panel.style.opacity = expanded ? '1' : '1';
+
+    if (prefersReducedMotion) {
+      panel.style.height = expanded ? 'auto' : '0px';
+      panel.style.opacity = expanded ? '1' : '0';
+      return;
+    }
+
+    const animation = panel.animate(
+      [
+        { height: `${currentHeight}px`, opacity: expanded ? 0.72 : 1 },
+        { height: `${targetHeight}px`, opacity: expanded ? 1 : 0 },
+      ],
+      { duration: expanded ? 320 : 250, easing: expanded ? 'cubic-bezier(.2,.82,.18,1)' : 'cubic-bezier(.4,0,.7,.2)', fill: 'both' },
+    );
+    activeAnimationRef.current = animation;
+    void animation.finished.then(() => {
+      if (activeAnimationRef.current !== animation) return;
+      panel.style.height = expanded ? 'auto' : '0px';
+      panel.style.opacity = expanded ? '1' : '0';
+      activeAnimationRef.current = null;
+      animation.cancel();
+    }).catch(() => undefined);
+
+    return () => {
+      animation.cancel();
+      if (activeAnimationRef.current === animation) activeAnimationRef.current = null;
+    };
+  }, [expanded, prefersReducedMotion]);
+
+  useLayoutEffect(() => {
+    if (dockRef.current) dockRef.current.inert = detailOpen;
+  }, [detailOpen]);
+
+  if (lines.length === 0) return null;
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    dragStartYRef.current = event.clientY;
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (dragStartYRef.current === null) return;
+    const delta = event.clientY - dragStartYRef.current;
+    dragStartYRef.current = null;
+    if (delta < -24) onExpandedChange(true);
+    else if (delta > 24) onExpandedChange(false);
+  };
+
+  const removeWithFeedback = (event: React.MouseEvent<HTMLButtonElement>, rowId: string) => {
+    const line = event.currentTarget.closest<HTMLElement>('.display-hamper-basket__line');
+    if (!line || prefersReducedMotion) {
+      onRemove(rowId);
+      return;
+    }
+    const animation = line.animate(
+      [
+        { opacity: 1, transform: 'translateX(0)', maxHeight: `${line.offsetHeight}px` },
+        { opacity: 0, transform: 'translateX(12px)', maxHeight: '0px' },
+      ],
+      { duration: 190, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
+    );
+    void animation.finished.then(() => onRemove(rowId)).catch(() => undefined);
+  };
+
+  return (
+    <aside
+      ref={dockRef}
+      className={`display-hamper-basket${expanded ? ' is-expanded' : ''}${detailOpen ? ' is-detail-context' : ''}`}
+      aria-label="Giỏ Hamper"
+      aria-hidden={detailOpen}
+      style={detailOpen ? { ['--display-hamper-detail-offset' as string]: `${Math.max(detailOffset, 0) + 10}px` } : undefined}
+    >
+      <button
+        type="button"
+        className="display-hamper-basket__summary"
+        aria-expanded={expanded}
+        aria-controls="display-hamper-basket-panel"
+        onClick={() => onExpandedChange(!expanded)}
+        disabled={detailOpen}
+      >
+        <span className="display-hamper-basket__icon"><ShoppingBasket size={19} /></span>
+        <span className="display-hamper-basket__summary-copy">
+          <strong>Giỏ Hamper</strong>
+          <small>{lines.length} mặt hàng · {itemCount} đơn vị</small>
+          {unresolvedCount > 0 && <small className="display-hamper-basket__issue">{unresolvedCount} dòng cần xác minh giá / nguồn</small>}
+        </span>
+        <span className="display-hamper-basket__summary-total">
+          <strong className={total === null ? 'is-unresolved' : ''}>{total === null ? 'Chưa đủ dữ liệu giá' : money(total)}</strong>
+          <small>{total === null ? 'CẦN XÁC MINH' : 'TỔNG TẠM TÍNH'}</small>
+        </span>
+        <ChevronDown className="display-hamper-basket__chevron" size={17} />
+      </button>
+
+      <div
+        ref={panelRef}
+        id="display-hamper-basket-panel"
+        className="display-hamper-basket__panel"
+        aria-hidden={!expanded}
+      >
+        <div
+          className="display-hamper-basket__handle"
+          role="separator"
+          aria-label="Vuốt lên để mở rộng hoặc vuốt xuống để thu gọn Giỏ Hamper"
+          onPointerDown={handlePointerDown}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={() => { dragStartYRef.current = null; }}
+        >
+          <span />
+        </div>
+        <div className="display-hamper-basket__lines">
+          {lines.map((line) => {
+            const subtotal = line.appliedUnitPrice === null ? null : line.appliedUnitPrice * line.quantity;
+            return (
+              <article className="display-hamper-basket__line" key={line.rowId}>
+                <div className="display-hamper-basket__line-main">
+                  <strong>{line.name}</strong>
+                  <small>{line.goldcode} · {line.barcode || 'Chưa có barcode'}</small>
+                  <div className="display-hamper-basket__line-actions">
+                    <button type="button" onClick={() => onQuantityChange(line.rowId, -1)} aria-label={`Giảm số lượng ${line.name}`}><Minus size={14} /></button>
+                    <b>{line.quantity}</b>
+                    <button type="button" onClick={() => onQuantityChange(line.rowId, 1)} aria-label={`Tăng số lượng ${line.name}`}><Plus size={14} /></button>
+                    <button type="button" className="display-hamper-basket__remove" onClick={(event) => removeWithFeedback(event, line.rowId)} aria-label={`Bỏ ${line.name} khỏi Giỏ Hamper`}><Trash2 size={14} /></button>
+                  </div>
+                </div>
+                <div className="display-hamper-basket__line-price">
+                  {line.appliedUnitPrice === null ? (
+                    <strong className="is-unresolved">Chưa xác định giá</strong>
+                  ) : (
+                    <>
+                      {line.discountPercentage !== null && line.discountPercentage !== undefined && line.regularUnitPrice !== null && line.regularUnitPrice !== undefined && (
+                        <small><s>{money(line.regularUnitPrice)}</s> · -{line.discountPercentage}%</small>
+                      )}
+                      <small>{money(line.appliedUnitPrice)} × {line.quantity}</small>
+                      <strong>{money(subtotal ?? 0)}</strong>
+                    </>
+                  )}
+                </div>
+                {line.sourceMissing && <p className="display-hamper-basket__line-warning">Nguồn hoặc định danh đã thay đổi. Giữ nguyên dòng hàng và cần xác minh trước khi tiếp tục.</p>}
+                {line.collectionState === 'needs-resolution' && (
+                  <div className="display-hamper-basket__collection">
+                    <strong>Snapshot mới báo tồn bằng 0</strong>
+                    <span>Sản phẩm đã được gom thực tế hay chỉ chọn tham chiếu?</span>
+                    <div>
+                      <button type="button" onClick={() => onResolveCollection(line.rowId, false)}>Chưa gom · Bỏ dòng</button>
+                      <button type="button" onClick={() => onResolveCollection(line.rowId, true)}><Check size={13} /> Đã gom · Giữ lại</button>
+                    </div>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+        <footer className="display-hamper-basket__footer">
+          <div>
+            <span>{lines.length} mặt hàng · {itemCount} đơn vị</span>
+            <strong className={total === null ? 'is-unresolved' : ''}>{total === null ? 'Chưa đủ dữ liệu giá' : money(total)}</strong>
+          </div>
+          {unresolvedCount > 0 && <small>{unresolvedCount} dòng chưa đủ căn cứ để tính tổng hoàn chỉnh.</small>}
+          <div className="display-hamper-basket__footer-actions">
+            <button type="button" className="display-hamper-basket__collapse" onClick={() => onExpandedChange(false)}>Thu gọn</button>
+            <button type="button" className="display-hamper-basket__review" onClick={onReview}>Rà soát giỏ</button>
+          </div>
+          <p>Working State chỉ lưu cục bộ. Chưa tạo Hamper record và không giữ / trừ tồn kho.</p>
+        </footer>
+      </div>
+    </aside>
+  );
+}
