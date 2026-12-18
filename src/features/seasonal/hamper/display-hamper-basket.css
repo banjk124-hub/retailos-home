@@ -368,7 +368,7 @@
 }
 
 /* Detail is a bounded two-surface composition; the Basket yields space to the sheet. */
-.display-hamper-basket.is-detail-context{position:relative;z-index:3;pointer-events:auto;align-self:stretch;flex:0 0 62px;width:100%;height:62px;max-height:62px;margin:0;overflow:hidden;border-radius:14px 14px 0 0;box-shadow:0 6px 18px rgba(48,31,28,.12)}
+.display-hamper-basket.is-detail-context{position:relative;z-index:3;pointer-events: auto;align-self:stretch;flex:0 0 62px;width:100%;height:62px;max-height:62px;margin:0;overflow:hidden;border-radius:14px 14px 0 0;box-shadow:0 6px 18px rgba(48,31,28,.12)}
 .display-hamper-basket.is-detail-context.is-expanded{flex-basis:min(42dvh,420px);height:auto;max-height: min(42dvh, 420px)}
 .display-hamper-basket.is-detail-context .display-hamper-basket__summary{min-height:60px;gap:8px;padding:7px 12px}
 .display-hamper-basket.is-detail-context .display-hamper-basket__icon{width:34px;height:34px;flex-basis:34px}
