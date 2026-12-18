@@ -647,17 +647,6 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     }
   };
 
-  const discardInterruptedWorking = async () => {
-    if (!scopeId || !interruptedWorking) return;
-    try {
-      await clearDisplayActiveWorkingState(scopeId, interruptedWorking.sessionId);
-      setInterruptedWorking(null);
-      await refreshWorkingSessions();
-    } catch (error) {
-      setWorkingStateError(error instanceof Error ? error.message : 'Không thể bỏ phiên gián đoạn.');
-    }
-  };
-
   const exitGuard = useMemo<JourneyExitGuard>(() => ({
     evaluate: () => {
       const state = guardStateRef.current;
@@ -813,6 +802,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
   const resolveExitPrompt = async (choice: 'keep' | 'discard' | 'stay') => {
     if (choice === 'stay') {
+      startNewAfterExitRef.current = false;
       await closeExitPrompt();
       return;
     }
@@ -1002,7 +992,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
                 <span>{addAccepted ? 'Đã thêm vào giỏ' : detailUnavailable ? 'Nguồn không còn' : detail.identityAmbiguous ? 'Cần xác minh' : detail.stock === null ? 'Thêm · tồn chưa rõ' : detail.stock <= 0 ? 'Hết hàng' : 'Thêm vào Giỏ Hamper'}</span>
               </button>
             </div>
-          </div>         </div>
+          </div>
+          </div>
         </section>
       </div>}
 
