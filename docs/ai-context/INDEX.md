@@ -13,14 +13,13 @@
 10. Use [IDEA_REGISTER.md](./IDEA_REGISTER.md) to recover owner-confirmed directions and open research opportunities.
 11. Use [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md) when multiple platforms, domains or features are being developed in parallel.
 
-## Current repository state — 2026-12-17
+## Current repository state — 2026-12-19
 
-- Last verified application/runtime baseline: `c7b05b92b1b944b2f8bcd9250ed75ae97d74bacb`.
-- Post-merge RetailOS CI run `49984636048` passed on that exact commit.
-- Cloudflare Pages Preview succeeded: https://129227fd.retailos-home-eah.pages.dev. This does not assert Production promotion.
-- Supabase DEV migration `20261217052549` is applied and its post-reset object inventory is clean. The separate Production project was not modified.
-- Current workstream and branch state: [AI_HANDOFF.md](./AI_HANDOFF.md); parallel execution rules: [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md).
-
+- Verified DEV runtime baseline: `b589434efea7dbcbd5f7303347c3936d5187a82e` (PR #391 merge; exact base of PR #392).
+- Exact-baseline RetailOS CI run [50361375447](https://github.com/banjk124-hub/retailos-home/actions/runs/50361375447) completed SUCCESS on that SHA.
+- PR #392's post-merge state remains preserved on `recovery/backup-main-after-pr392-2026-12-19` at `37100a4f8657a81efbf77ab4b5b697bf714aacbb`; its changes are not in current `main`.
+- Recovery evidence and ED/PCR-01 reconciliation: [Phase 0–1 baseline report](./RECOVERY_PHASE_00_01_BASELINE_AND_RECONCILIATION.md).
+- This is a source/CI baseline, not a Production deployment, physical-device acceptance or a claim that all feature workflows are complete.
 
 ## Historical PS-08 continuation snapshot — 2026-12-06
 
