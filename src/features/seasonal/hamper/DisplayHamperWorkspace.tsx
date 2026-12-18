@@ -97,6 +97,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const detailBackdropRef = useRef<HTMLDivElement | null>(null);
   const detailDialogRef = useRef<HTMLElement | null>(null);
   const detailClosingRef = useRef(false);
+  const overlayClosingRef = useRef(new Set<string>());
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
   const resultsRef = useRef<HTMLDivElement | null>(null);
   const resultMotionRef = useRef(new Map<string, { price: string; stock: string }>());
@@ -302,6 +303,32 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     detailClosingRef.current = false;
   };
 
+  const closeDisplayOverlay = async (key: string, selector: string, onClose: () => void) => {
+    if (overlayClosingRef.current.has(key)) return;
+    overlayClosingRef.current.add(key);
+    const surface = document.querySelector<HTMLElement>(selector);
+    const backdrop = surface?.parentElement;
+    if (!prefersReducedMotion && surface && backdrop) {
+      surface.getAnimations().forEach((animation) => animation.cancel());
+      backdrop.getAnimations().forEach((animation) => animation.cancel());
+      const surfaceExit = surface.animate(
+        [{ opacity: 1, transform: 'translateY(0) scale(1)' }, { opacity: 0, transform: 'translateY(12px) scale(.99)' }],
+        { duration: 190, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
+      );
+      const backdropExit = backdrop.animate(
+        [{ opacity: 1 }, { opacity: 0 }],
+        { duration: 170, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
+      );
+      await Promise.all([surfaceExit.finished.catch(() => undefined), backdropExit.finished.catch(() => undefined)]);
+    }
+    onClose();
+    overlayClosingRef.current.delete(key);
+  };
+
+  const closeSessionSwitcher = () => closeDisplayOverlay('sessions', '.display-hamper__session-switcher', () => setSessionSwitcherOpen(false));
+  const closeReview = () => closeDisplayOverlay('review', '.display-hamper__review', () => setReviewOpen(false));
+  const closeExitPrompt = () => closeDisplayOverlay('exit', '.display-hamper__exit-dialog', () => setExitPrompt(false));
+
   const openProductDetail = (product: DisplayProduct) => {
     restoreBasketExpandedRef.current = basketExpanded;
     if (basketExpanded) setBasketExpanded(false);
@@ -329,10 +356,10 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
-        if (activeModal === 'exit') setExitPrompt(false);
-        else if (activeModal === 'sessions') setSessionSwitcherOpen(false);
-        else if (activeModal === 'review') setReviewOpen(false);
-        else if (activeModal === 'detail') closeProductDetail(true);
+        if (activeModal === 'exit') void closeExitPrompt();
+        else if (activeModal === 'sessions') void closeSessionSwitcher();
+        else if (activeModal === 'review') void closeReview();
+        else if (activeModal === 'detail') void closeProductDetail(true);
         return;
       }
       if (event.key !== 'Tab') return;
@@ -509,7 +536,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     setLines(session.lines.map((line) => reconcileWorkingLine(line, productById.get(line.rowId))));
     setBasketExpanded(false);
     setInterruptedWorking((current) => current?.sessionId === session.sessionId ? null : current);
-    setSessionSwitcherOpen(false);
+    void closeSessionSwitcher();
   };
 
   const discardInterruptedWorking = async () => {
@@ -678,7 +705,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
   const resolveExitPrompt = async (choice: 'keep' | 'discard' | 'stay') => {
     if (choice === 'stay') {
-      setExitPrompt(false);
+      await closeExitPrompt();
       return;
     }
     const mode = exitPromptMode;
@@ -686,7 +713,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       ? await retainActiveWorkingSession()
       : await discardActiveWorkingSession();
     if (!success) return;
-    setExitPrompt(false);
+    await closeExitPrompt();
     if (mode === 'exit') {
       onBack();
       return;
@@ -815,9 +842,9 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         {!detail && basketElement}
       </div>
 
-      {sessionSwitcherOpen && <div className="display-hamper__sheet-backdrop display-hamper__session-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSessionSwitcherOpen(false); }}>
+      {sessionSwitcherOpen && <div className="display-hamper__sheet-backdrop display-hamper__session-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) void closeSessionSwitcher(); }}>
         <section className="display-hamper__session-switcher" role="dialog" aria-modal="true" aria-labelledby="display-sessions-title">
-          <button type="button" className="display-hamper__sheet-close" onClick={() => setSessionSwitcherOpen(false)} aria-label="Đóng danh sách phiên"><X size={18} /></button>
+          <button type="button" className="display-hamper__sheet-close" onClick={() => void closeSessionSwitcher()} aria-label="Đóng danh sách phiên"><X size={18} /></button>
           <span>LOCAL WORKING SESSIONS</span>
           <h2 id="display-sessions-title">Phiên làm việc</h2>
           <p>Workspace mới luôn bắt đầu rỗng. Chỉ mở lại một phiên khi bạn chủ động chọn đúng phiên cần tiếp tục.</p>
@@ -855,8 +882,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
           </section>
 
           <footer className="display-hamper__session-footer">
-            <button type="button" className="display-hamper__secondary" onClick={() => setSessionSwitcherOpen(false)}>Đóng</button>
-            <button type="button" className="display-hamper__primary" disabled={Boolean(interruptedWorking)} onClick={() => setSessionSwitcherOpen(false)}>Bắt đầu phiên mới</button>
+            <button type="button" className="display-hamper__secondary" onClick={() => void closeSessionSwitcher()}>Đóng</button>
+            <button type="button" className="display-hamper__primary" disabled={Boolean(interruptedWorking)} onClick={() => void closeSessionSwitcher()}>Bắt đầu phiên mới</button>
           </footer>
         </section>
       </div>}
@@ -895,14 +922,14 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         </section>
       </div>}
 
-      {reviewOpen && <div className="display-hamper__sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setReviewOpen(false); }}>
+      {reviewOpen && <div className="display-hamper__sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) void closeReview(); }}>
         <section className="display-hamper__review" role="dialog" aria-modal="true" aria-labelledby="display-review-title">
-          <button type="button" className="display-hamper__sheet-close" onClick={() => setReviewOpen(false)} aria-label="Đóng rà soát"><X size={18} /></button>
+          <button type="button" className="display-hamper__sheet-close" onClick={() => void closeReview()} aria-label="Đóng rà soát"><X size={18} /></button>
           <span>WORKING SESSION · REVIEW</span><h2 id="display-review-title">Rà soát Giỏ Hamper</h2>
           <p>{itemCount} đơn vị · {lines.length} mặt hàng · {total === null ? 'Tổng chưa thể xác định' : money(total)}.</p>
           <p>{lines.filter((line) => line.collectionState === 'needs-resolution' || line.sourceMissing).length} dòng còn trạng thái nguồn / thu gom cần xử lý.</p>
           <div className="display-hamper__review-lines">{lines.map((line) => <div key={line.rowId}><span>{line.name} × {line.quantity}</span><b>{line.appliedUnitPrice === null ? 'Chưa rõ giá' : money(line.appliedUnitPrice * line.quantity)}</b></div>)}</div>
-          <button type="button" className="display-hamper__secondary" onClick={() => setReviewOpen(false)}>Quay lại Giỏ Hamper</button>
+          <button type="button" className="display-hamper__secondary" onClick={() => void closeReview()}>Quay lại Giỏ Hamper</button>
           <button type="button" className="display-hamper__commit" disabled>Commit chưa khả dụng</button>
           <small>Không giả lập thành công: commit cần trusted site scope và quyền ghi được xác thực phía server.</small>
         </section>
