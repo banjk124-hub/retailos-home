@@ -17,6 +17,7 @@
 
 .display-hamper-basket__summary {
   display: flex;
+  transition: transform 160ms cubic-bezier(.2,.85,.25,1.1), background 180ms ease, box-shadow 180ms ease;
   min-height: 76px;
   align-items: center;
   gap: 12px;
@@ -40,6 +41,7 @@
 
 .display-hamper-basket__icon {
   display: grid;
+  transition: transform 220ms cubic-bezier(.2,.85,.25,1.1), background 180ms ease, color 180ms ease;
   width: 40px;
   height: 40px;
   flex: 0 0 40px;
@@ -107,6 +109,10 @@
   color: #927e70;
   transition: transform 180ms ease;
 }
+
+.display-hamper-basket__summary:active { transform: scale(.985); }
+
+.display-hamper-basket__summary[aria-expanded="true"] .display-hamper-basket__icon { transform: scale(1.06); }
 
 .display-hamper-basket.is-expanded .display-hamper-basket__chevron {
   transform: rotate(180deg);
@@ -344,16 +350,16 @@
 }
 
 .display-hamper-basket.is-detail-context {
-  position: fixed;
-  z-index: 110;
-  right: auto;
-  bottom: var(--display-hamper-detail-offset, 340px);
-  left: 50%;
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  flex: 0 0 auto;
   width: min(640px, calc(100vw - 24px));
-  transform: translateX(-50%);
-  border-radius: 13px;
+  max-height: min(42dvh, 420px);
+  margin: 0 auto;
+  border-radius: 14px 14px 0 0;
   box-shadow: 0 10px 30px rgba(48, 31, 28, .2);
-  pointer-events: none;
+  pointer-events: auto;
 }
 
 .display-hamper-basket.is-detail-context .display-hamper-basket__summary {
@@ -377,11 +383,14 @@
 }
 
 .display-hamper-basket.is-detail-context .display-hamper-basket__panel {
-  display: none;
+  display: block;
+  max-height: calc(min(42dvh, 420px) - 60px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
-.display-hamper-basket.is-detail-context .display-hamper-basket__chevron {
-  display: none;
+.display-hamper-basket.is-detail-context .display-hamper-basket__lines {
+  max-height: none;
 }
 
 @media (max-width: 900px) and (min-width: 701px) {
@@ -441,11 +450,13 @@
   }
 
   .display-hamper-basket.is-detail-context {
-    right: 9px;
-    bottom: var(--display-hamper-detail-offset, 340px);
-    left: 9px;
-    width: auto;
-    transform: none;
+    width: 100%;
+    max-height: min(40dvh, 360px);
+    border-radius: 14px 14px 0 0;
+  }
+
+  .display-hamper-basket.is-detail-context .display-hamper-basket__panel {
+    max-height: calc(min(40dvh, 360px) - 60px);
   }
 }
 

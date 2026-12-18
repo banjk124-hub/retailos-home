@@ -5,7 +5,9 @@ export function reconcileWorkingLine(line: DisplayWorkingLine, latest?: DisplayP
   const priceProjectionChanged = latest.displayPrice.effectiveUnitPrice !== line.appliedUnitPrice
     || latest.displayPrice.regularUnitPrice !== (line.regularUnitPrice ?? null)
     || latest.displayPrice.discountPercentage !== (line.discountPercentage ?? null)
-    || latest.displayPrice.raw !== line.rawDisplayPrice;
+    || latest.displayPrice.raw !== line.rawDisplayPrice
+    || latest.displayPrice.promotionNote !== (line.promotionNote ?? null)
+    || latest.displayPrice.presentation !== (line.pricePresentation ?? 'single');
   const identityChanged = latest.name !== line.name || latest.goldcode !== line.goldcode || latest.barcode !== line.barcode;
   if (latest.sourceFingerprint === line.sourceFingerprint
     && line.sourceMissing === latest.identityAmbiguous
@@ -24,6 +26,8 @@ export function reconcileWorkingLine(line: DisplayWorkingLine, latest?: DisplayP
     regularUnitPrice: latest.displayPrice.regularUnitPrice,
     discountPercentage: latest.displayPrice.discountPercentage,
     rawDisplayPrice: latest.displayPrice.raw,
+    promotionNote: latest.displayPrice.promotionNote,
+    pricePresentation: latest.displayPrice.presentation,
     sourceFingerprint: latest.sourceFingerprint,
     collectionState,
     sourceMissing: latest.identityAmbiguous,

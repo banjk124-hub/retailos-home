@@ -1,5 +1,5 @@
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Barcode, ChevronRight, History, Minus, Plus, Search, X } from 'lucide-react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Barcode, Check, ChevronRight, History, Minus, Plus, Search, X } from 'lucide-react';
 import {
   clearDisplayActiveWorkingState,
   getDisplayCatalogSnapshot,
@@ -40,6 +40,11 @@ function money(value: number): string {
   return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(value) + ' ₫';
 }
 
+function describeStock(stock: number | null): string {
+  if (stock === null) return 'Tồn chưa rõ';
+  return stock > 0 ? 'Còn hàng · ' + new Intl.NumberFormat('vi-VN').format(stock) : 'Hết hàng';
+}
+
 function createId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
@@ -66,7 +71,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const deferredQuery = useDeferredValue(query);
   const [detail, setDetail] = useState<DisplayProduct | null>(null);
   const [detailQuantity, setDetailQuantity] = useState(1);
-  const [detailOffset, setDetailOffset] = useState(0);
+  const [addAccepted, setAddAccepted] = useState(false);
   const [lines, setLines] = useState<DisplayWorkingLine[]>([]);
   const [basketExpanded, setBasketExpanded] = useState(false);
   const [scopeId, setScopeId] = useState<string | null>(null);
@@ -89,7 +94,13 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const sessionIdRef = useRef<string | null>(null);
   const createdAtRef = useRef<string | null>(null);
   const restoreBasketExpandedRef = useRef(false);
-  const detailSheetRef = useRef<HTMLElement | null>(null);
+  const detailBackdropRef = useRef<HTMLDivElement | null>(null);
+  const detailDialogRef = useRef<HTMLElement | null>(null);
+  const detailClosingRef = useRef(false);
+  const addButtonRef = useRef<HTMLButtonElement | null>(null);
+  const resultsRef = useRef<HTMLDivElement | null>(null);
+  const resultMotionRef = useRef(new Map<string, { price: string; stock: string }>());
+  const detailMotionRef = useRef<{ rowId: string; fingerprint: string; price: string; stock: string } | null>(null);
   const guardStateRef = useRef({
     lines: [] as DisplayWorkingLine[],
     scopeId: null as string | null,
@@ -187,30 +198,76 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     if (latest && latest.fingerprint !== detail.fingerprint) setDetail(latest);
   }, [detail, productById]);
 
-  useLayoutEffect(() => {
-    if (!detail) {
-      setDetailOffset(0);
+  const results = useMemo(() => searchDisplayProducts(products, deferredQuery, 36), [products, deferredQuery]);
+
+  useEffect(() => {
+    const root = resultsRef.current;
+    if (!root) {
+      resultMotionRef.current = new Map();
       return;
     }
-    const measure = () => {
-      const sheet = detailSheetRef.current;
-      if (!sheet) return;
-      setDetailOffset(Math.max(0, window.innerHeight - sheet.getBoundingClientRect().top));
-    };
-    const frame = window.requestAnimationFrame(measure);
-    const observer = typeof ResizeObserver !== 'undefined' && detailSheetRef.current
-      ? new ResizeObserver(measure)
-      : null;
-    if (observer && detailSheetRef.current) observer.observe(detailSheetRef.current);
-    window.addEventListener('resize', measure);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      observer?.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [detail, detailQuantity]);
+    const previous = resultMotionRef.current;
+    const next = new Map<string, { price: string; stock: string }>();
+    const rows = Array.from(root.querySelectorAll<HTMLElement>('[data-display-result-id]'));
+    rows.forEach((row) => {
+      const id = row.dataset.displayResultId ?? '';
+      const current = {
+        price: row.dataset.displayPrice ?? 'unresolved',
+        stock: row.dataset.displayStock ?? 'unknown',
+      };
+      const before = previous.get(id);
+      if (!prefersReducedMotion && before) {
+        if (before.price !== current.price) {
+          row.querySelector<HTMLElement>('[data-display-price-value]')?.animate(
+            [{ opacity: .55, transform: 'translateY(3px) scale(.98)' }, { opacity: 1, transform: 'translateY(0) scale(1)' }],
+            { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' },
+          );
+        }
+        if (before.stock !== current.stock) {
+          row.querySelector<HTMLElement>('[data-display-stock-value]')?.animate(
+            [{ opacity: .45, transform: 'scale(.96)' }, { opacity: 1, transform: 'scale(1)' }],
+            { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1.1)' },
+          );
+        }
+      } else if (!prefersReducedMotion && !before) {
+        row.animate(
+          [{ opacity: 0, transform: 'translate3d(0,10px,0) scale(.99)' }, { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }],
+          { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' },
+        );
+      }
+      next.set(id, current);
+    });
+    resultMotionRef.current = next;
+  }, [results, prefersReducedMotion]);
 
-  const results = useMemo(() => searchDisplayProducts(products, deferredQuery, 36), [products, deferredQuery]);
+  useEffect(() => {
+    if (!detail) {
+      detailMotionRef.current = null;
+      return;
+    }
+    const current = {
+      rowId: detail.rowId,
+      fingerprint: detail.fingerprint,
+      price: String(detail.displayPrice.effectiveUnitPrice ?? 'unresolved') + ':' + String(detail.displayPrice.presentation),
+      stock: String(detail.stock ?? 'unknown'),
+    };
+    const previous = detailMotionRef.current;
+    if (previous && previous.rowId === current.rowId && previous.fingerprint !== current.fingerprint && !prefersReducedMotion) {
+      if (previous.price !== current.price) {
+        detailDialogRef.current?.querySelector<HTMLElement>('.display-hamper__detail-price')?.animate(
+          [{ opacity: .55, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }],
+          { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' },
+        );
+      }
+      if (previous.stock !== current.stock) {
+        detailDialogRef.current?.querySelector<HTMLElement>('.display-hamper__detail-stock')?.animate(
+          [{ opacity: .5, transform: 'scale(.97)' }, { opacity: 1, transform: 'scale(1)' }],
+          { duration: 280, easing: 'cubic-bezier(.2,.85,.25,1.1)' },
+        );
+      }
+    }
+    detailMotionRef.current = current;
+  }, [detail, prefersReducedMotion]);
   const { itemCount, total, unresolvedCount } = useMemo(() => calculateDisplayComposition(lines), [lines]);
   const issueCount = useMemo(() => lines.filter((line) => line.appliedUnitPrice === null
     || line.sourceMissing || line.collectionState === 'needs-resolution').length, [lines]);
@@ -220,12 +277,29 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       : reviewOpen ? 'review'
         : detail ? 'detail' : null;
 
-  const closeProductDetail = (restoreBasket = true) => {
-    setDetail(null);
-    if (restoreBasket && restoreBasketExpandedRef.current && lines.length > 0) {
-      setBasketExpanded(true);
+  const closeProductDetail = async (restoreBasket = true) => {
+    if (!detail || detailClosingRef.current) return;
+    detailClosingRef.current = true;
+    if (!prefersReducedMotion) {
+      const backdrop = detailBackdropRef.current;
+      const dialog = detailDialogRef.current;
+      if (backdrop && dialog) {
+        backdrop.getAnimations().forEach((animation) => animation.cancel());
+        const backdropExit = backdrop.animate(
+          [{ opacity: 1 }, { opacity: 0 }],
+          { duration: 180, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
+        );
+        const dialogExit = dialog.animate(
+          [{ opacity: 1, transform: 'translateY(0) scale(1)' }, { opacity: 0, transform: 'translateY(14px) scale(.99)' }],
+          { duration: 210, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
+        );
+        await Promise.all([backdropExit.finished.catch(() => undefined), dialogExit.finished.catch(() => undefined)]);
+      }
     }
+    setDetail(null);
+    setBasketExpanded(restoreBasket && lines.length > 0 ? restoreBasketExpandedRef.current : false);
     restoreBasketExpandedRef.current = false;
+    detailClosingRef.current = false;
   };
 
   const openProductDetail = (product: DisplayProduct) => {
@@ -233,6 +307,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     if (basketExpanded) setBasketExpanded(false);
     setDetail(product);
     setDetailQuantity(1);
+    setAddAccepted(false);
   };
 
   useEffect(() => {
@@ -240,7 +315,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     const selector = activeModal === 'exit' ? '.display-hamper__exit-dialog'
       : activeModal === 'sessions' ? '.display-hamper__session-switcher'
         : activeModal === 'review' ? '.display-hamper__review'
-          : '.display-hamper__sheet';
+          : '.display-hamper__detail-dialog';
     const dialog = document.querySelector<HTMLElement>(selector);
     if (!dialog) return;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -248,7 +323,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
     )).filter((node) => !node.closest('[hidden], [aria-hidden="true"]') && node.getClientRects().length > 0);
     const nodes = focusable();
-    nodes[0]?.focus();
+    const initialFocus = dialog.querySelector<HTMLElement>('[data-dialog-initial-focus]') ?? nodes[0];
+    initialFocus?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -519,10 +595,10 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
   const openProductDetailFromResult = (product: DisplayProduct) => openProductDetail(product);
 
-  const addToHamper = () => {
+  const addToHamper = async () => {
     if (!detail) return;
     const product = productById.get(detail.rowId);
-    if (!product || product.identityAmbiguous || product.stock === 0) return;
+    if (!product || product.identityAmbiguous || (product.stock !== null && product.stock <= 0)) return;
     if (!sessionIdRef.current) {
       sessionIdRef.current = createId();
       createdAtRef.current = new Date().toISOString();
@@ -546,6 +622,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         regularUnitPrice: product.displayPrice.regularUnitPrice,
         discountPercentage: product.displayPrice.discountPercentage,
         rawDisplayPrice: product.displayPrice.raw,
+        promotionNote: product.displayPrice.promotionNote,
+        pricePresentation: product.displayPrice.presentation,
         sourceFingerprint: product.sourceFingerprint,
         stockAtSelection: product.stock,
         collectionState: 'not-collected',
@@ -555,7 +633,22 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     });
     restoreBasketExpandedRef.current = false;
     setBasketExpanded(false);
-    setDetail(null);
+    setAddAccepted(true);
+    const button = addButtonRef.current;
+    if (button && !prefersReducedMotion) {
+      const accepted = button.animate(
+        [{ transform: 'scale(1)', backgroundColor: '#762f37' }, { transform: 'scale(.97)', backgroundColor: '#52765b' }, { transform: 'scale(1)', backgroundColor: '#52765b' }],
+        { duration: 220, easing: 'cubic-bezier(.2,.85,.25,1.1)', fill: 'forwards' },
+      );
+      await accepted.finished.catch(() => undefined);
+    }
+    await closeProductDetail(false);
+    setAddAccepted(false);
+  };
+
+  const handleBasketExpandedChange = (nextExpanded: boolean) => {
+    setBasketExpanded(nextExpanded);
+    if (detail) restoreBasketExpandedRef.current = nextExpanded;
   };
 
   const changeQuantity = (rowId: string, delta: number) => {
@@ -642,6 +735,24 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     }
   };
 
+  const basketElement = lines.length > 0 ? (
+    <DisplayHamperBasket
+      lines={lines}
+      itemCount={itemCount}
+      total={total}
+      unresolvedCount={unresolvedCount}
+      issueCount={issueCount}
+      expanded={basketExpanded}
+      detailOpen={Boolean(detail)}
+      prefersReducedMotion={prefersReducedMotion}
+      onExpandedChange={handleBasketExpandedChange}
+      onQuantityChange={changeQuantity}
+      onRemove={removeLine}
+      onResolveCollection={resolveCollection}
+      onReview={() => setReviewOpen(true)}
+    />
+  ) : null;
+
   return (
     <div className="display-hamper" aria-busy={!workingStateReady || savingWorkingState}>
       <header className="display-hamper__top" data-display-reveal="header">
@@ -681,35 +792,27 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
           {catalogState === 'error' && <div className="display-hamper__state is-error"><strong>Không thể đọc danh mục</strong><span>{catalogError}</span><button type="button" onClick={() => void loadCatalog()}>Thử đọc lại</button></div>}
           {catalogState === 'ready' && !query.trim() && <div className="display-hamper__empty-search"><Search size={25} /><strong>Bắt đầu bằng một thông tin bạn biết</strong><span>Nhập một phần tên, mã barcode, Goldcode hoặc chi tiết sản phẩm. Kết quả sẽ được xếp theo mức độ phù hợp.</span></div>}
           {catalogState === 'ready' && query.trim() && results.length === 0 && <div className="display-hamper__empty-search"><strong>Không tìm thấy kết quả phù hợp</strong><span>Thử một phần tên khác hoặc quét barcode trực tiếp.</span></div>}
-          {catalogState === 'ready' && results.length > 0 && <div className="display-hamper__results" aria-live="polite">
+          {catalogState === 'ready' && results.length > 0 && <div ref={resultsRef} className="display-hamper__results" aria-live="polite">
             {results.map((product, index) => <button type="button" className="display-hamper__result" key={product.rowId}
-              data-display-reveal="product" data-product-index={index} onClick={() => openProductDetailFromResult(product)}>
+              data-display-reveal="product" data-product-index={index} data-display-result-id={product.rowId}
+              data-display-price={product.displayPrice.effectiveUnitPrice ?? 'unresolved'} data-display-stock={product.stock ?? 'unknown'}
+              onClick={() => openProductDetailFromResult(product)}>
               <span className="display-hamper__result-number">{String(index + 1).padStart(2, '0')}</span>
               <span className="display-hamper__result-copy"><strong>{product.name}</strong><small>{product.goldcode} {product.barcode ? '· ' + product.barcode : ''}</small><span>{product.source || 'Nguồn Seasonal'}{product.identityAmbiguous ? ' · Định danh trùng cần xác minh' : ''}</span></span>
-              <span className="display-hamper__result-meta"><b>{product.displayPrice.effectiveUnitPrice === null ? 'Chưa rõ giá' : money(product.displayPrice.effectiveUnitPrice)}</b>{product.displayPrice.discountPercentage !== null && <small className="display-hamper__discount">-{product.displayPrice.discountPercentage}% · <s>{money(product.displayPrice.regularUnitPrice ?? 0)}</s></small>}<small>{product.stock === null ? 'Tồn chưa rõ' : 'Tồn ' + product.stock}</small></span>
+              <span className="display-hamper__result-meta">
+                <b data-display-price-value>{product.displayPrice.effectiveUnitPrice === null ? 'Chưa rõ giá' : money(product.displayPrice.effectiveUnitPrice)}</b>
+                {product.displayPrice.presentation === 'discount' && product.displayPrice.discountPercentage !== null && product.displayPrice.regularUnitPrice !== null
+                  && <small className="display-hamper__discount">-{product.displayPrice.discountPercentage}% · <s>{money(product.displayPrice.regularUnitPrice)}</s></small>}
+                {product.displayPrice.presentation === 'special' && product.displayPrice.promotionNote
+                  && <small className="display-hamper__promotion-note-inline">{product.displayPrice.promotionNote}</small>}
+                <small className="display-hamper__stock-status" data-display-stock-value>{describeStock(product.stock)}</small>
+              </span>
               <ChevronRight size={17} />
             </button>)}
           </div>}
         </section>
 
-        {lines.length > 0 && (
-          <DisplayHamperBasket
-            lines={lines}
-            itemCount={itemCount}
-            total={total}
-            unresolvedCount={unresolvedCount}
-            issueCount={issueCount}
-            expanded={basketExpanded}
-            detailOpen={Boolean(detail)}
-            detailOffset={detailOffset}
-            prefersReducedMotion={prefersReducedMotion}
-            onExpandedChange={setBasketExpanded}
-            onQuantityChange={changeQuantity}
-            onRemove={removeLine}
-            onResolveCollection={resolveCollection}
-            onReview={() => setReviewOpen(true)}
-          />
-        )}
+        {!detail && basketElement}
       </div>
 
       {sessionSwitcherOpen && <div className="display-hamper__sheet-backdrop display-hamper__session-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSessionSwitcherOpen(false); }}>
@@ -758,23 +861,37 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         </section>
       </div>}
 
-      {detail && <div className="display-hamper__sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeProductDetail(true); }}>
-        <section ref={detailSheetRef} className="display-hamper__sheet" role="dialog" aria-modal="true" aria-labelledby="display-detail-title">
+      {detail && <div ref={detailBackdropRef} className="display-hamper__sheet-backdrop display-hamper__detail-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) void closeProductDetail(true); }}>
+        <section ref={detailDialogRef} className="display-hamper__detail-dialog" role="dialog" aria-modal="true" aria-labelledby="display-detail-title">
+          {basketElement}
+          <div className="display-hamper__sheet">
           <div className="display-hamper__sheet-handle" />
-          <button type="button" className="display-hamper__sheet-close" onClick={() => closeProductDetail(true)} aria-label="Đóng chi tiết"><X size={18} /></button>
+          <button type="button" className="display-hamper__sheet-close" data-dialog-initial-focus onClick={() => void closeProductDetail(true)} aria-label="Đóng chi tiết"><X size={18} /></button>
           <span className="display-hamper__detail-kicker">PRODUCT DETAIL · {detail.source || 'SEASONAL'}</span>
           <h2 id="display-detail-title">{detail.name}</h2>
           <div className="display-hamper__detail-identifiers"><span>Goldcode <b>{detail.goldcode || '—'}</b></span><span>Barcode <b>{detail.barcode || '—'}</b></span><span>Nguồn <b>{detail.source || '—'}</b></span></div>
-          <div className="display-hamper__detail-price"><div><span>Giá áp dụng</span><strong>{detail.displayPrice.effectiveUnitPrice === null ? 'Chưa xác định' : money(detail.displayPrice.effectiveUnitPrice)}</strong>{detail.displayPrice.discountPercentage !== null && detail.displayPrice.regularUnitPrice !== null && <small className="display-hamper__discount-detail"><s>{money(detail.displayPrice.regularUnitPrice)}</s> · Giảm {detail.displayPrice.discountPercentage}%</small>}</div><div><span>Tồn snapshot</span><strong>{detail.stock === null ? 'Chưa rõ' : String(detail.stock)}</strong></div></div>
+          <div className="display-hamper__detail-price">
+            <div>
+              <span>{detail.displayPrice.presentation === 'discount' ? 'Giá chương trình' : detail.displayPrice.presentation === 'special' ? 'Giá thường' : 'Giá bán'}</span>
+              <strong>{detail.displayPrice.effectiveUnitPrice === null ? 'Chưa xác định' : money(detail.displayPrice.effectiveUnitPrice)}</strong>
+              {detail.displayPrice.presentation === 'discount' && detail.displayPrice.discountPercentage !== null && detail.displayPrice.regularUnitPrice !== null
+                && <small className="display-hamper__discount-detail"><s>{money(detail.displayPrice.regularUnitPrice)}</s> · Giảm {detail.displayPrice.discountPercentage}%</small>}
+            </div>
+            <div className="display-hamper__detail-stock">
+              <span>Tình trạng hàng</span>
+              <strong>{describeStock(detail.stock)}</strong>
+            </div>
+          </div>
           {detail.displayPrice.promotionNote && <p className="display-hamper__promotion-note">{detail.displayPrice.promotionNote}</p>}
           {detail.displayPrice.raw && <details className="display-hamper__source-price"><summary>Thông tin giá nguồn</summary><p>{detail.displayPrice.raw}</p></details>}
           {detail.information && <section className="display-hamper__detail-information"><span>THÔNG TIN SẢN PHẨM</span><p>{detail.information}</p></section>}
           <div className="display-hamper__detail-source"><span>Cập nhật nguồn</span><b>{detail.sourceUpdatedAt || 'Không có thông tin'}</b><span>Định danh</span><b>{detail.identityAmbiguous ? 'Chưa đủ duy nhất · Không thể chọn' : detail.identityMode}</b></div>
           <div className="display-hamper__detail-add"><div className="display-hamper__quantity"><button type="button" onClick={() => setDetailQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng"><Minus size={14} /></button><b>{detailQuantity}</b><button type="button" onClick={() => setDetailQuantity((value) => value + 1)} aria-label="Tăng số lượng"><Plus size={14} /></button></div>
-            <button type="button" className="display-hamper__add" disabled={detailUnavailable || detail.identityAmbiguous || detail.stock === 0} onClick={addToHamper}>+ Thêm vào Giỏ Hamper</button></div>
+            <button ref={addButtonRef} type="button" className={'display-hamper__add' + (addAccepted ? ' is-accepted' : '')} disabled={detailUnavailable || detail.identityAmbiguous || (detail.stock !== null && detail.stock <= 0)} onClick={() => void addToHamper()}><span className="display-hamper__add-icon">{addAccepted ? <Check size={16} /> : <Plus size={16} />}</span><span>Thêm vào Giỏ Hamper</span></button></div>
           {detailUnavailable && <p className="display-hamper__blocking-note">Sản phẩm không còn trong snapshot Seasonal hiện tại. Không thể thêm bằng thông tin cũ; hãy đóng chi tiết và tìm lại.</p>}
           {detail.identityAmbiguous && <p className="display-hamper__blocking-note">Dòng hàng có định danh trùng lặp trong Seasonal. Không chọn tự động hoặc gộp theo Goldcode.</p>}
-          {detail.stock === 0 && <p className="display-hamper__blocking-note">Snapshot hiện báo tồn bằng 0. Không thể thêm mới sản phẩm này.</p>}
+          {detail.stock !== null && detail.stock <= 0 && <p className="display-hamper__blocking-note">Snapshot hiện báo hết hàng. Không thể thêm mới sản phẩm này.</p>}
+          </div>
         </section>
       </div>}
 

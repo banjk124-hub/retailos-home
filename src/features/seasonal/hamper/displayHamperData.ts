@@ -73,6 +73,8 @@ export type DisplayWorkingLine = {
   regularUnitPrice?: number | null;
   discountPercentage?: number | null;
   rawDisplayPrice: string;
+  promotionNote?: string | null;
+  pricePresentation?: DisplayPrice['presentation'];
   sourceFingerprint: string;
   stockAtSelection: number | null;
   collectionState: 'not-collected' | 'collected' | 'needs-resolution';
