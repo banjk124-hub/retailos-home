@@ -355,3 +355,7 @@ Record each answer in BUSINESS_MODEL.md and this gate before schema/UI behavior 
 | HMP-ADR-015 | Exact transient retention/expiry | Open pending privacy/owner decision |
 
 **Final gate statement:** The architecture is sufficiently defined to begin VS-00 and safe, non-monetary Display discovery. It is not permission to implement price-dependent commit, Customer PII persistence or Supabase Hamper writes until their open decisions and trusted authorization boundary are closed.
+
+## 10. Owner decision supersession — 2026-12-18
+
+Use [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md) as the latest binding owner decision record. Older statements that committed records are immutable, edit/archive/restore are deferred, archive retention is unknown, price depends on ETL audit/other datasets, or VS-01 is non-monetary-only are superseded. Edit/revision is allowed; archive restore is 3 days followed by trusted purge. Seasonal ton-gia is the source; Hamper owns the display-price parser and projection. Current delivery focuses on Display then Customer; Ready-made is deferred. Each VS requires independent ED/PCR-01 discovery and prototype acceptance before runtime UI. Realtime events are invalidation hints; receivers reconcile record existence, revision and lifecycle against authoritative storage.
