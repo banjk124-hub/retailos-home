@@ -8,6 +8,7 @@ type Props = {
   itemCount: number;
   total: number | null;
   unresolvedCount: number;
+  issueCount: number;
   expanded: boolean;
   detailOpen: boolean;
   detailOffset: number;
@@ -28,6 +29,7 @@ export function DisplayHamperBasket({
   itemCount,
   total,
   unresolvedCount,
+  issueCount,
   expanded,
   detailOpen,
   detailOffset,
@@ -141,7 +143,7 @@ export function DisplayHamperBasket({
         <span className="display-hamper-basket__summary-copy">
           <strong>Giỏ Hamper</strong>
           <small>{lines.length} mặt hàng · {itemCount} đơn vị</small>
-          {unresolvedCount > 0 && <small className="display-hamper-basket__issue">{unresolvedCount} dòng cần xác minh giá / nguồn</small>}
+          {issueCount > 0 && <small className="display-hamper-basket__issue">{issueCount} dòng cần xử lý</small>}
         </span>
         <span className="display-hamper-basket__summary-total">
           <strong className={total === null ? 'is-unresolved' : ''}>{total === null ? 'Chưa đủ dữ liệu giá' : money(total)}</strong>
