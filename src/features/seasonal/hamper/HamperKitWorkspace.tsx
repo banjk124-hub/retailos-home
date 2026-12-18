@@ -371,7 +371,6 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
                       ref={item.id === 'display' ? displayCardRef : undefined}
                       className={`hamper-capability hamper-capability--${item.tone}${activeIndex === index ? ' is-centered' : ''}${item.id === 'display' && displayPhase !== 'closed' ? ' is-display-source' : ''}`}
                       data-capability-card={item.id}
-                      tabIndex={0}
                       role={item.id === 'display' ? 'button' : undefined}
                       aria-label={item.id === 'display' ? 'Mở Hamper trưng bày' : undefined}
                       aria-hidden={item.id === 'display' && displayPhase !== 'closed' ? true : undefined}
