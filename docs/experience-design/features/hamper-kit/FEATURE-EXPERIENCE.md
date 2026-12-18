@@ -400,3 +400,13 @@ The first Display design-exploration artifact is [VS-01B-01 Product Discovery & 
 VS-01B now explores two first-class Hamper entry contexts. Seasonal-origin retains the HamperKit-style entry from Seasonal, including Seasonal art/background continuity and an interior composition authored for that context. Self-selected Hamper uses the same recognizable opening principle where appropriate, but receives its own art/background direction and internal layout; it is not a stripped-down Seasonal screen. Shared business/state contracts may be reused without flattening the two experiences into one presentation.
 
 The owner delegated design alternatives and evaluation. Do not assume Search-led Catalog is globally selected, or assign Search-led to Mobile and Workbench to Desktop without evidence. Explore responsive combinations across actual viewports and task contexts. ED and PCR-01 jointly shape each iteration, including visual authorship, journey, responsive composition, motion/accessibility, source truth, Working State and background/recovery behavior. See [VS-01B-01 §14](../../../seasonal/hamper/view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md) for the canonical exploration update. Prototype only; no runtime authorization is implied.
+
+
+
+## 21. VS-01B correction — reuse the implemented Hamper Kit
+
+The Hamper Kit landing/workspace UI and the Seasonal → Hamper Kit opening transition already exist. They are not redesign targets for VS-01B.
+
+The new experience work begins from the existing Hamper Kit UI: select the card representing an existing Self-selected Hamper, open that exact Hamper, enter its own authored art/background and interior workspace, then return to the correct Hamper Kit context. Do not introduce a second landing UI or duplicate the Seasonal entry flow. The existing Seasonal opening is a baseline/reference only.
+
+The key ED work is card recognition and affordance, card-to-workspace transition, distinct Self-selected art direction, responsive interior composition, motion/focus and return continuity. PCR-01 must preserve Hamper identity and truthful Working/committed state; opening is read/navigation, not implicit creation, commit or resume. Canonical detail: [VS-01B-01 §15](../../../seasonal/hamper/view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
