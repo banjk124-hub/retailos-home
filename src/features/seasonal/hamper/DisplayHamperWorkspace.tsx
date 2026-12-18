@@ -321,9 +321,13 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     const barcode = pendingBarcodeRef.current;
     pendingBarcodeRef.current = '';
     if (barcode) {
-      const product = products.find((item) => item.barcode === barcode);
-      if (product) openProductDetail(product);
-      else setScannerNotice('Barcode vừa quét chưa có trong Seasonal Derived Cache.');
+      const matches = products.filter((item) => item.barcode === barcode);
+      if (matches.length === 1) openProductDetail(matches[0]);
+      else if (matches.length > 1) {
+        setQuery(barcode);
+        setMobileCompositionOpen(false);
+        setScannerNotice('Barcode khớp nhiều dòng hàng. Chọn đúng sản phẩm trong kết quả; hệ thống không tự chọn dòng đầu tiên.');
+      } else setScannerNotice('Barcode vừa quét chưa có trong Seasonal Derived Cache.');
     }
   };
 

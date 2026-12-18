@@ -54,6 +54,7 @@ assert.match(displayView, /resumeSavedSession/);
 assert.match(displayView, /reconcileWorkingLine/);
 assert.match(displayView, /Không thể lưu phiên làm việc/);
 assert.match(displayView, /persistWorkingRef/);
+assert.match(displayView, /không tự chọn dòng đầu tiên/);
 assert.match(displayView, /needs-resolution/);
 assert.match(displayView, /Commit chưa khả dụng/);
 assert.match(displayData, /getSeasonalCatalogSnapshot/);
