@@ -1,6 +1,6 @@
 # HMP-VS-01B-02 — Display Workspace & Giỏ Hamper
 
-**Status:** DESIGN SPECIFICATION + INTERACTIVE PROTOTYPE — ready for owner review; not yet accepted for runtime implementation.  
+**Status:** DESIGN SPECIFICATION + INTERACTIVE PROTOTYPE — refined for preliminary owner inspection; not accepted for runtime implementation.  
 **Parent:** HMP-VS-01A (owner accepted); HMP-VS-01B-01 (discovery exploration).  
 **Capability:** Hamper trưng bày (Display).  
 **Scope:** Existing Display Spotlight → Display workspace → product discovery/detail/add → Giỏ Hamper compact/expanded → explicit session recovery → return to Hamper Kit.  
@@ -43,6 +43,23 @@ VS-01A remains authoritative for product discovery, source fields, applied-price
 - Special/non-unit offer: apply only the safe regular unit price and show the source condition as a note. Do not invent unit economics, discount percentage or gift value.
 - Stock zero blocks a new add. Product detail may still explain the stock/offer state; the Add action is unavailable.
 - Committed Hamper state is outside this prototype. Nothing is committed by opening, adding, resuming or reviewing.
+
+### 2.3 Display-owned price projection
+
+The Display feature consumes a typed interpretation produced by its own price parser. The UI must not re-parse the source display-price text or infer a price type from raw text.
+
+The logical projection must retain, at minimum:
+- Exact raw display-price text for traceability and parser reprocessing.
+- Price interpretation/type: ordinary numeric program price, regular numeric fallback, standalone numeric CLEAR, special/non-unit or conditional offer, or unresolved.
+- Safe applied unit price, nullable when no valid unit price can be established.
+- Regular/reference unit price when valid and comparable.
+- Special promotion/condition note, when present.
+- Discount percentage/strike-through eligibility, only when both values are valid ordinary numeric unit prices and the program price is lower.
+- Seasonal row identity, source snapshot/input identity and parser version.
+
+Apply the owner-approved price rules in `OWNER_DECISIONS_AND_NEXT_PLAN.md` §2.2 and VS-01A §6. A special offer uses a safe regular unit price where one exists and retains the offer as a note; it must never be converted into invented unit economics or a discount. A standalone CLEAR price is usable only when its unit-price meaning is unambiguous. Otherwise the line remains unresolved.
+
+Search Result, Product Detail, Giỏ Hamper and Session Switcher must consume the same typed projection. If any selected line has no safe applied unit price, do not display a partial sum as the complete Hamper total. Show an explicit unresolved-total state and the affected line; the employee may retain the line as unresolved, but review/commit cannot imply a valid total or successful completion.
 
 ## 3. Information architecture
 
@@ -91,9 +108,12 @@ There is one active expanded operational surface at a time.
 - If Giỏ Hamper is expanded and an employee opens a product result, collapse the basket before presenting Product Detail.
 - Product Detail sits above the compact basket layer and owns focus, scroll lock and Escape/back dismissal.
 - While Product Detail is open, the compact basket may remain visually underneath where geometry permits, but it is inert and must not compete for gestures or focus.
-- On detail dismissal, restore the previous basket presentation only if the basket still exists and the return geometry is valid; otherwise remain compact.
-- If a product is added from detail, close detail, reconcile the basket once, reveal/update the compact rail and provide localized add feedback. Do not replay the Page entrance.
+- The compact Giỏ Hamper remains visibly present while Product Detail is open. It is re-anchored to the upper boundary of the Bottom Sheet (outside the sheet's content area and outside the dimmed backdrop), rather than being left underneath the scrim. This is a compact context rail, not a second modal.
+- While Product Detail is open, that compact rail is inert: no click, swipe, keyboard focus or accessibility action may expand/edit the basket. Product Detail owns the active focus, scroll lock and gesture layer. The rail may provide visual context (line count, units, applied total or unresolved-price status) but cannot cover Product Detail content or controls.
+- On detail dismissal, return the compact rail to its normal anchor. Restore the previous expanded presentation only if the basket still exists and the return geometry is valid; otherwise remain compact.
+- If a product is added from detail, close detail, reconcile the basket once, update the compact rail and provide localized add feedback. Do not replay the Page entrance. Adding from Detail settles in compact state; it does not reopen the basket automatically.
 - A drag beginning inside the detail sheet belongs to the detail sheet; a drag beginning on the basket grab handle belongs to Giỏ Hamper. Never let one gesture control both.
+- On Desktop and Tablet, use the same principle: keep the compact summary at the visible edge immediately outside the active detail surface; never let the scrim obscure it or let it overlap the sheet's interactive content.
 
 ## 5. Giỏ Hamper interaction contract
 
@@ -105,16 +125,19 @@ Required content:
 - Applied total, formatted in VND.
 - Clear affordance and accessible name to expand.
 - A concise issue indicator only when an actual line needs employee action (e.g. unresolved price or collection decision). Do not show background refresh status.
+- During Product Detail, preserve the same compact content in a context rail just above the sheet boundary; it becomes inert and cannot receive gestures or focus.
+- Show the applied total only when all selected lines have valid applied unit prices. Otherwise replace the numeric total with a truthful unresolved state such as **Chưa đủ dữ liệu giá**, and show an issue indicator. Never show a partial sum as if it were the complete total.
 
 Compact state must not show a miniature, unreadable list of all products. The total and counts are the purpose of this state.
 
 ### 5.2 Expanded state
 
 - Reuse the same selected lines and derived values as compact state.
-- Each line presents product name, applied unit price, quantity controls and line subtotal.
+- Each line presents product name, applied unit price (or an explicit unresolved label), quantity controls and line subtotal (or unresolved status).
 - Present regular/program comparison and promotion condition only where the parser's typed projection says it is valid.
 - Present unresolved price, missing source, ambiguity or collection resolution as a specific line-level business condition.
-- Keep the total and primary “Rà soát giỏ” action visible; line list scrolls independently.
+- If one or more lines have unresolved applied price, withhold the complete numeric total and show the number of affected lines; do not silently treat null as zero.
+- Keep the total/total-state and primary “Rà soát giỏ” action visible; line list scrolls independently.
 - Quantity changes update only the affected line subtotal and total with local, causal feedback.
 - Removing a line uses an exit transition on that line, then recalculates count and total. Do not animate the whole dock.
 - Empty state is not a persisted basket/session. If all lines are removed, the Giỏ Hamper view retracts and the workspace returns to its empty state.
@@ -135,17 +158,20 @@ Session Switcher is a dedicated explicit recovery control in the Display header.
 4. Multiple non-empty local Working Sessions may coexist for the same authorized employee/device scope. Only one is active in the workspace at a time.
 5. Starting a fresh workspace must not clear or overwrite any older saved session.
 6. Returning to a saved session requires an explicit employee selection. No automatic resume on Display entry.
-7. Switching away from a non-empty active session first persists its current state. If persistence fails, keep the employee in the current session and explain the concrete local-work limitation.
-8. Selecting an older session restores that exact session and reconciles its lines against the current Display source projection without silently changing employee intent.
-9. Removing the last line returns the workspace to empty and removes that session from the recoverable Working Session list according to the persistence contract; it must not leave an empty “old session”.
+7. A non-empty active session is not silently retained as recoverable work when the employee is about to leave Display, return to Hamper Kit, start a fresh workspace or switch to another saved session. Present an explicit decision: **Giữ phiên để tiếp tục**, **Bỏ phiên đang làm**, or **Ở lại**. This applies VS-01A §§3 and 8 to the multi-session model.
+8. **Giữ phiên để tiếp tục** persists the current non-empty session and makes it eligible for Session Switcher. Verify the saved record before completing navigation/switch. If persistence or read-back fails, keep the employee in the current session and explain the local-work limitation.
+9. **Bỏ phiên đang làm** discards only the current active work after the employee's explicit choice. It must not delete or overwrite any other saved session. If the active session was opened from a saved session, preserve that saved version unless the employee has explicitly saved the current edits.
+10. **Ở lại** cancels the exit/switch and returns to the current workspace unchanged.
+11. Selecting an older session restores that exact session and reconciles its lines against the current Display source projection without silently changing employee intent.
+12. Removing the last line returns the workspace to empty and removes that session from the recoverable Working Session list according to the persistence contract; it must not leave an empty “old session”.
 
 ### 6.2 Session list presentation
 
-Each row may show only verified metadata:
+Only sessions explicitly retained by the employee are listed. Each row may show only verified metadata:
 - Session label or system-generated short identifier (no rename requirement).
 - Last-updated time.
 - Product-line count and total units.
-- Applied total, when all required line prices are valid.
+- Applied total, only when every line has a valid applied unit price; otherwise show a truthful unresolved-price state.
 - Derived operational status, such as **Đang làm** or **Cần xác nhận gom hàng**. Do not invent a status that is not supported by actual Working State.
 - Source-change or unresolved-price indicator only when a concrete line needs action.
 
@@ -159,6 +185,8 @@ The current implementation stores a single Working State keyed by `userId`, and 
 - Migrate the existing non-empty user-scoped record into one recoverable session without discarding its lines, timestamps, source identity or collection state.
 - Make migration idempotent and recoverable; retain the old record until the new record has been read back and verified.
 - Empty legacy records must not become saved sessions.
+- Treat a successfully migrated non-empty legacy record as one saved/recoverable session, but never auto-resume it on normal Display entry.
+- This section defines lifecycle and safety requirements only. It does not prescribe a specific IndexedDB database/store/key name or authorize the migration implementation.
 - Do not claim cross-device synchronization; this is local Working State only.
 - No Supabase schema/RPC/RLS/Realtime write is implied.
 
@@ -173,8 +201,9 @@ The current implementation stores a single Working State keyed by `userId`, and 
 | Collapse basket | Line region retracts toward compact summary | Counts and total remain visible | Same basket state |
 | Change quantity | Only affected quantity/subtotal responds | Total transitions to the new valid value | No full-panel replay |
 | Remove line | Line exits locally | Remaining lines reflow; total updates | If last line removed, dock retracts |
-| Open detail while expanded | Basket collapses first | Detail sheet becomes the sole active sheet | No gesture/focus collision |
-| Open Session Switcher | Dedicated overlay enters | Explicit session list is shown | Close returns to same workspace state |
+| Open detail while expanded | Basket collapses first; compact summary re-anchors above the sheet | Detail sheet owns focus and gestures; compact summary is visible but inert | No scrim occlusion or gesture/focus collision |
+| Open Session Switcher with active work | Retention decision appears first | Employee chooses keep, discard or stay | No silent persistence/discard |
+| Open Session Switcher with empty workspace | Dedicated overlay enters | Only explicitly retained non-empty sessions are listed | Close returns to same workspace state |
 | Select saved session | Current work is safely persisted first | Selected session loads and reconciles | No implicit commit |
 
 ## 8. Interaction and motion decision matrix
@@ -235,6 +264,7 @@ ED owns the complete interaction, navigation, composition, feedback and motion m
 - Drag/swipe is optional enhancement only; tap/click and keyboard activation must provide the same operation.
 - Keyboard: Enter/Space activates; Escape closes the topmost overlay or collapses the expanded basket when no higher overlay is open; focus returns to the invoking control.
 - Product Detail and Session Switcher trap focus only while modal; close restores focus to the originating product/session control.
+- While Product Detail is modal, the compact context rail is excluded from keyboard interaction and cannot steal focus; its visual presence must not be represented as an active control.
 - Preserve visible focus, logical reading order, 44px-class touch targets, contrast and reduced-motion behavior.
 - Do not rely on color, motion or gesture alone to communicate session/price/stock status.
 - Validate iOS Safari and Android Chrome safe areas, dynamic viewport, overscroll, keyboard, camera overlay and touch gesture arbitration on real devices. Desktop Chromium simulation is not physical-device evidence.
@@ -246,10 +276,11 @@ Open [VS-01B-02-prototype.html](./VS-01B-02-prototype.html) directly in a modern
 2. Search and open Product Detail.
 3. Add one or more products; observe the Giỏ Hamper compact view appear only after the first add.
 4. Tap the compact view or swipe its handle upward to expand; change quantity and inspect the total.
-5. Open another product while the basket is expanded; the basket collapses before Product Detail opens.
-6. Close Product Detail; return to discovery context and observe the basket state.
-7. Open Session Switcher; choose a prior non-empty session or start fresh. A fresh empty workspace does not appear in history.
-8. Inspect a special-condition offer and a zero-stock product; the offer is not converted into a false discount and zero stock cannot be newly added.
+5. Open another product while the basket is expanded; the basket collapses and the compact summary remains visible at the upper edge of Product Detail, outside the dimmed backdrop.
+6. Close Product Detail; the compact summary returns to its normal anchor and the previous basket presentation is restored only when valid.
+7. Open Session Switcher with active work; explicitly keep, discard or stay before proceeding. Then choose a prior non-empty saved session or start a fresh empty workspace.
+8. Inspect numeric program pricing, regular fallback, standalone CLEAR, special-condition and unresolved-price examples. Unresolved price must not be silently priced or included as a complete total.
+9. Inspect a zero-stock product; it cannot be newly added.
 
 The prototype is a behavior/visual exploration artifact, not a data or persistence test. Its sample values are illustrative and must not be used as production price fixtures.
 
@@ -264,10 +295,15 @@ The prototype is a behavior/visual exploration artifact, not a data or persisten
 - [ ] Tap and swipe expand the same basket; keyboard operation is equivalent.
 - [ ] Expanded view edits the same Working State and keeps total/review action visible.
 - [ ] Detail sheet and expanded basket never compete for gestures/focus.
+- [ ] Compact Giỏ Hamper remains visibly re-anchored above Product Detail, outside the scrim and sheet content; it is inert while detail is modal.
+- [ ] Adding from Product Detail settles into compact state without re-expanding the basket.
 - [ ] Search query, result scroll and focus survive detail/add/return.
-- [ ] Session Switcher lists only non-empty saved sessions and requires explicit selection.
+- [ ] Leaving/switching from non-empty active work requires explicit keep/discard/stay; save/read-back failure blocks navigation.
+- [ ] Session Switcher lists only explicitly retained non-empty sessions and requires explicit selection.
 - [ ] Starting fresh never deletes another session; empty workspace is not persisted.
 - [ ] Price, promotion and stock states follow VS-01A and parser output.
+- [ ] Search, Detail, basket lines, totals and session rows use one typed Display price projection; raw text is never reparsed by presentation.
+- [ ] Any unresolved applied-price line prevents presentation of a complete numeric total and is surfaced at line level.
 
 ### Engineering / PCR-01
 - [ ] IndexedDB migration preserves a non-empty legacy Working State and is idempotent.
@@ -310,8 +346,9 @@ Owner acceptance of this specification/prototype is the gate before the next imp
 | One discovery workspace; no Catalog/Composition tabs | Fixed | Owner direction |
 | Giỏ Hamper is one View with compact/expanded states | Proposed in this spec; owner direction confirmed | Owner clarification 2026-12-18 |
 | Compact basket appears only after first add | Fixed | Empty workspace is not a session |
-| Product Detail has priority over expanded basket | Proposed interaction contract | Avoids bottom-sheet/gesture collision |
-| Multiple local Working Sessions with explicit selection | Fixed requirement; storage migration remains to implement | Owner direction and PCR-01 |
+| Product Detail has priority over expanded basket; compact remains visible at the sheet boundary | Refined interaction contract for preliminary review | Avoids bottom-sheet collision without hiding basket awareness |
+| Multiple local Working Sessions with explicit selection and keep/discard/stay retention gate | Fixed lifecycle requirement; storage migration remains to implement | VS-01A §§3/8 and Owner Decisions §18 |
+| Typed price projection and unresolved-total behavior | Required presentation contract; implementation schema remains open | VS-01A §6 and Owner Decisions §2.2 |
 | Desktop/tablet/mobile compositions | Proposed | ED source audit and prototype |
 | Motion engine implementation | Open to engineering selection | ED Engineering Tree |
 | Runtime implementation | Not authorized by this artifact | Prototype/ED/PCR-01 acceptance gate |
