@@ -253,3 +253,13 @@ The owner has delegated the detailed design alternatives and evaluation. Do not 
 ED and PCR-01 must jointly shape each design iteration: ED governs journey, information architecture, art direction, responsive composition, interaction, motion, focus/accessibility and meaningful states; PCR-01 constrains source truth, freshness, cache/background ownership, Working State, commit/revision, reconciliation and recovery. These are design inputs, not post-design audits.
 
 Canonical detailed update: [VS-01B-01 Product Discovery & Selection Exploration](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md) §14. Next step is VS-01B-02, an inspectable prototype covering both entry contexts and responsive A/B combinations. Runtime remains unauthorized until the relevant ED/PCR-01 and prototype acceptance gates are met.
+
+
+
+## 11. Owner clarification — existing Hamper Kit and Self-selected card entry
+
+The Hamper Kit workspace UI and the Seasonal → Hamper Kit opening transition already exist. They are accepted baselines and are not to be redesigned as part of VS-01B.
+
+The continuation is specifically to open an **existing Self-selected Hamper from the card representing that Hamper inside the existing Hamper Kit**. VS-01B should design the card affordance, card-to-Hamper transition, distinct Self-selected art/background and interior workspace, and return/context restoration. Do not invent a new launcher/card, create a duplicate Hamper, or treat opening as a new creation flow.
+
+The existing Seasonal entry transition is a reference only. Self-selected may share transition primitives, but its interior must retain its own visual authorship and layout. ED and PCR-01 jointly govern card recognition, transition, responsive workspace, identity/state preservation, explicit resume, cache/source truth and no-mutation-on-open. See canonical [VS-01B-01 §15](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
