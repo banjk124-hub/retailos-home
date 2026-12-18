@@ -219,3 +219,17 @@ The remaining experience slice is the path from the existing Hamper Kit UI throu
 ## VS-01A closure status correction
 
 The owner subsequently confirmed VS-01A closed after PR #382 merged. The earlier pending-owner-review status is superseded. VS-01A business/experience requirements are accepted; VS-01B continues with Design Exploration from the existing Display capability Spotlight. This is not runtime authorization. See [VS-01B-01 §17](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
+
+
+## 10. VS-01B-02 runtime authorization and current review gates — 2026-12-18
+
+This supersedes earlier VS-01B statements that runtime UI is categorically unauthorized pending prototype acceptance. The owner explicitly directed the existing Display runtime implementation to proceed; PR #390 is the current implementation and comparison baseline.
+
+The remaining review is not a return to the prototype-only stage. It is a focused reconciliation of actual runtime against the latest owner requirements:
+1. Complete ED motion/feedback audit across macro transitions, each View/overlay, reveal sequence, micro-interaction, physical response, semantic icon/color state and Reduced Motion.
+2. Fix and verify the Mobile Dock ↔ Product Detail opposing-surface behavior and ensure Dock interaction cannot return to product selection while Detail is open.
+3. Verify GIÁ BÁN HIỂN THỊ / GIÁ BÁN interpretation against actual Seasonal snapshot examples and retain special-program semantics.
+4. Verify Search and Detail stock labels (Còn hàng + quantity / Hết hàng / unknown).
+5. Owner review on physical iOS Safari and Android Chrome before visual/interaction acceptance.
+
+Canonical comparison: [VS-01B-02 §17](./view-specs/VS-01B-02-DISPLAY-WORKSPACE.md) and [Implementation Status §24](./IMPLEMENTATION_STATUS.md). CI green is not physical-device or owner acceptance. Merge and Production remain separate authorization gates.

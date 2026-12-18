@@ -327,3 +327,19 @@ On 2026-12-18 the owner confirmed the selected Display workspace interaction dir
 The canonical interaction, platform composition, lifecycle, motion and acceptance contract is [HMP-VS-01B-02 — Display Workspace & Giỏ Hamper](./view-specs/VS-01B-02-DISPLAY-WORKSPACE.md). The companion HTML prototype is [VS-01B-02-prototype.html](./view-specs/VS-01B-02-prototype.html).
 
 **Authorization boundary:** this decision authorizes design specification and prototype review. It does not itself authorize another runtime refactor, IndexedDB migration, Supabase write, Production change or deployment. The prototype is mock-data-only and is not evidence of persistence, scanner, commit or physical-device behavior.
+
+
+## 19. Owner direction — ED audit and runtime reconciliation for VS-01B-02 — 2026-12-18
+
+This section supersedes the prototype-only authorization wording in §18 for the existing Display runtime slice. The owner has directed that the current implementation be documented against the actual requirements so subsequent review can compare, correct and extend it without confusing source code with accepted experience.
+
+Binding requirements:
+- ED must be audited end-to-end: host/page transitions in both directions, overlay entry/exit, child reveal choreography, focus, hover, press, hold where meaningful, drag, elastic/physical response, icon and semantic-color changes, open/close and data-state transitions.
+- Feedback must be local and visual. Do not inject transient toast/banner/success text or inline labels that shift or damage the UI. Persistent business information and actionable errors remain visible.
+- Dock and Product Detail Bottom Sheet are opposing surfaces in one vertical composition. Expansion of one makes the other yield; Dock interaction while Detail is open must not return to product selection or dismiss/reset Detail. Desktop was reported correct; Mobile remains an explicit defect/gate until fixed and verified.
+- GIÁ BÁN HIỂN THỊ is the primary price interpretation source. GIÁ BÁN is a safe regular comparator/fallback only. One valid price renders once; valid ordinary program + regular price renders program, struck regular and discount percentage; special/non-unit program renders regular plus its condition note, without invented discount economics.
+- Search and Detail display positive stock as Còn hàng plus snapshot quantity, zero/negative as Hết hàng, and unknown as a distinct state.
+
+PR #390 is the implementation comparison baseline, not blanket owner acceptance. Canonical detailed requirements and code comparison: [VS-01B-02 §17](./view-specs/VS-01B-02-DISPLAY-WORKSPACE.md), [Implementation Status §24](./IMPLEMENTATION_STATUS.md), [PCR-01 §15](./PCR01_DATA_ARCHITECTURE.md), and [Feature Experience §25](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md).
+
+PR #390 CI #4329 passed on 2026-12-18. This proves the recorded automated checks only. Mobile Dock behavior, actual-source price fixtures, full ED choreography and physical iOS/Android acceptance remain open. No merge, Production deployment, Supabase write, stock reservation or commit authorization is implied.

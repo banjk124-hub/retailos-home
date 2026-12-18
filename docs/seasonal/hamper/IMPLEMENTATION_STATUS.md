@@ -303,6 +303,8 @@ The change is presentation-only. Responsive browser evidence and physical-device
 
 ## 22. VS-01B-02 — Display workspace and Giỏ Hamper design gate
 
+**Historical-state warning:** this section records the pre-runtime design/prototype checkpoint. Its statements that the work remains prototype-only and that the single-record IndexedDB store is still a migration gap are superseded by §24, which records the actual PR #390 runtime implementation and current owner-requested gaps. Use §24 for current delivery status.
+
 **Design artifact status:** specification and interactive mock prototype refined on 2026-12-18. Canonical specification: [VS-01B-02](./view-specs/VS-01B-02-DISPLAY-WORKSPACE.md); [interactive prototype](./view-specs/VS-01B-02-prototype.html).
 
 **Supersession note:** §21 records a historical CSS-only typography/spacing refinement, including a statement that mobile tabs and Catalog/Composition switching were preserved at that time. That statement is not the target design; VS-01B-02 explicitly supersedes the two-place/two-tab interaction model.

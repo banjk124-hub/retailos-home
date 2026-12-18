@@ -426,6 +426,8 @@ Use the existing card and target record from implementation evidence; do not inv
 
 ## 24. VS-01B-02 — Display workspace and Giỏ Hamper
 
+**Historical-state warning:** this section describes the earlier mock-prototype checkpoint. Its prototype-only authorization and implementation assumptions are superseded by §25 and the current canonical [VS-01B-02 §17](../../../seasonal/hamper/view-specs/VS-01B-02-DISPLAY-WORKSPACE.md). Use those records for current runtime evidence and open ED acceptance gates.
+
 The Display workspace design is specified in [HMP-VS-01B-02](../../../seasonal/hamper/view-specs/VS-01B-02-DISPLAY-WORKSPACE.md), with an [interactive mock prototype](../../../seasonal/hamper/view-specs/VS-01B-02-prototype.html).
 
 The selected model is one continuous discovery workspace and one Giỏ Hamper View with compact/expanded presentation states. The compact view appears only after the first successful Add and displays line count, unit count and applied total when all lines are priceable. It expands in place by tap/click or upward swipe; Product Detail remains a separate Bottom Sheet and has exclusive focus/gesture priority. While Detail is open, compact stays visibly re-anchored above the sheet boundary, outside the scrim and sheet content, but becomes inert. There are no Catalog/Composition tabs.
