@@ -175,3 +175,20 @@ This section supersedes conflicting older sequencing and blockers above. See [Ow
 6. Ready-made remains deferred and is not a VS-01/VS-02 dependency.
 
 Old immutable-record, non-monetary-only VS-01, ETL price-audit and unknown-retention statements are no longer current decisions.
+
+## VS-01A discovery status — 2026-12-18
+
+The former shorthand “non-monetary discovery/composition” is superseded. Display discovery now includes applied price, promotion presentation, stock-zero/physical collection resolution, source refresh while composing, explicit commit-as-collection and edit revision behavior. The canonical owner-reviewed requirements are in [VS-01A Display Discovery](./view-specs/VS-01A-DISPLAY-DISCOVERY.md).
+
+| Deliverable | Current state | Next gate |
+|---|---|---|
+| Business purpose, actor/job and operational outcome | Consolidated | Owner acceptance |
+| Entry/continuity, manual search, scanner, detail, add and composition intent | Consolidated | VS-01B alternatives |
+| Applied price, total, special promotion and price-change behavior | Business rules consolidated | VS-01E parser fixtures/edge cases |
+| Stock-zero and collection confirmation, including edit rule | Owner-confirmed and documented | VS-01B/01C state/UI exploration |
+| ED journey, opportunities and problem statements | Documented in VS-01A | Owner acceptance |
+| Exact View architecture, motion choreography and interactive prototype | Not started | VS-01B → VS-01D |
+| Detailed data/state/test contracts | Partially specified | VS-01E |
+| Runtime implementation | Not authorized | After prototype + ED + PCR-01 acceptance |
+
+VS-01A is ready for owner review, not formally closed until accepted. After acceptance, VS-01B begins with product discovery and selection as the first journey slice. No runtime UI or Supabase write implementation is authorized by this discovery document.
