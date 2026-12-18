@@ -389,3 +389,20 @@ PR #391: https://github.com/banjk124-hub/retailos-home/pull/391. Branch: fix/ham
 - Responsive CSS and source-level tests do not prove physical iOS/Android behavior.
 - Open gates: visual review of Detail/Basket reciprocal space, session popover behavior, long-content layout, all motion states, interruption/Reduced Motion, and owner acceptance.
 
+
+
+## 26. Corrective responsive and Working Session interaction pass — 2026-12-19
+
+Follow-up branch: `fix/hamper-responsive-session-popover` ([PR #392](https://github.com/banjk124-hub/retailos-home/pull/392), Draft).
+
+### Corrective changes in this pass
+- Replaced the previous shared Detail/Basket height assumptions with explicit responsive ownership: Mobile uses a full-height Detail surface with a compact Basket rail and independently scrolling Detail content; Desktop uses a bounded dialog with a shallow Basket rail above the remaining Detail content.
+- Expanded Basket consumes available dialog height instead of overlapping the Detail title, identity, price or stock. Compact Basket keeps count, units and total visible.
+- Replaced the Working Sessions modal/backdrop/sheet with a compact dropdown anchored to Gift with care. Outside pointer interaction and Escape close it; no close button or separate session view is used.
+- Reduced the dropdown to session selection, per-session deletion, delete-all-retained and start-new actions. Existing active/interrupted session safety remains authoritative.
+- Removed the separate Add-state notice and moved state label/icon/semantic treatment into the Add button itself. Zero stock shows “Hết hàng” on the button; unknown stock remains distinct.
+
+### Verification status
+- These are source changes and must be verified by final-head CI and responsive runtime tests.
+- Physical iOS Safari and Android Chrome checks remain open, including 320px/360px widths, safe areas, expanded Basket, long names, totals, independent scrolling and dropdown dismissal.
+- No Production deployment, Supabase Working Session sync, stock reservation/decrement or authoritative commit was introduced.

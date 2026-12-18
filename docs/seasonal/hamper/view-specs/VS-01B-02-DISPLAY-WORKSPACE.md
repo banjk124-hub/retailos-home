@@ -520,3 +520,36 @@ The follow-up branch fix/hamper-detail-basket-ed-sessions begins the source-leve
 
 This is not owner/device acceptance. Verify Desktop hover/click, Mobile touch, small-screen widths, long product names, large totals, unresolved prices, multiple Basket lines, Detail scroll, keyboard focus, modal return, Reduced Motion and interrupted gestures. Run CI on the final branch head and perform physical iOS Safari/Android Chrome review before closing the requirements.
 
+
+
+## 19. Corrective refinement — breakpoint ownership and session popover — 2026-12-19
+
+This section supersedes any earlier implementation detail in §18 that described a modal, backdrop, bottom sheet or separate full view for Working Sessions. It also replaces the previous shared Detail sizing assumptions where they conflict with the explicit breakpoint contract below.
+
+### 19.1 Mobile and Desktop are distinct presentations of one workflow
+
+- **Shared business contract:** the same product identity, snapshot availability, quantity, price projection, Basket lines, total calculation, Working Session persistence and destructive-action boundaries apply on every device.
+- **Mobile presentation:** Product Detail owns a full-height viewport surface. The compact Basket summary is a fixed-height rail at the top of that surface; expanding Basket consumes vertical space and the Detail content yields the remaining height and scrolls independently. The page must never require the Basket and Detail to fit as two independently sized overlays inside the same viewport. At narrow widths, preserve count, unit count and total without clipping or horizontal scroll.
+- **Desktop presentation:** Product Detail is a centered, bounded dialog. The compact Basket is a shallow horizontal rail above the Detail content. Expanded Basket takes a bounded portion of the dialog height; Detail content receives the remaining height and scrolls inside its own surface. The Basket must never float over the title, identifiers, price or stock information.
+- Hover elevation is desktop-only enhancement. Mobile uses touch/click and must not depend on hover to reveal or operate the Basket.
+- These are presentation differences, not different business rules. Do not fork stock, price, quantity, session or commit semantics by breakpoint.
+
+### 19.2 Add state is part of the Add button
+
+- Remove the separate visible state card/paragraph beneath the Add button.
+- The Add button itself communicates the current state: normal Add, added confirmation, unknown stock, unavailable source, ambiguous identity or out of stock. Use concise label, icon and semantic surface treatment inside the same button geometry.
+- Zero/negative snapshot stock blocks Add and presents “Hết hàng” on the button. Do not append “Tồn snapshot bằng 0; không thể thêm mới” or equivalent explanatory text outside it.
+- Null stock remains distinct from zero. It may remain actionable only under the existing explicit unknown-stock policy and must be labelled as unknown on the button; never imply that stock is available.
+
+### 19.3 Working Sessions are an anchored dropdown, not a view
+
+- The Gift with care seal is the sole entry point and retains its superscript count.
+- Click opens a compact dropdown anchored to the seal. It is not a modal, overlay, backdrop, full-screen view or mobile bottom sheet.
+- The dropdown contains only the session rows and compact actions: open/resume a session, delete one retained session, delete all retained sessions, and start a new session. Remove explanatory paragraphs, modal title hierarchy, close button and dedicated footer view.
+- Clicking outside the anchor closes it. Escape closes it. There is no explicit close button.
+- Starting a new session closes the dropdown and starts an empty workspace when safe. If active unsaved work exists, the existing keep/discard/stay gate remains authoritative; never silently discard it.
+- Delete one and delete all continue to affect retained sessions only. The active/interrupted checkpoint remains protected and is not silently removed.
+
+### 19.4 Acceptance gates
+
+Verify 320px, 360px, 390px and 430px mobile widths; portrait and landscape; iOS Safari safe-area insets; Android Chrome; desktop 1280px and 1440px; long product names; large currency totals; unknown price; zero/null stock; expanded Basket with multiple lines; independent scroll; focus and outside-click closure. Source-level CSS or Chromium tests alone do not establish physical-device acceptance.

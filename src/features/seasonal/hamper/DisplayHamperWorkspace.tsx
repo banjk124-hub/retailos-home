@@ -103,6 +103,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const detailBackdropRef = useRef<HTMLDivElement | null>(null);
   const detailDialogRef = useRef<HTMLElement | null>(null);
   const sessionSwitcherRef = useRef<HTMLElement | null>(null);
+  const sessionAnchorRef = useRef<HTMLDivElement | null>(null);
+  const startNewAfterExitRef = useRef(false);
   const detailClosingRef = useRef(false);
   const overlayClosingRef = useRef(new Set<string>());
   const activeModalRef = useRef<string | null>(null);
@@ -298,9 +300,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     || line.sourceMissing || line.collectionState === 'needs-resolution').length, [lines]);
   const detailUnavailable = Boolean(detail && !productById.has(detail.rowId));
   const activeModal = exitPrompt ? 'exit'
-    : sessionSwitcherOpen ? 'sessions'
-      : reviewOpen ? 'review'
-        : detail ? 'detail' : null;
+    : reviewOpen ? 'review'
+      : detail ? 'detail' : null;
   activeModalRef.current = activeModal;
 
   const captureModalReturnFocus = (modal: string) => {
@@ -312,9 +313,21 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     if (detailDialogRef.current) detailDialogRef.current.inert = reviewOpen;
   }, [detail, reviewOpen]);
 
-  useLayoutEffect(() => {
-    if (sessionSwitcherRef.current) sessionSwitcherRef.current.inert = exitPrompt;
-  }, [sessionSwitcherOpen, exitPrompt]);
+  useEffect(() => {
+    if (!sessionSwitcherOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !sessionAnchorRef.current?.contains(event.target)) setSessionSwitcherOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); setSessionSwitcherOpen(false); }
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [sessionSwitcherOpen]);
 
   const closeProductDetail = async (restoreBasket = true) => {
     if (!detail || detailClosingRef.current) return;
@@ -363,7 +376,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     overlayClosingRef.current.delete(key);
   };
 
-  const closeSessionSwitcher = () => closeDisplayOverlay('sessions', '.display-hamper__session-switcher', () => setSessionSwitcherOpen(false));
+  const closeSessionSwitcher = () => setSessionSwitcherOpen(false);
   const closeReview = () => closeDisplayOverlay('review', '.display-hamper__review', () => setReviewOpen(false));
   const closeExitPrompt = () => closeDisplayOverlay('exit', '.display-hamper__exit-dialog', () => setExitPrompt(false));
 
@@ -378,9 +391,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   useEffect(() => {
     if (!activeModal) return;
     const selector = activeModal === 'exit' ? '.display-hamper__exit-dialog'
-      : activeModal === 'sessions' ? '.display-hamper__session-switcher'
-        : activeModal === 'review' ? '.display-hamper__review'
-          : '.display-hamper__detail-dialog';
+      : activeModal === 'review' ? '.display-hamper__review'
+        : '.display-hamper__detail-dialog';
     const dialog = document.querySelector<HTMLElement>(selector);
     if (!dialog) return;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -401,7 +413,6 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         event.preventDefault();
         event.stopPropagation();
         if (activeModal === 'exit') void closeExitPrompt();
-        else if (activeModal === 'sessions') void closeSessionSwitcher();
         else if (activeModal === 'review') void closeReview();
         else if (activeModal === 'detail') void closeProductDetail(true);
         return;
@@ -418,10 +429,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     return () => {
       document.removeEventListener('keydown', onKeyDown, true);
       const nextModal = activeModalRef.current;
-      const openingNestedModal = (activeModal === 'detail' && nextModal === 'review')
-        || (activeModal === 'sessions' && nextModal === 'exit');
-      const returningToParentModal = (activeModal === 'review' && nextModal === 'detail')
-        || (activeModal === 'exit' && nextModal === 'sessions');
+      const openingNestedModal = activeModal === 'detail' && nextModal === 'review';
+      const returningToParentModal = activeModal === 'review' && nextModal === 'detail';
       if (openingNestedModal) return;
       if (returningToParentModal) {
         const returnFocus = modalReturnFocusRef.current.get(activeModal) ?? previousFocus;
@@ -573,11 +582,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   }, []);
 
   const openSessionSwitcher = async () => {
-    if (lines.length > 0 && sessionIdRef.current) {
-      setExitPromptMode('switch');
-      setExitPrompt(true);
-      return;
-    }
+    if (sessionSwitcherOpen) { setSessionSwitcherOpen(false); return; }
     try {
       await refreshWorkingSessions();
       setSessionSwitcherOpen(true);
@@ -586,8 +591,22 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     }
   };
 
+  const startNewWorkingSession = () => {
+    setSessionSwitcherOpen(false);
+    if (lines.length > 0 && sessionIdRef.current) {
+      startNewAfterExitRef.current = true;
+      setExitPromptMode('switch');
+      setExitPrompt(true);
+      return;
+    }
+    setDetail(null);
+    setBasketExpanded(false);
+    setAddAccepted(false);
+  };
+
   const resumeSavedSession = (session: SessionCandidate) => {
     if (lines.length > 0 && sessionIdRef.current) {
+      setSessionSwitcherOpen(false);
       setExitPromptMode('switch');
       captureModalReturnFocus('exit');
       setExitPrompt(true);
@@ -622,17 +641,6 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     } catch (error) {
       await refreshWorkingSessions();
       setWorkingStateError(error instanceof Error ? error.message : 'Không thể xóa toàn bộ phiên đã giữ.');
-    }
-  };
-
-  const discardInterruptedWorking = async () => {
-    if (!scopeId || !interruptedWorking) return;
-    try {
-      await clearDisplayActiveWorkingState(scopeId, interruptedWorking.sessionId);
-      setInterruptedWorking(null);
-      await refreshWorkingSessions();
-    } catch (error) {
-      setWorkingStateError(error instanceof Error ? error.message : 'Không thể bỏ phiên gián đoạn.');
     }
   };
 
@@ -791,6 +799,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
   const resolveExitPrompt = async (choice: 'keep' | 'discard' | 'stay') => {
     if (choice === 'stay') {
+      startNewAfterExitRef.current = false;
       await closeExitPrompt();
       return;
     }
@@ -802,6 +811,13 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     await closeExitPrompt();
     if (mode === 'exit') {
       onBack();
+      return;
+    }
+    if (startNewAfterExitRef.current) {
+      startNewAfterExitRef.current = false;
+      setSessionSwitcherOpen(false);
+      setDetail(null);
+      setBasketExpanded(false);
       return;
     }
     try {
@@ -876,10 +892,24 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
       <section className="display-hamper__intro" data-display-reveal="title">
         <div><span className="display-hamper__eyebrow">TẾT COLLECTION / PRODUCT COMPOSITION</span><h1>Chọn sản phẩm</h1><p>Tìm theo tên, barcode, Goldcode hoặc thông tin nhận diện có trong nguồn Seasonal.</p></div>
-        <button type="button" className="display-hamper__seal" data-display-reveal="ornament" onClick={() => void openSessionSwitcher()} aria-label="Mở các phiên làm việc" aria-haspopup="dialog" aria-expanded={sessionSwitcherOpen}>
-          <span>GIFT</span><strong>贈</strong><small>WITH CARE</small>
-          {savedSessions.length + (interruptedWorking ? 1 : 0) > 0 && <sup>{savedSessions.length + (interruptedWorking ? 1 : 0)}</sup>}
-        </button>
+        <div className="display-hamper__session-anchor" ref={sessionAnchorRef}>
+          <button type="button" className="display-hamper__seal" data-display-reveal="ornament" onClick={() => void openSessionSwitcher()} aria-label="Mở các phiên làm việc" aria-haspopup="true" aria-expanded={sessionSwitcherOpen} aria-controls="display-sessions-popover">
+            <span>GIFT</span><strong>贈</strong><small>WITH CARE</small>
+            {savedSessions.length + (interruptedWorking ? 1 : 0) > 0 && <sup>{savedSessions.length + (interruptedWorking ? 1 : 0)}</sup>}
+          </button>
+          {sessionSwitcherOpen && <section ref={sessionSwitcherRef} id="display-sessions-popover" className="display-hamper__session-switcher" role="region" aria-label="Phiên làm việc">
+            {interruptedWorking && <button type="button" className="display-hamper__session-row is-interrupted" onClick={() => resumeSavedSession(interruptedWorking)}><span><b>Phiên gián đoạn</b><small>{interruptedWorking.lines.length} mặt hàng · {describeUpdatedAt(interruptedWorking.updatedAt)}</small></span><strong>Tiếp tục phiên này</strong></button>}
+            {savedSessions.map((session) => <div className="display-hamper__session-row-wrap" key={session.sessionId}>
+              <button type="button" className="display-hamper__session-row" onClick={() => resumeSavedSession(session)}><span><b>{describeSession(session)}</b><small>{session.lines.length} mặt hàng · {describeUpdatedAt(session.retainedAt)}</small></span><strong>Mở</strong></button>
+              <button type="button" className="display-hamper__session-delete" onClick={() => void deleteSavedSession(session.sessionId)} aria-label={'Xóa ' + describeSession(session)}><Trash2 size={15} /></button>
+            </div>)}
+            {savedSessions.length === 0 && !interruptedWorking && <span className="display-hamper__sessions-empty">Chưa có phiên được giữ</span>}
+            <div className="display-hamper__session-actions">
+              <button type="button" className="display-hamper__session-delete-all" disabled={savedSessions.length === 0} onClick={() => void deleteAllSavedSessions()}>Xóa tất cả</button>
+              <button type="button" className="display-hamper__session-new" onClick={startNewWorkingSession}>Bắt đầu phiên mới</button>
+            </div>
+          </section>}
+        </div>
       </section>
 
       {!workingStateReady && <div className="display-hamper__state" role="status"><strong>Đang kiểm tra phiên làm việc</strong><span>Danh mục và trạng thái cục bộ được đọc trong nền.</span></div>}
@@ -926,55 +956,6 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         {!detail && basketElement}
       </div>
 
-      {sessionSwitcherOpen && <div className="display-hamper__sheet-backdrop display-hamper__session-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) void closeSessionSwitcher(); }}>
-        <section ref={sessionSwitcherRef} className="display-hamper__session-switcher" role="dialog" aria-modal={!exitPrompt} aria-hidden={exitPrompt ? "true" : undefined} aria-labelledby="display-sessions-title">
-          <button type="button" className="display-hamper__sheet-close" onClick={() => void closeSessionSwitcher()} aria-label="Đóng danh sách phiên"><X size={18} /></button>
-          <span>LOCAL WORKING SESSIONS</span>
-          <h2 id="display-sessions-title">Phiên làm việc</h2>
-          <p>Workspace mới luôn bắt đầu rỗng. Chỉ mở lại một phiên khi bạn chủ động chọn đúng phiên cần tiếp tục.</p>
-
-          {interruptedWorking && (
-            <section className="display-hamper__session-group">
-              <div className="display-hamper__session-group-heading"><strong>Phiên gián đoạn</strong><small>Chưa được xác nhận giữ lại trước khi rời lần trước</small></div>
-              <button type="button" className="display-hamper__session-row is-interrupted" onClick={() => resumeSavedSession(interruptedWorking)}>
-                <span><b>{describeSession(interruptedWorking)}</b><small>{interruptedWorking.lines.length} mặt hàng · {interruptedWorking.lines.reduce((sum, line) => sum + line.quantity, 0)} đơn vị · cập nhật {describeUpdatedAt(interruptedWorking.updatedAt)}</small></span>
-                <strong>Tiếp tục phiên này</strong>
-              </button>
-              <button type="button" className="display-hamper__session-discard" onClick={() => void discardInterruptedWorking()}>Bỏ phần thao tác gián đoạn</button>
-              <p className="display-hamper__session-hint">Xử lý phiên gián đoạn trước khi mở một phiên đã giữ khác. Bản đã giữ trước đó, nếu có, vẫn được bảo toàn.</p>
-            </section>
-          )}
-
-          <section className="display-hamper__session-group">
-            <div className="display-hamper__session-group-heading"><strong>Đã giữ để tiếp tục</strong><small>{savedSessions.length} phiên</small></div>
-            {savedSessions.length === 0 ? (
-              <div className="display-hamper__sessions-empty">Chưa có phiên nào được giữ lại.</div>
-            ) : (
-              <div className="display-hamper__session-list">
-                {savedSessions.map((session) => {
-                  const summary = calculateDisplayComposition(session.lines);
-                  return (
-                    <div className="display-hamper__session-row-wrap" key={session.sessionId}>
-                      <button type="button" className="display-hamper__session-row" disabled={Boolean(interruptedWorking)} onClick={() => resumeSavedSession(session)}>
-                        <span><b>{describeSession(session)}</b><small>{session.lines.length} mặt hàng · {summary.itemCount} đơn vị · {summary.total === null ? 'Chưa đủ dữ liệu giá' : money(summary.total)}<br />Giữ lúc {describeUpdatedAt(session.retainedAt)}</small></span>
-                        <strong>Mở phiên</strong>
-                      </button>
-                      <button type="button" className="display-hamper__session-delete" onClick={() => void deleteSavedSession(session.sessionId)} aria-label={'Xóa ' + describeSession(session)}><Trash2 size={15} /></button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-          <footer className="display-hamper__session-footer">
-            <button type="button" className="display-hamper__secondary" onClick={() => void closeSessionSwitcher()}>Đóng</button>
-            <button type="button" className="display-hamper__session-delete-all" disabled={savedSessions.length === 0} onClick={() => void deleteAllSavedSessions()}>Xóa tất cả phiên đã giữ</button>
-            <button type="button" className="display-hamper__primary" disabled={Boolean(interruptedWorking)} onClick={() => void closeSessionSwitcher()}>Bắt đầu phiên mới</button>
-          </footer>
-        </section>
-      </div>}
-
       {detail && <div ref={detailBackdropRef} className="display-hamper__sheet-backdrop display-hamper__detail-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) void closeProductDetail(true); }}>
         <section ref={detailDialogRef} className="display-hamper__detail-dialog" role="dialog" aria-modal={!reviewOpen} aria-hidden={reviewOpen ? "true" : undefined} aria-labelledby="display-detail-title">
           {basketElement}
@@ -1003,12 +984,10 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
           <div className="display-hamper__detail-add">
             <div className="display-hamper__quantity"><button type="button" onClick={() => setDetailQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng"><Minus size={14} /></button><b>{detailQuantity}</b><button type="button" onClick={() => setDetailQuantity((value) => value + 1)} aria-label="Tăng số lượng"><Plus size={14} /></button></div>
             <div className="display-hamper__add-control">
-              <button ref={addButtonRef} type="button" className={'display-hamper__add' + (addAccepted ? ' is-accepted' : '')} disabled={detailUnavailable || detail.identityAmbiguous || (detail.stock !== null && detail.stock <= 0)} onClick={() => void addToHamper()}><span className="display-hamper__add-icon">{addAccepted ? <Check size={16} /> : <Plus size={16} />}</span><span>Thêm vào Giỏ Hamper</span></button>
-              {(detailUnavailable || detail.identityAmbiguous || detail.stock === null || detail.stock <= 0) && <div key={detailUnavailable ? 'missing' : detail.identityAmbiguous ? 'ambiguous' : detail.stock === null ? 'unknown-stock' : 'out-of-stock'} className={'display-hamper__add-state ' + (detailUnavailable || detail.identityAmbiguous || detail.stock === null ? 'is-warning' : 'is-unavailable')} role="status">
-                <span aria-hidden="true">{detailUnavailable || detail.identityAmbiguous || detail.stock === null ? '!' : '○'}</span>
-                <strong>{detailUnavailable ? 'Không còn trong snapshot' : detail.identityAmbiguous ? 'Cần xác minh định danh' : detail.stock === null ? 'Chưa có dữ liệu tồn' : 'Hết hàng'}</strong>
-                <small>{detailUnavailable ? 'Đóng chi tiết và tìm lại sản phẩm từ nguồn hiện tại.' : detail.identityAmbiguous ? 'Không tự chọn hoặc gộp dòng hàng trùng định danh.' : detail.stock === null ? 'Tồn kho chưa xác định; hệ thống không tự suy diễn là còn hàng.' : 'Tồn snapshot bằng 0; không thể thêm mới.'}</small>
-              </div>}
+              <button ref={addButtonRef} type="button" className={'display-hamper__add' + (addAccepted ? ' is-accepted' : '') + (detailUnavailable || detail.identityAmbiguous || (detail.stock !== null && detail.stock <= 0) ? ' is-unavailable' : detail.stock === null ? ' is-warning' : '')} disabled={detailUnavailable || detail.identityAmbiguous || (detail.stock !== null && detail.stock <= 0)} onClick={() => void addToHamper()} aria-live="polite">
+                <span className="display-hamper__add-icon">{addAccepted ? <Check size={16} /> : detailUnavailable || detail.identityAmbiguous || (detail.stock !== null && detail.stock <= 0) ? <X size={16} /> : <Plus size={16} />}</span>
+                <span>{addAccepted ? 'Đã thêm vào giỏ' : detailUnavailable ? 'Nguồn không còn' : detail.identityAmbiguous ? 'Cần xác minh' : detail.stock === null ? 'Thêm · tồn chưa rõ' : detail.stock <= 0 ? 'Hết hàng' : 'Thêm vào Giỏ Hamper'}</span>
+              </button>
             </div>
           </div>
           </div>

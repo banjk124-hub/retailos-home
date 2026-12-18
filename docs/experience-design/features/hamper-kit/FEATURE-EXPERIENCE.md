@@ -482,3 +482,10 @@ The follow-up implementation extends the established Display workspace rather th
 
 The canonical behavioral details and boundaries are in [VS-01B-02 §18](../../../seasonal/hamper/view-specs/VS-01B-02-DISPLAY-WORKSPACE.md). Implementation evidence and verification status are tracked in [Implementation Status §25](../../../seasonal/hamper/IMPLEMENTATION_STATUS.md). The follow-up branch is not considered accepted until final-head CI, responsive review, physical-device testing and owner review are complete.
 
+
+
+### Corrective Display breakpoint and session contract — 2026-12-19
+
+Detail and Basket share business semantics but not one scaled layout. Mobile uses a full-height Detail surface with a compact Basket rail and independently scrolling product content; Desktop uses a bounded dialog where Basket occupies a shallow top rail and expanded Basket yields height to Detail. Neither breakpoint may allow Basket to cover product identity, price or stock.
+
+Working Sessions are a compact dropdown anchored to Gift with care, not a modal or full view. Outside click and Escape dismiss it. The dropdown exposes only session selection, per-session delete, delete-all-retained and start-new actions. Add availability is rendered inside the Add button itself; no separate state paragraph/card is permitted.
