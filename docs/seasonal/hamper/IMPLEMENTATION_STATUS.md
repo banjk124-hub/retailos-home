@@ -365,14 +365,14 @@ CI #4329 passed: local-equivalent preflight/Hamper contracts and fixtures, TypeS
 
 ## 25. Follow-up runtime reconciliation — Detail/Basket, Add state and Working Sessions — 2026-12-19
 
-Branch: fix/hamper-detail-basket-ed-sessions. This is a follow-up to the merged Display baseline; it is not a Production deployment or owner acceptance.
+PR #391: https://github.com/banjk124-hub/retailos-home/pull/391. Branch: fix/hamper-detail-basket-ed-sessions. Final recorded source head at this checkpoint: d724e5a0142aa7019ed8a02b4ae71a2eb624450b. This is a follow-up to the merged Display baseline; it is not a Production deployment or owner acceptance.
 
 ### Source changes
 - Product Detail dialog no longer clips overflow at its outer boundary. The Detail sheet reserves vertical space for the compact Basket rail.
 - Basket detail-context is now a full-width compact rail with responsive panel limits and hover/focus elevation. The summary remains visible and retains line count, unit count and total/unresolved state.
 - Removed the repeated line-count/total block from the expanded Basket footer; the persistent compact summary remains the canonical summary.
 - New Basket lines receive a localized entrance; summary total changes receive localized value feedback. Existing quantity and line-price feedback remain.
-- Product availability/identity/source-blocking states are rendered inside the Add component rather than as separate blocking-note paragraphs.
+- Product availability/identity/source-blocking states are rendered inside the Add component rather than as separate blocking-note paragraphs; unknown stock remains a distinct non-blocking state and is not inferred as available.
 - Removed repeated source identity from the Detail identifier row; source update metadata remains separate.
 - Session access is anchored to the Gift with care seal with a session-count badge. Retained sessions gain per-session deletion and a bulk-delete control.
 - Added an atomic IndexedDB bulk delete for retained sessions. It operates only on the retained-session store and does not clear the active Working State store.
@@ -385,7 +385,7 @@ Branch: fix/hamper-detail-basket-ed-sessions. This is a follow-up to the merged 
 - Existing keep/discard/stay flow remains the authority for active work.
 
 ### Verification state
-- CI and build evidence must be read from the final head SHA, not inherited from the prior merged PR.
+- No CI workflow run or status check was returned for the recorded head at the time of this checkpoint; do not treat the prior PR's CI as evidence for this branch. CI and build evidence must be read from the final head SHA.
 - Responsive CSS and source-level tests do not prove physical iOS/Android behavior.
 - Open gates: visual review of Detail/Basket reciprocal space, session popover behavior, long-content layout, all motion states, interruption/Reduced Motion, and owner acceptance.
 
