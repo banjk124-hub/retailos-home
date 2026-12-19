@@ -3,6 +3,7 @@ import { ArrowLeft, Barcode, Check, ChevronRight, Minus, Plus, Search, Trash2, X
 import type { RetailPlatform } from '../../../shared/platform/platformCapabilities';
 import type { CameraLeaseRequest } from '../../../shared/services/cameraSession';
 import { DisplaySeasonalScanner } from './DisplaySeasonalScanner';
+import { DisplayHamperDetailPresentation } from './DisplayHamperDetailPresentation';
 import { calculateDisplayComposition } from './displayWorkingState';
 import type {
   DisplayProduct,
@@ -48,6 +49,7 @@ export interface DisplayHamperPresentationProps {
   discardInterruptedWorking: () => void | Promise<void>;
   deleteSavedSession: (sessionId: string) => void | Promise<void>;
   deleteAllSavedSessions: () => void | Promise<void>;
+  platform: RetailPlatform;
   detail: DisplayProduct | null;
   detailBackdropRef: Ref<HTMLDivElement>;
   detailDialogRef: Ref<HTMLElement>;
@@ -94,6 +96,7 @@ function describeUpdatedAt(value: string): string {
 }
 
 function DisplayHamperExperienceView({
+  platform,
   workingStateReady, savingWorkingState, lines, itemCount, total, requestBack,
   sessionSwitcherOpen, openSessionSwitcher, savedSessions, interruptedWorking,
   query, setQuery, scannerAvailable, openScanner, scannerNotice, workingStateError,
@@ -216,45 +219,49 @@ function DisplayHamperExperienceView({
         </section>
       </div>}
 
-      {detail && <div ref={detailBackdropRef} className="display-hamper__sheet-backdrop display-hamper__detail-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) void closeProductDetail(true); }}>
-        <section ref={detailDialogRef} className="display-hamper__detail-dialog" role="dialog" aria-modal={!reviewOpen} aria-hidden={reviewOpen ? "true" : undefined} aria-labelledby="display-detail-title">
-          {basketElement}
-          <div className="display-hamper__sheet">
-          <div className="display-hamper__sheet-handle" />
-          <button type="button" className="display-hamper__sheet-close" data-dialog-initial-focus onClick={() => void closeProductDetail(true)} aria-label="Đóng chi tiết"><X size={18} /></button>
-          <span className="display-hamper__detail-kicker">PRODUCT DETAIL · {detail.source || 'SEASONAL'}</span>
-          <h2 id="display-detail-title">{detail.name}</h2>
-          <div className="display-hamper__detail-identifiers"><span>Goldcode <b>{detail.goldcode || '—'}</b></span><span>Barcode <b>{detail.barcode || '—'}</b></span></div>
-          <div className="display-hamper__detail-price">
-            <div>
-              <span>{detail.displayPrice.presentation === 'discount' ? 'Giá chương trình' : detail.displayPrice.presentation === 'special' ? 'Giá thường' : 'Giá bán'}</span>
-              <strong>{detail.displayPrice.effectiveUnitPrice === null ? 'Chưa xác định' : money(detail.displayPrice.effectiveUnitPrice)}</strong>
-              {detail.displayPrice.presentation === 'discount' && detail.displayPrice.discountPercentage !== null && detail.displayPrice.regularUnitPrice !== null
-                && <small className="display-hamper__discount-detail"><s>{money(detail.displayPrice.regularUnitPrice)}</s> · Giảm {detail.displayPrice.discountPercentage}%</small>}
-            </div>
-            <div className="display-hamper__detail-stock">
-              <span>Tình trạng hàng</span>
-              <strong className={stockTone(detail.stock)}>{describeStock(detail.stock)}</strong>
-            </div>
+      {detail && <DisplayHamperDetailPresentation
+        platform={platform}
+        backdropRef={detailBackdropRef}
+        dialogRef={detailDialogRef}
+        basket={basketElement}
+        close={() => void closeProductDetail(true)}
+        content={
+        <div className="display-hamper__sheet">
+        <div className="display-hamper__sheet-handle" />
+        <button type="button" className="display-hamper__sheet-close" data-dialog-initial-focus onClick={() => void closeProductDetail(true)} aria-label="Đóng chi tiết"><X size={18} /></button>
+        <span className="display-hamper__detail-kicker">PRODUCT DETAIL · {detail.source || 'SEASONAL'}</span>
+        <h2 id="display-detail-title">{detail.name}</h2>
+        <div className="display-hamper__detail-identifiers"><span>Goldcode <b>{detail.goldcode || '—'}</b></span><span>Barcode <b>{detail.barcode || '—'}</b></span></div>
+        <div className="display-hamper__detail-price">
+          <div>
+            <span>{detail.displayPrice.presentation === 'discount' ? 'Giá chương trình' : detail.displayPrice.presentation === 'special' ? 'Giá thường' : 'Giá bán'}</span>
+            <strong>{detail.displayPrice.effectiveUnitPrice === null ? 'Chưa xác định' : money(detail.displayPrice.effectiveUnitPrice)}</strong>
+            {detail.displayPrice.presentation === 'discount' && detail.displayPrice.discountPercentage !== null && detail.displayPrice.regularUnitPrice !== null
+              && <small className="display-hamper__discount-detail"><s>{money(detail.displayPrice.regularUnitPrice)}</s> · Giảm {detail.displayPrice.discountPercentage}%</small>}
           </div>
-          {detail.displayPrice.promotionNote && <p className="display-hamper__promotion-note">{detail.displayPrice.promotionNote}</p>}
-          {detail.displayPrice.raw && <details className="display-hamper__source-price"><summary>Thông tin giá nguồn</summary><p>{detail.displayPrice.raw}</p></details>}
-          {detail.information && <section className="display-hamper__detail-information"><span>THÔNG TIN SẢN PHẨM</span><p>{detail.information}</p></section>}
-          <div className="display-hamper__detail-source"><span>Cập nhật nguồn</span><b>{detail.sourceUpdatedAt || 'Không có thông tin'}</b><span>Định danh</span><b>{detail.identityAmbiguous ? 'Chưa đủ duy nhất · Không thể chọn' : detail.identityMode}</b></div>
-          <div className="display-hamper__detail-add">
-            <div className="display-hamper__quantity"><button type="button" onClick={() => setDetailQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng"><Minus size={14} /></button><b>{detailQuantity}</b><button type="button" onClick={() => setDetailQuantity((value) => value + 1)} aria-label="Tăng số lượng"><Plus size={14} /></button></div>
-            <div className="display-hamper__add-control">
-              <button ref={addButtonRef} type="button" className={'display-hamper__add' + (addAccepted ? ' is-accepted' : '')} disabled={detailUnavailable || detail.identityAmbiguous || (detail.stock !== null && detail.stock <= 0)} onClick={() => void addToHamper()}><span className="display-hamper__add-icon">{addAccepted ? <Check size={16} /> : <Plus size={16} />}</span><span>Thêm vào Giỏ Hamper</span></button>
-              {(detailUnavailable || detail.identityAmbiguous || detail.stock === null || detail.stock <= 0) && <div key={detailUnavailable ? 'missing' : detail.identityAmbiguous ? 'ambiguous' : detail.stock === null ? 'unknown-stock' : 'out-of-stock'} className={'display-hamper__add-state ' + (detailUnavailable || detail.identityAmbiguous || detail.stock === null ? 'is-warning' : 'is-unavailable')} role="status">
-                <span aria-hidden="true">{detailUnavailable || detail.identityAmbiguous || detail.stock === null ? '!' : '○'}</span>
-                <strong>{detailUnavailable ? 'Không còn trong snapshot' : detail.identityAmbiguous ? 'Cần xác minh định danh' : detail.stock === null ? 'Chưa có dữ liệu tồn' : 'Hết hàng'}</strong>
-                <small>{detailUnavailable ? 'Đóng chi tiết và tìm lại sản phẩm từ nguồn hiện tại.' : detail.identityAmbiguous ? 'Không tự chọn hoặc gộp dòng hàng trùng định danh.' : detail.stock === null ? 'Tồn kho chưa xác định; hệ thống không tự suy diễn là còn hàng.' : 'Tồn snapshot bằng 0; không thể thêm mới.'}</small>
-              </div>}
-            </div>
+          <div className="display-hamper__detail-stock">
+            <span>Tình trạng hàng</span>
+            <strong className={stockTone(detail.stock)}>{describeStock(detail.stock)}</strong>
           </div>
+        </div>
+        {detail.displayPrice.promotionNote && <p className="display-hamper__promotion-note">{detail.displayPrice.promotionNote}</p>}
+        {detail.displayPrice.raw && <details className="display-hamper__source-price"><summary>Thông tin giá nguồn</summary><p>{detail.displayPrice.raw}</p></details>}
+        {detail.information && <section className="display-hamper__detail-information"><span>THÔNG TIN SẢN PHẨM</span><p>{detail.information}</p></section>}
+        <div className="display-hamper__detail-source"><span>Cập nhật nguồn</span><b>{detail.sourceUpdatedAt || 'Không có thông tin'}</b><span>Định danh</span><b>{detail.identityAmbiguous ? 'Chưa đủ duy nhất · Không thể chọn' : detail.identityMode}</b></div>
+        <div className="display-hamper__detail-add">
+          <div className="display-hamper__quantity"><button type="button" onClick={() => setDetailQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng"><Minus size={14} /></button><b>{detailQuantity}</b><button type="button" onClick={() => setDetailQuantity((value) => value + 1)} aria-label="Tăng số lượng"><Plus size={14} /></button></div>
+          <div className="display-hamper__add-control">
+            <button ref={addButtonRef} type="button" className={'display-hamper__add' + (addAccepted ? ' is-accepted' : '')} disabled={detailUnavailable || detail.identityAmbiguous || (detail.stock !== null && detail.stock <= 0)} onClick={() => void addToHamper()}><span className="display-hamper__add-icon">{addAccepted ? <Check size={16} /> : <Plus size={16} />}</span><span>Thêm vào Giỏ Hamper</span></button>
+            {(detailUnavailable || detail.identityAmbiguous || detail.stock === null || detail.stock <= 0) && <div key={detailUnavailable ? 'missing' : detail.identityAmbiguous ? 'ambiguous' : detail.stock === null ? 'unknown-stock' : 'out-of-stock'} className={'display-hamper__add-state ' + (detailUnavailable || detail.identityAmbiguous || detail.stock === null ? 'is-warning' : 'is-unavailable')} role="status">
+              <span aria-hidden="true">{detailUnavailable || detail.identityAmbiguous || detail.stock === null ? '!' : '○'}</span>
+              <strong>{detailUnavailable ? 'Không còn trong snapshot' : detail.identityAmbiguous ? 'Cần xác minh định danh' : detail.stock === null ? 'Chưa có dữ liệu tồn' : 'Hết hàng'}</strong>
+              <small>{detailUnavailable ? 'Đóng chi tiết và tìm lại sản phẩm từ nguồn hiện tại.' : detail.identityAmbiguous ? 'Không tự chọn hoặc gộp dòng hàng trùng định danh.' : detail.stock === null ? 'Tồn kho chưa xác định; hệ thống không tự suy diễn là còn hàng.' : 'Tồn snapshot bằng 0; không thể thêm mới.'}</small>
+            </div>}
           </div>
-        </section>
-      </div>}
+        </div>
+        </d
+        }
+      />}
 
       {reviewOpen && <div className="display-hamper__sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) void closeReview(); }}>
         <section className="display-hamper__review" role="dialog" aria-modal="true" aria-labelledby="display-review-title">
@@ -293,17 +300,17 @@ function DisplayHamperExperienceView({
 
 }
 
-export function DisplayHamperDesktopPresentation(props: DisplayHamperPresentationProps) {
-  return <DisplayHamperExperienceView {...props} />;
+export function DisplayHamperDesktopPresentation(props: Omit<DisplayHamperPresentationProps, 'platform'>) {
+  return <DisplayHamperExperienceView platform="desktop" {...props} />;
 }
 
-export function DisplayHamperMobilePresentation(props: DisplayHamperPresentationProps) {
-  return <DisplayHamperExperienceView {...props} />;
+export function DisplayHamperMobilePresentation(props: Omit<DisplayHamperPresentationProps, 'platform'>) {
+  return <DisplayHamperExperienceView platform="mobile" {...props} />;
 }
 
 export function DisplayHamperPresentationRoot({ platform, ...props }: PresentationRootProps) {
   if (platform === 'desktop') return <DisplayHamperDesktopPresentation {...props} />;
   if (platform === 'mobile') return <DisplayHamperMobilePresentation {...props} />;
-  // Tablet remains review-required and uses the compatibility renderer without claiming support.
-  return <DisplayHamperExperienceView {...props} />;
+  // Tablet remains review-required and uses the diagnostic compatibility renderer.
+  return <DisplayHamperExperienceView platform={platform} {...props} />;
 }
