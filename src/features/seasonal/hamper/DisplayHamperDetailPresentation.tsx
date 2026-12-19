@@ -8,6 +8,7 @@ type Props = {
   basket: ReactNode;
   content: ReactNode;
   close: () => void;
+  covered: boolean;
 };
 
 /**
@@ -23,6 +24,7 @@ export function DisplayHamperDetailPresentation({
   basket,
   content,
   close,
+  covered,
 }: Props) {
   const composition = platform === 'desktop'
     ? 'display-hamper__detail-layout display-hamper__detail-layout--desktop'
@@ -44,7 +46,8 @@ export function DisplayHamperDetailPresentation({
         ref={dialogRef}
         className="display-hamper__detail-dialog"
         role="dialog"
-        aria-modal="true"
+        aria-modal={!covered}
+        aria-hidden={covered || undefined}
         aria-labelledby="display-detail-title"
         tabIndex={-1}
       >
