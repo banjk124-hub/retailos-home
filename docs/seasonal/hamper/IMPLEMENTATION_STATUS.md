@@ -4,7 +4,7 @@
 **Verified DEV runtime baseline:** `b589434efea7dbcbd5f7303347c3936d5187a82e` (PR #391 merge; exact pre-PR #392 source).  
 **Exact-baseline CI:** [run 50361375447](https://github.com/banjk124-hub/retailos-home/actions/runs/50361375447) — SUCCESS on the exact runtime SHA.  
 **Recovery:** PR #392 changes are excluded from current main; the post-#392 tree is preserved on `recovery/backup-main-after-pr392-2026-12-19` at `37100a4f8657a81efbf77ab4b5b697bf714aacbb`.  
-**Runtime status:** HMP-VS-00 remains closed for its defined landing/workspace scope. Display VS-01 runtime from PR #390 and PR #391 is present. Phase 2A source/platform forensic audit is complete; independent Desktop/Mobile presentation, rendered geometry, session UX and owner/device acceptance remain open.  
+**Runtime status:** HMP-VS-00 remains closed for its defined landing/workspace scope. Display VS-01 runtime from PR #390 and PR #391 is present. Phase 2A source/platform audit is complete. Phase 2B has a documented shared-state/platform-presentation boundary and a source-confirmed Basket/Scanner Escape ownership correction; no visual/layout change was made. Independent presentation-tree extraction, rendered geometry, session UX and owner/device acceptance remain open.  
 **Data boundary:** Seasonal-derived Display projection and local Working State/Working Sessions are implemented in the restored source. No authoritative Hamper commit, stock reservation/decrement, POS integration, Supabase business write or Production deployment is claimed.
 
 ## 1. Verified current source state — 2026-12-19
