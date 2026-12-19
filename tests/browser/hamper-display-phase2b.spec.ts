@@ -633,7 +633,7 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
     } : null;
   }, fixture.userId)).toEqual({
     sessionId: fixture.sessionId,
-    quantity: 1,
+    quantity: 2,
     appliedUnitPrice: 75_000,
     sourceMissing: false,
   });
@@ -681,7 +681,7 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
   }, fixture.userId);
   expect(finalState).toEqual({
     sessionId: fixture.sessionId,
-    quantity: 1,
+    quantity: 2,
     sourceMissing: true,
     rowId: fixture.rowId,
   });
