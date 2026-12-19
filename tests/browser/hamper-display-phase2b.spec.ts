@@ -1,0 +1,289 @@
+import { expect, test } from '@playwright/test';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { authTestProfiles, seedAuthenticatedSession } from './auth-fixtures';
+
+const seasonalHeaders = [
+  'NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN',
+  'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ',
+];
+
+const viewportMatrix = [
+  { id: 'desktop-1440x900', width: 1440, height: 900 },
+  { id: 'desktop-1280x720', width: 1280, height: 720 },
+  { id: 'desktop-1024x768', width: 1024, height: 768 },
+  { id: 'mobile-390x844', width: 390, height: 844 },
+  { id: 'mobile-360x800', width: 360, height: 800 },
+  { id: 'mobile-320x568', width: 320, height: 568 },
+  { id: 'mobile-landscape-844x390', width: 844, height: 390 },
+] as const;
+
+async function seedHamperFixture(page: import('@playwright/test').Page) {
+  return page.evaluate(async ({ userId }) => {
+    const releaseId = 'hmp-phase2b-fixture-r1';
+    const snapshotDate = '2026-12-19';
+    const cachedAt = '2026-12-19T08:00:00.000Z';
+    const seasonalModuleUrl = '/src/features/seasonal/data/seasonalCatalogCache.ts';
+    const displayModuleUrl = '/src/features/seasonal/hamper/displayHamperData.ts';
+    const seasonal = await import(/* @vite-ignore */ seasonalModuleUrl);
+    const sourceRows = seasonal.parseSeasonalCatalogRows([
+      ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'],
+      ['FIXTURE', '00012345', 'HMP PHASE 2B PRODUCT', '8931234567890', '12', '100000', '2026-12-19', 'Seeded Seasonal fixture product', '', '', 'SPOT: 80.000'],
+      ['FIXTURE', '00012346', 'HMP PHASE 2B SECOND PRODUCT', '8931234567891', '7', '50000', '2026-12-19', 'Second fixture row for search and result geometry', '', '', 'THƯỜNG: 50.000'],
+    ]);
+    await seasonal.commitSeasonalCatalogCache({
+      source: {
+        moduleId: 'dataset:ton-gia',
+        datasetId: 'ton-gia',
+        releaseId,
+        snapshotDate,
+        cachedAt,
+        commitId: 'hmp-phase2b-fixture-commit-r1',
+        schemaVersion: '1',
+        data: { fixture: 'hamper-phase2b' },
+      },
+      products: sourceRows,
+    });
+
+    const display = await import(/* @vite-ignore */ displayModuleUrl);
+    await display.reconcileDisplayCatalog();
+    const catalog = await display.getDisplayCatalogSnapshot();
+    if (!catalog || catalog.meta.sourceReleaseId !== releaseId || catalog.products.length !== 2) {
+      throw new Error('Seeded Display catalog failed read-back verification.');
+    }
+    const product = catalog.products.find((row: { goldcode: string }) => row.goldcode === '00012345');
+    if (!product) throw new Error('Seeded Hamper fixture product is missing.');
+
+    const now = '2026-12-19T08:05:00.000Z';
+    const sessionId = 'hmp-phase2b-interrupted-session';
+    await display.saveDisplayActiveWorkingState({
+      userId,
+      sessionId,
+      createdAt: now,
+      updatedAt: now,
+      sourceReleaseId: releaseId,
+      sourceSnapshotDate: snapshotDate,
+      lines: [{
+        rowId: product.rowId,
+        name: product.name,
+        goldcode: product.goldcode,
+        barcode: product.barcode,
+        quantity: 1,
+        appliedUnitPrice: product.displayPrice.effectiveUnitPrice,
+        regularUnitPrice: product.displayPrice.regularUnitPrice,
+        discountPercentage: product.displayPrice.discountPercentage,
+        rawDisplayPrice: product.displayPrice.raw,
+        promotionNote: product.displayPrice.promotionNote,
+        pricePresentation: product.displayPrice.presentation,
+        sourceFingerprint: product.sourceFingerprint,
+        stockAtSelection: product.stock,
+        collectionState: 'not-collected',
+        sourceMissing: false,
+      }],
+    });
+    const active = await display.readDisplayActiveWorkingState(userId);
+    if (!active || active.sessionId !== sessionId || active.lines.length !== 1) {
+      throw new Error('Seeded local Working State failed read-back verification.');
+    }
+    return {
+      releaseId,
+      snapshotDate,
+      sessionId,
+      rowId: product.rowId,
+      productName: product.name,
+      userId,
+      price: product.displayPrice.effectiveUnitPrice,
+    };
+  }, { userId: authTestProfiles.owner.userId });
+}
+
+async function captureGeometry(page: import('@playwright/test').Page, viewport: { id: string; width: number; height: number }) {
+  return page.evaluate(({ id }) => {
+    const selectors = [
+      '.hamper-display-overlay',
+      '.display-hamper',
+      '.display-hamper__top',
+      '.display-hamper__intro',
+      '.display-hamper__toolbar',
+      '.display-hamper__body',
+      '.display-hamper__catalog',
+      '.display-hamper__results',
+      '.display-hamper-basket',
+      '.display-hamper-basket__summary',
+      '.display-hamper-basket__panel',
+      '.display-hamper-basket__lines',
+      '.display-hamper__detail-dialog',
+      '.display-hamper__session-switcher',
+      '.display-hamper__review',
+    ];
+    const properties = [
+      'display', 'position', 'width', 'height', 'min-width', 'max-width',
+      'min-height', 'max-height', 'padding', 'margin', 'gap', 'overflow',
+      'overflow-x', 'overflow-y', 'flex', 'grid-template-columns', 'z-index',
+      'transform', 'opacity', 'visibility',
+    ];
+    const nodes = selectors.flatMap((selector) => {
+      const element = document.querySelector<HTMLElement>(selector);
+      if (!element) return [];
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return [{
+        selector,
+        rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height, top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left },
+        scroll: { clientWidth: element.clientWidth, scrollWidth: element.scrollWidth, clientHeight: element.clientHeight, scrollHeight: element.scrollHeight, scrollTop: element.scrollTop },
+        computed: Object.fromEntries(properties.map((property) => [property, style.getPropertyValue(property)])),
+      }];
+    });
+
+    const matchedRules: Array<{ selector: string; stylesheet: string; condition: string; declarations: Record<string, string> }> = [];
+    const targets = selectors.flatMap((selector) => {
+      const element = document.querySelector<HTMLElement>(selector);
+      return element ? [{ selector, element }] : [];
+    });
+    const walk = (rules: CSSRuleList, stylesheet: string, condition: string, active: boolean) => {
+      for (const rule of Array.from(rules)) {
+        if (rule instanceof CSSStyleRule) {
+          if (!active) continue;
+          const declarations = Object.fromEntries(Array.from(rule.style)
+            .filter((property) => properties.includes(property))
+            .map((property) => [property, rule.style.getPropertyValue(property).trim()]));
+          if (!Object.keys(declarations).length) continue;
+          for (const target of targets) {
+            try {
+              if (target.element.matches(rule.selectorText)) {
+                matchedRules.push({ selector: rule.selectorText, stylesheet, condition, declarations });
+                break;
+              }
+            } catch { /* Ignore selectors unsupported by Element.matches, such as pseudo-elements. */ }
+          }
+          continue;
+        }
+        if (!('cssRules' in rule)) continue;
+        const group = rule as CSSGroupingRule & { conditionText?: string };
+        const nextCondition = group.conditionText || group.constructor.name;
+        let nextActive = active;
+        if (rule instanceof CSSMediaRule) nextActive = active && window.matchMedia(rule.conditionText).matches;
+        if (rule instanceof CSSSupportsRule) nextActive = active && CSS.supports(rule.conditionText);
+        try { walk(group.cssRules, stylesheet, [condition, nextCondition].filter(Boolean).join(' > '), nextActive); }
+        catch { /* A stylesheet may expose a nested rule list that Chromium denies. */ }
+      }
+    };
+    for (const sheet of Array.from(document.styleSheets)) {
+      try { walk(sheet.cssRules, sheet.href ?? 'inline', '', true); }
+      catch { /* Cross-origin stylesheets are recorded by computed styles, not readable CSSOM. */ }
+    }
+
+    const width = document.documentElement.clientWidth;
+    const height = document.documentElement.clientHeight;
+    return {
+      viewport: { id, width, height, devicePixelRatio: window.devicePixelRatio },
+      document: {
+        clientWidth: width,
+        scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+        clientHeight: height,
+        scrollHeight: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight),
+        horizontalOverflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - width,
+      },
+      nodes,
+      matchedRules,
+      duplicateIds: Array.from(document.querySelectorAll('[id]')).map((element) => element.id)
+        .filter((value, index, all) => all.indexOf(value) !== index),
+    };
+  }, { id: viewport.id });
+}
+
+test('Hamper Display resumes deterministic Seasonal cache and Working State across the viewport evidence matrix', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  const runtimeErrors: string[] = [];
+  page.on('pageerror', (error) => runtimeErrors.push(error.message));
+  page.on('console', (message) => { if (message.type() === 'error') runtimeErrors.push(message.text()); });
+
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+
+  const fixture = await seedHamperFixture(page);
+  expect(fixture.releaseId).toBe('hmp-phase2b-fixture-r1');
+  expect(fixture.price).toBe(80_000);
+
+  await page.locator('.seasonal-launcher--tet').click();
+  await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+  await expect(page.locator('.hamper-workspace')).toBeVisible();
+  await page.locator('.hamper-capability--display').click();
+  await expect(page.locator('.hamper-display-overlay--open')).toBeVisible();
+  await expect(page.locator('.display-hamper')).toBeVisible();
+  await expect(page.locator('.display-hamper').getByText('HMP PHASE 2B PRODUCT')).toHaveCount(0);
+
+  const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
+  await expect(search).toBeVisible();
+  await search.fill('HMP PHASE 2B PRODUCT');
+  await expect(page.locator('.display-hamper__result').filter({ hasText: fixture.productName })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc' });
+  await expect(sessions).toBeVisible();
+  await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+
+  const basket = page.locator('.display-hamper-basket');
+  await expect(basket).toBeVisible();
+  await expect(basket).toContainText('1 mặt hàng · 1 đơn vị');
+  await basket.locator('.display-hamper-basket__summary').click();
+  await expect(basket.locator('.display-hamper-basket__line')).toContainText(fixture.productName);
+
+  await basket.getByRole('button', { name: 'Rà soát giỏ' }).click();
+  const review = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
+  await expect(review).toBeVisible();
+  await expect(review).toContainText(fixture.productName);
+  await review.getByRole('button', { name: 'Đóng rà soát' }).click();
+  await expect(review).toHaveCount(0);
+
+  await page.locator('.display-hamper__result').filter({ hasText: fixture.productName }).click();
+  const detail = page.getByRole('dialog', { name: fixture.productName });
+  await expect(detail).toBeVisible();
+  await expect(detail).toContainText('80.000 ₫');
+  await detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' }).click();
+  await expect(detail).toHaveCount(0);
+  await expect(basket).toContainText('1 mặt hàng · 2 đơn vị');
+
+  await expect.poll(async () => page.evaluate(async (userId) => {
+    const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const state = await module.readDisplayActiveWorkingState(userId);
+    return state?.lines[0]?.quantity ?? 0;
+  }, fixture.userId)).toBe(2);
+
+  await basket.locator('.display-hamper-basket__summary').click();
+  await expect(basket.locator('.display-hamper-basket__line')).toContainText('2');
+
+  const geometry: unknown[] = [];
+  for (const viewport of viewportMatrix) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    const evidence = await captureGeometry(page, viewport);
+    geometry.push(evidence);
+
+    const root = evidence.nodes.find((node) => node.selector === '.display-hamper');
+    expect(root?.rect.width, viewport.id + ' Display width').toBeGreaterThan(0);
+    expect(root?.rect.height, viewport.id + ' Display height').toBeGreaterThan(0);
+    expect(evidence.duplicateIds, viewport.id + ' duplicate IDs').toEqual([]);
+
+    const outputDir = testInfo.outputPath('hamper-phase2b');
+    await mkdir(outputDir, { recursive: true });
+    const screenshotPath = testInfo.outputPath('hamper-phase2b', viewport.id + '.png');
+    const evidencePath = testInfo.outputPath('hamper-phase2b', viewport.id + '.json');
+    await page.screenshot({ path: screenshotPath, animations: 'disabled' });
+    await writeFile(evidencePath, JSON.stringify(evidence, null, 2));
+    await testInfo.attach(viewport.id + '-geometry', { path: evidencePath, contentType: 'application/json' });
+    await testInfo.attach(viewport.id + '-viewport', { path: screenshotPath, contentType: 'image/png' });
+  }
+
+  expect(runtimeErrors, 'Hamper browser runtime errors').toEqual([]);
+  const geometryDir = testInfo.outputPath('hamper-phase2b');
+  await writeFile(testInfo.outputPath('hamper-phase2b-summary.json'), JSON.stringify({
+    fixture,
+    viewportMatrix,
+    geometry,
+    runtimeErrors,
+  }, null, 2));
+  await mkdir(geometryDir, { recursive: true });
+});
