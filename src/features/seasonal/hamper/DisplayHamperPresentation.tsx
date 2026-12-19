@@ -5,6 +5,7 @@ import type { CameraLeaseRequest } from '../../../shared/services/cameraSession'
 import { DisplaySeasonalScanner } from './DisplaySeasonalScanner';
 import { DisplayHamperDetailPresentation } from './DisplayHamperDetailPresentation';
 import { DisplayHamperSessionPresentation } from './DisplayHamperSessionPresentation';
+import { DisplayHamperDecisionPresentation } from './DisplayHamperDecisionPresentation';
 import { calculateDisplayComposition } from './displayWorkingState';
 import type {
   DisplayProduct,
@@ -265,8 +266,7 @@ function DisplayHamperExperienceView({
         }
       />}
 
-      {reviewOpen && <div className="display-hamper__sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) void closeReview(); }}>
-        <section ref={reviewDialogRef} className="display-hamper__review" role="dialog" aria-modal="true" aria-labelledby="display-review-title">
+      {reviewOpen && <DisplayHamperDecisionPresentation platform={platform} kind="review" dialogRef={reviewDialogRef} labelledBy="display-review-title" onBackdropDismiss={() => void closeReview()}>
           <button type="button" className="display-hamper__sheet-close" onClick={() => void closeReview()} aria-label="Đóng rà soát"><X size={18} /></button>
           <span>WORKING SESSION · REVIEW</span><h2 id="display-review-title">Rà soát Giỏ Hamper</h2>
           <p>{itemCount} đơn vị · {lines.length} mặt hàng · {total === null ? 'Tổng chưa thể xác định' : money(total)}.</p>
@@ -275,11 +275,9 @@ function DisplayHamperExperienceView({
           <button type="button" className="display-hamper__secondary" onClick={() => void closeReview()}>Quay lại Giỏ Hamper</button>
           <button type="button" className="display-hamper__commit" disabled>Commit chưa khả dụng</button>
           <small>Không giả lập thành công: commit cần trusted site scope và quyền ghi được xác thực phía server.</small>
-        </section>
-      </div>}
+        </DisplayHamperDecisionPresentation>}
 
-      {exitPrompt && <div className="display-hamper__sheet-backdrop" role="presentation">
-        <section ref={exitDialogRef} className="display-hamper__exit-dialog" role="dialog" aria-modal="true" aria-labelledby="display-exit-title">
+      {exitPrompt && <DisplayHamperDecisionPresentation platform={platform} kind="exit" dialogRef={exitDialogRef} labelledBy="display-exit-title">
           <span>WORKING SESSION</span>
           <h2 id="display-exit-title">{exitPromptMode === 'exit' ? 'Rời không gian trưng bày?' : 'Đổi phiên làm việc?'}</h2>
           <p>{scopeId
@@ -293,8 +291,7 @@ function DisplayHamperExperienceView({
             {exitPromptMode === 'exit' ? 'Bỏ phiên đang làm và rời đi' : 'Bỏ phiên đang làm'}
           </button>
           <button type="button" className="display-hamper__secondary" onClick={() => void resolveExitPrompt('stay')}>Ở lại phiên hiện tại</button>
-        </section>
-      </div>}
+        </DisplayHamperDecisionPresentation>}
 
       {scannerOpen && <DisplaySeasonalScanner cameraLeaseRequest={cameraLeaseRequest} onDetected={handleScannerDetected} onClose={closeScanner} />}
     </div>
