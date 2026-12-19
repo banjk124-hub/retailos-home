@@ -145,13 +145,16 @@
 .display-hamper__detail-layout--mobile,
 .display-hamper__detail-layout--diagnostic {
   display: flex;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
   flex-direction: column;
   justify-content: flex-end;
   gap: 0;
   overflow: hidden;
 }
 
-.display-hamper__detail-dialog{display:flex;max-height:inherit;flex-direction:column;justify-content:flex-end;overflow:visible;margin:0 auto;pointer-events:auto}
+.display-hamper__detail-dialog{display:flex;height:100%;max-height:inherit;min-height:0;flex-direction:column;justify-content:flex-end;overflow:visible;margin:0 auto;pointer-events:auto}
 .display-hamper__sheet{position:relative;flex:0 1 auto;width:100%;min-height:0;max-height:min(calc(84dvh - 62px),758px);overflow:auto;padding:22px clamp(18px,3vw,28px) calc(20px + env(safe-area-inset-bottom));border:1px solid #ead9c7;border-bottom:0;border-radius:22px 22px 0 0;background:#fffaf4;box-shadow:0 -18px 60px rgba(20,10,10,.2);animation:display-sheet-enter 260ms cubic-bezier(.18,.82,.18,1) both}
 .display-hamper__sheet-handle{width:34px;height:4px;margin:-10px auto 18px;border-radius:99px;background:#d9c7b5}
 .display-hamper__sheet-close{position:absolute;top:16px;right:16px;z-index:2;display:grid;width:32px;height:32px;place-items:center;border:1px solid #ebded1;border-radius:50%;background:#fff;color:#673c3d;cursor:pointer;transition:transform 150ms cubic-bezier(.2,.85,.25,1.1),background 160ms ease,border-color 160ms ease}
