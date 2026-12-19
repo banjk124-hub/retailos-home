@@ -866,7 +866,8 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     const sheet = dialog?.querySelector<HTMLElement>('.display-hamper__sheet');
     const rail = dialog?.querySelector<HTMLElement>('.display-hamper__detail-basket-rail');
     const summary = basket?.querySelector<HTMLElement>('.display-hamper-basket__summary');
-    if (!dialog || !basket || !sheet || !rail || !summary) throw new Error('Detail/Basket composition is incomplete.');
+    const panel = basket?.querySelector<HTMLElement>('.display-hamper-basket__panel');
+    if (!dialog || !basket || !sheet || !rail || !summary || !panel) throw new Error('Detail/Basket composition is incomplete.');
     const rect = (element: HTMLElement) => {
       const value = element.getBoundingClientRect();
       return { top: value.top, right: value.right, bottom: value.bottom, left: value.left, width: value.width, height: value.height };
@@ -878,6 +879,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
       rail: rect(rail),
       basket: rect(basket),
       summary: rect(summary),
+      panel: rect(panel),
       sheet: rect(sheet),
       action: rect(dialog.querySelector<HTMLElement>('.display-hamper__detail-add')!),
       basketScrollWidth: basket.scrollWidth,
@@ -922,6 +924,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     expect(expanded.rail.height, viewport.id + ' expanded Basket rail stays within its parent allocation').toBeLessThanOrEqual(expanded.dialog.height * 0.38 + 2);
     expect(expanded.basket.bottom, viewport.id + ' expanded Basket bottom').toBeLessThanOrEqual(expanded.sheet.top + 1);
     expect(expanded.basket.height, viewport.id + ' expanded Basket remains bounded by the usable dialog').toBeLessThanOrEqual(expanded.dialog.height * 0.38 + 2);
+    expect(expanded.panel.height, viewport.id + ' animated Basket panel stays inside its measured allocation').toBeLessThanOrEqual(expanded.basket.height - expanded.summary.height + 2);
     expect(expanded.sheet.bottom, viewport.id + ' expanded sheet bottom').toBeLessThanOrEqual(viewport.height + 1);
     expect(expanded.sheet.bottom - expanded.action.bottom, viewport.id + ' expanded Detail hugs its last action without a reserved blank panel').toBeLessThanOrEqual(72);
     expect(expanded.documentWidth, viewport.id + ' expanded document width').toBeLessThanOrEqual(viewport.width + 1);
