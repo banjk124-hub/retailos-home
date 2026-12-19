@@ -870,6 +870,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
       basket: rect(basket),
       summary: rect(summary),
       sheet: rect(sheet),
+      action: rect(dialog.querySelector<HTMLElement>('.display-hamper__detail-add')!),
       basketScrollWidth: basket.scrollWidth,
       basketClientWidth: basket.clientWidth,
       basketClientLeft: basket.clientLeft,
@@ -896,6 +897,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     expect(collapsed.basket.height, viewport.id + ' collapsed Basket has no reserved blank panel').toBeLessThanOrEqual(collapsed.summary.height + 8);
     expect(collapsed.rail.height, viewport.id + ' collapsed rail hugs its summary').toBeLessThanOrEqual(collapsed.summary.height + 8);
     expect(collapsed.sheet.bottom, viewport.id + ' Detail sheet bottom').toBeLessThanOrEqual(viewport.height + 1);
+    expect(collapsed.sheet.bottom - collapsed.action.bottom, viewport.id + ' collapsed Detail hugs its last action instead of reserving viewport-height whitespace').toBeLessThanOrEqual(72);
     expect(collapsed.documentWidth, viewport.id + ' document width').toBeLessThanOrEqual(viewport.width + 1);
     expect(collapsed.basketScrollWidth, viewport.id + ' Basket horizontal content').toBeLessThanOrEqual(collapsed.basketClientWidth + 1);
 
@@ -912,6 +914,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     expect(expanded.basket.bottom, viewport.id + ' expanded Basket bottom').toBeLessThanOrEqual(expanded.sheet.top + 1);
     expect(expanded.basket.height, viewport.id + ' expanded Basket remains bounded by the usable dialog').toBeLessThanOrEqual(expanded.dialog.height * 0.38 + 2);
     expect(expanded.sheet.bottom, viewport.id + ' expanded sheet bottom').toBeLessThanOrEqual(viewport.height + 1);
+    expect(expanded.sheet.bottom - expanded.action.bottom, viewport.id + ' expanded Detail hugs its last action without a reserved blank panel').toBeLessThanOrEqual(72);
     expect(expanded.documentWidth, viewport.id + ' expanded document width').toBeLessThanOrEqual(viewport.width + 1);
     expect(expanded.basketScrollWidth, viewport.id + ' expanded Basket horizontal content').toBeLessThanOrEqual(expanded.basketClientWidth + 1);
     await expect(detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' })).toBeVisible();
