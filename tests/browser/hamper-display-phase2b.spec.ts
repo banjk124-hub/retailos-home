@@ -338,6 +338,7 @@ async function runHamperJourney(
   await page.locator('.display-hamper__result').filter({ hasText: fixture.productName }).click();
   const detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
+  await expect(detail).toHaveAttribute('data-detail-platform', platform);
   await expect(detail).toContainText('80.000 ₫');
   await expect(detail.locator('.display-hamper__detail-layout')).toHaveClass(new RegExp(platform === 'desktop' ? 'display-hamper__detail-layout--desktop' : 'display-hamper__detail-layout--mobile'));
   await expect(detail).toHaveAttribute('aria-modal', 'true');
