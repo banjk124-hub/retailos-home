@@ -694,3 +694,99 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
     rowId: fixture.rowId,
   });
 });
+
+
+test('Hamper Detail and Basket remain one bounded Mobile composition in portrait and landscape', async ({ page }) => {
+  test.setTimeout(90_000);
+  await emulatePlatform(page, 'mobile', 390, 844);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+
+  const fixture = await seedHamperFixture(page);
+  await page.locator('.seasonal-launcher--tet').click();
+  await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+  await page.locator('.hamper-capability--display').click();
+  await expect(page.locator('.display-hamper')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc' });
+  await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+
+  const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
+  await search.fill('HMP PHASE 2B PRODUCT');
+  const result = page.locator('.display-hamper__result').filter({ hasText: fixture.productName });
+  await expect(result).toBeVisible();
+  await result.click();
+
+  const detail = page.getByRole('dialog', { name: fixture.productName });
+  await expect(detail).toBeVisible();
+  const basket = detail.locator('.display-hamper-basket');
+  const summary = basket.locator('.display-hamper-basket__summary');
+  await expect(basket).toBeVisible();
+
+  const viewports = [
+    { id: 'portrait-390x844', width: 390, height: 844 },
+    { id: 'portrait-320x568', width: 320, height: 568 },
+    { id: 'landscape-844x390', width: 844, height: 390 },
+  ] as const;
+
+  const measure = async () => page.evaluate(() => {
+    const dialog = document.querySelector<HTMLElement>('.display-hamper__detail-dialog');
+    const basket = dialog?.querySelector<HTMLElement>('.display-hamper-basket');
+    const sheet = dialog?.querySelector<HTMLElement>('.display-hamper__sheet');
+    if (!dialog || !basket || !sheet) throw new Error('Detail/Basket composition is incomplete.');
+    const rect = (element: HTMLElement) => {
+      const value = element.getBoundingClientRect();
+      return { top: value.top, right: value.right, bottom: value.bottom, left: value.left, width: value.width, height: value.height };
+    };
+    return {
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      documentWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+      dialog: rect(dialog),
+      basket: rect(basket),
+      sheet: rect(sheet),
+      basketScrollWidth: basket.scrollWidth,
+      basketClientWidth: basket.clientWidth,
+    };
+  });
+
+  for (const viewport of viewports) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await expect(detail).toBeVisible();
+    await expect(summary).toHaveAttribute('aria-expanded', 'false');
+    const collapsed = await measure();
+    expect(collapsed.dialog.top, viewport.id + ' Detail top').toBeGreaterThanOrEqual(-1);
+    expect(collapsed.dialog.bottom, viewport.id + ' Detail bottom').toBeLessThanOrEqual(viewport.height + 1);
+    expect(collapsed.basket.top, viewport.id + ' Basket top').toBeGreaterThanOrEqual(-1);
+    expect(collapsed.basket.bottom, viewport.id + ' compact Basket bottom').toBeLessThanOrEqual(collapsed.sheet.top + 1);
+    expect(collapsed.sheet.bottom, viewport.id + ' Detail sheet bottom').toBeLessThanOrEqual(viewport.height + 1);
+    expect(collapsed.documentWidth, viewport.id + ' document width').toBeLessThanOrEqual(viewport.width + 1);
+    expect(collapsed.basketScrollWidth, viewport.id + ' Basket horizontal content').toBeLessThanOrEqual(collapsed.basketClientWidth + 1);
+
+    // Basket interaction must remain inside the Detail context and consume its available space.
+    await summary.click();
+    await expect(summary).toHaveAttribute('aria-expanded', 'true');
+    await expect(detail).toBeVisible();
+    await settleBasketMotion(page);
+    const expanded = await measure();
+    expect(expanded.dialog.top, viewport.id + ' expanded Detail top').toBeGreaterThanOrEqual(-1);
+    expect(expanded.dialog.bottom, viewport.id + ' expanded Detail bottom').toBeLessThanOrEqual(viewport.height + 1);
+    expect(expanded.basket.bottom, viewport.id + ' expanded Basket bottom').toBeLessThanOrEqual(expanded.sheet.top + 1);
+    expect(expanded.sheet.bottom, viewport.id + ' expanded sheet bottom').toBeLessThanOrEqual(viewport.height + 1);
+    expect(expanded.documentWidth, viewport.id + ' expanded document width').toBeLessThanOrEqual(viewport.width + 1);
+    expect(expanded.basketScrollWidth, viewport.id + ' expanded Basket horizontal content').toBeLessThanOrEqual(expanded.basketClientWidth + 1);
+    await expect(detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' })).toBeVisible();
+
+    await summary.click();
+    await expect(summary).toHaveAttribute('aria-expanded', 'false');
+    await expect(detail).toBeVisible();
+    await settleBasketMotion(page);
+  }
+
+  await detail.getByRole('button', { name: 'Đóng chi tiết' }).click();
+  await expect(detail).toHaveCount(0);
+  await expect(page.locator('.display-hamper-basket')).toBeVisible();
+  await expect(page.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
+});
