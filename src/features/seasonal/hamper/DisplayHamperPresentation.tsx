@@ -259,7 +259,7 @@ function DisplayHamperExperienceView({
             </div>}
           </div>
         </div>
-        </d
+        </div>
         }
       />}
 
