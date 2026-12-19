@@ -993,10 +993,25 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
     const dialog = element.getBoundingClientRect();
     const sheet = element.querySelector('.display-hamper__sheet')!.getBoundingClientRect();
     const rail = element.querySelector('.display-hamper__detail-basket-rail')!.getBoundingClientRect();
-    return { dialogWidth: dialog.width, sheetWidth: sheet.width, railWidth: rail.width, hasBasket: element.getAttribute('data-detail-has-basket') };
+    const basket = element.querySelector('.display-hamper-basket')!.getBoundingClientRect();
+    return {
+      dialog: { left: dialog.left, right: dialog.right, bottom: dialog.bottom },
+      sheet: { left: sheet.left, right: sheet.right, bottom: sheet.bottom, width: sheet.width },
+      rail: { left: rail.left, right: rail.right, bottom: rail.bottom, width: rail.width },
+      basket: { left: basket.left, right: basket.right, bottom: basket.bottom, width: basket.width, height: basket.height },
+      dialogWidth: dialog.width, sheetWidth: sheet.width, railWidth: rail.width,
+      hasBasket: element.getAttribute('data-detail-has-basket'),
+    };
   });
   expect(withBasketGeometry.hasBasket).toBe('true');
   expect(withBasketGeometry.dialogWidth).toBeGreaterThan(emptyBasketGeometry.dialogWidth);
   expect(withBasketGeometry.sheetWidth).toBeCloseTo(emptyBasketGeometry.sheetWidth, -1);
   expect(withBasketGeometry.railWidth).toBeGreaterThanOrEqual(300);
+  expect(withBasketGeometry.rail.left).toBeGreaterThan(withBasketGeometry.sheet.right, 'Desktop Basket is positioned to the right of Product Detail');
+  expect(withBasketGeometry.rail.right).toBeCloseTo(withBasketGeometry.dialog.right, 0);
+  expect(withBasketGeometry.basket.right).toBeCloseTo(withBasketGeometry.rail.right, 0);
+  expect(withBasketGeometry.basket.bottom).toBeCloseTo(withBasketGeometry.sheet.bottom, 0, 'Basket and Detail share a bottom alignment');
+  expect(withBasketGeometry.basket.height).toBeGreaterThan(56, 'Basket summary remains fully visible');
+  expect(withBasketGeometry.basket.bottom).toBeLessThanOrEqual(withBasketGeometry.dialog.bottom + 1);
+  expect(withBasketGeometry.basket.left).toBeGreaterThanOrEqual(withBasketGeometry.dialog.left - 1);
 });
