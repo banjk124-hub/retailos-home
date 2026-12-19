@@ -959,6 +959,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   expect(dockGeometry.summaryRight, 'Mobile dock Summary reaches the inner content edge').toBeCloseTo(dockGeometry.contentRight, 0);
   const viewportGeometry = await page.evaluate(() => {
     const dock = document.querySelector<HTMLElement>('.display-hamper-basket[data-basket-platform="mobile"]')!;
+    const workspace = document.querySelector<HTMLElement>('.display-hamper')!;
     const results = document.querySelector<HTMLElement>('.display-hamper__results')!;
     const rect = dock.getBoundingClientRect();
     return {
@@ -968,14 +969,16 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
       viewportWidth: document.documentElement.clientWidth,
       viewportHeight: document.documentElement.clientHeight,
       shadow: getComputedStyle(dock).boxShadow,
-      resultsPaddingBottom: parseFloat(getComputedStyle(results).paddingBottom),
+      workspacePaddingBottom: parseFloat(getComputedStyle(workspace).paddingBottom),
+      resultsOverflowY: getComputedStyle(results).overflowY,
     };
   });
   expect(viewportGeometry.left, 'Collapsed dock is edge-to-edge').toBeCloseTo(0, 0);
   expect(viewportGeometry.right, 'Collapsed dock reaches viewport right edge').toBeCloseTo(viewportGeometry.viewportWidth, 0);
   expect(viewportGeometry.bottom, 'Collapsed dock is flush with the layout viewport bottom').toBeCloseTo(viewportGeometry.viewportHeight, 0);
   expect(viewportGeometry.shadow, 'Collapsed dock is a flat navigation rail').toBe('none');
-  expect(viewportGeometry.resultsPaddingBottom, 'Search results reserve space for the dock').toBeGreaterThanOrEqual(78);
+  expect(viewportGeometry.workspacePaddingBottom, 'Workspace scroll area reserves the dock footprint').toBeGreaterThanOrEqual(76);
+  expect(viewportGeometry.resultsOverflowY, 'Mobile results remain in the continuous workspace scroll').toBe('visible');
 });
 
 
