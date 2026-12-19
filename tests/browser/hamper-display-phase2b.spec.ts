@@ -348,7 +348,11 @@ async function runHamperJourney(
     await expect(basket.locator(':scope > .display-hamper-basket__summary')).toHaveCount(1);
   }
   await expect(basket).toContainText('1 mặt hàng · 1 đơn vị');
+  await expect(basket.locator('.display-hamper-basket__collapse')).toHaveCount(0);
+  await expect(basket.locator('.display-hamper-basket__footer')).not.toContainText('Working State chỉ lưu cục bộ');
   await basket.locator('.display-hamper-basket__summary').click();
+  const basketPanel = basket.locator('.display-hamper-basket__panel');
+  await expect.poll(() => basketPanel.evaluate((node) => node.getAnimations().some((animation) => animation.playState === 'running'))).toBe(true);
   await expect(basket.locator('.display-hamper-basket__line')).toContainText(fixture.productName);
 
   await basket.getByRole('button', { name: 'Rà soát giỏ' }).click();
@@ -953,6 +957,25 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   expect(dockGeometry.summaryWidth, 'Mobile dock Summary fills the inner content width').toBeCloseTo(dockGeometry.contentWidth, 0);
   expect(dockGeometry.summaryLeft, 'Mobile dock Summary starts at the inner content edge').toBeCloseTo(dockGeometry.contentLeft, 0);
   expect(dockGeometry.summaryRight, 'Mobile dock Summary reaches the inner content edge').toBeCloseTo(dockGeometry.contentRight, 0);
+  const viewportGeometry = await page.evaluate(() => {
+    const dock = document.querySelector<HTMLElement>('.display-hamper-basket[data-basket-platform="mobile"]')!;
+    const results = document.querySelector<HTMLElement>('.display-hamper__results')!;
+    const rect = dock.getBoundingClientRect();
+    return {
+      left: rect.left,
+      right: rect.right,
+      bottom: rect.bottom,
+      viewportWidth: document.documentElement.clientWidth,
+      viewportHeight: document.documentElement.clientHeight,
+      shadow: getComputedStyle(dock).boxShadow,
+      resultsPaddingBottom: parseFloat(getComputedStyle(results).paddingBottom),
+    };
+  });
+  expect(viewportGeometry.left, 'Collapsed dock is edge-to-edge').toBeCloseTo(0, 0);
+  expect(viewportGeometry.right, 'Collapsed dock reaches viewport right edge').toBeCloseTo(viewportGeometry.viewportWidth, 0);
+  expect(viewportGeometry.bottom, 'Collapsed dock is flush with the layout viewport bottom').toBeCloseTo(viewportGeometry.viewportHeight, 0);
+  expect(viewportGeometry.shadow, 'Collapsed dock is a flat navigation rail').toBe('none');
+  expect(viewportGeometry.resultsPaddingBottom, 'Search results reserve space for the dock').toBeGreaterThanOrEqual(78);
 });
 
 
