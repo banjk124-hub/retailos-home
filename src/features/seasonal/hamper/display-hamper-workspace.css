@@ -86,7 +86,7 @@
 .display-hamper__composition-foot>button:disabled{opacity:.4;cursor:not-allowed}
 .display-hamper__composition-foot>p{margin:8px 0 0;color:#a08d7f;font-size:8px;line-height:1.4}
 .display-hamper__mobile-tabs{display:none}
-.display-hamper__sheet-backdrop{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;padding:0;background:rgba(35,24,24,.44);animation:display-sheet-backdrop 180ms ease both}
+.display-hamper__sheet-backdrop{--display-hamper-safe-top:env(safe-area-inset-top,0px);--display-hamper-safe-bottom:env(safe-area-inset-bottom,0px);position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;padding:0;background:rgba(35,24,24,.44);animation:display-sheet-backdrop 180ms ease both}
 .display-hamper__detail-backdrop{overflow:hidden}
 
 /* Detail is a platform composition, not a breakpoint-only rearrangement.
@@ -248,7 +248,8 @@
  .display-hamper__mobile-tabs button{flex:1;min-height:38px;border:1px solid #e8d8c7;border-radius:9px;background:#fff;color:#78574e;font:inherit;font-size:10px}
  .display-hamper__mobile-tabs button.is-active{border-color:#762f37;background:#762f37;color:#fff7eb}
  .display-hamper:has(.display-hamper__composition.is-mobile-open) .display-hamper__catalog{display:none}
- .display-hamper__detail-dialog{width:100%;max-height:100dvh}
+ .display-hamper__detail-backdrop{box-sizing:border-box;padding:var(--display-hamper-safe-top) 0 var(--display-hamper-safe-bottom)}
+ .display-hamper__detail-dialog{width:100%;max-height:calc(100dvh - var(--display-hamper-safe-top) - var(--display-hamper-safe-bottom))}
  .display-hamper__sheet{max-height:calc(88dvh - 60px);padding-bottom:calc(18px + env(safe-area-inset-bottom))}
  .display-hamper__resume-gate{padding:20px}
 }
