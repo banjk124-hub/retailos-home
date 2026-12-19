@@ -739,3 +739,31 @@
   .display-hamper__detail-disclosure > summary span { font-size: 12px; }
   .display-hamper__detail-disclosure > summary small { max-width: 45%; line-height: 1.35; }
 }
+
+ 
+/* ED-04A: Mobile Detail Sheet sizes to its content until the viewport becomes the constraint. */
+.display-hamper__detail-layout--mobile {
+  flex: 0 1 auto;
+  height: auto;
+  max-height: 100%;
+  min-height: 0;
+}
+.display-hamper__detail-layout--mobile .display-hamper__detail-content {
+  flex: 0 1 auto;
+  height: auto;
+  max-height: 100%;
+  min-height: 0;
+}
+.display-hamper__detail-layout--mobile .display-hamper__sheet {
+  flex: 0 1 auto;
+  height: auto;
+  max-height: 100%;
+  min-height: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .display-hamper__detail-layout--mobile,
+  .display-hamper__detail-content,
+  .display-hamper__sheet {
+    scroll-behavior: auto;
+  }
+}
