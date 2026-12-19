@@ -691,10 +691,10 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
   await expect(disclosure).toBeVisible();
   await expect(disclosure).not.toHaveAttribute('open', '');
   await expect(detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' })).toBeVisible();
-  await disclosure.locator('summary').click();
+  await disclosure.locator(':scope > summary').click();
   await expect(disclosure).toHaveAttribute('open', '');
   await expect(detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' })).toBeVisible();
-  await disclosure.locator('summary').click();
+  await disclosure.locator(':scope > summary').click();
   await expect(disclosure).not.toHaveAttribute('open', '');
 
   // Publish a new valid Seasonal snapshot while Detail and a dirty Working Session are active.
@@ -981,10 +981,10 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   const disclosure = detail.locator('.display-hamper__detail-disclosure');
   await expect(disclosure).toBeVisible();
   await expect(disclosure).not.toHaveAttribute('open', '');
-  await disclosure.locator('summary').click();
+  await disclosure.locator(':scope > summary').click();
   await expect(disclosure).toHaveAttribute('open', '');
   await expect(detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' })).toBeVisible();
-  await disclosure.locator('summary').click();
+  await disclosure.locator(':scope > summary').click();
   await expect(disclosure).not.toHaveAttribute('open', '');
   const emptyBasketGeometry = await detail.evaluate((element) => {
     const dialog = element.getBoundingClientRect();
