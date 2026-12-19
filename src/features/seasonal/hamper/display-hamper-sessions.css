@@ -210,7 +210,7 @@
 .display-hamper__session-backdrop--mobile {
   box-sizing: border-box;
   height: 100vh;
-  height: 100svh;
+  height: 100dvh;
   align-items: flex-end;
   justify-content: center;
   padding: 0;
@@ -221,7 +221,7 @@
   box-sizing: border-box;
   width: 100%;
   max-height: calc(100vh - 8px);
-  max-height: calc(100svh - 8px);
+  max-height: calc(100dvh - 8px);
   margin: 0;
   transform-origin: bottom center;
   gap: 13px;
