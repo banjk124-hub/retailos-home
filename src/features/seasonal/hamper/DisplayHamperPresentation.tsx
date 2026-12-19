@@ -4,6 +4,7 @@ import type { RetailPlatform } from '../../../shared/platform/platformCapabiliti
 import type { CameraLeaseRequest } from '../../../shared/services/cameraSession';
 import { DisplaySeasonalScanner } from './DisplaySeasonalScanner';
 import { DisplayHamperDetailPresentation } from './DisplayHamperDetailPresentation';
+import { DisplayHamperSessionPresentation } from './DisplayHamperSessionPresentation';
 import { calculateDisplayComposition } from './displayWorkingState';
 import type {
   DisplayProduct,
@@ -170,8 +171,7 @@ function DisplayHamperExperienceView({
         {!detail && basketElement}
       </div>
 
-      {sessionSwitcherOpen && <div className="display-hamper__sheet-backdrop display-hamper__session-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) void closeSessionSwitcher(); }}>
-        <section ref={sessionSwitcherRef} className="display-hamper__session-switcher" role="dialog" aria-modal={!exitPrompt} aria-hidden={exitPrompt ? "true" : undefined} aria-labelledby="display-sessions-title">
+      {sessionSwitcherOpen && <DisplayHamperSessionPresentation platform={platform} dialogRef={sessionSwitcherRef} covered={exitPrompt} onBackdropDismiss={() => void closeSessionSwitcher()}>
           <button type="button" className="display-hamper__sheet-close" onClick={() => void closeSessionSwitcher()} aria-label="Đóng danh sách phiên"><X size={18} /></button>
           <span>LOCAL WORKING SESSIONS</span>
           <h2 id="display-sessions-title">Phiên làm việc</h2>
@@ -216,8 +216,7 @@ function DisplayHamperExperienceView({
             <button type="button" className="display-hamper__session-delete-all" disabled={savedSessions.length === 0} onClick={() => void deleteAllSavedSessions()}>Xóa tất cả phiên đã giữ</button>
             <button type="button" className="display-hamper__primary" disabled={Boolean(interruptedWorking)} onClick={() => void closeSessionSwitcher()}>Bắt đầu phiên mới</button>
           </footer>
-        </section>
-      </div>}
+        </DisplayHamperSessionPresentation>}
 
       {detail && <DisplayHamperDetailPresentation
         platform={platform}
