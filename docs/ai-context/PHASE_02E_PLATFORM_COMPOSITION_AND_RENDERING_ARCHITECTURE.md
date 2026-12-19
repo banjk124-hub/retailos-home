@@ -92,21 +92,29 @@ A surface may be implemented in a separate file, module, worker or package. The 
 - Nested Review preserves modal semantics (aria-modal / aria-hidden) while Detail remains mounted.
 - The selected product, quantity, add eligibility and Working State remain owned by the shared workspace controller.
 
-### 7.3 Verified evidence
+### 7.3 Session Switcher and decision surfaces — Phase 2E.3/2E.4
+
+- Session Switcher and Review/Exit surfaces have independent platform presentation boundaries. Session records, decisions, focus ownership and business state remain in the shared workspace controller.
+- Retained-session resume/delete/delete-all behavior remains explicit; destructive retained-session operations are isolated from active/interrupted checkpoints.
+- Session and Decision portals are layered above the Hamper Display feature overlay, with Decision above Session when nested. Focus and aria modality follow the active nested surface.
+- Mobile modal geometry uses CSS dynamic viewport units (dvh) rather than cached JavaScript viewport measurements. This avoids stale dimensions after orientation/viewport changes and keeps safe-area padding inside the bounded dialog. The obsolete viewport-state hook was removed after both surfaces migrated.
+- Scanner continues to use the shared scanner engine/camera lease lifecycle; physical-device and accessibility acceptance remain open.
+
+### 7.4 Verified evidence
 
 - Exact-head CI [50455597288](https://github.com/banjk124-hub/retailos-home/actions/runs/50455597288) passed on 73560a4dac123dec2e0d2d3ab0ecb5b763296824.
 - TypeScript/build, preflight, Cloudflare Auth/Data Worker tests, responsive/runtime evidence and Data Platform browser suite passed.
 - Data Platform Playwright: 15/15 passed, including Desktop and Mobile Detail/Basket composition and Mobile portrait/landscape geometry.
 - Geometry artifact: [hamper-phase2b-geometry](https://github.com/banjk124-hub/retailos-home/actions/runs/50455597288/artifacts/17296106560).
 
-## 8. Next implementation sequence
+## 8. Remaining implementation and acceptance sequence
 
-1. Session Switcher platform composition and lifecycle/focus acceptance.
-2. Review and Exit decision surfaces, preserving nested-modal priority and explicit employee decisions.
-3. Scanner surface composition, camera lease ownership, permission denial, orientation and lifecycle.
-4. Shared accessibility pass: focus trap/return, screen-reader announcements, keyboard and touch target checks, reduced motion.
-5. Physical iOS Safari and Android Chrome acceptance.
-6. Optional 2D/3D surface proposals are evaluated per feature specification. Do not add a global engine dependency without a concrete ED requirement and measured value.
+1. Re-run exact-head CI after the dynamic-viewport migration; resolve runtime and contract failures rather than weakening assertions.
+2. Complete Scanner composition/lifecycle acceptance, including permission denial, orientation, camera lease release and interrupted close.
+3. Complete accessibility and Reduced Motion acceptance across Search, Detail, Basket, Sessions, Review/Exit and Scanner.
+4. Stress-test long content, small/short viewports and retained-session failure paths; validate stacking and focus return.
+5. Physical iOS Safari and Android Chrome acceptance; Tablet remains review-required.
+6. Evaluate optional 2D/3D surfaces per feature specification; do not add a global engine dependency without a concrete requirement and measured value.
 
 ## 9. Non-negotiable invariants
 
