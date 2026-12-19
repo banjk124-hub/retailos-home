@@ -855,6 +855,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
       sheet: rect(sheet),
       basketScrollWidth: basket.scrollWidth,
       basketClientWidth: basket.clientWidth,
+      basketClientLeft: basket.clientLeft,
     };
   });
 
@@ -868,7 +869,11 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     expect(collapsed.basket.top, viewport.id + ' Basket top').toBeGreaterThanOrEqual(-1);
     expect(collapsed.basket.bottom, viewport.id + ' compact Basket bottom').toBeLessThanOrEqual(collapsed.sheet.top + 1);
     expect(collapsed.basket.width, viewport.id + ' Basket fills its rail').toBeCloseTo(collapsed.rail.width, 0);
-    expect(collapsed.summary.width, viewport.id + ' summary fills the dock').toBeCloseTo(collapsed.basket.width, 0);
+    // getBoundingClientRect() includes the Basket's 1px border on each side.
+    // Compare the Summary against the actual content box, not the outer border box.
+    expect(collapsed.summary.width, viewport.id + ' summary fills the dock content box').toBeCloseTo(collapsed.basketClientWidth, 0);
+    expect(collapsed.summary.left, viewport.id + ' summary aligns with dock content left').toBeCloseTo(collapsed.basket.left + collapsed.basketClientLeft, 0);
+    expect(collapsed.summary.right, viewport.id + ' summary aligns with dock content right').toBeCloseTo(collapsed.basket.right - collapsed.basketClientLeft, 0);
     expect(collapsed.basket.height, viewport.id + ' collapsed Basket has no reserved blank panel').toBeLessThanOrEqual(collapsed.summary.height + 8);
     expect(collapsed.rail.height, viewport.id + ' collapsed rail hugs its summary').toBeLessThanOrEqual(collapsed.summary.height + 8);
     expect(collapsed.sheet.bottom, viewport.id + ' Detail sheet bottom').toBeLessThanOrEqual(viewport.height + 1);
