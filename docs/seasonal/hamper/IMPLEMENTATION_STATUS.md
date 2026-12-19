@@ -446,14 +446,19 @@ The follow-up corrects the owning presentation boundaries without changing Worki
 
 The change is presentation-only. Exact-head CI and visual artifact review are required before marking this slice verified. Physical iOS Safari/Android Chrome, keyboard/screen-reader and Reduced Motion acceptance remain independent gates.
 
-### CI regression follow-up — Mobile dock content-box geometry
+### CI regression follow-up — Mobile dock width ownership
 
-The first PR #394 CI run (RetailOS CI #4465) failed only in the Mobile Detail/Basket geometry test. The captured geometry showed a 2px difference between the Basket outer border-box (390px) and its Summary (388px). This is the expected 1px border on each side, not an unfilled content track. The test had compared unlike box models.
+The first PR #394 CI run (#4465) exposed a failed Mobile dock width assertion. The initial follow-up incorrectly attributed the 2px difference to the Basket border. CI #4468 disproved that interpretation: the Basket content box measured 388px while the Summary measured only 322px. This was a real layout defect, not a test-only issue.
+
+Root cause:
+- The mobile dock wrapper and its Summary button did not explicitly own the full available inline size.
+- The Summary was allowed to shrink to its intrinsic content width (322px), leaving a 66px unused strip inside the Basket content box.
+- The previous test change correctly moved the comparison to the content box, but the implementation still failed the intended composition contract.
 
 Correction:
-- The browser measurement now records clientWidth and clientLeft.
-- Assertions compare Summary width and both edges against the Basket content box, explicitly accounting for the border. This remains a strict fill assertion; no tolerance was added to hide a layout defect.
-- Removed the superseded fixed-height Mobile rail declarations and duplicated media-query variants from the workspace stylesheet. A single canonical platform composition now owns collapsed/expanded rail sizing and Detail sizing.
-- Kept the mobile dock Summary constrained to its actual inner content track; no border bleed or negative-margin workaround was introduced.
+- The mobile dock now explicitly occupies 100% of the Basket content width and has min-width: 0.
+- Its Summary button explicitly stretches to 100%, with border-box sizing, so the button's intrinsic content cannot determine the dock width.
+- The regression assertion remains strict: Summary width and both horizontal edges are checked against the Basket content box. No tolerance or expected-value reduction was introduced.
+- The obsolete fixed-height Mobile rail rules and duplicate workspace media-query variants remain removed; the platform composition keeps one owner for collapsed/expanded sizing.
 
-The CI screenshot confirms the dock is inset symmetrically by its border and has no asymmetric right-side dead strip. The follow-up exact-head CI must pass before this reconciliation is considered verified.
+CI #4468 passed preflight, security, responsive/runtime evidence and Desktop Detail checks, but failed the Mobile Summary width assertion (322px vs 388px). This follow-up addresses that measured implementation defect. The next exact-head CI must pass before the change is considered verified.
