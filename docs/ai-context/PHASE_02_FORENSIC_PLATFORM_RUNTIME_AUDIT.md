@@ -426,4 +426,8 @@ The test harness must seed a deterministic Seasonal Derived Cache and local Work
 6. Capture actual CSSOM/computed geometry, scroll and overlay evidence before any CSS consolidation.
 7. Only then enter a bounded implementation PR with per-surface Change Impact Declaration and cross-platform regression gates.
 
-**No UI refactor is approved by this audit.** The next implementation must be based on an approved experience direction and observable browser evidence, not another layer of responsive overrides.
+**Phase 2B update (2026-12-19):** A source-confirmed Escape ownership collision has been corrected without changing the rendered UI. The Basket's document-level Escape listener is now inactive while the Scanner is open; the Basket's expanded state is preserved, and Escape remains owned by the topmost Scanner dialog. A source-contract assertion now protects this boundary. No CSS, DOM composition, modal surface, navigation, Working State, persistence schema or product workflow was changed.
+
+The broader platform presentation split remains deliberately unimplemented until deterministic browser evidence and the Desktop/Mobile view maps exist. This is not a claim that Phase 2B visual/runtime acceptance is complete.
+
+**No visual redesign or responsive CSS refactor is approved by this audit.** Subsequent internal separation must preserve the existing state owner and portal lifecycle, and must be based on browser evidence rather than another layer of responsive overrides.
