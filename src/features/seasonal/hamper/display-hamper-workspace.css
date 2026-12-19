@@ -690,3 +690,52 @@
   min-height: 0;
   overflow: auto;
 }
+
+
+/* Progressive disclosure: keep decision-critical product facts and Add action visible.
+   Secondary source/description metadata expands inside the existing Sheet scroll area. */
+.display-hamper__detail-disclosure {
+  margin: 4px 0 0;
+  border-top: 1px solid #eee3d8;
+  border-bottom: 1px solid #eee3d8;
+}
+.display-hamper__detail-disclosure > summary {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 2px;
+  color: #704b43;
+  cursor: pointer;
+  list-style: none;
+}
+.display-hamper__detail-disclosure > summary::-webkit-details-marker { display: none; }
+.display-hamper__detail-disclosure > summary::after {
+  content: '+';
+  flex: 0 0 auto;
+  color: #8a5b4d;
+  font-size: 20px;
+  line-height: 1;
+}
+.display-hamper__detail-disclosure[open] > summary::after { content: '−'; }
+.display-hamper__detail-disclosure > summary span { font-size: 11px; font-weight: 800; }
+.display-hamper__detail-disclosure > summary small { color: #9b887b; font-size: 8px; text-align: right; }
+.display-hamper__detail-disclosure > summary:focus-visible {
+  outline: 3px solid #d99b64;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.display-hamper__detail-disclosure-content {
+  display: grid;
+  gap: 12px;
+  padding: 0 2px 13px;
+}
+.display-hamper__detail-disclosure-content .display-hamper__detail-information,
+.display-hamper__detail-disclosure-content .display-hamper__detail-source,
+.display-hamper__detail-disclosure-content .display-hamper__source-price { margin-block: 0; }
+@media (max-width: 700px) {
+  .display-hamper__detail-disclosure > summary { min-height: 52px; }
+  .display-hamper__detail-disclosure > summary span { font-size: 12px; }
+  .display-hamper__detail-disclosure > summary small { max-width: 45%; line-height: 1.35; }
+}
