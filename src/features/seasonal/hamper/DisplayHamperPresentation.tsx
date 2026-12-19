@@ -248,7 +248,7 @@ function DisplayHamperExperienceView({
           </div>
         </div>
         {detail.displayPrice.promotionNote && <p className="display-hamper__promotion-note">{detail.displayPrice.promotionNote}</p>}
-        {(detail.information || detail.sourceUpdatedAt || detail.identityMode || detail.displayPrice.raw) && <details className="display-hamper__detail-disclosure">
+        {(detail.information || detail.sourceUpdatedAt || detail.identityMode || detail.displayPrice.raw) && <details key={detail.rowId} className="display-hamper__detail-disclosure">
           <summary><span>Thông tin bổ sung</span><small>Chi tiết nguồn, định danh và mô tả sản phẩm</small></summary>
           <div className="display-hamper__detail-disclosure-content">
             {detail.information && <section className="display-hamper__detail-information"><span>THÔNG TIN SẢN PHẨM</span><p>{detail.information}</p></section>}
