@@ -1,5 +1,4 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Barcode, Check, ChevronRight, Minus, Plus, Search, Trash2, X } from 'lucide-react';
 import {
   clearDisplayActiveWorkingState,
   deleteDisplayWorkingSession,
@@ -23,8 +22,8 @@ import { DEFAULT_SCANNER_CAMERA_REQUEST } from '../../../platform/scanner/contra
 import { unlockScannerAudio } from '../../scanner/services/scannerAudio';
 import { CAMERA_SCANNER_PLATFORM_AVAILABILITY, isScannerSupportedDevice } from '../../scanner/services/scannerCapabilities';
 import { useRetailPlatform } from '../../../shared/platform/platformContext';
-import { DisplaySeasonalScanner } from './DisplaySeasonalScanner';
 import { DisplayHamperBasket } from './DisplayHamperBasket';
+import { DisplayHamperPresentationRoot } from './DisplayHamperPresentation';
 import { calculateDisplayComposition, reconcileWorkingLine } from './displayWorkingState';
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
 import { useMotionState } from '../../../shared/motion';
@@ -38,31 +37,10 @@ type Props = { onBack: () => void };
 type ExitPromptMode = 'exit' | 'switch';
 type SessionCandidate = DisplayWorkingState | DisplayWorkingSession;
 
-function money(value: number): string {
-  return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(value) + ' ₫';
-}
-
-function describeStock(stock: number | null): string {
-  if (stock === null) return 'Tồn chưa rõ';
-  return stock > 0 ? 'Còn hàng · ' + new Intl.NumberFormat('vi-VN').format(stock) : 'Hết hàng';
-}
-
-function stockTone(stock: number | null): string {
-  return stock === null ? 'is-unknown' : stock > 0 ? 'is-in-stock' : 'is-out-of-stock';
-}
-
 function createId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
     : 'display-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
-}
-
-function describeSession(state: DisplayWorkingState): string {
-  return 'Phiên Display · ' + new Date(state.createdAt).toLocaleDateString('vi-VN');
-}
-
-function describeUpdatedAt(value: string): string {
-  return new Date(value).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
 }
 
 export function DisplayHamperWorkspace({ onBack }: Props) {
@@ -876,178 +854,58 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       </header>
 
       <section className="display-hamper__intro" data-display-reveal="title">
-        <div><span className="display-hamper__eyebrow">TẾT COLLECTION / PRODUCT COMPOSITION</span><h1>Chọn sản phẩm</h1><p>Tìm theo tên, barcode, Goldcode hoặc thông tin nhận diện có trong nguồn Seasonal.</p></div>
-        <button type="button" className="display-hamper__seal" data-display-reveal="ornament" onClick={() => void openSessionSwitcher()} aria-label="Mở các phiên làm việc" aria-haspopup="dialog" aria-expanded={sessionSwitcherOpen}>
-          <span>GIFT</span><strong>贈</strong><small>WITH CARE</small>
-          {savedSessions.length + (interruptedWorking ? 1 : 0) > 0 && <sup>{savedSessions.length + (interruptedWorking ? 1 : 0)}</sup>}
-        </button>
-      </section>
-
-      {!workingStateReady && <div className="display-hamper__state" role="status"><strong>Đang kiểm tra phiên làm việc</strong><span>Danh mục và trạng thái cục bộ được đọc trong nền.</span></div>}
-      <div className="display-hamper__toolbar" data-display-reveal="toolbar">
-        <label className="display-hamper__search"><Search size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tên sản phẩm, barcode, Goldcode, thông tin…" aria-label="Tìm sản phẩm" /><kbd>⌕</kbd></label>
-        {scannerAvailable && <button type="button" className="display-hamper__scan" onClick={openScanner}><Barcode size={17} /> Quét barcode</button>}
-      </div>
-
-      {scannerNotice && <p className="display-hamper__notice" role="status">{scannerNotice}</p>}
-      {workingStateError && <p className="display-hamper__notice is-error" role="alert">{workingStateError}</p>}
-
-      <div className={'display-hamper__body' + (lines.length > 0 ? ' has-basket' : '')}>
-        <section className="display-hamper__catalog">
-          <div className="display-hamper__section-heading" data-display-reveal="section">
-            <div><span>PRODUCT DISCOVERY</span><h2>Kết quả tìm kiếm</h2></div>
-            <small>{query.trim() ? results.length + ' KẾT QUẢ HIỂN THỊ' : 'NHẬP THÔNG TIN ĐỂ TÌM'}{catalogMeta ? ' · SNAPSHOT ' + catalogMeta.snapshotDate : ''}</small>
-          </div>
-
-          {catalogState === 'loading' && <div className="display-hamper__state">Đang mở danh mục sản phẩm…</div>}
-          {catalogState === 'unavailable' && <div className="display-hamper__state"><strong>Danh mục Seasonal chưa sẵn sàng</strong><span>Display chỉ đọc từ Seasonal Derived Cache. Hãy chờ nguồn dữ liệu hợp lệ được xử lý.</span></div>}
-          {catalogState === 'error' && <div className="display-hamper__state is-error"><strong>Không thể đọc danh mục</strong><span>{catalogError}</span><button type="button" onClick={() => void loadCatalog()}>Thử đọc lại</button></div>}
-          {catalogState === 'ready' && !query.trim() && <div className="display-hamper__empty-search"><Search size={25} /><strong>Bắt đầu bằng một thông tin bạn biết</strong><span>Nhập một phần tên, mã barcode, Goldcode hoặc chi tiết sản phẩm. Kết quả sẽ được xếp theo mức độ phù hợp.</span></div>}
-          {catalogState === 'ready' && query.trim() && results.length === 0 && <div className="display-hamper__empty-search"><strong>Không tìm thấy kết quả phù hợp</strong><span>Thử một phần tên khác hoặc quét barcode trực tiếp.</span></div>}
-          {catalogState === 'ready' && results.length > 0 && <div ref={resultsRef} className="display-hamper__results" aria-live="polite">
-            {results.map((product, index) => <button type="button" className="display-hamper__result" key={product.rowId}
-              data-display-reveal="product" data-product-index={index} data-display-result-id={product.rowId}
-              data-display-price={product.displayPrice.effectiveUnitPrice ?? 'unresolved'} data-display-stock={product.stock ?? 'unknown'} data-display-promotion-note={product.displayPrice.promotionNote ?? ''}
-              onClick={() => openProductDetailFromResult(product)}>
-              <span className="display-hamper__result-number">{String(index + 1).padStart(2, '0')}</span>
-              <span className="display-hamper__result-copy"><strong>{product.name}</strong><small>{product.goldcode} {product.barcode ? '· ' + product.barcode : ''}</small><span>{product.source || 'Nguồn Seasonal'}{product.identityAmbiguous ? ' · Định danh trùng cần xác minh' : ''}</span></span>
-              <span className="display-hamper__result-meta">
-                <b data-display-price-value>{product.displayPrice.effectiveUnitPrice === null ? 'Chưa rõ giá' : money(product.displayPrice.effectiveUnitPrice)}</b>
-                {product.displayPrice.presentation === 'discount' && product.displayPrice.discountPercentage !== null && product.displayPrice.regularUnitPrice !== null
-                  && <small className="display-hamper__discount">-{product.displayPrice.discountPercentage}% · <s>{money(product.displayPrice.regularUnitPrice)}</s></small>}
-                {product.displayPrice.promotionNote
-                  && <small className="display-hamper__promotion-note-inline" data-display-promotion-note-value>{product.displayPrice.promotionNote}</small>}
-                <small className={"display-hamper__stock-status " + stockTone(product.stock)} data-display-stock-value>{describeStock(product.stock)}</small>
-              </span>
-              <ChevronRight size={17} />
-            </button>)}
-          </div>}
-        </section>
-
-        {!detail && basketElement}
-      </div>
-
-      {sessionSwitcherOpen && <div className="display-hamper__sheet-backdrop display-hamper__session-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) void closeSessionSwitcher(); }}>
-        <section ref={sessionSwitcherRef} className="display-hamper__session-switcher" role="dialog" aria-modal={!exitPrompt} aria-hidden={exitPrompt ? "true" : undefined} aria-labelledby="display-sessions-title">
-          <button type="button" className="display-hamper__sheet-close" onClick={() => void closeSessionSwitcher()} aria-label="Đóng danh sách phiên"><X size={18} /></button>
-          <span>LOCAL WORKING SESSIONS</span>
-          <h2 id="display-sessions-title">Phiên làm việc</h2>
-          <p>Workspace mới luôn bắt đầu rỗng. Chỉ mở lại một phiên khi bạn chủ động chọn đúng phiên cần tiếp tục.</p>
-
-          {interruptedWorking && (
-            <section className="display-hamper__session-group">
-              <div className="display-hamper__session-group-heading"><strong>Phiên gián đoạn</strong><small>Chưa được xác nhận giữ lại trước khi rời lần trước</small></div>
-              <button type="button" className="display-hamper__session-row is-interrupted" onClick={() => resumeSavedSession(interruptedWorking)}>
-                <span><b>{describeSession(interruptedWorking)}</b><small>{interruptedWorking.lines.length} mặt hàng · {interruptedWorking.lines.reduce((sum, line) => sum + line.quantity, 0)} đơn vị · cập nhật {describeUpdatedAt(interruptedWorking.updatedAt)}</small></span>
-                <strong>Tiếp tục phiên này</strong>
-              </button>
-              <button type="button" className="display-hamper__session-discard" onClick={() => void discardInterruptedWorking()}>Bỏ phần thao tác gián đoạn</button>
-              <p className="display-hamper__session-hint">Xử lý phiên gián đoạn trước khi mở một phiên đã giữ khác. Bản đã giữ trước đó, nếu có, vẫn được bảo toàn.</p>
-            </section>
-          )}
-
-          <section className="display-hamper__session-group">
-            <div className="display-hamper__session-group-heading"><strong>Đã giữ để tiếp tục</strong><small>{savedSessions.length} phiên</small></div>
-            {savedSessions.length === 0 ? (
-              <div className="display-hamper__sessions-empty">Chưa có phiên nào được giữ lại.</div>
-            ) : (
-              <div className="display-hamper__session-list">
-                {savedSessions.map((session) => {
-                  const summary = calculateDisplayComposition(session.lines);
-                  return (
-                    <div className="display-hamper__session-row-wrap" key={session.sessionId}>
-                      <button type="button" className="display-hamper__session-row" disabled={Boolean(interruptedWorking)} onClick={() => resumeSavedSession(session)}>
-                        <span><b>{describeSession(session)}</b><small>{session.lines.length} mặt hàng · {summary.itemCount} đơn vị · {summary.total === null ? 'Chưa đủ dữ liệu giá' : money(summary.total)}<br />Giữ lúc {describeUpdatedAt(session.retainedAt)}</small></span>
-                        <strong>Mở phiên</strong>
-                      </button>
-                      <button type="button" className="display-hamper__session-delete" onClick={() => void deleteSavedSession(session.sessionId)} aria-label={'Xóa ' + describeSession(session)}><Trash2 size={15} /></button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-          <footer className="display-hamper__session-footer">
-            <button type="button" className="display-hamper__secondary" onClick={() => void closeSessionSwitcher()}>Đóng</button>
-            <button type="button" className="display-hamper__session-delete-all" disabled={savedSessions.length === 0} onClick={() => void deleteAllSavedSessions()}>Xóa tất cả phiên đã giữ</button>
-            <button type="button" className="display-hamper__primary" disabled={Boolean(interruptedWorking)} onClick={() => void closeSessionSwitcher()}>Bắt đầu phiên mới</button>
-          </footer>
-        </section>
-      </div>}
-
-      {detail && <div ref={detailBackdropRef} className="display-hamper__sheet-backdrop display-hamper__detail-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) void closeProductDetail(true); }}>
-        <section ref={detailDialogRef} className="display-hamper__detail-dialog" role="dialog" aria-modal={!reviewOpen} aria-hidden={reviewOpen ? "true" : undefined} aria-labelledby="display-detail-title">
-          {basketElement}
-          <div className="display-hamper__sheet">
-          <div className="display-hamper__sheet-handle" />
-          <button type="button" className="display-hamper__sheet-close" data-dialog-initial-focus onClick={() => void closeProductDetail(true)} aria-label="Đóng chi tiết"><X size={18} /></button>
-          <span className="display-hamper__detail-kicker">PRODUCT DETAIL · {detail.source || 'SEASONAL'}</span>
-          <h2 id="display-detail-title">{detail.name}</h2>
-          <div className="display-hamper__detail-identifiers"><span>Goldcode <b>{detail.goldcode || '—'}</b></span><span>Barcode <b>{detail.barcode || '—'}</b></span></div>
-          <div className="display-hamper__detail-price">
-            <div>
-              <span>{detail.displayPrice.presentation === 'discount' ? 'Giá chương trình' : detail.displayPrice.presentation === 'special' ? 'Giá thường' : 'Giá bán'}</span>
-              <strong>{detail.displayPrice.effectiveUnitPrice === null ? 'Chưa xác định' : money(detail.displayPrice.effectiveUnitPrice)}</strong>
-              {detail.displayPrice.presentation === 'discount' && detail.displayPrice.discountPercentage !== null && detail.displayPrice.regularUnitPrice !== null
-                && <small className="display-hamper__discount-detail"><s>{money(detail.displayPrice.regularUnitPrice)}</s> · Giảm {detail.displayPrice.discountPercentage}%</small>}
-            </div>
-            <div className="display-hamper__detail-stock">
-              <span>Tình trạng hàng</span>
-              <strong className={stockTone(detail.stock)}>{describeStock(detail.stock)}</strong>
-            </div>
-          </div>
-          {detail.displayPrice.promotionNote && <p className="display-hamper__promotion-note">{detail.displayPrice.promotionNote}</p>}
-          {detail.displayPrice.raw && <details className="display-hamper__source-price"><summary>Thông tin giá nguồn</summary><p>{detail.displayPrice.raw}</p></details>}
-          {detail.information && <section className="display-hamper__detail-information"><span>THÔNG TIN SẢN PHẨM</span><p>{detail.information}</p></section>}
-          <div className="display-hamper__detail-source"><span>Cập nhật nguồn</span><b>{detail.sourceUpdatedAt || 'Không có thông tin'}</b><span>Định danh</span><b>{detail.identityAmbiguous ? 'Chưa đủ duy nhất · Không thể chọn' : detail.identityMode}</b></div>
-          <div className="display-hamper__detail-add">
-            <div className="display-hamper__quantity"><button type="button" onClick={() => setDetailQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng"><Minus size={14} /></button><b>{detailQuantity}</b><button type="button" onClick={() => setDetailQuantity((value) => value + 1)} aria-label="Tăng số lượng"><Plus size={14} /></button></div>
-            <div className="display-hamper__add-control">
-              <button ref={addButtonRef} type="button" className={'display-hamper__add' + (addAccepted ? ' is-accepted' : '')} disabled={detailUnavailable || detail.identityAmbiguous || (detail.stock !== null && detail.stock <= 0)} onClick={() => void addToHamper()}><span className="display-hamper__add-icon">{addAccepted ? <Check size={16} /> : <Plus size={16} />}</span><span>Thêm vào Giỏ Hamper</span></button>
-              {(detailUnavailable || detail.identityAmbiguous || detail.stock === null || detail.stock <= 0) && <div key={detailUnavailable ? 'missing' : detail.identityAmbiguous ? 'ambiguous' : detail.stock === null ? 'unknown-stock' : 'out-of-stock'} className={'display-hamper__add-state ' + (detailUnavailable || detail.identityAmbiguous || detail.stock === null ? 'is-warning' : 'is-unavailable')} role="status">
-                <span aria-hidden="true">{detailUnavailable || detail.identityAmbiguous || detail.stock === null ? '!' : '○'}</span>
-                <strong>{detailUnavailable ? 'Không còn trong snapshot' : detail.identityAmbiguous ? 'Cần xác minh định danh' : detail.stock === null ? 'Chưa có dữ liệu tồn' : 'Hết hàng'}</strong>
-                <small>{detailUnavailable ? 'Đóng chi tiết và tìm lại sản phẩm từ nguồn hiện tại.' : detail.identityAmbiguous ? 'Không tự chọn hoặc gộp dòng hàng trùng định danh.' : detail.stock === null ? 'Tồn kho chưa xác định; hệ thống không tự suy diễn là còn hàng.' : 'Tồn snapshot bằng 0; không thể thêm mới.'}</small>
-              </div>}
-            </div>
-          </div>
-          </div>
-        </section>
-      </div>}
-
-      {reviewOpen && <div className="display-hamper__sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) void closeReview(); }}>
-        <section className="display-hamper__review" role="dialog" aria-modal="true" aria-labelledby="display-review-title">
-          <button type="button" className="display-hamper__sheet-close" onClick={() => void closeReview()} aria-label="Đóng rà soát"><X size={18} /></button>
-          <span>WORKING SESSION · REVIEW</span><h2 id="display-review-title">Rà soát Giỏ Hamper</h2>
-          <p>{itemCount} đơn vị · {lines.length} mặt hàng · {total === null ? 'Tổng chưa thể xác định' : money(total)}.</p>
-          <p>{lines.filter((line) => line.collectionState === 'needs-resolution' || line.sourceMissing).length} dòng còn trạng thái nguồn / thu gom cần xử lý.</p>
-          <div className="display-hamper__review-lines">{lines.map((line) => <div key={line.rowId}><span>{line.name} × {line.quantity}</span><b>{line.appliedUnitPrice === null ? 'Chưa rõ giá' : money(line.appliedUnitPrice * line.quantity)}</b></div>)}</div>
-          <button type="button" className="display-hamper__secondary" onClick={() => void closeReview()}>Quay lại Giỏ Hamper</button>
-          <button type="button" className="display-hamper__commit" disabled>Commit chưa khả dụng</button>
-          <small>Không giả lập thành công: commit cần trusted site scope và quyền ghi được xác thực phía server.</small>
-        </section>
-      </div>}
-
-      {exitPrompt && <div className="display-hamper__sheet-backdrop" role="presentation">
-        <section className="display-hamper__exit-dialog" role="dialog" aria-modal="true" aria-labelledby="display-exit-title">
-          <span>WORKING SESSION</span>
-          <h2 id="display-exit-title">{exitPromptMode === 'exit' ? 'Rời không gian trưng bày?' : 'Đổi phiên làm việc?'}</h2>
-          <p>{scopeId
-            ? 'Phiên hiện tại có ' + lines.length + ' mặt hàng. Hãy quyết định giữ lại để tiếp tục sau, bỏ phần thao tác đang làm, hoặc ở lại.'
-            : 'Tài khoản hiện tại chưa có định danh lưu cục bộ. Chỉ có thể bỏ phiên đang làm hoặc ở lại workspace.'}</p>
-          {workingStateError && <p className="display-hamper__notice is-error" role="alert">{workingStateError}</p>}
-          {scopeId && <button type="button" className="display-hamper__primary" onClick={() => void resolveExitPrompt('keep')}>
-            {exitPromptMode === 'exit' ? 'Giữ phiên và rời đi' : 'Giữ phiên và xem phiên khác'}
-          </button>}
-          <button type="button" className="display-hamper__discard" onClick={() => void resolveExitPrompt('discard')}>
-            {exitPromptMode === 'exit' ? 'Bỏ phiên đang làm và rời đi' : 'Bỏ phiên đang làm'}
-          </button>
-          <button type="button" className="display-hamper__secondary" onClick={() => void resolveExitPrompt('stay')}>Ở lại phiên hiện tại</button>
-        </section>
-      </div>}
-
-      {scannerOpen && <DisplaySeasonalScanner cameraLeaseRequest={cameraLeaseRequest} onDetected={handleScannerDetected} onClose={closeScanner} />}
-    </div>
+        <div><span className="display-hamper__eyebrow">TẾT COLLECTION / PRODUCT COMPOSITION</span><h1>Chọn sản phẩm</h1><p>Tìm theo tên, barcode, Goldcode hoặc thông tin nhận diện có trong nguồn Seasonal.</p></d  return (
+    <DisplayHamperPresentationRoot
+      platform={platform}
+      workingStateReady={workingStateReady}
+      savingWorkingState={savingWorkingState}
+      lines={lines}
+      itemCount={itemCount}
+      total={total}
+      requestBack={requestBack}
+      sessionSwitcherOpen={sessionSwitcherOpen}
+      openSessionSwitcher={openSessionSwitcher}
+      savedSessions={savedSessions}
+      interruptedWorking={interruptedWorking}
+      query={query}
+      setQuery={setQuery}
+      scannerAvailable={scannerAvailable}
+      openScanner={openScanner}
+      scannerNotice={scannerNotice}
+      workingStateError={workingStateError}
+      catalogMeta={catalogMeta}
+      catalogState={catalogState}
+      catalogError={catalogError}
+      loadCatalog={loadCatalog}
+      results={results}
+      resultsRef={resultsRef}
+      openProductDetailFromResult={openProductDetailFromResult}
+      basketElement={basketElement}
+      sessionSwitcherRef={sessionSwitcherRef}
+      closeSessionSwitcher={closeSessionSwitcher}
+      resumeSavedSession={resumeSavedSession}
+      discardInterruptedWorking={discardInterruptedWorking}
+      deleteSavedSession={deleteSavedSession}
+      deleteAllSavedSessions={deleteAllSavedSessions}
+      detail={detail}
+      detailBackdropRef={detailBackdropRef}
+      detailDialogRef={detailDialogRef}
+      closeProductDetail={closeProductDetail}
+      detailQuantity={detailQuantity}
+      setDetailQuantity={setDetailQuantity}
+      addButtonRef={addButtonRef}
+      addAccepted={addAccepted}
+      detailUnavailable={detailUnavailable}
+      addToHamper={addToHamper}
+      reviewOpen={reviewOpen}
+      closeReview={closeReview}
+      exitPrompt={exitPrompt}
+      exitPromptMode={exitPromptMode}
+      scopeId={scopeId}
+      resolveExitPrompt={resolveExitPrompt}
+      scannerOpen={scannerOpen}
+      cameraLeaseRequest={cameraLeaseRequest}
+      handleScannerDetected={handleScannerDetected}
+      closeScanner={closeScanner}
+    />
   );
-}
