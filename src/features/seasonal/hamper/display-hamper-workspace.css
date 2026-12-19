@@ -116,18 +116,21 @@
 }
 
 .display-hamper__detail-layout--desktop.has-basket {
-  grid-template-columns: minmax(320px, 0.68fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 0.68fr);
+  align-items: end;
 }
 
 .display-hamper__detail-basket-rail {
+  display: flex;
   min-width: 0;
   min-height: 0;
   align-self: end;
+  align-items: flex-end;
 }
 
 .display-hamper__detail-basket-rail > .display-hamper-basket {
   width: 100%;
-  max-height: min(68dvh, 640px);
+  max-height: min(42dvh, 420px);
 }
 
 .display-hamper__detail-content {
