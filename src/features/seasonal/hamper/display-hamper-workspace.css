@@ -553,6 +553,7 @@
    Embedded WebViews may report a stale dynamic viewport when system UI is visible. */
 .display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
   display: flex;
+  align-self: stretch;
   flex: 0 1 38%;
   height: auto;
   max-height: 38%;
