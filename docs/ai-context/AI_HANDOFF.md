@@ -31,7 +31,7 @@
 - Source includes Seasonal-derived Display projection, local Working State and multiple retained Working Sessions. It does not introduce authoritative Hamper commit, stock reservation/decrement, POS integration, Supabase business writes or Production behavior.
 - Open ED/runtime gates include Detail, Sessions, Review and Scanner platform compositions, keyboard/focus and nested-overlay acceptance, Reduced Motion, long-content stress, interruption and physical-device acceptance.
 - Session deletion authority is reconciled: VS-01B-02 §18.5 (owner refinement 2026-12-19) supersedes the earlier §6.2 no-delete sentence. Retained-session single/delete-all actions are permitted with confirmation and strict exclusion of active/interrupted checkpoints. Transaction-scope and failure-path acceptance remain open.
-- The Session Switcher dropdown introduced by PR #392 is not in the restored baseline. The baseline still uses the overlay presentation.
+- PR #393 recovery work restores the Session Switcher and migrates it into a platform-owned portal surface; current implementation and verification are tracked in Phase 2E below.
 - Canonical Hamper context: `docs/seasonal/hamper/README.md`; detailed status: `docs/seasonal/hamper/IMPLEMENTATION_STATUS.md`; feature ED: `docs/experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md`; Display View contract: `docs/seasonal/hamper/view-specs/VS-01B-02-DISPLAY-WORKSPACE.md`; data contract: `docs/seasonal/hamper/PCR01_DATA_ARCHITECTURE.md`.
 
 ## Active recovery workstream
@@ -74,3 +74,5 @@ Before continuing a workstream, verify the active branch, current PR head, exact
 - Phase 2E.2 Detail: Desktop side-by-side Basket rail + Detail; Mobile vertically allocated Basket rail + Detail independent of portrait/landscape CSS width. Nested Review modality preserved.
 - Exact-head CI [50455597288](https://github.com/banjk124-hub/retailos-home/actions/runs/50455597288) passed on `73560a4dac123dec2e0d2d3ab0ecb5b763296824`; Data Platform browser suite 15/15 passed. Geometry artifact [17296106560](https://github.com/banjk124-hub/retailos-home/actions/runs/50455597288/artifacts/17296106560).
 - Next: Session Switcher, Review/Exit composition, then Scanner surface and accessibility/device acceptance. Full physical iOS/Android acceptance and Tablet approval remain open. See [Phase 2E architecture](./PHASE_02E_PLATFORM_COMPOSITION_AND_RENDERING_ARCHITECTURE.md).
+
+- Phase 2E.3/2E.4: Session Switcher and Review/Exit presentation boundaries are implemented on PR #393. Portal stacking is explicit; Mobile modal geometry is CSS dynamic-viewport based, replacing stale JS viewport state. Exact-head CI and physical-device/accessibility acceptance are required before closure.
