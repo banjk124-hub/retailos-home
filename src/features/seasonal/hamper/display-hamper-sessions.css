@@ -1,5 +1,6 @@
-.display-hamper__session-backdrop{align-items:flex-start;justify-content:flex-end;padding:96px clamp(18px,4vw,52px) 24px;background:rgba(35,24,24,.12)}
-.display-hamper__session-switcher {
+.display-hamper__session-backdrop{z-index:10010;align-items:flex-start;justify-content:flex-end;padding:96px clamp(18px,4vw,52px) 24px;background:rgba(35,24,24,.12)}
+ .display-hamper__session-switcher {
+  box-sizing: border-box;
   position: relative;
   display: grid;
   width: min(480px, calc(100vw - 36px));
@@ -192,34 +193,53 @@
   font-weight: 750;
 }
 
-@media (max-width: 600px) {
-  .display-hamper__session-backdrop {
-    align-items: flex-end;
-    justify-content: center;
-    padding: 0;
-    background: rgba(35,24,24,.38);
-  }
+/* Platform identity owns the shell; viewport width only tunes its contents. */
+.display-hamper__session-backdrop--desktop {
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 96px clamp(18px,4vw,52px) 24px;
+  background: rgba(35,24,24,.12);
+}
 
-  .display-hamper__session-switcher {
-    width: 100%;
-    max-height: 84dvh;
-    margin: 0;
-    transform-origin: bottom center;
-    gap: 13px;
-    padding: 24px 18px calc(22px + env(safe-area-inset-bottom));
-    border-radius: 20px 20px 0 0;
-  }
+.display-hamper__session-switcher--desktop {
+  width: min(480px, calc(100vw - 36px));
+  max-height: min(78dvh, 720px);
+  transform-origin: top right;
+}
 
-  .display-hamper__session-row {
-    min-height: 70px;
-    padding: 11px;
-  }
+.display-hamper__session-backdrop--mobile {
+  box-sizing: border-box;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  background: rgba(35,24,24,.38);
+}
 
-  .display-hamper__session-footer {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .display-hamper__session-delete-all { grid-column: 1 / -1; justify-content: center; }
+ .display-hamper__session-switcher--mobile {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: calc(100% - 8px);
+  min-height: 0;
+  margin: 0;
+  transform-origin: bottom center;
+  gap: 13px;
+  padding: 24px 18px calc(22px + env(safe-area-inset-bottom));
+  border-radius: 20px 20px 0 0;
+}
+
+.display-hamper__session-switcher--mobile .display-hamper__session-row {
+  min-height: 70px;
+  padding: 11px;
+}
+
+.display-hamper__session-switcher--mobile .display-hamper__session-footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.display-hamper__session-switcher--mobile .display-hamper__session-delete-all {
+  grid-column: 1 / -1;
+  justify-content: center;
 }
 
 @media (prefers-reduced-motion: reduce) {

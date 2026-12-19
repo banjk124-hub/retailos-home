@@ -1,15 +1,18 @@
-# Current implementation status — repository-wide snapshot (2026-12-17)
+# Current implementation status — repository-wide snapshot (2026-12-19)
 
-**Last verified application/runtime baseline:** `c7b05b92b1b944b2f8bcd9250ed75ae97d74bacb`.  
-**Post-merge RetailOS CI:** run `49984636048` — SUCCESS on the exact merge commit.  
-**Cloudflare Pages:** Preview deployment succeeded at https://129227fd.retailos-home-eah.pages.dev; this is not a Production promotion.  
-**Supabase DEV:** reset migration `20261217052549` is recorded; legacy feature-specific tables, functions and dependent objects are absent. AUTH/account infrastructure remains present.  
+**Verified DEV runtime baseline:** `b589434efea7dbcbd5f7303347c3936d5187a82e` (PR #391 merge; exact base SHA of PR #392).  
+**Exact-baseline RetailOS CI:** run `50361375447` — SUCCESS on the exact runtime baseline.  
+**Recovery:** PR #392 post-merge state remains preserved on `recovery/backup-main-after-pr392-2026-12-19` at `37100a4f8657a81efbf77ab4b5b697bf714aacbb`; current DEV `main` is at the PR #392 base.  
+**Detailed evidence:** [Phase 0–1 baseline and ED/PCR-01 reconciliation](./RECOVERY_PHASE_00_01_BASELINE_AND_RECONCILIATION.md).  
+**Phase 2A source/platform audit:** [Forensic Platform & Runtime Audit](./PHASE_02_FORENSIC_PLATFORM_RUNTIME_AUDIT.md). **Phase 2B:** DisplayHamperWorkspace now owns state/business logic while DisplayHamperPresentation owns the unchanged JSX; Desktop/Mobile entry points select a shared compatibility renderer. Seeded Chromium journeys, Scanner Escape regression, Desktop → Mobile → Desktop state continuity, eight-viewport geometry and 16 screenshot/geometry parity comparisons passed exact-head CI run 50448093457 on 46cef37. No CSS, DOM, Working State or persistence behavior changed. Independent platform compositions, snapshot-refresh, accessibility, session policy and physical-device gates remain open. See [Phase 2B report](./PHASE_02B_HAMPER_PRESENTATION_BOUNDARY.md).  
+**Cloudflare Pages (historical):** Preview https://129227fd.retailos-home-eah.pages.dev was recorded for the earlier `c7b05b9` baseline; this is not a deployment claim for the restored `b589434e` runtime baseline.  
+**Supabase DEV (last recorded state):** reset migration `20261217052549` was recorded; do not treat this historical status as a fresh live schema verification.  
 **Production:** no schema, data or deployment change was performed in this workstream.  
 **Authority:** repository-wide summary; active domain trees own detailed implementation state and acceptance.
 
 > **Historical-section rule:** dated records below preserve earlier baselines. Treat them as historical unless reverified against current main.
 
-## Current Hamper Kit rebuild state — 2026-12-17
+## Historical Hamper Kit rebuild snapshot — 2026-12-17
 
 - PR #371 clean-slated the former Hamper implementation and DEV feature schema. PR #375 merged only a static Hamper Kit entry Spotlight; main CI run 49989116714 passed on d5851db6043f1f8f7528fda0532413ecf3bbf945.
 - The current owner-confirmed product model has three peer capabilities: ready-made supplied kits, independently picked display Hampers and customer-order Hampers. The lower picked list is a committed output of Display + Customer only.
@@ -440,3 +443,24 @@ The canonical execution plan is now DP-01..DP-06 in [docs/retailos-data/LIFECYCL
 - The only confirmed input-handling concern is the Seasonal Tết parser's all-or-nothing behavior for malformed rows. See [Seasonal Tết input audit](../retailos-data/INPUT_VALIDATION.md); this is not a platform-wide validation framework.
 - No current evidence justifies app-wide Processing Orchestration, a scheduler, Worker pool or cross-feature priority/resource system. Feature-specific processing remains the default; revisit only for a measured, concrete need.
 - `sharedDatasetConsumer` remains the existing lifecycle/invalidation primitive. It is not a scheduler and should not be replaced.
+
+
+## Hamper Phase 2E.1 — Basket composition (2026-12-19)
+
+Desktop and Mobile now have separate Basket composition shells. Mobile owns a dock/sheet wrapper with safe-area and short-height allocation; Desktop retains its anchored dock. Shared Working Lines, calculation, collection resolution, persistence and callbacks remain single-source. Tablet remains review-required. Exact-head CI [50453416500](https://github.com/banjk124-hub/retailos-home/actions/runs/50453416500) passed on `848ba2e536c9da4b435dc90e84615cd870393f5e`, including TypeScript/build, preflight, worker tests, responsive/runtime evidence and 15/15 Data Platform browser tests. Remaining gates include Detail/Sessions/Review/Scanner platform compositions, keyboard/focus, Reduced Motion and physical-device acceptance.
+
+
+## Hamper Phase 2E.2 — Detail composition and rendering architecture
+
+- Added an isolated Detail presentation surface with Desktop, Mobile and diagnostic Tablet composition paths. Shared product-detail content remains a slot; workspace controller continues to own selected product, quantity, eligibility and Working State.
+- Desktop: Basket rail beside Detail. Mobile: bounded Basket rail above Detail, with allocation selected by platform identity rather than CSS width, including landscape orientation.
+- Fixed the expanded Basket/Detail collision by allocating a bounded Mobile rail and allowing its panel to shrink within the rail. The 844×390 landscape case is explicitly covered.
+- Nested Review continues to hide Detail from the accessibility tree and relinquish modal ownership while remaining mounted.
+- Exact-head CI [50455597288](https://github.com/banjk124-hub/retailos-home/actions/runs/50455597288) passed on `73560a4dac123dec2e0d2d3ab0ecb5b763296824`; Data Platform browser suite 15/15 passed. Geometry artifact [17296106560](https://github.com/banjk124-hub/retailos-home/actions/runs/50455597288/artifacts/17296106560).
+- Rendering architecture is now explicitly engine-agnostic: DOM/CSS, SVG/Canvas 2D, WebGL/WebGPU 3D and motion/capability adapters may be combined per surface. Optional engines must be lazy-loaded and have accessible/fallback paths. See `PHASE_02E_PLATFORM_COMPOSITION_AND_RENDERING_ARCHITECTURE.md`.
+- Remaining: Session Switcher, Review/Exit, Scanner, accessibility, Reduced Motion, physical iOS/Android and Tablet review.
+
+
+## Hamper Phase 2E.3/2E.4 — Session and Decision presentation (2026-12-19)
+
+PR #393 recovery branch includes separate Session Switcher and Review/Exit presentation boundaries. The workspace remains the single state/business owner. Portal stacking places Session above the feature overlay and Decision above Session. Mobile modal sizing is owned by the fixed inset backdrop with percentage-bounded dialogs; the prior cached viewport hook and independently rounded viewport units were removed. Exact-head CI verification is pending; do not mark the phase complete until the full Data Platform browser suite passes. Physical iOS/Android, keyboard/screen-reader, Reduced Motion and Tablet acceptance remain open.

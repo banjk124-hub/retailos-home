@@ -13,14 +13,16 @@
 10. Use [IDEA_REGISTER.md](./IDEA_REGISTER.md) to recover owner-confirmed directions and open research opportunities.
 11. Use [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md) when multiple platforms, domains or features are being developed in parallel.
 
-## Current repository state — 2026-12-17
+## Current repository state — 2026-12-19
 
-- Last verified application/runtime baseline: `c7b05b92b1b944b2f8bcd9250ed75ae97d74bacb`.
-- Post-merge RetailOS CI run `49984636048` passed on that exact commit.
-- Cloudflare Pages Preview succeeded: https://129227fd.retailos-home-eah.pages.dev. This does not assert Production promotion.
-- Supabase DEV migration `20261217052549` is applied and its post-reset object inventory is clean. The separate Production project was not modified.
-- Current workstream and branch state: [AI_HANDOFF.md](./AI_HANDOFF.md); parallel execution rules: [WORKSTREAM_COORDINATION.md](./WORKSTREAM_COORDINATION.md).
-
+- Verified DEV runtime baseline: `b589434efea7dbcbd5f7303347c3936d5187a82e` (PR #391 merge; exact base of PR #392).
+- Exact-baseline RetailOS CI run [50361375447](https://github.com/banjk124-hub/retailos-home/actions/runs/50361375447) completed SUCCESS on that SHA.
+- PR #392's post-merge state remains preserved on `recovery/backup-main-after-pr392-2026-12-19` at `37100a4f8657a81efbf77ab4b5b697bf714aacbb`; its changes are not in current `main`.
+- Recovery evidence and ED/PCR-01 reconciliation: [Phase 0–1 baseline report](./RECOVERY_PHASE_00_01_BASELINE_AND_RECONCILIATION.md).
+- Phase 2A source/platform audit: [Phase 2 report](./PHASE_02_FORENSIC_PLATFORM_RUNTIME_AUDIT.md).
+- Phase 2B controller/presentation boundary and Desktop/Mobile entry points now exist; seeded Chromium journeys, Scanner Escape regression, Desktop → Mobile → Desktop state-preservation, eight-viewport geometry and 16 screenshot/geometry parity comparisons passed exact-head CI run 50448093457. Independent platform compositions, physical-device, accessibility and snapshot-refresh gates remain open. See [Phase 2B report](./PHASE_02B_HAMPER_PRESENTATION_BOUNDARY.md).\n- Phase 2C maps Desktop, Mobile portrait/landscape, Detail/Basket coupling, scroll/focus/overlay ownership and reconciles session deletion authority against VS-01B-02 §18.5.
+- Phase 2E establishes extensible platform composition and multi-renderer architecture (DOM/CSS, SVG/Canvas 2D, WebGL/WebGPU 3D and motion adapters selected per surface). Basket and Detail now have platform-owned composition slices; exact-head CI [50455597288](https://github.com/banjk124-hub/retailos-home/actions/runs/50455597288) passed, including 15/15 Data Platform browser tests and Mobile portrait/landscape Detail/Basket geometry. See [Phase 2E architecture](./PHASE_02E_PLATFORM_COMPOSITION_AND_RENDERING_ARCHITECTURE.md). Phase 2D adds passing regressions for session deletion isolation, synthetic snapshot refresh/removed-row continuity and Mobile Detail/Basket geometry. Exact-head CI [50451224882](https://github.com/banjk124-hub/retailos-home/actions/runs/50451224882) passed (15/15 Data Platform browser tests). See [Phase 2C/2D view maps and acceptance](./PHASE_02C_HAMPER_VIEW_MAPS_AND_ED_RECONCILIATION.md).
+- This is a source/CI baseline, not a Production deployment, physical-device acceptance or a claim that all feature workflows are complete.
 
 ## Historical PS-08 continuation snapshot — 2026-12-06
 

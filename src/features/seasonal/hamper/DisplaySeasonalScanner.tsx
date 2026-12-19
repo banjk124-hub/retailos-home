@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type AnimationEvent } from 'react';
 import { useMotionState } from '../../../shared/motion';
 import { AlertTriangle, Camera, Flashlight, FlashlightOff, X } from 'lucide-react';
 import type { ScannerLifecycleEvent } from '../../../platform/scanner/contracts';
+import type { RetailPlatform } from '../../../shared/platform/platformCapabilities';
 import type { CameraLeaseRequest } from '../../../shared/services/cameraSession';
 import { useScannerEngine } from '../../scanner/hooks/useScannerEngine';
 import { useScannerPreviewRegionBinding } from '../../scanner/hooks/useScannerPreviewRegionBinding';
@@ -10,12 +11,13 @@ import { captureScannerPreviewFrame } from '../../scanner/services/captureScanne
 import './display-seasonal-scanner.css';
 
 type Props = {
+  platform: RetailPlatform;
   cameraLeaseRequest: CameraLeaseRequest | null;
   onDetected: (barcode: string) => void;
   onClose: () => void;
 };
 
-export function DisplaySeasonalScanner({ cameraLeaseRequest, onDetected, onClose }: Props) {
+export function DisplaySeasonalScanner({ platform, cameraLeaseRequest, onDetected, onClose }: Props) {
   const { prefersReducedMotion } = useMotionState();
   const [isClosing, setIsClosing] = useState(false);
   const [exitFrame, setExitFrame] = useState<string | null>(null);
@@ -111,9 +113,9 @@ export function DisplaySeasonalScanner({ cameraLeaseRequest, onDetected, onClose
   }, [isClosing, prefersReducedMotion]);
 
   return (
-    <section ref={dialogRef} tabIndex={-1} className={'display-seasonal-scanner' + (isClosing ? ' is-closing' : '')}
+    <section ref={dialogRef} tabIndex={-1} className={'display-seasonal-scanner display-seasonal-scanner--' + platform + (isClosing ? ' is-closing' : '')}
       style={viewportStyle} onAnimationEnd={finishClose} role="dialog" aria-modal="true"
-      aria-labelledby="display-seasonal-scanner-title" onPointerDown={() => { void scanner.prepareAudio(); }}>
+      aria-labelledby="display-seasonal-scanner-title" data-scanner-platform={platform} onPointerDown={() => { void scanner.prepareAudio(); }}>
       <header className="display-seasonal-scanner__header">
         <div><span>HAMPER DISPLAY · PRODUCT IDENTIFICATION</span><h2 id="display-seasonal-scanner-title">Quét sản phẩm</h2><p>Đưa barcode vào vùng nhận diện</p></div>
         {scanner.torch.supported && <button type="button" className="display-seasonal-scanner__icon" onClick={() => { void scanner.setTorchEnabled(!scanner.torch.enabled); }}

@@ -1,0 +1,894 @@
+import { expect, test } from '@playwright/test';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { authTestProfiles, seedAuthenticatedSession } from './auth-fixtures';
+
+async function seedHamperFixture(page: import('@playwright/test').Page) {
+  return page.evaluate(async ({ userId }) => {
+    const releaseId = 'hmp-phase2b-fixture-r1';
+    const snapshotDate = '2026-12-19';
+    const cachedAt = '2026-12-19T08:00:00.000Z';
+    const seasonalModuleUrl = '/src/features/seasonal/data/seasonalCatalogCache.ts';
+    const displayModuleUrl = '/src/features/seasonal/hamper/displayHamperData.ts';
+    const seasonal = await import(/* @vite-ignore */ seasonalModuleUrl);
+    const sourceRows = seasonal.parseSeasonalCatalogRows([
+      ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'],
+      ['FIXTURE', '00012345', 'HMP PHASE 2B PRODUCT', '8931234567890', '12', '100000', '2026-12-19', 'Seeded Seasonal fixture product', '', '', 'SPOT: 80.000'],
+      ['FIXTURE', '00012346', 'HMP PHASE 2B SECOND PRODUCT', '8931234567891', '7', '50000', '2026-12-19', 'Second fixture row for search and result geometry', '', '', 'THƯỜNG: 50.000'],
+    ]);
+    await seasonal.commitSeasonalCatalogCache({
+      source: {
+        moduleId: 'dataset:ton-gia',
+        datasetId: 'ton-gia',
+        releaseId,
+        snapshotDate,
+        cachedAt,
+        commitId: 'hmp-phase2b-fixture-commit-r1',
+        schemaVersion: '1',
+        data: { fixture: 'hamper-phase2b' },
+      },
+      products: sourceRows,
+    });
+
+    const display = await import(/* @vite-ignore */ displayModuleUrl);
+    const resolvedUserId = await display.getDisplayWorkingScopeId();
+    if (resolvedUserId !== userId) throw new Error('Supabase auth fixture did not resolve the expected local Working State scope.');
+    await display.reconcileDisplayCatalog();
+    const catalog = await display.getDisplayCatalogSnapshot();
+    if (!catalog || catalog.meta.sourceReleaseId !== releaseId || catalog.products.length !== 2) {
+      throw new Error('Seeded Display catalog failed read-back verification.');
+    }
+    const product = catalog.products.find((row: { goldcode: string }) => row.goldcode === '00012345');
+    if (!product) throw new Error('Seeded Hamper fixture product is missing.');
+
+    const now = '2026-12-19T08:05:00.000Z';
+    const sessionId = 'hmp-phase2b-interrupted-session';
+    await display.saveDisplayActiveWorkingState({
+      userId,
+      sessionId,
+      createdAt: now,
+      updatedAt: now,
+      sourceReleaseId: releaseId,
+      sourceSnapshotDate: snapshotDate,
+      lines: [{
+        rowId: product.rowId,
+        name: product.name,
+        goldcode: product.goldcode,
+        barcode: product.barcode,
+        quantity: 1,
+        appliedUnitPrice: product.displayPrice.effectiveUnitPrice,
+        regularUnitPrice: product.displayPrice.regularUnitPrice,
+        discountPercentage: product.displayPrice.discountPercentage,
+        rawDisplayPrice: product.displayPrice.raw,
+        promotionNote: product.displayPrice.promotionNote,
+        pricePresentation: product.displayPrice.presentation,
+        sourceFingerprint: product.sourceFingerprint,
+        stockAtSelection: product.stock,
+        collectionState: 'not-collected',
+        sourceMissing: false,
+      }],
+    });
+    const active = await display.readDisplayActiveWorkingState(userId);
+    if (!active || active.sessionId !== sessionId || active.lines.length !== 1) {
+      throw new Error('Seeded local Working State failed read-back verification.');
+    }
+    return {
+      releaseId,
+      snapshotDate,
+      sessionId,
+      rowId: product.rowId,
+      productName: product.name,
+      userId,
+      price: product.displayPrice.effectiveUnitPrice,
+    };
+  }, { userId: authTestProfiles.owner.userId });
+}
+
+async function settleBasketMotion(page: import('@playwright/test').Page) {
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await page.locator('.display-hamper-basket').evaluate(async (element) => {
+    const transitions = element.getAnimations({ subtree: true }).filter((animation) => {
+      const timing = animation.effect?.getComputedTiming();
+      return animation.playState === 'running'
+        && Boolean(timing)
+        && Number.isFinite(timing?.endTime)
+        && (timing?.endTime ?? 0) < 1_500;
+    });
+    await Promise.all(transitions.map((animation) => animation.finished.catch(() => undefined)));
+  });
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+}
+
+
+async function settleDialogMotion(page: import('@playwright/test').Page, dialog: import('@playwright/test').Locator) {
+  await dialog.evaluate(async (element) => {
+    await Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined)));
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  });
+}
+
+async function captureGeometry(page: import('@playwright/test').Page, viewport: { id: string; width: number; height: number }) {
+  return page.evaluate(({ id }) => {
+    const selectors = [
+      '.hamper-display-overlay',
+      '.display-hamper',
+      '.display-hamper__top',
+      '.display-hamper__intro',
+      '.display-hamper__toolbar',
+      '.display-hamper__body',
+      '.display-hamper__catalog',
+      '.display-hamper__results',
+      '.display-hamper-basket',
+      '.display-hamper-basket__summary',
+      '.display-hamper-basket__panel',
+      '.display-hamper-basket__lines',
+      '.display-hamper__detail-dialog',
+      '.display-hamper__session-switcher',
+      '.display-hamper__review',
+    ];
+    const properties = [
+      'display', 'position', 'width', 'height', 'min-width', 'max-width',
+      'min-height', 'max-height', 'padding', 'margin', 'gap', 'overflow',
+      'overflow-x', 'overflow-y', 'flex', 'grid-template-columns', 'z-index',
+      'transform', 'opacity', 'visibility',
+    ];
+    const nodes = selectors.flatMap((selector) => {
+      const element = document.querySelector<HTMLElement>(selector);
+      if (!element) return [];
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return [{
+        selector,
+        rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height, top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left },
+        scroll: { clientWidth: element.clientWidth, scrollWidth: element.scrollWidth, clientHeight: element.clientHeight, scrollHeight: element.scrollHeight, scrollTop: element.scrollTop },
+        computed: Object.fromEntries(properties.map((property) => [property, style.getPropertyValue(property)])),
+      }];
+    });
+
+    const matchedRules: Array<{ selector: string; stylesheet: string; condition: string; declarations: Record<string, string> }> = [];
+    const targets = selectors.flatMap((selector) => {
+      const element = document.querySelector<HTMLElement>(selector);
+      return element ? [{ selector, element }] : [];
+    });
+    const walk = (rules: CSSRuleList, stylesheet: string, condition: string, active: boolean) => {
+      for (const rule of Array.from(rules)) {
+        if (rule instanceof CSSStyleRule) {
+          if (!active) continue;
+          const declarations = Object.fromEntries(Array.from(rule.style)
+            .filter((property) => properties.includes(property))
+            .map((property) => [property, rule.style.getPropertyValue(property).trim()]));
+          if (!Object.keys(declarations).length) continue;
+          for (const target of targets) {
+            try {
+              if (target.element.matches(rule.selectorText)) {
+                matchedRules.push({ selector: rule.selectorText, stylesheet, condition, declarations });
+                break;
+              }
+            } catch { /* Ignore selectors unsupported by Element.matches, such as pseudo-elements. */ }
+          }
+          continue;
+        }
+        if (!('cssRules' in rule)) continue;
+        const group = rule as CSSGroupingRule & { conditionText?: string };
+        const nextCondition = group.conditionText || group.constructor.name;
+        let nextActive = active;
+        if (rule instanceof CSSMediaRule) nextActive = active && window.matchMedia(rule.conditionText).matches;
+        if (rule instanceof CSSSupportsRule) nextActive = active && CSS.supports(rule.conditionText);
+        try { walk(group.cssRules, stylesheet, [condition, nextCondition].filter(Boolean).join(' > '), nextActive); }
+        catch { /* A stylesheet may expose a nested rule list that Chromium denies. */ }
+      }
+    };
+    for (const sheet of Array.from(document.styleSheets)) {
+      try { walk(sheet.cssRules, sheet.href ?? 'inline', '', true); }
+      catch { /* Cross-origin stylesheets are recorded by computed styles, not readable CSSOM. */ }
+    }
+
+    const width = document.documentElement.clientWidth;
+    const height = document.documentElement.clientHeight;
+    return {
+      viewport: { id, width, height, devicePixelRatio: window.devicePixelRatio },
+      document: {
+        clientWidth: width,
+        scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+        clientHeight: height,
+        scrollHeight: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight),
+        horizontalOverflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - width,
+      },
+      nodes,
+      matchedRules,
+      duplicateIds: Array.from(document.querySelectorAll('[id]')).map((element) => element.id)
+        .filter((value, index, all) => all.indexOf(value) !== index),
+    };
+  }, { id: viewport.id });
+}
+
+async function emulatePlatform(
+  page: import('@playwright/test').Page,
+  platform: 'desktop' | 'mobile',
+  screenWidth: number,
+  screenHeight: number,
+) {
+  await page.addInitScript(({ platform, screenWidth, screenHeight }) => {
+    const originalMatchMedia = window.matchMedia.bind(window);
+    let currentPlatform = platform;
+    let currentScreenWidth = screenWidth;
+    let currentScreenHeight = screenHeight;
+    const forcedMatches: Record<string, boolean> = {
+      '(pointer: fine)': currentPlatform === 'desktop',
+      '(hover: hover)': currentPlatform === 'desktop',
+      '(pointer: coarse)': currentPlatform === 'mobile',
+    };
+    const setPlatform = (nextPlatform: 'desktop' | 'mobile') => {
+      currentPlatform = nextPlatform;
+      currentScreenWidth = nextPlatform === 'desktop' ? 1440 : 390;
+      currentScreenHeight = nextPlatform === 'desktop' ? 900 : 844;
+      forcedMatches['(pointer: fine)'] = nextPlatform === 'desktop';
+      forcedMatches['(hover: hover)'] = nextPlatform === 'desktop';
+      forcedMatches['(pointer: coarse)'] = nextPlatform === 'mobile';
+      window.dispatchEvent(new Event('resize'));
+    };
+    Object.defineProperty(window, '__retailosSetPlatformForTest', {
+      configurable: true,
+      value: setPlatform,
+    });
+    window.matchMedia = ((query: string) => {
+      const media = originalMatchMedia(query);
+      if (!(query in forcedMatches)) return media;
+      return new Proxy(media, {
+        get(target, property) {
+          if (property === 'matches') return forcedMatches[query];
+          const value = Reflect.get(target, property, target);
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+      }) as MediaQueryList;
+    }) as typeof window.matchMedia;
+    Object.defineProperty(navigator, 'maxTouchPoints', {
+      configurable: true,
+      get: () => currentPlatform === 'desktop' ? 0 : 5,
+    });
+    Object.defineProperty(navigator, 'userAgent', {
+      configurable: true,
+      get: () => currentPlatform === 'mobile'
+        ? 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36'
+        : 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',
+    });
+    Object.defineProperty(window.screen, 'width', { configurable: true, get: () => currentScreenWidth });
+    Object.defineProperty(window.screen, 'height', { configurable: true, get: () => currentScreenHeight });
+  }, { platform, screenWidth, screenHeight });
+}
+
+async function runHamperJourney(
+  page: import('@playwright/test').Page,
+  testInfo: import('@playwright/test').TestInfo,
+  platform: 'desktop' | 'mobile',
+  viewports: readonly { id: string; width: number; height: number }[],
+) {
+  test.setTimeout(120_000);
+  const runtimeErrors: string[] = [];
+  const externalTransportErrors: string[] = [];
+  page.on('pageerror', (error) => runtimeErrors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() !== 'error') return;
+    const value = message.text();
+    if (value.includes('wss://retailos-data-dev.go-retailos.workers.dev/ws') && value.includes('Unexpected response code: 403')) {
+      externalTransportErrors.push(value);
+      return;
+    }
+    runtimeErrors.push(value);
+  });
+
+  const firstViewport = viewports[0];
+  await emulatePlatform(page, platform, firstViewport.width, firstViewport.height);
+  if (platform === 'mobile') {
+    await page.addInitScript(() => {
+      const mediaDevices = navigator.mediaDevices;
+      if (!mediaDevices) return;
+      Object.defineProperty(mediaDevices, 'getUserMedia', {
+        configurable: true,
+        value: () => Promise.reject(new DOMException('Phase 2B fixture camera permission denied', 'NotAllowedError')),
+      });
+    });
+  }
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: firstViewport.width, height: firstViewport.height });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+  const platformRoot = platform === 'desktop' ? '.authenticated-shell-root--desktop' : '.authenticated-shell-root--mobile';
+  await expect(page.locator(platformRoot)).toHaveCount(1);
+
+  const fixture = await seedHamperFixture(page);
+  expect(fixture.releaseId).toBe('hmp-phase2b-fixture-r1');
+  expect(fixture.price).toBe(80_000);
+
+  await page.locator('.seasonal-launcher--tet').click();
+  await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+  await expect(page.locator('.hamper-workspace')).toBeVisible();
+  await page.locator('.hamper-capability--display').click();
+  await expect(page.locator('.hamper-display-overlay--open')).toBeVisible();
+  await expect(page.locator('.display-hamper')).toBeVisible();
+  await expect(page.locator('.display-hamper')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('.display-hamper').getByText('HMP PHASE 2B PRODUCT')).toHaveCount(0);
+
+  const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
+  await expect(search).toBeVisible();
+  await search.fill('HMP PHASE 2B PRODUCT');
+  await expect(page.locator('.display-hamper__result').filter({ hasText: fixture.productName })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+  await expect(sessions).toBeVisible();
+  await settleDialogMotion(page, sessions);
+  if (platform === 'mobile') {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(sessions).toHaveAttribute('data-session-platform', 'mobile');
+    const sessionRect = await sessions.evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      return { top: rect.top, bottom: rect.bottom, height: rect.height, viewportHeight: window.innerHeight };
+    });
+    expect(sessionRect.top).toBeGreaterThanOrEqual(-1);
+    expect(sessionRect.bottom).toBeLessThanOrEqual(sessionRect.viewportHeight + 1);
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
+  expect(await sessions.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Shift+Tab');
+  expect(await sessions.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+  await expect(sessions).toHaveAttribute('data-session-platform', platform);
+  await expect(sessions).toHaveClass(new RegExp('display-hamper__session-switcher--' + platform));
+  expect(await sessions.evaluate((node) => node.tagName.toLowerCase())).toBe(platform === 'mobile' ? 'section' : 'aside');
+  await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+
+  const basket = page.locator('.display-hamper-basket');
+  await expect(basket).toBeVisible();
+  await expect(basket).toHaveAttribute('data-basket-platform', platform);
+  if (platform === 'mobile') {
+    await expect(basket.locator('.display-hamper-basket__mobile-composition')).toHaveCount(1);
+    await expect(basket.locator('.display-hamper-basket__mobile-dock .display-hamper-basket__summary')).toHaveCount(1);
+  } else {
+    await expect(basket.locator('.display-hamper-basket__mobile-composition')).toHaveCount(0);
+    await expect(basket.locator(':scope > .display-hamper-basket__summary')).toHaveCount(1);
+  }
+  await expect(basket).toContainText('1 mặt hàng · 1 đơn vị');
+  await basket.locator('.display-hamper-basket__summary').click();
+  await expect(basket.locator('.display-hamper-basket__line')).toContainText(fixture.productName);
+
+  await basket.getByRole('button', { name: 'Rà soát giỏ' }).click();
+  const review = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
+  await expect(review).toBeVisible();
+  expect(await review.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Shift+Tab');
+  expect(await review.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+  await expect(review).toHaveAttribute('data-decision-platform', platform);
+  await expect(review).toHaveClass(new RegExp('display-hamper__decision--' + platform));
+  expect(await review.evaluate((node) => node.tagName.toLowerCase())).toBe(platform === 'mobile' ? 'section' : 'aside');
+  await expect(review).toContainText(fixture.productName);
+  await review.getByRole('button', { name: 'Đóng rà soát' }).click();
+  await expect(review).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Về Hamper Kit' }).click();
+  const exitDecision = page.getByRole('dialog', { name: 'Rời không gian trưng bày?' });
+  await expect(exitDecision).toBeVisible();
+  expect(await exitDecision.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Shift+Tab');
+  expect(await exitDecision.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+  await expect(exitDecision).toHaveAttribute('data-decision-platform', platform);
+  await expect(exitDecision).toHaveClass(new RegExp('display-hamper__decision--' + platform));
+  await exitDecision.getByRole('button', { name: 'Ở lại phiên hiện tại' }).click();
+  await expect(exitDecision).toHaveCount(0);
+  await expect(basket).toContainText('1 mặt hàng · 1 đơn vị');
+  // On Mobile the expanded Basket overlays the discovery surface; close it before selecting another product.
+  await basket.locator('.display-hamper-basket__summary').click();
+  await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
+
+  await page.locator('.display-hamper__result').filter({ hasText: fixture.productName }).click();
+  const detail = page.getByRole('dialog', { name: fixture.productName });
+  await expect(detail).toBeVisible();
+  await expect(detail).toHaveAttribute('data-detail-platform', platform);
+  await expect(detail).toContainText('80.000 ₫');
+  await expect(detail.locator('.display-hamper__detail-layout')).toHaveClass(new RegExp(platform === 'desktop' ? 'display-hamper__detail-layout--desktop' : 'display-hamper__detail-layout--mobile'));
+  await expect(detail).toHaveAttribute('aria-modal', 'true');
+  await expect(detail.locator('.display-hamper__detail-basket-rail .display-hamper-basket')).toHaveCount(1);
+  await expect(detail.locator('.display-hamper__detail-content .display-hamper__sheet')).toBeVisible();
+  const detailComposition = await detail.evaluate((dialog) => {
+    const rail = dialog.querySelector<HTMLElement>('.display-hamper__detail-basket-rail');
+    const content = dialog.querySelector<HTMLElement>('.display-hamper__detail-content');
+    const railRect = rail?.getBoundingClientRect();
+    const contentRect = content?.getBoundingClientRect();
+    return {
+      viewportWidth: window.innerWidth,
+      rail: railRect ? { left: railRect.left, right: railRect.right, top: railRect.top, bottom: railRect.bottom, width: railRect.width } : null,
+      content: contentRect ? { left: contentRect.left, right: contentRect.right, top: contentRect.top, bottom: contentRect.bottom, width: contentRect.width } : null,
+      documentWidth: document.documentElement.scrollWidth,
+    };
+  });
+  expect(detailComposition.rail?.width, platform + ' Detail Basket rail width').toBeGreaterThan(0);
+  expect(detailComposition.content?.width, platform + ' Detail content width').toBeGreaterThan(0);
+  expect(detailComposition.documentWidth, platform + ' Detail document overflow').toBeLessThanOrEqual(detailComposition.viewportWidth + 1);
+  if (platform === 'desktop') {
+    expect(detailComposition.rail!.right, 'Desktop Basket rail stays beside Detail').toBeLessThanOrEqual(detailComposition.content!.left + 1);
+  } else {
+    expect(detailComposition.rail!.bottom, 'Mobile Basket rail stays above Detail').toBeLessThanOrEqual(detailComposition.content!.top + 1);
+  }
+  await detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' }).click();
+  await expect(detail).toHaveCount(0);
+  await expect(basket).toContainText('1 mặt hàng · 2 đơn vị');
+
+  await expect.poll(async () => page.evaluate(async (userId) => {
+    const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const state = await module.readDisplayActiveWorkingState(userId);
+    return state?.lines[0]?.quantity ?? 0;
+  }, fixture.userId)).toBe(2);
+
+  await basket.locator('.display-hamper-basket__summary').click();
+  await expect(basket.locator('.display-hamper-basket__line')).toContainText('2');
+
+  const geometry: unknown[] = [];
+  const outputDir = testInfo.outputPath('hamper-phase2b');
+  await mkdir(outputDir, { recursive: true });
+  for (const viewport of viewports) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await settleBasketMotion(page);
+
+    const expanded = await captureGeometry(page, viewport);
+    const expandedRoot = expanded.nodes.find((node) => node.selector === '.display-hamper');
+    expect(expandedRoot?.rect.width, viewport.id + ' expanded Display width').toBeGreaterThan(0);
+    expect(expandedRoot?.rect.height, viewport.id + ' expanded Display height').toBeGreaterThan(0);
+    expect(expanded.document.horizontalOverflow, viewport.id + ' expanded horizontal overflow').toBeLessThanOrEqual(1);
+    expect(expanded.duplicateIds, viewport.id + ' expanded duplicate IDs').toEqual([]);
+
+    const expandedScreenshot = testInfo.outputPath('hamper-phase2b', viewport.id + '-basket-expanded.png');
+    const expandedEvidence = testInfo.outputPath('hamper-phase2b', viewport.id + '-basket-expanded.json');
+    await page.screenshot({ path: expandedScreenshot, animations: 'disabled' });
+    await writeFile(expandedEvidence, JSON.stringify(expanded, null, 2));
+    await testInfo.attach(viewport.id + '-expanded-geometry', { path: expandedEvidence, contentType: 'application/json' });
+    await testInfo.attach(viewport.id + '-expanded-viewport', { path: expandedScreenshot, contentType: 'image/png' });
+
+    await basket.locator('.display-hamper-basket__summary').click();
+    await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
+    await settleBasketMotion(page);
+    const collapsed = await captureGeometry(page, viewport);
+    expect(collapsed.document.horizontalOverflow, viewport.id + ' collapsed horizontal overflow').toBeLessThanOrEqual(1);
+    expect(collapsed.duplicateIds, viewport.id + ' collapsed duplicate IDs').toEqual([]);
+
+    const collapsedScreenshot = testInfo.outputPath('hamper-phase2b', viewport.id + '-basket-collapsed.png');
+    const collapsedEvidence = testInfo.outputPath('hamper-phase2b', viewport.id + '-basket-collapsed.json');
+    await page.screenshot({ path: collapsedScreenshot, animations: 'disabled' });
+    await writeFile(collapsedEvidence, JSON.stringify(collapsed, null, 2));
+    await testInfo.attach(viewport.id + '-collapsed-geometry', { path: collapsedEvidence, contentType: 'application/json' });
+    await testInfo.attach(viewport.id + '-collapsed-viewport', { path: collapsedScreenshot, contentType: 'image/png' });
+
+    geometry.push({ viewport, expanded, collapsed });
+    await basket.locator('.display-hamper-basket__summary').click();
+    await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'true');
+    await settleBasketMotion(page);
+  }
+
+  if (platform === 'desktop') {
+    // Change only the resolved interaction platform while the same Display controller/session remains mounted.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => {
+      const setter = (window as unknown as { __retailosSetPlatformForTest?: (next: 'desktop' | 'mobile') => void }).__retailosSetPlatformForTest;
+      if (!setter) throw new Error('Platform test switch is unavailable');
+      setter('mobile');
+    });
+    await expect(page.locator('.authenticated-shell-root--mobile')).toHaveCount(1);
+    await expect(page.locator('.display-hamper')).toBeVisible();
+    await expect(search).toHaveValue('HMP PHASE 2B PRODUCT');
+    await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'true');
+    await expect(basket).toContainText('1 mặt hàng · 2 đơn vị');
+    await expect.poll(async () => page.evaluate(async (userId) => {
+      const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+      const state = await module.readDisplayActiveWorkingState(userId);
+      return state ? { sessionId: state.sessionId, quantity: state.lines[0]?.quantity ?? 0 } : null;
+    }, fixture.userId)).toEqual({ sessionId: fixture.sessionId, quantity: 2 });
+
+    await page.evaluate(() => {
+      const setter = (window as unknown as { __retailosSetPlatformForTest?: (next: 'desktop' | 'mobile') => void }).__retailosSetPlatformForTest;
+      setter?.('desktop');
+    });
+    await expect(page.locator('.authenticated-shell-root--desktop')).toHaveCount(1);
+    await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'true');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await settleBasketMotion(page);
+  }
+
+  if (platform === 'mobile') {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await settleBasketMotion(page);
+    await basket.locator('.display-hamper-basket__summary').click();
+    await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+    const landscapeExit = page.getByRole('dialog', { name: 'Đổi phiên làm việc?', exact: true });
+    await expect(landscapeExit).toBeVisible();
+    await expect(landscapeExit).toHaveAttribute('data-decision-platform', 'mobile');
+    await settleDialogMotion(page, landscapeExit);
+    const exitGeometry = await landscapeExit.evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      return { top: rect.top, bottom: rect.bottom, height: rect.height, viewportHeight: window.innerHeight };
+    });
+    expect(exitGeometry.top).toBeGreaterThanOrEqual(-1);
+    expect(exitGeometry.bottom).toBeLessThanOrEqual(exitGeometry.viewportHeight + 1);
+    await landscapeExit.getByRole('button', { name: 'Ở lại phiên hiện tại' }).click();
+    await expect(landscapeExit).toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await basket.locator('.display-hamper-basket__summary').click();
+    await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'true');
+    const scannerButton = page.getByRole('button', { name: 'Quét barcode' });
+    await expect(scannerButton).toBeVisible();
+    await scannerButton.click();
+    const scanner = page.getByRole('dialog', { name: 'Quét sản phẩm' });
+    await expect(scanner).toBeVisible();
+    await expect(scanner).toHaveAttribute('data-scanner-platform', 'mobile');
+    await expect(scanner).toHaveClass(/display-seasonal-scanner--mobile/);
+    await expect(scanner.getByRole('alert')).toContainText('Quyền camera bị từ chối');
+
+    // First Escape belongs to the topmost Scanner; the expanded Basket underneath must retain state.
+    await page.keyboard.press('Escape');
+    await expect(scanner).toHaveCount(0);
+    await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'true');
+
+    // A subsequent Escape is now owned by Basket and may collapse it.
+    await page.keyboard.press('Escape');
+    await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
+  }
+
+  expect(runtimeErrors, 'Hamper browser JavaScript/runtime errors').toEqual([]);
+  await writeFile(testInfo.outputPath('hamper-phase2b-summary.json'), JSON.stringify({
+    fixture,
+    platform,
+    viewportMatrix: viewports,
+    geometry,
+    runtimeErrors,
+    externalTransportErrors: [...new Set(externalTransportErrors)],
+  }, null, 2));
+}
+
+const desktopViewports = [
+  { id: 'desktop-1440x900', width: 1440, height: 900 },
+  { id: 'desktop-1280x720', width: 1280, height: 720 },
+  { id: 'desktop-1024x768', width: 1024, height: 768 },
+  { id: 'desktop-narrow-900x700', width: 900, height: 700 },
+] as const;
+
+const mobileViewports = [
+  { id: 'mobile-390x844', width: 390, height: 844 },
+  { id: 'mobile-360x800', width: 360, height: 800 },
+  { id: 'mobile-320x568', width: 320, height: 568 },
+  { id: 'mobile-landscape-844x390', width: 844, height: 390 },
+] as const;
+
+test('Hamper Display Desktop journey preserves the seeded Working State and records Desktop geometry', async ({ page }, testInfo) => {
+  await runHamperJourney(page, testInfo, 'desktop', desktopViewports);
+});
+
+test('Hamper Display Mobile journey preserves the seeded Working State and records Mobile geometry', async ({ page }, testInfo) => {
+  await runHamperJourney(page, testInfo, 'mobile', mobileViewports);
+});
+
+
+test('Hamper retained-session deletion is scoped and never removes the interrupted active checkpoint', async ({ page }) => {
+  test.setTimeout(90_000);
+  await emulatePlatform(page, 'desktop', 1440, 900);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+
+  const fixture = await seedHamperFixture(page);
+  const seededSessions = await page.evaluate(async ({ userId, sourceSessionId }) => {
+    const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const active = await module.readDisplayActiveWorkingState(userId);
+    if (!active || active.sessionId !== sourceSessionId) throw new Error('Interrupted checkpoint fixture is missing.');
+    const first = {
+      ...active,
+      sessionId: 'hmp-phase2c-retained-a',
+      createdAt: '2026-12-17T08:00:00.000Z',
+      updatedAt: '2026-12-17T08:30:00.000Z',
+    };
+    const second = {
+      ...active,
+      sessionId: 'hmp-phase2c-retained-b',
+      createdAt: '2026-12-18T08:00:00.000Z',
+      updatedAt: '2026-12-18T08:30:00.000Z',
+    };
+    await module.saveDisplayWorkingSession(first);
+    await module.saveDisplayWorkingSession(second);
+    const saved = await module.listDisplayWorkingSessions(userId);
+    if (saved.length !== 2) throw new Error('Retained-session fixtures did not read back.');
+    return { ids: saved.map((session: { sessionId: string }) => session.sessionId) };
+  }, { userId: fixture.userId, sourceSessionId: fixture.sessionId });
+  expect(seededSessions.ids).toHaveLength(2);
+
+  await page.locator('.seasonal-launcher--tet').click();
+  await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+  await page.locator('.hamper-capability--display').click();
+  await expect(page.locator('.display-hamper')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+
+  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+  await expect(sessions).toBeVisible();
+  await expect(sessions.locator('.display-hamper__session-row-wrap')).toHaveCount(2);
+
+  // A cancelled destructive confirmation must leave both IndexedDB and the visible list unchanged.
+  await page.evaluate(() => { window.confirm = () => false; });
+  await sessions.locator('.display-hamper__session-delete').first().click();
+  await expect(sessions.locator('.display-hamper__session-row-wrap')).toHaveCount(2);
+  const beforeDelete = await page.evaluate(async (userId) => {
+    const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    return (await module.listDisplayWorkingSessions(userId)).map((session: { sessionId: string }) => session.sessionId);
+  }, fixture.userId);
+  expect(beforeDelete.sort()).toEqual([...seededSessions.ids].sort());
+
+  // Delete exactly one retained record, then verify the other record remains.
+  await page.evaluate(() => { window.confirm = () => true; });
+  await sessions.locator('.display-hamper__session-delete').first().click();
+  await expect(sessions.locator('.display-hamper__session-row-wrap')).toHaveCount(1);
+  const afterSingleDelete = await page.evaluate(async (userId) => {
+    const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    return (await module.listDisplayWorkingSessions(userId)).map((session: { sessionId: string }) => session.sessionId);
+  }, fixture.userId);
+  expect(afterSingleDelete).toHaveLength(1);
+  expect(seededSessions.ids).toContain(afterSingleDelete[0]);
+
+  // Bulk delete is limited to retained sessions; the interrupted active checkpoint is a separate store.
+  await sessions.getByRole('button', { name: 'Xóa tất cả phiên đã giữ' }).click();
+  await expect(sessions.locator('.display-hamper__session-row-wrap')).toHaveCount(0);
+  const finalState = await page.evaluate(async (userId) => {
+    const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const [saved, active] = await Promise.all([
+      module.listDisplayWorkingSessions(userId),
+      module.readDisplayActiveWorkingState(userId),
+    ]);
+    return {
+      savedIds: saved.map((session: { sessionId: string }) => session.sessionId),
+      activeSessionId: active?.sessionId ?? null,
+      activeQuantity: active?.lines[0]?.quantity ?? 0,
+    };
+  }, fixture.userId);
+  expect(finalState.savedIds).toEqual([]);
+  expect(finalState.activeSessionId).toBe(fixture.sessionId);
+  expect(finalState.activeQuantity).toBe(1);
+});
+
+
+test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Working State', async ({ page }) => {
+  test.setTimeout(120_000);
+  await emulatePlatform(page, 'mobile', 390, 844);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+
+  const fixture = await seedHamperFixture(page);
+  await page.locator('.seasonal-launcher--tet').click();
+  await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+  await page.locator('.hamper-capability--display').click();
+  await expect(page.locator('.display-hamper')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+  await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+  const basket = page.locator('.display-hamper-basket');
+  await expect(basket).toBeVisible();
+  await basket.locator('.display-hamper-basket__summary').click();
+  await basket.getByRole('button', { name: 'Tăng số lượng ' + fixture.productName }).click();
+  await expect(basket).toContainText('1 mặt hàng · 2 đơn vị');
+  await basket.locator('.display-hamper-basket__summary').click();
+  await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
+
+  const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
+  await search.fill('HMP PHASE 2B PRODUCT');
+  const result = page.locator('.display-hamper__result').filter({ hasText: fixture.productName });
+  await expect(result).toBeVisible();
+  await result.click();
+
+  const detail = page.getByRole('dialog', { name: fixture.productName });
+  await expect(detail).toBeVisible();
+  await expect(detail).toContainText('80.000 ₫');
+
+  // Publish a new valid Seasonal snapshot while Detail and a dirty Working Session are active.
+  await page.evaluate(async ({ userId }) => {
+    const seasonal = await import(/* @vite-ignore */ '/src/features/seasonal/data/seasonalCatalogCache.ts');
+    const rows = seasonal.parseSeasonalCatalogRows([
+      ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'],
+      ['FIXTURE', '00012345', 'HMP PHASE 2B PRODUCT', '8931234567890', '8', '100000', '2026-12-19', 'Updated source while Detail remains open', '', '', 'SPOT: 75.000'],
+      ['FIXTURE', '00012346', 'HMP PHASE 2B SECOND PRODUCT', '8931234567891', '7', '50000', '2026-12-19', 'Second fixture row retained', '', '', 'THƯỜNG: 50.000'],
+    ]);
+    await seasonal.commitSeasonalCatalogCache({
+      source: {
+        moduleId: 'dataset:ton-gia',
+        datasetId: 'ton-gia',
+        releaseId: 'hmp-phase2b-fixture-r2',
+        snapshotDate: '2026-12-19',
+        cachedAt: '2026-12-19T08:10:00.000Z',
+        commitId: 'hmp-phase2b-fixture-commit-r2',
+        schemaVersion: '1',
+        data: { fixture: 'hamper-phase2b-r2' },
+      },
+      products: rows,
+    });
+    // The low-level cache commit is storage-only. The Seasonal processor emits this
+    // invalidation only after its authoritative source-to-derived commit completes.
+    window.dispatchEvent(new CustomEvent(seasonal.SEASONAL_DERIVED_CACHE_UPDATED_EVENT, {
+      detail: { datasetId: 'ton-gia', releaseId: 'hmp-phase2b-fixture-r2' },
+    }));
+    return userId;
+  }, { userId: fixture.userId });
+
+  await expect.poll(async () => page.evaluate(async () => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    return (await display.getDisplayCatalogSnapshot())?.meta.sourceReleaseId ?? null;
+  })).toBe('hmp-phase2b-fixture-r2');
+  await expect(detail).toBeVisible();
+  await expect(detail).toContainText('75.000 ₫');
+  await expect(search).toHaveValue('HMP PHASE 2B PRODUCT');
+
+  await expect.poll(async () => page.evaluate(async (userId) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const state = await display.readDisplayActiveWorkingState(userId);
+    return state ? {
+      sessionId: state.sessionId,
+      quantity: state.lines[0]?.quantity ?? 0,
+      appliedUnitPrice: state.lines[0]?.appliedUnitPrice ?? null,
+      sourceMissing: state.lines[0]?.sourceMissing ?? false,
+    } : null;
+  }, fixture.userId)).toEqual({
+    sessionId: fixture.sessionId,
+    quantity: 2,
+    appliedUnitPrice: 75_000,
+    sourceMissing: false,
+  });
+
+  // Remove the selected source row in a later valid release. Detail must remain open but Add becomes unavailable.
+  await page.evaluate(async () => {
+    const seasonal = await import(/* @vite-ignore */ '/src/features/seasonal/data/seasonalCatalogCache.ts');
+    const rows = seasonal.parseSeasonalCatalogRows([
+      ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'],
+      ['FIXTURE', '00012346', 'HMP PHASE 2B SECOND PRODUCT', '8931234567891', '7', '50000', '2026-12-19', 'Second fixture row retained', '', '', 'THƯỜNG: 50.000'],
+    ]);
+    await seasonal.commitSeasonalCatalogCache({
+      source: {
+        moduleId: 'dataset:ton-gia',
+        datasetId: 'ton-gia',
+        releaseId: 'hmp-phase2b-fixture-r3',
+        snapshotDate: '2026-12-19',
+        cachedAt: '2026-12-19T08:15:00.000Z',
+        commitId: 'hmp-phase2b-fixture-commit-r3',
+        schemaVersion: '1',
+        data: { fixture: 'hamper-phase2b-r3' },
+      },
+      products: rows,
+    });
+    // Mirror the producer's post-commit event contract for the next valid release.
+    window.dispatchEvent(new CustomEvent(seasonal.SEASONAL_DERIVED_CACHE_UPDATED_EVENT, {
+      detail: { datasetId: 'ton-gia', releaseId: 'hmp-phase2b-fixture-r3' },
+    }));
+  });
+
+  await expect.poll(async () => page.evaluate(async () => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    return (await display.getDisplayCatalogSnapshot())?.meta.sourceReleaseId ?? null;
+  })).toBe('hmp-phase2b-fixture-r3');
+  await expect(detail).toBeVisible();
+  await expect(detail).toContainText('Không còn trong snapshot');
+  await expect(detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' })).toBeDisabled();
+  await expect(search).toHaveValue('HMP PHASE 2B PRODUCT');
+
+  await expect.poll(async () => page.evaluate(async (userId) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const state = await display.readDisplayActiveWorkingState(userId);
+    return state ? {
+      sessionId: state.sessionId,
+      quantity: state.lines[0]?.quantity ?? 0,
+      sourceMissing: state.lines[0]?.sourceMissing ?? false,
+      rowId: state.lines[0]?.rowId ?? null,
+    } : null;
+  }, fixture.userId)).toEqual({
+    sessionId: fixture.sessionId,
+    quantity: 2,
+    sourceMissing: true,
+    rowId: fixture.rowId,
+  });
+});
+
+
+test('Hamper Detail and Basket remain one bounded Mobile composition in portrait and landscape', async ({ page }) => {
+  test.setTimeout(90_000);
+  await emulatePlatform(page, 'mobile', 390, 844);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+
+  const fixture = await seedHamperFixture(page);
+  await page.locator('.seasonal-launcher--tet').click();
+  await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+  await page.locator('.hamper-capability--display').click();
+  await expect(page.locator('.display-hamper')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+  await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+
+  const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
+  await search.fill('HMP PHASE 2B PRODUCT');
+  const result = page.locator('.display-hamper__result').filter({ hasText: fixture.productName });
+  await expect(result).toBeVisible();
+  await result.click();
+
+  const detail = page.getByRole('dialog', { name: fixture.productName });
+  await expect(detail).toBeVisible();
+  const basket = detail.locator('.display-hamper-basket');
+  const summary = basket.locator('.display-hamper-basket__summary');
+  await expect(basket).toBeVisible();
+  // Geometry is measured after the approved entrance choreography settles, not mid-translateY.
+  await detail.locator('.display-hamper__sheet').evaluate(async (element) => {
+    await Promise.all(element.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
+  });
+
+  const viewports = [
+    { id: 'portrait-390x844', width: 390, height: 844 },
+    { id: 'portrait-320x568', width: 320, height: 568 },
+    { id: 'landscape-844x390', width: 844, height: 390 },
+  ] as const;
+
+  const measure = async () => page.evaluate(() => {
+    const dialog = document.querySelector<HTMLElement>('.display-hamper__detail-dialog');
+    const basket = dialog?.querySelector<HTMLElement>('.display-hamper-basket');
+    const sheet = dialog?.querySelector<HTMLElement>('.display-hamper__sheet');
+    if (!dialog || !basket || !sheet) throw new Error('Detail/Basket composition is incomplete.');
+    const rect = (element: HTMLElement) => {
+      const value = element.getBoundingClientRect();
+      return { top: value.top, right: value.right, bottom: value.bottom, left: value.left, width: value.width, height: value.height };
+    };
+    return {
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      documentWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+      dialog: rect(dialog),
+      basket: rect(basket),
+      sheet: rect(sheet),
+      basketScrollWidth: basket.scrollWidth,
+      basketClientWidth: basket.clientWidth,
+    };
+  });
+
+  for (const viewport of viewports) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await expect(detail).toBeVisible();
+    await expect(summary).toHaveAttribute('aria-expanded', 'false');
+    const collapsed = await measure();
+    expect(collapsed.dialog.top, viewport.id + ' Detail top').toBeGreaterThanOrEqual(-1);
+    expect(collapsed.dialog.bottom, viewport.id + ' Detail bottom').toBeLessThanOrEqual(viewport.height + 1);
+    expect(collapsed.basket.top, viewport.id + ' Basket top').toBeGreaterThanOrEqual(-1);
+    expect(collapsed.basket.bottom, viewport.id + ' compact Basket bottom').toBeLessThanOrEqual(collapsed.sheet.top + 1);
+    expect(collapsed.sheet.bottom, viewport.id + ' Detail sheet bottom').toBeLessThanOrEqual(viewport.height + 1);
+    expect(collapsed.documentWidth, viewport.id + ' document width').toBeLessThanOrEqual(viewport.width + 1);
+    expect(collapsed.basketScrollWidth, viewport.id + ' Basket horizontal content').toBeLessThanOrEqual(collapsed.basketClientWidth + 1);
+
+    // Basket interaction must remain inside the Detail context and consume its available space.
+    await summary.click();
+    await expect(summary).toHaveAttribute('aria-expanded', 'true');
+    await expect(detail).toBeVisible();
+    await settleBasketMotion(page);
+    const expanded = await measure();
+    expect(expanded.dialog.top, viewport.id + ' expanded Detail top').toBeGreaterThanOrEqual(-1);
+    expect(expanded.dialog.bottom, viewport.id + ' expanded Detail bottom').toBeLessThanOrEqual(viewport.height + 1);
+    expect(expanded.basket.bottom, viewport.id + ' expanded Basket bottom').toBeLessThanOrEqual(expanded.sheet.top + 1);
+    expect(expanded.sheet.bottom, viewport.id + ' expanded sheet bottom').toBeLessThanOrEqual(viewport.height + 1);
+    expect(expanded.documentWidth, viewport.id + ' expanded document width').toBeLessThanOrEqual(viewport.width + 1);
+    expect(expanded.basketScrollWidth, viewport.id + ' expanded Basket horizontal content').toBeLessThanOrEqual(expanded.basketClientWidth + 1);
+    await expect(detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' })).toBeVisible();
+
+    await summary.click();
+    await expect(summary).toHaveAttribute('aria-expanded', 'false');
+    await expect(detail).toBeVisible();
+    await settleBasketMotion(page);
+  }
+
+  await detail.getByRole('button', { name: 'Đóng chi tiết' }).click();
+  await expect(detail).toHaveCount(0);
+  await expect(page.locator('.display-hamper-basket')).toBeVisible();
+  await expect(page.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
+});

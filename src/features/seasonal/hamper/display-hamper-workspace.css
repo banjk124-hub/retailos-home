@@ -88,6 +88,159 @@
 .display-hamper__mobile-tabs{display:none}
 .display-hamper__sheet-backdrop{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;padding:0;background:rgba(35,24,24,.44);animation:display-sheet-backdrop 180ms ease both}
 .display-hamper__detail-backdrop{overflow:hidden}
+
+/* Detail is a platform composition, not a breakpoint-only rearrangement.
+   The controller and detail content stay shared; only surface geometry changes. */
+.display-hamper__detail-dialog {
+  width: min(1120px, calc(100vw - 48px));
+  max-height: calc(100dvh - 32px);
+  justify-content: center;
+}
+
+.display-hamper__detail-layout {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  max-height: inherit;
+  gap: 14px;
+}
+
+.display-hamper__detail-layout--desktop {
+  grid-template-columns: minmax(250px, 0.36fr) minmax(0, 1fr);
+  align-items: end;
+}
+
+.display-hamper__detail-basket-rail {
+  min-width: 0;
+  min-height: 0;
+  align-self: end;
+}
+
+.display-hamper__detail-basket-rail > .display-hamper-basket {
+  width: 100%;
+  max-height: min(68dvh, 640px);
+}
+
+.display-hamper__detail-content {
+  min-width: 0;
+  min-height: 0;
+  max-height: inherit;
+}
+
+.display-hamper__detail-layout--desktop .display-hamper__sheet {
+  max-height: calc(100dvh - 48px);
+  border-bottom: 1px solid #ead9c7;
+  border-radius: 20px;
+}
+
+.display-hamper__detail-layout--mobile,
+.display-hamper__detail-layout--diagnostic {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0;
+  overflow: hidden;
+}
+
+/* Mobile identity, not viewport width, owns the vertical Detail/Basket allocation.
+   This also covers landscape phones whose CSS width exceeds the portrait breakpoint. */
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
+  flex: 0 0 min(38dvh, 320px);
+  height: min(38dvh, 320px);
+  max-height: min(38dvh, 320px);
+  overflow: hidden;
+}
+
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail > .display-hamper-basket {
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.display-hamper__detail-layout--mobile .display-hamper-basket.is-detail-context .display-hamper-basket__summary {
+  flex: 0 0 62px;
+}
+
+.display-hamper__detail-layout--mobile .display-hamper-basket.is-detail-context .display-hamper-basket__panel {
+  min-height: 0;
+  flex: 1 1 0;
+  max-height: none;
+  overflow-y: auto;
+}
+
+.display-hamper__detail-layout--mobile .display-hamper__sheet {
+  max-height: max(180px, calc(min(62dvh, 560px) - 20px));
+}
+
+
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail,
+.display-hamper__detail-layout--diagnostic .display-hamper__detail-basket-rail {
+  flex: 0 1 auto;
+  max-height: min(38dvh, 320px);
+  overflow: hidden;
+}
+
+.display-hamper__detail-layout--mobile .display-hamper__detail-content,
+.display-hamper__detail-layout--diagnostic .display-hamper__detail-content {
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.display-hamper__detail-layout--mobile .display-hamper__sheet,
+.display-hamper__detail-layout--diagnostic .display-hamper__sheet {
+  max-height: min(62dvh, 560px);
+}
+
+@media (max-width: 700px) {
+  .display-hamper__detail-dialog {
+    width: 100%;
+    max-height: 100dvh;
+  }
+
+  .display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
+    flex: 0 0 min(38dvh, 320px);
+    height: min(38dvh, 320px);
+    max-height: min(38dvh, 320px);
+    overflow: hidden;
+  }
+
+  .display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail > .display-hamper-basket {
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    overflow: hidden;
+  }
+
+  .display-hamper__detail-layout--mobile .display-hamper-basket.is-detail-context .display-hamper-basket__summary {
+    flex: 0 0 62px;
+  }
+
+  .display-hamper__detail-layout--mobile .display-hamper-basket.is-detail-context .display-hamper-basket__panel {
+    min-height: 0;
+    flex: 1 1 0;
+    max-height: none;
+    overflow-y: auto;
+  }
+
+  .display-hamper__detail-layout--mobile .display-hamper__sheet {
+    /* Reserve a visible separation band so an expanded Basket never paints over Detail. */
+    max-height: max(180px, calc(min(62dvh, 540px) - 20px));
+  }
+}
+
+@media (max-height: 500px) {
+  .display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
+    max-height: min(34dvh, 126px);
+  }
+
+  .display-hamper__detail-layout--mobile .display-hamper__sheet {
+    max-height: min(66dvh, 260px);
+  }
+}
+
+
 .display-hamper__detail-dialog{display:flex;width:min(680px,100%);max-height:100dvh;flex-direction:column;justify-content:flex-end;overflow:visible;margin:0 auto;pointer-events:auto}
 .display-hamper__sheet{position:relative;flex:0 1 auto;width:100%;min-height:0;max-height:min(calc(84dvh - 62px),758px);overflow:auto;padding:22px clamp(18px,3vw,28px) calc(20px + env(safe-area-inset-bottom));border:1px solid #ead9c7;border-bottom:0;border-radius:22px 22px 0 0;background:#fffaf4;box-shadow:0 -18px 60px rgba(20,10,10,.2);animation:display-sheet-enter 260ms cubic-bezier(.18,.82,.18,1) both}
 .display-hamper__sheet-handle{width:34px;height:4px;margin:-10px auto 18px;border-radius:99px;background:#d9c7b5}
@@ -418,3 +571,48 @@
 .display-hamper__notice.is-error{border:1px solid rgba(172,98,85,.22);background:#fff0ed;color:#984f49}
 @media(min-width:901px) and (max-width:1099px){.display-hamper__body.has-basket{grid-template-columns:minmax(0,1fr) minmax(290px,350px)}}
 @media(max-width:700px){.display-hamper__session-state{display:none}}
+
+
+/* Review and Exit composition follows the resolved platform, not viewport width. */
+.display-hamper__decision-backdrop--desktop {
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.display-hamper__decision--desktop {
+  margin: auto;
+  transform-origin: center;
+}
+
+ .display-hamper__decision-backdrop--mobile {
+  box-sizing: border-box;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  background: rgba(35,24,24,.48);
+}
+
+.display-hamper__decision--mobile {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: calc(100% - 8px);
+  min-height: 0;
+  margin: 0;
+  padding: 22px 18px calc(20px + env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 22px 22px 0 0;
+  transform-origin: bottom center;
+  touch-action: pan-y;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .display-hamper__decision--desktop,
+  .display-hamper__decision--mobile {
+    animation: none;
+  }
+}
+
+/* Portaled decision surfaces must sit above the Hamper shell and Session Switcher. */
+.display-hamper__decision-backdrop--desktop,.display-hamper__decision-backdrop--mobile,.display-hamper__decision-backdrop--tablet{z-index:10020}

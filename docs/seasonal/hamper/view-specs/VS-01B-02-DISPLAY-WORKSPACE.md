@@ -1,6 +1,6 @@
 # HMP-VS-01B-02 — Display Workspace & Giỏ Hamper
 
-**Status:** CANONICAL EXPERIENCE / RUNTIME RECONCILIATION — runtime implementation is in PR #390; the full ED audit and Mobile Dock behavior remain open for owner verification.  
+**Status:** CANONICAL EXPERIENCE SPEC; runtime baseline includes PR #390 and PR #391 on restored main. Full ED audit, Desktop/Mobile presentation ownership, Detail/Basket interaction, Session Switcher behavior and owner/device acceptance remain open. PR #391 added retained-session deletion actions that diverge from §6.2's no-manual-delete rule; see the Phase 0–1 reconciliation report. 
 **Parent:** HMP-VS-01A (owner accepted); HMP-VS-01B-01 (discovery exploration).  
 **Capability:** Hamper trưng bày (Display).  
 **Scope:** Existing Display Spotlight → Display workspace → product discovery/detail/add → Giỏ Hamper compact/expanded → explicit session recovery → return to Hamper Kit.  
@@ -520,3 +520,11 @@ The follow-up branch fix/hamper-detail-basket-ed-sessions begins the source-leve
 
 This is not owner/device acceptance. Verify Desktop hover/click, Mobile touch, small-screen widths, long product names, large totals, unresolved prices, multiple Basket lines, Detail scroll, keyboard focus, modal return, Reduced Motion and interrupted gestures. Run CI on the final branch head and perform physical iOS Safari/Android Chrome review before closing the requirements.
 
+
+
+#### 18.7 Platform presentation and viewport geometry reconciliation — 2026-12-19
+
+- Session Switcher and Review/Exit use independent platform presentation surfaces while the workspace remains the sole owner of session state, business decisions, persistence and focus lifecycle.
+- Portal layer order is explicit: feature overlay < Session Switcher < nested Review/Exit decision. A parent overlay must never intercept pointer input intended for a higher-priority modal.
+- Mobile Session and Decision surfaces use the fixed inset backdrop as the viewport geometry owner and percentage-bounded dialogs with border-box sizing and safe-area-aware internal padding. Do not cache viewport height in React state or independently round dynamic viewport units for fixed modal geometry.
+- Exact-head CI and runtime geometry evidence are required. Physical iOS Safari/Android Chrome, keyboard/screen-reader, Reduced Motion and owner acceptance remain open.

@@ -1,50 +1,74 @@
 # Hamper Kit — Implementation Status
 
-**Status date:** 2026-12-17  
-**Current DEV main:** `efc4058eccb909e7d14da81422db65f526c292b7` (PR #379 merge; VS-00 visual/runtime correction and documentation baseline).  
-**Post-merge CI:** [run #4201 / `50023878977`](https://github.com/banjk124-hub/retailos-home/actions/runs/50023878977) completed SUCCESS on exact merge commit `efc4058eccb909e7d14da81422db65f526c292b7`.  
-**Runtime status:** HMP-VS-00 is closed for its defined landing/workspace scope after owner visual acceptance and merge of PR #377 plus correction PR #379. The View remains feature-local inside Seasonal Tết; the same-card FLIP entry/exit, Shell dock contraction, capability presentation, focus/tactile states, Desktop centering, rail shadow clearance and stable Mobile initial centering are implemented. Capability workflows and their feature caches remain unimplemented.  
-**Database status:** DEV clean-slate reset migration `20261217052549` applied; legacy Hamper business tables/functions were removed. No replacement Hamper schema/RPC exists. Production was not modified.
+**Status date:** 2026-12-19  
+**Verified DEV runtime baseline:** `b589434efea7dbcbd5f7303347c3936d5187a82e` (PR #391 merge; exact pre-PR #392 source).  
+**Exact-baseline CI:** [run 50361375447](https://github.com/banjk124-hub/retailos-home/actions/runs/50361375447) — SUCCESS on the exact runtime SHA.  
+**Recovery:** PR #392 changes are excluded from current main; the post-#392 tree is preserved on `recovery/backup-main-after-pr392-2026-12-19` at `37100a4f8657a81efbf77ab4b5b697bf714aacbb`.  
+**Runtime status:** HMP-VS-00 remains closed for its defined landing/workspace scope. Display VS-01 runtime from PR #390 and PR #391 is present. Phase 2A source/platform audit is complete. Phase 2B now separates DisplayHamperWorkspace controller/state ownership from DisplayHamperPresentation rendering and selects Desktop/Mobile presentation entry points over a shared compatibility renderer. Seeded Chromium journeys, Scanner Escape regression, Desktop → Mobile → Desktop state continuity, eight-viewport geometry and 16 screenshot/geometry parity comparisons passed exact-head CI run 50448093457 on 46cef37. No CSS, DOM, Working State or persistence behavior changed. Independent platform-specific compositions, collection-decision continuity, keyboard/focus, Reduced Motion and physical-device acceptance remain open. Synthetic snapshot refresh, removed-row preservation, retained-session deletion isolation and Mobile Detail/Basket geometry passed exact-head CI run 50451224882.  
+**Data boundary:** Seasonal-derived Display projection and local Working State/Working Sessions are implemented in the restored source. No authoritative Hamper commit, stock reservation/decrement, POS integration, Supabase business write or Production deployment is claimed.
 
-## 1. Verified current state
+## 1. Verified current source state — 2026-12-19
 
-- Seasonal Tết page contains the existing product-catalog Spotlight and the Hamper Kit feature-local workspace entry.
-- The Hamper Kit entry opens the implemented VS-00 workspace View inside the same Seasonal Tết Page; it does not create a global Journey route or capability workflow.
-- The retained Seasonal Derived Cache consumes `ton-gia`; normalized row contract and event are owned by Seasonal.
-- `startSharedDatasetConsumer` remains the app/session lifecycle primitive for Shared Cache consumers.
-- Hamper feature source, feature-specific IndexedDB caches, transient Working State, committed-record cache, Supabase schema/RPC and Realtime consumer are absent after clean-slate.
-- Historical Hamper migrations remain immutable migration history; they are not a schema to reapply or a target architecture.
-- Principles-only ED/PCR-01 guardrails remain at `docs/product-principles/hamper/ED_AND_PCR01_GUARDRAILS.md`.
+- Seasonal Derived Cache remains the normalized product projection source; Display consumes it through a separate Display-owned projection.
+- The Display projection records source identity/fingerprints and verifies its committed output. Failed validation must preserve last-known-good data.
+- Display Working State is local and distinct from committed Hamper business records. Active work and retained non-empty sessions use separate IndexedDB stores; migration and save paths include read-back verification.
+- Display source reconciles retained lines against updated product identity, price and stock without treating source refresh as permission to overwrite employee intent.
+- The restored source includes Display workspace, Product Detail, Basket, scanner presentation and Working Session flows. These are implementation facts, not proof of complete ED/device acceptance.
+- Retained-session single-delete and delete-all actions are authorized by VS-01B-02 §18.5 (owner refinement 2026-12-19), which supersedes the earlier §6.2 no-manual-delete sentence. Runtime acceptance remains open for transaction scope, confirmation cancellation, active/interrupted checkpoint isolation, read-back and failure handling.
+- The restored Session Switcher is an overlay; the anchored dropdown from PR #392 is not part of this baseline.
 
 ## 2. Current workstream state
 
 | Workstream | State | Evidence / next gate |
 |---|---|---|
-| Clean-slate | Complete | PR #371 merged; DEV reset applied and verified |
-| Static entry Spotlight | Complete for placeholder scope | PR #375 merged; post-merge CI run 49989116714 passed |
-| Business model | First-pass documented | Three peer capabilities and picked-list output confirmed; inherited historical rules require revalidation |
-| ED architecture | Documented proposal | Feature Experience Record; prototype and owner acceptance remain |
-| PCR-01 data architecture | Documented proposal | This domain tree; no runtime implementation |
-| Architecture gate HMP-RD-04 | Closed with explicit blockers/deferred items | PR #376 merged; see HMP-RD-04 decision record. Price, Customer PII and trusted site authorization remain blocked for dependent slices. |
-| HMP-VS-00 | **Closed — landing/workspace scope** | PR #377 and correction PR #379 merged; owner accepted final visual refinements; post-merge CI #4201 passed on exact main commit. Physical-device and assistive-technology follow-up remains in RD-06, not a claim of full WCAG/device certification |
-| Supabase DEV replacement schema | Not started | No new migration/RPC/Realtime publication |
-| Production | Untouched | No access/change/deployment authorized |
+| HMP-VS-00 | **Closed — defined landing/workspace scope** | PR #377/#378/#379; owner visual acceptance recorded. This does not close child capability workflows. |
+| VS-01A business discovery | Accepted as the Display business baseline | See VS-01A and owner decisions; implementation must preserve its business/source rules. |
+| VS-01B-02 Display workspace | Runtime baseline present; **experience acceptance open** | PR #390/#391 are merged. Full ED audit, Desktop/Mobile ownership, geometry, motion, session UX and owner/device evidence remain open. |
+| PCR-01 data architecture | Partially implemented in source | Seasonal/Display projection and Working State exist; verify complete route-independent reconciliation, cold-start/LKG and active-screen continuity before closure. |
+| Session deletion policy | **Authority reconciled; runtime acceptance open** | VS-01B-02 §18.5 authorizes retained-session single/delete-all with confirmation and active/interrupted checkpoint isolation. Verify IndexedDB transaction scope and failure behavior. |
+| Tablet presentation | **Review required** | Platform Capability Matrix does not approve Tablet; medium-width CSS is not approval. |
+| Authoritative Hamper commit | Not implemented / not authorized by this baseline | No server-side commit contract or authoritative write is claimed. |
+| Production | Untouched | No Production deployment or database change is included. |
 
 ## 3. Explicit non-claims
 
-- No Hamper builder, product picker, customer form, Gift Set editor, commit UI or picked-list runtime is present.
-- No Hamper feature cache or transient Working State implementation is present.
-- No cross-device Hamper sharing is currently available.
-- No ready-made kit feed/schema is known or integrated.
-- No price-calculation contract is verified for Hamper.
-- No stock reservation or POS integration exists or is authorized.
-- No Supabase replacement schema, RPC, RLS policy or Realtime contract has been applied.
-- PR #375 merge and CI success do not prove a Hamper workflow is implemented or deployed.
+- No authoritative shared Hamper record is created by opening Display, adding a line, saving or resuming local Working State.
+- No stock reservation/decrement or POS operation exists in this slice.
+- No Supabase business schema/RPC/RLS/Realtime commit path is claimed.
+- No cross-device synchronization of transient Display Working State is claimed.
+- CI success does not prove actual store-catalog price correctness, full ED quality, physical iOS/Android behavior, Tablet approval, screen-reader acceptance or full WCAG certification.
+- The Session Switcher dropdown introduced by PR #392 is not present in the restored baseline.
 
-## 4. Next action
+## 4. Phase 2 forensic audit — 2026-12-19
 
-Start HMP-VS-01A: Display Hamper non-monetary discovery/composition foundation. First audit the current Seasonal normalized product projection, row identity/provenance, freshness/LKG and existing consumer lifecycle against RD-04 + PCR-01; then write its own ED/PCR-01 View specification before implementation. Price-dependent totals/commit, Customer PII persistence and Supabase writes remain blocked by RD-04.
+- Source/platform audit: **complete** at the restored PR #391 baseline.
+- Confirmed: Hamper Display uses one JSX composition; resolved platform identity currently gates scanner availability, while Display layout is primarily selected by width-based CSS.
+- Confirmed: Home presentation wrappers do not provide separate Hamper Feature presentation roots; Display is portalled to `document.body`, outside the authenticated Shell root's CSS ancestry.
+- Confirmed: old workspace Basket/mobile-tab CSS selectors remain in the stylesheet and are still asserted by the static Hamper contract script, despite the current Basket being rendered by `DisplayHamperBasket`.
+- Confirmed: no dedicated Hamper Display Playwright journey exists in the restored test tree.
+- Risks mapped: nested scroll/fixed Basket geometry, shared Detail bottom-sheet composition, document-level Escape listeners, document-wide modal selector lookup and nested dialog semantics.
+- PCR-01 source building blocks remain present: Display projection reload/event, Working Line reconciliation and local Working State persistence. Live continuity under snapshot updates remains unverified.
+- Full report: [Phase 2 Forensic Platform & Runtime Audit](../../ai-context/PHASE_02_FORENSIC_PLATFORM_RUNTIME_AUDIT.md).
 
+## 5. Phase 2B browser evidence and next controlled gate
+
+**Passed:** [CI run 50446477128](https://github.com/banjk124-hub/retailos-home/actions/runs/50446477128) on head bd7e4c1. The dedicated Playwright fixture seeds Seasonal Derived Cache and local Working State, verifies read-back, resumes the session, exercises Basket/Review/Detail/Add and validates local checkpoint persistence. Desktop and Mobile platform roots are tested independently.
+
+**Geometry matrix:** Desktop 1440×900, 1280×720, 1024×768, 900×700; Mobile 390×844, 360×800, 320×568, 844×390 landscape. All eight contexts report zero horizontal overflow and no duplicate IDs. Expanded and collapsed Basket states, computed styles and matched CSS rules are attached as CI artifact hamper-phase2b-geometry (ID 17292767482). At 320×568 and landscape, vertical content extends beyond the initial fold and the Display root provides a scroll range. Narrow Desktop heading wraps without clipping. No CSS or DOM changes were justified.
+
+**Escape regression:** with Mobile Scanner open over an expanded Basket, first Escape closes Scanner and preserves Basket expansion; second Escape collapses Basket. Camera denial is simulated; this is not physical camera acceptance.
+
+**Next controlled steps:**
+1. Define platform-specific view maps for Product Discovery, Detail, Basket, Sessions and Scanner.
+2. Migrate one surface at a time from the shared compatibility renderer into Desktop/Mobile-owned composition only where the view map requires a real difference. Keep state and persistence in DisplayHamperWorkspace.
+3. Preserve the body portal, focus, motion, modal and responsive contracts; require before/after screenshot, geometry and journey parity for each migrated surface.
+4. Add snapshot-refresh-with-dirty-state and focus/modal accessibility journeys.
+5. Resolve the PR #391 session-delete divergence with VS-01B-02 §6.2 before changing deletion behavior.
+6. Complete physical iOS Safari and Android Chrome acceptance. Tablet remains review-required.
+4. Resolve the Session Switcher presentation and manual-delete source/spec divergence with an explicit owner decision.
+5. Add deterministic Hamper browser journeys and acceptance evidence before declaring the Display experience complete.
+
+The repository-wide recovery and standards reconciliation is recorded in [Phase 0–1 baseline report](../../ai-context/RECOVERY_PHASE_00_01_BASELINE_AND_RECONCILIATION.md).
 
 ## 6. HMP-RD-04 gate update — 2026-12-17
 
@@ -389,3 +413,21 @@ PR #391: https://github.com/banjk124-hub/retailos-home/pull/391. Branch: fix/ham
 - Responsive CSS and source-level tests do not prove physical iOS/Android behavior.
 - Open gates: visual review of Detail/Basket reciprocal space, session popover behavior, long-content layout, all motion states, interruption/Reduced Motion, and owner acceptance.
 
+\n\n## 6. Phase 2C — view maps and ED reconciliation\n\n- Desktop, Mobile portrait and Mobile landscape surface maps are documented for Product Discovery, Detail, Giỏ Hamper, Sessions, Review, exit and Scanner.\n- Scroll, focus, modal and Escape ownership is mapped explicitly, including the coupled Detail/Basket surface contract.\n- Session deletion authority is reconciled: VS-01B-02 §18.5 supersedes §6.2's earlier no-manual-delete sentence. Single retained-session deletion and delete-all are allowed only with confirmation; delete-all must exclude active/interrupted checkpoints.\n- No runtime or visual changes are included in Phase 2C.\n- Next gate: Phase 2D tests for snapshot refresh under active work, removed source rows, session deletion isolation/failure paths, focus return, nested overlays and Reduced Motion.\n- Full map: [Phase 2C Hamper View Maps & ED Reconciliation](../../ai-context/PHASE_02C_HAMPER_VIEW_MAPS_AND_ED_RECONCILIATION.md).\n\n\n## 7. Phase 2D — continuity and responsive composition regressions\n\n- Added Playwright coverage for retained-session deletion: confirmation cancel, single-delete scope, delete-all scope, and preservation of interrupted active checkpoint.\n- Added snapshot refresh coverage while Detail is open and Working State quantity is edited. A newer valid Seasonal release updates the typed price without closing Detail or clearing search; a later release removing the selected source row makes Add unavailable while preserving the line and quantity.\n- Added Mobile Detail/Basket geometry and interaction coverage at 390×844, 320×568 and 844×390. Basket expansion remains inside Detail context and does not navigate away. The geometry test waits for entrance motion to settle before sampling.\n- Exact-head CI: [50451224882](https://github.com/banjk124-hub/retailos-home/actions/runs/50451224882) — SUCCESS; Data Platform Playwright 15/15 passed.\n- These tests use synthetic catalog fixtures. Actual store snapshots, collection-decision continuity, keyboard/focus, nested overlay, Reduced Motion and physical devices remain open.\n
+
+## 8. Phase 2E.1 — Basket platform composition
+
+- Desktop uses the anchored dock composition; Mobile uses a separate dock/sheet structure with safe-area and short-height handling. Tablet retains a diagnostic identity and is not treated as supported Desktop.
+- Basket remains a single view of the shared Working Lines. Calculation, state, persistence, collection decisions and callbacks are not duplicated.
+- The Playwright journey now asserts platform-owned DOM structure and preserves the existing interaction/geometry acceptance.
+- Exact-head CI [50453416500](https://github.com/banjk124-hub/retailos-home/actions/runs/50453416500) passed on `848ba2e536c9da4b435dc90e84615cd870393f5e`; Data Platform Playwright 15/15 passed. Geometry artifact [17295379810](https://github.com/banjk124-hub/retailos-home/actions/runs/50453416500/artifacts/17295379810).
+- Remaining Basket gates: keyboard/focus and screen-reader acceptance, Reduced Motion, long-list stress, physical iOS/Android and owner visual review. Detail/Sessions/Review/Scanner composition migrations remain open.
+
+
+## 9. Phase 2E.3/2E.4 — Session and Decision presentation reconciliation — 2026-12-19
+
+- Session Switcher and Review/Exit are separate platform presentation boundaries; the shared workspace remains the sole owner of session records, business decisions, persistence and focus lifecycle.
+- Portal stacking is explicit: the Hamper Display feature overlay is below Session, and nested Decision surfaces are above Session. This fixes pointer interception by the parent feature overlay without changing business state.
+- Mobile Session and Decision geometry uses the fixed inset backdrop as the viewport geometry owner and max-height: calc(100% - 8px) with min-height: 0, border-box sizing and safe-area padding. Cached viewport state was removed because stale visualViewport measurements could extend a modal beyond the current landscape viewport after rotation.
+- Removed the obsolete useHamperViewportHeight hook after migrating both consumers; no independent viewport state remains in these presentation surfaces.
+- Exact-head CI must pass after this migration before this phase can be marked verified. Physical-device, keyboard/screen-reader, Reduced Motion and owner visual acceptance remain separate gates.

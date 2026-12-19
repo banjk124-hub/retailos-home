@@ -497,6 +497,62 @@
   }
 }
 
+/* Platform-owned Mobile Basket composition. The shell is independent from the
+   Desktop dock; line data and interaction callbacks remain shared. */
+.display-hamper-basket[data-basket-platform="mobile"]:not(.is-detail-context) {
+  position: fixed;
+  top: auto;
+  right: 10px;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  left: 10px;
+  width: auto;
+  max-height: min(70dvh, 620px);
+  border-radius: 16px;
+}
+
+.display-hamper-basket__mobile-composition {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  max-height: inherit;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.display-hamper-basket__mobile-dock {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+}
+
+.display-hamper-basket__mobile-sheet {
+  min-width: 0;
+  min-height: 0;
+  flex: 0 1 auto;
+}
+
+.display-hamper-basket[data-basket-platform="mobile"] .display-hamper-basket__panel {
+  min-height: 0;
+}
+
+.display-hamper-basket[data-basket-platform="mobile"].is-detail-context {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  max-height: min(38dvh, 320px);
+}
+
+@media (max-height: 500px) {
+  .display-hamper-basket[data-basket-platform="mobile"]:not(.is-detail-context) {
+    max-height: min(82dvh, 300px);
+  }
+
+  .display-hamper-basket[data-basket-platform="mobile"] .display-hamper-basket__lines {
+    max-height: min(34dvh, 150px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .display-hamper-basket__summary,
   .display-hamper-basket__icon,
