@@ -466,3 +466,89 @@ test('Hamper Display Desktop journey preserves the seeded Working State and reco
 test('Hamper Display Mobile journey preserves the seeded Working State and records Mobile geometry', async ({ page }, testInfo) => {
   await runHamperJourney(page, testInfo, 'mobile', mobileViewports);
 });
+
+
+test('Hamper retained-session deletion is scoped and never removes the interrupted active checkpoint', async ({ page }) => {
+  test.setTimeout(90_000);
+  await emulatePlatform(page, 'desktop', 1440, 900);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+
+  const fixture = await seedHamperFixture(page);
+  const seededSessions = await page.evaluate(async ({ userId, sourceSessionId }) => {
+    const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const active = await module.readDisplayActiveWorkingState(userId);
+    if (!active || active.sessionId !== sourceSessionId) throw new Error('Interrupted checkpoint fixture is missing.');
+    const first = {
+      ...active,
+      sessionId: 'hmp-phase2c-retained-a',
+      createdAt: '2026-12-17T08:00:00.000Z',
+      updatedAt: '2026-12-17T08:30:00.000Z',
+    };
+    const second = {
+      ...active,
+      sessionId: 'hmp-phase2c-retained-b',
+      createdAt: '2026-12-18T08:00:00.000Z',
+      updatedAt: '2026-12-18T08:30:00.000Z',
+    };
+    await module.saveDisplayWorkingSession(first);
+    await module.saveDisplayWorkingSession(second);
+    const saved = await module.listDisplayWorkingSessions(userId);
+    if (saved.length !== 2) throw new Error('Retained-session fixtures did not read back.');
+    return { ids: saved.map((session: { sessionId: string }) => session.sessionId) };
+  }, { userId: fixture.userId, sourceSessionId: fixture.sessionId });
+  expect(seededSessions.ids).toHaveLength(2);
+
+  await page.locator('.seasonal-launcher--tet').click();
+  await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+  await page.locator('.hamper-capability--display').click();
+  await expect(page.locator('.display-hamper')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+
+  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc' });
+  await expect(sessions).toBeVisible();
+  await expect(sessions.locator('.display-hamper__session-row-wrap')).toHaveCount(2);
+
+  // A cancelled destructive confirmation must leave both IndexedDB and the visible list unchanged.
+  await page.evaluate(() => { window.confirm = () => false; });
+  await sessions.locator('.display-hamper__session-delete').first().click();
+  await expect(sessions.locator('.display-hamper__session-row-wrap')).toHaveCount(2);
+  const beforeDelete = await page.evaluate(async (userId) => {
+    const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    return (await module.listDisplayWorkingSessions(userId)).map((session: { sessionId: string }) => session.sessionId);
+  }, fixture.userId);
+  expect(beforeDelete.sort()).toEqual([...seededSessions.ids].sort());
+
+  // Delete exactly one retained record, then verify the other record remains.
+  await page.evaluate(() => { window.confirm = () => true; });
+  await sessions.locator('.display-hamper__session-delete').first().click();
+  await expect(sessions.locator('.display-hamper__session-row-wrap')).toHaveCount(1);
+  const afterSingleDelete = await page.evaluate(async (userId) => {
+    const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    return (await module.listDisplayWorkingSessions(userId)).map((session: { sessionId: string }) => session.sessionId);
+  }, fixture.userId);
+  expect(afterSingleDelete).toHaveLength(1);
+  expect(seededSessions.ids).toContain(afterSingleDelete[0]);
+
+  // Bulk delete is limited to retained sessions; the interrupted active checkpoint is a separate store.
+  await sessions.getByRole('button', { name: 'Xóa tất cả phiên đã giữ' }).click();
+  await expect(sessions.locator('.display-hamper__session-row-wrap')).toHaveCount(0);
+  const finalState = await page.evaluate(async (userId) => {
+    const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const [saved, active] = await Promise.all([
+      module.listDisplayWorkingSessions(userId),
+      module.readDisplayActiveWorkingState(userId),
+    ]);
+    return {
+      savedIds: saved.map((session: { sessionId: string }) => session.sessionId),
+      activeSessionId: active?.sessionId ?? null,
+      activeQuantity: active?.lines[0]?.quantity ?? 0,
+    };
+  }, fixture.userId);
+  expect(finalState.savedIds).toEqual([]);
+  expect(finalState.activeSessionId).toBe(fixture.sessionId);
+  expect(finalState.activeQuantity).toBe(1);
+});
