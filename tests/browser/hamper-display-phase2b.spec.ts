@@ -678,7 +678,7 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
   await expect(detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' })).toBeDisabled();
   await expect(search).toHaveValue('HMP PHASE 2B PRODUCT');
 
-  const finalState = await page.evaluate(async (userId) => {
+  await expect.poll(async () => page.evaluate(async (userId) => {
     const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
     const state = await display.readDisplayActiveWorkingState(userId);
     return state ? {
@@ -687,8 +687,7 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
       sourceMissing: state.lines[0]?.sourceMissing ?? false,
       rowId: state.lines[0]?.rowId ?? null,
     } : null;
-  }, fixture.userId);
-  expect(finalState).toEqual({
+  }, fixture.userId)).toEqual({
     sessionId: fixture.sessionId,
     quantity: 2,
     sourceMissing: true,
