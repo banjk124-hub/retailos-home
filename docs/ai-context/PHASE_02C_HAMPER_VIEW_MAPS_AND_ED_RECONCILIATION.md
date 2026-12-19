@@ -222,7 +222,7 @@ No two parallel changes should edit the same component/CSS ownership without an 
 - [x] Dirty Working State retains session ID and edited quantity after source update (collection-decision continuity remains to be tested).
 - [x] Removed source row becomes explicit unavailable state; employee quantity is not silently discarded.
 - [x] Single retained-session deletion and bulk deletion are scoped correctly; active/interrupted checkpoint survives.
-- [x] Detail/Basket click/touch ownership and bounded geometry verified on Mobile 390×844, 320×568 and 844×390; no accidental Detail dismissal. Keyboard/focus acceptance remains open.
+- [x] Detail/Basket click interaction and bounded geometry verified on Mobile 390×844, 320×568 and 844×390; no accidental Detail dismissal. Keyboard/focus acceptance remains open.
 - [ ] Session/Review nested focus and return; background surfaces are inert.
 - [ ] Reduced Motion has no spatial/elastic transition dependency.
 
