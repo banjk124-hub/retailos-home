@@ -260,3 +260,16 @@ This phase does not authorize:
 - Exact-head CI [50453416500](https://github.com/banjk124-hub/retailos-home/actions/runs/50453416500) passed on `848ba2e536c9da4b435dc90e84615cd870393f5e`: TypeScript/build, preflight, Cloudflare worker tests, responsive/runtime evidence and Data Platform browser suite. Data Platform Playwright: 15/15 passed.
 - Geometry evidence: [hamper-phase2b-geometry artifact](https://github.com/banjk124-hub/retailos-home/actions/runs/50453416500/artifacts/17295379810).
 - Scope limitation: this is the first platform-owned Basket shell migration, not the completion of all Basket visual refinement or the entire Phase 2E. Actual iOS/Android, keyboard/focus, Reduced Motion and long-list stress acceptance remain open.
+
+
+## 10. Phase 2E.2 — Product Detail geometry and ED-04 reconciliation — 2026-12-19
+
+Implementation: [PR #396](https://github.com/banjk124-hub/retailos-home/pull/396).
+
+- **ED-04A — Dynamic Detail geometry:** Mobile Detail Sheet hugs its content while short, stays bottom-anchored and safe-area bounded, and uses the existing Detail scroll owner when content exceeds available height. Tests cover disclosure collapsed/expanded across portrait, narrow portrait and landscape.
+- **ED-04B — Disclosure motion/context:** secondary metadata is progressively disclosed; intrinsic-height, opacity and translation motion is used where supported. Reduced Motion disables animation/spatial movement. Switching the selected product row resets the disclosure to closed.
+- **ED-04C — Availability feedback:** the Add control itself communicates unavailable snapshot, ambiguous identity, unknown stock and zero stock through contextual icon/label/disabled/accessibility state. The persistent warning panel and obsolete panel CSS were removed. Add business guards are unchanged.
+- Desktop Detail remains a distinct platform composition; shared product facts, stock/identity semantics and Add eligibility remain common. Basket composition and Working State ownership are unchanged.
+- Exact-head CI [#4501](https://github.com/banjk124-hub/retailos-home/actions/runs/50513626633) passed on `6e5cd84ec59f0fa1c9ea4bf2e60adabdd15501d5`, including preflight, TypeScript/production build, Cloudflare Auth/Data Worker tests, responsive/runtime evidence, IndexedDB/recovery tests and Hamper geometry evidence.
+- This closes the automated ED-04A/B/C implementation checks only. Physical iOS Safari/Android Chrome, VoiceOver/TalkBack, complete keyboard/focus and owner visual acceptance remain open. Tablet remains review-required.
+- No production deployment, database/data-contract change, Working State schema change or business-rule change is included.

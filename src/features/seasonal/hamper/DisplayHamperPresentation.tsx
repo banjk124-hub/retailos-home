@@ -248,7 +248,7 @@ function DisplayHamperExperienceView({
           </div>
         </div>
         {detail.displayPrice.promotionNote && <p className="display-hamper__promotion-note">{detail.displayPrice.promotionNote}</p>}
-        {(detail.information || detail.sourceUpdatedAt || detail.identityMode || detail.displayPrice.raw) && <details className="display-hamper__detail-disclosure">
+        {(detail.information || detail.sourceUpdatedAt || detail.identityMode || detail.displayPrice.raw) && <details key={detail.rowId} className="display-hamper__detail-disclosure">
           <summary><span>Thông tin bổ sung</span><small>Chi tiết nguồn, định danh và mô tả sản phẩm</small></summary>
           <div className="display-hamper__detail-disclosure-content">
             {detail.information && <section className="display-hamper__detail-information"><span>THÔNG TIN SẢN PHẨM</span><p>{detail.information}</p></section>}
@@ -259,12 +259,18 @@ function DisplayHamperExperienceView({
         <div className="display-hamper__detail-add">
           <div className="display-hamper__quantity"><button type="button" onClick={() => setDetailQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng"><Minus size={14} /></button><b>{detailQuantity}</b><button type="button" onClick={() => setDetailQuantity((value) => value + 1)} aria-label="Tăng số lượng"><Plus size={14} /></button></div>
           <div className="display-hamper__add-control">
-            <button ref={addButtonRef} type="button" className={'display-hamper__add' + (addAccepted ? ' is-accepted' : '')} disabled={detailUnavailable || detail.identityAmbiguous || (detail.stock !== null && detail.stock <= 0)} onClick={() => void addToHamper()}><span className="display-hamper__add-icon">{addAccepted ? <Check size={16} /> : <Plus size={16} />}</span><span>Thêm vào Giỏ Hamper</span></button>
-            {(detailUnavailable || detail.identityAmbiguous || detail.stock === null || detail.stock <= 0) && <div key={detailUnavailable ? 'missing' : detail.identityAmbiguous ? 'ambiguous' : detail.stock === null ? 'unknown-stock' : 'out-of-stock'} className={'display-hamper__add-state ' + (detailUnavailable || detail.identityAmbiguous || detail.stock === null ? 'is-warning' : 'is-unavailable')} role="status">
-              <span aria-hidden="true">{detailUnavailable || detail.identityAmbiguous || detail.stock === null ? '!' : '○'}</span>
-              <strong>{detailUnavailable ? 'Không còn trong snapshot' : detail.identityAmbiguous ? 'Cần xác minh định danh' : detail.stock === null ? 'Chưa có dữ liệu tồn' : 'Hết hàng'}</strong>
-              <small>{detailUnavailable ? 'Đóng chi tiết và tìm lại sản phẩm từ nguồn hiện tại.' : detail.identityAmbiguous ? 'Không tự chọn hoặc gộp dòng hàng trùng định danh.' : detail.stock === null ? 'Tồn kho chưa xác định; hệ thống không tự suy diễn là còn hàng.' : 'Tồn snapshot bằng 0; không thể thêm mới.'}</small>
-            </div>}
+            <button
+              ref={addButtonRef}
+              type="button"
+              className={'display-hamper__add' + (addAccepted ? ' is-accepted' : '') + (detailUnavailable || detail.identityAmbiguous || detail.stock === null || detail.stock <= 0 ? ' is-blocked' : '')}
+              disabled={detailUnavailable || detail.identityAmbiguous || detail.stock === null || detail.stock <= 0}
+              aria-label={detailUnavailable ? 'Không còn trong snapshot' : detail.identityAmbiguous ? 'Cần xác minh định danh' : detail.stock === null ? 'Chưa có dữ liệu tồn' : detail.stock <= 0 ? 'Hết hàng' : addAccepted ? 'Đã thêm vào Giỏ Hamper' : 'Thêm vào Giỏ Hamper'}
+              title={detailUnavailable ? 'Đóng chi tiết và tìm lại sản phẩm từ nguồn hiện tại.' : detail.identityAmbiguous ? 'Không tự chọn hoặc gộp dòng hàng trùng định danh.' : detail.stock === null ? 'Tồn kho chưa xác định; hệ thống không tự suy diễn là còn hàng.' : detail.stock <= 0 ? 'Tồn snapshot bằng 0; không thể thêm mới.' : undefined}
+              onClick={() => void addToHamper()}
+            >
+              <span className="display-hamper__add-icon">{detailUnavailable || detail.identityAmbiguous || detail.stock === null || detail.stock <= 0 ? <X size={16} /> : addAccepted ? <Check size={16} /> : <Plus size={16} />}</span>
+              <span>{detailUnavailable ? 'Không còn trong snapshot' : detail.identityAmbiguous ? 'Cần xác minh định danh' : detail.stock === null ? 'Chưa rõ tồn kho' : detail.stock <= 0 ? 'Hết hàng' : addAccepted ? 'Đã thêm vào Giỏ Hamper' : 'Thêm vào Giỏ Hamper'}</span>
+            </button>
           </div>
         </div>
         </div>

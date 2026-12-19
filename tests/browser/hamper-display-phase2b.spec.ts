@@ -694,6 +694,12 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
   await disclosure.locator(':scope > summary').click();
   await expect(disclosure).toHaveAttribute('open', '');
   await expect(detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' })).toBeVisible();
+  const disclosureMotion = await disclosure.evaluate((element) => {
+    const style = getComputedStyle(element.querySelector(':scope > summary')!);
+    return { transitionDuration: style.transitionDuration, supportsIntrinsicSize: CSS.supports('interpolate-size: allow-keywords') };
+  });
+  expect(disclosureMotion.transitionDuration).not.toBe('0s');
+  expect(disclosureMotion.supportsIntrinsicSize).toBe(true);
   await disclosure.locator(':scope > summary').click();
   await expect(disclosure).not.toHaveAttribute('open', '');
 
@@ -781,8 +787,7 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
     return (await display.getDisplayCatalogSnapshot())?.meta.sourceReleaseId ?? null;
   })).toBe('hmp-phase2b-fixture-r3');
   await expect(detail).toBeVisible();
-  await expect(detail).toContainText('Không còn trong snapshot');
-  await expect(detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' })).toBeDisabled();
+  await expect(detail.getByRole('button', { name: 'Không còn trong snapshot' })).toBeDisabled();
   await expect(search).toHaveValue('HMP PHASE 2B PRODUCT');
 
   await expect.poll(async () => page.evaluate(async (userId) => {
@@ -870,6 +875,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
       basket: rect(basket),
       summary: rect(summary),
       sheet: rect(sheet),
+      action: rect(dialog.querySelector<HTMLElement>('.display-hamper__detail-add')!),
       basketScrollWidth: basket.scrollWidth,
       basketClientWidth: basket.clientWidth,
       basketClientLeft: basket.clientLeft,
@@ -896,6 +902,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     expect(collapsed.basket.height, viewport.id + ' collapsed Basket has no reserved blank panel').toBeLessThanOrEqual(collapsed.summary.height + 8);
     expect(collapsed.rail.height, viewport.id + ' collapsed rail hugs its summary').toBeLessThanOrEqual(collapsed.summary.height + 8);
     expect(collapsed.sheet.bottom, viewport.id + ' Detail sheet bottom').toBeLessThanOrEqual(viewport.height + 1);
+    expect(collapsed.sheet.bottom - collapsed.action.bottom, viewport.id + ' collapsed Detail hugs its last action instead of reserving viewport-height whitespace').toBeLessThanOrEqual(72);
     expect(collapsed.documentWidth, viewport.id + ' document width').toBeLessThanOrEqual(viewport.width + 1);
     expect(collapsed.basketScrollWidth, viewport.id + ' Basket horizontal content').toBeLessThanOrEqual(collapsed.basketClientWidth + 1);
 
@@ -912,6 +919,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     expect(expanded.basket.bottom, viewport.id + ' expanded Basket bottom').toBeLessThanOrEqual(expanded.sheet.top + 1);
     expect(expanded.basket.height, viewport.id + ' expanded Basket remains bounded by the usable dialog').toBeLessThanOrEqual(expanded.dialog.height * 0.38 + 2);
     expect(expanded.sheet.bottom, viewport.id + ' expanded sheet bottom').toBeLessThanOrEqual(viewport.height + 1);
+    expect(expanded.sheet.bottom - expanded.action.bottom, viewport.id + ' expanded Detail hugs its last action without a reserved blank panel').toBeLessThanOrEqual(72);
     expect(expanded.documentWidth, viewport.id + ' expanded document width').toBeLessThanOrEqual(viewport.width + 1);
     expect(expanded.basketScrollWidth, viewport.id + ' expanded Basket horizontal content').toBeLessThanOrEqual(expanded.basketClientWidth + 1);
     await expect(detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' })).toBeVisible();

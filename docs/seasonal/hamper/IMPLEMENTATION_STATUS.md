@@ -487,3 +487,38 @@ The Web App Manifest requests `display: standalone`, but this is a display prefe
 - Browser tests should cover the same Mobile platform in portrait and landscape and distinguish settled geometry from in-flight motion. They must wait for the dock's entrance transition to finish before measuring its final content-box width; they must not weaken the width contract to accommodate a transient transform.
 
 The manifest currently requests `standalone`; physical iOS Safari and Android Chrome installation behavior remains a device acceptance check. No feature may depend on the request being honored.
+
+
+## 11. ED-04 — Product Detail geometry, disclosure, motion and contextual feedback — 2026-12-19
+
+**Implementation PR:** [#396 — Product Detail content-sized Sheet](https://github.com/banjk124-hub/retailos-home/pull/396).  
+**Scope:** presentation-only correction on top of the Detail/Basket composition. It does not change product projection, stock/price interpretation, Add eligibility, Working State, Working Session persistence, Basket calculation or commit behavior.
+
+### ED-04A — Content-sized Mobile Detail
+- Mobile Detail Sheet is bottom-anchored and sizes to its content instead of reserving an arbitrary full-height/62% region when content is short.
+- The Sheet remains bounded by the available safe-area-adjusted viewport. Long content remains reachable through the existing Detail scroll owner.
+- Regression coverage checks collapsed and expanded disclosure geometry in portrait, narrow portrait and landscape.
+
+### ED-04B — Disclosure and product-context motion
+- Secondary product metadata is progressively disclosed; primary identity, price, stock and Add controls remain visible.
+- Disclosure uses intrinsic-size/opacity/translation motion where supported. Reduced Motion disables spatial/animated transitions.
+- Disclosure open state resets when the selected product row changes, avoiding state leakage between products.
+- Motion and state behavior are covered by the Hamper browser suite. Chromium support is not evidence of identical native Safari interpolation; unsupported hosts retain native disclosure behavior without relying on the animation for reachability.
+
+### ED-04C — Contextual Add feedback
+- Unavailable snapshot row, ambiguous identity, unknown stock and zero stock are represented by the Add control's icon, label, disabled state and accessible name/title.
+- Removed the persistent warning panel that consumed vertical space below the Add control.
+- Domain guards remain authoritative; this is not a relaxation of Add validation.
+
+### Validation and remaining acceptance
+- Exact-head CI [#4501](https://github.com/banjk124-hub/retailos-home/actions/runs/50513626633) passed on `6e5cd84ec59f0fa1c9ea4bf2e60adabdd15501d5`.
+- CI passed TypeScript/production build, local-equivalent preflight, Cloudflare Auth/Data Worker tests, responsive/runtime evidence, IndexedDB/recovery runtime tests and Hamper Phase 2B geometry evidence.
+- CI is Chromium automation with synthetic fixtures. It does not close physical iOS Safari/Android Chrome behavior, browser-specific intrinsic-size animation, VoiceOver/TalkBack, full keyboard/focus acceptance or owner visual acceptance.
+- Desktop/Mobile structural parity and Detail/Basket coupling are covered by the existing browser journey, but physical-device review is still required before visual/interaction acceptance.
+- PR #396 is the implementation slice for DEV validation; production deployment and Tablet support are not included.
+
+### Debt disposition
+- Removed obsolete Add-state panel CSS and its stale reduced-motion selector.
+- Updated the VS-00 runtime contract test to assert the contextual Add-control pattern and absence of the retired panel; no assertion was weakened.
+- No blanket CSS purge was performed. Legacy selectors outside the retired panel remain subject to DOM ownership and visual-parity evidence before removal.
+- No known CI failure remains at the validated head. Physical-device and assistive-technology acceptance are explicitly open, not classified as completed debt.
