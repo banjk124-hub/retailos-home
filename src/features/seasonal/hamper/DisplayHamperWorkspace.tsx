@@ -857,6 +857,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       issueCount={issueCount}
       expanded={basketExpanded}
       detailOpen={Boolean(detail)}
+      scannerOpen={scannerOpen}
       prefersReducedMotion={prefersReducedMotion}
       onExpandedChange={handleBasketExpandedChange}
       onQuantityChange={changeQuantity}
