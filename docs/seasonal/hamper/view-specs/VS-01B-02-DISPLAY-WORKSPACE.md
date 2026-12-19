@@ -538,7 +538,7 @@ This addendum supersedes earlier Mobile compact-rail inset assumptions and the e
 - While collapsed, the Basket is a flat, full-width navigation rail flush with the layout viewport bottom: no horizontal inset, bottom gap, rounded floating-card corners or drop shadow.
 - The OS/browser safe area is handled inside the rail's content padding. The surface itself continues to the viewport edge.
 - The Dock appears only after the first accepted line. It must not cover the final Search result: the discovery scroll region reserves the Dock's actual compact footprint plus safe-area allowance, so the final result can scroll fully above it.
-- This reservation belongs to the result scroll content, not an arbitrary fixed spacer in the whole page. Search query, result scroll ownership and page position remain intact.
+- This reservation belongs to the existing continuous Mobile workspace scroll owner (the results list is not given a second nested scroll). The workspace bottom padding reserves the compact rail footprint plus safe-area allowance. Search query, page scroll position and result order remain intact.
 
 #### Expanded Mobile Dock
 - Tap/click or upward drag expands the same Dock from its bottom anchor. The expanded state may gain rounded upper corners and elevation/shadow; the collapsed state remains flat.
