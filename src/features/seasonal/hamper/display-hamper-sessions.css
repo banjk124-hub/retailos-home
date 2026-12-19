@@ -208,15 +208,18 @@
 }
 
 .display-hamper__session-backdrop--mobile {
+  box-sizing: border-box;
+  height: 100%;
   align-items: flex-end;
   justify-content: center;
   padding: 0;
   background: rgba(35,24,24,.38);
 }
 
-.display-hamper__session-switcher--mobile {
+ .display-hamper__session-switcher--mobile {
+  box-sizing: border-box;
   width: 100%;
-  max-height: min(84dvh, 760px);
+  max-height: calc(100% - 8px);
   margin: 0;
   transform-origin: bottom center;
   gap: 13px;
