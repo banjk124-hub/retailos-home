@@ -4,6 +4,7 @@
 **Exact-baseline RetailOS CI:** run `50361375447` — SUCCESS on the exact runtime baseline.  
 **Recovery:** PR #392 post-merge state remains preserved on `recovery/backup-main-after-pr392-2026-12-19` at `37100a4f8657a81efbf77ab4b5b697bf714aacbb`; current DEV `main` is at the PR #392 base.  
 **Detailed evidence:** [Phase 0–1 baseline and ED/PCR-01 reconciliation](./RECOVERY_PHASE_00_01_BASELINE_AND_RECONCILIATION.md).  
+**Phase 2 source/platform audit:** [Forensic Platform & Runtime Audit](./PHASE_02_FORENSIC_PLATFORM_RUNTIME_AUDIT.md). Phase 2B rendered geometry and physical-device evidence remains open.  
 **Cloudflare Pages (historical):** Preview https://129227fd.retailos-home-eah.pages.dev was recorded for the earlier `c7b05b9` baseline; this is not a deployment claim for the restored `b589434e` runtime baseline.  
 **Supabase DEV (last recorded state):** reset migration `20261217052549` was recorded; do not treat this historical status as a fresh live schema verification.  
 **Production:** no schema, data or deployment change was performed in this workstream.  
