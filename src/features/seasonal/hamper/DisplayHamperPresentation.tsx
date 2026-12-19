@@ -248,9 +248,14 @@ function DisplayHamperExperienceView({
           </div>
         </div>
         {detail.displayPrice.promotionNote && <p className="display-hamper__promotion-note">{detail.displayPrice.promotionNote}</p>}
-        {detail.displayPrice.raw && <details className="display-hamper__source-price"><summary>Thông tin giá nguồn</summary><p>{detail.displayPrice.raw}</p></details>}
-        {detail.information && <section className="display-hamper__detail-information"><span>THÔNG TIN SẢN PHẨM</span><p>{detail.information}</p></section>}
-        <div className="display-hamper__detail-source"><span>Cập nhật nguồn</span><b>{detail.sourceUpdatedAt || 'Không có thông tin'}</b><span>Định danh</span><b>{detail.identityAmbiguous ? 'Chưa đủ duy nhất · Không thể chọn' : detail.identityMode}</b></div>
+        {(detail.information || detail.sourceUpdatedAt || detail.identityMode || detail.displayPrice.raw) && <details className="display-hamper__detail-disclosure">
+          <summary><span>Thông tin bổ sung</span><small>Chi tiết nguồn, định danh và mô tả sản phẩm</small></summary>
+          <div className="display-hamper__detail-disclosure-content">
+            {detail.information && <section className="display-hamper__detail-information"><span>THÔNG TIN SẢN PHẨM</span><p>{detail.information}</p></section>}
+            {detail.displayPrice.raw && <details className="display-hamper__source-price"><summary>Thông tin giá nguồn</summary><p>{detail.displayPrice.raw}</p></details>}
+            <div className="display-hamper__detail-source"><span>Cập nhật nguồn</span><b>{detail.sourceUpdatedAt || 'Không có thông tin'}</b><span>Định danh</span><b>{detail.identityAmbiguous ? 'Chưa đủ duy nhất · Không thể chọn' : detail.identityMode}</b></div>
+          </div>
+        </details>}
         <div className="display-hamper__detail-add">
           <div className="display-hamper__quantity"><button type="button" onClick={() => setDetailQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng"><Minus size={14} /></button><b>{detailQuantity}</b><button type="button" onClick={() => setDetailQuantity((value) => value + 1)} aria-label="Tăng số lượng"><Plus size={14} /></button></div>
           <div className="display-hamper__add-control">
