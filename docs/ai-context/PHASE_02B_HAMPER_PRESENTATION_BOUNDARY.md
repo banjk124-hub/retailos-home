@@ -116,7 +116,7 @@ Still open:
 1. Snapshot refresh while search, Detail and dirty Working State are active; verify context and session identity survive.
 2. Full focus restoration, nested-dialog and screen-reader/keyboard accessibility acceptance.
 3. Physical iOS Safari and Android Chrome acceptance.
-4. Session deletion policy reconciliation against VS-01B-02 §6.2; no deletion behavior was changed.
+4. Session deletion transaction/isolation acceptance against VS-01B-02 §18.5; authority is reconciled, but runtime behavior still requires verification.
 5. Tablet remains diagnostic only until explicit product approval.
 
 ## 6A. Deterministic browser and geometry evidence — 2026-12-19
@@ -155,3 +155,4 @@ These results are Chromium emulation evidence, not physical iOS Safari/Android C
 The controller/presentation boundary and Desktop/Mobile entry points now exist. Both platform entry points intentionally use the same compatibility renderer; the state owner remains in DisplayHamperWorkspace. The next controlled step is to define concrete view maps and migrate one presentation surface at a time (Product Discovery, Detail, Basket, Sessions, Scanner). Preserve the existing DOM/CSS output until a surface has a verified platform-specific design and a before/after parity test. Do not duplicate state, change the portal, modal semantics, motion or responsive rules during this extraction.
 
 Phase 2B is **partially implemented with Chromium browser evidence, render parity and platform-switch state preservation passed**. Independent platform-specific DOM compositions, snapshot-refresh continuity, accessibility and physical-device acceptance remain open.
+\n\n## 8. Phase 2C handoff\n\nDesktop, Mobile portrait and Mobile landscape view maps, Detail/Basket coupling, scroll/focus/overlay ownership and the latest session-deletion authority are recorded in [Phase 2C — Hamper Display View Maps & ED/UI Reconciliation](./PHASE_02C_HAMPER_VIEW_MAPS_AND_ED_RECONCILIATION.md). VS-01B-02 §18.5 supersedes the earlier §6.2 no-manual-delete sentence. This documentation phase made no runtime or visual changes. The next gate is Phase 2D continuity, session-isolation and accessibility regression testing.\n
