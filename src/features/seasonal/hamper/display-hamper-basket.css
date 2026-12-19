@@ -481,7 +481,6 @@
 
   .display-hamper-basket.is-detail-context {
     width: 100%;
-    max-height: min(38dvh, 320px);
     border-radius: 14px 14px 0 0;
   }
 
@@ -495,9 +494,7 @@
     max-width: 112px;
   }
 
-  .display-hamper-basket.is-detail-context .display-hamper-basket__panel {
-    max-height: min(30dvh, 250px);
-  }
+
 }
 
 /* Platform-owned Mobile Basket composition. The shell is independent from the
