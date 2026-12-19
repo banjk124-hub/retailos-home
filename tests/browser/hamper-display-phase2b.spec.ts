@@ -309,6 +309,9 @@ async function runHamperJourney(
   await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
   const sessions = page.getByRole('dialog', { name: 'Phiên làm việc' });
   await expect(sessions).toBeVisible();
+  await expect(sessions).toHaveAttribute('data-session-platform', platform);
+  await expect(sessions).toHaveClass(new RegExp('display-hamper__session-switcher--' + platform));
+  await expect(sessions.evaluate((node) => node.tagName.toLowerCase())).resolves.toBe(platform === 'mobile' ? 'section' : 'aside');
   await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
 
   const basket = page.locator('.display-hamper-basket');
