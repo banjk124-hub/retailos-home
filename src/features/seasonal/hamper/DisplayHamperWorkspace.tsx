@@ -81,6 +81,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const detailBackdropRef = useRef<HTMLDivElement | null>(null);
   const detailDialogRef = useRef<HTMLElement | null>(null);
   const sessionSwitcherRef = useRef<HTMLElement | null>(null);
+  const reviewDialogRef = useRef<HTMLElement | null>(null);
+  const exitDialogRef = useRef<HTMLElement | null>(null);
   const detailClosingRef = useRef(false);
   const overlayClosingRef = useRef(new Set<string>());
   const activeModalRef = useRef<string | null>(null);
@@ -319,10 +321,10 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     detailClosingRef.current = false;
   };
 
-  const closeDisplayOverlay = async (key: string, selector: string, onClose: () => void) => {
+  const closeDisplayOverlay = async (key: string, surfaceRef: { current: HTMLElement | null }, onClose: () => void) => {
     if (overlayClosingRef.current.has(key)) return;
     overlayClosingRef.current.add(key);
-    const surface = document.querySelector<HTMLElement>(selector);
+    const surface = surfaceRef.current;
     const backdrop = surface?.parentElement;
     if (!prefersReducedMotion && surface && backdrop) {
       surface.getAnimations().forEach((animation) => animation.cancel());
@@ -341,9 +343,9 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     overlayClosingRef.current.delete(key);
   };
 
-  const closeSessionSwitcher = () => closeDisplayOverlay('sessions', '.display-hamper__session-switcher', () => setSessionSwitcherOpen(false));
-  const closeReview = () => closeDisplayOverlay('review', '.display-hamper__review', () => setReviewOpen(false));
-  const closeExitPrompt = () => closeDisplayOverlay('exit', '.display-hamper__exit-dialog', () => setExitPrompt(false));
+  const closeSessionSwitcher = () => closeDisplayOverlay('sessions', sessionSwitcherRef, () => setSessionSwitcherOpen(false));
+  const closeReview = () => closeDisplayOverlay('review', reviewDialogRef, () => setReviewOpen(false));
+  const closeExitPrompt = () => closeDisplayOverlay('exit', exitDialogRef, () => setExitPrompt(false));
 
   const openProductDetail = (product: DisplayProduct) => {
     restoreBasketExpandedRef.current = basketExpanded;
@@ -355,11 +357,10 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
   useEffect(() => {
     if (!activeModal) return;
-    const selector = activeModal === 'exit' ? '.display-hamper__exit-dialog'
-      : activeModal === 'sessions' ? '.display-hamper__session-switcher'
-        : activeModal === 'review' ? '.display-hamper__review'
-          : '.display-hamper__detail-dialog';
-    const dialog = document.querySelector<HTMLElement>(selector);
+    const dialog = activeModal === 'exit' ? exitDialogRef.current
+      : activeModal === 'sessions' ? sessionSwitcherRef.current
+        : activeModal === 'review' ? reviewDialogRef.current
+          : detailDialogRef.current;
     if (!dialog) return;
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const focusable = () => Array.from(dialog.querySelectorAll<HTMLElement>(
@@ -874,6 +875,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       openProductDetailFromResult={openProductDetailFromResult}
       basketElement={basketElement}
       sessionSwitcherRef={sessionSwitcherRef}
+      reviewDialogRef={reviewDialogRef}
+      exitDialogRef={exitDialogRef}
       closeSessionSwitcher={closeSessionSwitcher}
       resumeSavedSession={resumeSavedSession}
       discardInterruptedWorking={discardInterruptedWorking}
