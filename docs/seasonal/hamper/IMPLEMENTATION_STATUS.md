@@ -462,3 +462,14 @@ Correction:
 - The obsolete fixed-height Mobile rail rules and duplicate workspace media-query variants remain removed; the platform composition keeps one owner for collapsed/expanded sizing.
 
 CI #4468 passed preflight, security, responsive/runtime evidence and Desktop Detail checks, but failed the Mobile Summary width assertion (322px vs 388px). This follow-up addresses that measured implementation defect. The next exact-head CI must pass before the change is considered verified.
+
+### Mobile viewport safe-area contract
+
+Hamper Mobile surfaces must not assume that the app is rendered edge-to-edge or that the usable viewport begins at physical screen coordinate 0. Installed PWA shells and browser-hosted sessions can reserve system UI/status-bar regions even when the app is launched from its own icon.
+
+- The Detail backdrop now reserves `env(safe-area-inset-top)` and `env(safe-area-inset-bottom)` through shared surface inset variables.
+- The Mobile Detail dialog height is bounded by the dynamic viewport minus both system insets; the sheet therefore remains inside the usable app viewport rather than drawing beneath the status/system bars.
+- The Playwright Mobile composition journey injects non-zero top and bottom insets (24px/16px) and verifies both collapsed and expanded Detail states stay inside those safe boundaries in portrait, narrow portrait and landscape.
+- The standalone Mobile dock regression compares the Summary against the Basket content box (clientWidth/clientLeft), not the outer border box. This preserves a strict full-width assertion without treating the two border pixels as missing content.
+
+Fullscreen is not a prerequisite for correct layout. Edge-to-edge rendering may be enabled by a host, but the default composition must remain correct when system safe areas are present.
