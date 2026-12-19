@@ -19,7 +19,8 @@
 - Exact-baseline RetailOS CI run [50361375447](https://github.com/banjk124-hub/retailos-home/actions/runs/50361375447) completed SUCCESS on that SHA.
 - PR #392's post-merge state remains preserved on `recovery/backup-main-after-pr392-2026-12-19` at `37100a4f8657a81efbf77ab4b5b697bf714aacbb`; its changes are not in current `main`.
 - Recovery evidence and ED/PCR-01 reconciliation: [Phase 0–1 baseline report](./RECOVERY_PHASE_00_01_BASELINE_AND_RECONCILIATION.md).
-- Phase 2 source/platform forensic audit: [Phase 2 report](./PHASE_02_FORENSIC_PLATFORM_RUNTIME_AUDIT.md). Phase 2B rendered geometry and device evidence remains open.
+- Phase 2A source/platform audit: [Phase 2 report](./PHASE_02_FORENSIC_PLATFORM_RUNTIME_AUDIT.md).
+- Phase 2B internal presentation boundary and safe Escape ownership correction: [Phase 2B report](./PHASE_02B_HAMPER_PRESENTATION_BOUNDARY.md). Browser geometry, deterministic Hamper journeys and physical-device evidence remain open.
 - This is a source/CI baseline, not a Production deployment, physical-device acceptance or a claim that all feature workflows are complete.
 
 ## Historical PS-08 continuation snapshot — 2026-12-06
