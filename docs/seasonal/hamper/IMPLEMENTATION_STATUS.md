@@ -538,3 +538,12 @@ The manifest currently requests `standalone`; physical iOS Safari and Android Ch
 **Automated evidence in progress:** browser coverage added for active expansion motion, footer simplification, full-width/flush-bottom Mobile dock, flat collapsed surface and Search result bottom reservation. Desktop and Mobile cross-platform regression remains required on the final PR head.
 
 **Acceptance remains open:** real iOS Safari/Android Chrome viewport and safe-area behavior, short-height devices, 320px-class widths, Reduced Motion and owner visual review. This source change does not claim device acceptance.
+
+
+### BM-03/BM-04 — Viewport allocation and Detail coordination refinement
+
+- Basket panel expansion now caps its target height to the available dock allocation (computed max-height minus the summary height), rather than animating toward the full unbounded scroll height and relying on ancestor clipping.
+- The same geometry owner applies to standalone Basket and Detail-context Basket. Existing Detail flex composition yields space as the panel height animates; the panel remains within its allocated rail.
+- Responsive Basket sizing rules are scoped to `data-basket-platform="mobile"` so narrow CSS width alone does not convert a Desktop-capability Basket into the Mobile dock.
+- Mobile result content remains in the existing continuous workspace scroll. The workspace's existing bottom padding reserves the compact Dock footprint; no second nested results scroll or extra spacer is introduced.
+- Browser regression evidence now checks Detail-context panel allocation and the workspace scroll owner in addition to flush-bottom Dock geometry.
