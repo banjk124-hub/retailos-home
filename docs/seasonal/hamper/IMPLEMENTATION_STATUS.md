@@ -445,3 +445,15 @@ The follow-up corrects the owning presentation boundaries without changing Worki
 - Browser coverage now asserts Desktop Detail width parity with/without a Basket and Mobile dock width, collapsed rail height, and reciprocal Detail/Basket bounds at portrait, narrow portrait and landscape sizes.
 
 The change is presentation-only. Exact-head CI and visual artifact review are required before marking this slice verified. Physical iOS Safari/Android Chrome, keyboard/screen-reader and Reduced Motion acceptance remain independent gates.
+
+### CI regression follow-up — Mobile dock content-box geometry
+
+The first PR #394 CI run (RetailOS CI #4465) failed only in the Mobile Detail/Basket geometry test. The captured geometry showed a 2px difference between the Basket outer border-box (390px) and its Summary (388px). This is the expected 1px border on each side, not an unfilled content track. The test had compared unlike box models.
+
+Correction:
+- The browser measurement now records clientWidth and clientLeft.
+- Assertions compare Summary width and both edges against the Basket content box, explicitly accounting for the border. This remains a strict fill assertion; no tolerance was added to hide a layout defect.
+- Removed the superseded fixed-height Mobile rail declarations and duplicated media-query variants from the workspace stylesheet. A single canonical platform composition now owns collapsed/expanded rail sizing and Detail sizing.
+- Kept the mobile dock Summary constrained to its actual inner content track; no border bleed or negative-margin workaround was introduced.
+
+The CI screenshot confirms the dock is inset symmetrically by its border and has no asymmetric right-side dead strip. The follow-up exact-head CI must pass before this reconciliation is considered verified.
