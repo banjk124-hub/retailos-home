@@ -2,21 +2,6 @@ import { expect, test } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { authTestProfiles, seedAuthenticatedSession } from './auth-fixtures';
 
-const seasonalHeaders = [
-  'NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN',
-  'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ',
-];
-
-const viewportMatrix = [
-  { id: 'desktop-1440x900', width: 1440, height: 900 },
-  { id: 'desktop-1280x720', width: 1280, height: 720 },
-  { id: 'desktop-1024x768', width: 1024, height: 768 },
-  { id: 'mobile-390x844', width: 390, height: 844 },
-  { id: 'mobile-360x800', width: 360, height: 800 },
-  { id: 'mobile-320x568', width: 320, height: 568 },
-  { id: 'mobile-landscape-844x390', width: 844, height: 390 },
-] as const;
-
 async function seedHamperFixture(page: import('@playwright/test').Page) {
   return page.evaluate(async ({ userId }) => {
     const releaseId = 'hmp-phase2b-fixture-r1';
@@ -240,8 +225,17 @@ async function runHamperJourney(
 ) {
   test.setTimeout(120_000);
   const runtimeErrors: string[] = [];
+  const externalTransportErrors: string[] = [];
   page.on('pageerror', (error) => runtimeErrors.push(error.message));
-  page.on('console', (message) => { if (message.type() === 'error') runtimeErrors.push(message.text()); });
+  page.on('console', (message) => {
+    if (message.type() !== 'error') return;
+    const value = message.text();
+    if (/WebSocket connection to 'wss:\/\/retailos-data-dev\\.go-retailos\\.workers\\.dev\/ws' failed: Error during WebSocket handshake: Unexpected response code: 403/.test(value)) {
+      externalTransportErrors.push(value);
+      return;
+    }
+    runtimeErrors.push(value);
+  });
 
   const firstViewport = viewports[0];
   await emulatePlatform(page, platform, firstViewport.width, firstViewport.height);
@@ -288,6 +282,9 @@ async function runHamperJourney(
   await expect(review).toContainText(fixture.productName);
   await review.getByRole('button', { name: 'Đóng rà soát' }).click();
   await expect(review).toHaveCount(0);
+  // On Mobile the expanded Basket overlays the discovery surface; close it before selecting another product.
+  await basket.locator('.display-hamper-basket__summary').click();
+  await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
 
   await page.locator('.display-hamper__result').filter({ hasText: fixture.productName }).click();
   const detail = page.getByRole('dialog', { name: fixture.productName });
@@ -328,13 +325,14 @@ async function runHamperJourney(
     await testInfo.attach(viewport.id + '-viewport', { path: screenshotPath, contentType: 'image/png' });
   }
 
-  expect(runtimeErrors, 'Hamper browser runtime errors').toEqual([]);
+  expect(runtimeErrors, 'Hamper browser JavaScript/runtime errors').toEqual([]);
   await writeFile(testInfo.outputPath('hamper-phase2b-summary.json'), JSON.stringify({
     fixture,
     platform,
     viewportMatrix: viewports,
     geometry,
     runtimeErrors,
+    externalTransportErrors: [...new Set(externalTransportErrors)],
   }, null, 2));
 }
 
