@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { MouseEvent, ReactNode, Ref } from 'react';
 import type { RetailPlatform } from '../../../shared/platform/platformCapabilities';
 
 type Props = {
@@ -15,7 +15,7 @@ export function DisplayHamperDecisionPresentation({ platform, kind, dialogRef, l
   const className = 'display-hamper__' + (kind === 'review' ? 'review' : 'exit-dialog') + ' display-hamper__decision--' + platform;
   const dialog = { ref: dialogRef, className, role: 'dialog' as const, 'aria-modal': true, 'aria-labelledby': labelledBy, 'data-decision-platform': platform };
   const backdrop = 'display-hamper__sheet-backdrop display-hamper__decision-backdrop--' + platform;
-  const handleBackdrop = onBackdropDismiss ? (event: React.MouseEvent<HTMLDivElement>) => { if (event.target === event.currentTarget) onBackdropDismiss(); } : undefined;
+  const handleBackdrop = onBackdropDismiss ? (event: MouseEvent<HTMLDivElement>) => { if (event.target === event.currentTarget) onBackdropDismiss(); } : undefined;
 
   if (platform === 'mobile') {
     return <div className={backdrop} role="presentation" onMouseDown={handleBackdrop}><section {...dialog}>{children}</section></div>;
