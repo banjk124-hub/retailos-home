@@ -787,8 +787,7 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
     return (await display.getDisplayCatalogSnapshot())?.meta.sourceReleaseId ?? null;
   })).toBe('hmp-phase2b-fixture-r3');
   await expect(detail).toBeVisible();
-  await expect(detail).toContainText('Không còn trong snapshot');
-  await expect(detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' })).toBeDisabled();
+  await expect(detail.getByRole('button', { name: 'Không còn trong snapshot' })).toBeDisabled();
   await expect(search).toHaveValue('HMP PHASE 2B PRODUCT');
 
   await expect.poll(async () => page.evaluate(async (userId) => {
