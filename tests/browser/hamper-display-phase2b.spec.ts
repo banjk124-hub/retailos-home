@@ -404,7 +404,7 @@ async function runHamperJourney(
   expect(detailComposition.content?.width, platform + ' Detail content width').toBeGreaterThan(0);
   expect(detailComposition.documentWidth, platform + ' Detail document overflow').toBeLessThanOrEqual(detailComposition.viewportWidth + 1);
   if (platform === 'desktop') {
-    expect(detailComposition.rail!.right, 'Desktop Basket rail stays beside Detail').toBeLessThanOrEqual(detailComposition.content!.left + 1);
+    expect(detailComposition.rail!.left, 'Desktop Basket rail is positioned after Detail').toBeGreaterThanOrEqual(detailComposition.content!.right - 1);
   } else {
     expect(detailComposition.rail!.bottom, 'Mobile Basket rail stays above Detail').toBeLessThanOrEqual(detailComposition.content!.top + 1);
   }
