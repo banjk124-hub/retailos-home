@@ -4,7 +4,7 @@
 **Verified DEV runtime baseline:** `b589434efea7dbcbd5f7303347c3936d5187a82e` (PR #391 merge; exact pre-PR #392 source).  
 **Exact-baseline CI:** [run 50361375447](https://github.com/banjk124-hub/retailos-home/actions/runs/50361375447) — SUCCESS on the exact runtime SHA.  
 **Recovery:** PR #392 changes are excluded from current main; the post-#392 tree is preserved on `recovery/backup-main-after-pr392-2026-12-19` at `37100a4f8657a81efbf77ab4b5b697bf714aacbb`.  
-**Runtime status:** HMP-VS-00 remains closed for its defined landing/workspace scope. Display VS-01 runtime from PR #390 and PR #391 is present. Phase 2A source/platform audit is complete. Phase 2B now has a deterministic Seasonal/Working State fixture, Desktop/Mobile Chromium journeys, Scanner Escape regression and eight-viewport geometry/CSSOM evidence; exact-head CI run 50446477128 passed on bd7e4c1. No visual/layout or persistence behavior changed. Independent presentation-root extraction, snapshot-refresh continuity, session UX, accessibility and physical-device acceptance remain open.  
+**Runtime status:** HMP-VS-00 remains closed for its defined landing/workspace scope. Display VS-01 runtime from PR #390 and PR #391 is present. Phase 2A source/platform audit is complete. Phase 2B now separates DisplayHamperWorkspace controller/state ownership from DisplayHamperPresentation rendering and selects Desktop/Mobile presentation entry points over a shared compatibility renderer. Seeded Chromium journeys, Scanner Escape regression, eight-viewport geometry and 16 screenshot/geometry parity comparisons passed exact-head CI run 50447492029 on 8f22faa. No CSS, DOM, Working State or persistence behavior changed. Independent platform-specific compositions, snapshot-refresh continuity, session UX, accessibility and physical-device acceptance remain open.  
 **Data boundary:** Seasonal-derived Display projection and local Working State/Working Sessions are implemented in the restored source. No authoritative Hamper commit, stock reservation/decrement, POS integration, Supabase business write or Production deployment is claimed.
 
 ## 1. Verified current source state — 2026-12-19
@@ -59,11 +59,12 @@
 **Escape regression:** with Mobile Scanner open over an expanded Basket, first Escape closes Scanner and preserves Basket expansion; second Escape collapses Basket. Camera denial is simulated; this is not physical camera acceptance.
 
 **Next controlled steps:**
-1. Define the concrete Desktop/Mobile view maps for Product Discovery, Detail, Basket, Sessions and Scanner using this captured baseline.
-2. Extract independent presentation roots around the existing shared state owner. Preserve current DOM/CSS output, state identity, portal, focus and motion contracts; compare before/after screenshots, geometry and journeys.
-3. Add snapshot-refresh-with-dirty-state and focus/modal accessibility journeys.
-4. Resolve the PR #391 session-delete divergence with VS-01B-02 §6.2 before changing deletion behavior.
-5. Complete physical iOS Safari and Android Chrome acceptance. Tablet remains review-required.
+1. Define platform-specific view maps for Product Discovery, Detail, Basket, Sessions and Scanner.
+2. Migrate one surface at a time from the shared compatibility renderer into Desktop/Mobile-owned composition only where the view map requires a real difference. Keep state and persistence in DisplayHamperWorkspace.
+3. Preserve the body portal, focus, motion, modal and responsive contracts; require before/after screenshot, geometry and journey parity for each migrated surface.
+4. Add snapshot-refresh-with-dirty-state and focus/modal accessibility journeys.
+5. Resolve the PR #391 session-delete divergence with VS-01B-02 §6.2 before changing deletion behavior.
+6. Complete physical iOS Safari and Android Chrome acceptance. Tablet remains review-required.
 4. Resolve the Session Switcher presentation and manual-delete source/spec divergence with an explicit owner decision.
 5. Add deterministic Hamper browser journeys and acceptance evidence before declaring the Display experience complete.
 

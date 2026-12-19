@@ -1,6 +1,6 @@
 # Phase 2B — Hamper Presentation Boundary & Safe Runtime Correction
 
-**Status:** Partial implementation complete; visual/runtime acceptance remains open.  
+**Status:** Controller/presentation boundary and Desktop/Mobile entry points implemented; Chromium parity passed; independent platform compositions and physical acceptance remain open.  
 **Repository:** `banjk124-hub/retailos-home` (DEV)  
 **Base:** restored baseline `b589434efea7dbcbd5f7303347c3936d5187a82e`  
 **Branch / PR:** `recovery/phase0-1-ed-pcr01-reconciliation` / [PR #393](https://github.com/banjk124-hub/retailos-home/pull/393)  
@@ -49,9 +49,9 @@ The intended boundary is:
 
 Keep the existing body-level Display portal as the stable feature surface and preserve its Shell navigation overlay contract. Do not move it back under the Hamper Kit card/carousel or authenticated Shell DOM ancestry.
 
-The future platform composition should be selected *inside* that portal. The stateful feature owner must remain above the Desktop/Mobile presentation branch so a platform presentation change cannot discard in-memory state. The branch should receive the same stable state/actions contract; it must not own a second copy of catalog, basket or session state.
+The platform branch is now selected inside that portal. DisplayHamperWorkspace remains the stateful controller and passes a stable presentation contract to DisplayHamperPresentationRoot. The root selects Desktop or Mobile entry points from the resolved platform; both currently delegate to one compatibility renderer. Tablet uses the shared fallback and is not claimed as supported. The controller remains above the branch and retains catalog, basket, session, focus refs, camera lease and callbacks.
 
-This is the selected architecture direction. It is not yet implemented as separate visual trees because the current source does not provide the rendered geometry and interaction evidence needed to define those trees without risking layout or behavior changes.
+This is an intentional first extraction: ownership is separated without creating two copies of the DOM or state. Independent Desktop/Mobile composition is deferred until each view map is approved and can be migrated one surface at a time.
 
 ## 3. Source-confirmed correction included in this phase
 
@@ -78,7 +78,7 @@ With an expanded Basket underneath an open Scanner, one Escape could therefore c
 
 ## 4. Explicitly not changed
 
-- No Desktop/Mobile JSX trees or new presentation roots have been introduced.
+- DisplayHamperWorkspace now owns controller/business state; DisplayHamperPresentation owns the existing JSX renderer. DisplayHamperPresentationRoot selects Desktop/Mobile entry points; both retain the same compatibility renderer. Tablet remains on the shared fallback.
 - No CSS selectors, breakpoints, import order or legacy declarations have been removed or reordered.
 - No modal/focus selector has been changed.
 - No Session Switcher deletion policy or confirmation behavior has been changed.
@@ -101,7 +101,7 @@ With an expanded Basket underneath an open Scanner, one Escape could therefore c
 | Keyboard edge case | Corrected: topmost Scanner exclusively owns Escape while open |
 | Accessibility | Chromium Escape ownership regression passed; screen-reader/AT acceptance remains open |
 | Performance | One boolean prop and one effect dependency; no new subscription, timer or listener while Scanner is active |
-| Rollback | Revert the three source/test commits and this documentation update |
+| Rollback | Revert the controller/presentation extraction, Basket Escape guard, associated tests and documentation commits |
 
 ## 6. Remaining Phase 2B evidence gates
 
@@ -143,10 +143,12 @@ The browser journeys ran with resolved Desktop and Mobile platform roots and rec
 
 The CI environment also emits an external Data Worker WebSocket 403 because its CI auth fixture is not a live Worker identity. The test records this transport response separately and still fails on Hamper page errors or unrelated console errors.
 
+**Post-extraction parity:** CI run [50447492029](https://github.com/banjk124-hub/retailos-home/actions/runs/50447492029) passed on exact head 8f22faadaf91d551b5d496cb8e14c1b1a0e53403. All 16 before/after viewport screenshots were pixel-identical; all 16 corresponding geometry/CSSOM JSON records were identical. The extracted JSX return block was also compared against the restored baseline and is byte-for-byte identical. This validates the controller/presentation extraction as behavior- and render-preserving for the tested matrix.
+
 These results are Chromium emulation evidence, not physical iOS Safari/Android Chrome acceptance. No CSS, DOM composition, dimensions, visual hierarchy, motion, business flow, Working State schema or Working Session persistence behavior was changed.
 
 ## 7. Next implementation gate
 
-The seeded browser fixture and geometry captures now exist. The next controlled implementation step is to define concrete Desktop and Mobile view maps for Product Discovery, Detail, Basket, Working Sessions and Scanner, then extract presentation roots around the existing state owner. Keep the current DOM/CSS output as the compatibility baseline and prove equivalence with before/after screenshots, geometry and interaction journeys. Do not change platform behavior, modal type, motion or responsive rules during the extraction.
+The controller/presentation boundary and Desktop/Mobile entry points now exist. Both platform entry points intentionally use the same compatibility renderer; the state owner remains in DisplayHamperWorkspace. The next controlled step is to define concrete view maps and migrate one presentation surface at a time (Product Discovery, Detail, Basket, Sessions, Scanner). Preserve the existing DOM/CSS output until a surface has a verified platform-specific design and a before/after parity test. Do not duplicate state, change the portal, modal semantics, motion or responsive rules during this extraction.
 
-Phase 2B is **partially implemented with Chromium browser evidence passed**. Platform presentation-root extraction, snapshot-refresh continuity, accessibility and physical-device acceptance remain open.
+Phase 2B is **partially implemented with Chromium browser evidence and render parity passed**. Independent platform-specific DOM compositions, snapshot-refresh continuity, accessibility and physical-device acceptance remain open.

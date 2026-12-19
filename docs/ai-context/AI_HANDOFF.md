@@ -40,7 +40,7 @@
 - Phase 1 — reconcile ED, PCR-01, platform policy, source/spec and handoff authority: **complete at audit/documentation level**.
 - Current branch: `recovery/phase0-1-ed-pcr01-reconciliation`.
 - Phase 2A — source/platform forensic audit: **complete**. See [Phase 2 report](./PHASE_02_FORENSIC_PLATFORM_RUNTIME_AUDIT.md). It confirms Hamper Display still uses one shared JSX tree with width-selected CSS, identifies legacy CSS/static-test contracts, and maps modal/scroll/keyboard risks.
-- Phase 2B — **partially implemented; deterministic Chromium evidence passed**. The source-confirmed Basket/Scanner Escape collision is fixed; the seeded Seasonal/Working State fixture, Desktop/Mobile journeys, Scanner Escape regression and eight-viewport geometry/CSSOM capture pass exact-head CI run 50446477128 on bd7e4c1. No visual/CSS or Working State change was made. Platform-root extraction, snapshot-refresh continuity, accessibility, session-delete policy reconciliation and physical-device evidence remain open. See [Phase 2B report](./PHASE_02B_HAMPER_PRESENTATION_BOUNDARY.md).
+- Phase 2B — **controller/presentation boundary implemented; render parity passed**. DisplayHamperWorkspace retains state/business ownership; DisplayHamperPresentation owns the unchanged JSX; Desktop/Mobile entry points select the shared compatibility renderer. Exact-head CI run 50447492029 passed on 8f22faa; 16 screenshots and 16 geometry/CSSOM records were identical before/after. Independent platform compositions, snapshot-refresh continuity, accessibility, session-delete policy reconciliation and physical-device evidence remain open. See [Phase 2B report](./PHASE_02B_HAMPER_PRESENTATION_BOUNDARY.md).
 
 ## Execution rules
 
