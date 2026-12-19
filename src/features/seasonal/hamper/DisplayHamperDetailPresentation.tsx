@@ -26,8 +26,9 @@ export function DisplayHamperDetailPresentation({
   close,
   covered,
 }: Props) {
+  const hasBasket = Boolean(basket);
   const composition = platform === 'desktop'
-    ? 'display-hamper__detail-layout display-hamper__detail-layout--desktop'
+    ? 'display-hamper__detail-layout display-hamper__detail-layout--desktop' + (hasBasket ? ' has-basket' : ' is-basket-empty')
     : platform === 'mobile'
       ? 'display-hamper__detail-layout display-hamper__detail-layout--mobile'
       : 'display-hamper__detail-layout display-hamper__detail-layout--diagnostic';
@@ -46,6 +47,7 @@ export function DisplayHamperDetailPresentation({
         ref={dialogRef}
         className="display-hamper__detail-dialog"
         data-detail-platform={platform}
+        data-detail-has-basket={hasBasket ? 'true' : 'false'}
         role="dialog"
         aria-modal={!covered}
         aria-hidden={covered || undefined}
