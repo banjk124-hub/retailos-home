@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 function readViewportHeight(): number {
   if (typeof window === 'undefined') return 0;
-  return Math.round(window.visualViewport?.height ?? window.innerHeight);
+  return Math.round(Math.min(window.innerHeight, window.visualViewport?.height ?? window.innerHeight));
 }
 
 /** Tracks the visible viewport (including mobile browser chrome and keyboard changes). */
