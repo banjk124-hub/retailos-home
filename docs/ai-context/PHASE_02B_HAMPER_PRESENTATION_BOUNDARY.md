@@ -109,7 +109,8 @@ Completed in Chromium CI:
 1. Deterministic seeded Seasonal Derived Cache and local Working State fixture with read-back verification.
 2. Desktop and Mobile core journeys through session resume, search, Basket, Review, Detail, Add and local checkpoint verification.
 3. Scanner/Basket Escape ownership regression on Mobile.
-4. Computed rectangles, scroll extents, overflow and matched CSS rules across the eight-viewport matrix.
+4. Desktop → Mobile → Desktop presentation-root switch preserves query, Basket expansion, quantity, Working Session identity and IndexedDB state.
+5. Computed rectangles, scroll extents, overflow and matched CSS rules across the eight-viewport matrix.
 
 Still open:
 1. Snapshot refresh while search, Detail and dirty Working State are active; verify context and session identity survive.
@@ -121,7 +122,7 @@ Still open:
 ## 6A. Deterministic browser and geometry evidence — 2026-12-19
 
 **Exact-head CI:** [run 50446477128](https://github.com/banjk124-hub/retailos-home/actions/runs/50446477128) — SUCCESS on head bd7e4c1b01eb1d0fe57c47031a833369d34358c4.
-**Evidence artifact:** hamper-phase2b-geometry, artifact ID 17292767482.
+**Evidence artifact:** hamper-phase2b-geometry, artifact ID 17293053917 (latest exact-head run).
 **Test:** tests/browser/hamper-display-phase2b.spec.ts, executed by playwright.data.config.ts against the Vite source runtime.
 
 The deterministic fixture seeds a known Seasonal Derived Cache release and an interrupted local Working State, verifies both by read-back, resumes the exact session, exercises Basket/Review/Detail/Add, and verifies the updated quantity is persisted locally.
@@ -143,7 +144,9 @@ The browser journeys ran with resolved Desktop and Mobile platform roots and rec
 
 The CI environment also emits an external Data Worker WebSocket 403 because its CI auth fixture is not a live Worker identity. The test records this transport response separately and still fails on Hamper page errors or unrelated console errors.
 
-**Post-extraction parity:** CI run [50447492029](https://github.com/banjk124-hub/retailos-home/actions/runs/50447492029) passed on exact head 8f22faadaf91d551b5d496cb8e14c1b1a0e53403. All 16 before/after viewport screenshots were pixel-identical; all 16 corresponding geometry/CSSOM JSON records were identical. The extracted JSX return block was also compared against the restored baseline and is byte-for-byte identical. This validates the controller/presentation extraction as behavior- and render-preserving for the tested matrix.
+**H2B-02 platform-switch state regression:** Within one active Display session, the test changes resolved platform Desktop → Mobile → Desktop without reloading the page. Search query, expanded Basket state, quantity, Working Session ID and IndexedDB read-back remain unchanged. This verifies that the controller/state owner remains above the platform presentation branch.
+
+**Post-extraction parity:** CI run [50447492029](https://github.com/banjk124-hub/retailos-home/actions/runs/50447492029) passed on exact source head 8f22faadaf91d551b5d496cb8e14c1b1a0e53403. All 16 before/after viewport screenshots were pixel-identical; all 16 corresponding geometry/CSSOM JSON records were identical. The extracted JSX return block was also compared against the restored baseline and is byte-for-byte identical. Follow-up exact-head CI [50448093457](https://github.com/banjk124-hub/retailos-home/actions/runs/50448093457) passed on 46cef376022ffa59634dcf892b787eb248bd89bd, including the Desktop → Mobile → Desktop state-preservation regression. This validates the controller/presentation extraction as behavior- and render-preserving for the tested matrix.
 
 These results are Chromium emulation evidence, not physical iOS Safari/Android Chrome acceptance. No CSS, DOM composition, dimensions, visual hierarchy, motion, business flow, Working State schema or Working Session persistence behavior was changed.
 
@@ -151,4 +154,4 @@ These results are Chromium emulation evidence, not physical iOS Safari/Android C
 
 The controller/presentation boundary and Desktop/Mobile entry points now exist. Both platform entry points intentionally use the same compatibility renderer; the state owner remains in DisplayHamperWorkspace. The next controlled step is to define concrete view maps and migrate one presentation surface at a time (Product Discovery, Detail, Basket, Sessions, Scanner). Preserve the existing DOM/CSS output until a surface has a verified platform-specific design and a before/after parity test. Do not duplicate state, change the portal, modal semantics, motion or responsive rules during this extraction.
 
-Phase 2B is **partially implemented with Chromium browser evidence and render parity passed**. Independent platform-specific DOM compositions, snapshot-refresh continuity, accessibility and physical-device acceptance remain open.
+Phase 2B is **partially implemented with Chromium browser evidence, render parity and platform-switch state preservation passed**. Independent platform-specific DOM compositions, snapshot-refresh continuity, accessibility and physical-device acceptance remain open.

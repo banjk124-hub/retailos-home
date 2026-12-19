@@ -20,7 +20,7 @@
 - PR #392's post-merge state remains preserved on `recovery/backup-main-after-pr392-2026-12-19` at `37100a4f8657a81efbf77ab4b5b697bf714aacbb`; its changes are not in current `main`.
 - Recovery evidence and ED/PCR-01 reconciliation: [Phase 0–1 baseline report](./RECOVERY_PHASE_00_01_BASELINE_AND_RECONCILIATION.md).
 - Phase 2A source/platform audit: [Phase 2 report](./PHASE_02_FORENSIC_PLATFORM_RUNTIME_AUDIT.md).
-- Phase 2B controller/presentation boundary and Desktop/Mobile entry points now exist; seeded Chromium journeys, Scanner Escape regression, eight-viewport geometry and 16 screenshot/geometry parity comparisons passed exact-head CI run 50447492029. Independent platform compositions, physical-device, accessibility and snapshot-refresh gates remain open. See [Phase 2B report](./PHASE_02B_HAMPER_PRESENTATION_BOUNDARY.md).
+- Phase 2B controller/presentation boundary and Desktop/Mobile entry points now exist; seeded Chromium journeys, Scanner Escape regression, Desktop → Mobile → Desktop state-preservation, eight-viewport geometry and 16 screenshot/geometry parity comparisons passed exact-head CI run 50448093457. Independent platform compositions, physical-device, accessibility and snapshot-refresh gates remain open. See [Phase 2B report](./PHASE_02B_HAMPER_PRESENTATION_BOUNDARY.md).
 - This is a source/CI baseline, not a Production deployment, physical-device acceptance or a claim that all feature workflows are complete.
 
 ## Historical PS-08 continuation snapshot — 2026-12-06
