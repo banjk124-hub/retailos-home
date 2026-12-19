@@ -846,15 +846,6 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   ) : null;
 
   return (
-    <div className="display-hamper" aria-busy={!workingStateReady || savingWorkingState}>
-      <header className="display-hamper__top" data-display-reveal="header">
-        <button type="button" className="display-hamper__back" onClick={requestBack}><ArrowLeft size={16} /> Về Hamper Kit</button>
-        <div className="display-hamper__identity"><span>DISPLAY ATELIER</span><strong>Hamper trưng bày</strong></div>
-        <span className="display-hamper__session-state"><i /> {lines.length > 0 ? 'WORKING · CHƯA COMMIT' : 'WORKSPACE · EMPTY'}</span>
-      </header>
-
-      <section className="display-hamper__intro" data-display-reveal="title">
-        <div><span className="display-hamper__eyebrow">TẾT COLLECTION / PRODUCT COMPOSITION</span><h1>Chọn sản phẩm</h1><p>Tìm theo tên, barcode, Goldcode hoặc thông tin nhận diện có trong nguồn Seasonal.</p></d  return (
     <DisplayHamperPresentationRoot
       platform={platform}
       workingStateReady={workingStateReady}
@@ -909,3 +900,4 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       closeScanner={closeScanner}
     />
   );
+}
