@@ -313,6 +313,14 @@ async function runHamperJourney(
 
   const basket = page.locator('.display-hamper-basket');
   await expect(basket).toBeVisible();
+  await expect(basket).toHaveAttribute('data-basket-platform', platform);
+  if (platform === 'mobile') {
+    await expect(basket.locator('.display-hamper-basket__mobile-composition')).toHaveCount(1);
+    await expect(basket.locator('.display-hamper-basket__mobile-dock .display-hamper-basket__summary')).toHaveCount(1);
+  } else {
+    await expect(basket.locator('.display-hamper-basket__mobile-composition')).toHaveCount(0);
+    await expect(basket.locator(':scope > .display-hamper-basket__summary')).toHaveCount(1);
+  }
   await expect(basket).toContainText('1 mặt hàng · 1 đơn vị');
   await basket.locator('.display-hamper-basket__summary').click();
   await expect(basket.locator('.display-hamper-basket__line')).toContainText(fixture.productName);
