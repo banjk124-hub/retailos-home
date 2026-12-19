@@ -884,6 +884,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     expect(expanded.dialog.top, viewport.id + ' expanded Detail top').toBeGreaterThanOrEqual(-1);
     expect(expanded.dialog.bottom, viewport.id + ' expanded Detail bottom').toBeLessThanOrEqual(viewport.height + 1);
     expect(expanded.basket.bottom, viewport.id + ' expanded Basket bottom').toBeLessThanOrEqual(expanded.sheet.top + 1);
+    expect(expanded.basket.height, viewport.id + ' expanded Basket remains viewport-bounded').toBeLessThanOrEqual(Math.min(viewport.height * 0.38, 320) + 2);
     expect(expanded.sheet.bottom, viewport.id + ' expanded sheet bottom').toBeLessThanOrEqual(viewport.height + 1);
     expect(expanded.documentWidth, viewport.id + ' expanded document width').toBeLessThanOrEqual(viewport.width + 1);
     expect(expanded.basketScrollWidth, viewport.id + ' expanded Basket horizontal content').toBeLessThanOrEqual(expanded.basketClientWidth + 1);
