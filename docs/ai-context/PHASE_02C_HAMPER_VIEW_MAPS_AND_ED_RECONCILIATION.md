@@ -214,15 +214,15 @@ No two parallel changes should edit the same component/CSS ownership without an 
 - [x] Map Desktop, Mobile portrait and Mobile landscape surface composition.
 - [x] Map Detail/Basket coupling, scroll ownership and overlay/focus priority.
 - [x] Reconcile session deletion authority with the latest owner refinement.
-- [ ] Add source-level acceptance tests for the maps' non-negotiable state and overlay invariants.
+- [x] Add browser acceptance for retained-session cancellation/single-delete/delete-all isolation, snapshot refresh under active Detail/edited Working State and source-row removal, and Mobile Detail/Basket geometry in portrait/short portrait/landscape. Exact-head CI: [run 50451224882](https://github.com/banjk124-hub/retailos-home/actions/runs/50451224882), 15/15 Data Platform browser tests passed. Geometry artifact: [hamper-phase2b-geometry](https://github.com/banjk124-hub/retailos-home/actions/runs/50451224882/artifacts/17295130000).
 
 ### Gate 2D — continuity, session and accessibility regressions
-- [ ] Snapshot refresh while search is active preserves query and result context.
-- [ ] Snapshot refresh while Detail is active reconciles the selected row without closing/reopening the sheet.
-- [ ] Dirty Working State retains session ID, quantity and collection decisions after source update.
-- [ ] Removed source row becomes explicit unavailable state; employee quantity is not silently discarded.
-- [ ] Single retained-session deletion and bulk deletion are scoped correctly; active/interrupted checkpoint survives.
-- [ ] Detail/Basket focus and gesture ownership; no accidental Detail dismissal or navigation.
+- [x] Snapshot refresh while search is active preserves query and result context (synthetic Seasonal release fixture).
+- [x] Snapshot refresh while Detail is active reconciles the selected row without closing/reopening the sheet (synthetic Seasonal release fixture).
+- [x] Dirty Working State retains session ID and edited quantity after source update (collection-decision continuity remains to be tested).
+- [x] Removed source row becomes explicit unavailable state; employee quantity is not silently discarded.
+- [x] Single retained-session deletion and bulk deletion are scoped correctly; active/interrupted checkpoint survives.
+- [x] Detail/Basket click/touch ownership and bounded geometry verified on Mobile 390×844, 320×568 and 844×390; no accidental Detail dismissal. Keyboard/focus acceptance remains open.
 - [ ] Session/Review nested focus and return; background surfaces are inert.
 - [ ] Reduced Motion has no spatial/elastic transition dependency.
 
@@ -248,3 +248,4 @@ This phase does not authorize:
 - Tablet product support.
 - Production deployment or merge of PR #393.
 - Blanket CSS cleanup or a visual redesign unrelated to the mapped acceptance gaps.
+\n\n### Phase 2D verified evidence — 2026-12-19\n\n- Exact head: 246f5d2edf1e0bd8b88e56a081dac3e4882b48b4.\n- CI: [50451224882](https://github.com/banjk124-hub/retailos-home/actions/runs/50451224882) — SUCCESS.\n- Data Platform Playwright: 15/15 passed, including the two Desktop/Mobile journey tests, retained-session deletion isolation, snapshot refresh with active Detail and dirty Working State, and Detail/Basket mobile composition.\n- The first Detail geometry attempt sampled the 260ms entrance translateY before it settled; the fixture now waits for the entrance animation to finish before measuring. No CSS/UI change was required for that timing artifact.\n- These are Chromium synthetic fixtures. They do not close actual Seasonal snapshot validation, focus/keyboard, Reduced Motion, physical iOS/Android or independent platform composition.\n
