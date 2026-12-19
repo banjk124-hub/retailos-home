@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, type MouseEvent, type PointerEvent } from 'react';
 import { Check, ChevronDown, Minus, Plus, ShoppingBasket, Trash2 } from 'lucide-react';
 import type { DisplayWorkingLine } from './displayHamperData';
+import type { RetailPlatform } from '../../../shared/platform/platformCapabilities';
 import './display-hamper-basket.css';
 
 type Props = {
+  platform: RetailPlatform;
   lines: DisplayWorkingLine[];
   itemCount: number;
   total: number | null;
@@ -25,7 +27,7 @@ function money(value: number): string {
 }
 
 export function DisplayHamperBasket({
-  lines, itemCount, total, unresolvedCount, issueCount, expanded, detailOpen, scannerOpen,
+  platform, lines, itemCount, total, unresolvedCount, issueCount, expanded, detailOpen, scannerOpen,
   prefersReducedMotion, onExpandedChange, onQuantityChange, onRemove, onResolveCollection, onReview,
 }: Props) {
   const dockRef = useRef<HTMLElement>(null);
@@ -180,13 +182,8 @@ export function DisplayHamperBasket({
     void animation.finished.then(() => onRemove(rowId)).catch(() => undefined);
   };
 
-  return (
-    <aside
-      ref={dockRef}
-      className={'display-hamper-basket' + (expanded ? ' is-expanded' : '') + (detailOpen ? ' is-detail-context' : '')}
-      aria-label="Giỏ Hamper"
-      data-display-reveal="basket"
-    >
+  const rootClass = 'display-hamper-basket' + (expanded ? ' is-expanded' : '') + (detailOpen ? ' is-detail-context' : '');
+  const summary = (
       <button type="button" className="display-hamper-basket__summary" aria-expanded={expanded}
         aria-controls="display-hamper-basket-panel" onClick={() => onExpandedChange(!expanded)}>
         <span className="display-hamper-basket__icon"><ShoppingBasket size={19} /></span>
@@ -201,6 +198,8 @@ export function DisplayHamperBasket({
         </span>
         <ChevronDown className="display-hamper-basket__chevron" size={17} />
       </button>
+  );
+  const panel = (
       <div ref={panelRef} id="display-hamper-basket-panel" className="display-hamper-basket__panel"
         role="region" aria-label="Sản phẩm trong Giỏ Hamper" aria-hidden={!expanded}>
         <div className="display-hamper-basket__handle" role="separator"
@@ -261,6 +260,22 @@ export function DisplayHamperBasket({
           <p>Working State chỉ lưu cục bộ. Chưa tạo Hamper record và không giữ / trừ tồn kho.</p>
         </footer>
       </div>
-    </aside>
   );
-}
+
+  if (platform === 'mobile') {
+    return (
+      <aside ref={dockRef} className={rootClass} aria-label="Giỏ Hamper" data-display-reveal="basket" data-basket-platform="mobile">
+        <div className="display-hamper-basket__mobile-composition">
+          <div className="display-hamper-basket__mobile-dock">{summary}</div>
+          <div className="display-hamper-basket__mobile-sheet">{panel}</div>
+        </div>
+      </aside>
+    );
+  }
+
+  return (
+    <aside ref={dockRef} className={rootClass} aria-label="Giỏ Hamper" data-display-reveal="basket" data-basket-platform="desktop">
+      {summary}
+      {panel}
+    </aside>
+  );}
