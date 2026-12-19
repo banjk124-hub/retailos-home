@@ -249,6 +249,8 @@ async function runHamperJourney(
   await page.setViewportSize({ width: firstViewport.width, height: firstViewport.height });
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.home-main')).toBeVisible();
+  const platformRoot = platform === 'desktop' ? '.authenticated-shell-root--desktop' : '.authenticated-shell-root--mobile';
+  await expect(page.locator(platformRoot)).toHaveCount(1);
 
   const fixture = await seedHamperFixture(page);
   expect(fixture.releaseId).toBe('hmp-phase2b-fixture-r1');
