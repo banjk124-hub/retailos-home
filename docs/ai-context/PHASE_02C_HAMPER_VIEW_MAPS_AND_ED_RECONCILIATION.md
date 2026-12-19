@@ -249,3 +249,14 @@ This phase does not authorize:
 - Production deployment or merge of PR #393.
 - Blanket CSS cleanup or a visual redesign unrelated to the mapped acceptance gaps.
 \n\n### Phase 2D verified evidence — 2026-12-19\n\n- Exact head: 246f5d2edf1e0bd8b88e56a081dac3e4882b48b4.\n- CI: [50451224882](https://github.com/banjk124-hub/retailos-home/actions/runs/50451224882) — SUCCESS.\n- Data Platform Playwright: 15/15 passed, including the two Desktop/Mobile journey tests, retained-session deletion isolation, snapshot refresh with active Detail and dirty Working State, and Detail/Basket mobile composition.\n- The first Detail geometry attempt sampled the 260ms entrance translateY before it settled; the fixture now waits for the entrance animation to finish before measuring. No CSS/UI change was required for that timing artifact.\n- These are Chromium synthetic fixtures. They do not close actual Seasonal snapshot validation, focus/keyboard, Reduced Motion, physical iOS/Android or independent platform composition.\n
+
+## 9. Phase 2E.1 — Basket platform composition
+
+- `DisplayHamperBasket` now receives the resolved `RetailPlatform` from the workspace controller.
+- Desktop keeps the anchored dock composition. Mobile uses an explicit dock + sheet composition with its own bounded container, safe-area positioning and short-height allocation. The Tablet path remains explicitly diagnostic and is not labeled Desktop.
+- Working Lines, quantity/price/stock/collection projections, total calculation, review callback, session ownership and persistence remain in the shared controller/domain path. No duplicate Basket state or second calculation was introduced.
+- Shared interaction behavior remains centralized: expand/collapse, inert panel state, Escape ownership, quantity changes, remove feedback, collection resolution and Review handoff.
+- Browser acceptance now asserts the platform-specific DOM structure as well as the existing Desktop/Mobile journey and geometry checks.
+- Exact-head CI [50453416500](https://github.com/banjk124-hub/retailos-home/actions/runs/50453416500) passed on `848ba2e536c9da4b435dc90e84615cd870393f5e`: TypeScript/build, preflight, Cloudflare worker tests, responsive/runtime evidence and Data Platform browser suite. Data Platform Playwright: 15/15 passed.
+- Geometry evidence: [hamper-phase2b-geometry artifact](https://github.com/banjk124-hub/retailos-home/actions/runs/50453416500/artifacts/17295379810).
+- Scope limitation: this is the first platform-owned Basket shell migration, not the completion of all Basket visual refinement or the entire Phase 2E. Actual iOS/Android, keyboard/focus, Reduced Motion and long-list stress acceptance remain open.
