@@ -828,6 +828,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
   const basketElement = lines.length > 0 ? (
     <DisplayHamperBasket
+      platform={platform}
       lines={lines}
       itemCount={itemCount}
       total={total}
