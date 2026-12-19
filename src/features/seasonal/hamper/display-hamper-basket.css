@@ -574,10 +574,6 @@
   padding-bottom: calc(16px + env(safe-area-inset-bottom));
 }
 
-.display-hamper:has(.display-hamper-basket[data-basket-platform="mobile"]) .display-hamper__results {
-  padding-bottom: calc(78px + env(safe-area-inset-bottom));
-  scroll-padding-bottom: calc(78px + env(safe-area-inset-bottom));
-}
 
 @media (max-height: 500px) {
   .display-hamper-basket[data-basket-platform="mobile"]:not(.is-detail-context) {
