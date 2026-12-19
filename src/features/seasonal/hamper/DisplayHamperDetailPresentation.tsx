@@ -55,8 +55,9 @@ export function DisplayHamperDetailPresentation({
         tabIndex={-1}
       >
         <div className={composition}>
-          {basket && <aside className="display-hamper__detail-basket-rail" aria-label="Giỏ Hamper đang làm">{basket}</aside>}
+          {platform === 'mobile' && basket && <aside className="display-hamper__detail-basket-rail" aria-label="Giỏ Hamper đang làm">{basket}</aside>}
           <div className="display-hamper__detail-content">{content}</div>
+          {platform !== 'mobile' && basket && <aside className="display-hamper__detail-basket-rail" aria-label="Giỏ Hamper đang làm">{basket}</aside>}
         </div>
       </section>
     </div>

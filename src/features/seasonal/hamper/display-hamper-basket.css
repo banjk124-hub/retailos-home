@@ -371,6 +371,10 @@
    compact rail and expansion consumes space instead of overlapping the sheet. */
 .display-hamper-basket.is-detail-context {
   position: relative;
+  /* Reset the global sticky offset: relative positioning would otherwise
+     push the Detail-context Basket 18px below the aligned Sheet baseline. */
+  top: auto;
+  bottom: auto;
   z-index: 3;
   pointer-events: auto;
   align-self: stretch;
