@@ -39,7 +39,18 @@
 - CI success does not prove actual store-catalog price correctness, full ED quality, physical iOS/Android behavior, Tablet approval, screen-reader acceptance or full WCAG certification.
 - The Session Switcher dropdown introduced by PR #392 is not present in the restored baseline.
 
-## 4. Next controlled gate
+## 4. Phase 2 forensic audit — 2026-12-19
+
+- Source/platform audit: **complete** at the restored PR #391 baseline.
+- Confirmed: Hamper Display uses one JSX composition; resolved platform identity currently gates scanner availability, while Display layout is primarily selected by width-based CSS.
+- Confirmed: Home presentation wrappers do not provide separate Hamper Feature presentation roots; Display is portalled to `document.body`, outside the authenticated Shell root's CSS ancestry.
+- Confirmed: old workspace Basket/mobile-tab CSS selectors remain in the stylesheet and are still asserted by the static Hamper contract script, despite the current Basket being rendered by `DisplayHamperBasket`.
+- Confirmed: no dedicated Hamper Display Playwright journey exists in the restored test tree.
+- Risks mapped: nested scroll/fixed Basket geometry, shared Detail bottom-sheet composition, document-level Escape listeners, document-wide modal selector lookup and nested dialog semantics.
+- PCR-01 source building blocks remain present: Display projection reload/event, Working Line reconciliation and local Working State persistence. Live continuity under snapshot updates remains unverified.
+- Full report: [Phase 2 Forensic Platform & Runtime Audit](../../ai-context/PHASE_02_FORENSIC_PLATFORM_RUNTIME_AUDIT.md).
+
+## 5. Next controlled gate
 
 Complete Phase 2 forensic Desktop/Mobile presentation and runtime audit before changing UI code:
 1. Map shared domain/data/state versus Desktop/Mobile presentation ownership from actual source.
