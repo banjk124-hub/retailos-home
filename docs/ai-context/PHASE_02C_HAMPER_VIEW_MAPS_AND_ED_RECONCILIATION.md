@@ -214,7 +214,7 @@ No two parallel changes should edit the same component/CSS ownership without an 
 - [x] Map Desktop, Mobile portrait and Mobile landscape surface composition.
 - [x] Map Detail/Basket coupling, scroll ownership and overlay/focus priority.
 - [x] Reconcile session deletion authority with the latest owner refinement.
-- [x] Add browser acceptance for retained-session cancellation/single-delete/delete-all isolation, snapshot refresh under active Detail/edited Working State and source-row removal, and Mobile Detail/Basket geometry in portrait/short portrait/landscape. Exact-head CI: [run 50451224882](https://github.com/banjk124-hub/retailos-home/actions/runs/50451224882), 15/15 Data Platform browser tests passed. Geometry artifact: [hamper-phase2b-geometry](https://github.com/banjk124-hub/retailos-home/actions/runs/50451224882/artifacts/17295130000).
+- [x] Add browser acceptance for retained-session cancellation/single-delete/delete-all isolation, snapshot refresh under active Detail/edited Working State and source-row removal, and Mobile Detail/Basket geometry in portrait/short portrait/landscape. Exact-head CI: [run 50451224882](https://github.com/banjk124-hub/retailos-home/actions/runs/50451224882), 15/15 Data Platform browser tests passed. Geometry artifact: [hamper-phase2b-geometry](https://github.com/banjk124-hub/retailos-home/actions/runs/50451224882/artifacts/17295240939).
 
 ### Gate 2D — continuity, session and accessibility regressions
 - [x] Snapshot refresh while search is active preserves query and result context (synthetic Seasonal release fixture).
