@@ -448,3 +448,14 @@ The canonical execution plan is now DP-01..DP-06 in [docs/retailos-data/LIFECYCL
 ## Hamper Phase 2E.1 — Basket composition (2026-12-19)
 
 Desktop and Mobile now have separate Basket composition shells. Mobile owns a dock/sheet wrapper with safe-area and short-height allocation; Desktop retains its anchored dock. Shared Working Lines, calculation, collection resolution, persistence and callbacks remain single-source. Tablet remains review-required. Exact-head CI [50453416500](https://github.com/banjk124-hub/retailos-home/actions/runs/50453416500) passed on `848ba2e536c9da4b435dc90e84615cd870393f5e`, including TypeScript/build, preflight, worker tests, responsive/runtime evidence and 15/15 Data Platform browser tests. Remaining gates include Detail/Sessions/Review/Scanner platform compositions, keyboard/focus, Reduced Motion and physical-device acceptance.
+
+
+## Hamper Phase 2E.2 — Detail composition and rendering architecture
+
+- Added an isolated Detail presentation surface with Desktop, Mobile and diagnostic Tablet composition paths. Shared product-detail content remains a slot; workspace controller continues to own selected product, quantity, eligibility and Working State.
+- Desktop: Basket rail beside Detail. Mobile: bounded Basket rail above Detail, with allocation selected by platform identity rather than CSS width, including landscape orientation.
+- Fixed the expanded Basket/Detail collision by allocating a bounded Mobile rail and allowing its panel to shrink within the rail. The 844×390 landscape case is explicitly covered.
+- Nested Review continues to hide Detail from the accessibility tree and relinquish modal ownership while remaining mounted.
+- Exact-head CI [50455597288](https://github.com/banjk124-hub/retailos-home/actions/runs/50455597288) passed on `73560a4dac123dec2e0d2d3ab0ecb5b763296824`; Data Platform browser suite 15/15 passed. Geometry artifact [17296106560](https://github.com/banjk124-hub/retailos-home/actions/runs/50455597288/artifacts/17296106560).
+- Rendering architecture is now explicitly engine-agnostic: DOM/CSS, SVG/Canvas 2D, WebGL/WebGPU 3D and motion/capability adapters may be combined per surface. Optional engines must be lazy-loaded and have accessible/fallback paths. See `PHASE_02E_PLATFORM_COMPOSITION_AND_RENDERING_ARCHITECTURE.md`.
+- Remaining: Session Switcher, Review/Exit, Scanner, accessibility, Reduced Motion, physical iOS/Android and Tablet review.
