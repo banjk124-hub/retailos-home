@@ -593,6 +593,7 @@
 }
 
 .display-hamper__decision--mobile {
+  box-sizing: border-box;
   width: 100%;
   max-height: min(90dvh, 760px);
   margin: 0;
