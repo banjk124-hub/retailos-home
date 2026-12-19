@@ -305,24 +305,6 @@
   background: #fffaf5;
 }
 
-.display-hamper-basket__footer > div:first-child {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
-  color: #8a7669;
-  font-size: var(--font-size-label, .8125rem);
-}
-
-.display-hamper-basket__footer > div:first-child strong {
-  color: #632d34;
-  font-size: var(--font-size-section-title, 1.25rem);
-  font-weight: var(--font-weight-bold, 700);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
 .display-hamper-basket__footer > small {
   display: block;
   margin-bottom: 9px;
@@ -354,13 +336,6 @@
   border: 0;
   background: #762f37;
   color: #fff7ec;
-}
-
-.display-hamper-basket__footer > p {
-  margin: 10px 0 0;
-  color: #a08d7f;
-  font-size: var(--font-size-meta, .75rem);
-  line-height: var(--line-height-description, 1.55);
 }
 
 /* Detail owns one vertical composition: the basket remains readable as a
@@ -475,7 +450,7 @@
   }
 
   .display-hamper-basket__summary-total strong {
-    font-size: var(--font-size-label, .8125rem);
+    font-size: var(--font-size-section-title, 1rem);
   }
 
   .display-hamper-basket__lines {
