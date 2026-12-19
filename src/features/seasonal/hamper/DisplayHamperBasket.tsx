@@ -57,7 +57,13 @@ export function DisplayHamperBasket({
 
     activeAnimationRef.current?.cancel();
     const currentHeight = panel.getBoundingClientRect().height;
-    const targetHeight = expanded ? panel.scrollHeight : 0;
+    const dock = dockRef.current;
+    const dockMaxHeight = dock ? Number.parseFloat(getComputedStyle(dock).maxHeight) : Number.NaN;
+    const summaryHeight = dock?.querySelector<HTMLElement>('.display-hamper-basket__summary')?.getBoundingClientRect().height ?? 0;
+    const availablePanelHeight = Number.isFinite(dockMaxHeight)
+      ? Math.max(0, dockMaxHeight - summaryHeight)
+      : panel.scrollHeight;
+    const targetHeight = expanded ? Math.min(panel.scrollHeight, availablePanelHeight) : 0;
     panel.style.height = String(currentHeight) + 'px';
     panel.style.opacity = '1';
 
