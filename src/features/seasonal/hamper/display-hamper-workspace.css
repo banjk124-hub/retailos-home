@@ -181,8 +181,15 @@
     overflow: hidden;
   }
 
+  .display-hamper__detail-layout--mobile .display-hamper-basket.is-detail-context .display-hamper-basket__summary {
+    flex: 0 0 62px;
+  }
+
   .display-hamper__detail-layout--mobile .display-hamper-basket.is-detail-context .display-hamper-basket__panel {
-    max-height: calc(100% - 62px);
+    min-height: 0;
+    flex: 1 1 0;
+    max-height: none;
+    overflow-y: auto;
   }
 
   .display-hamper__detail-layout--mobile .display-hamper__sheet {
