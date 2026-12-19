@@ -470,6 +470,8 @@ async function runHamperJourney(
     await scannerButton.click();
     const scanner = page.getByRole('dialog', { name: 'Quét sản phẩm' });
     await expect(scanner).toBeVisible();
+    await expect(scanner).toHaveAttribute('data-scanner-platform', 'mobile');
+    await expect(scanner).toHaveClass(/display-seasonal-scanner--mobile/);
     await expect(scanner.getByRole('alert')).toContainText('Quyền camera bị từ chối');
 
     // First Escape belongs to the topmost Scanner; the expanded Basket underneath must retain state.
