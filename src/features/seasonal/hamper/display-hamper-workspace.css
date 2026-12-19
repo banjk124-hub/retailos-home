@@ -615,3 +615,6 @@
     animation: none;
   }
 }
+
+/* Portaled decision surfaces must sit above the Hamper shell and Session Switcher. */
+.display-hamper__decision-backdrop--desktop,.display-hamper__decision-backdrop--mobile,.display-hamper__decision-backdrop--tablet{z-index:130}
