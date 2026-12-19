@@ -473,3 +473,17 @@ Hamper Mobile surfaces must not assume that the app is rendered edge-to-edge or 
 - The standalone Mobile dock regression compares the Summary against the Basket content box (clientWidth/clientLeft), not the outer border box. This preserves a strict full-width assertion without treating the two border pixels as missing content.
 
 Fullscreen is not a prerequisite for correct layout. Edge-to-edge rendering may be enabled by a host, but the default composition must remain correct when system safe areas are present.
+
+
+### PWA display-mode and host-viewport contract
+
+The Web App Manifest requests `display: standalone`, but this is a display preference, not a guarantee that every browser/OS installation will launch without browser chrome. The host may render the app as a browser tab, standalone app window, or fullscreen session depending on support and user/platform behavior.
+
+- RetailOS must not request or force fullscreen as a prerequisite for layout correctness.
+- The browser-provided layout viewport is the sizing authority. CSS viewport units (`dvh` where appropriate) and `env(safe-area-inset-*)` describe the usable area supplied by the host; components must not reconstruct physical-screen dimensions or assume browser chrome is absent.
+- `viewport-fit=cover` allows safe-area insets to be exposed on supported hosts. Surfaces reserve those insets without adding a second viewport-height calculation inside nested flex layouts.
+- `display-mode` media queries (`browser`, `standalone`, `fullscreen`) may be used for host-specific presentation affordances only. They must not force a mode or replace measured available-space constraints. If a host falls back from standalone/fullscreen, the same layout must continue to fit its actual viewport.
+- Mobile/desktop presentation identity is supplied by the platform capability layer, not inferred again from CSS width breakpoints. Width and height remain geometry inputs for responsive density/orientation, not a way to reclassify a known Mobile device as Desktop/Tablet.
+- Browser tests should cover the same Mobile platform in portrait and landscape and distinguish settled geometry from in-flight motion. They must wait for the dock's entrance transition to finish before measuring its final content-box width; they must not weaken the width contract to accommodate a transient transform.
+
+The manifest currently requests `standalone`; physical iOS Safari and Android Chrome installation behavior remains a device acceptance check. No feature may depend on the request being honored.
