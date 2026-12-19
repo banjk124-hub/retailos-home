@@ -548,7 +548,8 @@
 .display-hamper__detail-backdrop[data-detail-platform="mobile"] {
   box-sizing: border-box;
   align-items: stretch;
-  padding: var(--display-hamper-safe-top) 0 var(--display-hamper-safe-bottom);
+  /* The surface reaches the viewport bottom; safe-area belongs to inner content, not sheet placement. */
+  padding: var(--display-hamper-safe-top) 0 0;
 }
 .display-hamper__detail-backdrop[data-detail-platform="mobile"] > .display-hamper__detail-dialog {
   box-sizing: border-box;
@@ -608,7 +609,7 @@
   max-height: 100%;
   min-height: 0;
   overflow: auto;
-  padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  padding-bottom: calc(18px + var(--display-hamper-safe-bottom, env(safe-area-inset-bottom, 0px)));
 }
 
 /* Mobile Detail allocates from the safe-area-bounded parent, not dvh.
