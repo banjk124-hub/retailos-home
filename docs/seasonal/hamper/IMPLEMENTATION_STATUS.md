@@ -4,7 +4,7 @@
 **Verified DEV runtime baseline:** `b589434efea7dbcbd5f7303347c3936d5187a82e` (PR #391 merge; exact pre-PR #392 source).  
 **Exact-baseline CI:** [run 50361375447](https://github.com/banjk124-hub/retailos-home/actions/runs/50361375447) — SUCCESS on the exact runtime SHA.  
 **Recovery:** PR #392 changes are excluded from current main; the post-#392 tree is preserved on `recovery/backup-main-after-pr392-2026-12-19` at `37100a4f8657a81efbf77ab4b5b697bf714aacbb`.  
-**Runtime status:** HMP-VS-00 remains closed for its defined landing/workspace scope. Display VS-01 runtime from PR #390 and PR #391 is present, but the full ED audit, platform-specific presentation reconciliation, session UX and owner/device acceptance remain open.  
+**Runtime status:** HMP-VS-00 remains closed for its defined landing/workspace scope. Display VS-01 runtime from PR #390 and PR #391 is present. Phase 2A source/platform forensic audit is complete; independent Desktop/Mobile presentation, rendered geometry, session UX and owner/device acceptance remain open.  
 **Data boundary:** Seasonal-derived Display projection and local Working State/Working Sessions are implemented in the restored source. No authoritative Hamper commit, stock reservation/decrement, POS integration, Supabase business write or Production deployment is claimed.
 
 ## 1. Verified current source state — 2026-12-19
@@ -52,12 +52,12 @@
 
 ## 5. Next controlled gate
 
-Complete Phase 2 forensic Desktop/Mobile presentation and runtime audit before changing UI code:
-1. Map shared domain/data/state versus Desktop/Mobile presentation ownership from actual source.
+Complete Phase 2B rendered-runtime evidence before changing UI code:
+1. Define the shared domain/data/state contract and the independent Desktop/Mobile Display presentation roots.
 2. Capture real geometry, overflow, focus, scroll and overlay evidence at representative Desktop and Mobile contexts.
 3. Trace CSS imports, selector ownership, matched rules and computed-style winners; do not delete repeated selectors by count alone.
-4. Reconcile the Session Switcher presentation and the manual-delete source/spec divergence.
-5. Add dedicated Hamper browser journeys and acceptance evidence before declaring the Display experience complete.
+4. Resolve the Session Switcher presentation and manual-delete source/spec divergence with an explicit owner decision.
+5. Add deterministic Hamper browser journeys and acceptance evidence before declaring the Display experience complete.
 
 The repository-wide recovery and standards reconciliation is recorded in [Phase 0–1 baseline report](../../ai-context/RECOVERY_PHASE_00_01_BASELINE_AND_RECONCILIATION.md).
 
