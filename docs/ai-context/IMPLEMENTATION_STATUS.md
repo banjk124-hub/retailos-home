@@ -443,3 +443,8 @@ The canonical execution plan is now DP-01..DP-06 in [docs/retailos-data/LIFECYCL
 - The only confirmed input-handling concern is the Seasonal Tết parser's all-or-nothing behavior for malformed rows. See [Seasonal Tết input audit](../retailos-data/INPUT_VALIDATION.md); this is not a platform-wide validation framework.
 - No current evidence justifies app-wide Processing Orchestration, a scheduler, Worker pool or cross-feature priority/resource system. Feature-specific processing remains the default; revisit only for a measured, concrete need.
 - `sharedDatasetConsumer` remains the existing lifecycle/invalidation primitive. It is not a scheduler and should not be replaced.
+
+
+## Hamper Phase 2E.1 — Basket composition (2026-12-19)
+
+Desktop and Mobile now have separate Basket composition shells. Mobile owns a dock/sheet wrapper with safe-area and short-height allocation; Desktop retains its anchored dock. Shared Working Lines, calculation, collection resolution, persistence and callbacks remain single-source. Tablet remains review-required. Exact-head CI [50453416500](https://github.com/banjk124-hub/retailos-home/actions/runs/50453416500) passed on `848ba2e536c9da4b435dc90e84615cd870393f5e`, including TypeScript/build, preflight, worker tests, responsive/runtime evidence and 15/15 Data Platform browser tests. Remaining gates include Detail/Sessions/Review/Scanner platform compositions, keyboard/focus, Reduced Motion and physical-device acceptance.
