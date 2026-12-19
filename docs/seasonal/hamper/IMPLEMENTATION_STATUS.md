@@ -4,7 +4,7 @@
 **Verified DEV runtime baseline:** `b589434efea7dbcbd5f7303347c3936d5187a82e` (PR #391 merge; exact pre-PR #392 source).  
 **Exact-baseline CI:** [run 50361375447](https://github.com/banjk124-hub/retailos-home/actions/runs/50361375447) — SUCCESS on the exact runtime SHA.  
 **Recovery:** PR #392 changes are excluded from current main; the post-#392 tree is preserved on `recovery/backup-main-after-pr392-2026-12-19` at `37100a4f8657a81efbf77ab4b5b697bf714aacbb`.  
-**Runtime status:** HMP-VS-00 remains closed for its defined landing/workspace scope. Display VS-01 runtime from PR #390 and PR #391 is present. Phase 2A source/platform audit is complete. Phase 2B has a documented shared-state/platform-presentation boundary and a source-confirmed Basket/Scanner Escape ownership correction; no visual/layout change was made. Independent presentation-tree extraction, rendered geometry, session UX and owner/device acceptance remain open.  
+**Runtime status:** HMP-VS-00 remains closed for its defined landing/workspace scope. Display VS-01 runtime from PR #390 and PR #391 is present. Phase 2A source/platform audit is complete. Phase 2B now has a deterministic Seasonal/Working State fixture, Desktop/Mobile Chromium journeys, Scanner Escape regression and eight-viewport geometry/CSSOM evidence; exact-head CI run 50446477128 passed on bd7e4c1. No visual/layout or persistence behavior changed. Independent presentation-root extraction, snapshot-refresh continuity, session UX, accessibility and physical-device acceptance remain open.  
 **Data boundary:** Seasonal-derived Display projection and local Working State/Working Sessions are implemented in the restored source. No authoritative Hamper commit, stock reservation/decrement, POS integration, Supabase business write or Production deployment is claimed.
 
 ## 1. Verified current source state — 2026-12-19
@@ -50,12 +50,20 @@
 - PCR-01 source building blocks remain present: Display projection reload/event, Working Line reconciliation and local Working State persistence. Live continuity under snapshot updates remains unverified.
 - Full report: [Phase 2 Forensic Platform & Runtime Audit](../../ai-context/PHASE_02_FORENSIC_PLATFORM_RUNTIME_AUDIT.md).
 
-## 5. Next controlled gate
+## 5. Phase 2B browser evidence and next controlled gate
 
-Complete Phase 2B rendered-runtime evidence before changing UI code:
-1. Define the shared domain/data/state contract and the independent Desktop/Mobile Display presentation roots.
-2. Capture real geometry, overflow, focus, scroll and overlay evidence at representative Desktop and Mobile contexts.
-3. Trace CSS imports, selector ownership, matched rules and computed-style winners; do not delete repeated selectors by count alone.
+**Passed:** [CI run 50446477128](https://github.com/banjk124-hub/retailos-home/actions/runs/50446477128) on head bd7e4c1. The dedicated Playwright fixture seeds Seasonal Derived Cache and local Working State, verifies read-back, resumes the session, exercises Basket/Review/Detail/Add and validates local checkpoint persistence. Desktop and Mobile platform roots are tested independently.
+
+**Geometry matrix:** Desktop 1440×900, 1280×720, 1024×768, 900×700; Mobile 390×844, 360×800, 320×568, 844×390 landscape. All eight contexts report zero horizontal overflow and no duplicate IDs. Expanded and collapsed Basket states, computed styles and matched CSS rules are attached as CI artifact hamper-phase2b-geometry (ID 17292767482). At 320×568 and landscape, vertical content extends beyond the initial fold and the Display root provides a scroll range. Narrow Desktop heading wraps without clipping. No CSS or DOM changes were justified.
+
+**Escape regression:** with Mobile Scanner open over an expanded Basket, first Escape closes Scanner and preserves Basket expansion; second Escape collapses Basket. Camera denial is simulated; this is not physical camera acceptance.
+
+**Next controlled steps:**
+1. Define the concrete Desktop/Mobile view maps for Product Discovery, Detail, Basket, Sessions and Scanner using this captured baseline.
+2. Extract independent presentation roots around the existing shared state owner. Preserve current DOM/CSS output, state identity, portal, focus and motion contracts; compare before/after screenshots, geometry and journeys.
+3. Add snapshot-refresh-with-dirty-state and focus/modal accessibility journeys.
+4. Resolve the PR #391 session-delete divergence with VS-01B-02 §6.2 before changing deletion behavior.
+5. Complete physical iOS Safari and Android Chrome acceptance. Tablet remains review-required.
 4. Resolve the Session Switcher presentation and manual-delete source/spec divergence with an explicit owner decision.
 5. Add deterministic Hamper browser journeys and acceptance evidence before declaring the Display experience complete.
 

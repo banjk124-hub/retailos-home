@@ -99,26 +99,54 @@ With an expanded Basket underneath an open Scanner, one Escape could therefore c
 | Motion | Unchanged |
 | Navigation / portal lifecycle | Unchanged |
 | Keyboard edge case | Corrected: topmost Scanner exclusively owns Escape while open |
-| Accessibility | Prevents a covered Basket action from firing under the Scanner; browser/AT acceptance remains open |
+| Accessibility | Chromium Escape ownership regression passed; screen-reader/AT acceptance remains open |
 | Performance | One boolean prop and one effect dependency; no new subscription, timer or listener while Scanner is active |
 | Rollback | Revert the three source/test commits and this documentation update |
 
 ## 6. Remaining Phase 2B evidence gates
 
-These remain open and must not be reported as passed:
+Completed in Chromium CI:
+1. Deterministic seeded Seasonal Derived Cache and local Working State fixture with read-back verification.
+2. Desktop and Mobile core journeys through session resume, search, Basket, Review, Detail, Add and local checkpoint verification.
+3. Scanner/Basket Escape ownership regression on Mobile.
+4. Computed rectangles, scroll extents, overflow and matched CSS rules across the eight-viewport matrix.
 
-1. Deterministic seeded Hamper browser fixture covering Seasonal Derived Cache and local Working State.
-2. Desktop and Mobile journeys for entry/exit, search, Detail, Basket, Review, Sessions and Scanner.
-3. Escape regression in a real browser: expanded Basket → open Scanner → press Escape once → Scanner closes, Basket expansion is unchanged.
-4. Computed rectangles, scroll extents, overflow, matched CSS rules and overlay geometry at the agreed viewport matrix.
-5. Snapshot refresh while search, Detail and dirty Working State are active; verify context and session identity survive.
-6. iOS Safari and Android Chrome physical-device acceptance.
-7. Tablet remains diagnostic only until explicit product approval.
+Still open:
+1. Snapshot refresh while search, Detail and dirty Working State are active; verify context and session identity survive.
+2. Full focus restoration, nested-dialog and screen-reader/keyboard accessibility acceptance.
+3. Physical iOS Safari and Android Chrome acceptance.
+4. Session deletion policy reconciliation against VS-01B-02 §6.2; no deletion behavior was changed.
+5. Tablet remains diagnostic only until explicit product approval.
 
-The connected browser session available during this pass did not provide a Hamper Display runtime with inspectable screenshot/CSSOM/computed geometry. Therefore no visual crop, overlap or breakpoint failure is claimed as reproduced, and no layout/CSS correction has been made.
+## 6A. Deterministic browser and geometry evidence — 2026-12-19
+
+**Exact-head CI:** [run 50446477128](https://github.com/banjk124-hub/retailos-home/actions/runs/50446477128) — SUCCESS on head bd7e4c1b01eb1d0fe57c47031a833369d34358c4.
+**Evidence artifact:** hamper-phase2b-geometry, artifact ID 17292767482.
+**Test:** tests/browser/hamper-display-phase2b.spec.ts, executed by playwright.data.config.ts against the Vite source runtime.
+
+The deterministic fixture seeds a known Seasonal Derived Cache release and an interrupted local Working State, verifies both by read-back, resumes the exact session, exercises Basket/Review/Detail/Add, and verifies the updated quantity is persisted locally.
+
+The browser journeys ran with resolved Desktop and Mobile platform roots and recorded both expanded and collapsed Basket states:
+
+- Desktop: 1440×900, 1280×720, 1024×768, narrow Desktop 900×700.
+- Mobile: 390×844, 360×800, 320×568, landscape 844×390.
+
+**Observed geometry:**
+
+- All eight viewport contexts reported zero horizontal overflow and no duplicate DOM IDs.
+- Display root dimensions were non-zero and CSSOM matched-rule/computed-style evidence was captured.
+- At 900×700 Desktop, Product Discovery heading wraps and the two-column composition is tight; no clipping or horizontal overflow was observed.
+- At 320×568 Mobile and 844×390 landscape, content extends vertically and the Display root has a scroll range. Result rows are below the initial fold at 320×568; the captured root remains vertically scrollable.
+- Expanded Mobile Basket occupies a bottom-sheet surface and intentionally covers part of Product Discovery until collapsed. The sheet and its actions fit the tested viewport; no CSS change was justified by this evidence.
+
+**H2B-01 browser regression:** Mobile test uses a deterministic denied-camera response (no physical camera request). With Basket expanded, opening Scanner and pressing Escape once closes Scanner while Basket remains expanded. A second Escape then collapses Basket. This verifies topmost overlay key ownership in a real Chromium event path.
+
+The CI environment also emits an external Data Worker WebSocket 403 because its CI auth fixture is not a live Worker identity. The test records this transport response separately and still fails on Hamper page errors or unrelated console errors.
+
+These results are Chromium emulation evidence, not physical iOS Safari/Android Chrome acceptance. No CSS, DOM composition, dimensions, visual hierarchy, motion, business flow, Working State schema or Working Session persistence behavior was changed.
 
 ## 7. Next implementation gate
 
-Once the seeded browser fixture and geometry captures exist, define the concrete Desktop and Mobile view maps for Product Discovery, Detail, Basket and Working Sessions. Then extract presentation components around the existing state owner, with a before/after DOM and interaction comparison proving that the current UI and workflows remain unchanged.
+The seeded browser fixture and geometry captures now exist. The next controlled implementation step is to define concrete Desktop and Mobile view maps for Product Discovery, Detail, Basket, Working Sessions and Scanner, then extract presentation roots around the existing state owner. Keep the current DOM/CSS output as the compatibility baseline and prove equivalence with before/after screenshots, geometry and interaction journeys. Do not change platform behavior, modal type, motion or responsive rules during the extraction.
 
-Phase 2B is **partially implemented**, not visually accepted or closed.
+Phase 2B is **partially implemented with Chromium browser evidence passed**. Platform presentation-root extraction, snapshot-refresh continuity, accessibility and physical-device acceptance remain open.
