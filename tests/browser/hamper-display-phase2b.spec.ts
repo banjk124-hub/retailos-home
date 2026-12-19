@@ -725,6 +725,10 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   const basket = detail.locator('.display-hamper-basket');
   const summary = basket.locator('.display-hamper-basket__summary');
   await expect(basket).toBeVisible();
+  // Geometry is measured after the approved entrance choreography settles, not mid-translateY.
+  await detail.locator('.display-hamper__sheet').evaluate(async (element) => {
+    await Promise.all(element.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
+  });
 
   const viewports = [
     { id: 'portrait-390x844', width: 390, height: 844 },
