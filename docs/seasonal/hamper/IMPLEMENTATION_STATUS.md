@@ -431,3 +431,17 @@ PR #391: https://github.com/banjk124-hub/retailos-home/pull/391. Branch: fix/ham
 - Mobile Session and Decision geometry uses the fixed inset backdrop as the viewport geometry owner and max-height: calc(100% - 8px) with min-height: 0, border-box sizing and safe-area padding. Cached viewport state was removed because stale visualViewport measurements could extend a modal beyond the current landscape viewport after rotation.
 - Removed the obsolete useHamperViewportHeight hook after migrating both consumers; no independent viewport state remains in these presentation surfaces.
 - Exact-head CI must pass after this migration before this phase can be marked verified. Physical-device, keyboard/screen-reader, Reduced Motion and owner visual acceptance remain separate gates.
+
+## 10. Detail/Basket platform geometry reconciliation — 2026-12-19
+
+Owner supplied Desktop and Mobile runtime captures showing four presentation defects: Desktop Product Detail was materially narrower when no Basket existed because the Desktop grid still reserved an empty Basket column; the Detail dialog also had a later legacy width rule overriding the platform composition width. On Mobile, the compact Basket summary did not explicitly fill its dock track, and Detail context reserved the expanded Basket rail height even while the Basket was collapsed.
+
+The follow-up corrects the owning presentation boundaries without changing Working State, price projection, stock interpretation, persistence or Add/Review behavior:
+
+- Desktop Detail now selects its outer width from Basket presence. Without a Basket it uses one centered Detail column; with a Basket it uses a two-column composition. The Product Detail sheet retains a stable target width and spacing in both states.
+- Removed the conflicting legacy dialog-width override so the platform composition is authoritative.
+- Mobile compact dock summary explicitly fills the dock width and is measured against the root dock to prevent a right-side dead strip.
+- Mobile Detail context now sizes the Basket rail to its compact summary while collapsed. Only an expanded Basket receives a bounded vertical allocation; Detail yields space rather than retaining a blank 38dvh region.
+- Browser coverage now asserts Desktop Detail width parity with/without a Basket and Mobile dock width, collapsed rail height, and reciprocal Detail/Basket bounds at portrait, narrow portrait and landscape sizes.
+
+The change is presentation-only. Exact-head CI and visual artifact review are required before marking this slice verified. Physical iOS Safari/Android Chrome, keyboard/screen-reader and Reduced Motion acceptance remain independent gates.
