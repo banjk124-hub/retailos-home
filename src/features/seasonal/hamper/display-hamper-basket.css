@@ -374,7 +374,8 @@
   z-index: 3;
   pointer-events: auto;
   align-self: stretch;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-height: 0;
   width: 100%;
   max-height: min(42dvh, 420px);
   margin: 0;
@@ -411,7 +412,9 @@
 
 .display-hamper-basket.is-detail-context .display-hamper-basket__panel {
   display: block;
-  max-height: min(36dvh, 330px);
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
