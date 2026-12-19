@@ -201,11 +201,27 @@ async function emulatePlatform(
 ) {
   await page.addInitScript(({ platform, screenWidth, screenHeight }) => {
     const originalMatchMedia = window.matchMedia.bind(window);
+    let currentPlatform = platform;
+    let currentScreenWidth = screenWidth;
+    let currentScreenHeight = screenHeight;
     const forcedMatches: Record<string, boolean> = {
-      '(pointer: fine)': platform === 'desktop',
-      '(hover: hover)': platform === 'desktop',
-      '(pointer: coarse)': platform === 'mobile',
+      '(pointer: fine)': currentPlatform === 'desktop',
+      '(hover: hover)': currentPlatform === 'desktop',
+      '(pointer: coarse)': currentPlatform === 'mobile',
     };
+    const setPlatform = (nextPlatform: 'desktop' | 'mobile') => {
+      currentPlatform = nextPlatform;
+      currentScreenWidth = nextPlatform === 'desktop' ? 1440 : 390;
+      currentScreenHeight = nextPlatform === 'desktop' ? 900 : 844;
+      forcedMatches['(pointer: fine)'] = nextPlatform === 'desktop';
+      forcedMatches['(hover: hover)'] = nextPlatform === 'desktop';
+      forcedMatches['(pointer: coarse)'] = nextPlatform === 'mobile';
+      window.dispatchEvent(new Event('resize'));
+    };
+    Object.defineProperty(window, '__retailosSetPlatformForTest', {
+      configurable: true,
+      value: setPlatform,
+    });
     window.matchMedia = ((query: string) => {
       const media = originalMatchMedia(query);
       if (!(query in forcedMatches)) return media;
@@ -219,16 +235,16 @@ async function emulatePlatform(
     }) as typeof window.matchMedia;
     Object.defineProperty(navigator, 'maxTouchPoints', {
       configurable: true,
-      get: () => platform === 'desktop' ? 0 : 5,
+      get: () => currentPlatform === 'desktop' ? 0 : 5,
     });
     Object.defineProperty(navigator, 'userAgent', {
       configurable: true,
-      get: () => platform === 'mobile'
+      get: () => currentPlatform === 'mobile'
         ? 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36'
         : 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',
     });
-    Object.defineProperty(window.screen, 'width', { configurable: true, get: () => screenWidth });
-    Object.defineProperty(window.screen, 'height', { configurable: true, get: () => screenHeight });
+    Object.defineProperty(window.screen, 'width', { configurable: true, get: () => currentScreenWidth });
+    Object.defineProperty(window.screen, 'height', { configurable: true, get: () => currentScreenHeight });
   }, { platform, screenWidth, screenHeight });
 }
 
@@ -366,6 +382,35 @@ async function runHamperJourney(
     geometry.push({ viewport, expanded, collapsed });
     await basket.locator('.display-hamper-basket__summary').click();
     await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'true');
+    await settleBasketMotion(page);
+  }
+
+  if (platform === 'desktop') {
+    // Change only the resolved interaction platform while the same Display controller/session remains mounted.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => {
+      const setter = (window as unknown as { __retailosSetPlatformForTest?: (next: 'desktop' | 'mobile') => void }).__retailosSetPlatformForTest;
+      if (!setter) throw new Error('Platform test switch is unavailable');
+      setter('mobile');
+    });
+    await expect(page.locator('.authenticated-shell-root--mobile')).toHaveCount(1);
+    await expect(page.locator('.display-hamper')).toBeVisible();
+    await expect(search).toHaveValue('HMP PHASE 2B PRODUCT');
+    await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'true');
+    await expect(basket).toContainText('1 mặt hàng · 2 đơn vị');
+    await expect.poll(async () => page.evaluate(async (userId) => {
+      const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+      const state = await module.readDisplayActiveWorkingState(userId);
+      return state ? { sessionId: state.sessionId, quantity: state.lines[0]?.quantity ?? 0 } : null;
+    }, fixture.userId)).toEqual({ sessionId: fixture.sessionId, quantity: 2 });
+
+    await page.evaluate(() => {
+      const setter = (window as unknown as { __retailosSetPlatformForTest?: (next: 'desktop' | 'mobile') => void }).__retailosSetPlatformForTest;
+      setter?.('desktop');
+    });
+    await expect(page.locator('.authenticated-shell-root--desktop')).toHaveCount(1);
+    await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'true');
+    await page.setViewportSize({ width: 1440, height: 900 });
     await settleBasketMotion(page);
   }
 
