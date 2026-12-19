@@ -694,6 +694,12 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
   await disclosure.locator(':scope > summary').click();
   await expect(disclosure).toHaveAttribute('open', '');
   await expect(detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' })).toBeVisible();
+  const disclosureMotion = await disclosure.evaluate((element) => {
+    const style = getComputedStyle(element.querySelector(':scope > summary')!);
+    return { transitionDuration: style.transitionDuration, supportsIntrinsicSize: CSS.supports('interpolate-size: allow-keywords') };
+  });
+  expect(disclosureMotion.transitionDuration).not.toBe('0s');
+  expect(disclosureMotion.supportsIntrinsicSize).toBe(true);
   await disclosure.locator(':scope > summary').click();
   await expect(disclosure).not.toHaveAttribute('open', '');
 
