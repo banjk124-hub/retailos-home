@@ -83,6 +83,21 @@ async function seedHamperFixture(page: import('@playwright/test').Page) {
   }, { userId: authTestProfiles.owner.userId });
 }
 
+async function settleBasketMotion(page: import('@playwright/test').Page) {
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await page.locator('.display-hamper-basket').evaluate(async (element) => {
+    const transitions = element.getAnimations({ subtree: true }).filter((animation) => {
+      const timing = animation.effect?.getComputedTiming();
+      return animation.playState === 'running'
+        && Boolean(timing)
+        && Number.isFinite(timing?.endTime)
+        && (timing?.endTime ?? 0) < 1_500;
+    });
+    await Promise.all(transitions.map((animation) => animation.finished.catch(() => undefined)));
+  });
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+}
+
 async function captureGeometry(page: import('@playwright/test').Page, viewport: { id: string; width: number; height: number }) {
   return page.evaluate(({ id }) => {
     const selectors = [
@@ -308,21 +323,40 @@ async function runHamperJourney(
   await mkdir(outputDir, { recursive: true });
   for (const viewport of viewports) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
-    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-    const evidence = await captureGeometry(page, viewport);
-    geometry.push(evidence);
+    await settleBasketMotion(page);
 
-    const root = evidence.nodes.find((node) => node.selector === '.display-hamper');
-    expect(root?.rect.width, viewport.id + ' Display width').toBeGreaterThan(0);
-    expect(root?.rect.height, viewport.id + ' Display height').toBeGreaterThan(0);
-    expect(evidence.duplicateIds, viewport.id + ' duplicate IDs').toEqual([]);
+    const expanded = await captureGeometry(page, viewport);
+    const expandedRoot = expanded.nodes.find((node) => node.selector === '.display-hamper');
+    expect(expandedRoot?.rect.width, viewport.id + ' expanded Display width').toBeGreaterThan(0);
+    expect(expandedRoot?.rect.height, viewport.id + ' expanded Display height').toBeGreaterThan(0);
+    expect(expanded.document.horizontalOverflow, viewport.id + ' expanded horizontal overflow').toBeLessThanOrEqual(1);
+    expect(expanded.duplicateIds, viewport.id + ' expanded duplicate IDs').toEqual([]);
 
-    const screenshotPath = testInfo.outputPath('hamper-phase2b', viewport.id + '.png');
-    const evidencePath = testInfo.outputPath('hamper-phase2b', viewport.id + '.json');
-    await page.screenshot({ path: screenshotPath, animations: 'disabled' });
-    await writeFile(evidencePath, JSON.stringify(evidence, null, 2));
-    await testInfo.attach(viewport.id + '-geometry', { path: evidencePath, contentType: 'application/json' });
-    await testInfo.attach(viewport.id + '-viewport', { path: screenshotPath, contentType: 'image/png' });
+    const expandedScreenshot = testInfo.outputPath('hamper-phase2b', viewport.id + '-basket-expanded.png');
+    const expandedEvidence = testInfo.outputPath('hamper-phase2b', viewport.id + '-basket-expanded.json');
+    await page.screenshot({ path: expandedScreenshot, animations: 'disabled' });
+    await writeFile(expandedEvidence, JSON.stringify(expanded, null, 2));
+    await testInfo.attach(viewport.id + '-expanded-geometry', { path: expandedEvidence, contentType: 'application/json' });
+    await testInfo.attach(viewport.id + '-expanded-viewport', { path: expandedScreenshot, contentType: 'image/png' });
+
+    await basket.locator('.display-hamper-basket__summary').click();
+    await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
+    await settleBasketMotion(page);
+    const collapsed = await captureGeometry(page, viewport);
+    expect(collapsed.document.horizontalOverflow, viewport.id + ' collapsed horizontal overflow').toBeLessThanOrEqual(1);
+    expect(collapsed.duplicateIds, viewport.id + ' collapsed duplicate IDs').toEqual([]);
+
+    const collapsedScreenshot = testInfo.outputPath('hamper-phase2b', viewport.id + '-basket-collapsed.png');
+    const collapsedEvidence = testInfo.outputPath('hamper-phase2b', viewport.id + '-basket-collapsed.json');
+    await page.screenshot({ path: collapsedScreenshot, animations: 'disabled' });
+    await writeFile(collapsedEvidence, JSON.stringify(collapsed, null, 2));
+    await testInfo.attach(viewport.id + '-collapsed-geometry', { path: collapsedEvidence, contentType: 'application/json' });
+    await testInfo.attach(viewport.id + '-collapsed-viewport', { path: collapsedScreenshot, contentType: 'image/png' });
+
+    geometry.push({ viewport, expanded, collapsed });
+    await basket.locator('.display-hamper-basket__summary').click();
+    await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'true');
+    await settleBasketMotion(page);
   }
 
   expect(runtimeErrors, 'Hamper browser JavaScript/runtime errors').toEqual([]);
