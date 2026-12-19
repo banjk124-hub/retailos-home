@@ -331,9 +331,21 @@ async function runHamperJourney(
   await basket.getByRole('button', { name: 'Rà soát giỏ' }).click();
   const review = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
   await expect(review).toBeVisible();
+  await expect(review).toHaveAttribute('data-decision-platform', platform);
+  await expect(review).toHaveClass(new RegExp('display-hamper__decision--' + platform));
+  await expect(review.evaluate((node) => node.tagName.toLowerCase())).resolves.toBe(platform === 'mobile' ? 'section' : 'aside');
   await expect(review).toContainText(fixture.productName);
   await review.getByRole('button', { name: 'Đóng rà soát' }).click();
   await expect(review).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Về Hamper Kit' }).click();
+  const exitDecision = page.getByRole('dialog', { name: 'Rời không gian trưng bày?' });
+  await expect(exitDecision).toBeVisible();
+  await expect(exitDecision).toHaveAttribute('data-decision-platform', platform);
+  await expect(exitDecision).toHaveClass(new RegExp('display-hamper__decision--' + platform));
+  await exitDecision.getByRole('button', { name: 'Ở lại phiên hiện tại' }).click();
+  await expect(exitDecision).toHaveCount(0);
+  await expect(basket).toContainText('1 mặt hàng · 1 đơn vị');
   // On Mobile the expanded Basket overlays the discovery surface; close it before selecting another product.
   await basket.locator('.display-hamper-basket__summary').click();
   await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
