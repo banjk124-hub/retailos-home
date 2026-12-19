@@ -254,6 +254,16 @@ async function runHamperJourney(
 
   const firstViewport = viewports[0];
   await emulatePlatform(page, platform, firstViewport.width, firstViewport.height);
+  if (platform === 'mobile') {
+    await page.addInitScript(() => {
+      const mediaDevices = navigator.mediaDevices;
+      if (!mediaDevices) return;
+      Object.defineProperty(mediaDevices, 'getUserMedia', {
+        configurable: true,
+        value: () => Promise.reject(new DOMException('Phase 2B fixture camera permission denied', 'NotAllowedError')),
+      });
+    });
+  }
   await seedAuthenticatedSession(page);
   await page.setViewportSize({ width: firstViewport.width, height: firstViewport.height });
   await page.goto('./', { waitUntil: 'domcontentloaded' });
@@ -357,6 +367,26 @@ async function runHamperJourney(
     await basket.locator('.display-hamper-basket__summary').click();
     await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'true');
     await settleBasketMotion(page);
+  }
+
+  if (platform === 'mobile') {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await settleBasketMotion(page);
+    const scannerButton = page.getByRole('button', { name: 'Quét barcode' });
+    await expect(scannerButton).toBeVisible();
+    await scannerButton.click();
+    const scanner = page.getByRole('dialog', { name: 'Quét sản phẩm' });
+    await expect(scanner).toBeVisible();
+    await expect(scanner.getByRole('alert')).toContainText('Quyền camera bị từ chối');
+
+    // First Escape belongs to the topmost Scanner; the expanded Basket underneath must retain state.
+    await page.keyboard.press('Escape');
+    await expect(scanner).toHaveCount(0);
+    await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'true');
+
+    // A subsequent Escape is now owned by Basket and may collapse it.
+    await page.keyboard.press('Escape');
+    await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
   }
 
   expect(runtimeErrors, 'Hamper browser JavaScript/runtime errors').toEqual([]);
