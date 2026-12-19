@@ -45,6 +45,8 @@ export interface DisplayHamperPresentationProps {
   openProductDetailFromResult: (product: DisplayProduct) => void;
   basketElement: ReactNode;
   sessionSwitcherRef: Ref<HTMLElement>;
+  reviewDialogRef: Ref<HTMLElement>;
+  exitDialogRef: Ref<HTMLElement>;
   closeSessionSwitcher: () => void | Promise<void>;
   resumeSavedSession: (session: DisplayWorkingState | DisplayWorkingSession) => void | Promise<void>;
   discardInterruptedWorking: () => void | Promise<void>;
@@ -102,7 +104,7 @@ function DisplayHamperExperienceView({
   sessionSwitcherOpen, openSessionSwitcher, savedSessions, interruptedWorking,
   query, setQuery, scannerAvailable, openScanner, scannerNotice, workingStateError,
   catalogMeta, catalogState, catalogError, loadCatalog, results, resultsRef,
-  openProductDetailFromResult, basketElement, sessionSwitcherRef, closeSessionSwitcher,
+  openProductDetailFromResult, basketElement, sessionSwitcherRef, reviewDialogRef, exitDialogRef, closeSessionSwitcher,
   resumeSavedSession, discardInterruptedWorking, deleteSavedSession, deleteAllSavedSessions,
   detail, detailBackdropRef, detailDialogRef, closeProductDetail, detailQuantity,
   setDetailQuantity, addButtonRef, addAccepted, detailUnavailable, addToHamper,
@@ -264,7 +266,7 @@ function DisplayHamperExperienceView({
       />}
 
       {reviewOpen && <div className="display-hamper__sheet-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) void closeReview(); }}>
-        <section className="display-hamper__review" role="dialog" aria-modal="true" aria-labelledby="display-review-title">
+        <section ref={reviewDialogRef} className="display-hamper__review" role="dialog" aria-modal="true" aria-labelledby="display-review-title">
           <button type="button" className="display-hamper__sheet-close" onClick={() => void closeReview()} aria-label="Đóng rà soát"><X size={18} /></button>
           <span>WORKING SESSION · REVIEW</span><h2 id="display-review-title">Rà soát Giỏ Hamper</h2>
           <p>{itemCount} đơn vị · {lines.length} mặt hàng · {total === null ? 'Tổng chưa thể xác định' : money(total)}.</p>
@@ -277,7 +279,7 @@ function DisplayHamperExperienceView({
       </div>}
 
       {exitPrompt && <div className="display-hamper__sheet-backdrop" role="presentation">
-        <section className="display-hamper__exit-dialog" role="dialog" aria-modal="true" aria-labelledby="display-exit-title">
+        <section ref={exitDialogRef} className="display-hamper__exit-dialog" role="dialog" aria-modal="true" aria-labelledby="display-exit-title">
           <span>WORKING SESSION</span>
           <h2 id="display-exit-title">{exitPromptMode === 'exit' ? 'Rời không gian trưng bày?' : 'Đổi phiên làm việc?'}</h2>
           <p>{scopeId
