@@ -251,15 +251,7 @@
  .display-hamper__mobile-tabs button{flex:1;min-height:38px;border:1px solid #e8d8c7;border-radius:9px;background:#fff;color:#78574e;font:inherit;font-size:10px}
  .display-hamper__mobile-tabs button.is-active{border-color:#762f37;background:#762f37;color:#fff7eb}
  .display-hamper:has(.display-hamper__composition.is-mobile-open) .display-hamper__catalog{display:none}
- .display-hamper__detail-backdrop{box-sizing:border-box;align-items:stretch;padding:var(--display-hamper-safe-top) 0 var(--display-hamper-safe-bottom)}
- .display-hamper__detail-dialog{box-sizing:border-box;align-self:stretch;flex:1 1 auto;width:100%;height:100%;max-height:100%;min-height:0;margin:0}
- .display-hamper__detail-layout--mobile{box-sizing:border-box;height:100%;max-height:100%;min-height:0}
- .display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail{display:flex;align-self:stretch;flex:0 0 auto;height:auto;max-height:38%;min-height:0;overflow:hidden}
- .display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail>.display-hamper-basket.is-detail-context{display:flex;flex:0 0 auto;height:auto;max-height:none;min-height:0;overflow:hidden}
- .display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail:has(>.display-hamper-basket.is-expanded){flex:0 1 38%}
- .display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail>.display-hamper-basket.is-detail-context.is-expanded{flex:1 1 100%;height:100%;max-height:100%}
- .display-hamper__detail-layout--mobile .display-hamper__detail-content{display:flex;flex:1 1 62%;flex-direction:column;height:100%;max-height:100%;min-height:0;overflow:hidden}
- .display-hamper__detail-layout--mobile .display-hamper__sheet{box-sizing:border-box;flex:1 1 auto;height:100%;max-height:100%;min-height:0;overflow:auto;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+
  .display-hamper__resume-gate{padding:20px}
 }
 @media(prefers-reduced-motion:reduce){
@@ -549,6 +541,74 @@
 .display-hamper__detail-layout--desktop.is-basket-empty .display-hamper__detail-content {
   width: 100%;
   min-width: 0;
+}
+
+/* Mobile Detail geometry follows the detected platform, not viewport width.
+   A landscape phone can be wider than the generic 700px mobile breakpoint. */
+.display-hamper__detail-backdrop[data-detail-platform="mobile"] {
+  box-sizing: border-box;
+  align-items: stretch;
+  padding: var(--display-hamper-safe-top) 0 var(--display-hamper-safe-bottom);
+}
+.display-hamper__detail-backdrop[data-detail-platform="mobile"] > .display-hamper__detail-dialog {
+  box-sizing: border-box;
+  align-self: stretch;
+  flex: 1 1 0;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  margin: 0;
+}
+.display-hamper__detail-layout--mobile {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+}
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
+  display: flex;
+  align-self: stretch;
+  flex: 0 0 auto;
+  height: auto;
+  max-height: 38%;
+  min-height: 0;
+  overflow: hidden;
+}
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail > .display-hamper-basket.is-detail-context {
+  display: flex;
+  flex: 0 0 auto;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  overflow: hidden;
+}
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail:has(> .display-hamper-basket.is-expanded) {
+  flex: 0 1 38%;
+}
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail > .display-hamper-basket.is-detail-context.is-expanded {
+  flex: 1 1 100%;
+  height: 100%;
+  max-height: 100%;
+}
+.display-hamper__detail-layout--mobile .display-hamper__detail-content {
+  display: flex;
+  flex: 1 1 62%;
+  flex-direction: column;
+  height: auto;
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.display-hamper__detail-layout--mobile .display-hamper__sheet {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  height: auto;
+  max-height: 100%;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: calc(18px + env(safe-area-inset-bottom));
 }
 
 /* Mobile Detail allocates from the safe-area-bounded parent, not dvh.
