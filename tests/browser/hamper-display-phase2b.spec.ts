@@ -873,7 +873,9 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     await expect(summary).toHaveAttribute('aria-expanded', 'false');
     const collapsed = await measure();
     expect(collapsed.dialog.top, viewport.id + ' Detail respects the system top inset').toBeGreaterThanOrEqual(safeArea.top - 1);
-    expect(collapsed.dialog.bottom, viewport.id + ' Detail respects the system bottom inset').toBeLessThanOrEqual(viewport.height - safeArea.bottom + 1);
+    expect(collapsed.dialog.bottom, viewport.id + ' Detail surface reaches the viewport bottom').toBeCloseTo(viewport.height, 0);
+    expect(collapsed.sheet.bottom, viewport.id + ' Bottom Sheet reaches the viewport bottom').toBeCloseTo(viewport.height, 0);
+    expect(await page.locator('.display-hamper__sheet').evaluate((element) => getComputedStyle(element).paddingBottom), viewport.id + ' safe-area remains inside Sheet content').toBe('34px');
     expect(collapsed.basket.top, viewport.id + ' Basket top').toBeGreaterThanOrEqual(-1);
     expect(collapsed.basket.bottom, viewport.id + ' compact Basket bottom').toBeLessThanOrEqual(collapsed.sheet.top + 1);
     expect(collapsed.basket.width, viewport.id + ' Basket fills its rail').toBeCloseTo(collapsed.rail.width, 0);
@@ -895,7 +897,8 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     await settleBasketMotion(page);
     const expanded = await measure();
     expect(expanded.dialog.top, viewport.id + ' expanded Detail respects the system top inset').toBeGreaterThanOrEqual(safeArea.top - 1);
-    expect(expanded.dialog.bottom, viewport.id + ' expanded Detail respects the system bottom inset').toBeLessThanOrEqual(viewport.height - safeArea.bottom + 1);
+    expect(expanded.dialog.bottom, viewport.id + ' expanded Detail surface reaches the viewport bottom').toBeCloseTo(viewport.height, 0);
+    expect(expanded.sheet.bottom, viewport.id + ' expanded Bottom Sheet reaches the viewport bottom').toBeCloseTo(viewport.height, 0);
     expect(expanded.rail.height, viewport.id + ' expanded Basket rail stays within its parent allocation').toBeLessThanOrEqual(expanded.dialog.height * 0.38 + 2);
     expect(expanded.basket.bottom, viewport.id + ' expanded Basket bottom').toBeLessThanOrEqual(expanded.sheet.top + 1);
     expect(expanded.basket.height, viewport.id + ' expanded Basket remains bounded by the usable dialog').toBeLessThanOrEqual(expanded.dialog.height * 0.38 + 2);
