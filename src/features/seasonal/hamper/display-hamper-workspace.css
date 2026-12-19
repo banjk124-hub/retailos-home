@@ -88,6 +88,105 @@
 .display-hamper__mobile-tabs{display:none}
 .display-hamper__sheet-backdrop{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;padding:0;background:rgba(35,24,24,.44);animation:display-sheet-backdrop 180ms ease both}
 .display-hamper__detail-backdrop{overflow:hidden}
+
+/* Detail is a platform composition, not a breakpoint-only rearrangement.
+   The controller and detail content stay shared; only surface geometry changes. */
+.display-hamper__detail-dialog {
+  width: min(1120px, calc(100vw - 48px));
+  max-height: calc(100dvh - 32px);
+  justify-content: center;
+}
+
+.display-hamper__detail-layout {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  max-height: inherit;
+  gap: 14px;
+}
+
+.display-hamper__detail-layout--desktop {
+  grid-template-columns: minmax(250px, 0.36fr) minmax(0, 1fr);
+  align-items: end;
+}
+
+.display-hamper__detail-basket-rail {
+  min-width: 0;
+  min-height: 0;
+  align-self: end;
+}
+
+.display-hamper__detail-basket-rail > .display-hamper-basket {
+  width: 100%;
+  max-height: min(68dvh, 640px);
+}
+
+.display-hamper__detail-content {
+  min-width: 0;
+  min-height: 0;
+  max-height: inherit;
+}
+
+.display-hamper__detail-layout--desktop .display-hamper__sheet {
+  max-height: calc(100dvh - 48px);
+  border-bottom: 1px solid #ead9c7;
+  border-radius: 20px;
+}
+
+.display-hamper__detail-layout--mobile,
+.display-hamper__detail-layout--diagnostic {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0;
+  overflow: hidden;
+}
+
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail,
+.display-hamper__detail-layout--diagnostic .display-hamper__detail-basket-rail {
+  flex: 0 1 auto;
+  max-height: min(38dvh, 320px);
+  overflow: hidden;
+}
+
+.display-hamper__detail-layout--mobile .display-hamper__detail-content,
+.display-hamper__detail-layout--diagnostic .display-hamper__detail-content {
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.display-hamper__detail-layout--mobile .display-hamper__sheet,
+.display-hamper__detail-layout--diagnostic .display-hamper__sheet {
+  max-height: min(62dvh, 560px);
+}
+
+@media (max-width: 700px) {
+  .display-hamper__detail-dialog {
+    width: 100%;
+    max-height: 100dvh;
+  }
+
+  .display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
+    max-height: min(38dvh, 300px);
+  }
+
+  .display-hamper__detail-layout--mobile .display-hamper__sheet {
+    max-height: min(62dvh, 540px);
+  }
+}
+
+@media (max-height: 500px) {
+  .display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
+    max-height: min(34dvh, 126px);
+  }
+
+  .display-hamper__detail-layout--mobile .display-hamper__sheet {
+    max-height: min(66dvh, 260px);
+  }
+}
+
+
 .display-hamper__detail-dialog{display:flex;width:min(680px,100%);max-height:100dvh;flex-direction:column;justify-content:flex-end;overflow:visible;margin:0 auto;pointer-events:auto}
 .display-hamper__sheet{position:relative;flex:0 1 auto;width:100%;min-height:0;max-height:min(calc(84dvh - 62px),758px);overflow:auto;padding:22px clamp(18px,3vw,28px) calc(20px + env(safe-area-inset-bottom));border:1px solid #ead9c7;border-bottom:0;border-radius:22px 22px 0 0;background:#fffaf4;box-shadow:0 -18px 60px rgba(20,10,10,.2);animation:display-sheet-enter 260ms cubic-bezier(.18,.82,.18,1) both}
 .display-hamper__sheet-handle{width:34px;height:4px;margin:-10px auto 18px;border-radius:99px;background:#d9c7b5}
