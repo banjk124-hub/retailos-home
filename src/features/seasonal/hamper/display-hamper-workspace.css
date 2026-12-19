@@ -172,7 +172,8 @@
   }
 
   .display-hamper__detail-layout--mobile .display-hamper__sheet {
-    max-height: min(62dvh, 540px);
+    /* Reserve a visible separation band so an expanded Basket never paints over Detail. */
+    max-height: max(180px, calc(min(62dvh, 540px) - 20px));
   }
 }
 
