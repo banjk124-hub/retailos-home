@@ -230,7 +230,7 @@ async function runHamperJourney(
   page.on('console', (message) => {
     if (message.type() !== 'error') return;
     const value = message.text();
-    if (/WebSocket connection to 'wss:\/\/retailos-data-dev\\.go-retailos\\.workers\\.dev\/ws' failed: Error during WebSocket handshake: Unexpected response code: 403/.test(value)) {
+    if (value.includes('wss://retailos-data-dev.go-retailos.workers.dev/ws') && value.includes('Unexpected response code: 403')) {
       externalTransportErrors.push(value);
       return;
     }
