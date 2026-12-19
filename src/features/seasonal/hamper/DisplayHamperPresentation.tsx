@@ -293,7 +293,7 @@ function DisplayHamperExperienceView({
           <button type="button" className="display-hamper__secondary" onClick={() => void resolveExitPrompt('stay')}>Ở lại phiên hiện tại</button>
         </DisplayHamperDecisionPresentation>}
 
-      {scannerOpen && <DisplaySeasonalScanner cameraLeaseRequest={cameraLeaseRequest} onDetected={handleScannerDetected} onClose={closeScanner} />}
+      {scannerOpen && <DisplaySeasonalScanner platform={platform} cameraLeaseRequest={cameraLeaseRequest} onDetected={handleScannerDetected} onClose={closeScanner} />}
     </div>
   );
 
