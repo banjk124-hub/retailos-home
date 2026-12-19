@@ -1,5 +1,6 @@
 .display-hamper__session-backdrop{align-items:flex-start;justify-content:flex-end;padding:96px clamp(18px,4vw,52px) 24px;background:rgba(35,24,24,.12)}
-.display-hamper__session-switcher {
+ .display-hamper__session-switcher {
+  box-sizing: border-box;
   position: relative;
   display: grid;
   width: min(480px, calc(100vw - 36px));
