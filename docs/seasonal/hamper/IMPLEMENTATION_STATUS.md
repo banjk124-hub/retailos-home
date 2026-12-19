@@ -441,7 +441,7 @@ The follow-up corrects the owning presentation boundaries without changing Worki
 - Desktop Detail now selects its outer width from Basket presence. Without a Basket it uses one centered Detail column; with a Basket it uses a two-column composition. The Product Detail sheet retains a stable target width and spacing in both states.
 - Removed the conflicting legacy dialog-width override so the platform composition is authoritative.
 - Mobile compact dock summary explicitly fills the dock width and is measured against the root dock to prevent a right-side dead strip.
-- Mobile Detail context now sizes the Basket rail to its compact summary while collapsed. Only an expanded Basket receives a bounded vertical allocation; Detail yields space rather than retaining a blank 38dvh region.
+- Mobile Detail context uses the safe-area-bounded dialog as its single height authority. The Basket rail receives at most 38% of that parent height and Detail receives the remaining allocation; collapsed Basket content hugs its summary, while expanded line content scrolls inside the rail. This avoids relying on dynamic viewport units inside embedded/non-fullscreen WebViews.
 - Browser coverage now asserts Desktop Detail width parity with/without a Basket and Mobile dock width, collapsed rail height, and reciprocal Detail/Basket bounds at portrait, narrow portrait and landscape sizes.
 
 The change is presentation-only. Exact-head CI and visual artifact review are required before marking this slice verified. Physical iOS Safari/Android Chrome, keyboard/screen-reader and Reduced Motion acceptance remain independent gates.
@@ -468,7 +468,7 @@ CI #4468 passed preflight, security, responsive/runtime evidence and Desktop Det
 Hamper Mobile surfaces must not assume that the app is rendered edge-to-edge or that the usable viewport begins at physical screen coordinate 0. Installed PWA shells and browser-hosted sessions can reserve system UI/status-bar regions even when the app is launched from its own icon.
 
 - The Detail backdrop now reserves `env(safe-area-inset-top)` and `env(safe-area-inset-bottom)` through shared surface inset variables.
-- The Mobile Detail dialog height is bounded by the dynamic viewport minus both system insets; the sheet therefore remains inside the usable app viewport rather than drawing beneath the status/system bars.
+- The fixed-inset backdrop reserves the top and bottom safe areas; the Mobile Detail dialog and its internal composition use 100% of that already-bounded parent. Nested Basket/Detail allocation is percentage-based on this parent, not a second `dvh` calculation, so embedded/non-fullscreen WebViews cannot give the nested rail a stale viewport height.
 - The Playwright Mobile composition journey injects non-zero top and bottom insets (24px/16px) and verifies both collapsed and expanded Detail states stay inside those safe boundaries in portrait, narrow portrait and landscape.
 - The standalone Mobile dock regression compares the Summary against the Basket content box (clientWidth/clientLeft), not the outer border box. This preserves a strict full-width assertion without treating the two border pixels as missing content.
 
