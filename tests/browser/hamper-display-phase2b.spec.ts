@@ -501,6 +501,7 @@ async function runHamperJourney(
     const landscapeExit = page.getByRole('dialog', { name: 'Đổi phiên làm việc?', exact: true });
     await expect(landscapeExit).toBeVisible();
     await expect(landscapeExit).toHaveAttribute('data-decision-platform', 'mobile');
+    await settleDialogMotion(page, landscapeExit);
     const exitGeometry = await landscapeExit.evaluate((node) => {
       const rect = node.getBoundingClientRect();
       return { top: rect.top, bottom: rect.bottom, height: rect.height, viewportHeight: window.innerHeight };
