@@ -339,6 +339,30 @@ async function runHamperJourney(
   const detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
   await expect(detail).toContainText('80.000 ₫');
+  await expect(detail.locator('.display-hamper__detail-layout')).toHaveClass(new RegExp(platform === 'desktop' ? 'display-hamper__detail-layout--desktop' : 'display-hamper__detail-layout--mobile'));
+  await expect(detail).toHaveAttribute('aria-modal', 'true');
+  await expect(detail.locator('.display-hamper__detail-basket-rail .display-hamper-basket')).toHaveCount(1);
+  await expect(detail.locator('.display-hamper__detail-content .display-hamper__sheet')).toBeVisible();
+  const detailComposition = await detail.evaluate((dialog) => {
+    const rail = dialog.querySelector<HTMLElement>('.display-hamper__detail-basket-rail');
+    const content = dialog.querySelector<HTMLElement>('.display-hamper__detail-content');
+    const railRect = rail?.getBoundingClientRect();
+    const contentRect = content?.getBoundingClientRect();
+    return {
+      viewportWidth: window.innerWidth,
+      rail: railRect ? { left: railRect.left, right: railRect.right, top: railRect.top, bottom: railRect.bottom, width: railRect.width } : null,
+      content: contentRect ? { left: contentRect.left, right: contentRect.right, top: contentRect.top, bottom: contentRect.bottom, width: contentRect.width } : null,
+      documentWidth: document.documentElement.scrollWidth,
+    };
+  });
+  expect(detailComposition.rail?.width, platform + ' Detail Basket rail width').toBeGreaterThan(0);
+  expect(detailComposition.content?.width, platform + ' Detail content width').toBeGreaterThan(0);
+  expect(detailComposition.documentWidth, platform + ' Detail document overflow').toBeLessThanOrEqual(detailComposition.viewportWidth + 1);
+  if (platform === 'desktop') {
+    expect(detailComposition.rail!.right, 'Desktop Basket rail stays beside Detail').toBeLessThanOrEqual(detailComposition.content!.left + 1);
+  } else {
+    expect(detailComposition.rail!.bottom, 'Mobile Basket rail stays above Detail').toBeLessThanOrEqual(detailComposition.content!.top + 1);
+  }
   await detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' }).click();
   await expect(detail).toHaveCount(0);
   await expect(basket).toContainText('1 mặt hàng · 2 đơn vị');
