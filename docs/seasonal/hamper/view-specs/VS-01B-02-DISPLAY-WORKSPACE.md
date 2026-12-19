@@ -528,3 +528,38 @@ This is not owner/device acceptance. Verify Desktop hover/click, Mobile touch, s
 - Portal layer order is explicit: feature overlay < Session Switcher < nested Review/Exit decision. A parent overlay must never intercept pointer input intended for a higher-priority modal.
 - Mobile Session and Decision surfaces use the fixed inset backdrop as the viewport geometry owner and percentage-bounded dialogs with border-box sizing and safe-area-aware internal padding. Do not cache viewport height in React state or independently round dynamic viewport units for fixed modal geometry.
 - Exact-head CI and runtime geometry evidence are required. Physical iOS Safari/Android Chrome, keyboard/screen-reader, Reduced Motion and owner acceptance remain open.
+
+
+### 18.8 Owner refinement — Basket Dock geometry, header density and linked motion — 2026-12-20
+
+This addendum supersedes earlier Mobile compact-rail inset assumptions and the expanded-footer “Thu gọn” control in §§4.3, 5.3 and 8 where they conflict.
+
+#### Compact Mobile Dock
+- While collapsed, the Basket is a flat, full-width navigation rail flush with the layout viewport bottom: no horizontal inset, bottom gap, rounded floating-card corners or drop shadow.
+- The OS/browser safe area is handled inside the rail's content padding. The surface itself continues to the viewport edge.
+- The Dock appears only after the first accepted line. It must not cover the final Search result: the discovery scroll region reserves the Dock's actual compact footprint plus safe-area allowance, so the final result can scroll fully above it.
+- This reservation belongs to the result scroll content, not an arbitrary fixed spacer in the whole page. Search query, result scroll ownership and page position remain intact.
+
+#### Expanded Mobile Dock
+- Tap/click or upward drag expands the same Dock from its bottom anchor. The expanded state may gain rounded upper corners and elevation/shadow; the collapsed state remains flat.
+- Expansion is interruptible and reversible. The Dock's outer geometry, panel height and Detail's available space must settle to the latest state without a jump or stale intermediate height.
+- The expanded panel remains viewport-bounded. Basket line content owns its scroll region; review action remains reachable. Safe-area padding is internal to the footer.
+- Collapse uses the same summary tap or downward drag. No separate “Thu gọn” button is rendered.
+
+#### Header and footer information hierarchy
+- Summary total is a two-line hierarchy: “TỔNG TẠM TÍNH” (or truthful unresolved label) on the first line, larger VND value/state below. The label must not wrap into multiple rows.
+- The header remains one balanced horizontal composition: basket identity/count on the left, total on the right, affordance at the edge. At narrow widths, preserve legibility without horizontal overflow.
+- Expanded footer contains the “Rà soát giỏ” primary action and any actionable unresolved-line count only. Do not repeat the total already shown in the persistent header.
+- Remove the “Thu gọn” button; tap/drag already owns collapse.
+- Remove the visible local Working State disclaimer. Its persistence/commit boundary remains a technical/business contract and is documented here, not repeated as low-value UI copy.
+
+#### Desktop parity
+- Desktop summary click expands/collapses with the same bounded, interruptible geometry motion and icon-state response as Mobile.
+- Desktop retains its right-side anchored composition and existing hover/focus treatment; Mobile full-bleed positioning must not leak into Desktop or Tablet.
+- Header hierarchy, one primary review action, no duplicate total and no Working State disclaimer apply to Desktop as well.
+- Detail-context Basket remains governed by the Detail/Basket shared composition and must not be converted to the full-screen Mobile dock.
+
+#### Acceptance evidence
+- Automated tests must cover Desktop expansion motion, Mobile flush-bottom geometry, full-width summary, no obsolete collapse control/disclaimer, and scroll reservation for the final Search result.
+- Verify short and long viewports, 320px-class narrow widths, unresolved total, long count labels, expanded lines, Detail open/close and Reduced Motion.
+- Physical iOS Safari and Android Chrome remain required for viewport/safe-area and animation acceptance. Chromium evidence alone does not close device acceptance.
