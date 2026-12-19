@@ -526,5 +526,5 @@ This is not owner/device acceptance. Verify Desktop hover/click, Mobile touch, s
 
 - Session Switcher and Review/Exit use independent platform presentation surfaces while the workspace remains the sole owner of session state, business decisions, persistence and focus lifecycle.
 - Portal layer order is explicit: feature overlay < Session Switcher < nested Review/Exit decision. A parent overlay must never intercept pointer input intended for a higher-priority modal.
-- Mobile Session and Decision surfaces use CSS dynamic viewport units, border-box sizing and safe-area-aware internal padding. Do not cache viewport height in React state for fixed modal geometry; orientation and browser chrome changes can make the cached value stale.
+- Mobile Session and Decision surfaces use the fixed inset backdrop as the viewport geometry owner and percentage-bounded dialogs with border-box sizing and safe-area-aware internal padding. Do not cache viewport height in React state or independently round dynamic viewport units for fixed modal geometry.
 - Exact-head CI and runtime geometry evidence are required. Physical iOS Safari/Android Chrome, keyboard/screen-reader, Reduced Motion and owner acceptance remain open.
