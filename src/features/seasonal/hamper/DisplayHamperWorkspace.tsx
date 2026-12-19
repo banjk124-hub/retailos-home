@@ -589,6 +589,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       await deleteDisplayWorkingSession(scopeId, sessionId);
       await refreshWorkingSessions();
     } catch (error) {
+      // A failed IndexedDB transaction must not leave a stale optimistic list in the UI.
+      try { await refreshWorkingSessions(); } catch { /* Preserve the original transaction error below. */ }
       setWorkingStateError(error instanceof Error ? error.message : 'Không thể xóa phiên đã giữ.');
     }
   };
@@ -599,7 +601,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       await deleteAllDisplayWorkingSessions(scopeId);
       await refreshWorkingSessions();
     } catch (error) {
-      await refreshWorkingSessions();
+      // Re-read after failure; never clear the retained-session list optimistically.
+      try { await refreshWorkingSessions(); } catch { /* Preserve the original transaction error below. */ }
       setWorkingStateError(error instanceof Error ? error.message : 'Không thể xóa toàn bộ phiên đã giữ.');
     }
   };
