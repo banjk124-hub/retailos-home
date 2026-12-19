@@ -659,9 +659,10 @@
    not reserve the expanded rail's 38dvh height. Expansion alone receives a
    bounded vertical allocation; the Detail sheet then yields that space. */
 .display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   height: auto;
-  max-height: none;
+  max-height: min(38dvh, 320px);
+  overflow: hidden;
 }
 
 .display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail > .display-hamper-basket.is-detail-context:not(.is-expanded) {
@@ -670,7 +671,7 @@
 }
 
 .display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail > .display-hamper-basket.is-detail-context.is-expanded {
-  height: min(38dvh, 320px);
+  height: auto;
   max-height: min(38dvh, 320px);
 }
 
