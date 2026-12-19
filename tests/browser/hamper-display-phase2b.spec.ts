@@ -98,6 +98,14 @@ async function settleBasketMotion(page: import('@playwright/test').Page) {
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
 }
 
+
+async function settleDialogMotion(page: import('@playwright/test').Page, dialog: import('@playwright/test').Locator) {
+  await dialog.evaluate(async (element) => {
+    await Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined)));
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  });
+}
+
 async function captureGeometry(page: import('@playwright/test').Page, viewport: { id: string; width: number; height: number }) {
   return page.evaluate(({ id }) => {
     const selectors = [
@@ -309,6 +317,7 @@ async function runHamperJourney(
   await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
   const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
   await expect(sessions).toBeVisible();
+  await settleDialogMotion(page, sessions);
   if (platform === 'mobile') {
     await page.setViewportSize({ width: 844, height: 390 });
     await expect(sessions).toHaveAttribute('data-session-platform', 'mobile');
