@@ -143,6 +143,38 @@
   overflow: hidden;
 }
 
+/* Mobile identity, not viewport width, owns the vertical Detail/Basket allocation.
+   This also covers landscape phones whose CSS width exceeds the portrait breakpoint. */
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
+  flex: 0 0 min(38dvh, 320px);
+  height: min(38dvh, 320px);
+  max-height: min(38dvh, 320px);
+  overflow: hidden;
+}
+
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail > .display-hamper-basket {
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.display-hamper__detail-layout--mobile .display-hamper-basket.is-detail-context .display-hamper-basket__summary {
+  flex: 0 0 62px;
+}
+
+.display-hamper__detail-layout--mobile .display-hamper-basket.is-detail-context .display-hamper-basket__panel {
+  min-height: 0;
+  flex: 1 1 0;
+  max-height: none;
+  overflow-y: auto;
+}
+
+.display-hamper__detail-layout--mobile .display-hamper__sheet {
+  max-height: max(180px, calc(min(62dvh, 560px) - 20px));
+}
+
+
 .display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail,
 .display-hamper__detail-layout--diagnostic .display-hamper__detail-basket-rail {
   flex: 0 1 auto;
