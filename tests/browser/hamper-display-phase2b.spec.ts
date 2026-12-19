@@ -552,3 +552,129 @@ test('Hamper retained-session deletion is scoped and never removes the interrupt
   expect(finalState.activeSessionId).toBe(fixture.sessionId);
   expect(finalState.activeQuantity).toBe(1);
 });
+
+
+test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Working State', async ({ page }) => {
+  test.setTimeout(120_000);
+  await emulatePlatform(page, 'mobile', 390, 844);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+
+  const fixture = await seedHamperFixture(page);
+  await page.locator('.seasonal-launcher--tet').click();
+  await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+  await page.locator('.hamper-capability--display').click();
+  await expect(page.locator('.display-hamper')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc' });
+  await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+  const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
+  await search.fill('HMP PHASE 2B PRODUCT');
+  const result = page.locator('.display-hamper__result').filter({ hasText: fixture.productName });
+  await expect(result).toBeVisible();
+  await result.click();
+
+  const detail = page.getByRole('dialog', { name: fixture.productName });
+  await expect(detail).toBeVisible();
+  await expect(detail).toContainText('80.000 ₫');
+
+  // Publish a new valid Seasonal snapshot while Detail and a dirty Working Session are active.
+  await page.evaluate(async ({ userId }) => {
+    const seasonal = await import(/* @vite-ignore */ '/src/features/seasonal/data/seasonalCatalogCache.ts');
+    const rows = seasonal.parseSeasonalCatalogRows([
+      ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'],
+      ['FIXTURE', '00012345', 'HMP PHASE 2B PRODUCT', '8931234567890', '8', '100000', '2026-12-19', 'Updated source while Detail remains open', '', '', 'SPOT: 75.000'],
+      ['FIXTURE', '00012346', 'HMP PHASE 2B SECOND PRODUCT', '8931234567891', '7', '50000', '2026-12-19', 'Second fixture row retained', '', '', 'THƯỜNG: 50.000'],
+    ]);
+    await seasonal.commitSeasonalCatalogCache({
+      source: {
+        moduleId: 'dataset:ton-gia',
+        datasetId: 'ton-gia',
+        releaseId: 'hmp-phase2b-fixture-r2',
+        snapshotDate: '2026-12-19',
+        cachedAt: '2026-12-19T08:10:00.000Z',
+        commitId: 'hmp-phase2b-fixture-commit-r2',
+        schemaVersion: '1',
+        data: { fixture: 'hamper-phase2b-r2' },
+      },
+      products: rows,
+    });
+    return userId;
+  }, { userId: fixture.userId });
+
+  await expect.poll(async () => page.evaluate(async () => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    return (await display.getDisplayCatalogSnapshot())?.meta.sourceReleaseId ?? null;
+  })).toBe('hmp-phase2b-fixture-r2');
+  await expect(detail).toBeVisible();
+  await expect(detail).toContainText('75.000 ₫');
+  await expect(search).toHaveValue('HMP PHASE 2B PRODUCT');
+
+  await expect.poll(async () => page.evaluate(async (userId) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const state = await display.readDisplayActiveWorkingState(userId);
+    return state ? {
+      sessionId: state.sessionId,
+      quantity: state.lines[0]?.quantity ?? 0,
+      appliedUnitPrice: state.lines[0]?.appliedUnitPrice ?? null,
+      sourceMissing: state.lines[0]?.sourceMissing ?? false,
+    } : null;
+  }, fixture.userId)).toEqual({
+    sessionId: fixture.sessionId,
+    quantity: 1,
+    appliedUnitPrice: 75_000,
+    sourceMissing: false,
+  });
+
+  // Remove the selected source row in a later valid release. Detail must remain open but Add becomes unavailable.
+  await page.evaluate(async () => {
+    const seasonal = await import(/* @vite-ignore */ '/src/features/seasonal/data/seasonalCatalogCache.ts');
+    const rows = seasonal.parseSeasonalCatalogRows([
+      ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'],
+      ['FIXTURE', '00012346', 'HMP PHASE 2B SECOND PRODUCT', '8931234567891', '7', '50000', '2026-12-19', 'Second fixture row retained', '', '', 'THƯỜNG: 50.000'],
+    ]);
+    await seasonal.commitSeasonalCatalogCache({
+      source: {
+        moduleId: 'dataset:ton-gia',
+        datasetId: 'ton-gia',
+        releaseId: 'hmp-phase2b-fixture-r3',
+        snapshotDate: '2026-12-19',
+        cachedAt: '2026-12-19T08:15:00.000Z',
+        commitId: 'hmp-phase2b-fixture-commit-r3',
+        schemaVersion: '1',
+        data: { fixture: 'hamper-phase2b-r3' },
+      },
+      products: rows,
+    });
+  });
+
+  await expect.poll(async () => page.evaluate(async () => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    return (await display.getDisplayCatalogSnapshot())?.meta.sourceReleaseId ?? null;
+  })).toBe('hmp-phase2b-fixture-r3');
+  await expect(detail).toBeVisible();
+  await expect(detail).toContainText('Không còn trong snapshot');
+  await expect(detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' })).toBeDisabled();
+  await expect(search).toHaveValue('HMP PHASE 2B PRODUCT');
+
+  const finalState = await page.evaluate(async (userId) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const state = await display.readDisplayActiveWorkingState(userId);
+    return state ? {
+      sessionId: state.sessionId,
+      quantity: state.lines[0]?.quantity ?? 0,
+      sourceMissing: state.lines[0]?.sourceMissing ?? false,
+      rowId: state.lines[0]?.rowId ?? null,
+    } : null;
+  }, fixture.userId);
+  expect(finalState).toEqual({
+    sessionId: fixture.sessionId,
+    quantity: 1,
+    sourceMissing: true,
+    rowId: fixture.rowId,
+  });
+});
