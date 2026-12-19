@@ -11,6 +11,7 @@ type Props = {
   issueCount: number;
   expanded: boolean;
   detailOpen: boolean;
+  scannerOpen: boolean;
   prefersReducedMotion: boolean;
   onExpandedChange: (expanded: boolean) => void;
   onQuantityChange: (rowId: string, delta: number) => void;
@@ -24,7 +25,7 @@ function money(value: number): string {
 }
 
 export function DisplayHamperBasket({
-  lines, itemCount, total, unresolvedCount, issueCount, expanded, detailOpen,
+  lines, itemCount, total, unresolvedCount, issueCount, expanded, detailOpen, scannerOpen,
   prefersReducedMotion, onExpandedChange, onQuantityChange, onRemove, onResolveCollection, onReview,
 }: Props) {
   const dockRef = useRef<HTMLElement>(null);
@@ -137,7 +138,8 @@ export function DisplayHamperBasket({
   }, [total, prefersReducedMotion]);
 
   useEffect(() => {
-    if (!expanded || detailOpen) return;
+    // Scanner is the topmost modal. Keep Basket expansion state untouched while it owns Escape.
+    if (!expanded || detailOpen || scannerOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
@@ -145,7 +147,7 @@ export function DisplayHamperBasket({
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [detailOpen, expanded, onExpandedChange]);
+  }, [detailOpen, expanded, scannerOpen, onExpandedChange]);
 
   if (lines.length === 0) return null;
 
