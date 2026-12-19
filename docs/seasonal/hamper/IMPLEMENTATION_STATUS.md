@@ -431,3 +431,59 @@ PR #391: https://github.com/banjk124-hub/retailos-home/pull/391. Branch: fix/ham
 - Mobile Session and Decision geometry uses the fixed inset backdrop as the viewport geometry owner and max-height: calc(100% - 8px) with min-height: 0, border-box sizing and safe-area padding. Cached viewport state was removed because stale visualViewport measurements could extend a modal beyond the current landscape viewport after rotation.
 - Removed the obsolete useHamperViewportHeight hook after migrating both consumers; no independent viewport state remains in these presentation surfaces.
 - Exact-head CI must pass after this migration before this phase can be marked verified. Physical-device, keyboard/screen-reader, Reduced Motion and owner visual acceptance remain separate gates.
+
+## 10. Detail/Basket platform geometry reconciliation — 2026-12-19
+
+Owner supplied Desktop and Mobile runtime captures showing four presentation defects: Desktop Product Detail was materially narrower when no Basket existed because the Desktop grid still reserved an empty Basket column; the Detail dialog also had a later legacy width rule overriding the platform composition width. On Mobile, the compact Basket summary did not explicitly fill its dock track, and Detail context reserved the expanded Basket rail height even while the Basket was collapsed.
+
+The follow-up corrects the owning presentation boundaries without changing Working State, price projection, stock interpretation, persistence or Add/Review behavior:
+
+- Desktop Detail now selects its outer width from Basket presence. Without a Basket it uses one centered Detail column; with a Basket it uses a two-column composition. The Product Detail sheet retains a stable target width and spacing in both states.
+- Removed the conflicting legacy dialog-width override so the platform composition is authoritative.
+- Mobile compact dock summary explicitly fills the dock width and is measured against the root dock to prevent a right-side dead strip.
+- Mobile Detail context uses the safe-area-bounded dialog as its single height authority. The Basket rail receives at most 38% of that parent height and Detail receives the remaining allocation; collapsed Basket content hugs its summary, while expanded line content scrolls inside the rail. This avoids relying on dynamic viewport units inside embedded/non-fullscreen WebViews.
+- Browser coverage now asserts Desktop Detail width parity with/without a Basket and Mobile dock width, collapsed rail height, and reciprocal Detail/Basket bounds at portrait, narrow portrait and landscape sizes.
+
+The change is presentation-only. Exact-head CI and visual artifact review are required before marking this slice verified. Physical iOS Safari/Android Chrome, keyboard/screen-reader and Reduced Motion acceptance remain independent gates.
+
+### CI regression follow-up — Mobile dock width ownership
+
+The first PR #394 CI run (#4465) exposed a failed Mobile dock width assertion. The initial follow-up incorrectly attributed the 2px difference to the Basket border. CI #4468 disproved that interpretation: the Basket content box measured 388px while the Summary measured only 322px. This was a real layout defect, not a test-only issue.
+
+Root cause:
+- The mobile dock wrapper and its Summary button did not explicitly own the full available inline size.
+- The Summary was allowed to shrink to its intrinsic content width (322px), leaving a 66px unused strip inside the Basket content box.
+- The previous test change correctly moved the comparison to the content box, but the implementation still failed the intended composition contract.
+
+Correction:
+- The mobile dock now explicitly occupies 100% of the Basket content width and has min-width: 0.
+- Its Summary button explicitly stretches to 100%, with border-box sizing, so the button's intrinsic content cannot determine the dock width.
+- The regression assertion remains strict: Summary width and both horizontal edges are checked against the Basket content box. No tolerance or expected-value reduction was introduced.
+- The obsolete fixed-height Mobile rail rules and duplicate workspace media-query variants remain removed; the platform composition keeps one owner for collapsed/expanded sizing.
+
+CI #4468 passed preflight, security, responsive/runtime evidence and Desktop Detail checks, but failed the Mobile Summary width assertion (322px vs 388px). This follow-up addresses that measured implementation defect. The next exact-head CI must pass before the change is considered verified.
+
+### Mobile viewport safe-area contract
+
+Hamper Mobile surfaces must not assume that the app is rendered edge-to-edge or that the usable viewport begins at physical screen coordinate 0. Installed PWA shells and browser-hosted sessions can reserve system UI/status-bar regions even when the app is launched from its own icon.
+
+- The Detail backdrop now reserves `env(safe-area-inset-top)` and `env(safe-area-inset-bottom)` through shared surface inset variables.
+- The fixed-inset backdrop reserves the top and bottom safe areas; the Mobile Detail dialog and its internal composition use 100% of that already-bounded parent. Nested Basket/Detail allocation is percentage-based on this parent, not a second `dvh` calculation, so embedded/non-fullscreen WebViews cannot give the nested rail a stale viewport height.
+- The Playwright Mobile composition journey injects non-zero top and bottom insets (24px/16px) and verifies both collapsed and expanded Detail states stay inside those safe boundaries in portrait, narrow portrait and landscape.
+- The standalone Mobile dock regression compares the Summary against the Basket content box (clientWidth/clientLeft), not the outer border box. This preserves a strict full-width assertion without treating the two border pixels as missing content.
+
+Fullscreen is not a prerequisite for correct layout. Edge-to-edge rendering may be enabled by a host, but the default composition must remain correct when system safe areas are present.
+
+
+### PWA display-mode and host-viewport contract
+
+The Web App Manifest requests `display: standalone`, but this is a display preference, not a guarantee that every browser/OS installation will launch without browser chrome. The host may render the app as a browser tab, standalone app window, or fullscreen session depending on support and user/platform behavior.
+
+- RetailOS must not request or force fullscreen as a prerequisite for layout correctness.
+- The browser-provided layout viewport is the sizing authority. CSS viewport units (`dvh` where appropriate) and `env(safe-area-inset-*)` describe the usable area supplied by the host; components must not reconstruct physical-screen dimensions or assume browser chrome is absent.
+- `viewport-fit=cover` allows safe-area insets to be exposed on supported hosts. Surfaces reserve those insets without adding a second viewport-height calculation inside nested flex layouts.
+- `display-mode` media queries (`browser`, `standalone`, `fullscreen`) may be used for host-specific presentation affordances only. They must not force a mode or replace measured available-space constraints. If a host falls back from standalone/fullscreen, the same layout must continue to fit its actual viewport.
+- Mobile/desktop presentation identity is supplied by the platform capability layer, not inferred again from CSS width breakpoints. Width and height remain geometry inputs for responsive density/orientation, not a way to reclassify a known Mobile device as Desktop/Tablet.
+- Browser tests should cover the same Mobile platform in portrait and landscape and distinguish settled geometry from in-flight motion. They must wait for the dock's entrance transition to finish before measuring its final content-box width; they must not weaken the width contract to accommodate a transient transform.
+
+The manifest currently requests `standalone`; physical iOS Safari and Android Chrome installation behavior remains a device acceptance check. No feature may depend on the request being honored.
