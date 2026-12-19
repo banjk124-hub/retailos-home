@@ -611,6 +611,11 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
       },
       products: rows,
     });
+    // The low-level cache commit is storage-only. The Seasonal processor emits this
+    // invalidation only after its authoritative source-to-derived commit completes.
+    window.dispatchEvent(new CustomEvent(seasonal.SEASONAL_DERIVED_CACHE_UPDATED_EVENT, {
+      detail: { datasetId: 'ton-gia', releaseId: 'hmp-phase2b-fixture-r2' },
+    }));
     return userId;
   }, { userId: fixture.userId });
 
@@ -658,6 +663,10 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
       },
       products: rows,
     });
+    // Mirror the producer's post-commit event contract for the next valid release.
+    window.dispatchEvent(new CustomEvent(seasonal.SEASONAL_DERIVED_CACHE_UPDATED_EVENT, {
+      detail: { datasetId: 'ton-gia', releaseId: 'hmp-phase2b-fixture-r3' },
+    }));
   });
 
   await expect.poll(async () => page.evaluate(async () => {
