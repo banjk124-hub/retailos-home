@@ -585,7 +585,9 @@
   transform-origin: center;
 }
 
-.display-hamper__decision-backdrop--mobile {
+ .display-hamper__decision-backdrop--mobile {
+  box-sizing: border-box;
+  height: 100%;
   align-items: flex-end;
   justify-content: center;
   padding: 0;
@@ -595,7 +597,7 @@
 .display-hamper__decision--mobile {
   box-sizing: border-box;
   width: 100%;
-  max-height: min(90dvh, 760px);
+  max-height: calc(100% - 8px);
   margin: 0;
   padding: 22px 18px calc(20px + env(safe-area-inset-bottom));
   overflow: auto;
