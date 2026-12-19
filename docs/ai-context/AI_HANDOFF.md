@@ -39,7 +39,8 @@
 - Phase 0 — restore/verify remote baseline: **complete**.
 - Phase 1 — reconcile ED, PCR-01, platform policy, source/spec and handoff authority: **complete at audit/documentation level**.
 - Current branch: `recovery/phase0-1-ed-pcr01-reconciliation`.
-- Next gate: Phase 2 — forensic Desktop/Mobile presentation and runtime audit. Do not start UI refactoring before actual cascade/geometry evidence and the Session Switcher/delete-policy decision are reconciled.
+- Phase 2A — source/platform forensic audit: **complete**. See [Phase 2 report](./PHASE_02_FORENSIC_PLATFORM_RUNTIME_AUDIT.md). It confirms Hamper Display still uses one shared JSX tree with width-selected CSS, identifies legacy CSS/static-test contracts, and maps modal/scroll/keyboard risks.
+- Phase 2B — rendered geometry, matched CSS rules, deterministic Hamper browser journeys and physical-device evidence: **open**. Do not start UI refactoring before these evidence gates and the Session Switcher/delete-policy decision are reconciled.
 
 ## Execution rules
 
