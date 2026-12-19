@@ -45,6 +45,8 @@ async function seedHamperFixture(page: import('@playwright/test').Page) {
     });
 
     const display = await import(/* @vite-ignore */ displayModuleUrl);
+    const resolvedUserId = await display.getDisplayWorkingScopeId();
+    if (resolvedUserId !== userId) throw new Error('Supabase auth fixture did not resolve the expected local Working State scope.');
     await display.reconcileDisplayCatalog();
     const catalog = await display.getDisplayCatalogSnapshot();
     if (!catalog || catalog.meta.sourceReleaseId !== releaseId || catalog.products.length !== 2) {
@@ -213,6 +215,7 @@ test('Hamper Display resumes deterministic Seasonal cache and Working State acro
   await page.locator('.hamper-capability--display').click();
   await expect(page.locator('.hamper-display-overlay--open')).toBeVisible();
   await expect(page.locator('.display-hamper')).toBeVisible();
+  await expect(page.locator('.display-hamper')).toHaveAttribute('aria-busy', 'false');
   await expect(page.locator('.display-hamper').getByText('HMP PHASE 2B PRODUCT')).toHaveCount(0);
 
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
