@@ -307,8 +307,19 @@ async function runHamperJourney(
   await expect(page.locator('.display-hamper__result').filter({ hasText: fixture.productName })).toBeVisible();
 
   await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
-  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc' });
+  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
   await expect(sessions).toBeVisible();
+  if (platform === 'mobile') {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(sessions).toHaveAttribute('data-session-platform', 'mobile');
+    const sessionRect = await sessions.evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      return { top: rect.top, bottom: rect.bottom, height: rect.height, viewportHeight: window.innerHeight };
+    });
+    expect(sessionRect.top).toBeGreaterThanOrEqual(-1);
+    expect(sessionRect.bottom).toBeLessThanOrEqual(sessionRect.viewportHeight + 1);
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
   expect(await sessions.evaluate((node) => node.contains(document.activeElement))).toBe(true);
   await page.keyboard.press('Shift+Tab');
   expect(await sessions.evaluate((node) => node.contains(document.activeElement))).toBe(true);
@@ -478,19 +489,17 @@ async function runHamperJourney(
     await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
     await page.setViewportSize({ width: 844, height: 390 });
     await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
-    const landscapeSessions = page.getByRole('dialog', { name: 'Phiên làm việc' });
-    await expect(landscapeSessions).toBeVisible();
-    await expect(landscapeSessions).toHaveAttribute('data-session-platform', 'mobile');
-    const sessionGeometry = await landscapeSessions.evaluate((node) => {
+    const landscapeExit = page.getByRole('dialog', { name: 'Đổi phiên làm việc?', exact: true });
+    await expect(landscapeExit).toBeVisible();
+    await expect(landscapeExit).toHaveAttribute('data-decision-platform', 'mobile');
+    const exitGeometry = await landscapeExit.evaluate((node) => {
       const rect = node.getBoundingClientRect();
-      const footer = node.querySelector('.display-hamper__session-footer')?.getBoundingClientRect();
-      return { top: rect.top, bottom: rect.bottom, height: rect.height, footerBottom: footer?.bottom ?? 0, viewportHeight: window.innerHeight };
+      return { top: rect.top, bottom: rect.bottom, height: rect.height, viewportHeight: window.innerHeight };
     });
-    expect(sessionGeometry.top).toBeGreaterThanOrEqual(-1);
-    expect(sessionGeometry.bottom).toBeLessThanOrEqual(sessionGeometry.viewportHeight + 1);
-    expect(sessionGeometry.footerBottom).toBeGreaterThan(0);
-    await landscapeSessions.getByRole('button', { name: 'Đóng danh sách phiên' }).click();
-    await expect(landscapeSessions).toHaveCount(0);
+    expect(exitGeometry.top).toBeGreaterThanOrEqual(-1);
+    expect(exitGeometry.bottom).toBeLessThanOrEqual(exitGeometry.viewportHeight + 1);
+    await landscapeExit.getByRole('button', { name: 'Ở lại phiên hiện tại' }).click();
+    await expect(landscapeExit).toHaveCount(0);
     await page.setViewportSize({ width: 390, height: 844 });
     await basket.locator('.display-hamper-basket__summary').click();
     await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'true');
@@ -587,7 +596,7 @@ test('Hamper retained-session deletion is scoped and never removes the interrupt
   await expect(page.locator('.display-hamper')).toBeVisible();
   await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
 
-  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc' });
+  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
   await expect(sessions).toBeVisible();
   await expect(sessions.locator('.display-hamper__session-row-wrap')).toHaveCount(2);
 
@@ -649,7 +658,7 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
   await expect(page.locator('.display-hamper')).toBeVisible();
 
   await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
-  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc' });
+  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
   await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
   const basket = page.locator('.display-hamper-basket');
   await expect(basket).toBeVisible();
@@ -790,7 +799,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   await page.locator('.hamper-capability--display').click();
   await expect(page.locator('.display-hamper')).toBeVisible();
   await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
-  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc' });
+  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
   await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
 
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
