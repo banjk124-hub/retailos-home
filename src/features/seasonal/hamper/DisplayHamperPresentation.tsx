@@ -225,6 +225,7 @@ function DisplayHamperExperienceView({
         dialogRef={detailDialogRef}
         basket={basketElement}
         close={() => void closeProductDetail(true)}
+        covered={reviewOpen}
         content={
         <div className="display-hamper__sheet">
         <div className="display-hamper__sheet-handle" />
