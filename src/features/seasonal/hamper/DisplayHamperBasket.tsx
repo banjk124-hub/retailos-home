@@ -274,8 +274,10 @@ export function DisplayHamperBasket({
   }
 
   return (
-    <aside ref={dockRef} className={rootClass} aria-label="Giỏ Hamper" data-display-reveal="basket" data-basket-platform="desktop">
+    <aside ref={dockRef} className={rootClass} aria-label="Giỏ Hamper" data-display-reveal="basket" data-basket-platform={platform}>
       {summary}
       {panel}
     </aside>
-  );}
+  );
+}
+
