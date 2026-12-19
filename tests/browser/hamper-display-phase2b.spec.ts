@@ -867,7 +867,8 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     const rail = dialog?.querySelector<HTMLElement>('.display-hamper__detail-basket-rail');
     const summary = basket?.querySelector<HTMLElement>('.display-hamper-basket__summary');
     const panel = basket?.querySelector<HTMLElement>('.display-hamper-basket__panel');
-    if (!dialog || !basket || !sheet || !rail || !summary || !panel) throw new Error('Detail/Basket composition is incomplete.');
+    const totalLabel = basket?.querySelector<HTMLElement>('.display-hamper-basket__summary-total small');
+    if (!dialog || !basket || !sheet || !rail || !summary || !panel || !totalLabel) throw new Error('Detail/Basket composition is incomplete.');
     const rect = (element: HTMLElement) => {
       const value = element.getBoundingClientRect();
       return { top: value.top, right: value.right, bottom: value.bottom, left: value.left, width: value.width, height: value.height };
@@ -880,6 +881,8 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
       basket: rect(basket),
       summary: rect(summary),
       panel: rect(panel),
+      totalLabel: rect(totalLabel),
+      totalLabelWhiteSpace: getComputedStyle(totalLabel).whiteSpace,
       sheet: rect(sheet),
       action: rect(dialog.querySelector<HTMLElement>('.display-hamper__detail-add')!),
       basketScrollWidth: basket.scrollWidth,
@@ -911,6 +914,8 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     expect(collapsed.sheet.bottom - collapsed.action.bottom, viewport.id + ' collapsed Detail hugs its last action instead of reserving viewport-height whitespace').toBeLessThanOrEqual(72);
     expect(collapsed.documentWidth, viewport.id + ' document width').toBeLessThanOrEqual(viewport.width + 1);
     expect(collapsed.basketScrollWidth, viewport.id + ' Basket horizontal content').toBeLessThanOrEqual(collapsed.basketClientWidth + 1);
+    expect(collapsed.totalLabelWhiteSpace, viewport.id + ' Basket total label stays on one line').toBe('nowrap');
+    expect(collapsed.totalLabel.height, viewport.id + ' Basket total label does not wrap vertically').toBeLessThanOrEqual(18);
 
     // Basket interaction must remain inside the Detail context and consume its available space.
     await summary.click();
