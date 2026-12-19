@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from 'react';
+import { createPortal } from 'react-dom';
 import type { RetailPlatform } from '../../../shared/platform/platformCapabilities';
 import { useHamperViewportHeight } from './useHamperViewportHeight';
 
@@ -32,17 +33,16 @@ export function DisplayHamperSessionPresentation({ platform, dialogRef, covered,
     style: dialogStyle,
   };
 
-  if (platform === 'mobile') {
-    return (
-      <div className={backdropClass} style={backdropStyle} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onBackdropDismiss(); }}>
-        <section {...common}>{children}</section>
-      </div>
-    );
-  }
-
-  return (
+  const surface = platform === 'mobile' ? (
+    <div className={backdropClass} style={backdropStyle} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onBackdropDismiss(); }}>
+      <section {...common}>{children}</section>
+    </div>
+  ) : (
     <div className={backdropClass} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onBackdropDismiss(); }}>
       <aside {...common}>{children}</aside>
     </div>
   );
+
+  // Portaling escapes transformed Hamper/Shell ancestors so fixed sheets are viewport-relative.
+  return typeof document === 'undefined' ? surface : createPortal(surface, document.body);
 }
