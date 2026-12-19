@@ -459,3 +459,8 @@ Desktop and Mobile now have separate Basket composition shells. Mobile owns a do
 - Exact-head CI [50455597288](https://github.com/banjk124-hub/retailos-home/actions/runs/50455597288) passed on `73560a4dac123dec2e0d2d3ab0ecb5b763296824`; Data Platform browser suite 15/15 passed. Geometry artifact [17296106560](https://github.com/banjk124-hub/retailos-home/actions/runs/50455597288/artifacts/17296106560).
 - Rendering architecture is now explicitly engine-agnostic: DOM/CSS, SVG/Canvas 2D, WebGL/WebGPU 3D and motion/capability adapters may be combined per surface. Optional engines must be lazy-loaded and have accessible/fallback paths. See `PHASE_02E_PLATFORM_COMPOSITION_AND_RENDERING_ARCHITECTURE.md`.
 - Remaining: Session Switcher, Review/Exit, Scanner, accessibility, Reduced Motion, physical iOS/Android and Tablet review.
+
+
+## Hamper Phase 2E.3/2E.4 — Session and Decision presentation (2026-12-19)
+
+PR #393 recovery branch includes separate Session Switcher and Review/Exit presentation boundaries. The workspace remains the single state/business owner. Portal stacking places Session above the feature overlay and Decision above Session. Mobile modal sizing uses CSS dynamic viewport units; the prior cached viewport hook was removed after both consumers migrated. Exact-head CI verification is pending; do not mark the phase complete until the full Data Platform browser suite passes. Physical iOS/Android, keyboard/screen-reader, Reduced Motion and Tablet acceptance remain open.
