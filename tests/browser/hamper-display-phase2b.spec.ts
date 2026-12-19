@@ -572,6 +572,14 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
   await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
   const sessions = page.getByRole('dialog', { name: 'Phiên làm việc' });
   await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+  const basket = page.locator('.display-hamper-basket');
+  await expect(basket).toBeVisible();
+  await basket.locator('.display-hamper-basket__summary').click();
+  await basket.getByRole('button', { name: 'Tăng số lượng ' + fixture.productName }).click();
+  await expect(basket).toContainText('1 mặt hàng · 2 đơn vị');
+  await basket.locator('.display-hamper-basket__summary').click();
+  await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
+
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
   await search.fill('HMP PHASE 2B PRODUCT');
   const result = page.locator('.display-hamper__result').filter({ hasText: fixture.productName });
