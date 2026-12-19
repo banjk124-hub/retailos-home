@@ -233,3 +233,14 @@ The remaining review is not a return to the prototype-only stage. It is a focuse
 5. Owner review on physical iOS Safari and Android Chrome before visual/interaction acceptance.
 
 Canonical comparison: [VS-01B-02 §17](./view-specs/VS-01B-02-DISPLAY-WORKSPACE.md) and [Implementation Status §24](./IMPLEMENTATION_STATUS.md). CI green is not physical-device or owner acceptance. Merge and Production remain separate authorization gates.
+
+
+## VS-01B-02 — ED-04 Product Detail acceptance update — 2026-12-19
+
+PR #396 implements the next Detail presentation slice:
+- content-sized, bottom-anchored Mobile Detail geometry;
+- progressive disclosure with reduced-motion-aware animation and reset on product change;
+- contextual Add-control feedback for unavailable/ambiguous/unknown/out-of-stock states;
+- obsolete warning-panel styling and stale selector cleanup.
+
+Exact-head CI #4501 passed on `6e5cd84ec59f0fa1c9ea4bf2e60adabdd15501d5`. This is automated Chromium evidence only. Physical iOS Safari/Android Chrome, assistive technology, complete keyboard/focus and owner visual acceptance remain open. Merge to DEV does not mean VS-01B-02 is complete or authorize Production.
