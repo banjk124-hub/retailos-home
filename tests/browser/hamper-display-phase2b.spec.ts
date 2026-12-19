@@ -309,6 +309,9 @@ async function runHamperJourney(
   await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
   const sessions = page.getByRole('dialog', { name: 'Phiên làm việc' });
   await expect(sessions).toBeVisible();
+  expect(await sessions.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Shift+Tab');
+  expect(await sessions.evaluate((node) => node.contains(document.activeElement))).toBe(true);
   await expect(sessions).toHaveAttribute('data-session-platform', platform);
   await expect(sessions).toHaveClass(new RegExp('display-hamper__session-switcher--' + platform));
   expect(await sessions.evaluate((node) => node.tagName.toLowerCase())).toBe(platform === 'mobile' ? 'section' : 'aside');
@@ -331,6 +334,9 @@ async function runHamperJourney(
   await basket.getByRole('button', { name: 'Rà soát giỏ' }).click();
   const review = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
   await expect(review).toBeVisible();
+  expect(await review.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Shift+Tab');
+  expect(await review.evaluate((node) => node.contains(document.activeElement))).toBe(true);
   await expect(review).toHaveAttribute('data-decision-platform', platform);
   await expect(review).toHaveClass(new RegExp('display-hamper__decision--' + platform));
   expect(await review.evaluate((node) => node.tagName.toLowerCase())).toBe(platform === 'mobile' ? 'section' : 'aside');
@@ -341,6 +347,9 @@ async function runHamperJourney(
   await page.getByRole('button', { name: 'Về Hamper Kit' }).click();
   const exitDecision = page.getByRole('dialog', { name: 'Rời không gian trưng bày?' });
   await expect(exitDecision).toBeVisible();
+  expect(await exitDecision.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Shift+Tab');
+  expect(await exitDecision.evaluate((node) => node.contains(document.activeElement))).toBe(true);
   await expect(exitDecision).toHaveAttribute('data-decision-platform', platform);
   await expect(exitDecision).toHaveClass(new RegExp('display-hamper__decision--' + platform));
   await exitDecision.getByRole('button', { name: 'Ở lại phiên hiện tại' }).click();
@@ -465,6 +474,26 @@ async function runHamperJourney(
   if (platform === 'mobile') {
     await page.setViewportSize({ width: 390, height: 844 });
     await settleBasketMotion(page);
+    await basket.locator('.display-hamper-basket__summary').click();
+    await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+    const landscapeSessions = page.getByRole('dialog', { name: 'Phiên làm việc' });
+    await expect(landscapeSessions).toBeVisible();
+    await expect(landscapeSessions).toHaveAttribute('data-session-platform', 'mobile');
+    const sessionGeometry = await landscapeSessions.evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      const footer = node.querySelector('.display-hamper__session-footer')?.getBoundingClientRect();
+      return { top: rect.top, bottom: rect.bottom, height: rect.height, footerBottom: footer?.bottom ?? 0, viewportHeight: window.innerHeight };
+    });
+    expect(sessionGeometry.top).toBeGreaterThanOrEqual(-1);
+    expect(sessionGeometry.bottom).toBeLessThanOrEqual(sessionGeometry.viewportHeight + 1);
+    expect(sessionGeometry.footerBottom).toBeGreaterThan(0);
+    await landscapeSessions.getByRole('button', { name: 'Đóng danh sách phiên' }).click();
+    await expect(landscapeSessions).toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await basket.locator('.display-hamper-basket__summary').click();
+    await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'true');
     const scannerButton = page.getByRole('button', { name: 'Quét barcode' });
     await expect(scannerButton).toBeVisible();
     await scannerButton.click();
