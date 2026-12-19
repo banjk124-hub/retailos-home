@@ -45,6 +45,7 @@ export function DisplayHamperDetailPresentation({
       <section
         ref={dialogRef}
         className="display-hamper__detail-dialog"
+        data-detail-platform={platform}
         role="dialog"
         aria-modal={!covered}
         aria-hidden={covered || undefined}
