@@ -311,7 +311,7 @@ async function runHamperJourney(
   await expect(sessions).toBeVisible();
   await expect(sessions).toHaveAttribute('data-session-platform', platform);
   await expect(sessions).toHaveClass(new RegExp('display-hamper__session-switcher--' + platform));
-  await expect(sessions.evaluate((node) => node.tagName.toLowerCase())).resolves.toBe(platform === 'mobile' ? 'section' : 'aside');
+  expect(await sessions.evaluate((node) => node.tagName.toLowerCase())).toBe(platform === 'mobile' ? 'section' : 'aside');
   await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
 
   const basket = page.locator('.display-hamper-basket');
@@ -333,7 +333,7 @@ async function runHamperJourney(
   await expect(review).toBeVisible();
   await expect(review).toHaveAttribute('data-decision-platform', platform);
   await expect(review).toHaveClass(new RegExp('display-hamper__decision--' + platform));
-  await expect(review.evaluate((node) => node.tagName.toLowerCase())).resolves.toBe(platform === 'mobile' ? 'section' : 'aside');
+  expect(await review.evaluate((node) => node.tagName.toLowerCase())).toBe(platform === 'mobile' ? 'section' : 'aside');
   await expect(review).toContainText(fixture.productName);
   await review.getByRole('button', { name: 'Đóng rà soát' }).click();
   await expect(review).toHaveCount(0);
