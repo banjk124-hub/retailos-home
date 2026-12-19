@@ -422,3 +422,12 @@ PR #391: https://github.com/banjk124-hub/retailos-home/pull/391. Branch: fix/ham
 - The Playwright journey now asserts platform-owned DOM structure and preserves the existing interaction/geometry acceptance.
 - Exact-head CI [50453416500](https://github.com/banjk124-hub/retailos-home/actions/runs/50453416500) passed on `848ba2e536c9da4b435dc90e84615cd870393f5e`; Data Platform Playwright 15/15 passed. Geometry artifact [17295379810](https://github.com/banjk124-hub/retailos-home/actions/runs/50453416500/artifacts/17295379810).
 - Remaining Basket gates: keyboard/focus and screen-reader acceptance, Reduced Motion, long-list stress, physical iOS/Android and owner visual review. Detail/Sessions/Review/Scanner composition migrations remain open.
+
+
+## 9. Phase 2E.3/2E.4 — Session and Decision presentation reconciliation — 2026-12-19
+
+- Session Switcher and Review/Exit are separate platform presentation boundaries; the shared workspace remains the sole owner of session records, business decisions, persistence and focus lifecycle.
+- Portal stacking is explicit: the Hamper Display feature overlay is below Session, and nested Decision surfaces are above Session. This fixes pointer interception by the parent feature overlay without changing business state.
+- Mobile Session and Decision geometry uses CSS 100dvh / max-height: calc(100dvh - 8px), border-box sizing and safe-area padding. Cached viewport state was removed because stale visualViewport measurements could extend a modal beyond the current landscape viewport after rotation.
+- Removed the obsolete useHamperViewportHeight hook after migrating both consumers; no independent viewport state remains in these presentation surfaces.
+- Exact-head CI must pass after this migration before this phase can be marked verified. Physical-device, keyboard/screen-reader, Reduced Motion and owner visual acceptance remain separate gates.
