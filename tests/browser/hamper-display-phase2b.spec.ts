@@ -193,14 +193,60 @@ async function captureGeometry(page: import('@playwright/test').Page, viewport: 
   }, { id: viewport.id });
 }
 
-test('Hamper Display resumes deterministic Seasonal cache and Working State across the viewport evidence matrix', async ({ page }, testInfo) => {
+async function emulatePlatform(
+  page: import('@playwright/test').Page,
+  platform: 'desktop' | 'mobile',
+  screenWidth: number,
+  screenHeight: number,
+) {
+  await page.addInitScript(({ platform, screenWidth, screenHeight }) => {
+    const originalMatchMedia = window.matchMedia.bind(window);
+    const forcedMatches: Record<string, boolean> = {
+      '(pointer: fine)': platform === 'desktop',
+      '(hover: hover)': platform === 'desktop',
+      '(pointer: coarse)': platform === 'mobile',
+    };
+    window.matchMedia = ((query: string) => {
+      const media = originalMatchMedia(query);
+      if (!(query in forcedMatches)) return media;
+      return new Proxy(media, {
+        get(target, property) {
+          if (property === 'matches') return forcedMatches[query];
+          const value = Reflect.get(target, property, target);
+          return typeof value === 'function' ? value.bind(target) : value;
+        },
+      }) as MediaQueryList;
+    }) as typeof window.matchMedia;
+    Object.defineProperty(navigator, 'maxTouchPoints', {
+      configurable: true,
+      get: () => platform === 'desktop' ? 0 : 5,
+    });
+    Object.defineProperty(navigator, 'userAgent', {
+      configurable: true,
+      get: () => platform === 'mobile'
+        ? 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36'
+        : 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36',
+    });
+    Object.defineProperty(window.screen, 'width', { configurable: true, get: () => screenWidth });
+    Object.defineProperty(window.screen, 'height', { configurable: true, get: () => screenHeight });
+  }, { platform, screenWidth, screenHeight });
+}
+
+async function runHamperJourney(
+  page: import('@playwright/test').Page,
+  testInfo: import('@playwright/test').TestInfo,
+  platform: 'desktop' | 'mobile',
+  viewports: readonly { id: string; width: number; height: number }[],
+) {
   test.setTimeout(120_000);
   const runtimeErrors: string[] = [];
   page.on('pageerror', (error) => runtimeErrors.push(error.message));
   page.on('console', (message) => { if (message.type() === 'error') runtimeErrors.push(message.text()); });
 
+  const firstViewport = viewports[0];
+  await emulatePlatform(page, platform, firstViewport.width, firstViewport.height);
   await seedAuthenticatedSession(page);
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.setViewportSize({ width: firstViewport.width, height: firstViewport.height });
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.home-main')).toBeVisible();
 
@@ -259,7 +305,9 @@ test('Hamper Display resumes deterministic Seasonal cache and Working State acro
   await expect(basket.locator('.display-hamper-basket__line')).toContainText('2');
 
   const geometry: unknown[] = [];
-  for (const viewport of viewportMatrix) {
+  const outputDir = testInfo.outputPath('hamper-phase2b');
+  await mkdir(outputDir, { recursive: true });
+  for (const viewport of viewports) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     const evidence = await captureGeometry(page, viewport);
@@ -270,8 +318,6 @@ test('Hamper Display resumes deterministic Seasonal cache and Working State acro
     expect(root?.rect.height, viewport.id + ' Display height').toBeGreaterThan(0);
     expect(evidence.duplicateIds, viewport.id + ' duplicate IDs').toEqual([]);
 
-    const outputDir = testInfo.outputPath('hamper-phase2b');
-    await mkdir(outputDir, { recursive: true });
     const screenshotPath = testInfo.outputPath('hamper-phase2b', viewport.id + '.png');
     const evidencePath = testInfo.outputPath('hamper-phase2b', viewport.id + '.json');
     await page.screenshot({ path: screenshotPath, animations: 'disabled' });
@@ -281,12 +327,33 @@ test('Hamper Display resumes deterministic Seasonal cache and Working State acro
   }
 
   expect(runtimeErrors, 'Hamper browser runtime errors').toEqual([]);
-  const geometryDir = testInfo.outputPath('hamper-phase2b');
   await writeFile(testInfo.outputPath('hamper-phase2b-summary.json'), JSON.stringify({
     fixture,
-    viewportMatrix,
+    platform,
+    viewportMatrix: viewports,
     geometry,
     runtimeErrors,
   }, null, 2));
-  await mkdir(geometryDir, { recursive: true });
+}
+
+const desktopViewports = [
+  { id: 'desktop-1440x900', width: 1440, height: 900 },
+  { id: 'desktop-1280x720', width: 1280, height: 720 },
+  { id: 'desktop-1024x768', width: 1024, height: 768 },
+  { id: 'desktop-narrow-900x700', width: 900, height: 700 },
+] as const;
+
+const mobileViewports = [
+  { id: 'mobile-390x844', width: 390, height: 844 },
+  { id: 'mobile-360x800', width: 360, height: 800 },
+  { id: 'mobile-320x568', width: 320, height: 568 },
+  { id: 'mobile-landscape-844x390', width: 844, height: 390 },
+] as const;
+
+test('Hamper Display Desktop journey preserves the seeded Working State and records Desktop geometry', async ({ page }, testInfo) => {
+  await runHamperJourney(page, testInfo, 'desktop', desktopViewports);
+});
+
+test('Hamper Display Mobile journey preserves the seeded Working State and records Mobile geometry', async ({ page }, testInfo) => {
+  await runHamperJourney(page, testInfo, 'mobile', mobileViewports);
 });
