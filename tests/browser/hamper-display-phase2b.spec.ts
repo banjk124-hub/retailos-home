@@ -828,6 +828,14 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     await Promise.all(element.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
   });
 
+  // Simulate the non-fullscreen app viewport: system UI owns top and bottom safe areas.
+  const safeArea = { top: 24, bottom: 16 };
+  await page.locator('.display-hamper__detail-backdrop').evaluate((element, insets) => {
+    const backdrop = element as HTMLElement;
+    backdrop.style.setProperty('--display-hamper-safe-top', `${insets.top}px`);
+    backdrop.style.setProperty('--display-hamper-safe-bottom', `${insets.bottom}px`);
+  }, safeArea);
+
   const viewports = [
     { id: 'portrait-390x844', width: 390, height: 844 },
     { id: 'portrait-320x568', width: 320, height: 568 },
@@ -864,8 +872,8 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     await expect(detail).toBeVisible();
     await expect(summary).toHaveAttribute('aria-expanded', 'false');
     const collapsed = await measure();
-    expect(collapsed.dialog.top, viewport.id + ' Detail top').toBeGreaterThanOrEqual(-1);
-    expect(collapsed.dialog.bottom, viewport.id + ' Detail bottom').toBeLessThanOrEqual(viewport.height + 1);
+    expect(collapsed.dialog.top, viewport.id + ' Detail respects the system top inset').toBeGreaterThanOrEqual(safeArea.top - 1);
+    expect(collapsed.dialog.bottom, viewport.id + ' Detail respects the system bottom inset').toBeLessThanOrEqual(viewport.height - safeArea.bottom + 1);
     expect(collapsed.basket.top, viewport.id + ' Basket top').toBeGreaterThanOrEqual(-1);
     expect(collapsed.basket.bottom, viewport.id + ' compact Basket bottom').toBeLessThanOrEqual(collapsed.sheet.top + 1);
     expect(collapsed.basket.width, viewport.id + ' Basket fills its rail').toBeCloseTo(collapsed.rail.width, 0);
@@ -886,8 +894,8 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     await expect(detail).toBeVisible();
     await settleBasketMotion(page);
     const expanded = await measure();
-    expect(expanded.dialog.top, viewport.id + ' expanded Detail top').toBeGreaterThanOrEqual(-1);
-    expect(expanded.dialog.bottom, viewport.id + ' expanded Detail bottom').toBeLessThanOrEqual(viewport.height + 1);
+    expect(expanded.dialog.top, viewport.id + ' expanded Detail respects the system top inset').toBeGreaterThanOrEqual(safeArea.top - 1);
+    expect(expanded.dialog.bottom, viewport.id + ' expanded Detail respects the system bottom inset').toBeLessThanOrEqual(viewport.height - safeArea.bottom + 1);
     expect(expanded.basket.bottom, viewport.id + ' expanded Basket bottom').toBeLessThanOrEqual(expanded.sheet.top + 1);
     expect(expanded.basket.height, viewport.id + ' expanded Basket remains viewport-bounded').toBeLessThanOrEqual(Math.min(viewport.height * 0.38, 320) + 2);
     expect(expanded.sheet.bottom, viewport.id + ' expanded sheet bottom').toBeLessThanOrEqual(viewport.height + 1);
@@ -909,10 +917,19 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   const dockGeometry = await dock.evaluate((element) => {
     const root = element.getBoundingClientRect();
     const summary = element.querySelector('.display-hamper-basket__summary')!.getBoundingClientRect();
-    return { rootWidth: root.width, summaryWidth: summary.width, rightGap: root.right - summary.right };
+    const basket = element as HTMLElement;
+    return {
+      contentWidth: basket.clientWidth,
+      contentLeft: root.left + basket.clientLeft,
+      summaryWidth: summary.width,
+      summaryLeft: summary.left,
+      summaryRight: summary.right,
+      contentRight: root.right - basket.clientLeft,
+    };
   });
-  expect(dockGeometry.summaryWidth).toBeCloseTo(dockGeometry.rootWidth, 0);
-  expect(dockGeometry.rightGap).toBeLessThanOrEqual(1);
+  expect(dockGeometry.summaryWidth, 'Mobile dock Summary fills the inner content width').toBeCloseTo(dockGeometry.contentWidth, 0);
+  expect(dockGeometry.summaryLeft, 'Mobile dock Summary starts at the inner content edge').toBeCloseTo(dockGeometry.contentLeft, 0);
+  expect(dockGeometry.summaryRight, 'Mobile dock Summary reaches the inner content edge').toBeCloseTo(dockGeometry.contentRight, 0);
 });
 
 
