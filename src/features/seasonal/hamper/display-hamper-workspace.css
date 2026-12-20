@@ -852,22 +852,27 @@
 .display-hamper__detail-layout--mobile {
   display: flex;
   flex: 1 1 0;
-  /* DOM order is Basket rail then Product Detail: keep that order on Mobile
-     so the Basket sits directly above the bottom-anchored Detail sheet. */
+  /* Keep the Detail-context Basket distinct from the full Search dock.
+     The compact rail floats above the content-sized Detail sheet; both are
+     bottom-anchored as one composition rather than pinning Basket to the top. */
   flex-direction: column;
-  justify-content: flex-start;
+  justify-content: flex-end;
+  align-items: stretch;
   box-sizing: border-box;
   width: 100%;
   height: 100%;
   max-height: 100%;
   min-height: 0;
+  gap: 12px;
   overflow: hidden;
   overscroll-behavior: contain;
-  padding-bottom: var(--display-hamper-safe-bottom, env(safe-area-inset-bottom, 0px));
+  /* Safe area is owned by the Sheet surface below, so its background reaches
+     the viewport edge instead of exposing a strip of backdrop underneath. */
+  padding-bottom: 0;
 }
 .display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
   align-self: stretch;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   width: 100%;
   min-width: 0;
   max-height: min(38dvh, 320px);
@@ -875,7 +880,7 @@
 }
 .display-hamper__detail-layout--mobile .display-hamper__detail-content {
   display: flex;
-  flex: 1 1 0;
+  flex: 0 1 auto;
   flex-direction: column;
   justify-content: flex-end;
   box-sizing: border-box;
@@ -887,14 +892,15 @@
   overflow: hidden;
 }
 .display-hamper__detail-layout--mobile .display-hamper__sheet {
-  /* The sheet fills the remaining Detail region and shrinks as Basket grows.
-     A column layout lets the primary action occupy the lower edge instead of
-     leaving a large dead zone below the product facts. */
+  /* Preserve intrinsic content height while allowing the Sheet to shrink only
+     when the viewport or expanded Basket requires it. The CTA stays at the
+     lower edge without reserving the entire unused viewport as blank space. */
   display: flex;
-  flex: 1 1 0;
+  flex: 0 1 auto;
   flex-direction: column;
   min-height: 0;
-  max-height: 100%;
+  max-height: min(calc(84dvh - 62px), 758px);
+  padding-bottom: calc(20px + var(--display-hamper-safe-bottom, env(safe-area-inset-bottom, 0px)));
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
