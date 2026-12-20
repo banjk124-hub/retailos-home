@@ -1012,6 +1012,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
       actualDockHeight: dock.getBoundingClientRect().height,
     };
   });
+  expect(await page.locator('.display-hamper__result').count(), 'Mobile renders the complete 36-product search result set').toBe(36);
   expect(finalResultGeometry.scrollable, 'Long Mobile search remains scrollable in the workspace').toBe(true);
   expect(finalResultGeometry.measuredDockHeight).toBeGreaterThanOrEqual(finalResultGeometry.actualDockHeight - 1);
   expect(finalResultGeometry.lastResultBottom, 'Last Mobile result can be brought fully above the fixed Basket dock').toBeLessThanOrEqual(finalResultGeometry.dockTop - 8);
@@ -1058,6 +1059,21 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   expect(desktopSearchGeometry.resultsOverflowY, 'Desktop result collection owns vertical scrolling').toBe('auto');
   expect(desktopSearchGeometry.resultsMaxHeight, 'Desktop result collection uses the available flex height').toBe('none');
   expect(desktopSearchGeometry.documentHeight, 'Desktop search does not extend the document beyond the viewport').toBeLessThanOrEqual(desktopSearchGeometry.viewportHeight + 1);
+  const desktopResultCount = await page.locator('.display-hamper__result').count();
+  expect(desktopResultCount, 'Desktop renders the complete 36-product search result set').toBe(36);
+  const desktopScrollGeometry = await page.locator('.display-hamper__results').evaluate((element) => {
+    const results = element as HTMLElement;
+    results.scrollTop = results.scrollHeight;
+    const last = results.querySelector<HTMLElement>('.display-hamper__result:last-child')!;
+    return {
+      scrollHeight: results.scrollHeight,
+      clientHeight: results.clientHeight,
+      lastResultBottom: last.getBoundingClientRect().bottom,
+      resultsBottom: results.getBoundingClientRect().bottom,
+    };
+  });
+  expect(desktopScrollGeometry.scrollHeight, 'Long Desktop result set exceeds the available scroll viewport').toBeGreaterThan(desktopScrollGeometry.clientHeight);
+  expect(desktopScrollGeometry.lastResultBottom, 'Desktop can scroll the final search result fully into the results viewport').toBeLessThanOrEqual(desktopScrollGeometry.resultsBottom + 1);
 
   await first.click();
 
