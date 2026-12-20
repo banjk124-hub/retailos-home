@@ -252,23 +252,29 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     };
     const previous = detailMotionRef.current;
     if (previous && previous.rowId === current.rowId && previous.fingerprint !== current.fingerprint && !prefersReducedMotion) {
+      // Dynamic fact updates use the same semantic leaf as entrance motion.
+      // Cancel its entrance effect before starting WAAPI so one element never
+      // has CSS and WAAPI competing for opacity/transform at the same time.
+      const animateDetailFact = (selector: string, frames: Keyframe[], options: KeyframeAnimationOptions) => {
+        const target = detailDialogRef.current?.querySelector<HTMLElement>(selector);
+        if (!target) return;
+        target.getAnimations().forEach((animation) => animation.cancel());
+        target.animate(frames, options);
+      };
       if (previous.price !== current.price) {
-        detailDialogRef.current?.querySelector<HTMLElement>('.display-hamper__detail-price')?.animate(
-          [{ opacity: .55, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }],
-          { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' },
-        );
+        animateDetailFact('[data-detail-motion="price-value"]',
+          [{ opacity: .55, transform: 'translate3d(0,4px,0) scale(.985)' }, { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }],
+          { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
       }
       if (previous.stock !== current.stock) {
-        detailDialogRef.current?.querySelector<HTMLElement>('.display-hamper__detail-stock')?.animate(
-          [{ opacity: .5, transform: 'scale(.97)' }, { opacity: 1, transform: 'scale(1)' }],
-          { duration: 280, easing: 'cubic-bezier(.2,.85,.25,1.1)' },
-        );
+        animateDetailFact('[data-detail-motion="stock-state"]',
+          [{ opacity: .5, transform: 'scale(.94)' }, { opacity: 1, transform: 'scale(1)' }],
+          { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1.1)' });
       }
       if (previous.note !== current.note) {
-        detailDialogRef.current?.querySelector<HTMLElement>('.display-hamper__promotion-note')?.animate(
-          [{ opacity: .45, transform: 'translateY(3px)' }, { opacity: 1, transform: 'translateY(0)' }],
-          { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' },
-        );
+        animateDetailFact('.display-hamper__promotion-note',
+          [{ opacity: .45, transform: 'translate3d(4px,0,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }],
+          { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
       }
     }
     detailMotionRef.current = current;
