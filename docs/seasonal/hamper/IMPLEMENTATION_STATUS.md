@@ -592,3 +592,8 @@ Following PR #405 merge, owner iPhone evidence exposed a regression in the Mobil
 ## 2026-12-20 — Mobile Basket session-state separation
 
 PR #406 now exposes an explicit Detail Basket state: `none` for a never-started session and `active` after accepted Working lines exist. Mobile uses a standalone content-sized Product Detail sheet when state is `none` (no rail, no reserved inter-surface gap). Once the first line is accepted or a populated session is resumed, Mobile switches to the Basket-aware composition (floating rail + 12px gap). Empty Working Sessions are not persisted; a catalog-only workspace does not imply a Basket. A dedicated Playwright test covers no-Basket → first accepted line → active Basket Detail. Exact-head CI and artifact review remain required.
+
+
+## 2026-12-20 — PR #406 CI #50651740264 remediation
+
+The run failed only in two Mobile Hamper Detail geometry tests (16/18 passed). Root causes and fixes: (1) the Mobile Detail dialog used `height:100%` together with a flex allocation inside a backdrop already offset by the top safe-area inset, causing a 4.31px bottom overflow in the no-Basket session; changed to `height:auto` while retaining flex allocation. (2) safe-area padding had conflicting 18px and 20px declarations; consolidated ownership to the Detail backdrop rule at 20px + system inset and removed the duplicate Sheet declaration. (3) esbuild reported an unmatched closing brace at the end of `display-hamper-sessions.css`; removed the stray brace. Geometry assertions were not loosened. Await exact-HEAD CI and artifact verification.
