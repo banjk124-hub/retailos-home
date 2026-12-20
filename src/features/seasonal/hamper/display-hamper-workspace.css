@@ -120,6 +120,17 @@
   align-items: end;
 }
 
+/* Desktop Basket is a side rail, not a bottom-anchored Mobile dock.
+   Keep its summary at the top of the rail so the line panel grows downward. */
+.display-hamper__detail-layout--desktop.has-basket {
+  align-items: start;
+}
+.display-hamper__detail-layout--desktop .display-hamper__detail-basket-rail {
+  align-self: start;
+  align-items: flex-start;
+}
+
+
 .display-hamper__detail-basket-rail {
   display: flex;
   min-width: 0;
