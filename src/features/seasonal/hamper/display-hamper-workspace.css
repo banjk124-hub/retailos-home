@@ -809,15 +809,21 @@
   }
 }
 
-/* Mobile capability owns the continuous workspace scroll even in landscape,
-   where the CSS viewport width may exceed the portrait breakpoint. */
+/* Mobile capability owns one continuous document-like workspace scroll,
+   while the fixed Basket dock is accounted for from its measured footprint. */
 .display-hamper[data-platform="mobile"] {
-  /* The dock is fixed outside normal flow. Reserve its measured footprint plus
-     a small reading gap so the final result can scroll fully above the dock. */
+  box-sizing: border-box;
+  height: 100dvh;
+  min-height: 0;
+  max-height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
   padding-bottom: calc(var(--display-hamper-mobile-dock-height, calc(82px + env(safe-area-inset-bottom))) + 16px);
 }
 .display-hamper[data-platform="mobile"] .display-hamper__body {
   display: block;
+  flex: 0 0 auto;
+  min-height: 0;
   margin-top: 16px;
 }
 .display-hamper[data-platform="mobile"] .display-hamper__results {
@@ -825,25 +831,41 @@
   overflow: visible;
 }
 
-
-/* Desktop keeps the workspace frame fixed; only the result collection scrolls.
-   This prevents long searches from extending the whole page below the viewport. */
+/* Desktop is a bounded flex workspace. Every intermediate flex/grid item must
+   be allowed to shrink so the result list, not its ancestors, owns scrolling. */
 @media (min-width: 901px) {
   .display-hamper[data-platform="desktop"] {
+    box-sizing: border-box;
+    height: 100dvh;
+    min-height: 0;
+    max-height: 100dvh;
     overflow: hidden;
   }
   .display-hamper[data-platform="desktop"] .display-hamper__body {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    flex: 1 1 0%;
     min-height: 0;
+    overflow: hidden;
   }
   .display-hamper[data-platform="desktop"] .display-hamper__catalog {
     display: flex;
+    min-width: 0;
     min-height: 0;
+    flex: 1 1 0%;
     flex-direction: column;
+    overflow: hidden;
+  }
+  .display-hamper[data-platform="desktop"] .display-hamper__section-heading {
+    flex: 0 0 auto;
   }
   .display-hamper[data-platform="desktop"] .display-hamper__results {
-    flex: 1 1 auto;
+    display: grid;
+    flex: 1 1 0%;
     min-height: 0;
     max-height: none;
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
