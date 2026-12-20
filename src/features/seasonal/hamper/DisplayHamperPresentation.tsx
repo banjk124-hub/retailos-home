@@ -1,4 +1,5 @@
-import { useEffect, useRef, type Dispatch, type ReactNode, type Ref, type SetStateAction } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type Ref, type SetStateAction } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowLeft, Barcode, Check, ChevronRight, Minus, Plus, Search, Trash2, X } from 'lucide-react';
 import type { RetailPlatform } from '../../../shared/platform/platformCapabilities';
 import type { CameraLeaseRequest } from '../../../shared/services/cameraSession';
@@ -116,6 +117,27 @@ function DisplayHamperExperienceView({
   // Keeping animation and state commit in one owner prevents duplicate exits.
   const requestDetailClose = () => { void closeProductDetail(true); };
 
+  // The Basket has one persistent React portal container. Only its DOM outlet
+  // changes between Dock and Detail; the Basket component instance does not.
+  const dockBasketOutletRef = useRef<HTMLDivElement | null>(null);
+  const detailBasketOutletRef = useRef<HTMLDivElement | null>(null);
+  const basketPortalHostRef = useRef<HTMLDivElement | null>(null);
+  const [basketPortalReady, setBasketPortalReady] = useState(false);
+  if (!basketPortalHostRef.current && typeof document !== 'undefined') {
+    const host = document.createElement('div');
+    host.className = 'display-hamper__basket-portal-host';
+    basketPortalHostRef.current = host;
+  }
+  const hasBasket = Boolean(basketElement);
+
+  useLayoutEffect(() => {
+    const host = basketPortalHostRef.current;
+    const outlet = detail && hasBasket ? detailBasketOutletRef.current : dockBasketOutletRef.current;
+    if (!host || !outlet) return;
+    if (host.parentElement !== outlet) outlet.appendChild(host);
+    if (!basketPortalReady) setBasketPortalReady(true);
+  }, [detail, hasBasket, basketPortalReady]);
+
   useEffect(() => {
     if (platform !== 'mobile') return;
     const workspace = document.querySelector<HTMLElement>('.display-hamper[data-platform="mobile"]');
@@ -191,7 +213,7 @@ function DisplayHamperExperienceView({
           </div>}
         </section>
 
-        {!detail && basketElement}
+        <div ref={dockBasketOutletRef} className="display-hamper__basket-portal-outlet" />
       </div>
 
       {sessionSwitcherOpen && <DisplayHamperSessionPresentation platform={platform} dialogRef={sessionSwitcherRef} covered={exitPrompt} onBackdropDismiss={() => void closeSessionSwitcher()}>
@@ -245,7 +267,7 @@ function DisplayHamperExperienceView({
         platform={platform}
         backdropRef={detailBackdropRef}
         dialogRef={detailDialogRef}
-        basket={basketElement}
+        basket={hasBasket ? <div ref={detailBasketOutletRef} className="display-hamper__basket-portal-outlet" /> : null}
         close={requestDetailClose}
         covered={reviewOpen}
         content={
@@ -325,6 +347,9 @@ function DisplayHamperExperienceView({
         </DisplayHamperDecisionPresentation>}
 
       {scannerOpen && <DisplaySeasonalScanner platform={platform} cameraLeaseRequest={cameraLeaseRequest} onDetected={handleScannerDetected} onClose={closeScanner} />}
+      {basketPortalReady && basketElement && basketPortalHostRef.current
+        ? createPortal(basketElement, basketPortalHostRef.current)
+        : null}
     </div>
   );
 
