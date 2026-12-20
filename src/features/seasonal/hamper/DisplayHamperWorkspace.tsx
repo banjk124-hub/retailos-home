@@ -299,22 +299,38 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const closeProductDetail = async (restoreBasket = true) => {
     if (!detail || detailClosingRef.current) return;
     detailClosingRef.current = true;
-    if (!prefersReducedMotion) {
-      const backdrop = detailBackdropRef.current;
-      const dialog = detailDialogRef.current;
-      if (backdrop && dialog) {
-        backdrop.getAnimations().forEach((animation) => animation.cancel());
-        const backdropExit = backdrop.animate(
-          [{ opacity: 1 }, { opacity: 0 }],
-          { duration: 180, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
-        );
-        const dialogExit = dialog.animate(
-          [{ opacity: 1, transform: 'translateY(0) scale(1)' }, { opacity: 0, transform: 'translateY(14px) scale(.99)' }],
-          { duration: 210, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
-        );
-        await Promise.all([backdropExit.finished.catch(() => undefined), dialogExit.finished.catch(() => undefined)]);
-      }
+
+    const backdrop = detailBackdropRef.current;
+    const dialog = detailDialogRef.current;
+    if (dialog) {
+      dialog.dataset.detailClosing = 'true';
+      dialog.inert = true;
+      dialog.setAttribute('aria-hidden', 'true');
     }
+
+    if (!prefersReducedMotion && dialog && backdrop && typeof dialog.animate === 'function') {
+      // Surface exit owns the entire Detail subtree. Stop semantic child motion
+      // at its current frame before animating the shell exactly once.
+      dialog.getAnimations({ subtree: true }).forEach((animation) => {
+        try {
+          animation.commitStyles();
+        } catch {
+          // commitStyles is unavailable in some Web Animations implementations.
+        }
+        animation.cancel();
+      });
+      backdrop.getAnimations().forEach((animation) => animation.cancel());
+      const backdropExit = backdrop.animate(
+        [{ opacity: 1 }, { opacity: 0 }],
+        { duration: 210, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
+      );
+      const dialogExit = dialog.animate(
+        [{ opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }, { opacity: 0, transform: 'translate3d(0,3px,0) scale(.998)' }],
+        { duration: 210, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
+      );
+      await Promise.all([backdropExit.finished.catch(() => undefined), dialogExit.finished.catch(() => undefined)]);
+    }
+
     setDetail(null);
     setBasketExpanded(restoreBasket && lines.length > 0 ? restoreBasketExpandedRef.current : false);
     restoreBasketExpandedRef.current = false;
