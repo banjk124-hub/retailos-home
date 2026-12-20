@@ -465,10 +465,9 @@ async function runHamperJourney(
   if (platform === 'desktop') {
     expect(detailComposition.rail!.left, 'Desktop Basket rail is positioned after Detail').toBeGreaterThanOrEqual(detailComposition.content!.right - 1);
   } else {
-    // Mobile uses column-reverse: the Detail content occupies the upper slot,
-    // while the Basket rail is anchored below it at the viewport bottom.
-    expect(detailComposition.rail!.top, 'Mobile Basket rail is below the Detail content').toBeGreaterThanOrEqual(detailComposition.content!.bottom - 1);
-    expect(detailComposition.rail!.bottom, 'Mobile Basket rail remains inside the viewport').toBeLessThanOrEqual(detailComposition.viewportHeight + 1);
+    // Mobile stacks the Basket rail first, directly above the bottom-anchored Detail sheet.
+    expect(detailComposition.rail!.bottom, 'Mobile Basket rail sits above the Detail content').toBeLessThanOrEqual(detailComposition.content!.top + 1);
+    expect(detailComposition.rail!.top, 'Mobile Basket rail remains inside the viewport').toBeGreaterThanOrEqual(-1);
   }
   await detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' }).click();
   await expect(detail).toHaveCount(0);
