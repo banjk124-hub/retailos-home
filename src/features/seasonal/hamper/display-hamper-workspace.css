@@ -851,7 +851,9 @@
 .display-hamper__detail-layout--mobile {
   display: flex;
   flex: 1 1 0;
-  flex-direction: column-reverse;
+  /* DOM order is Basket rail then Product Detail: keep that order on Mobile
+     so the Basket sits directly above the bottom-anchored Detail sheet. */
+  flex-direction: column;
   justify-content: flex-start;
   box-sizing: border-box;
   width: 100%;
