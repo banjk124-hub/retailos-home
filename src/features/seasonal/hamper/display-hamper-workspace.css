@@ -913,7 +913,6 @@
   flex-direction: column;
   min-height: 0;
   max-height: min(calc(84dvh - 62px), 758px);
-  padding-bottom: calc(20px + var(--display-hamper-safe-bottom, env(safe-area-inset-bottom, 0px)));
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
