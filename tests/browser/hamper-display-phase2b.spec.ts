@@ -1083,6 +1083,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   // The dock re-enters after Detail closes. Measure its settled layout, not an in-flight reveal transform.
   await settleBasketMotion(page);
   await expect(dock.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
+  await expect(dock, 'Returning to Dock clears the Detail presentation state').not.toHaveClass(/is-detail-context/);
   const dockGeometry = await dock.evaluate((element) => {
     const root = element.getBoundingClientRect();
     const summary = element.querySelector('.display-hamper-basket__summary')!.getBoundingClientRect();
