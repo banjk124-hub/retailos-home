@@ -1374,11 +1374,18 @@ test('Hamper Detail exits through Escape and backdrop without remounting Basket 
       await writeFile(testInfo.outputPath(`${evidenceName}-dock-after-exit.json`), JSON.stringify(dockState, null, 2));
       evidence.push({ platform, trigger, dockState });
       const restoredSummary = basket.locator('.display-hamper-basket__summary');
-      await restoredSummary.click();
+      // Detail was opened from an expanded Basket. The Workspace must restore
+      // that exact state when returning to Dock; do not click-toggle it open
+      // before asserting the restored state, or the test reverses its own setup.
       await expect(basket).toHaveClass(/is-expanded/);
+      await expect(restoredSummary).toHaveAttribute('aria-expanded', 'true');
       await expect(basket.locator('.display-hamper-basket__panel')).toBeVisible();
       await restoredSummary.click();
       await expect(basket).not.toHaveClass(/is-expanded/);
+      await expect(restoredSummary).toHaveAttribute('aria-expanded', 'false');
+      await restoredSummary.click();
+      await expect(basket).toHaveClass(/is-expanded/);
+      await expect(restoredSummary).toHaveAttribute('aria-expanded', 'true');
     }
   }
 
