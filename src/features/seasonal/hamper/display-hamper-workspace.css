@@ -752,32 +752,6 @@
 }
 
 
-/* Coordinated Product Detail motion system.
-   Each fact uses a motion vocabulary that communicates its role and state. */
-@keyframes detail-context-settle { from { opacity: 0; } to { opacity: 1; } }
-@keyframes detail-name-arrive { from { opacity: 0; transform: translate3d(0, 7px, 0); letter-spacing: .015em; } to { opacity: 1; transform: none; letter-spacing: normal; } }
-@keyframes detail-code-reveal { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
-@keyframes detail-price-emphasis { 0% { opacity: 0; transform: translateY(7px) scale(.97); filter: blur(2px); } 70% { opacity: 1; transform: translateY(-1px) scale(1.015); filter: blur(0); } 100% { opacity: 1; transform: none; } }
-@keyframes detail-stock-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: scale(1); } }
-@keyframes detail-stock-available { 0% { box-shadow: 0 0 0 0 rgba(82,118,91,0); } 45% { box-shadow: 0 0 0 5px rgba(82,118,91,.13); } 100% { box-shadow: 0 0 0 0 rgba(82,118,91,0); } }
-@keyframes detail-stock-empty { 0% { box-shadow: 0 0 0 0 rgba(157,68,70,0); } 45% { box-shadow: 0 0 0 5px rgba(157,68,70,.14); } 100% { box-shadow: 0 0 0 0 rgba(157,68,70,0); } }
-@keyframes detail-promotion-mark { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
-@keyframes detail-action-ready { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
-
-.display-hamper__sheet [data-detail-motion] { animation-fill-mode: both; will-change: opacity, transform; }
-.display-hamper__sheet [data-detail-motion="context"] { animation: detail-context-settle 180ms ease both; }
-.display-hamper__sheet [data-detail-motion="product-name"] { animation: detail-name-arrive 260ms cubic-bezier(.2,.82,.18,1) 25ms both; }
-.display-hamper__sheet [data-detail-motion="identifiers"] { animation: detail-code-reveal 230ms cubic-bezier(.2,.82,.18,1) 65ms both; }
-.display-hamper__sheet [data-detail-motion="commercial-facts"] { animation: detail-context-settle 180ms ease 45ms both; }
-.display-hamper__sheet [data-detail-motion="price-value"] { display: inline-block; animation: detail-price-emphasis 360ms cubic-bezier(.2,.82,.18,1) 70ms both; }
-.display-hamper__sheet [data-detail-motion="stock-state"] { display: inline-flex; animation: detail-stock-in 220ms cubic-bezier(.2,.85,.25,1.1) 90ms both; }
-.display-hamper__sheet [data-detail-motion="promotion-context"] { animation: detail-promotion-mark 240ms cubic-bezier(.2,.82,.18,1) 95ms both; }
-.display-hamper__sheet [data-detail-motion="disclosure-trigger"] { animation: detail-context-settle 180ms ease 80ms both; }
-.display-hamper__sheet [data-detail-motion="primary-action"] { animation: detail-action-ready 220ms cubic-bezier(.2,.82,.18,1) 80ms both; }
-.display-hamper__sheet [data-stock-state="is-in-stock"] [data-detail-motion="stock-state"] { animation: detail-stock-in 220ms ease 90ms both, detail-stock-available 620ms ease 180ms both; }
-.display-hamper__sheet [data-stock-state="is-out-of-stock"] [data-detail-motion="stock-state"] { animation: detail-stock-in 220ms ease 90ms both, detail-stock-empty 620ms ease 180ms both; }
-.display-hamper__detail-dialog[data-detail-closing="true"] .display-hamper__sheet [data-detail-motion] { animation: none !important; will-change: auto; }
-
 /* Both disclosure levels share one intrinsic-size transition contract. */
 .display-hamper__detail-disclosure,
 .display-hamper__source-price { interpolate-size: allow-keywords; }
@@ -917,58 +891,126 @@
   overflow-y: auto;
 }
 
-/* Product facts use semantic, restrained motion rather than a sequential reveal.
-   Price gets numeric emphasis; stock communicates availability without moving layout;
-   identifiers resolve crisply; labels and structural groups remain stable. */
-@keyframes detail-value-settle {
-  from { opacity: .55; transform: translateY(3px); }
-  to { opacity: 1; transform: translateY(0); }
+/* Product Detail motion contract.
+   The sheet owns surface geometry; semantic children start only after it settles.
+   No child animation shares transform ownership with the surface. */
+@keyframes detail-surface-mobile {
+  from { opacity: .72; transform: translate3d(0, 30px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
-@keyframes detail-stock-signal {
-  0% { box-shadow: 0 0 0 0 transparent; }
-  45% { box-shadow: 0 0 0 4px var(--detail-stock-halo, rgba(82,118,91,.13)); }
-  100% { box-shadow: 0 0 0 0 transparent; }
+@keyframes detail-surface-desktop {
+  from { opacity: .72; transform: translate3d(0, 10px, 0) scale(.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes detail-context-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes detail-name-arrive {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes detail-code-arrive {
+  from { opacity: 0; clip-path: inset(0 0 0 14%); }
+  to { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+@keyframes detail-price-arrive {
+  0% { opacity: 0; transform: translate3d(0, 8px, 0) scale(.975); filter: blur(1.5px); }
+  72% { opacity: 1; transform: translate3d(0, -1px, 0) scale(1.008); filter: blur(0); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+@keyframes detail-stock-dot-arrive {
+  0% { opacity: 0; transform: scale(.45); }
+  65% { opacity: 1; transform: scale(1.18); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes detail-promotion-arrive {
+  from { opacity: 0; transform: translate3d(7px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes detail-action-arrive {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.display-hamper__detail-layout--mobile { --detail-content-start: 270ms; }
+.display-hamper__detail-layout--desktop { --detail-content-start: 230ms; }
+.display-hamper__detail-layout--diagnostic { --detail-content-start: 270ms; }
+.display-hamper__detail-layout--mobile .display-hamper__sheet {
+  animation-name: detail-surface-mobile;
+  animation-duration: 270ms;
+  animation-timing-function: cubic-bezier(.18,.82,.18,1);
+  animation-fill-mode: both;
+}
+.display-hamper__detail-layout--desktop .display-hamper__sheet {
+  animation-name: detail-surface-desktop;
+  animation-duration: 230ms;
+  animation-timing-function: cubic-bezier(.18,.82,.18,1);
+  animation-fill-mode: both;
 }
 .display-hamper__sheet [data-detail-motion] {
-  animation: none;
-  will-change: auto;
+  animation-fill-mode: both;
+  will-change: opacity, transform;
 }
-.display-hamper__sheet [data-detail-motion="price-value"] {
-  display: inline-block;
-  animation: detail-value-settle 260ms cubic-bezier(.2,.8,.2,1) both;
-  font-variant-numeric: tabular-nums;
+.display-hamper__sheet [data-detail-motion="context"] {
+  animation: detail-context-arrive 180ms ease var(--detail-content-start) both;
 }
 .display-hamper__sheet [data-detail-motion="product-name"] {
-  animation: detail-value-settle 240ms cubic-bezier(.2,.8,.2,1) both;
+  animation: detail-name-arrive 250ms cubic-bezier(.2,.82,.18,1) var(--detail-content-start) both;
+}
+.display-hamper__sheet [data-detail-motion="identifiers"] {
+  animation: detail-context-arrive 180ms ease calc(var(--detail-content-start) + 45ms) both;
 }
 .display-hamper__sheet [data-detail-motion="code-value"] {
   display: inline-block;
-  animation: detail-value-settle 180ms ease both;
+  animation: detail-code-arrive 220ms cubic-bezier(.2,.82,.18,1) calc(var(--detail-content-start) + 70ms) both;
+  font-variant-numeric: tabular-nums;
+}
+.display-hamper__sheet [data-detail-motion="commercial-facts"] {
+  animation: detail-context-arrive 180ms ease calc(var(--detail-content-start) + 35ms) both;
+}
+.display-hamper__sheet [data-detail-motion="price-value"] {
+  display: inline-block;
+  animation: detail-price-arrive 340ms cubic-bezier(.2,.82,.18,1) calc(var(--detail-content-start) + 70ms) both;
   font-variant-numeric: tabular-nums;
 }
 .display-hamper__sheet [data-detail-motion="stock-state"] {
+  position: relative;
   display: inline-flex;
-  border-radius: 6px;
-  animation: detail-value-settle 200ms ease both;
+  align-items: center;
+  gap: 7px;
+  animation: detail-context-arrive 180ms ease calc(var(--detail-content-start) + 95ms) both;
 }
-.display-hamper__sheet [data-stock-state="is-in-stock"] [data-detail-motion="stock-state"] {
-  --detail-stock-halo: rgba(82,118,91,.14);
-  animation: detail-value-settle 200ms ease both, detail-stock-signal 520ms ease 80ms both;
+.display-hamper__sheet [data-detail-motion="stock-state"]::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: currentColor;
+  transform-origin: center;
 }
-.display-hamper__sheet [data-stock-state="is-out-of-stock"] [data-detail-motion="stock-state"] {
-  --detail-stock-halo: rgba(157,68,70,.15);
-  animation: detail-value-settle 200ms ease both, detail-stock-signal 520ms ease 80ms both;
+.display-hamper__sheet [data-detail-motion="stock-state"]::before {
+  animation: detail-stock-dot-arrive 360ms cubic-bezier(.2,.85,.25,1.1) calc(var(--detail-content-start) + 110ms) both;
 }
-.display-hamper__sheet [data-detail-motion="identifiers"] {
-  font-variant-numeric: tabular-nums;
+.display-hamper__sheet [data-detail-motion="promotion-context"] {
+  animation: detail-promotion-arrive 230ms cubic-bezier(.2,.82,.18,1) calc(var(--detail-content-start) + 125ms) both;
 }
-.display-hamper__detail-dialog[data-detail-closing="true"] .display-hamper__sheet,
-.display-hamper__detail-dialog[data-detail-closing="true"] .display-hamper__sheet * {
+.display-hamper__sheet [data-detail-motion="disclosure-trigger"] {
+  animation: detail-context-arrive 180ms ease calc(var(--detail-content-start) + 150ms) both;
+}
+.display-hamper__sheet [data-detail-motion="primary-action"] {
+  animation: detail-action-arrive 220ms cubic-bezier(.2,.82,.18,1) calc(var(--detail-content-start) + 175ms) both;
+}
+.display-hamper__detail-dialog[data-detail-closing="true"] .display-hamper__sheet [data-detail-motion],
+.display-hamper__detail-dialog[data-detail-closing="true"] .display-hamper__sheet [data-detail-motion]::before {
   animation: none !important;
-  transition: none !important;
+  will-change: auto;
 }
 @media (prefers-reduced-motion: reduce) {
-  .display-hamper__sheet [data-detail-motion] {
+  .display-hamper__detail-layout--mobile .display-hamper__sheet,
+  .display-hamper__detail-layout--desktop .display-hamper__sheet,
+  .display-hamper__sheet [data-detail-motion],
+  .display-hamper__sheet [data-detail-motion]::before {
     animation: none !important;
     transform: none !important;
     filter: none !important;
