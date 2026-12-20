@@ -520,3 +520,8 @@ Mobile uses a deterministic wrapper-level max-height/opacity/transform transitio
 ## PR #405 Mobile dual-sheet regression follow-up (2026-12-20)
 
 The latest CI failure exposed a stale Mobile Basket ordering rule and a panel animation height calculation that confused the shell's max-height with the panel's available flex allocation. The legacy `column-reverse` rule has been removed so the Summary remains before the expanded panel. In Mobile Detail context, the animation now measures the actual allocated shell height minus the Summary; the standalone Dock and Desktop behavior remain separately owned. The original geometry assertions remain strict. Acceptance is pending exact-head CI and screenshot/trace review; physical iOS Safari confirmation remains required.
+
+
+## Mobile Detail Basket rail — post-merge correction (2026-12-20)
+
+The Basket in Product Detail is a distinct compact rail, not the full Search Dock. It floats immediately above the bottom-anchored Product Detail Sheet with a deliberate 12px inter-surface gap. The collapsed Sheet remains content-sized and must not reserve unused viewport height as a blank region. When Basket expands, its line panel opens below the summary and consumes real composition space, yielding the Detail Sheet; intentional overlap is not used in this Detail context. The Sheet background reaches the viewport edge while its content respects the bottom safe-area inset exactly once. Search Dock behavior and Desktop layout remain independently owned.
