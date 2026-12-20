@@ -117,3 +117,10 @@ Mobile Detail must distinguish two session states; they are not interchangeable 
 An empty catalog workspace is not an empty persisted Working Basket. Current persistence deliberately rejects empty Working Sessions; therefore Basket activation is derived from accepted Working lines, not from opening Search, opening Product Detail, or merely having a catalog loaded. Removing the final line returns the workspace to the no-Basket composition. This lifecycle is shared across platforms while Mobile and Desktop retain independent presentation geometry.
 
 Regression coverage must prove the Mobile transition from no Basket → first accepted line → active Basket-aware Detail, in addition to testing resumed/populated sessions. It must assert absence of the rail and zero gap before activation, then assert the rail, 8–16px separation, and independent collapsed/expanded behavior after activation. Search Dock behavior remains separate from the Detail-context rail.
+
+
+## 2026-12-20 — PR #406 CI geometry follow-up
+
+CI #50651740264 completed with 16/18 tests passing. The two failures were Mobile Detail lifecycle/geometry assertions, not Data Platform regressions. The never-started session's Detail dialog exceeded the simulated viewport because its Mobile flex item combined `flex: 1` with an explicit `height: 100%` despite the backdrop's top safe-area padding. Mobile dialog height is now content/flex allocated (`height: auto`) so the top inset is not added on top of a full-viewport height. The safe-area rule had competing declarations (18px + inset vs 20px + inset); the single authoritative Mobile Detail backdrop rule now owns 20px + the inset, and the duplicate Sheet padding declaration has been removed. The expected 36px in the 16px simulated inset fixture is therefore a direct consequence of the explicit 20px content spacing plus 16px system inset.
+
+The same build exposed an unrelated unmatched closing brace at the end of `display-hamper-sessions.css`, causing esbuild CSS-minify warnings in both production and Pages builds. The stray brace is removed. The original assertions remain strict; no viewport, spacing, or safe-area thresholds were relaxed.
