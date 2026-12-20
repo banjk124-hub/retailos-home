@@ -632,7 +632,9 @@
 @media (prefers-reduced-motion: reduce) {
   .display-hamper__detail-disclosure > summary,
   .display-hamper__detail-disclosure > summary::after,
-  .display-hamper__detail-disclosure::details-content {
+  .display-hamper__detail-disclosure::details-content,
+  .display-hamper__detail-disclosure-content,
+  .display-hamper__source-price > p {
     transition: none !important;
     animation: none !important;
     transform: none !important;
