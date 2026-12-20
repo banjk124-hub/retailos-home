@@ -921,7 +921,23 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     };
   });
 
+  const disclosure = detail.locator('.display-hamper__detail-disclosure');
+  const resetDisclosureState = async () => {
+    if (!(await disclosure.count())) return;
+    await disclosure.evaluate((element) => {
+      element.open = false;
+      element.querySelectorAll<HTMLDetailsElement>('.display-hamper__source-price').forEach((nested) => {
+        nested.open = false;
+      });
+    });
+    await expect(disclosure).not.toHaveAttribute('open', '');
+  };
+
   for (const viewport of viewports) {
+    // Each viewport starts from the same compact state. The Dense-mode scenario
+    // below deliberately opens both disclosures and must not leak into the next
+    // viewport's compact Basket geometry assertions.
+    await resetDisclosureState();
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await expect(detail).toBeVisible();
     await expect(summary).toHaveAttribute('aria-expanded', 'false');
@@ -992,7 +1008,6 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
 
     // Dense Mobile state: when secondary product fields are open, the Basket
     // must move below the scrollable Detail instead of covering the viewport.
-    const disclosure = detail.locator('.display-hamper__detail-disclosure');
     if (await disclosure.count()) {
       await disclosure.locator(':scope > summary').click();
       await expect(disclosure).toHaveAttribute('open', '');
