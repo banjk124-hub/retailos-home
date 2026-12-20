@@ -319,7 +319,7 @@ async function runHamperJourney(
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
   await expect(search).toBeVisible();
   await search.fill('HMP PHASE 2B PRODUCT');
-  await expect(page.locator('.display-hamper__result').filter({ hasText: fixture.productName })).toBeVisible();
+  await expect(page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]')).toBeVisible();
 
   await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
   const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
@@ -390,7 +390,7 @@ async function runHamperJourney(
   await basket.locator('.display-hamper-basket__summary').click();
   await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
 
-  await page.locator('.display-hamper__result').filter({ hasText: fixture.productName }).click();
+  await page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]').click();
   const detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
   await expect(detail).toHaveAttribute('data-detail-platform', platform);
@@ -691,7 +691,7 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
 
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
   await search.fill('HMP PHASE 2B PRODUCT');
-  const result = page.locator('.display-hamper__result').filter({ hasText: fixture.productName });
+  const result = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
   await expect(result).toBeVisible();
   await result.click();
 
@@ -839,7 +839,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
 
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
   await search.fill('HMP PHASE 2B PRODUCT');
-  const result = page.locator('.display-hamper__result').filter({ hasText: fixture.productName });
+  const result = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
   await expect(result).toBeVisible();
   await result.click();
 
@@ -1041,7 +1041,7 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   await expect(page.locator('.display-hamper')).toBeVisible();
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
   await search.fill('HMP PHASE 2B PRODUCT');
-  const first = page.locator('.display-hamper__result').filter({ hasText: fixture.productName });
+  const first = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
   await expect(first).toBeVisible();
 
   const desktopSearchGeometry = await page.evaluate(() => {
