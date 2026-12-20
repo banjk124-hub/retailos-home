@@ -112,50 +112,9 @@ function DisplayHamperExperienceView({
   reviewOpen, closeReview, exitPrompt, exitPromptMode, scopeId, resolveExitPrompt,
   scannerOpen, cameraLeaseRequest, handleScannerDetected, closeScanner,
 }: DisplayHamperPresentationProps) {
-  const detailExitInFlightRef = useRef(false);
-  const requestDetailClose = () => {
-    if (detailExitInFlightRef.current) return;
-    const dialog = document.querySelector<HTMLElement>('.display-hamper__detail-dialog');
-    const backdrop = document.querySelector<HTMLElement>('.display-hamper__detail-backdrop');
-    if (!dialog || typeof dialog.animate !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      void closeProductDetail(true);
-      return;
-    }
-
-    detailExitInFlightRef.current = true;
-    // Capture running child motion before the closing attribute disables CSS
-    // animations. commitStyles preserves the current visual frame, avoiding a
-    // snap back to the animation's underlying style during the surface exit.
-    const childAnimations = dialog.getAnimations({ subtree: true });
-    dialog.dataset.detailClosing = 'true';
-    dialog.inert = true;
-    dialog.setAttribute('aria-hidden', 'true');
-    childAnimations.forEach((animation) => {
-      try {
-        animation.commitStyles();
-      } catch {
-        // Older Web Animations implementations may not support commitStyles.
-      }
-      animation.cancel();
-    });
-    const shellExit = dialog.animate(
-      [
-        { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' },
-        { opacity: 0, transform: 'translate3d(0,3px,0) scale(.998)' },
-      ],
-      { duration: 210, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
-    );
-    const backdropExit = backdrop?.animate(
-      [{ opacity: 1 }, { opacity: 0 }],
-      { duration: 210, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
-    );
-    void Promise.all([shellExit.finished, ...(backdropExit ? [backdropExit.finished] : [])])
-      .catch(() => undefined)
-      .then(() => closeProductDetail(true))
-      .finally(() => {
-        detailExitInFlightRef.current = false;
-      });
-  };
+  // Every Detail exit trigger delegates to the Workspace lifecycle coordinator.
+  // Keeping animation and state commit in one owner prevents duplicate exits.
+  const requestDetailClose = () => { void closeProductDetail(true); };
 
   useEffect(() => {
     if (platform !== 'mobile') return;
