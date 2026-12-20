@@ -530,3 +530,8 @@ The Basket in Product Detail is a distinct compact rail, not the full Search Doc
 ## Mobile Basket session lifecycle — explicit composition boundary
 
 A completely new Display session with no accepted Working lines is a standalone Product Detail experience: no Basket rail, no reserved gap, and a content-sized Sheet. Once the first product is accepted into the Working Basket, or an existing populated session is resumed, Product Detail becomes Basket-aware: the Basket floats above Detail with a 12px designed gap. A collapsed Basket never overlays Detail; user-initiated expansion may consume additional in-flow space and make Detail yield. Search's full Dock and Detail's floating rail remain different presentation contexts even though they share Basket state and behavior. The transition is explicit in `data-detail-basket-state` and covered by a Mobile lifecycle regression test.
+
+
+## Mobile Detail geometry — CI regression correction (2026-12-20)
+
+The PR #406 CI identified a 4.31px overflow in the never-started/no-Basket Detail dialog and a conflicting safe-area padding declaration (18px vs 20px content spacing). The dialog now uses flex-allocated auto height rather than combining a full 100% height with the backdrop's top safe-area offset. The Detail backdrop is the sole safe-area owner (20px + system inset); the duplicate inner Sheet declaration is removed. An unrelated extra closing brace at the end of the Session stylesheet was also removed to eliminate esbuild CSS syntax warnings. Acceptance geometry thresholds remain unchanged.
