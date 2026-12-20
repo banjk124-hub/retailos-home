@@ -417,7 +417,7 @@
  .display-hamper__composition-foot>div strong{font-size:17px}
  .display-hamper__mobile-tabs{gap:8px;padding:9px 13px calc(9px + env(safe-area-inset-bottom))}
  .display-hamper__mobile-tabs button{min-height:46px}
- .display-hamper__sheet{max-height:calc(90dvh - 60px);padding:22px 18px calc(18px + var(--display-hamper-safe-bottom, env(safe-area-inset-bottom, 0px)))
+ .display-hamper__sheet{max-height:calc(90dvh - 60px);padding:22px 18px calc(18px + var(--display-hamper-safe-bottom, env(safe-area-inset-bottom, 0px)))}
  .display-hamper__sheet-close{top:14px;right:14px;width:40px;height:40px}
  .display-hamper__detail-price{gap:12px}
  .display-hamper__detail-price strong{font-size:1.25rem}
@@ -847,7 +847,7 @@
 
 /* Dense mode is entered only when the Basket is expanded AND a disclosure is open.
    The whole Detail composition becomes scrollable; Basket follows the Detail content.
-   column-reverse moves the rail below the content in the existing two-child layout. */
+   explicit ordering moves the rail below the content in the existing two-child layout. */
 .display-hamper__detail-layout--mobile:has(.display-hamper-basket.is-expanded):has(.display-hamper__detail-disclosure[open]) {
   box-sizing: border-box;
   flex-direction: column;
