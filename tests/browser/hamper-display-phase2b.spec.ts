@@ -453,6 +453,7 @@ async function runHamperJourney(
     const contentRect = content?.getBoundingClientRect();
     return {
       viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
       rail: railRect ? { left: railRect.left, right: railRect.right, top: railRect.top, bottom: railRect.bottom, width: railRect.width } : null,
       content: contentRect ? { left: contentRect.left, right: contentRect.right, top: contentRect.top, bottom: contentRect.bottom, width: contentRect.width } : null,
       documentWidth: document.documentElement.scrollWidth,
@@ -467,7 +468,7 @@ async function runHamperJourney(
     // Mobile uses column-reverse: the Detail content occupies the upper slot,
     // while the Basket rail is anchored below it at the viewport bottom.
     expect(detailComposition.rail!.top, 'Mobile Basket rail is below the Detail content').toBeGreaterThanOrEqual(detailComposition.content!.bottom - 1);
-    expect(detailComposition.rail!.bottom, 'Mobile Basket rail remains inside the viewport').toBeLessThanOrEqual(window.innerHeight + 1);
+    expect(detailComposition.rail!.bottom, 'Mobile Basket rail remains inside the viewport').toBeLessThanOrEqual(detailComposition.viewportHeight + 1);
   }
   await detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' }).click();
   await expect(detail).toHaveCount(0);
