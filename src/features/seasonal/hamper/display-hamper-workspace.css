@@ -852,22 +852,20 @@
 .display-hamper__detail-layout--mobile {
   display: flex;
   flex: 1 1 0;
-  /* Keep the Detail-context Basket distinct from the full Search dock.
-     The compact rail floats above the content-sized Detail sheet; both are
-     bottom-anchored as one composition rather than pinning Basket to the top. */
+  /* Use the dialog's flex allocation rather than a percentage height: the
+     backdrop already consumes the top safe-area inset. A second 100% height
+     can exceed that reduced containing block and move the Sheet below viewport. */
   flex-direction: column;
   justify-content: flex-end;
   align-items: stretch;
   box-sizing: border-box;
   width: 100%;
-  height: 100%;
+  height: auto;
   max-height: 100%;
   min-height: 0;
   gap: 12px;
   overflow: hidden;
   overscroll-behavior: contain;
-  /* Safe area is owned by the Sheet surface below, so its background reaches
-     the viewport edge instead of exposing a strip of backdrop underneath. */
   padding-bottom: 0;
 }
 /* Session lifecycle is explicit: a never-started session is a standalone
@@ -878,6 +876,9 @@
 }
 .display-hamper__detail-layout--mobile.has-basket {
   gap: 12px;
+}
+.display-hamper__detail-layout--mobile.has-basket .display-hamper__detail-content {
+  flex: 1 1 0;
 }
 .display-hamper__detail-layout--mobile.is-basket-empty .display-hamper__detail-content {
   flex: 0 1 auto;
@@ -905,10 +906,10 @@
   overflow: hidden;
 }
 .display-hamper__detail-layout--mobile .display-hamper__sheet {
-  /* Preserve intrinsic content height while allowing the Sheet to shrink only
-     when the viewport or expanded Basket requires it. The CTA stays at the
-     lower edge without reserving the entire unused viewport as blank space. */
+  /* Intrinsic height in a new session; active sessions let the Sheet consume
+     only the remaining flex allocation after the Basket rail expands. */
   display: flex;
+  box-sizing: border-box;
   flex: 0 1 auto;
   flex-direction: column;
   min-height: 0;
@@ -916,6 +917,13 @@
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+.display-hamper__detail-layout--mobile.has-basket .display-hamper__sheet {
+  flex: 1 1 auto;
+  max-height: 100%;
+}
+.display-hamper__detail-layout--mobile.is-basket-empty .display-hamper__sheet {
+  flex: 0 1 auto;
 }
 .display-hamper__detail-layout--mobile .display-hamper__detail-add {
   flex: 0 0 auto;
