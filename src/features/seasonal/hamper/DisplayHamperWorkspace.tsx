@@ -252,23 +252,29 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     };
     const previous = detailMotionRef.current;
     if (previous && previous.rowId === current.rowId && previous.fingerprint !== current.fingerprint && !prefersReducedMotion) {
+      // Dynamic fact updates use the same semantic leaf as entrance motion.
+      // Cancel its entrance effect before starting WAAPI so one element never
+      // has CSS and WAAPI competing for opacity/transform at the same time.
+      const animateDetailFact = (selector: string, frames: Keyframe[], options: KeyframeAnimationOptions) => {
+        const target = detailDialogRef.current?.querySelector<HTMLElement>(selector);
+        if (!target) return;
+        target.getAnimations().forEach((animation) => animation.cancel());
+        target.animate(frames, options);
+      };
       if (previous.price !== current.price) {
-        detailDialogRef.current?.querySelector<HTMLElement>('.display-hamper__detail-price')?.animate(
-          [{ opacity: .55, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }],
-          { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' },
-        );
+        animateDetailFact('[data-detail-motion="price-value"]',
+          [{ opacity: .55, transform: 'translate3d(0,4px,0) scale(.985)' }, { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }],
+          { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
       }
       if (previous.stock !== current.stock) {
-        detailDialogRef.current?.querySelector<HTMLElement>('.display-hamper__detail-stock')?.animate(
-          [{ opacity: .5, transform: 'scale(.97)' }, { opacity: 1, transform: 'scale(1)' }],
-          { duration: 280, easing: 'cubic-bezier(.2,.85,.25,1.1)' },
-        );
+        animateDetailFact('[data-detail-motion="stock-state"]',
+          [{ opacity: .5, transform: 'scale(.94)' }, { opacity: 1, transform: 'scale(1)' }],
+          { duration: 260, easing: 'cubic-bezier(.2,.85,.25,1.1)' });
       }
       if (previous.note !== current.note) {
-        detailDialogRef.current?.querySelector<HTMLElement>('.display-hamper__promotion-note')?.animate(
-          [{ opacity: .45, transform: 'translateY(3px)' }, { opacity: 1, transform: 'translateY(0)' }],
-          { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' },
-        );
+        animateDetailFact('.display-hamper__promotion-note',
+          [{ opacity: .45, transform: 'translate3d(4px,0,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }],
+          { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
       }
     }
     detailMotionRef.current = current;
@@ -299,22 +305,44 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const closeProductDetail = async (restoreBasket = true) => {
     if (!detail || detailClosingRef.current) return;
     detailClosingRef.current = true;
-    if (!prefersReducedMotion) {
-      const backdrop = detailBackdropRef.current;
-      const dialog = detailDialogRef.current;
-      if (backdrop && dialog) {
-        backdrop.getAnimations().forEach((animation) => animation.cancel());
-        const backdropExit = backdrop.animate(
-          [{ opacity: 1 }, { opacity: 0 }],
-          { duration: 180, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
-        );
-        const dialogExit = dialog.animate(
-          [{ opacity: 1, transform: 'translateY(0) scale(1)' }, { opacity: 0, transform: 'translateY(14px) scale(.99)' }],
-          { duration: 210, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
-        );
-        await Promise.all([backdropExit.finished.catch(() => undefined), dialogExit.finished.catch(() => undefined)]);
-      }
+
+    const backdrop = detailBackdropRef.current;
+    const dialog = detailDialogRef.current;
+    if (dialog) {
+      dialog.dataset.detailClosing = 'true';
+      dialog.inert = true;
+      dialog.setAttribute('aria-hidden', 'true');
     }
+
+    if (!prefersReducedMotion && dialog && backdrop && typeof dialog.animate === 'function') {
+      // Surface exit owns the entire Detail subtree. Stop semantic child motion
+      // at its current frame before animating the shell exactly once.
+      dialog.getAnimations({ subtree: true }).forEach((animation) => {
+        // Basket is portalled into the Detail DOM but remains a persistent,
+        // independently-owned workspace surface. Do not freeze/commit its
+        // animation styles as part of the Detail exit lifecycle.
+        const effect = animation.effect;
+        const target = effect instanceof KeyframeEffect ? effect.target : null;
+        if (target instanceof Element && target.closest('.display-hamper-basket')) return;
+        try {
+          animation.commitStyles();
+        } catch {
+          // commitStyles is unavailable in some Web Animations implementations.
+        }
+        animation.cancel();
+      });
+      backdrop.getAnimations().forEach((animation) => animation.cancel());
+      const backdropExit = backdrop.animate(
+        [{ opacity: 1 }, { opacity: 0 }],
+        { duration: 210, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
+      );
+      const dialogExit = dialog.animate(
+        [{ opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }, { opacity: 0, transform: 'translate3d(0,3px,0) scale(.998)' }],
+        { duration: 210, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
+      );
+      await Promise.all([backdropExit.finished.catch(() => undefined), dialogExit.finished.catch(() => undefined)]);
+    }
+
     setDetail(null);
     setBasketExpanded(restoreBasket && lines.length > 0 ? restoreBasketExpandedRef.current : false);
     restoreBasketExpandedRef.current = false;

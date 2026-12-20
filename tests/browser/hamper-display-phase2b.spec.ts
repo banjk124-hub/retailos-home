@@ -106,6 +106,26 @@ async function settleBasketMotion(page: import('@playwright/test').Page) {
 }
 
 
+
+
+async function settleDisclosureLayout(disclosure: import('@playwright/test').Locator) {
+  await disclosure.evaluate(async (element) => {
+    // details::details-content may animate intrinsic block-size independently
+    // of the summary. Wait until its rendered geometry is stable before testing
+    // the parent Detail exit, otherwise the screenshot mixes two transitions.
+    let previous = -1;
+    let stableFrames = 0;
+    for (let frame = 0; frame < 90 && stableFrames < 4; frame += 1) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const height = element.getBoundingClientRect().height;
+      if (Math.abs(height - previous) < 0.5) stableFrames += 1;
+      else stableFrames = 0;
+      previous = height;
+    }
+    if (stableFrames < 4) throw new Error('Hamper Detail disclosure geometry did not settle before exit evidence capture.');
+  });
+}
+
 async function settleDialogMotion(page: import('@playwright/test').Page, dialog: import('@playwright/test').Locator) {
   await dialog.evaluate(async (element) => {
     await Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined)));
@@ -393,6 +413,7 @@ async function runHamperJourney(
   await basket.locator('.display-hamper-basket__summary').click();
   await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
 
+  const originalBasketNode = await basket.evaluateHandle((node) => node);
   await page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]').click();
   const detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
@@ -401,7 +422,30 @@ async function runHamperJourney(
   await expect(detail.locator('.display-hamper__detail-layout')).toHaveClass(new RegExp(platform === 'desktop' ? 'display-hamper__detail-layout--desktop' : 'display-hamper__detail-layout--mobile'));
   await expect(detail).toHaveAttribute('aria-modal', 'true');
   await expect(detail.locator('.display-hamper__detail-basket-rail .display-hamper-basket')).toHaveCount(1);
+  expect(await detail.locator('.display-hamper__detail-basket-rail .display-hamper-basket')
+    .evaluate((node, original) => node === original, originalBasketNode),
+    platform + ' Basket DOM identity is preserved when moving into Detail');
   await expect(detail.locator('.display-hamper__detail-content .display-hamper__sheet')).toBeVisible();
+  const semanticMotion = await detail.evaluate((dialog) => {
+    const sheet = dialog.querySelector<HTMLElement>('.display-hamper__sheet')!;
+    const name = sheet.querySelector<HTMLElement>('[data-detail-motion="product-name"]')!;
+    const stock = sheet.querySelector<HTMLElement>('[data-detail-motion="stock-state"]')!;
+    const toMilliseconds = (value: string) => {
+      const amount = Number.parseFloat(value);
+      return value.trim().endsWith('ms') ? amount : amount * 1000;
+    };
+    return {
+      surfaceDurationMs: toMilliseconds(getComputedStyle(sheet).animationDuration),
+      semanticDelayMs: toMilliseconds(getComputedStyle(name).animationDelay),
+      stockShadow: getComputedStyle(stock).boxShadow,
+      stockDotRadius: getComputedStyle(stock, '::before').borderRadius,
+    };
+  });
+  expect(semanticMotion.surfaceDurationMs, platform + ' Detail surface has a platform-owned entrance').toBeGreaterThan(0);
+  expect(semanticMotion.semanticDelayMs, platform + ' semantic content waits for the surface')
+    .toBeGreaterThanOrEqual(semanticMotion.surfaceDurationMs);
+  expect(semanticMotion.stockShadow, platform + ' stock state has no rectangular halo').toBe('none');
+  expect(semanticMotion.stockDotRadius, platform + ' stock state uses a circular signal').toBe('50%');
   const detailComposition = await detail.evaluate((dialog) => {
     const rail = dialog.querySelector<HTMLElement>('.display-hamper__detail-basket-rail');
     const content = dialog.querySelector<HTMLElement>('.display-hamper__detail-content');
@@ -862,13 +906,34 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
       action: animation('[data-detail-motion="primary-action"]'),
     };
   });
-  expect(motion.productName, 'Product name receives restrained typography motion').not.toBe('missing');
-  expect(motion.identifier, 'Product identifiers are addressable for data motion').not.toBe('missing');
+  expect(motion.productName, 'Product name receives restrained typography motion').not.toBe('none');
+  expect(motion.identifier, 'Product identifiers are addressable for data motion').not.toBe('none');
   expect(motion.price, 'Price value receives numeric emphasis').not.toBe('none');
   expect(motion.stock, 'Stock state receives its own availability signal').not.toBe('none');
-  expect(motion.disclosure, 'Disclosure remains structurally stable rather than receiving decorative entrance motion').toBe('none');
-  expect(motion.action, 'Primary action remains stable while product facts resolve').toBe('none');
+  expect(motion.disclosure, 'Disclosure remains native and content-driven').toBe('none');
+  expect(motion.action, 'Primary action receives a restrained readiness cue').not.toBe('none');
+  const motionTiming = await detail.evaluate((dialog) => {
+    const sheet = dialog.querySelector<HTMLElement>('.display-hamper__sheet')!;
+    const name = sheet.querySelector<HTMLElement>('[data-detail-motion="product-name"]')!;
+    const stock = sheet.querySelector<HTMLElement>('[data-detail-motion="stock-state"]')!;
+    const toMilliseconds = (value: string) => {
+      const amount = Number.parseFloat(value);
+      return value.trim().endsWith('ms') ? amount : amount * 1000;
+    };
+    return {
+      surfaceDurationMs: toMilliseconds(getComputedStyle(sheet).animationDuration),
+      contentDelayMs: toMilliseconds(getComputedStyle(name).animationDelay),
+      stockShadow: getComputedStyle(stock).boxShadow,
+      stockDotRadius: getComputedStyle(stock, '::before').borderRadius,
+    };
+  });
+  expect(motionTiming.surfaceDurationMs, 'The Detail surface has its own entrance transition').toBeGreaterThan(0);
+  expect(motionTiming.contentDelayMs, 'Semantic content waits for the surface transition')
+    .toBeGreaterThanOrEqual(motionTiming.surfaceDurationMs);
+  expect(motionTiming.stockShadow, 'Stock state does not use a rectangular halo').toBe('none');
+  expect(motionTiming.stockDotRadius, 'Stock state uses a circular semantic indicator').toBe('50%');
   const basket = detail.locator('.display-hamper-basket');
+  const originalBasketNode = await basket.evaluateHandle((node) => node);
   const summary = basket.locator('.display-hamper-basket__summary');
   await expect(basket).toBeVisible();
   // Geometry is measured after the approved entrance choreography settles, not mid-translateY.
@@ -1073,9 +1138,18 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   await expect(exitingDetail).toHaveCount(0);
   const dock = page.locator('.display-hamper-basket[data-basket-platform="mobile"]');
   await expect(dock).toBeVisible();
+  expect(await dock.evaluate((node, original) => node === original, originalBasketNode),
+    'Mobile Basket DOM identity is preserved when returning to Dock');
   // The dock re-enters after Detail closes. Measure its settled layout, not an in-flight reveal transform.
   await settleBasketMotion(page);
   await expect(dock.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
+  await expect(dock, 'Returning to Dock clears the Detail presentation state').not.toHaveClass(/is-detail-context/);
+  await expect.poll(() => dock.evaluate((element) => (element as HTMLElement).style.getPropertyValue('box-shadow')), {
+    message: 'Detail exit does not persist an inline shadow on the independently-owned Basket',
+  }).toBe('');
+  await expect.poll(() => dock.evaluate((element) => getComputedStyle(element).boxShadow), {
+    message: 'Dock surface returns to its flat shadow-free presentation',
+  }).toBe('none');
   const dockGeometry = await dock.evaluate((element) => {
     const root = element.getBoundingClientRect();
     const summary = element.querySelector('.display-hamper-basket__summary')!.getBoundingClientRect();
@@ -1138,6 +1212,185 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   expect(finalResultGeometry.lastResultBottom, 'Last Mobile result can be brought fully above the fixed Basket dock').toBeLessThanOrEqual(finalResultGeometry.dockTop - 8);
 });
 
+
+
+test('Hamper Detail exits through Escape and backdrop without remounting Basket on Mobile and Desktop', async ({ page }, testInfo) => {
+  test.setTimeout(180_000);
+  const evidence: Array<Record<string, unknown>> = [];
+
+  for (const platform of ['desktop', 'mobile'] as const) {
+    for (const trigger of ['escape', 'backdrop'] as const) {
+      const viewport = platform === 'desktop' ? { width: 1440, height: 900 } : { width: 390, height: 844 };
+      await emulatePlatform(page, platform, viewport.width, viewport.height);
+      await seedAuthenticatedSession(page);
+      await page.setViewportSize(viewport);
+      await page.goto('./', { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('.home-main')).toBeVisible();
+
+      const fixture = await seedHamperFixture(page, 36);
+      await page.locator('.seasonal-launcher--tet').click();
+      await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+      await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+      await page.locator('.hamper-capability--display').click();
+      await expect(page.locator('.display-hamper')).toBeVisible();
+
+      const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
+      await search.fill('HMP PHASE 2B PRODUCT');
+      const first = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
+      await expect(first).toBeVisible();
+      await first.click();
+      let detail = page.getByRole('dialog', { name: fixture.productName });
+      await expect(detail).toBeVisible();
+      await detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' }).click();
+      await expect(detail).toHaveCount(0);
+
+      await search.fill('HMP PHASE 2B SECOND PRODUCT');
+      const second = page.locator('.display-hamper__result').filter({ hasText: 'HMP PHASE 2B SECOND PRODUCT' });
+      await expect(second).toBeVisible();
+      await second.click();
+      detail = page.getByRole('dialog', { name: 'HMP PHASE 2B SECOND PRODUCT' });
+      await expect(detail).toBeVisible();
+      await settleDialogMotion(page, detail);
+
+      const basket = page.locator('.display-hamper-basket');
+      await expect(basket).toBeVisible();
+      const basketIdentity = await basket.evaluateHandle((node) => node);
+
+      // Exercise the most demanding composition: expanded Basket plus expanded
+      // product disclosure, not merely the compact Detail state.
+      await basket.locator('.display-hamper-basket__summary').click();
+      await settleBasketMotion(page);
+      await expect(basket.locator('.display-hamper-basket__panel')).toBeVisible();
+      const disclosure = detail.locator('.display-hamper__detail-disclosure');
+      await expect(disclosure).toBeVisible();
+      await disclosure.locator(':scope > summary').click();
+      await expect(disclosure).toHaveAttribute('open', '');
+      await settleDisclosureLayout(disclosure);
+      await expect(detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' })).toBeVisible();
+
+      const before = await detail.evaluate((dialog) => {
+        const rect = dialog.getBoundingClientRect();
+        const sheet = dialog.querySelector<HTMLElement>('.display-hamper__sheet')!.getBoundingClientRect();
+        const basketNode = dialog.querySelector<HTMLElement>('.display-hamper-basket')!;
+        const panel = basketNode.querySelector<HTMLElement>('.display-hamper-basket__panel')!;
+        const disclosureNode = dialog.querySelector<HTMLElement>('.display-hamper__detail-disclosure')!;
+        const disclosureContent = disclosureNode.getBoundingClientRect();
+        const basketRect = basketNode.getBoundingClientRect();
+        const panelRect = panel.getBoundingClientRect();
+        return {
+          dialog: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+          sheet: { x: sheet.x, y: sheet.y, width: sheet.width, height: sheet.height },
+          basket: { x: basketRect.x, y: basketRect.y, width: basketRect.width, height: basketRect.height },
+          basketPanel: { x: panelRect.x, y: panelRect.y, width: panelRect.width, height: panelRect.height, scrollHeight: panel.scrollHeight, clientHeight: panel.clientHeight },
+          disclosure: { x: disclosureContent.x, y: disclosureContent.y, width: disclosureContent.width, height: disclosureContent.height, open: disclosureNode.hasAttribute('open') },
+          hasBasket: dialog.getAttribute('data-detail-has-basket'),
+          viewport: { width: innerWidth, height: innerHeight },
+          horizontalOverflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) > innerWidth,
+        };
+      });
+      expect(before.disclosure.open, `${platform}: expanded disclosure is part of exit evidence`).toBe(true);
+      expect(before.basketPanel.height, `${platform}: expanded Basket panel has measurable height`).toBeGreaterThan(0);
+      expect(before.horizontalOverflow, `${platform}: expanded Detail composition has no horizontal overflow`).toBe(false);
+
+      const evidenceName = `hamper-detail-exit-${platform}-${trigger}`;
+      const screenshotPath = testInfo.outputPath(`${evidenceName}.png`);
+      await page.screenshot({ path: screenshotPath, fullPage: false });
+      await writeFile(testInfo.outputPath(`${evidenceName}.json`), JSON.stringify({
+        platform, trigger, viewport, fixture: fixture.releaseId, before,
+      }, null, 2));
+      evidence.push({ platform, trigger, viewport, before, screenshot: screenshotPath });
+
+      const exitingDetail = page.locator('.display-hamper__detail-dialog');
+      if (trigger === 'escape') {
+        await page.keyboard.press('Escape');
+      } else {
+        await page.locator('.display-hamper__detail-backdrop').evaluate((element) => {
+          element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+        });
+      }
+
+      await expect(exitingDetail).toHaveAttribute('data-detail-closing', 'true');
+      await expect.poll(() => exitingDetail.evaluate((dialog) => dialog.getAnimations().some((animation) => animation.playState === 'running'))).toBe(true);
+      // Capture a real intermediate animation frame. Do not disable animations
+      // for this screenshot: Playwright would fast-forward them and hide defects.
+      await page.waitForTimeout(55);
+      const exitFramePath = testInfo.outputPath(`${evidenceName}-exit-frame.png`);
+      const exitState = await exitingDetail.evaluate((dialog) => {
+        const rect = dialog.getBoundingClientRect();
+        const basketNode = dialog.querySelector<HTMLElement>('.display-hamper-basket')!;
+        const basketRect = basketNode.getBoundingClientRect();
+        const sheet = dialog.querySelector<HTMLElement>('.display-hamper__sheet')!;
+        const sheetRect = sheet.getBoundingClientRect();
+        return {
+          opacity: Number(getComputedStyle(dialog).opacity),
+          transform: getComputedStyle(dialog).transform,
+          basketCount: dialog.querySelectorAll('.display-hamper-basket').length,
+          basketRect: { x: basketRect.x, y: basketRect.y, width: basketRect.width, height: basketRect.height },
+          sheetRect: { x: sheetRect.x, y: sheetRect.y, width: sheetRect.width, height: sheetRect.height },
+          runningSurfaceAnimations: dialog.getAnimations().filter((animation) => animation.playState === 'running').length,
+          runningChildAnimations: sheet.getAnimations({ subtree: true })
+            .filter((animation) => animation.playState === 'running').length,
+          dialogRect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+        };
+      });
+      await page.screenshot({ path: exitFramePath, fullPage: false });
+      expect(exitState.opacity, `${platform}/${trigger}: intermediate Detail frame remains visible during exit`).toBeGreaterThan(0);
+      expect(exitState.opacity, `${platform}/${trigger}: intermediate Detail frame is not a frozen fully opaque surface`).toBeLessThan(1);
+      expect(exitState.runningSurfaceAnimations, `${platform}/${trigger}: exactly the surface exit remains active`).toBeGreaterThan(0);
+      expect(exitState.basketCount, `${platform}/${trigger}: Basket remains in the Detail composition during exit`).toBe(1);
+      expect(exitState.runningChildAnimations, `${platform}/${trigger}: child motion is frozen while the surface exits`).toBe(0);
+      await writeFile(testInfo.outputPath(`${evidenceName}-exit-frame.json`), JSON.stringify(exitState, null, 2));
+      evidence.push({ platform, trigger, exitState, exitFrame: exitFramePath });
+      await expect(exitingDetail).toHaveCount(0);
+      await expect(page.locator('.display-hamper-basket')).toBeVisible();
+      expect(await basketIdentity.evaluate((node) => node.isConnected), `${platform}/${trigger}: Basket DOM identity survives Detail exit`).toBe(true);
+      await settleBasketMotion(page);
+      await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      const dockState = await basket.evaluate((node) => {
+        const rect = node.getBoundingClientRect();
+        const summary = node.querySelector<HTMLElement>('.display-hamper-basket__summary');
+        if (!summary) throw new Error('Basket summary is missing after Detail exit.');
+        const summaryRect = summary.getBoundingClientRect();
+        const centerX = summaryRect.left + summaryRect.width / 2;
+        const centerY = summaryRect.top + summaryRect.height / 2;
+        const hit = document.elementFromPoint(centerX, centerY);
+        return {
+          basket: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height },
+          summary: { left: summaryRect.left, top: summaryRect.top, right: summaryRect.right, bottom: summaryRect.bottom, width: summaryRect.width, height: summaryRect.height },
+          viewport: { width: innerWidth, height: innerHeight },
+          summaryHitTarget: Boolean(hit && (hit === summary || summary.contains(hit))),
+          expanded: node.classList.contains('is-expanded'),
+          horizontalOverflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) > innerWidth,
+        };
+      });
+      expect(dockState.basket.width, `${platform}/${trigger}: restored Basket has measurable width`).toBeGreaterThan(0);
+      expect(dockState.basket.height, `${platform}/${trigger}: restored Basket has measurable height`).toBeGreaterThan(0);
+      expect(dockState.basket.left, `${platform}/${trigger}: restored Basket stays inside the left viewport edge`).toBeGreaterThanOrEqual(-1);
+      expect(dockState.basket.right, `${platform}/${trigger}: restored Basket stays inside the right viewport edge`).toBeLessThanOrEqual(dockState.viewport.width + 1);
+      expect(dockState.summary.top, `${platform}/${trigger}: Basket summary stays inside the top viewport edge`).toBeGreaterThanOrEqual(-1);
+      expect(dockState.summary.bottom, `${platform}/${trigger}: Basket summary stays inside the bottom viewport edge`).toBeLessThanOrEqual(dockState.viewport.height + 1);
+      expect(dockState.summaryHitTarget, `${platform}/${trigger}: no overlay intercepts the Basket summary hit target`).toBe(true);
+      expect(dockState.horizontalOverflow, `${platform}/${trigger}: restored Dock has no horizontal overflow`).toBe(false);
+      await writeFile(testInfo.outputPath(`${evidenceName}-dock-after-exit.json`), JSON.stringify(dockState, null, 2));
+      evidence.push({ platform, trigger, dockState });
+      const restoredSummary = basket.locator('.display-hamper-basket__summary');
+      // Detail was opened from an expanded Basket. The Workspace must restore
+      // that exact state when returning to Dock; do not click-toggle it open
+      // before asserting the restored state, or the test reverses its own setup.
+      await expect(basket).toHaveClass(/is-expanded/);
+      await expect(restoredSummary).toHaveAttribute('aria-expanded', 'true');
+      await expect(basket.locator('.display-hamper-basket__panel')).toBeVisible();
+      await restoredSummary.click();
+      await expect(basket).not.toHaveClass(/is-expanded/);
+      await expect(restoredSummary).toHaveAttribute('aria-expanded', 'false');
+      await restoredSummary.click();
+      await expect(basket).toHaveClass(/is-expanded/);
+      await expect(restoredSummary).toHaveAttribute('aria-expanded', 'true');
+    }
+  }
+
+  await writeFile(testInfo.outputPath('hamper-detail-exit-evidence.json'), JSON.stringify(evidence, null, 2));
+});
 
 test('Hamper Desktop Product Detail keeps one sheet width with and without a Basket', async ({ page }) => {
   test.setTimeout(90_000);

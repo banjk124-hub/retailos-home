@@ -547,3 +547,15 @@ The manifest currently requests `standalone`; physical iOS Safari and Android Ch
 - Responsive Basket sizing rules are scoped to `data-basket-platform="mobile"` so narrow CSS width alone does not convert a Desktop-capability Basket into the Mobile dock.
 - Mobile result content remains in the existing continuous workspace scroll. The workspace's existing bottom padding reserves the compact Dock footprint; no second nested results scroll or extra spacer is introduced.
 - Browser regression evidence now checks Detail-context panel allocation and the workspace scroll owner in addition to flush-bottom Dock geometry.
+
+
+## 7. ED-RECON — Detail / Basket lifecycle (2026-12-20)
+
+**Implementation:** PR #404 branch `fix/ed-recon-hamper-lifecycle-coordinator`; exact implementation head before documentation consolidation `1bf0eaaa4ef04c1ad9de3413ca6ae854210f9180`.
+
+- PR #403 is the documentation-only pre-fix audit baseline. Its original audit is carried forward unchanged at [ED-RECON audit](../../ED/ED-RECON-HAMPER-LIFECYCLE-AUDIT.md); its “not implemented” statements describe the historical baseline.
+- PR #404 implements one persistent Basket portal host, one Workspace-owned Detail close coordinator, semantic surface-first Detail motion, target-level live fact animation and reduced-motion handling. Details and verification boundaries: [ED-RECON-01](./ED-RECON-01-DETAIL-BASKET-LIFECYCLE.md).
+- Exact-head CI #4587 succeeded on the runtime-only head `1bf0eaaa4ef04c1ad9de3413ca6ae854210f9180`. This is pre-documentation evidence, not validation of the final consolidated head; a new CI run is required after documentation synchronization.
+- Browser evidence reviewed: 16 geometry cases without horizontal overflow/duplicate-ID findings; 4/4 Desktop/Mobile Escape/backdrop exit paths preserve Basket identity, freeze child Detail motion during surface exit and restore the expanded Dock with a working hit target.
+- Physical iOS/Android, Tablet, assistive technology, complete keyboard/focus and owner visual acceptance remain open. Do not mark the entire Display experience or VS-01B-02 complete based on this lifecycle slice.
+- No Hamper business model, Working State schema, persistence, price/stock calculation, Review/Commit semantics, backend or Production change is part of this slice.

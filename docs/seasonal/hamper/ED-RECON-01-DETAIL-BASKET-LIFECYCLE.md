@@ -1,0 +1,71 @@
+# ED-RECON-01 — Hamper Detail / Basket Lifecycle
+
+**Status:** Runtime lifecycle and semantic Detail motion implemented; automated browser evidence reviewed. Physical-device and broader accessibility acceptance remain open.  
+**Scope:** Display Hamper Product Detail, Basket host/context handoff, close lifecycle, semantic motion and responsive browser regression evidence.  
+**Implementation PR:** [#404](https://github.com/banjk124-hub/retailos-home/pull/404).  
+**Historical audit PR:** [#403](https://github.com/banjk124-hub/retailos-home/pull/403), consolidated into #404; its original audit remains unchanged at [ED-RECON-HAMPER-LIFECYCLE-AUDIT.md](../../ED/ED-RECON-HAMPER-LIFECYCLE-AUDIT.md).
+
+## 1. Outcome and authority
+
+The reconnaissance document records the pre-implementation source state. Its findings are historical baseline evidence. This document records the implemented contract and the verification boundary. It does not supersede the Hamper business model, VS-01B-02, PCR-01 or the feature Experience Design authority; it refines the Detail/Basket lifecycle within those contracts.
+
+## 2. Runtime ownership contract
+
+| Concern | Current owner / invariant |
+|---|---|
+| Business state | `DisplayHamperWorkspace`; one source of truth for lines, quantity, price/stock projection, collection and Working State callbacks. |
+| Basket component identity | One persistent portal host; DOM outlet moves between Dock and Detail without changing the Basket React instance. |
+| Detail open/close lifecycle | One Workspace-owned coordinator; all dismissal triggers converge on one idempotent exit sequence. |
+| Presentation | `DisplayHamperPresentation` owns presentation slots/outlets, not a competing close animation. |
+| Platform geometry | Mobile and Desktop use separate surface rules and acceptance assertions; shared business behavior is not duplicated. |
+| Motion | Surface transition owns sheet/backdrop geometry; semantic leaf motion begins after surface entrance; WAAPI updates cancel prior effects on the same target. |
+
+## 3. Close and state invariants
+
+- Close button, backdrop dismissal and Escape use the same Workspace close coordinator.
+- Closing marks the Detail surface as closing, prevents further interaction, freezes descendant Detail motion, runs one surface exit, and commits the closed state once.
+- Basket remains a single DOM/component instance through Dock → Detail → Dock. Its line data and expanded state survive the handoff.
+- Returning to Dock restores the previously expanded Basket state; the summary remains visible, within viewport bounds and hit-testable.
+- Add-to-Hamper remains a business action, not a dismissal shortcut. It preserves the existing add/quantity/price/stock/Working State/Commit semantics and uses the Workspace close lifecycle after accepted completion.
+- Reduced Motion remains respected by the presentation contract; this CI evidence does not substitute for assistive-technology or physical-device validation.
+
+## 4. Semantic Detail motion contract
+
+1. Mobile and Desktop have distinct surface entrance choreography.
+2. Semantic content motion is delayed until the corresponding surface entrance duration has elapsed.
+3. Product name, identifiers, price, stock state, promotion context and primary action use element-specific motion roles.
+4. Disclosure remains native and content-driven; it is not given decorative entrance animation.
+5. Stock availability is represented by a circular semantic indicator, not a rectangular halo/box shadow.
+6. Live price/stock/promotion updates target semantic leaf nodes. Before a new WAAPI effect starts, the previous effect on that target is cancelled; CSS and WAAPI must not simultaneously own the same property on the same element.
+7. Reduced Motion disables spatial/animated choreography for the covered elements.
+
+## 5. Source map
+
+- `src/features/seasonal/hamper/DisplayHamperPresentation.tsx` — stable Dock/Detail portal outlets; delegates close requests to Workspace.
+- `src/features/seasonal/hamper/DisplayHamperWorkspace.tsx` — single Detail close coordinator and semantic live-fact animation targets.
+- `src/features/seasonal/hamper/display-hamper-workspace.css` — canonical Detail surface/semantic motion contract and reduced-motion rules.
+- `tests/browser/hamper-display-phase2b.spec.ts` — lifecycle identity, semantic motion, exit paths and restored Dock interaction assertions.
+- `.github/workflows/ci.yml` — retains geometry and Detail-exit evidence artifacts.
+
+## 6. Verification record
+
+- Exact implementation head before documentation consolidation: `1bf0eaaa4ef04c1ad9de3413ca6ae854210f9180`.
+- Exact-head CI [#4587](https://github.com/banjk124-hub/retailos-home/actions/runs/50633978882) completed SUCCESS on that SHA.
+- Browser suite covers Desktop 1440×900 and Mobile 390×844, including Escape and backdrop dismissal on both platforms, expanded Basket plus expanded Detail disclosure, intermediate exit frames, Basket DOM identity, Dock geometry/hit testing and expand/collapse interaction after return.
+- Reviewed geometry evidence: 16 viewport records with no horizontal overflow or duplicate-ID findings in the captured set.
+- Reviewed exit evidence: all four Desktop/Mobile × Escape/backdrop paths retained one Basket node, kept the surface exit active while child Detail animations were frozen, and restored the Dock with the expected expanded state and working summary hit target.
+- The CI run above predates the documentation-only consolidation commits. A new exact-head CI run is required after the documentation changes; do not treat #4587 as validation of the final consolidated head.
+
+## 7. Acceptance boundary / remaining work
+
+**Verified by browser automation:** the tested Desktop/Mobile journeys, tested Escape/backdrop close paths, semantic surface-first timing, Basket identity, tested geometry and post-exit Basket interaction.
+
+**Not claimed complete:** physical iOS Safari/Android Chrome, all viewport/device/browser combinations, Tablet approval, VoiceOver/TalkBack, full keyboard/focus restoration and nested modal accessibility, comprehensive Reduced Motion device review, full business journey acceptance, or owner visual sign-off. Any additional acceptance requirement in VS-01B-02 and PCR-01 remains authoritative.
+
+## 8. Non-regression constraints
+
+- No changes to Hamper business rules, Working State persistence schema, price/stock calculation, collection resolution, Review or Commit semantics.
+- No duplicate Basket controller/state store for Mobile/Desktop.
+- No CSS patch stacking to hide React ownership/lifecycle defects.
+- No simultaneous animation writers for the same element/property.
+- No forced synchronization or new backend/data dependency is introduced by this slice.

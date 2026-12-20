@@ -177,3 +177,10 @@ Historical audits, retired proposals, phase records and session logs preserve ev
 - Exact-head RetailOS CI #2852 / run `47639263158` passed on HEAD `d4ba776652be4a1d1b870a7ed5c8d5e4fbd451b7`. Runtime artifact `15982962473`; bundle artifact `15983022161`.
 - See `PS_08_HOME_SOURCE_AUDIT.md` §8 for source scope, Shell reservation values, browser evidence, bundle delta and outstanding physical-device limits.
 - Next: PS-08C Home composition. PR remains Draft/Open; no merge or Production deployment.
+
+
+## ED-RECON — Hamper Detail / Basket lifecycle
+
+- The original pre-fix reconnaissance is preserved as historical evidence in [ED-RECON audit](../ED/ED-RECON-HAMPER-LIFECYCLE-AUDIT.md).
+- The implemented lifecycle, semantic motion contract, source map, exact-head CI evidence and remaining acceptance gates are recorded in [ED-RECON-01 — Detail / Basket Lifecycle](../seasonal/hamper/ED-RECON-01-DETAIL-BASKET-LIFECYCLE.md).
+- PR #403's audit document and PR #404's runtime/test changes are consolidated into PR #404. This record refines, but does not replace, Hamper business, VS-01B-02, PCR-01 or feature ED authorities.
