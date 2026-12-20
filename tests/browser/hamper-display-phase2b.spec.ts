@@ -845,6 +845,9 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
 
   const detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
+  const revealNames = await detail.locator('.display-hamper__sheet [data-detail-motion]').evaluateAll((elements) => elements.map((element) => getComputedStyle(element).animationName));
+  expect(revealNames.length, 'Detail exposes semantic reveal targets').toBeGreaterThanOrEqual(5);
+  expect(revealNames.every((name) => name !== 'none'), 'Each Detail information group receives its reveal motion').toBe(true);
   const basket = detail.locator('.display-hamper-basket');
   const summary = basket.locator('.display-hamper-basket__summary');
   await expect(basket).toBeVisible();
@@ -1118,7 +1121,7 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
     const basket = element.querySelector('.display-hamper-basket')!.getBoundingClientRect();
     return {
       dialog: { left: dialog.left, right: dialog.right, bottom: dialog.bottom },
-      sheet: { left: sheet.left, right: sheet.right, bottom: sheet.bottom, width: sheet.width },
+      sheet: { left: sheet.left, right: sheet.right, top: sheet.top, bottom: sheet.bottom, width: sheet.width },
       rail: { left: rail.left, right: rail.right, bottom: rail.bottom, width: rail.width },
       basket: { left: basket.left, right: basket.right, bottom: basket.bottom, width: basket.width, height: basket.height },
       dialogWidth: dialog.width, sheetWidth: sheet.width, railWidth: rail.width,
