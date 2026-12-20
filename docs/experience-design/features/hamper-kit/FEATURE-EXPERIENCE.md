@@ -503,9 +503,9 @@ Implementation and evidence: [ED-RECON-01 — Detail / Basket Lifecycle](../../.
 
 The Mobile Product Detail and Basket are one coordinated viewport composition, not independent overlays and not a sequential stack that can overflow the viewport.
 
-- The Basket summary is anchored to the bottom of the Detail dialog, above the device safe area.
-- The Basket rail sits immediately above the bottom-anchored Product Detail sheet. Its summary is at the top of the rail; the expanded line panel opens below the summary, toward Detail.
-- Expanding Basket increases the rail's in-flow height and pushes the Detail sheet down while reducing its available height. Detail content and Basket lines scroll independently inside their own bounded regions.
+- The Basket rail is the first visual surface in the Detail composition, directly above the Product Detail sheet. The Detail sheet fills the remaining space and is anchored to the bottom safe-area boundary.
+- The Basket summary is at the top of its rail; the expanded line panel opens below the summary, toward Detail.
+- Expanding Basket increases the rail's in-flow height and pushes the Detail sheet down while reducing its available height. The Detail sheet uses a column layout with the primary Add action anchored at its lower edge when spare height exists; long Detail content scrolls inside the sheet. Basket lines scroll independently inside their capped panel.
 - Expanding product disclosure does not reorder or displace the Basket. Both surfaces remain visible within the viewport and independently operable.
 - The Basket panel must not be absolutely overlaid across the Detail content in this context. Its height participates in the shared layout.
 - Mobile disclosure animation must have a Safari/iOS-compatible fallback when `details::details-content` is unsupported. Reduced Motion disables both paths.
