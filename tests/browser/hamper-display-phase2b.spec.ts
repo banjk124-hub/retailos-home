@@ -106,6 +106,26 @@ async function settleBasketMotion(page: import('@playwright/test').Page) {
 }
 
 
+
+
+async function settleDisclosureLayout(disclosure: import('@playwright/test').Locator) {
+  await disclosure.evaluate(async (element) => {
+    // details::details-content may animate intrinsic block-size independently
+    // of the summary. Wait until its rendered geometry is stable before testing
+    // the parent Detail exit, otherwise the screenshot mixes two transitions.
+    let previous = -1;
+    let stableFrames = 0;
+    for (let frame = 0; frame < 90 && stableFrames < 4; frame += 1) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const height = element.getBoundingClientRect().height;
+      if (Math.abs(height - previous) < 0.5) stableFrames += 1;
+      else stableFrames = 0;
+      previous = height;
+    }
+    if (stableFrames < 4) throw new Error('Hamper Detail disclosure geometry did not settle before exit evidence capture.');
+  });
+}
+
 async function settleDialogMotion(page: import('@playwright/test').Page, dialog: import('@playwright/test').Locator) {
   await dialog.evaluate(async (element) => {
     await Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined)));
@@ -1245,6 +1265,7 @@ test('Hamper Detail exits through Escape and backdrop without remounting Basket 
       await expect(disclosure).toBeVisible();
       await disclosure.locator(':scope > summary').click();
       await expect(disclosure).toHaveAttribute('open', '');
+      await settleDisclosureLayout(disclosure);
       await expect(detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' })).toBeVisible();
 
       const before = await detail.evaluate((dialog) => {
@@ -1323,7 +1344,41 @@ test('Hamper Detail exits through Escape and backdrop without remounting Basket 
       await expect(exitingDetail).toHaveCount(0);
       await expect(page.locator('.display-hamper-basket')).toBeVisible();
       expect(await basketIdentity.evaluate((node) => node.isConnected), `${platform}/${trigger}: Basket DOM identity survives Detail exit`).toBe(true);
-      expect(await page.locator('.display-hamper-basket').evaluate((node) => node.getBoundingClientRect().width)).toBeGreaterThan(0);
+      await settleBasketMotion(page);
+      await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      const dockState = await basket.evaluate((node) => {
+        const rect = node.getBoundingClientRect();
+        const summary = node.querySelector<HTMLElement>('.display-hamper-basket__summary');
+        if (!summary) throw new Error('Basket summary is missing after Detail exit.');
+        const summaryRect = summary.getBoundingClientRect();
+        const centerX = summaryRect.left + summaryRect.width / 2;
+        const centerY = summaryRect.top + summaryRect.height / 2;
+        const hit = document.elementFromPoint(centerX, centerY);
+        return {
+          basket: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height },
+          summary: { left: summaryRect.left, top: summaryRect.top, right: summaryRect.right, bottom: summaryRect.bottom, width: summaryRect.width, height: summaryRect.height },
+          viewport: { width: innerWidth, height: innerHeight },
+          summaryHitTarget: Boolean(hit && (hit === summary || summary.contains(hit))),
+          expanded: node.classList.contains('is-expanded'),
+          horizontalOverflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) > innerWidth,
+        };
+      });
+      expect(dockState.basket.width, `${platform}/${trigger}: restored Basket has measurable width`).toBeGreaterThan(0);
+      expect(dockState.basket.height, `${platform}/${trigger}: restored Basket has measurable height`).toBeGreaterThan(0);
+      expect(dockState.basket.left, `${platform}/${trigger}: restored Basket stays inside the left viewport edge`).toBeGreaterThanOrEqual(-1);
+      expect(dockState.basket.right, `${platform}/${trigger}: restored Basket stays inside the right viewport edge`).toBeLessThanOrEqual(dockState.viewport.width + 1);
+      expect(dockState.summary.top, `${platform}/${trigger}: Basket summary stays inside the top viewport edge`).toBeGreaterThanOrEqual(-1);
+      expect(dockState.summary.bottom, `${platform}/${trigger}: Basket summary stays inside the bottom viewport edge`).toBeLessThanOrEqual(dockState.viewport.height + 1);
+      expect(dockState.summaryHitTarget, `${platform}/${trigger}: no overlay intercepts the Basket summary hit target`).toBe(true);
+      expect(dockState.horizontalOverflow, `${platform}/${trigger}: restored Dock has no horizontal overflow`).toBe(false);
+      await writeFile(testInfo.outputPath(`${evidenceName}-dock-after-exit.json`), JSON.stringify(dockState, null, 2));
+      evidence.push({ platform, trigger, dockState });
+      const restoredSummary = basket.locator('.display-hamper-basket__summary');
+      await restoredSummary.click();
+      await expect(basket).toHaveClass(/is-expanded/);
+      await expect(basket.locator('.display-hamper-basket__panel')).toBeVisible();
+      await restoredSummary.click();
+      await expect(basket).not.toHaveClass(/is-expanded/);
     }
   }
 
