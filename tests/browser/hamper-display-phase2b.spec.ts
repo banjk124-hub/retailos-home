@@ -1008,6 +1008,8 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
         const panelRect = element.querySelector<HTMLElement>('.display-hamper-basket__panel')!.getBoundingClientRect();
         return {
           layoutOverflowY: getComputedStyle(layout).overflowY,
+          layoutPaddingBottom: getComputedStyle(layout).paddingBottom,
+          sheetPaddingBottom: getComputedStyle(element.querySelector<HTMLElement>('.display-hamper__sheet')!).paddingBottom,
           contentBottom: content.getBoundingClientRect().bottom,
           railTop: rail.getBoundingClientRect().top,
           compositionDirection: getComputedStyle(composition).flexDirection,
@@ -1020,6 +1022,8 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
         };
       });
       expect(denseState.layoutOverflowY).toBe('auto');
+      expect(denseState.layoutPaddingBottom).toBe('16px');
+      expect(denseState.sheetPaddingBottom).toBe('34px');
       expect(denseState.railTop).toBeGreaterThanOrEqual(denseState.contentBottom - 1);
       expect(denseState.compositionDirection).toBe('column');
       expect(denseState.panelTop).toBeGreaterThanOrEqual(denseState.summaryBottom - 1);
