@@ -538,15 +538,7 @@
   margin: 0;
 }
 
-/* Mobile Detail allocates from the safe-area-bounded parent{
-  display: flex;
-  align-self: stretch;
-  flex: 0 0 auto;
-  height: auto;
-  max-height: 38%;
-  min-height: 0;
-  overflow: hidden;
-}
+/* Mobile rail sizing is owned by the consolidated Detail composition contract below. */
 
 
 /* Progressive disclosure: keep decision-critical product facts and Add action visible.
