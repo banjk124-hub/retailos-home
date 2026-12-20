@@ -128,7 +128,7 @@ function DisplayHamperExperienceView({
       observer.disconnect();
       workspace.style.removeProperty('--display-hamper-mobile-dock-height');
     };
-  }, [platform, lines.length]);
+  }, [platform, lines.length, Boolean(detail)]);
 
   return (
     <div className="display-hamper" data-platform={platform} aria-busy={!workingStateReady || savingWorkingState}>
