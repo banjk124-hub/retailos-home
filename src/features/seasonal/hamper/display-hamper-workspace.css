@@ -887,7 +887,9 @@
   overflow: hidden;
 }
 .display-hamper__detail-layout--mobile .display-hamper__sheet {
-  flex: 0 1 auto;
+  /* The sheet must fill the remaining Detail region, not sit at its bottom
+     with an empty flex gap above it. It shrinks as the Basket rail expands. */
+  flex: 1 1 0;
   min-height: 0;
   max-height: 100%;
   overflow-x: hidden;
