@@ -559,3 +559,16 @@ The manifest currently requests `standalone`; physical iOS Safari and Android Ch
 - Browser evidence reviewed: 16 geometry cases without horizontal overflow/duplicate-ID findings; 4/4 Desktop/Mobile Escape/backdrop exit paths preserve Basket identity, freeze child Detail motion during surface exit and restore the expanded Dock with a working hit target.
 - Physical iOS/Android, Tablet, assistive technology, complete keyboard/focus and owner visual acceptance remain open. Do not mark the entire Display experience or VS-01B-02 complete based on this lifecycle slice.
 - No Hamper business model, Working State schema, persistence, price/stock calculation, Review/Commit semantics, backend or Production change is part of this slice.
+
+
+## 8. Mobile dual-sheet correction — implementation pending exact-head CI
+
+Owner-provided iPhone evidence identified a severe composition defect in the earlier implementation: Basket was placed at the top of the Detail dialog, and the combined expanded Basket + disclosure state could push the Basket below the viewport.
+
+The follow-up correction on the current review branch changes Mobile only:
+- Detail composition is bottom-anchored with the Basket rail after the Detail sheet in visual order.
+- Basket expansion now consumes actual rail height and flexes the Detail sheet, instead of floating as an independent overlay.
+- Disclosure expansion scrolls within the Detail sheet and no longer triggers a Dense-mode reorder that ejects the Basket.
+- A fallback disclosure transition is provided for browsers lacking `details::details-content`; Reduced Motion is preserved.
+
+Automated browser assertions have been updated for the new geometry. These changes are not yet accepted: a fresh exact-head CI run and review of its screenshots/geometry artifacts are required. Physical iOS Safari confirmation remains open.
