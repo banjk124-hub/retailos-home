@@ -55,12 +55,15 @@ jobs:
       - name: Run Data Platform IndexedDB and recovery runtime tests
         run: npm run test:data-platform
 
-      - name: Upload Hamper Phase 2B geometry evidence
+      - name: Upload Hamper Phase 2B geometry and Detail exit evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: hamper-phase2b-geometry
-          path: test-results/**/hamper-phase2b/**
+          path: |
+            test-results/**/hamper-phase2b/**
+            test-results/**/hamper-detail-exit-*
+            test-results/**/hamper-detail-exit-evidence.json
           if-no-files-found: warn
 
 
