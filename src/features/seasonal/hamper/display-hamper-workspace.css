@@ -887,14 +887,21 @@
   overflow: hidden;
 }
 .display-hamper__detail-layout--mobile .display-hamper__sheet {
-  /* The sheet must fill the remaining Detail region, not sit at its bottom
-     with an empty flex gap above it. It shrinks as the Basket rail expands. */
+  /* The sheet fills the remaining Detail region and shrinks as Basket grows.
+     A column layout lets the primary action occupy the lower edge instead of
+     leaving a large dead zone below the product facts. */
+  display: flex;
   flex: 1 1 0;
+  flex-direction: column;
   min-height: 0;
   max-height: 100%;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+.display-hamper__detail-layout--mobile .display-hamper__detail-add {
+  flex: 0 0 auto;
+  margin-top: auto;
 }
 .display-hamper__detail-layout--mobile .display-hamper-basket[data-basket-platform="mobile"].is-detail-context {
   position: relative;
