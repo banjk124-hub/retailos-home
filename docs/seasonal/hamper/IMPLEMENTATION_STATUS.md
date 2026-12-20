@@ -563,12 +563,13 @@ The manifest currently requests `standalone`; physical iOS Safari and Android Ch
 
 ## 8. Mobile dual-sheet correction — implementation pending exact-head CI
 
-Owner-provided iPhone evidence identified a severe composition defect in the earlier implementation: Basket was placed at the top of the Detail dialog, and the combined expanded Basket + disclosure state could push the Basket below the viewport.
+Owner-provided iPhone evidence identified a severe composition defect: Basket was not coordinated with the Product Detail sheet and its expansion could escape the intended shared viewport.
 
-The follow-up correction on the current review branch changes Mobile only:
-- Detail composition is bottom-anchored with the Basket rail after the Detail sheet in visual order.
-- Basket expansion now consumes actual rail height and flexes the Detail sheet, instead of floating as an independent overlay.
-- Disclosure expansion scrolls within the Detail sheet and no longer triggers a Dense-mode reorder that ejects the Basket.
+The Mobile composition correction changes Mobile only:
+- The Basket rail is stacked immediately above the bottom-anchored Product Detail sheet.
+- The Basket summary stays at the top of its rail; its expanded line panel opens below the summary toward the Detail sheet.
+- Basket expansion consumes real rail height and pushes the Detail sheet down within the bounded viewport. Detail content and Basket lines retain independent scroll regions.
+- Disclosure expansion stays inside the Detail sheet and does not reorder or eject either surface.
 - A fallback disclosure transition is provided for browsers lacking `details::details-content`; Reduced Motion is preserved.
 
 Automated browser assertions have been updated for the new geometry. These changes are not yet accepted: a fresh exact-head CI run and review of its screenshots/geometry artifacts are required. Physical iOS Safari confirmation remains open.
