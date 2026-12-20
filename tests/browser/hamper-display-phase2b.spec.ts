@@ -1011,13 +1011,14 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     await expect(summary).toHaveAttribute('aria-expanded', 'false');
     const collapsed = await measure();
     expect(collapsed.layoutDisplay, viewport.id + ' Mobile composition uses its explicit flex layout contract').toBe('flex');
-    expect(collapsed.layoutDirection, viewport.id + ' compact Basket precedes the Detail sheet').toBe('column');
+    expect(collapsed.layoutDirection, viewport.id + ' Mobile composition anchors Basket after the Detail sheet').toBe('column-reverse');
     expect(collapsed.dialog.top, viewport.id + ' Detail respects the system top inset').toBeGreaterThanOrEqual(safeArea.top - 1);
     expect(collapsed.dialog.bottom, viewport.id + ' Detail surface reaches the viewport bottom').toBeCloseTo(viewport.height, 0);
     expect(collapsed.sheet.bottom, viewport.id + ' Bottom Sheet reaches the viewport bottom').toBeCloseTo(viewport.height, 0);
     expect(await page.locator('.display-hamper__sheet').evaluate((element) => getComputedStyle(element).paddingBottom), viewport.id + ' safe-area remains inside Sheet content').toBe('34px');
-    expect(collapsed.basket.top, viewport.id + ' Basket top').toBeGreaterThanOrEqual(-1);
-    expect(collapsed.basket.bottom, viewport.id + ' compact Basket bottom').toBeLessThanOrEqual(collapsed.sheet.top + 1);
+    expect(collapsed.basket.top, viewport.id + ' Basket remains inside the viewport').toBeGreaterThanOrEqual(-1);
+    expect(collapsed.basket.bottom, viewport.id + ' compact Basket is anchored to the viewport bottom').toBeCloseTo(viewport.height, 0);
+    expect(collapsed.sheet.bottom, viewport.id + ' Detail sheet ends at the Basket boundary').toBeCloseTo(collapsed.basket.top, 0);
     expect(collapsed.basket.width, viewport.id + ' Basket fills its rail').toBeCloseTo(collapsed.rail.width, 0);
     // getBoundingClientRect() includes the Basket's 1px border on each side.
     // Compare the Summary against the actual content box, not the outer border box.
@@ -1042,11 +1043,12 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     expect(expanded.dialog.top, viewport.id + ' expanded Detail respects the system top inset').toBeGreaterThanOrEqual(safeArea.top - 1);
     expect(expanded.dialog.bottom, viewport.id + ' expanded Detail surface reaches the viewport bottom').toBeCloseTo(viewport.height, 0);
     expect(expanded.sheet.bottom, viewport.id + ' expanded Bottom Sheet reaches the viewport bottom').toBeCloseTo(viewport.height, 0);
-    expect(expanded.rail.height, viewport.id + ' expanded Basket rail remains the compact summary anchor').toBeLessThanOrEqual(collapsed.rail.height + 2);
-    expect(expanded.basket.bottom, viewport.id + ' expanded Basket summary remains anchored to the Detail boundary').toBeCloseTo(collapsed.basket.bottom, 0);
-    expect(expanded.basket.height, viewport.id + ' Basket shell does not consume Detail sheet space').toBeLessThanOrEqual(collapsed.basket.height + 2);
-    expect(expanded.panel.bottom, viewport.id + ' upward panel opens from the summary top edge').toBeCloseTo(expanded.summary.top, 0);
-    expect(expanded.panel.top, viewport.id + ' expanded panel grows upward away from Product Detail').toBeLessThan(expanded.summary.top - 24);
+    expect(expanded.basket.bottom, viewport.id + ' expanded Basket remains anchored to the viewport bottom').toBeCloseTo(viewport.height, 0);
+    expect(expanded.basket.height, viewport.id + ' expanded Basket consumes real vertical composition space').toBeGreaterThan(collapsed.basket.height + 24);
+    expect(expanded.sheet.bottom, viewport.id + ' Detail sheet ends at the expanded Basket boundary').toBeCloseTo(expanded.basket.top, 0);
+    expect(expanded.sheet.top, viewport.id + ' Detail sheet yields space when Basket expands').toBeGreaterThan(collapsed.sheet.top);
+    expect(expanded.panel.bottom, viewport.id + ' Basket panel ends at the summary top edge').toBeCloseTo(expanded.summary.top, 0);
+    expect(expanded.panel.top, viewport.id + ' expanded Basket panel remains above its summary').toBeLessThan(expanded.summary.top - 24);
     const overlayState = await detail.evaluate((element) => {
       const layout = element.querySelector<HTMLElement>('.display-hamper__detail-layout--mobile')!;
       const rail = element.querySelector<HTMLElement>('.display-hamper__detail-basket-rail')!;
@@ -1058,11 +1060,11 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
         panelPointerEvents: getComputedStyle(panel).pointerEvents,
       };
     });
-    expect(overlayState.layoutOverflow, viewport.id + ' Mobile layout must not clip the upward overlay').toBe('visible');
-    expect(overlayState.railOverflow, viewport.id + ' Mobile rail must not clip the upward overlay').toBe('visible');
+    expect(overlayState.layoutOverflow, viewport.id + ' coordinated Mobile composition clips only within its viewport allocation').toBe('hidden');
+    expect(overlayState.railOverflow, viewport.id + ' Basket rail keeps its own overflow visible').toBe('visible');
     expect(overlayState.panelHeight, viewport.id + ' expanded Basket panel has measurable height').toBeGreaterThan(24);
     expect(overlayState.panelPointerEvents, viewport.id + ' expanded Basket panel remains interactive').toBe('auto');
-    expect(expanded.sheet.top, viewport.id + ' Product Detail does not shift when Basket expands').toBeCloseTo(collapsed.sheet.top, 0);
+    expect(expanded.sheet.top, viewport.id + ' Product Detail moves upward within its allocated region as Basket expands').toBeGreaterThan(collapsed.sheet.top);
     expect(expanded.sheet.bottom, viewport.id + ' expanded sheet bottom').toBeLessThanOrEqual(viewport.height + 1);
     expect(expanded.sheet.bottom - expanded.action.bottom, viewport.id + ' expanded Detail hugs its last action without a reserved blank panel').toBeLessThanOrEqual(72);
     expect(expanded.documentWidth, viewport.id + ' expanded document width').toBeLessThanOrEqual(viewport.width + 1);
@@ -1074,8 +1076,8 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     await expect(detail).toBeVisible();
     await settleBasketMotion(page);
 
-    // Dense Mobile state: when secondary product fields are open, the Basket
-    // must move below the scrollable Detail instead of covering the viewport.
+    // Combined Mobile state: expanding secondary product facts must not eject
+    // the already-expanded Basket. Both surfaces retain their viewport slots.
     if (await disclosure.count()) {
       await disclosure.locator(':scope > summary').click();
       await expect(disclosure).toHaveAttribute('open', '');
@@ -1109,14 +1111,13 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
           layoutClientHeight: layout.clientHeight,
         };
       });
-      expect(denseState.layoutOverflowY).toBe('auto');
-      expect(denseState.layoutPaddingBottom).toBe('16px');
-      expect(denseState.sheetPaddingBottom).toBe('34px');
-      expect(denseState.railTop).toBeGreaterThanOrEqual(denseState.contentBottom - 1);
-      expect(denseState.compositionDirection).toBe('column');
-      expect(denseState.panelTop).toBeGreaterThanOrEqual(denseState.summaryBottom - 1);
-      expect(denseState.panelBottom).toBeGreaterThan(denseState.summaryBottom + 24);
-      expect(denseState.layoutScrollHeight).toBeGreaterThan(denseState.layoutClientHeight);
+      expect(denseState.layoutOverflowY).toBe('hidden');
+      expect(denseState.compositionDirection).toBe('column-reverse');
+      expect(denseState.railTop).toBeLessThan(denseState.contentBottom + 1);
+      expect(denseState.summaryBottom).toBeLessThanOrEqual(viewport.height + 1);
+      expect(denseState.panelTop).toBeLessThan(denseState.summaryTop - 24);
+      expect(denseState.panelBottom).toBeCloseTo(denseState.summaryTop, 0);
+      expect(denseState.layoutScrollHeight).toBeLessThanOrEqual(denseState.layoutClientHeight + 1);
       await summary.click();
       await expect(summary).toHaveAttribute('aria-expanded', 'false');
       await settleBasketMotion(page);
