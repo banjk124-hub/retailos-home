@@ -1152,9 +1152,9 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
     const panel = element.querySelector('.display-hamper-basket__panel')!.getBoundingClientRect();
     return { sheet: { top: sheet.top, bottom: sheet.bottom }, basket: { top: basket.top, bottom: basket.bottom }, summary: { top: summary.top, bottom: summary.bottom }, panel: { top: panel.top, bottom: panel.bottom } };
   });
-  expect(expandedDesktopBasket.basket.bottom).toBeCloseTo(withBasketGeometry.basket.bottom, 0, 'Desktop Basket stays bottom-anchored');
-  expect(expandedDesktopBasket.panel.bottom).toBeCloseTo(expandedDesktopBasket.summary.top, 0, 'Desktop panel opens above the summary');
-  expect(expandedDesktopBasket.panel.top).toBeLessThan(expandedDesktopBasket.summary.top - 24, 'Desktop panel grows upward');
+  expect(expandedDesktopBasket.summary.top).toBeCloseTo(withBasketGeometry.basket.top, 0, 'Desktop summary keeps its rail position');
+  expect(expandedDesktopBasket.panel.top).toBeCloseTo(expandedDesktopBasket.summary.bottom, 0, 'Desktop panel follows the summary in normal flow');
+  expect(expandedDesktopBasket.panel.bottom).toBeGreaterThan(expandedDesktopBasket.summary.bottom + 24, 'Desktop panel expands downward in its own rail');
   expect(expandedDesktopBasket.sheet.top).toBeCloseTo(withBasketGeometry.sheet.top, 0, 'Desktop Detail does not shift when the Basket expands');
   expect(expandedDesktopBasket.sheet.bottom).toBeCloseTo(withBasketGeometry.sheet.bottom, 0);
 });
