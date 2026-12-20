@@ -96,3 +96,12 @@ CI #50646490707 confirmed the failing assertion was the expanded Basket panel's 
 A second source-level mismatch was found in the Basket expansion controller: the animation target was calculated from the Basket shell's CSS `max-height`, then treated as though it were the available panel height. In the shared Detail rail, the shell's actual flex allocation is authoritative; the Mobile Detail branch now uses its client height minus the Summary height. The ordinary Mobile dock and Desktop path retain their existing calculation.
 
 The failing regression remains a hard geometry acceptance: the panel top must align with the Summary bottom, the panel must stay inside the Basket shell, and Basket expansion must continue to allocate real space from the Detail sheet. No assertion was weakened. Exact-head CI and artifact review are required before acceptance; physical iOS Safari verification remains open.
+
+
+## 2026-12-20 — Post-merge Mobile Detail surface correction
+
+Owner iPhone evidence after PR #405 merge identified three presentation regressions in the accepted Mobile composition: the Basket rail was pinned to the top of the Detail dialog instead of floating above the Sheet; the content-sized Sheet had expanded into the unused viewport and retained a large empty region when Basket was collapsed; and the Sheet surface stopped above the viewport edge because bottom safe-area spacing was applied at both the composition and surface levels.
+
+The correction restores a bottom-anchored composition with a deliberate 12px gap between the compact Detail-context Basket rail and the Product Detail Sheet. The Basket remains a distinct Detail-context rail, not the full Search dock. The Sheet returns to intrinsic content sizing and shrinks only when the available viewport requires it; the Add action stays at the lower edge without stretching the content to fill unused height. Bottom safe-area ownership moves to the Sheet surface only, allowing its background to reach the viewport edge while keeping content clear of the home-indicator area.
+
+Acceptance now explicitly requires: compact Basket floats above the Sheet with 8–16px separation; expanded Basket grows in-flow and yields Sheet space; the Sheet surface reaches the viewport edge with one safe-area inset; collapsed Detail has no viewport-sized blank region; Search Dock behavior remains unchanged; Desktop remains unchanged. Validate portrait 390×844, compact portrait 320×568, and landscape 844×390, including combined Basket + disclosure state.
