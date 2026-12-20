@@ -402,7 +402,8 @@ async function runHamperJourney(
   await expect(detail.locator('.display-hamper__detail-layout')).toHaveClass(new RegExp(platform === 'desktop' ? 'display-hamper__detail-layout--desktop' : 'display-hamper__detail-layout--mobile'));
   await expect(detail).toHaveAttribute('aria-modal', 'true');
   await expect(detail.locator('.display-hamper__detail-basket-rail .display-hamper-basket')).toHaveCount(1);
-  expect(await basket.evaluate((node, original) => node === original, originalBasketNode),
+  expect(await detail.locator('.display-hamper__detail-basket-rail .display-hamper-basket')
+    .evaluate((node, original) => node === original, originalBasketNode),
     platform + ' Basket DOM identity is preserved when moving into Detail');
   await expect(detail.locator('.display-hamper__detail-content .display-hamper__sheet')).toBeVisible();
   const detailComposition = await detail.evaluate((dialog) => {
