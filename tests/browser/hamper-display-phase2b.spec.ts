@@ -1084,6 +1084,11 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   await settleBasketMotion(page);
   await expect(dock.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
   await expect(dock, 'Returning to Dock clears the Detail presentation state').not.toHaveClass(/is-detail-context/);
+  // The Detail-context shadow is CSS-transitioned back to the flat Dock surface.
+  // Wait for the transition to settle instead of sampling its first interpolated frame.
+  await expect.poll(() => dock.evaluate((element) => getComputedStyle(element).boxShadow), {
+    message: 'Dock surface finishes its Detail-to-Dock shadow transition',
+  }).toBe('none');
   const dockGeometry = await dock.evaluate((element) => {
     const root = element.getBoundingClientRect();
     const summary = element.querySelector('.display-hamper-basket__summary')!.getBoundingClientRect();
