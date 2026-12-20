@@ -1043,13 +1043,13 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   await detail.getByRole('button', { name: 'Đóng chi tiết' }).click();
   await expect(detail).toHaveAttribute('data-detail-closing', 'true');
   await expect.poll(() => detail.evaluate((dialog) => dialog.getAnimations().some((animation) => animation.playState === 'running'))).toBe(true);
+  await expect.poll(() => detail.evaluate((dialog) => Number(getComputedStyle(dialog).opacity))).toBeLessThan(1);
   const mobileExitState = await detail.evaluate((dialog) => ({
     opacity: Number(getComputedStyle(dialog).opacity),
     runningChildAnimations: dialog.querySelector('.display-hamper__sheet')!.getAnimations({ subtree: true })
       .filter((animation) => animation.playState === 'running').length,
   }));
   expect(mobileExitState.opacity).toBeGreaterThan(0);
-  expect(mobileExitState.opacity).toBeLessThan(1);
   expect(mobileExitState.runningChildAnimations, 'Mobile child motion is frozen while the Detail surface exits').toBe(0);
   await expect(detail).toHaveCount(0);
   const dock = page.locator('.display-hamper-basket[data-basket-platform="mobile"]');
@@ -1251,13 +1251,13 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   await detail.getByRole('button', { name: 'Đóng chi tiết' }).click();
   await expect(detail).toHaveAttribute('data-detail-closing', 'true');
   await expect.poll(() => detail.evaluate((dialog) => dialog.getAnimations().some((animation) => animation.playState === 'running'))).toBe(true);
+  await expect.poll(() => detail.evaluate((dialog) => Number(getComputedStyle(dialog).opacity))).toBeLessThan(1);
   const desktopExitState = await detail.evaluate((dialog) => ({
     opacity: Number(getComputedStyle(dialog).opacity),
     runningChildAnimations: dialog.querySelector('.display-hamper__sheet')!.getAnimations({ subtree: true })
       .filter((animation) => animation.playState === 'running').length,
   }));
   expect(desktopExitState.opacity).toBeGreaterThan(0);
-  expect(desktopExitState.opacity).toBeLessThan(1);
   expect(desktopExitState.runningChildAnimations, 'Desktop child motion is frozen while the Detail surface exits').toBe(0);
   await expect(detail).toHaveCount(0);
 
