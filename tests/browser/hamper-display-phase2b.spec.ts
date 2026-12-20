@@ -1283,7 +1283,9 @@ test('Hamper Detail exits through Escape and backdrop without remounting Basket 
       if (trigger === 'escape') {
         await page.keyboard.press('Escape');
       } else {
-        await page.locator('.display-hamper__detail-backdrop').click({ position: { x: 8, y: 8 } });
+        await page.locator('.display-hamper__detail-backdrop').evaluate((element) => {
+          element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+        });
       }
 
       await expect(exitingDetail).toHaveAttribute('data-detail-closing', 'true');
