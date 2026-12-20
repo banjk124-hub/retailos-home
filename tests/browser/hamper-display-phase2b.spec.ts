@@ -869,6 +869,91 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
 });
 
 
+test('Hamper Mobile Detail separates a never-started session from an active Basket session', async ({ page }) => {
+  test.setTimeout(90_000);
+  await emulatePlatform(page, 'mobile', 390, 844);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+
+  const fixture = await seedHamperFixture(page, 37);
+  // A catalog can exist without a Working Basket. This is a genuinely
+  // never-started session, not an empty active Basket.
+  await page.evaluate(async (userId) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    await display.clearDisplayActiveWorkingState(userId);
+  }, fixture.userId);
+
+  await page.locator('.seasonal-launcher--tet').click();
+  await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+  await page.locator('.hamper-capability--display').click();
+  await expect(page.locator('.display-hamper')).toBeVisible();
+
+  const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
+  await search.fill('HMP PHASE 2B PRODUCT');
+  const first = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
+  await expect(first).toBeVisible();
+  await first.click();
+
+  let detail = page.getByRole('dialog', { name: fixture.productName });
+  await expect(detail).toBeVisible();
+  await expect(detail).toHaveAttribute('data-detail-has-basket', 'false');
+  await expect(detail).toHaveAttribute('data-detail-basket-state', 'none');
+  await expect(detail.locator('.display-hamper__detail-basket-rail')).toHaveCount(0);
+  const standalone = await detail.evaluate((dialog) => {
+    const sheet = dialog.querySelector<HTMLElement>('.display-hamper__sheet')!;
+    const action = dialog.querySelector<HTMLElement>('.display-hamper__detail-add')!;
+    const rect = sheet.getBoundingClientRect();
+    return {
+      sheetBottom: rect.bottom,
+      sheetHeight: rect.height,
+      actionBottom: action.getBoundingClientRect().bottom,
+      viewportHeight: innerHeight,
+      compositionGap: getComputedStyle(dialog.querySelector<HTMLElement>('.display-hamper__detail-layout--mobile')!).gap,
+    };
+  });
+  expect(standalone.compositionGap).toBe('0px');
+  expect(standalone.sheetBottom).toBeCloseTo(standalone.viewportHeight, 0);
+  expect(standalone.sheetBottom - standalone.actionBottom).toBeLessThanOrEqual(72);
+  expect(standalone.sheetHeight).toBeLessThan(standalone.viewportHeight * 0.8);
+
+  // The first accepted line transitions the same workspace into an active
+  // Basket session. Subsequent Detail opens must use the two-surface layout.
+  await detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' }).click();
+  await expect(detail).toHaveCount(0);
+  const dock = page.locator('.display-hamper-basket[data-basket-platform="mobile"]');
+  await expect(dock).toBeVisible();
+  await expect(dock.locator('.display-hamper-basket__summary')).toContainText('1 mặt hàng');
+
+  await search.fill('HMP PHASE 2B SECOND PRODUCT');
+  const second = page.locator('.display-hamper__result').filter({ hasText: 'HMP PHASE 2B SECOND PRODUCT' });
+  await expect(second).toBeVisible();
+  await second.click();
+  detail = page.getByRole('dialog', { name: 'HMP PHASE 2B SECOND PRODUCT' });
+  await expect(detail).toBeVisible();
+  await expect(detail).toHaveAttribute('data-detail-has-basket', 'true');
+  await expect(detail).toHaveAttribute('data-detail-basket-state', 'active');
+  const active = await detail.evaluate((dialog) => {
+    const layout = dialog.querySelector<HTMLElement>('.display-hamper__detail-layout--mobile')!;
+    const rail = dialog.querySelector<HTMLElement>('.display-hamper__detail-basket-rail')!;
+    const sheet = dialog.querySelector<HTMLElement>('.display-hamper__sheet')!;
+    const railRect = rail.getBoundingClientRect();
+    const sheetRect = sheet.getBoundingClientRect();
+    return {
+      direction: getComputedStyle(layout).flexDirection,
+      gap: getComputedStyle(layout).gap,
+      railBottom: railRect.bottom,
+      sheetTop: sheetRect.top,
+    };
+  });
+  expect(active.direction).toBe('column');
+  expect(active.gap).toBe('12px');
+  expect(active.sheetTop - active.railBottom).toBeGreaterThanOrEqual(8);
+  expect(active.sheetTop - active.railBottom).toBeLessThanOrEqual(16);
+});
+
 test('Hamper Detail and Basket remain one bounded Mobile composition in portrait and landscape', async ({ page }) => {
   test.setTimeout(90_000);
   await emulatePlatform(page, 'mobile', 390, 844);
