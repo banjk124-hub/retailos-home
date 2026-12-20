@@ -348,7 +348,11 @@ async function runHamperJourney(
     await expect(basket.locator(':scope > .display-hamper-basket__summary')).toHaveCount(1);
   }
   await expect(basket).toContainText('1 mặt hàng · 1 đơn vị');
+  await expect(basket.locator('.display-hamper-basket__collapse')).toHaveCount(0);
+  await expect(basket.locator('.display-hamper-basket__footer')).not.toContainText('Working State chỉ lưu cục bộ');
   await basket.locator('.display-hamper-basket__summary').click();
+  const basketPanel = basket.locator('.display-hamper-basket__panel');
+  await expect.poll(() => basketPanel.evaluate((node) => node.getAnimations().some((animation) => animation.playState === 'running'))).toBe(true);
   await expect(basket.locator('.display-hamper-basket__line')).toContainText(fixture.productName);
 
   await basket.getByRole('button', { name: 'Rà soát giỏ' }).click();
@@ -862,7 +866,9 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     const sheet = dialog?.querySelector<HTMLElement>('.display-hamper__sheet');
     const rail = dialog?.querySelector<HTMLElement>('.display-hamper__detail-basket-rail');
     const summary = basket?.querySelector<HTMLElement>('.display-hamper-basket__summary');
-    if (!dialog || !basket || !sheet || !rail || !summary) throw new Error('Detail/Basket composition is incomplete.');
+    const panel = basket?.querySelector<HTMLElement>('.display-hamper-basket__panel');
+    const totalLabel = basket?.querySelector<HTMLElement>('.display-hamper-basket__summary-total small');
+    if (!dialog || !basket || !sheet || !rail || !summary || !panel || !totalLabel) throw new Error('Detail/Basket composition is incomplete.');
     const rect = (element: HTMLElement) => {
       const value = element.getBoundingClientRect();
       return { top: value.top, right: value.right, bottom: value.bottom, left: value.left, width: value.width, height: value.height };
@@ -874,6 +880,9 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
       rail: rect(rail),
       basket: rect(basket),
       summary: rect(summary),
+      panel: rect(panel),
+      totalLabel: rect(totalLabel),
+      totalLabelWhiteSpace: getComputedStyle(totalLabel).whiteSpace,
       sheet: rect(sheet),
       action: rect(dialog.querySelector<HTMLElement>('.display-hamper__detail-add')!),
       basketScrollWidth: basket.scrollWidth,
@@ -905,6 +914,8 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     expect(collapsed.sheet.bottom - collapsed.action.bottom, viewport.id + ' collapsed Detail hugs its last action instead of reserving viewport-height whitespace').toBeLessThanOrEqual(72);
     expect(collapsed.documentWidth, viewport.id + ' document width').toBeLessThanOrEqual(viewport.width + 1);
     expect(collapsed.basketScrollWidth, viewport.id + ' Basket horizontal content').toBeLessThanOrEqual(collapsed.basketClientWidth + 1);
+    expect(collapsed.totalLabelWhiteSpace, viewport.id + ' Basket total label stays on one line').toBe('nowrap');
+    expect(collapsed.totalLabel.height, viewport.id + ' Basket total label does not wrap vertically').toBeLessThanOrEqual(18);
 
     // Basket interaction must remain inside the Detail context and consume its available space.
     await summary.click();
@@ -918,6 +929,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     expect(expanded.rail.height, viewport.id + ' expanded Basket rail stays within its parent allocation').toBeLessThanOrEqual(expanded.dialog.height * 0.38 + 2);
     expect(expanded.basket.bottom, viewport.id + ' expanded Basket bottom').toBeLessThanOrEqual(expanded.sheet.top + 1);
     expect(expanded.basket.height, viewport.id + ' expanded Basket remains bounded by the usable dialog').toBeLessThanOrEqual(expanded.dialog.height * 0.38 + 2);
+    expect(expanded.panel.height, viewport.id + ' animated Basket panel stays inside its measured allocation').toBeLessThanOrEqual(expanded.basket.height - expanded.summary.height + 2);
     expect(expanded.sheet.bottom, viewport.id + ' expanded sheet bottom').toBeLessThanOrEqual(viewport.height + 1);
     expect(expanded.sheet.bottom - expanded.action.bottom, viewport.id + ' expanded Detail hugs its last action without a reserved blank panel').toBeLessThanOrEqual(72);
     expect(expanded.documentWidth, viewport.id + ' expanded document width').toBeLessThanOrEqual(viewport.width + 1);
@@ -953,6 +965,28 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   expect(dockGeometry.summaryWidth, 'Mobile dock Summary fills the inner content width').toBeCloseTo(dockGeometry.contentWidth, 0);
   expect(dockGeometry.summaryLeft, 'Mobile dock Summary starts at the inner content edge').toBeCloseTo(dockGeometry.contentLeft, 0);
   expect(dockGeometry.summaryRight, 'Mobile dock Summary reaches the inner content edge').toBeCloseTo(dockGeometry.contentRight, 0);
+  const viewportGeometry = await page.evaluate(() => {
+    const dock = document.querySelector<HTMLElement>('.display-hamper-basket[data-basket-platform="mobile"]')!;
+    const workspace = document.querySelector<HTMLElement>('.display-hamper')!;
+    const results = document.querySelector<HTMLElement>('.display-hamper__results')!;
+    const rect = dock.getBoundingClientRect();
+    return {
+      left: rect.left,
+      right: rect.right,
+      bottom: rect.bottom,
+      viewportWidth: document.documentElement.clientWidth,
+      viewportHeight: document.documentElement.clientHeight,
+      shadow: getComputedStyle(dock).boxShadow,
+      workspacePaddingBottom: parseFloat(getComputedStyle(workspace).paddingBottom),
+      resultsOverflowY: getComputedStyle(results).overflowY,
+    };
+  });
+  expect(viewportGeometry.left, 'Collapsed dock is edge-to-edge').toBeCloseTo(0, 0);
+  expect(viewportGeometry.right, 'Collapsed dock reaches viewport right edge').toBeCloseTo(viewportGeometry.viewportWidth, 0);
+  expect(viewportGeometry.bottom, 'Collapsed dock is flush with the layout viewport bottom').toBeCloseTo(viewportGeometry.viewportHeight, 0);
+  expect(viewportGeometry.shadow, 'Collapsed dock is a flat navigation rail').toBe('none');
+  expect(viewportGeometry.workspacePaddingBottom, 'Workspace scroll area reserves the dock footprint').toBeGreaterThanOrEqual(76);
+  expect(viewportGeometry.resultsOverflowY, 'Mobile results remain in the continuous workspace scroll').toBe('visible');
 });
 
 

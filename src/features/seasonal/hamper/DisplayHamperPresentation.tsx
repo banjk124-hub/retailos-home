@@ -115,7 +115,7 @@ function DisplayHamperExperienceView({
 
 
   return (
-    <div className="display-hamper" aria-busy={!workingStateReady || savingWorkingState}>
+    <div className="display-hamper" data-platform={platform} aria-busy={!workingStateReady || savingWorkingState}>
       <header className="display-hamper__top" data-display-reveal="header">
         <button type="button" className="display-hamper__back" onClick={requestBack}><ArrowLeft size={16} /> Về Hamper Kit</button>
         <div className="display-hamper__identity"><span>DISPLAY ATELIER</span><strong>Hamper trưng bày</strong></div>

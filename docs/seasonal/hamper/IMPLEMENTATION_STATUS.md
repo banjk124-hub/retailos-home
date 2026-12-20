@@ -522,3 +522,28 @@ The manifest currently requests `standalone`; physical iOS Safari and Android Ch
 - Updated the VS-00 runtime contract test to assert the contextual Add-control pattern and absence of the retired panel; no assertion was weakened.
 - No blanket CSS purge was performed. Legacy selectors outside the retired panel remain subject to DOM ownership and visual-parity evidence before removal.
 - No known CI failure remains at the validated head. Physical-device and assistive-technology acceptance are explicitly open, not classified as completed debt.
+
+
+## 12. BM-01/BM-02 — Basket Dock motion and information hierarchy — 2026-12-20
+
+**Implementation branch:** `fix/hamper-basket-dock-motion-layout`.
+
+- Simplified expanded Basket footer to one primary “Rà soát giỏ” action. Removed the redundant “Thu gọn” button and visible Working State disclaimer; collapse remains available from the summary and downward gesture.
+- Reordered summary total into a single-line label above a larger VND value; unresolved total remains explicit.
+- Mobile compact Basket is now specified and styled as a full-width, bottom-flush rail with no collapsed shadow or floating-card gap. Safe-area padding is internal to its content.
+- Expanded Mobile Basket gains elevation and rounded upper corners. Existing height/opacity WAAPI transition remains the geometry owner; state changes stay interruptible and Reduced Motion remains respected.
+- Search result scroll content reserves the compact dock footprint so the last result can be moved fully above the fixed rail.
+- No line/quantity/price calculation, Add guard, Working State schema, persistence, session lifecycle or Review behavior changed.
+
+**Automated evidence in progress:** browser coverage added for active expansion motion, footer simplification, full-width/flush-bottom Mobile dock, flat collapsed surface and Search result bottom reservation. Desktop and Mobile cross-platform regression remains required on the final PR head.
+
+**Acceptance remains open:** real iOS Safari/Android Chrome viewport and safe-area behavior, short-height devices, 320px-class widths, Reduced Motion and owner visual review. This source change does not claim device acceptance.
+
+
+### BM-03/BM-04 — Viewport allocation and Detail coordination refinement
+
+- Basket panel expansion now caps its target height to the available dock allocation (computed max-height minus the summary height), rather than animating toward the full unbounded scroll height and relying on ancestor clipping.
+- The same geometry owner applies to standalone Basket and Detail-context Basket. Existing Detail flex composition yields space as the panel height animates; the panel remains within its allocated rail.
+- Responsive Basket sizing rules are scoped to `data-basket-platform="mobile"` so narrow CSS width alone does not convert a Desktop-capability Basket into the Mobile dock.
+- Mobile result content remains in the existing continuous workspace scroll. The workspace's existing bottom padding reserves the compact Dock footprint; no second nested results scroll or extra spacer is introduced.
+- Browser regression evidence now checks Detail-context panel allocation and the workspace scroll owner in addition to flush-bottom Dock geometry.
