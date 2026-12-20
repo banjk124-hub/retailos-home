@@ -2,18 +2,25 @@ import { expect, test } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { authTestProfiles, seedAuthenticatedSession } from './auth-fixtures';
 
-async function seedHamperFixture(page: import('@playwright/test').Page) {
-  return page.evaluate(async ({ userId }) => {
+async function seedHamperFixture(page: import('@playwright/test').Page, productCount = 2) {
+  return page.evaluate(async ({ userId, productCount }) => {
     const releaseId = 'hmp-phase2b-fixture-r1';
     const snapshotDate = '2026-12-19';
     const cachedAt = '2026-12-19T08:00:00.000Z';
     const seasonalModuleUrl = '/src/features/seasonal/data/seasonalCatalogCache.ts';
     const displayModuleUrl = '/src/features/seasonal/hamper/displayHamperData.ts';
     const seasonal = await import(/* @vite-ignore */ seasonalModuleUrl);
-    const sourceRows = seasonal.parseSeasonalCatalogRows([
-      ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'],
+    const fixtureRows = [
       ['FIXTURE', '00012345', 'HMP PHASE 2B PRODUCT', '8931234567890', '12', '100000', '2026-12-19', 'Seeded Seasonal fixture product', '', '', 'SPOT: 80.000'],
       ['FIXTURE', '00012346', 'HMP PHASE 2B SECOND PRODUCT', '8931234567891', '7', '50000', '2026-12-19', 'Second fixture row for search and result geometry', '', '', 'THƯỜNG: 50.000'],
+    ];
+    for (let index = 3; index <= productCount; index += 1) {
+      const suffix = String(index).padStart(5, '0');
+      fixtureRows.push(['FIXTURE', '000' + suffix, 'HMP PHASE 2B PRODUCT ' + index, '89312345' + String(index).padStart(5, '0'), '5', '25000', '2026-12-19', 'Long search scroll fixture product ' + index, '', '', 'THƯỜNG: 25.000']);
+    }
+    const sourceRows = seasonal.parseSeasonalCatalogRows([
+      ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'],
+      ...fixtureRows,
     ]);
     await seasonal.commitSeasonalCatalogCache({
       source: {
@@ -34,7 +41,7 @@ async function seedHamperFixture(page: import('@playwright/test').Page) {
     if (resolvedUserId !== userId) throw new Error('Supabase auth fixture did not resolve the expected local Working State scope.');
     await display.reconcileDisplayCatalog();
     const catalog = await display.getDisplayCatalogSnapshot();
-    if (!catalog || catalog.meta.sourceReleaseId !== releaseId || catalog.products.length !== 2) {
+    if (!catalog || catalog.meta.sourceReleaseId !== releaseId || catalog.products.length !== productCount) {
       throw new Error('Seeded Display catalog failed read-back verification.');
     }
     const product = catalog.products.find((row: { goldcode: string }) => row.goldcode === '00012345');
@@ -80,7 +87,7 @@ async function seedHamperFixture(page: import('@playwright/test').Page) {
       userId,
       price: product.displayPrice.effectiveUnitPrice,
     };
-  }, { userId: authTestProfiles.owner.userId });
+  }, { userId: authTestProfiles.owner.userId, productCount });
 }
 
 async function settleBasketMotion(page: import('@playwright/test').Page) {
@@ -820,7 +827,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.home-main')).toBeVisible();
 
-  const fixture = await seedHamperFixture(page);
+  const fixture = await seedHamperFixture(page, 36);
   await page.locator('.seasonal-launcher--tet').click();
   await expect(page.locator('.seasonal-page--tet')).toBeVisible();
   await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
@@ -1019,7 +1026,7 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.home-main')).toBeVisible();
 
-  const fixture = await seedHamperFixture(page);
+  const fixture = await seedHamperFixture(page, 36);
   // Start from a genuinely empty workspace so the first Detail has no Basket rail.
   await page.evaluate(async (userId) => {
     const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
