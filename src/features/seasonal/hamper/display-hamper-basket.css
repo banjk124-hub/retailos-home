@@ -567,3 +567,20 @@
     transform: none;
   }
 }
+
+/* ED: in Product Detail the Basket is bottom-anchored. Its line panel grows
+   away from the Detail surface, so opening never pushes the product sheet. */
+/* Only Mobile uses the two-layer dock/sheet composition and therefore
+   reverses its visual order. Desktop keeps summary followed by panel. */
+.display-hamper-basket[data-basket-platform="mobile"].is-detail-context .display-hamper-basket__mobile-composition {
+  flex-direction: column-reverse;
+}
+.display-hamper-basket.is-detail-context .display-hamper-basket__summary {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+}
+.display-hamper-basket.is-detail-context .display-hamper-basket__panel {
+  flex: 0 1 auto;
+  min-height: 0;
+}

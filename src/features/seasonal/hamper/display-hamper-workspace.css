@@ -214,23 +214,31 @@
 @keyframes display-sheet-backdrop{from{opacity:0}to{opacity:1}}
 @keyframes display-sheet-enter{from{opacity:.6;transform:translateY(28px)}to{opacity:1;transform:none}}
 @keyframes display-review-enter{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+/* Detail reveal follows information hierarchy: identity first, then codes,
+   commercial facts, optional source detail, and finally the commit action. */
 @keyframes display-detail-content-in {
   from { opacity: 0; transform: translate3d(0, 9px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
-.display-hamper__sheet > .display-hamper__detail-kicker,
-.display-hamper__sheet > #display-detail-title,
-.display-hamper__sheet > .display-hamper__detail-identifiers,
-.display-hamper__sheet > .display-hamper__detail-price,
-.display-hamper__sheet > .display-hamper__promotion-note,
-.display-hamper__sheet > .display-hamper__source-price,
-.display-hamper__sheet > .display-hamper__detail-information,
-.display-hamper__sheet > .display-hamper__detail-source,
-.display-hamper__sheet > .display-hamper__detail-add,
-.display-hamper__sheet > #display-detail-title { animation-delay: 25ms; }
-.display-hamper__sheet > .display-hamper__detail-identifiers { animation-delay: 45ms; }
-.display-hamper__sheet > .display-hamper__detail-price { animation-delay: 65ms; }
-.display-hamper__sheet > .display-hamper__detail-add { animation-delay: 95ms; }
+@keyframes display-detail-desktop-in {
+  from { opacity: 0; transform: translate3d(8px, 5px, 0) scale(.992); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.display-hamper__sheet [data-detail-motion] {
+  animation: display-detail-content-in 300ms cubic-bezier(.2,.82,.18,1) both;
+  will-change: opacity, transform;
+}
+.display-hamper__sheet [data-detail-motion="eyebrow"] { animation-delay: 35ms; }
+.display-hamper__sheet [data-detail-motion="title"] { animation-delay: 65ms; }
+.display-hamper__sheet [data-detail-motion="identifiers"] { animation-delay: 105ms; }
+.display-hamper__sheet [data-detail-motion="commercial-facts"] { animation-delay: 145ms; }
+.display-hamper__sheet [data-detail-motion="promotion"] { animation-delay: 175ms; }
+.display-hamper__sheet [data-detail-motion="disclosure"] { animation-delay: 205ms; }
+.display-hamper__sheet [data-detail-motion="action"] { animation-delay: 235ms; }
+.display-hamper__detail-layout--desktop .display-hamper__sheet [data-detail-motion] {
+  animation-name: display-detail-desktop-in;
+}
+
 
 @media(max-width:900px){.display-hamper__body{grid-template-columns:minmax(0,1fr)}.display-hamper__results{max-height:calc(100dvh - 330px)}}
 @media(max-width:700px){
@@ -871,4 +879,94 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
+}
+
+
+/* Disclosure animates on both platform layouts. Native <details> keeps its
+   keyboard and semantics; the browser's intrinsic-size transition handles
+   content height without a fixed max-height or JS measurement. */
+.display-hamper__detail-disclosure > summary {
+  transition: color 180ms ease, padding 220ms cubic-bezier(.2,.8,.2,1);
+}
+.display-hamper__detail-disclosure > summary::after {
+  transition: transform 240ms cubic-bezier(.2,.8,.2,1), color 180ms ease;
+}
+.display-hamper__detail-disclosure[open] > summary::after {
+  transform: rotate(180deg);
+}
+@supports selector(details::details-content) {
+  .display-hamper__detail-disclosure::details-content {
+    content-visibility: hidden;
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition:
+      content-visibility 300ms allow-discrete,
+      block-size 300ms cubic-bezier(.2,.8,.2,1),
+      opacity 190ms ease,
+      transform 240ms cubic-bezier(.2,.8,.2,1);
+  }
+  .display-hamper__detail-disclosure[open]::details-content {
+    content-visibility: visible;
+    block-size: auto;
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .display-hamper__sheet [data-detail-motion] {
+    animation: none !important;
+    transform: none !important;
+    will-change: auto;
+  }
+  .display-hamper__detail-disclosure > summary,
+  .display-hamper__detail-disclosure > summary::after,
+  .display-hamper__detail-disclosure::details-content {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+
+/* ED Basket-in-Detail: Mobile keeps the compact summary at the Detail boundary.
+   The expanded line panel floats upward from that anchor instead of taking
+   flex space from the Product Detail sheet. Desktop uses column-reverse in
+   the Basket rail and remains bottom-aligned beside the sheet. */
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
+  overflow: visible;
+}
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail:has(> .display-hamper-basket.is-expanded) {
+  flex: 0 0 auto;
+}
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail > .display-hamper-basket.is-detail-context,
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail > .display-hamper-basket.is-detail-context.is-expanded {
+  flex: 0 0 auto;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+.display-hamper__detail-layout--mobile .display-hamper-basket__mobile-composition {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+.display-hamper__detail-layout--mobile .display-hamper-basket__mobile-sheet {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  display: block;
+  width: 100%;
+  flex: none;
+  min-height: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.display-hamper__detail-layout--mobile .display-hamper-basket__panel {
+  max-height: min(38dvh, 320px);
+  pointer-events: auto;
 }

@@ -1,4 +1,4 @@
-import { useEffect, type Dispatch, type ReactNode, type Ref, type SetStateAction } from 'react';
+import { useEffect, useRef, type Dispatch, type ReactNode, type Ref, type SetStateAction } from 'react';
 import { ArrowLeft, Barcode, Check, ChevronRight, Minus, Plus, Search, Trash2, X } from 'lucide-react';
 import type { RetailPlatform } from '../../../shared/platform/platformCapabilities';
 import type { CameraLeaseRequest } from '../../../shared/services/cameraSession';
@@ -112,6 +112,38 @@ function DisplayHamperExperienceView({
   reviewOpen, closeReview, exitPrompt, exitPromptMode, scopeId, resolveExitPrompt,
   scannerOpen, cameraLeaseRequest, handleScannerDetected, closeScanner,
 }: DisplayHamperPresentationProps) {
+  const detailExitInFlightRef = useRef(false);
+  const requestDetailClose = () => {
+    if (detailExitInFlightRef.current) return;
+    const dialog = document.querySelector<HTMLElement>('.display-hamper__detail-dialog');
+    const backdrop = document.querySelector<HTMLElement>('.display-hamper__detail-backdrop');
+    if (!dialog || typeof dialog.animate !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      void closeProductDetail(true);
+      return;
+    }
+
+    detailExitInFlightRef.current = true;
+    const elements = Array.from(dialog.querySelectorAll<HTMLElement>('[data-detail-motion]'));
+    const exits = elements.map((element, index) => element.animate(
+      [
+        { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+        { opacity: 0, transform: 'translate3d(0, -5px, 0)' },
+      ],
+      { duration: 115, delay: Math.max(0, elements.length - index - 1) * 12, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'both' },
+    ));
+    const shellExit = dialog.animate(
+      [{ opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }, { opacity: 0, transform: 'translate3d(0,8px,0) scale(.99)' }],
+      { duration: 175, delay: 35, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'both' },
+    );
+    const backdropExit = backdrop?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 190, easing: 'ease', fill: 'both' });
+    void Promise.all([...exits.map((animation) => animation.finished), shellExit.finished, ...(backdropExit ? [backdropExit.finished] : [])])
+      .catch(() => undefined)
+      .finally(() => {
+        detailExitInFlightRef.current = false;
+        void closeProductDetail(true);
+      });
+  };
+
   useEffect(() => {
     if (platform !== 'mobile') return;
     const workspace = document.querySelector<HTMLElement>('.display-hamper[data-platform="mobile"]');
@@ -242,16 +274,16 @@ function DisplayHamperExperienceView({
         backdropRef={detailBackdropRef}
         dialogRef={detailDialogRef}
         basket={basketElement}
-        close={() => void closeProductDetail(true)}
+        close={requestDetailClose}
         covered={reviewOpen}
         content={
         <div className="display-hamper__sheet">
         <div className="display-hamper__sheet-handle" />
-        <button type="button" className="display-hamper__sheet-close" data-dialog-initial-focus onClick={() => void closeProductDetail(true)} aria-label="Đóng chi tiết"><X size={18} /></button>
-        <span className="display-hamper__detail-kicker">PRODUCT DETAIL · {detail.source || 'SEASONAL'}</span>
-        <h2 id="display-detail-title">{detail.name}</h2>
-        <div className="display-hamper__detail-identifiers"><span>Goldcode <b>{detail.goldcode || '—'}</b></span><span>Barcode <b>{detail.barcode || '—'}</b></span></div>
-        <div className="display-hamper__detail-price">
+        <button type="button" className="display-hamper__sheet-close" data-dialog-initial-focus onClick={requestDetailClose} aria-label="Đóng chi tiết"><X size={18} /></button>
+        <span className="display-hamper__detail-kicker" data-detail-motion="eyebrow">PRODUCT DETAIL · {detail.source || 'SEASONAL'}</span>
+        <h2 id="display-detail-title" data-detail-motion="title">{detail.name}</h2>
+        <div className="display-hamper__detail-identifiers" data-detail-motion="identifiers"><span>Goldcode <b>{detail.goldcode || '—'}</b></span><span>Barcode <b>{detail.barcode || '—'}</b></span></div>
+        <div className="display-hamper__detail-price" data-detail-motion="commercial-facts">
           <div>
             <span>{detail.displayPrice.presentation === 'discount' ? 'Giá chương trình' : detail.displayPrice.presentation === 'special' ? 'Giá thường' : 'Giá bán'}</span>
             <strong>{detail.displayPrice.effectiveUnitPrice === null ? 'Chưa xác định' : money(detail.displayPrice.effectiveUnitPrice)}</strong>
@@ -263,8 +295,8 @@ function DisplayHamperExperienceView({
             <strong className={stockTone(detail.stock)}>{describeStock(detail.stock)}</strong>
           </div>
         </div>
-        {detail.displayPrice.promotionNote && <p className="display-hamper__promotion-note">{detail.displayPrice.promotionNote}</p>}
-        {(detail.information || detail.sourceUpdatedAt || detail.identityMode || detail.displayPrice.raw) && <details key={detail.rowId} className="display-hamper__detail-disclosure">
+        {detail.displayPrice.promotionNote && <p className="display-hamper__promotion-note" data-detail-motion="promotion">{detail.displayPrice.promotionNote}</p>}
+        {(detail.information || detail.sourceUpdatedAt || detail.identityMode || detail.displayPrice.raw) && <details key={detail.rowId} className="display-hamper__detail-disclosure" data-detail-motion="disclosure">
           <summary><span>Thông tin bổ sung</span><small>Chi tiết nguồn, định danh và mô tả sản phẩm</small></summary>
           <div className="display-hamper__detail-disclosure-content">
             {detail.information && <section className="display-hamper__detail-information"><span>THÔNG TIN SẢN PHẨM</span><p>{detail.information}</p></section>}
@@ -272,7 +304,7 @@ function DisplayHamperExperienceView({
             <div className="display-hamper__detail-source"><span>Cập nhật nguồn</span><b>{detail.sourceUpdatedAt || 'Không có thông tin'}</b><span>Định danh</span><b>{detail.identityAmbiguous ? 'Chưa đủ duy nhất · Không thể chọn' : detail.identityMode}</b></div>
           </div>
         </details>}
-        <div className="display-hamper__detail-add">
+        <div className="display-hamper__detail-add" data-detail-motion="action">
           <div className="display-hamper__quantity"><button type="button" onClick={() => setDetailQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng"><Minus size={14} /></button><b>{detailQuantity}</b><button type="button" onClick={() => setDetailQuantity((value) => value + 1)} aria-label="Tăng số lượng"><Plus size={14} /></button></div>
           <div className="display-hamper__add-control">
             <button
