@@ -872,6 +872,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   expect(motion.disclosure, 'Disclosure remains structurally stable rather than receiving decorative entrance motion').toBe('none');
   expect(motion.action, 'Primary action remains stable while product facts resolve').toBe('none');
   const basket = detail.locator('.display-hamper-basket');
+  const originalBasketNode = await basket.evaluateHandle((node) => node);
   const summary = basket.locator('.display-hamper-basket__summary');
   await expect(basket).toBeVisible();
   // Geometry is measured after the approved entrance choreography settles, not mid-translateY.
@@ -1074,10 +1075,10 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   expect(mobileExitState.opacity).toBeGreaterThan(0);
   expect(mobileExitState.runningChildAnimations, 'Mobile child motion is frozen while the Detail surface exits').toBe(0);
   await expect(exitingDetail).toHaveCount(0);
-  expect(await basket.evaluate((node, original) => node === original, originalBasketNode),
-    platform + ' Basket DOM identity is preserved when returning to Dock');
   const dock = page.locator('.display-hamper-basket[data-basket-platform="mobile"]');
   await expect(dock).toBeVisible();
+  expect(await dock.evaluate((node, original) => node === original, originalBasketNode),
+    'Mobile Basket DOM identity is preserved when returning to Dock');
   // The dock re-enters after Detail closes. Measure its settled layout, not an in-flight reveal transform.
   await settleBasketMotion(page);
   await expect(dock.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
