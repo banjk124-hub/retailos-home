@@ -83,3 +83,6 @@ The owner-provided iPhone screenshot exposed a Mobile-only regression not covere
 - Browsers without `details::details-content` use a max-height/opacity/transform fallback for the native disclosure content. Reduced Motion disables both native and fallback choreography.
 
 **Regression acceptance:** compact and expanded Basket, disclosure-only, and combined expanded Basket + disclosure states must keep the summary and panel inside the viewport; expanded Basket must reduce the Detail sheet's available height; Detail disclosure must animate on Mobile without relying solely on the native details-content pseudo-element. Physical iOS Safari confirmation remains required after CI.
+
+
+**Mobile disclosure implementation refinement:** Mobile now uses a deterministic max-height/opacity/transform transition on the native `<details>` content wrapper regardless of whether the engine supports `details::details-content`. The native pseudo-element transition is disabled on Mobile to avoid double ownership. Desktop keeps its existing intrinsic-size path. This makes the Mobile interaction independent of Safari's support for discrete `content-visibility` transitions.
