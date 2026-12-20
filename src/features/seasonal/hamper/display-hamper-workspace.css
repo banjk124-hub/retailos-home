@@ -417,7 +417,7 @@
  .display-hamper__composition-foot>div strong{font-size:17px}
  .display-hamper__mobile-tabs{gap:8px;padding:9px 13px calc(9px + env(safe-area-inset-bottom))}
  .display-hamper__mobile-tabs button{min-height:46px}
- .display-hamper__sheet{max-height:calc(90dvh - 60px);padding:22px 18px calc(22px + env(safe-area-inset-bottom))}
+ .display-hamper__sheet{max-height:calc(90dvh - 60px);padding:22px 18px calc(18px + var(--display-hamper-safe-bottom, env(safe-area-inset-bottom, 0px)))
  .display-hamper__sheet-close{top:14px;right:14px;width:40px;height:40px}
  .display-hamper__detail-price{gap:12px}
  .display-hamper__detail-price strong{font-size:1.25rem}
@@ -849,6 +849,7 @@
    The whole Detail composition becomes scrollable; Basket follows the Detail content.
    column-reverse moves the rail below the content in the existing two-child layout. */
 .display-hamper__detail-layout--mobile:has(.display-hamper-basket.is-expanded):has(.display-hamper__detail-disclosure[open]) {
+  box-sizing: border-box;
   flex-direction: column;
   justify-content: flex-start;
   height: 100%;
@@ -857,7 +858,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: var(--display-hamper-safe-bottom, env(safe-area-inset-bottom, 0px));
 }
 .display-hamper__detail-layout--mobile:has(.display-hamper-basket.is-expanded):has(.display-hamper__detail-disclosure[open]) .display-hamper__detail-content {
   order: 1;
@@ -871,7 +872,7 @@
   height: auto;
   max-height: none;
   overflow: visible;
-  padding-bottom: 18px;
+  padding-bottom: calc(18px + var(--display-hamper-safe-bottom, env(safe-area-inset-bottom, 0px)));
 }
 .display-hamper__detail-layout--mobile:has(.display-hamper-basket.is-expanded):has(.display-hamper__detail-disclosure[open]) .display-hamper__detail-basket-rail {
   order: 2;
