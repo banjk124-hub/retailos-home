@@ -1123,7 +1123,7 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
       dialog: { left: dialog.left, right: dialog.right, bottom: dialog.bottom },
       sheet: { left: sheet.left, right: sheet.right, top: sheet.top, bottom: sheet.bottom, width: sheet.width },
       rail: { left: rail.left, right: rail.right, bottom: rail.bottom, width: rail.width },
-      basket: { left: basket.left, right: basket.right, bottom: basket.bottom, width: basket.width, height: basket.height },
+      basket: { left: basket.left, right: basket.right, top: basket.top, bottom: basket.bottom, width: basket.width, height: basket.height },
       dialogWidth: dialog.width, sheetWidth: sheet.width, railWidth: rail.width,
       hasBasket: element.getAttribute('data-detail-has-basket'),
     };
