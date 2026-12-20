@@ -1235,18 +1235,45 @@ test('Hamper Detail exits through Escape and backdrop without remounting Basket 
       const basket = page.locator('.display-hamper-basket');
       await expect(basket).toBeVisible();
       const basketIdentity = await basket.evaluateHandle((node) => node);
+
+      // Exercise the most demanding composition: expanded Basket plus expanded
+      // product disclosure, not merely the compact Detail state.
+      await basket.locator('.display-hamper-basket__summary').click();
+      await settleBasketMotion(page);
+      await expect(basket.locator('.display-hamper-basket__panel')).toBeVisible();
+      const disclosure = detail.locator('.display-hamper__detail-disclosure');
+      await expect(disclosure).toBeVisible();
+      await disclosure.locator(':scope > summary').click();
+      await expect(disclosure).toHaveAttribute('open', '');
+      await expect(detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' })).toBeVisible();
+
       const before = await detail.evaluate((dialog) => {
         const rect = dialog.getBoundingClientRect();
         const sheet = dialog.querySelector<HTMLElement>('.display-hamper__sheet')!.getBoundingClientRect();
+        const basketNode = dialog.querySelector<HTMLElement>('.display-hamper-basket')!;
+        const panel = basketNode.querySelector<HTMLElement>('.display-hamper-basket__panel')!;
+        const disclosureNode = dialog.querySelector<HTMLElement>('.display-hamper__detail-disclosure')!;
+        const disclosureContent = disclosureNode.getBoundingClientRect();
+        const basketRect = basketNode.getBoundingClientRect();
+        const panelRect = panel.getBoundingClientRect();
         return {
           dialog: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
           sheet: { x: sheet.x, y: sheet.y, width: sheet.width, height: sheet.height },
+          basket: { x: basketRect.x, y: basketRect.y, width: basketRect.width, height: basketRect.height },
+          basketPanel: { x: panelRect.x, y: panelRect.y, width: panelRect.width, height: panelRect.height, scrollHeight: panel.scrollHeight, clientHeight: panel.clientHeight },
+          disclosure: { x: disclosureContent.x, y: disclosureContent.y, width: disclosureContent.width, height: disclosureContent.height, open: disclosureNode.hasAttribute('open') },
           hasBasket: dialog.getAttribute('data-detail-has-basket'),
+          viewport: { width: innerWidth, height: innerHeight },
+          horizontalOverflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) > innerWidth,
         };
       });
+      expect(before.disclosure.open, `${platform}: expanded disclosure is part of exit evidence`).toBe(true);
+      expect(before.basketPanel.height, `${platform}: expanded Basket panel has measurable height`).toBeGreaterThan(0);
+      expect(before.horizontalOverflow, `${platform}: expanded Detail composition has no horizontal overflow`).toBe(false);
+
       const evidenceName = `hamper-detail-exit-${platform}-${trigger}`;
       const screenshotPath = testInfo.outputPath(`${evidenceName}.png`);
-      await page.screenshot({ path: screenshotPath, fullPage: false, animations: 'disabled' });
+      await page.screenshot({ path: screenshotPath, fullPage: false });
       await writeFile(testInfo.outputPath(`${evidenceName}.json`), JSON.stringify({
         platform, trigger, viewport, fixture: fixture.releaseId, before,
       }, null, 2));
@@ -1256,22 +1283,41 @@ test('Hamper Detail exits through Escape and backdrop without remounting Basket 
       if (trigger === 'escape') {
         await page.keyboard.press('Escape');
       } else {
-        await page.locator('.display-hamper__detail-backdrop').evaluate((element) => {
-          element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
-        });
+        await page.locator('.display-hamper__detail-backdrop').click({ position: { x: 8, y: 8 } });
       }
 
       await expect(exitingDetail).toHaveAttribute('data-detail-closing', 'true');
       await expect.poll(() => exitingDetail.evaluate((dialog) => dialog.getAnimations().some((animation) => animation.playState === 'running'))).toBe(true);
-      const exitState = await exitingDetail.evaluate((dialog) => ({
-        opacity: Number(getComputedStyle(dialog).opacity),
-        basketCount: dialog.querySelectorAll('.display-hamper-basket').length,
-        runningChildAnimations: dialog.querySelector('.display-hamper__sheet')!.getAnimations({ subtree: true })
-          .filter((animation) => animation.playState === 'running').length,
-      }));
-      expect(exitState.opacity, `${platform}/${trigger}: Detail surface exits without disappearing in one frame`).toBeGreaterThan(0);
+      // Capture a real intermediate animation frame. Do not disable animations
+      // for this screenshot: Playwright would fast-forward them and hide defects.
+      await page.waitForTimeout(55);
+      const exitFramePath = testInfo.outputPath(`${evidenceName}-exit-frame.png`);
+      const exitState = await exitingDetail.evaluate((dialog) => {
+        const rect = dialog.getBoundingClientRect();
+        const basketNode = dialog.querySelector<HTMLElement>('.display-hamper-basket')!;
+        const basketRect = basketNode.getBoundingClientRect();
+        const sheet = dialog.querySelector<HTMLElement>('.display-hamper__sheet')!;
+        const sheetRect = sheet.getBoundingClientRect();
+        return {
+          opacity: Number(getComputedStyle(dialog).opacity),
+          transform: getComputedStyle(dialog).transform,
+          basketCount: dialog.querySelectorAll('.display-hamper-basket').length,
+          basketRect: { x: basketRect.x, y: basketRect.y, width: basketRect.width, height: basketRect.height },
+          sheetRect: { x: sheetRect.x, y: sheetRect.y, width: sheetRect.width, height: sheetRect.height },
+          runningSurfaceAnimations: dialog.getAnimations().filter((animation) => animation.playState === 'running').length,
+          runningChildAnimations: sheet.getAnimations({ subtree: true })
+            .filter((animation) => animation.playState === 'running').length,
+          dialogRect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+        };
+      });
+      await page.screenshot({ path: exitFramePath, fullPage: false });
+      expect(exitState.opacity, `${platform}/${trigger}: intermediate Detail frame remains visible during exit`).toBeGreaterThan(0);
+      expect(exitState.opacity, `${platform}/${trigger}: intermediate Detail frame is not a frozen fully opaque surface`).toBeLessThan(1);
+      expect(exitState.runningSurfaceAnimations, `${platform}/${trigger}: exactly the surface exit remains active`).toBeGreaterThan(0);
       expect(exitState.basketCount, `${platform}/${trigger}: Basket remains in the Detail composition during exit`).toBe(1);
       expect(exitState.runningChildAnimations, `${platform}/${trigger}: child motion is frozen while the surface exits`).toBe(0);
+      await writeFile(testInfo.outputPath(`${evidenceName}-exit-frame.json`), JSON.stringify(exitState, null, 2));
+      evidence.push({ platform, trigger, exitState, exitFrame: exitFramePath });
       await expect(exitingDetail).toHaveCount(0);
       await expect(page.locator('.display-hamper-basket')).toBeVisible();
       expect(await basketIdentity.evaluate((node) => node.isConnected), `${platform}/${trigger}: Basket DOM identity survives Detail exit`).toBe(true);
