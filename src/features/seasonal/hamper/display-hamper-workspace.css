@@ -997,17 +997,152 @@
   }
 }
 
-/* Mobile Basket panel is an overlay above its fixed summary anchor.
-   Do not let the layout wrapper clip it or let a stale flex-basis consume the sheet. */
-.display-hamper__detail-layout--mobile { overflow: visible; }
-.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail { overflow: visible; flex: 0 0 auto; }
-.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail:has(> .display-hamper-basket.is-expanded) { flex: 0 0 auto; }
-.display-hamper__detail-layout--mobile .display-hamper-basket__mobile-composition { position: relative; display: flex; flex: 0 0 auto; height: auto; max-height: none; overflow: visible; }
-.display-hamper__detail-layout--mobile .display-hamper-basket__mobile-sheet { position: absolute; inset-inline: 0; bottom: 100%; display: block; width: 100%; flex: none; min-height: 0; overflow: visible; pointer-events: none; }
-.display-hamper__detail-layout--mobile .display-hamper-basket__panel { max-height: min(38dvh, 320px); overflow-y: auto; pointer-events: auto; }
-.display-hamper__detail-layout--mobile .display-hamper__detail-content { overflow: hidden; }
+/* Hamper Detail composition contract.
+   Default Mobile mode: compact Basket stays at the sheet boundary; its panel opens upward.
+   Dense mode: when expanded disclosure content and Basket are both open, the Detail becomes
+   one scrollable sheet and the Basket moves after it; its panel opens downward.
+   Desktop geometry is intentionally not modified by these Mobile-only rules. */
+.display-hamper__detail-layout--mobile {
+  overflow: visible;
+  min-height: 0;
+}
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
+  flex: 0 0 auto;
+  min-width: 0;
+  overflow: visible;
+}
+.display-hamper__detail-layout--mobile .display-hamper__detail-content {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.display-hamper__detail-layout--mobile .display-hamper-basket__mobile-composition {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+.display-hamper__detail-layout--mobile .display-hamper-basket__mobile-sheet {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  display: block;
+  width: 100%;
+  flex: none;
+  min-height: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail > .display-hamper-basket.is-detail-context {
+  position: relative;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+.display-hamper__detail-layout--mobile .display-hamper-basket__panel {
+  max-height: min(38dvh, 320px);
+  overflow-y: auto;
+  pointer-events: auto;
+}
 
+/* Dense mode is entered only when the Basket is expanded AND a disclosure is open.
+   The whole Detail composition becomes scrollable; Basket follows the Detail content.
+   column-reverse moves the rail below the content in the existing two-child layout. */
+.display-hamper__detail-layout--mobile:has(.display-hamper-basket.is-expanded):has(.display-hamper__detail-disclosure[open]) {
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  height: 100%;
+  max-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.display-hamper__detail-layout--mobile:has(.display-hamper-basket.is-expanded):has(.display-hamper__detail-disclosure[open]) .display-hamper__detail-content {
+  display: block;
+  flex: 0 0 auto;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+.display-hamper__detail-layout--mobile:has(.display-hamper-basket.is-expanded):has(.display-hamper__detail-disclosure[open]) .display-hamper__sheet {
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  padding-bottom: 18px;
+}
+.display-hamper__detail-layout--mobile:has(.display-hamper-basket.is-expanded):has(.display-hamper__detail-disclosure[open]) .display-hamper__detail-basket-rail {
+  order: 2;
+  flex: 0 0 auto;
+  width: 100%;
+}
+.display-hamper__detail-layout--mobile:has(.display-hamper-basket.is-expanded):has(.display-hamper__detail-disclosure[open]) .display-hamper-basket__mobile-composition {
+  flex-direction: column;
+}
+.display-hamper__detail-layout--mobile:has(.display-hamper-basket.is-expanded):has(.display-hamper__detail-disclosure[open]) .display-hamper-basket__mobile-sheet {
+  position: static;
+  inset: auto;
+  display: block;
+  width: 100%;
+  pointer-events: auto;
+}
+.display-hamper__detail-layout--mobile:has(.display-hamper-basket.is-expanded):has(.display-hamper__detail-disclosure[open]) .display-hamper-basket__panel {
+  max-height: min(42dvh, 360px);
+  overflow-y: auto;
+}
+
+/* Product facts use semantic, restrained motion rather than a sequential reveal.
+   Price gets numeric emphasis; stock communicates availability without moving layout;
+   identifiers resolve crisply; labels and structural groups remain stable. */
+@keyframes detail-value-settle {
+  from { opacity: .55; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes detail-stock-signal {
+  0% { box-shadow: 0 0 0 0 transparent; }
+  45% { box-shadow: 0 0 0 4px var(--detail-stock-halo, rgba(82,118,91,.13)); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.display-hamper__sheet [data-detail-motion] {
+  animation: none;
+  will-change: auto;
+}
+.display-hamper__sheet [data-detail-motion="price-value"] {
+  display: inline-block;
+  animation: detail-value-settle 260ms cubic-bezier(.2,.8,.2,1) both;
+  font-variant-numeric: tabular-nums;
+}
+.display-hamper__sheet [data-detail-motion="stock-state"] {
+  display: inline-flex;
+  border-radius: 6px;
+  animation: detail-value-settle 200ms ease both;
+}
+.display-hamper__sheet [data-stock-state="is-in-stock"] [data-detail-motion="stock-state"] {
+  --detail-stock-halo: rgba(82,118,91,.14);
+  animation: detail-value-settle 200ms ease both, detail-stock-signal 520ms ease 80ms both;
+}
+.display-hamper__sheet [data-stock-state="is-out-of-stock"] [data-detail-motion="stock-state"] {
+  --detail-stock-halo: rgba(157,68,70,.15);
+  animation: detail-value-settle 200ms ease both, detail-stock-signal 520ms ease 80ms both;
+}
+.display-hamper__sheet [data-detail-motion="identifiers"] {
+  font-variant-numeric: tabular-nums;
+}
+.display-hamper__detail-dialog[data-detail-closing="true"] .display-hamper__sheet,
+.display-hamper__detail-dialog[data-detail-closing="true"] .display-hamper__sheet * {
+  animation: none !important;
+  transition: none !important;
+}
 @media (prefers-reduced-motion: reduce) {
-  .display-hamper__sheet [data-detail-motion] { animation: none !important; transform: none !important; filter: none !important; clip-path: none !important; will-change: auto; }
-  .display-hamper__source-price::details-content { transition: none !important; }
+  .display-hamper__sheet [data-detail-motion] {
+    animation: none !important;
+    transform: none !important;
+    filter: none !important;
+    clip-path: none !important;
+    will-change: auto;
+  }
 }
