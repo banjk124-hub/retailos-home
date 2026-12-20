@@ -27,11 +27,15 @@ export function DisplayHamperDetailPresentation({
   covered,
 }: Props) {
   const hasBasket = Boolean(basket);
+  // A Basket becomes part of this Detail composition only after the current
+  // Working Session has at least one accepted line. A never-started session
+  // must retain the standalone Product Detail surface.
+  const basketState = hasBasket ? 'active' : 'none';
   const composition = platform === 'desktop'
     ? 'display-hamper__detail-layout display-hamper__detail-layout--desktop' + (hasBasket ? ' has-basket' : ' is-basket-empty')
     : platform === 'mobile'
-      ? 'display-hamper__detail-layout display-hamper__detail-layout--mobile'
-      : 'display-hamper__detail-layout display-hamper__detail-layout--diagnostic';
+      ? 'display-hamper__detail-layout display-hamper__detail-layout--mobile' + (hasBasket ? ' has-basket' : ' is-basket-empty')
+      : 'display-hamper__detail-layout display-hamper__detail-layout--diagnostic' + (hasBasket ? ' has-basket' : ' is-basket-empty');
 
   return (
     <div
@@ -48,6 +52,7 @@ export function DisplayHamperDetailPresentation({
         className="display-hamper__detail-dialog"
         data-detail-platform={platform}
         data-detail-has-basket={hasBasket ? 'true' : 'false'}
+        data-detail-basket-state={basketState}
         role="dialog"
         aria-modal={!covered}
         aria-hidden={covered || undefined}
