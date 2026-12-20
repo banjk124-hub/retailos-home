@@ -866,12 +866,27 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
       action: animation('[data-detail-motion="primary-action"]'),
     };
   });
-  expect(motion.productName, 'Product name receives restrained typography motion').not.toBe('missing');
-  expect(motion.identifier, 'Product identifiers are addressable for data motion').not.toBe('missing');
+  expect(motion.productName, 'Product name receives restrained typography motion').not.toBe('none');
+  expect(motion.identifier, 'Product identifiers are addressable for data motion').not.toBe('none');
   expect(motion.price, 'Price value receives numeric emphasis').not.toBe('none');
   expect(motion.stock, 'Stock state receives its own availability signal').not.toBe('none');
-  expect(motion.disclosure, 'Disclosure remains structurally stable rather than receiving decorative entrance motion').toBe('none');
-  expect(motion.action, 'Primary action remains stable while product facts resolve').toBe('none');
+  expect(motion.disclosure, 'Disclosure remains native and content-driven').toBe('none');
+  expect(motion.action, 'Primary action receives a restrained readiness cue').not.toBe('none');
+  const motionTiming = await detail.evaluate((dialog) => {
+    const sheet = dialog.querySelector<HTMLElement>('.display-hamper__sheet')!;
+    const name = sheet.querySelector<HTMLElement>('[data-detail-motion="product-name"]')!;
+    const stock = sheet.querySelector<HTMLElement>('[data-detail-motion="stock-state"]')!;
+    return {
+      surfaceDuration: getComputedStyle(sheet).animationDuration,
+      contentDelay: getComputedStyle(name).animationDelay,
+      stockShadow: getComputedStyle(stock).boxShadow,
+      stockDotRadius: getComputedStyle(stock, '::before').borderRadius,
+    };
+  });
+  expect(motionTiming.surfaceDuration, 'The Detail surface has its own entrance transition').not.toBe('0s');
+  expect(parseFloat(motionTiming.contentDelay), 'Semantic content waits for the surface transition').toBeGreaterThanOrEqual(0.23);
+  expect(motionTiming.stockShadow, 'Stock state does not use a rectangular halo').toBe('none');
+  expect(motionTiming.stockDotRadius, 'Stock state uses a circular semantic indicator').toBe('50%');
   const basket = detail.locator('.display-hamper-basket');
   const originalBasketNode = await basket.evaluateHandle((node) => node);
   const summary = basket.locator('.display-hamper-basket__summary');
