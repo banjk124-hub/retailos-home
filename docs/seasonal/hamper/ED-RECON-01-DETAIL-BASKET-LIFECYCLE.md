@@ -75,10 +75,11 @@ The reconnaissance document records the pre-implementation source state. Its fin
 
 The owner-provided iPhone screenshot exposed a Mobile-only regression not covered by the prior acceptance assertions: the Basket rail sat at the top edge of the Detail dialog; expanding Basket did not reliably allocate visible panel space; when both Basket and the product disclosure were open, the old Dense mode reordered the Basket after the entire Detail content and could move it below the viewport.
 
-**Corrected composition contract:**
-- Mobile Detail uses a bottom-anchored, viewport-bounded vertical composition. The Product Detail sheet occupies the space above the Basket rail; the Basket summary remains anchored at the bottom safe-area boundary.
-- The Basket panel participates in normal layout flow (not an absolute overlay). Expanding it increases the Basket rail's real height and flexes the Product Detail region smaller. Its line panel remains independently scrollable within the rail's maximum allocation.
-- Opening the product disclosure does not reorder or relocate the Basket. The Detail sheet retains its viewport slot and scrolls its own content; the Basket stays visible and operable at the bottom.
+**Corrected composition contract (supersedes the earlier bottom-Basket ordering):**
+- Mobile Detail uses a bottom-anchored, viewport-bounded vertical composition. The Basket rail is the first visual surface, directly above the Product Detail sheet; the Detail sheet remains anchored to the bottom safe-area boundary.
+- The Basket summary stays at the top of its rail. Expanding it reveals the line panel beneath the summary, toward the Detail sheet. The panel participates in normal layout flow, not an absolute overlay.
+- As the Basket rail grows, the Product Detail region yields height and moves down while remaining bottom-anchored. Detail content scrolls inside its own sheet; Basket lines scroll inside their capped panel.
+- Opening product disclosure does not reorder either surface. Both sheets remain within the viewport and independently operable.
 - Desktop's independent rail/column composition is unchanged.
 - Browsers without `details::details-content` use a max-height/opacity/transform fallback for the native disclosure content. Reduced Motion disables both native and fallback choreography.
 
