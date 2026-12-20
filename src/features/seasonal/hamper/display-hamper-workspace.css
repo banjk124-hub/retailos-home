@@ -144,8 +144,6 @@
   border-bottom: 1px solid #ead9c7;
   border-radius: 20px;
 }
-
-.display-hamper__detail-layout--mobile,
 .display-hamper__detail-layout--diagnostic {
   display: flex;
   height: 100%;
@@ -539,14 +537,8 @@
   min-height: 0;
   margin: 0;
 }
-.display-hamper__detail-layout--mobile {
-  box-sizing: border-box;
-  flex: 1 1 0;
-  height: auto;
-  max-height: none;
-  min-height: 0;
-}
-.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
+
+/* Mobile Detail allocates from the safe-area-bounded parent{
   display: flex;
   align-self: stretch;
   flex: 0 0 auto;
@@ -554,116 +546,6 @@
   max-height: 38%;
   min-height: 0;
   overflow: hidden;
-}
-.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail > .display-hamper-basket.is-detail-context {
-  display: flex;
-  flex: 0 0 auto;
-  height: auto;
-  max-height: none;
-  min-height: 0;
-  overflow: hidden;
-}
-.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail:has(> .display-hamper-basket.is-expanded) {
-  flex: 0 1 38%;
-}
-.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail > .display-hamper-basket.is-detail-context.is-expanded {
-  flex: 1 1 100%;
-  height: 100%;
-  max-height: 100%;
-}
-.display-hamper__detail-layout--mobile .display-hamper__detail-content {
-  display: flex;
-  flex: 1 1 62%;
-  flex-direction: column;
-  height: auto;
-  max-height: 100%;
-  min-height: 0;
-  overflow: hidden;
-}
-.display-hamper__detail-layout--mobile .display-hamper__sheet {
-  box-sizing: border-box;
-  flex: 1 1 auto;
-  height: auto;
-  max-height: 100%;
-  min-height: 0;
-  overflow: auto;
-  padding-bottom: calc(18px + var(--display-hamper-safe-bottom, env(safe-area-inset-bottom, 0px)));
-}
-
-/* Mobile Detail allocates from the safe-area-bounded parent, not dvh.
-   Embedded WebViews may report a stale dynamic viewport when system UI is visible. */
-.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
-  display: flex;
-  align-self: stretch;
-  flex: 0 0 auto;
-  height: auto;
-  max-height: 38%;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail > .display-hamper-basket.is-detail-context {
-  display: flex;
-  flex: 0 0 auto;
-  width: 100%;
-  height: auto;
-  max-height: none;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail:has(> .display-hamper-basket.is-expanded) {
-  flex: 0 1 38%;
-}
-
-.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail > .display-hamper-basket.is-detail-context.is-expanded {
-  flex: 1 1 100%;
-  height: 100%;
-  max-height: 100%;
-}
-
-.display-hamper__detail-layout--mobile .display-hamper-basket__mobile-composition {
-  flex: 1 1 auto;
-  height: 100%;
-  max-height: 100%;
-  min-height: 0;
-}
-
-.display-hamper__detail-layout--mobile .display-hamper-basket__mobile-sheet {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.display-hamper__detail-layout--mobile .display-hamper-basket__panel {
-  flex: 1 1 auto;
-  min-height: 0;
-  max-height: none;
-  overflow-y: auto;
-}
-
-.display-hamper__detail-layout--mobile .display-hamper-basket__lines {
-  max-height: none;
-}
-
-.display-hamper__detail-layout--mobile .display-hamper__detail-content {
-  display: flex;
-  flex: 1 1 62%;
-  flex-direction: column;
-  height: 100%;
-  max-height: 100%;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.display-hamper__detail-layout--mobile .display-hamper__sheet {
-  flex: 1 1 auto;
-  height: 100%;
-  max-height: 100%;
-  min-height: 0;
-  overflow: auto;
 }
 
 
@@ -714,43 +596,11 @@
   .display-hamper__detail-disclosure > summary span { font-size: 12px; }
   .display-hamper__detail-disclosure > summary small { max-width: 45%; line-height: 1.35; }
 }
-
- 
-/* ED-04A: Mobile Detail Sheet sizes to its content until the viewport becomes the constraint. */
-.display-hamper__detail-layout--mobile {
-  flex: 0 1 auto;
-  height: auto;
-  max-height: 100%;
-  min-height: 0;
-}
-.display-hamper__detail-layout--mobile .display-hamper__detail-content {
-  flex: 0 1 auto;
-  height: auto;
-  max-height: 100%;
-  min-height: 0;
-}
-.display-hamper__detail-layout--mobile .display-hamper__sheet {
-  flex: 0 1 auto;
-  height: auto;
-  max-height: 100%;
-  min-height: 0;
-}
 @media (prefers-reduced-motion: reduce) {
-  .display-hamper__detail-layout--mobile,
   .display-hamper__detail-content,
   .display-hamper__sheet {
     scroll-behavior: auto;
   }
-}
-
- 
-/* ED-04B: animate intrinsic disclosure height and let the bottom-anchored Sheet follow its content. */
-.display-hamper__detail-layout--mobile,
-.display-hamper__detail-layout--mobile .display-hamper__detail-content,
-.display-hamper__detail-layout--mobile .display-hamper__sheet {
-  interpolate-size: allow-keywords;
-  transition: flex-basis 280ms cubic-bezier(.2,.8,.2,1),
-    height 280ms cubic-bezier(.2,.8,.2,1);
 }
 .display-hamper__detail-disclosure > summary {
   transition: color 180ms ease, padding 220ms cubic-bezier(.2,.8,.2,1);
@@ -782,9 +632,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .display-hamper__detail-layout--mobile,
-  .display-hamper__detail-layout--mobile .display-hamper__detail-content,
-  .display-hamper__detail-layout--mobile .display-hamper__sheet,
   .display-hamper__detail-disclosure > summary,
   .display-hamper__detail-disclosure > summary::after,
   .display-hamper__detail-disclosure::details-content {
@@ -904,48 +751,6 @@
     animation: none !important;
     transform: none !important;
   }
-}
-
-
-/* ED Basket-in-Detail: Mobile keeps the compact summary at the Detail boundary.
-   The expanded line panel floats upward from that anchor instead of taking
-   flex space from the Product Detail sheet. Desktop uses column-reverse in
-   the Basket rail and remains bottom-aligned beside the sheet. */
-.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
-  overflow: visible;
-}
-.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail:has(> .display-hamper-basket.is-expanded) {
-  flex: 0 0 auto;
-}
-.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail > .display-hamper-basket.is-detail-context,
-.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail > .display-hamper-basket.is-detail-context.is-expanded {
-  flex: 0 0 auto;
-  height: auto;
-  max-height: none;
-  overflow: visible;
-}
-.display-hamper__detail-layout--mobile .display-hamper-basket__mobile-composition {
-  position: relative;
-  display: flex;
-  flex: 0 0 auto;
-  height: auto;
-  max-height: none;
-  overflow: visible;
-}
-.display-hamper__detail-layout--mobile .display-hamper-basket__mobile-sheet {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 100%;
-  display: block;
-  width: 100%;
-  flex: none;
-  min-height: 0;
-  overflow: visible;
-  pointer-events: none;
-}
-.display-hamper__detail-layout--mobile .display-hamper-basket__panel {
-  max-height: min(38dvh, 320px);
-  pointer-events: auto;
 }
 
 
