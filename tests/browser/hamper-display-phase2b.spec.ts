@@ -1193,6 +1193,95 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
 });
 
 
+
+test('Hamper Detail exits through Escape and backdrop without remounting Basket on Mobile and Desktop', async ({ page }, testInfo) => {
+  test.setTimeout(180_000);
+  const evidence: Array<Record<string, unknown>> = [];
+
+  for (const platform of ['desktop', 'mobile'] as const) {
+    for (const trigger of ['escape', 'backdrop'] as const) {
+      const viewport = platform === 'desktop' ? { width: 1440, height: 900 } : { width: 390, height: 844 };
+      await emulatePlatform(page, platform, viewport.width, viewport.height);
+      await seedAuthenticatedSession(page);
+      await page.setViewportSize(viewport);
+      await page.goto('./', { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('.home-main')).toBeVisible();
+
+      const fixture = await seedHamperFixture(page, 36);
+      await page.locator('.seasonal-launcher--tet').click();
+      await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+      await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+      await page.locator('.hamper-capability--display').click();
+      await expect(page.locator('.display-hamper')).toBeVisible();
+
+      const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
+      await search.fill('HMP PHASE 2B PRODUCT');
+      const first = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
+      await expect(first).toBeVisible();
+      await first.click();
+      let detail = page.getByRole('dialog', { name: fixture.productName });
+      await expect(detail).toBeVisible();
+      await detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' }).click();
+      await expect(detail).toHaveCount(0);
+
+      await search.fill('HMP PHASE 2B SECOND PRODUCT');
+      const second = page.locator('.display-hamper__result').filter({ hasText: 'HMP PHASE 2B SECOND PRODUCT' });
+      await expect(second).toBeVisible();
+      await second.click();
+      detail = page.getByRole('dialog', { name: 'HMP PHASE 2B SECOND PRODUCT' });
+      await expect(detail).toBeVisible();
+      await settleDialogMotion(page, detail);
+
+      const basket = page.locator('.display-hamper-basket');
+      await expect(basket).toBeVisible();
+      const basketIdentity = await basket.evaluateHandle((node) => node);
+      const before = await detail.evaluate((dialog) => {
+        const rect = dialog.getBoundingClientRect();
+        const sheet = dialog.querySelector<HTMLElement>('.display-hamper__sheet')!.getBoundingClientRect();
+        return {
+          dialog: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+          sheet: { x: sheet.x, y: sheet.y, width: sheet.width, height: sheet.height },
+          hasBasket: dialog.getAttribute('data-detail-has-basket'),
+        };
+      });
+      const evidenceName = `hamper-detail-exit-${platform}-${trigger}`;
+      const screenshotPath = testInfo.outputPath(`${evidenceName}.png`);
+      await page.screenshot({ path: screenshotPath, fullPage: false, animations: 'disabled' });
+      await writeFile(testInfo.outputPath(`${evidenceName}.json`), JSON.stringify({
+        platform, trigger, viewport, fixture: fixture.releaseId, before,
+      }, null, 2));
+      evidence.push({ platform, trigger, viewport, before, screenshot: screenshotPath });
+
+      const exitingDetail = page.locator('.display-hamper__detail-dialog');
+      if (trigger === 'escape') {
+        await page.keyboard.press('Escape');
+      } else {
+        await page.locator('.display-hamper__detail-backdrop').evaluate((element) => {
+          element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+        });
+      }
+
+      await expect(exitingDetail).toHaveAttribute('data-detail-closing', 'true');
+      await expect.poll(() => exitingDetail.evaluate((dialog) => dialog.getAnimations().some((animation) => animation.playState === 'running'))).toBe(true);
+      const exitState = await exitingDetail.evaluate((dialog) => ({
+        opacity: Number(getComputedStyle(dialog).opacity),
+        basketCount: dialog.querySelectorAll('.display-hamper-basket').length,
+        runningChildAnimations: dialog.querySelector('.display-hamper__sheet')!.getAnimations({ subtree: true })
+          .filter((animation) => animation.playState === 'running').length,
+      }));
+      expect(exitState.opacity, `${platform}/${trigger}: Detail surface exits without disappearing in one frame`).toBeGreaterThan(0);
+      expect(exitState.basketCount, `${platform}/${trigger}: Basket remains in the Detail composition during exit`).toBe(1);
+      expect(exitState.runningChildAnimations, `${platform}/${trigger}: child motion is frozen while the surface exits`).toBe(0);
+      await expect(exitingDetail).toHaveCount(0);
+      await expect(page.locator('.display-hamper-basket')).toBeVisible();
+      expect(await basketIdentity.evaluate((node) => node.isConnected), `${platform}/${trigger}: Basket DOM identity survives Detail exit`).toBe(true);
+      expect(await page.locator('.display-hamper-basket').evaluate((node) => node.getBoundingClientRect().width)).toBeGreaterThan(0);
+    }
+  }
+
+  await writeFile(testInfo.outputPath('hamper-detail-exit-evidence.json'), JSON.stringify(evidence, null, 2));
+});
+
 test('Hamper Desktop Product Detail keeps one sheet width with and without a Basket', async ({ page }) => {
   test.setTimeout(90_000);
   await emulatePlatform(page, 'desktop', 1440, 900);
