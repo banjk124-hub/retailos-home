@@ -582,3 +582,8 @@ Automated browser assertions have been updated for the new geometry. These chang
 ## 2026-12-20 — PR #405 Mobile Basket follow-up
 
 The latest failing run (#50646490707) was not a Data Platform test failure. Its Playwright group completed 16/17 tests; the remaining failure was the Mobile dual-sheet Basket panel order/geometry assertion. The exact mismatch and source-level causes are recorded in ED-RECON-01. PR #405 now removes the legacy reversed Mobile composition and corrects the panel animation's height allocation to use the actual Detail-rail shell height. Desktop and standalone Dock calculations remain unchanged. Do not accept until a new run on the final PR HEAD passes and the geometry artifacts confirm collapsed, expanded, disclosure-open and combined states. Physical iOS Safari remains outstanding.
+
+
+## 2026-12-20 — Post-merge Mobile Detail spacing regression
+
+Following PR #405 merge, owner iPhone evidence exposed a regression in the Mobile Detail composition: Basket was pinned to the top of the dialog, the collapsed Sheet stretched into a large empty viewport region, and the Sheet background ended above the viewport edge due to duplicate safe-area spacing. A follow-up branch restores a bottom-anchored floating Basket rail with a deliberate 12px gap, intrinsic-height Detail Sheet (shrinking only under viewport pressure), and a single safe-area owner on the Sheet surface. Search's full Mobile Dock and Desktop composition remain unchanged. Automated geometry assertions are updated for the intended floating relationship and flush Sheet surface; acceptance is pending CI and artifact review.
