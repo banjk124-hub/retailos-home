@@ -570,10 +570,8 @@
 
 /* ED: in Product Detail the Basket is bottom-anchored. Its line panel grows
    away from the Detail surface, so opening never pushes the product sheet. */
-.display-hamper-basket.is-detail-context {
-  display: flex;
-  flex-direction: column-reverse;
-}
+/* Only Mobile uses the two-layer dock/sheet composition and therefore
+   reverses its visual order. Desktop keeps summary followed by panel. */
 .display-hamper-basket[data-basket-platform="mobile"].is-detail-context .display-hamper-basket__mobile-composition {
   flex-direction: column-reverse;
 }
