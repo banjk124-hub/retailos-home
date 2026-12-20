@@ -822,6 +822,7 @@
   min-height: 0;
   overflow: hidden;
   overscroll-behavior: contain;
+  padding-bottom: var(--display-hamper-safe-bottom, env(safe-area-inset-bottom, 0px));
 }
 .display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
   align-self: stretch;
