@@ -69,3 +69,17 @@ The reconnaissance document records the pre-implementation source state. Its fin
 - No CSS patch stacking to hide React ownership/lifecycle defects.
 - No simultaneous animation writers for the same element/property.
 - No forced synchronization or new backend/data dependency is introduced by this slice.
+
+
+## 9. Mobile dual-sheet composition correction (2026-12-20)
+
+The owner-provided iPhone screenshot exposed a Mobile-only regression not covered by the prior acceptance assertions: the Basket rail sat at the top edge of the Detail dialog; expanding Basket did not reliably allocate visible panel space; when both Basket and the product disclosure were open, the old Dense mode reordered the Basket after the entire Detail content and could move it below the viewport.
+
+**Corrected composition contract:**
+- Mobile Detail uses a bottom-anchored, viewport-bounded vertical composition. The Product Detail sheet occupies the space above the Basket rail; the Basket summary remains anchored at the bottom safe-area boundary.
+- The Basket panel participates in normal layout flow (not an absolute overlay). Expanding it increases the Basket rail's real height and flexes the Product Detail region smaller. Its line panel remains independently scrollable within the rail's maximum allocation.
+- Opening the product disclosure does not reorder or relocate the Basket. The Detail sheet retains its viewport slot and scrolls its own content; the Basket stays visible and operable at the bottom.
+- Desktop's independent rail/column composition is unchanged.
+- Browsers without `details::details-content` use a max-height/opacity/transform fallback for the native disclosure content. Reduced Motion disables both native and fallback choreography.
+
+**Regression acceptance:** compact and expanded Basket, disclosure-only, and combined expanded Basket + disclosure states must keep the summary and panel inside the viewport; expanded Basket must reduce the Detail sheet's available height; Detail disclosure must animate on Mobile without relying solely on the native details-content pseudo-element. Physical iOS Safari confirmation remains required after CI.
