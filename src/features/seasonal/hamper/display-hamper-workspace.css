@@ -632,7 +632,9 @@
 @media (prefers-reduced-motion: reduce) {
   .display-hamper__detail-disclosure > summary,
   .display-hamper__detail-disclosure > summary::after,
-  .display-hamper__detail-disclosure::details-content {
+  .display-hamper__detail-disclosure::details-content,
+  .display-hamper__detail-disclosure-content,
+  .display-hamper__source-price > p {
     transition: none !important;
     animation: none !important;
     transform: none !important;
@@ -736,6 +738,42 @@
     transform: translateY(0);
   }
 }
+/* Mobile Safari gets a deterministic wrapper-height transition. Do not rely on
+   support for the native details-content pseudo-element or discrete content-visibility
+   transitions: the semantic <details> element remains native, while its content wrapper
+   owns the visual expansion on narrow touch layouts. */
+.display-hamper__detail-backdrop[data-detail-platform="mobile"] .display-hamper__detail-disclosure::details-content,
+.display-hamper__detail-backdrop[data-detail-platform="mobile"] .display-hamper__source-price::details-content {
+  content-visibility: visible;
+  block-size: auto;
+  overflow: visible;
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+.display-hamper__detail-backdrop[data-detail-platform="mobile"] .display-hamper__detail-disclosure > .display-hamper__detail-disclosure-content,
+.display-hamper__detail-backdrop[data-detail-platform="mobile"] .display-hamper__source-price > p {
+    display: block;
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(-5px);
+    transition:
+      max-height 300ms cubic-bezier(.2,.8,.2,1),
+      opacity 190ms ease,
+      transform 240ms cubic-bezier(.2,.8,.2,1);
+  }
+.display-hamper__detail-backdrop[data-detail-platform="mobile"] .display-hamper__detail-disclosure[open] > .display-hamper__detail-disclosure-content {
+  max-height: 1200px;
+  opacity: 1;
+  transform: none;
+}
+.display-hamper__detail-backdrop[data-detail-platform="mobile"] .display-hamper__source-price[open] > p {
+  max-height: 360px;
+  opacity: 1;
+  transform: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .display-hamper__sheet [data-detail-motion] {
     animation: none !important;
@@ -744,7 +782,9 @@
   }
   .display-hamper__detail-disclosure > summary,
   .display-hamper__detail-disclosure > summary::after,
-  .display-hamper__detail-disclosure::details-content {
+  .display-hamper__detail-disclosure::details-content,
+  .display-hamper__detail-disclosure-content,
+  .display-hamper__source-price > p {
     transition: none !important;
     animation: none !important;
     transform: none !important;
@@ -774,27 +814,63 @@
   }
 }
 
-/* Hamper Detail composition contract.
-   Default Mobile mode: compact Basket stays at the sheet boundary; its panel opens upward.
-   Dense mode: when expanded disclosure content and Basket are both open, the Detail becomes
-   one scrollable sheet and the Basket moves after it; its panel opens downward.
-   Desktop geometry is intentionally not modified by these Mobile-only rules. */
+/* Safari/iOS versions without the native details-content pseudo-element need
+   an explicit intrinsic-content fallback. Keep the semantic <details> control,
+   but animate its already-mounted content instead of relying on desktop-only
+   browser support. */
+@supports not selector(details::details-content) {
+  .display-hamper__detail-disclosure > .display-hamper__detail-disclosure-content,
+  .display-hamper__source-price > p {
+    display: block;
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(-5px);
+    transition:
+      max-height 300ms cubic-bezier(.2,.8,.2,1),
+      opacity 190ms ease,
+      transform 240ms cubic-bezier(.2,.8,.2,1);
+  }
+  .display-hamper__detail-disclosure[open] > .display-hamper__detail-disclosure-content {
+    max-height: 1200px;
+    opacity: 1;
+    transform: none;
+  }
+  .display-hamper__source-price[open] > p {
+    max-height: 360px;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Mobile Detail/Basket is a shared vertical workspace, not two independent
+   overlays. The Basket rail sits above the bottom-anchored Product Detail sheet.
+   Its summary stays at the rail top; expansion opens the line panel beneath it,
+   consuming real rail height and pushing the Detail sheet down within the viewport.
+   Detail metadata and Basket lines scroll independently. Desktop geometry remains
+   independently owned by the Desktop composition. */
 .display-hamper__detail-layout--mobile {
   display: flex;
   flex: 1 1 0;
+  /* DOM order is Basket rail then Product Detail: keep that order on Mobile
+     so the Basket sits directly above the bottom-anchored Detail sheet. */
   flex-direction: column;
+  justify-content: flex-start;
   box-sizing: border-box;
   width: 100%;
   height: 100%;
   max-height: 100%;
   min-height: 0;
-  overflow: visible;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  padding-bottom: var(--display-hamper-safe-bottom, env(safe-area-inset-bottom, 0px));
 }
 .display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
   align-self: stretch;
   flex: 0 0 auto;
   width: 100%;
   min-width: 0;
+  max-height: min(38dvh, 320px);
   overflow: visible;
 }
 .display-hamper__detail-layout--mobile .display-hamper__detail-content {
@@ -810,85 +886,61 @@
   min-height: 0;
   overflow: hidden;
 }
-.display-hamper__detail-layout--mobile .display-hamper-basket__mobile-composition {
-  position: relative;
+.display-hamper__detail-layout--mobile .display-hamper__sheet {
+  /* The sheet fills the remaining Detail region and shrinks as Basket grows.
+     A column layout lets the primary action occupy the lower edge instead of
+     leaving a large dead zone below the product facts. */
   display: flex;
-  flex: 0 0 auto;
-  height: auto;
-  max-height: none;
-  overflow: visible;
-}
-.display-hamper__detail-layout--mobile .display-hamper-basket__mobile-sheet {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 100%;
-  display: block;
-  width: 100%;
-  flex: none;
-  min-height: 0;
-  overflow: visible;
-  pointer-events: none;
-}
-.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail > .display-hamper-basket.is-detail-context {
-  position: relative;
-  width: 100%;
-  height: auto;
-  max-height: none;
-  overflow: visible;
-}
-.display-hamper__detail-layout--mobile .display-hamper-basket__panel {
-  max-height: min(38dvh, 320px);
-  overflow-y: auto;
-  pointer-events: auto;
-}
-
-/* Dense mode is entered only when the Basket is expanded AND a disclosure is open.
-   The whole Detail composition becomes scrollable; Basket follows the Detail content.
-   explicit ordering moves the rail below the content in the existing two-child layout. */
-.display-hamper__detail-layout--mobile:has(.display-hamper-basket.is-expanded):has(.display-hamper__detail-disclosure[open]) {
-  box-sizing: border-box;
+  flex: 1 1 0;
   flex-direction: column;
-  justify-content: flex-start;
-  height: 100%;
+  min-height: 0;
   max-height: 100%;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-  padding-bottom: var(--display-hamper-safe-bottom, env(safe-area-inset-bottom, 0px));
 }
-.display-hamper__detail-layout--mobile:has(.display-hamper-basket.is-expanded):has(.display-hamper__detail-disclosure[open]) .display-hamper__detail-content {
-  order: 1;
-  display: block;
+.display-hamper__detail-layout--mobile .display-hamper__detail-add {
   flex: 0 0 auto;
-  height: auto;
-  max-height: none;
-  overflow: visible;
+  margin-top: auto;
 }
-.display-hamper__detail-layout--mobile:has(.display-hamper-basket.is-expanded):has(.display-hamper__detail-disclosure[open]) .display-hamper__sheet {
-  height: auto;
-  max-height: none;
-  overflow: visible;
-  padding-bottom: calc(18px + var(--display-hamper-safe-bottom, env(safe-area-inset-bottom, 0px)));
-}
-.display-hamper__detail-layout--mobile:has(.display-hamper-basket.is-expanded):has(.display-hamper__detail-disclosure[open]) .display-hamper__detail-basket-rail {
-  order: 2;
-  flex: 0 0 auto;
-  width: 100%;
-}
-.display-hamper__detail-layout--mobile:has(.display-hamper-basket.is-expanded):has(.display-hamper__detail-disclosure[open]) .display-hamper-basket__mobile-composition {
-  flex-direction: column;
-}
-.display-hamper__detail-layout--mobile:has(.display-hamper-basket.is-expanded):has(.display-hamper__detail-disclosure[open]) .display-hamper-basket__mobile-sheet {
-  position: static;
+.display-hamper__detail-layout--mobile .display-hamper-basket[data-basket-platform="mobile"].is-detail-context {
+  position: relative;
   inset: auto;
-  display: block;
+  flex: 0 1 auto;
   width: 100%;
+  height: auto;
+  max-height: min(38dvh, 320px);
+  min-height: 0;
+  overflow: hidden;
+}
+.display-hamper__detail-layout--mobile .display-hamper-basket__mobile-composition {
+  display: flex;
+  /* Summary stays at the top of its rail; the expanded line panel opens
+     beneath it and pushes Product Detail down within the shared viewport. */
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: inherit;
+  overflow: hidden;
+}
+.display-hamper__detail-layout--mobile .display-hamper-basket__mobile-sheet {
+  position: relative;
+  inset: auto;
+  display: flex;
+  flex: 0 1 auto;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
   pointer-events: auto;
 }
-.display-hamper__detail-layout--mobile:has(.display-hamper-basket.is-expanded):has(.display-hamper__detail-disclosure[open]) .display-hamper-basket__panel {
-  max-height: min(42dvh, 360px);
+.display-hamper__detail-layout--mobile .display-hamper-basket__panel {
+  flex: 0 1 auto;
+  width: 100%;
+  max-height: none;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
 }
 
 /* Product Detail motion contract.

@@ -69,3 +69,30 @@ The reconnaissance document records the pre-implementation source state. Its fin
 - No CSS patch stacking to hide React ownership/lifecycle defects.
 - No simultaneous animation writers for the same element/property.
 - No forced synchronization or new backend/data dependency is introduced by this slice.
+
+
+## 9. Mobile dual-sheet composition correction (2026-12-20)
+
+The owner-provided iPhone screenshot exposed a Mobile-only regression not covered by the prior acceptance assertions: the Basket rail sat at the top edge of the Detail dialog; expanding Basket did not reliably allocate visible panel space; when both Basket and the product disclosure were open, the old Dense mode reordered the Basket after the entire Detail content and could move it below the viewport.
+
+**Corrected composition contract (supersedes the earlier bottom-Basket ordering):**
+- Mobile Detail uses a bottom-anchored, viewport-bounded vertical composition. The Basket rail is the first visual surface, directly above the Product Detail sheet; the Detail sheet fills the remaining allocated region and stays anchored to the bottom safe-area boundary.
+- The Basket summary stays at the top of its rail. Expanding it reveals the line panel beneath the summary, toward the Detail sheet. The panel participates in normal layout flow, not an absolute overlay.
+- As the Basket rail grows, the Product Detail region yields height and moves down. The Detail sheet uses a column layout: product facts/disclosure remain in the scrollable content flow and the primary Add action is pushed to the lower safe-area edge when spare height exists. When content exceeds the allocation, the sheet itself scrolls; Basket lines scroll independently inside their capped panel.
+- Opening product disclosure does not reorder either surface. Both sheets remain within the viewport and independently operable.
+- Desktop's independent rail/column composition is unchanged.
+- Browsers without `details::details-content` use a max-height/opacity/transform fallback for the native disclosure content. Reduced Motion disables both native and fallback choreography.
+
+**Regression acceptance:** compact and expanded Basket, disclosure-only, and combined expanded Basket + disclosure states must keep the summary and panel inside the viewport; expanded Basket must reduce the Detail sheet's available height; Detail disclosure must animate on Mobile without relying solely on the native details-content pseudo-element. Physical iOS Safari confirmation remains required after CI.
+
+
+**Mobile disclosure implementation refinement:** Mobile now uses a deterministic max-height/opacity/transform transition on the native `<details>` content wrapper regardless of whether the engine supports `details::details-content`. The native pseudo-element transition is disabled on Mobile to avoid double ownership. Desktop keeps its existing intrinsic-size path. This makes the Mobile interaction independent of Safari's support for discrete `content-visibility` transitions.
+
+
+## 2026-12-20 — Mobile dual-sheet regression follow-up
+
+CI #50646490707 confirmed the failing assertion was the expanded Basket panel's top edge: the panel appeared before the summary in the combined Mobile flow (measured panel top 25px versus summary bottom 309.72px). Source review found a legacy `column-reverse` rule in `display-hamper-basket.css` contradicting the accepted Summary → Panel order. That rule is removed; Mobile Detail context now preserves DOM order.
+
+A second source-level mismatch was found in the Basket expansion controller: the animation target was calculated from the Basket shell's CSS `max-height`, then treated as though it were the available panel height. In the shared Detail rail, the shell's actual flex allocation is authoritative; the Mobile Detail branch now uses its client height minus the Summary height. The ordinary Mobile dock and Desktop path retain their existing calculation.
+
+The failing regression remains a hard geometry acceptance: the panel top must align with the Summary bottom, the panel must stay inside the Basket shell, and Basket expansion must continue to allocate real space from the Detail sheet. No assertion was weakened. Exact-head CI and artifact review are required before acceptance; physical iOS Safari verification remains open.

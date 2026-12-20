@@ -494,10 +494,11 @@ The manifest currently requests `standalone`; physical iOS Safari and Android Ch
 **Implementation PR:** [#396 — Product Detail content-sized Sheet](https://github.com/banjk124-hub/retailos-home/pull/396).  
 **Scope:** presentation-only correction on top of the Detail/Basket composition. It does not change product projection, stock/price interpretation, Add eligibility, Working State, Working Session persistence, Basket calculation or commit behavior.
 
-### ED-04A — Content-sized Mobile Detail
-- Mobile Detail Sheet is bottom-anchored and sizes to its content instead of reserving an arbitrary full-height/62% region when content is short.
-- The Sheet remains bounded by the available safe-area-adjusted viewport. Long content remains reachable through the existing Detail scroll owner.
-- Regression coverage checks collapsed and expanded disclosure geometry in portrait, narrow portrait and landscape.
+### ED-04A — Mobile Detail sizing (superseded by ED-RECON-01 dual-sheet composition)
+- In the dual-sheet Detail context, the Mobile Detail Sheet fills only the space left after the in-flow Basket rail and remains bounded by the safe-area-adjusted viewport.
+- The Sheet uses a column layout; the primary Add action is anchored at its lower edge when spare height exists, preventing a dead zone below the action. When disclosure/content exceeds the available height, the Sheet scrolls internally.
+- Basket expansion reduces the Sheet allocation; Basket lines retain their independent capped scroll region.
+- Regression coverage checks collapsed and expanded Basket, disclosure and combined states in portrait, narrow portrait and landscape.
 
 ### ED-04B — Disclosure and product-context motion
 - Secondary product metadata is progressively disclosed; primary identity, price, stock and Add controls remain visible.
@@ -559,3 +560,25 @@ The manifest currently requests `standalone`; physical iOS Safari and Android Ch
 - Browser evidence reviewed: 16 geometry cases without horizontal overflow/duplicate-ID findings; 4/4 Desktop/Mobile Escape/backdrop exit paths preserve Basket identity, freeze child Detail motion during surface exit and restore the expanded Dock with a working hit target.
 - Physical iOS/Android, Tablet, assistive technology, complete keyboard/focus and owner visual acceptance remain open. Do not mark the entire Display experience or VS-01B-02 complete based on this lifecycle slice.
 - No Hamper business model, Working State schema, persistence, price/stock calculation, Review/Commit semantics, backend or Production change is part of this slice.
+
+
+## 8. Mobile dual-sheet correction — implementation pending exact-head CI
+
+Owner-provided iPhone evidence identified a severe composition defect: Basket was not coordinated with the Product Detail sheet and its expansion could escape the intended shared viewport.
+
+The Mobile composition correction changes Mobile only:
+- The Basket rail is stacked immediately above the bottom-anchored Product Detail sheet.
+- The Basket summary stays at the top of its rail; its expanded line panel opens below the summary toward the Detail sheet.
+- Basket expansion consumes real rail height and pushes the Detail sheet down within the bounded viewport. Detail content and Basket lines retain independent scroll regions.
+- Disclosure expansion stays inside the Detail sheet and does not reorder or eject either surface.
+- A fallback disclosure transition is provided for browsers lacking `details::details-content`; Reduced Motion is preserved.
+
+Automated browser assertions have been updated for the new geometry. These changes are not yet accepted: a fresh exact-head CI run and review of its screenshots/geometry artifacts are required. Physical iOS Safari confirmation remains open.
+
+
+**Disclosure motion refinement:** Mobile uses an explicit wrapper-height transition regardless of `details::details-content` support; Desktop retains the native intrinsic-size path. The browser test asserts the Mobile wrapper transition is active. Reduced Motion disables the wrapper transition.
+
+
+## 2026-12-20 — PR #405 Mobile Basket follow-up
+
+The latest failing run (#50646490707) was not a Data Platform test failure. Its Playwright group completed 16/17 tests; the remaining failure was the Mobile dual-sheet Basket panel order/geometry assertion. The exact mismatch and source-level causes are recorded in ED-RECON-01. PR #405 now removes the legacy reversed Mobile composition and corrects the panel animation's height allocation to use the actual Detail-rail shell height. Desktop and standalone Dock calculations remain unchanged. Do not accept until a new run on the final PR HEAD passes and the geometry artifacts confirm collapsed, expanded, disclosure-open and combined states. Physical iOS Safari remains outstanding.

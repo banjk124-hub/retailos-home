@@ -497,3 +497,26 @@ This section refines the existing Display motion and Detail/Basket composition r
 - **Business boundary:** No change to add/quantity/pricing/stock/collection/Working State/Review/Commit semantics is implied by presentation lifecycle work.
 
 Implementation and evidence: [ED-RECON-01 — Detail / Basket Lifecycle](../../../seasonal/hamper/ED-RECON-01-DETAIL-BASKET-LIFECYCLE.md). The original pre-fix source findings remain historical at [ED-RECON audit](../../../ED/ED-RECON-HAMPER-LIFECYCLE-AUDIT.md).
+
+
+## 28. Mobile dual-sheet composition — correction to the acceptance contract (2026-12-20)
+
+The Mobile Product Detail and Basket are one coordinated viewport composition, not independent overlays and not a sequential stack that can overflow the viewport.
+
+- The Basket rail is the first visual surface in the Detail composition, directly above the Product Detail sheet. The Detail sheet fills the remaining space and is anchored to the bottom safe-area boundary.
+- The Basket summary is at the top of its rail; the expanded line panel opens below the summary, toward Detail.
+- Expanding Basket increases the rail's in-flow height and pushes the Detail sheet down while reducing its available height. The Detail sheet uses a column layout with the primary Add action anchored at its lower edge when spare height exists; long Detail content scrolls inside the sheet. Basket lines scroll independently inside their capped panel.
+- Expanding product disclosure does not reorder or displace the Basket. Both surfaces remain visible within the viewport and independently operable.
+- The Basket panel must not be absolutely overlaid across the Detail content in this context. Its height participates in the shared layout.
+- Mobile disclosure animation must have a Safari/iOS-compatible fallback when `details::details-content` is unsupported. Reduced Motion disables both paths.
+- Desktop rail composition remains separately owned and must not inherit Mobile geometry changes.
+
+The previous Mobile Dense-mode behavior (moving Basket after the full Detail content) is explicitly rejected. Implementation and regression evidence are tracked in [ED-RECON-01](../../../seasonal/hamper/ED-RECON-01-DETAIL-BASKET-LIFECYCLE.md).
+
+
+Mobile uses a deterministic wrapper-level max-height/opacity/transform transition for disclosure content regardless of native `details::details-content` support. Desktop retains its independent native intrinsic-size transition. This avoids relying on partial Safari support for discrete content-visibility transitions and keeps one motion owner on Mobile.
+
+
+## PR #405 Mobile dual-sheet regression follow-up (2026-12-20)
+
+The latest CI failure exposed a stale Mobile Basket ordering rule and a panel animation height calculation that confused the shell's max-height with the panel's available flex allocation. The legacy `column-reverse` rule has been removed so the Summary remains before the expanded panel. In Mobile Detail context, the animation now measures the actual allocated shell height minus the Summary; the standalone Dock and Desktop behavior remain separately owned. The original geometry assertions remain strict. Acceptance is pending exact-head CI and screenshot/trace review; physical iOS Safari confirmation remains required.
