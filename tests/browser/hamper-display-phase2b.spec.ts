@@ -933,10 +933,12 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     expect(expanded.dialog.top, viewport.id + ' expanded Detail respects the system top inset').toBeGreaterThanOrEqual(safeArea.top - 1);
     expect(expanded.dialog.bottom, viewport.id + ' expanded Detail surface reaches the viewport bottom').toBeCloseTo(viewport.height, 0);
     expect(expanded.sheet.bottom, viewport.id + ' expanded Bottom Sheet reaches the viewport bottom').toBeCloseTo(viewport.height, 0);
-    expect(expanded.rail.height, viewport.id + ' expanded Basket rail stays within its parent allocation').toBeLessThanOrEqual(expanded.dialog.height * 0.38 + 2);
-    expect(expanded.basket.bottom, viewport.id + ' expanded Basket bottom').toBeLessThanOrEqual(expanded.sheet.top + 1);
-    expect(expanded.basket.height, viewport.id + ' expanded Basket remains bounded by the usable dialog').toBeLessThanOrEqual(expanded.dialog.height * 0.38 + 2);
-    expect(expanded.panel.height, viewport.id + ' animated Basket panel stays inside its measured allocation').toBeLessThanOrEqual(expanded.basket.height - expanded.summary.height + 2);
+    expect(expanded.rail.height, viewport.id + ' expanded Basket rail remains the compact summary anchor').toBeLessThanOrEqual(collapsed.rail.height + 2);
+    expect(expanded.basket.bottom, viewport.id + ' expanded Basket summary remains anchored to the Detail boundary').toBeCloseTo(collapsed.basket.bottom, 0);
+    expect(expanded.basket.height, viewport.id + ' Basket shell does not consume Detail sheet space').toBeLessThanOrEqual(collapsed.basket.height + 2);
+    expect(expanded.panel.bottom, viewport.id + ' upward panel opens from the summary top edge').toBeCloseTo(expanded.summary.top, 0);
+    expect(expanded.panel.top, viewport.id + ' expanded panel grows upward away from Product Detail').toBeLessThan(expanded.summary.top - 24);
+    expect(expanded.sheet.top, viewport.id + ' Product Detail does not shift when Basket expands').toBeCloseTo(collapsed.sheet.top, 0);
     expect(expanded.sheet.bottom, viewport.id + ' expanded sheet bottom').toBeLessThanOrEqual(viewport.height + 1);
     expect(expanded.sheet.bottom - expanded.action.bottom, viewport.id + ' expanded Detail hugs its last action without a reserved blank panel').toBeLessThanOrEqual(72);
     expect(expanded.documentWidth, viewport.id + ' expanded document width').toBeLessThanOrEqual(viewport.width + 1);
@@ -950,6 +952,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   }
 
   await detail.getByRole('button', { name: 'Đóng chi tiết' }).click();
+  await expect.poll(() => detail.evaluate((dialog) => dialog.getAnimations({ subtree: true }).some((animation) => animation.playState === 'running'))).toBe(true);
   await expect(detail).toHaveCount(0);
   const dock = page.locator('.display-hamper-basket[data-basket-platform="mobile"]');
   await expect(dock).toBeVisible();
@@ -1133,4 +1136,22 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   expect(withBasketGeometry.basket.height).toBeGreaterThan(56, 'Basket summary remains fully visible');
   expect(withBasketGeometry.basket.bottom).toBeLessThanOrEqual(withBasketGeometry.dialog.bottom + 1);
   expect(withBasketGeometry.basket.left).toBeGreaterThanOrEqual(withBasketGeometry.dialog.left - 1);
+
+  const desktopBasket = detail.locator('.display-hamper-basket');
+  const desktopSummary = desktopBasket.locator('.display-hamper-basket__summary');
+  await desktopSummary.click();
+  await expect(desktopSummary).toHaveAttribute('aria-expanded', 'true');
+  await settleBasketMotion(page);
+  const expandedDesktopBasket = await detail.evaluate((element) => {
+    const sheet = element.querySelector('.display-hamper__sheet')!.getBoundingClientRect();
+    const basket = element.querySelector('.display-hamper-basket')!.getBoundingClientRect();
+    const summary = element.querySelector('.display-hamper-basket__summary')!.getBoundingClientRect();
+    const panel = element.querySelector('.display-hamper-basket__panel')!.getBoundingClientRect();
+    return { sheet: { top: sheet.top, bottom: sheet.bottom }, basket: { top: basket.top, bottom: basket.bottom }, summary: { top: summary.top, bottom: summary.bottom }, panel: { top: panel.top, bottom: panel.bottom } };
+  });
+  expect(expandedDesktopBasket.basket.bottom).toBeCloseTo(withBasketGeometry.basket.bottom, 0, 'Desktop Basket stays bottom-anchored');
+  expect(expandedDesktopBasket.panel.bottom).toBeCloseTo(expandedDesktopBasket.summary.top, 0, 'Desktop panel opens above the summary');
+  expect(expandedDesktopBasket.panel.top).toBeLessThan(expandedDesktopBasket.summary.top - 24, 'Desktop panel grows upward');
+  expect(expandedDesktopBasket.sheet.top).toBeCloseTo(withBasketGeometry.sheet.top, 0, 'Desktop Detail does not shift when the Basket expands');
+  expect(expandedDesktopBasket.sheet.bottom).toBeCloseTo(withBasketGeometry.sheet.bottom, 0);
 });
