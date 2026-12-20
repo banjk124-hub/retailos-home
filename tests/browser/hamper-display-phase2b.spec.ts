@@ -406,6 +406,26 @@ async function runHamperJourney(
     .evaluate((node, original) => node === original, originalBasketNode),
     platform + ' Basket DOM identity is preserved when moving into Detail');
   await expect(detail.locator('.display-hamper__detail-content .display-hamper__sheet')).toBeVisible();
+  const semanticMotion = await detail.evaluate((dialog) => {
+    const sheet = dialog.querySelector<HTMLElement>('.display-hamper__sheet')!;
+    const name = sheet.querySelector<HTMLElement>('[data-detail-motion="product-name"]')!;
+    const stock = sheet.querySelector<HTMLElement>('[data-detail-motion="stock-state"]')!;
+    const toMilliseconds = (value: string) => {
+      const amount = Number.parseFloat(value);
+      return value.trim().endsWith('ms') ? amount : amount * 1000;
+    };
+    return {
+      surfaceDurationMs: toMilliseconds(getComputedStyle(sheet).animationDuration),
+      semanticDelayMs: toMilliseconds(getComputedStyle(name).animationDelay),
+      stockShadow: getComputedStyle(stock).boxShadow,
+      stockDotRadius: getComputedStyle(stock, '::before').borderRadius,
+    };
+  });
+  expect(semanticMotion.surfaceDurationMs, platform + ' Detail surface has a platform-owned entrance').toBeGreaterThan(0);
+  expect(semanticMotion.semanticDelayMs, platform + ' semantic content waits for the surface')
+    .toBeGreaterThanOrEqual(semanticMotion.surfaceDurationMs);
+  expect(semanticMotion.stockShadow, platform + ' stock state has no rectangular halo').toBe('none');
+  expect(semanticMotion.stockDotRadius, platform + ' stock state uses a circular signal').toBe('50%');
   const detailComposition = await detail.evaluate((dialog) => {
     const rail = dialog.querySelector<HTMLElement>('.display-hamper__detail-basket-rail');
     const content = dialog.querySelector<HTMLElement>('.display-hamper__detail-content');
