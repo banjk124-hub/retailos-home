@@ -827,7 +827,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.home-main')).toBeVisible();
 
-  const fixture = await seedHamperFixture(page, 36);
+  const fixture = await seedHamperFixture(page, 37);
   await page.locator('.seasonal-launcher--tet').click();
   await expect(page.locator('.seasonal-page--tet')).toBeVisible();
   await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
