@@ -587,3 +587,8 @@ The latest failing run (#50646490707) was not a Data Platform test failure. Its 
 ## 2026-12-20 — Post-merge Mobile Detail spacing regression
 
 Following PR #405 merge, owner iPhone evidence exposed a regression in the Mobile Detail composition: Basket was pinned to the top of the dialog, the collapsed Sheet stretched into a large empty viewport region, and the Sheet background ended above the viewport edge due to duplicate safe-area spacing. A follow-up branch restores a bottom-anchored floating Basket rail with a deliberate 12px gap, intrinsic-height Detail Sheet (shrinking only under viewport pressure), and a single safe-area owner on the Sheet surface. Search's full Mobile Dock and Desktop composition remain unchanged. Automated geometry assertions are updated for the intended floating relationship and flush Sheet surface; acceptance is pending CI and artifact review.
+
+
+## 2026-12-20 — Mobile Basket session-state separation
+
+PR #406 now exposes an explicit Detail Basket state: `none` for a never-started session and `active` after accepted Working lines exist. Mobile uses a standalone content-sized Product Detail sheet when state is `none` (no rail, no reserved inter-surface gap). Once the first line is accepted or a populated session is resumed, Mobile switches to the Basket-aware composition (floating rail + 12px gap). Empty Working Sessions are not persisted; a catalog-only workspace does not imply a Basket. A dedicated Playwright test covers no-Basket → first accepted line → active Basket Detail. Exact-head CI and artifact review remain required.
