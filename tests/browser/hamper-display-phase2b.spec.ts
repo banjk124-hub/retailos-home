@@ -2,18 +2,25 @@ import { expect, test } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { authTestProfiles, seedAuthenticatedSession } from './auth-fixtures';
 
-async function seedHamperFixture(page: import('@playwright/test').Page) {
-  return page.evaluate(async ({ userId }) => {
+async function seedHamperFixture(page: import('@playwright/test').Page, productCount = 2) {
+  return page.evaluate(async ({ userId, productCount }) => {
     const releaseId = 'hmp-phase2b-fixture-r1';
     const snapshotDate = '2026-12-19';
     const cachedAt = '2026-12-19T08:00:00.000Z';
     const seasonalModuleUrl = '/src/features/seasonal/data/seasonalCatalogCache.ts';
     const displayModuleUrl = '/src/features/seasonal/hamper/displayHamperData.ts';
     const seasonal = await import(/* @vite-ignore */ seasonalModuleUrl);
-    const sourceRows = seasonal.parseSeasonalCatalogRows([
-      ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'],
+    const fixtureRows = [
       ['FIXTURE', '00012345', 'HMP PHASE 2B PRODUCT', '8931234567890', '12', '100000', '2026-12-19', 'Seeded Seasonal fixture product', '', '', 'SPOT: 80.000'],
       ['FIXTURE', '00012346', 'HMP PHASE 2B SECOND PRODUCT', '8931234567891', '7', '50000', '2026-12-19', 'Second fixture row for search and result geometry', '', '', 'THƯỜNG: 50.000'],
+    ];
+    for (let index = 3; index <= productCount; index += 1) {
+      const suffix = String(index).padStart(5, '0');
+      fixtureRows.push(['FIXTURE', '000' + suffix, 'HMP PHASE 2B PRODUCT ' + index, '89312345' + String(index).padStart(5, '0'), '5', '25000', '2026-12-19', 'Long search scroll fixture product ' + index, '', '', 'THƯỜNG: 25.000']);
+    }
+    const sourceRows = seasonal.parseSeasonalCatalogRows([
+      ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'],
+      ...fixtureRows,
     ]);
     await seasonal.commitSeasonalCatalogCache({
       source: {
@@ -34,7 +41,7 @@ async function seedHamperFixture(page: import('@playwright/test').Page) {
     if (resolvedUserId !== userId) throw new Error('Supabase auth fixture did not resolve the expected local Working State scope.');
     await display.reconcileDisplayCatalog();
     const catalog = await display.getDisplayCatalogSnapshot();
-    if (!catalog || catalog.meta.sourceReleaseId !== releaseId || catalog.products.length !== 2) {
+    if (!catalog || catalog.meta.sourceReleaseId !== releaseId || catalog.products.length !== productCount) {
       throw new Error('Seeded Display catalog failed read-back verification.');
     }
     const product = catalog.products.find((row: { goldcode: string }) => row.goldcode === '00012345');
@@ -80,7 +87,7 @@ async function seedHamperFixture(page: import('@playwright/test').Page) {
       userId,
       price: product.displayPrice.effectiveUnitPrice,
     };
-  }, { userId: authTestProfiles.owner.userId });
+  }, { userId: authTestProfiles.owner.userId, productCount });
 }
 
 async function settleBasketMotion(page: import('@playwright/test').Page) {
@@ -312,7 +319,7 @@ async function runHamperJourney(
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
   await expect(search).toBeVisible();
   await search.fill('HMP PHASE 2B PRODUCT');
-  await expect(page.locator('.display-hamper__result').filter({ hasText: fixture.productName })).toBeVisible();
+  await expect(page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]')).toBeVisible();
 
   await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
   const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
@@ -383,7 +390,7 @@ async function runHamperJourney(
   await basket.locator('.display-hamper-basket__summary').click();
   await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
 
-  await page.locator('.display-hamper__result').filter({ hasText: fixture.productName }).click();
+  await page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]').click();
   const detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
   await expect(detail).toHaveAttribute('data-detail-platform', platform);
@@ -684,7 +691,7 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
 
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
   await search.fill('HMP PHASE 2B PRODUCT');
-  const result = page.locator('.display-hamper__result').filter({ hasText: fixture.productName });
+  const result = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
   await expect(result).toBeVisible();
   await result.click();
 
@@ -820,7 +827,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.home-main')).toBeVisible();
 
-  const fixture = await seedHamperFixture(page);
+  const fixture = await seedHamperFixture(page, 37);
   await page.locator('.seasonal-launcher--tet').click();
   await expect(page.locator('.seasonal-page--tet')).toBeVisible();
   await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
@@ -832,7 +839,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
 
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
   await search.fill('HMP PHASE 2B PRODUCT');
-  const result = page.locator('.display-hamper__result').filter({ hasText: fixture.productName });
+  const result = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
   await expect(result).toBeVisible();
   await result.click();
 
@@ -1005,6 +1012,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
       actualDockHeight: dock.getBoundingClientRect().height,
     };
   });
+  expect(await page.locator('.display-hamper__result').count(), 'Mobile renders the complete 36-product search result set').toBe(36);
   expect(finalResultGeometry.scrollable, 'Long Mobile search remains scrollable in the workspace').toBe(true);
   expect(finalResultGeometry.measuredDockHeight).toBeGreaterThanOrEqual(finalResultGeometry.actualDockHeight - 1);
   expect(finalResultGeometry.lastResultBottom, 'Last Mobile result can be brought fully above the fixed Basket dock').toBeLessThanOrEqual(finalResultGeometry.dockTop - 8);
@@ -1019,7 +1027,7 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.home-main')).toBeVisible();
 
-  const fixture = await seedHamperFixture(page);
+  const fixture = await seedHamperFixture(page, 36);
   // Start from a genuinely empty workspace so the first Detail has no Basket rail.
   await page.evaluate(async (userId) => {
     const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
@@ -1033,7 +1041,7 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   await expect(page.locator('.display-hamper')).toBeVisible();
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
   await search.fill('HMP PHASE 2B PRODUCT');
-  const first = page.locator('.display-hamper__result').filter({ hasText: fixture.productName });
+  const first = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
   await expect(first).toBeVisible();
 
   const desktopSearchGeometry = await page.evaluate(() => {
@@ -1051,6 +1059,21 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   expect(desktopSearchGeometry.resultsOverflowY, 'Desktop result collection owns vertical scrolling').toBe('auto');
   expect(desktopSearchGeometry.resultsMaxHeight, 'Desktop result collection uses the available flex height').toBe('none');
   expect(desktopSearchGeometry.documentHeight, 'Desktop search does not extend the document beyond the viewport').toBeLessThanOrEqual(desktopSearchGeometry.viewportHeight + 1);
+  const desktopResultCount = await page.locator('.display-hamper__result').count();
+  expect(desktopResultCount, 'Desktop renders the complete 36-product search result set').toBe(36);
+  const desktopScrollGeometry = await page.locator('.display-hamper__results').evaluate((element) => {
+    const results = element as HTMLElement;
+    results.scrollTop = results.scrollHeight;
+    const last = results.querySelector<HTMLElement>('.display-hamper__result:last-child')!;
+    return {
+      scrollHeight: results.scrollHeight,
+      clientHeight: results.clientHeight,
+      lastResultBottom: last.getBoundingClientRect().bottom,
+      resultsBottom: results.getBoundingClientRect().bottom,
+    };
+  });
+  expect(desktopScrollGeometry.scrollHeight, 'Long Desktop result set exceeds the available scroll viewport').toBeGreaterThan(desktopScrollGeometry.clientHeight);
+  expect(desktopScrollGeometry.lastResultBottom, 'Desktop can scroll the final search result fully into the results viewport').toBeLessThanOrEqual(desktopScrollGeometry.resultsBottom + 1);
 
   await first.click();
 
