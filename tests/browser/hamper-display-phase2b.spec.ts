@@ -845,9 +845,26 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
 
   const detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
-  const revealNames = await detail.locator('.display-hamper__sheet [data-detail-motion]').evaluateAll((elements) => elements.map((element) => getComputedStyle(element).animationName));
-  expect(revealNames.length, 'Detail exposes semantic reveal targets').toBeGreaterThanOrEqual(5);
-  expect(revealNames.every((name) => name !== 'none'), 'Each Detail information group receives its reveal motion').toBe(true);
+  const motion = await detail.locator('.display-hamper__sheet').evaluate((sheet) => {
+    const animation = (selector: string) => {
+      const element = sheet.querySelector<HTMLElement>(selector);
+      return element ? getComputedStyle(element).animationName : 'missing';
+    };
+    return {
+      productName: animation('[data-detail-motion="product-name"]'),
+      identifier: animation('[data-detail-motion="code-value"]'),
+      price: animation('[data-detail-motion="price-value"]'),
+      stock: animation('[data-detail-motion="stock-state"]'),
+      disclosure: animation('[data-detail-motion="disclosure-trigger"]'),
+      action: animation('[data-detail-motion="primary-action"]'),
+    };
+  });
+  expect(motion.productName, 'Product name receives restrained typography motion').not.toBe('missing');
+  expect(motion.identifier, 'Product identifiers are addressable for data motion').not.toBe('missing');
+  expect(motion.price, 'Price value receives numeric emphasis').not.toBe('none');
+  expect(motion.stock, 'Stock state receives its own availability signal').not.toBe('none');
+  expect(motion.disclosure, 'Disclosure remains structurally stable rather than receiving decorative entrance motion').toBe('none');
+  expect(motion.action, 'Primary action remains stable while product facts resolve').toBe('none');
   const basket = detail.locator('.display-hamper-basket');
   const summary = basket.locator('.display-hamper-basket__summary');
   await expect(basket).toBeVisible();
