@@ -572,3 +572,6 @@ The follow-up correction on the current review branch changes Mobile only:
 - A fallback disclosure transition is provided for browsers lacking `details::details-content`; Reduced Motion is preserved.
 
 Automated browser assertions have been updated for the new geometry. These changes are not yet accepted: a fresh exact-head CI run and review of its screenshots/geometry artifacts are required. Physical iOS Safari confirmation remains open.
+
+
+**Disclosure motion refinement:** Mobile uses an explicit wrapper-height transition regardless of `details::details-content` support; Desktop retains the native intrinsic-size path. The browser test asserts the Mobile wrapper transition is active. Reduced Motion disables the wrapper transition.
