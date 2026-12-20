@@ -941,6 +941,21 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     expect(expanded.basket.height, viewport.id + ' Basket shell does not consume Detail sheet space').toBeLessThanOrEqual(collapsed.basket.height + 2);
     expect(expanded.panel.bottom, viewport.id + ' upward panel opens from the summary top edge').toBeCloseTo(expanded.summary.top, 0);
     expect(expanded.panel.top, viewport.id + ' expanded panel grows upward away from Product Detail').toBeLessThan(expanded.summary.top - 24);
+    const overlayState = await detail.evaluate((element) => {
+      const layout = element.querySelector<HTMLElement>('.display-hamper__detail-layout--mobile')!;
+      const rail = element.querySelector<HTMLElement>('.display-hamper__detail-basket-rail')!;
+      const panel = element.querySelector<HTMLElement>('.display-hamper-basket__panel')!;
+      return {
+        layoutOverflow: getComputedStyle(layout).overflow,
+        railOverflow: getComputedStyle(rail).overflow,
+        panelHeight: panel.getBoundingClientRect().height,
+        panelPointerEvents: getComputedStyle(panel).pointerEvents,
+      };
+    });
+    expect(overlayState.layoutOverflow, viewport.id + ' Mobile layout must not clip the upward overlay').toBe('visible');
+    expect(overlayState.railOverflow, viewport.id + ' Mobile rail must not clip the upward overlay').toBe('visible');
+    expect(overlayState.panelHeight, viewport.id + ' expanded Basket panel has measurable height').toBeGreaterThan(24);
+    expect(overlayState.panelPointerEvents, viewport.id + ' expanded Basket panel remains interactive').toBe('auto');
     expect(expanded.sheet.top, viewport.id + ' Product Detail does not shift when Basket expands').toBeCloseTo(collapsed.sheet.top, 0);
     expect(expanded.sheet.bottom, viewport.id + ' expanded sheet bottom').toBeLessThanOrEqual(viewport.height + 1);
     expect(expanded.sheet.bottom - expanded.action.bottom, viewport.id + ' expanded Detail hugs its last action without a reserved blank panel').toBeLessThanOrEqual(72);
@@ -955,7 +970,8 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   }
 
   await detail.getByRole('button', { name: 'Đóng chi tiết' }).click();
-  await expect.poll(() => detail.evaluate((dialog) => dialog.getAnimations({ subtree: true }).some((animation) => animation.playState === 'running'))).toBe(true);
+  await expect(detail).toHaveAttribute('data-detail-closing', 'true');
+  await expect.poll(() => detail.evaluate((dialog) => dialog.getAnimations().some((animation) => animation.playState === 'running'))).toBe(true);
   await expect(detail).toHaveCount(0);
   const dock = page.locator('.display-hamper-basket[data-basket-platform="mobile"]');
   await expect(dock).toBeVisible();
@@ -1139,5 +1155,18 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   expect(withBasketGeometry.basket.height).toBeGreaterThan(56, 'Basket summary remains fully visible');
   expect(withBasketGeometry.basket.bottom).toBeLessThanOrEqual(withBasketGeometry.dialog.bottom + 1);
   expect(withBasketGeometry.basket.left).toBeGreaterThanOrEqual(withBasketGeometry.dialog.left - 1);
+  const desktopShadowState = await detail.evaluate((element) => {
+    const backdrop = element.closest<HTMLElement>('.display-hamper__detail-backdrop')!;
+    const rail = element.querySelector<HTMLElement>('.display-hamper__detail-basket-rail')!;
+    const basket = element.querySelector<HTMLElement>('.display-hamper-basket')!;
+    return {
+      backdropOverflow: getComputedStyle(backdrop).overflow,
+      railOverflow: getComputedStyle(rail).overflow,
+      basketShadow: getComputedStyle(basket).boxShadow,
+    };
+  });
+  expect(desktopShadowState.backdropOverflow, 'Desktop Detail backdrop must not crop Basket shadow').toBe('visible');
+  expect(desktopShadowState.railOverflow, 'Desktop Basket rail must preserve outer shadow').toBe('visible');
+  expect(desktopShadowState.basketShadow, 'Desktop Basket retains its elevation shadow').not.toBe('none');
 
 });
