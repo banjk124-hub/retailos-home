@@ -515,3 +515,8 @@ The previous Mobile Dense-mode behavior (moving Basket after the full Detail con
 
 
 Mobile uses a deterministic wrapper-level max-height/opacity/transform transition for disclosure content regardless of native `details::details-content` support. Desktop retains its independent native intrinsic-size transition. This avoids relying on partial Safari support for discrete content-visibility transitions and keeps one motion owner on Mobile.
+
+
+## PR #405 Mobile dual-sheet regression follow-up (2026-12-20)
+
+The latest CI failure exposed a stale Mobile Basket ordering rule and a panel animation height calculation that confused the shell's max-height with the panel's available flex allocation. The legacy `column-reverse` rule has been removed so the Summary remains before the expanded panel. In Mobile Detail context, the animation now measures the actual allocated shell height minus the Summary; the standalone Dock and Desktop behavior remain separately owned. The original geometry assertions remain strict. Acceptance is pending exact-head CI and screenshot/trace review; physical iOS Safari confirmation remains required.
