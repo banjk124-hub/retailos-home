@@ -914,6 +914,22 @@
   animation: detail-value-settle 260ms cubic-bezier(.2,.8,.2,1) both;
   font-variant-numeric: tabular-nums;
 }
+.display-hamper__sheet [data-detail-motion="product-name"] {
+  animation: detail-value-settle 240ms cubic-bezier(.2,.8,.2,1) both;
+}
+.display-hamper__sheet [data-detail-motion="code-value"] {
+  display: inline-block;
+  animation: detail-value-settle 180ms ease both;
+  font-variant-numeric: tabular-nums;
+}
+.display-hamper__sheet [data-price-state="discount"] [data-detail-motion="price-value"] {
+  text-decoration-color: rgba(153, 83, 65, .35);
+}
+.display-hamper__sheet [data-price-state="discount"] [data-detail-motion="price-value"] {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
 .display-hamper__sheet [data-detail-motion="stock-state"] {
   display: inline-flex;
   border-radius: 6px;
