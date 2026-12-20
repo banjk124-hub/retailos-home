@@ -1,4 +1,4 @@
-import type { Dispatch, ReactNode, Ref, SetStateAction } from 'react';
+import { useEffect, type Dispatch, type ReactNode, type Ref, type SetStateAction } from 'react';
 import { ArrowLeft, Barcode, Check, ChevronRight, Minus, Plus, Search, Trash2, X } from 'lucide-react';
 import type { RetailPlatform } from '../../../shared/platform/platformCapabilities';
 import type { CameraLeaseRequest } from '../../../shared/services/cameraSession';
@@ -112,7 +112,23 @@ function DisplayHamperExperienceView({
   reviewOpen, closeReview, exitPrompt, exitPromptMode, scopeId, resolveExitPrompt,
   scannerOpen, cameraLeaseRequest, handleScannerDetected, closeScanner,
 }: DisplayHamperPresentationProps) {
+  useEffect(() => {
+    if (platform !== 'mobile') return;
+    const workspace = document.querySelector<HTMLElement>('.display-hamper[data-platform="mobile"]');
+    const dock = document.querySelector<HTMLElement>('.display-hamper-basket[data-basket-platform="mobile"]:not(.is-detail-context)');
+    if (!workspace || !dock) return;
 
+    const updateDockSpace = () => {
+      workspace.style.setProperty('--display-hamper-mobile-dock-height', Math.ceil(dock.getBoundingClientRect().height) + 'px');
+    };
+    updateDockSpace();
+    const observer = new ResizeObserver(updateDockSpace);
+    observer.observe(dock);
+    return () => {
+      observer.disconnect();
+      workspace.style.removeProperty('--display-hamper-mobile-dock-height');
+    };
+  }, [platform, lines.length, Boolean(detail)]);
 
   return (
     <div className="display-hamper" data-platform={platform} aria-busy={!workingStateReady || savingWorkingState}>

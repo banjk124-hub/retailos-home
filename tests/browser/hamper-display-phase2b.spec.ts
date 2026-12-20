@@ -987,6 +987,27 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   expect(viewportGeometry.shadow, 'Collapsed dock is a flat navigation rail').toBe('none');
   expect(viewportGeometry.workspacePaddingBottom, 'Workspace scroll area reserves the dock footprint').toBeGreaterThanOrEqual(76);
   expect(viewportGeometry.resultsOverflowY, 'Mobile results remain in the continuous workspace scroll').toBe('visible');
+
+  await page.locator('.display-hamper').evaluate((element) => {
+    const workspace = element as HTMLElement;
+    workspace.scrollTop = workspace.scrollHeight;
+  });
+  await page.waitForTimeout(80);
+  const finalResultGeometry = await page.evaluate(() => {
+    const workspace = document.querySelector<HTMLElement>('.display-hamper')!;
+    const dock = document.querySelector<HTMLElement>('.display-hamper-basket[data-basket-platform="mobile"]:not(.is-detail-context)')!;
+    const lastResult = document.querySelector<HTMLElement>('.display-hamper__result:last-child')!;
+    return {
+      lastResultBottom: lastResult.getBoundingClientRect().bottom,
+      dockTop: dock.getBoundingClientRect().top,
+      scrollable: workspace.scrollHeight > workspace.clientHeight,
+      measuredDockHeight: parseFloat(getComputedStyle(workspace).getPropertyValue('--display-hamper-mobile-dock-height')) || 0,
+      actualDockHeight: dock.getBoundingClientRect().height,
+    };
+  });
+  expect(finalResultGeometry.scrollable, 'Long Mobile search remains scrollable in the workspace').toBe(true);
+  expect(finalResultGeometry.measuredDockHeight).toBeGreaterThanOrEqual(finalResultGeometry.actualDockHeight - 1);
+  expect(finalResultGeometry.lastResultBottom, 'Last Mobile result can be brought fully above the fixed Basket dock').toBeLessThanOrEqual(finalResultGeometry.dockTop - 8);
 });
 
 
@@ -1010,11 +1031,27 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
   await page.locator('.hamper-capability--display').click();
   await expect(page.locator('.display-hamper')).toBeVisible();
-
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
   await search.fill('HMP PHASE 2B PRODUCT');
   const first = page.locator('.display-hamper__result').filter({ hasText: fixture.productName });
   await expect(first).toBeVisible();
+
+  const desktopSearchGeometry = await page.evaluate(() => {
+    const workspace = document.querySelector<HTMLElement>('.display-hamper')!;
+    const results = document.querySelector<HTMLElement>('.display-hamper__results')!;
+    return {
+      workspaceOverflowY: getComputedStyle(workspace).overflowY,
+      resultsOverflowY: getComputedStyle(results).overflowY,
+      resultsMaxHeight: getComputedStyle(results).maxHeight,
+      documentHeight: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight),
+      viewportHeight: document.documentElement.clientHeight,
+    };
+  });
+  expect(desktopSearchGeometry.workspaceOverflowY, 'Desktop workspace frame does not become a long page').toBe('hidden');
+  expect(desktopSearchGeometry.resultsOverflowY, 'Desktop result collection owns vertical scrolling').toBe('auto');
+  expect(desktopSearchGeometry.resultsMaxHeight, 'Desktop result collection uses the available flex height').toBe('none');
+  expect(desktopSearchGeometry.documentHeight, 'Desktop search does not extend the document beyond the viewport').toBeLessThanOrEqual(desktopSearchGeometry.viewportHeight + 1);
+
   await first.click();
 
   let detail = page.getByRole('dialog', { name: fixture.productName });

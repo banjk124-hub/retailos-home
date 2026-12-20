@@ -812,7 +812,9 @@
 /* Mobile capability owns the continuous workspace scroll even in landscape,
    where the CSS viewport width may exceed the portrait breakpoint. */
 .display-hamper[data-platform="mobile"] {
-  padding-bottom: calc(82px + env(safe-area-inset-bottom));
+  /* The dock is fixed outside normal flow. Reserve its measured footprint plus
+     a small reading gap so the final result can scroll fully above the dock. */
+  padding-bottom: calc(var(--display-hamper-mobile-dock-height, calc(82px + env(safe-area-inset-bottom))) + 16px);
 }
 .display-hamper[data-platform="mobile"] .display-hamper__body {
   display: block;
@@ -821,4 +823,29 @@
 .display-hamper[data-platform="mobile"] .display-hamper__results {
   max-height: none;
   overflow: visible;
+}
+
+
+/* Desktop keeps the workspace frame fixed; only the result collection scrolls.
+   This prevents long searches from extending the whole page below the viewport. */
+@media (min-width: 901px) {
+  .display-hamper[data-platform="desktop"] {
+    overflow: hidden;
+  }
+  .display-hamper[data-platform="desktop"] .display-hamper__body {
+    min-height: 0;
+  }
+  .display-hamper[data-platform="desktop"] .display-hamper__catalog {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+  }
+  .display-hamper[data-platform="desktop"] .display-hamper__results {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
 }
