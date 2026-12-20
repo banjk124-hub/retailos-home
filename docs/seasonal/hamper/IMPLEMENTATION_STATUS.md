@@ -577,3 +577,8 @@ Automated browser assertions have been updated for the new geometry. These chang
 
 
 **Disclosure motion refinement:** Mobile uses an explicit wrapper-height transition regardless of `details::details-content` support; Desktop retains the native intrinsic-size path. The browser test asserts the Mobile wrapper transition is active. Reduced Motion disables the wrapper transition.
+
+
+## 2026-12-20 — PR #405 Mobile Basket follow-up
+
+The latest failing run (#50646490707) was not a Data Platform test failure. Its Playwright group completed 16/17 tests; the remaining failure was the Mobile dual-sheet Basket panel order/geometry assertion. The exact mismatch and source-level causes are recorded in ED-RECON-01. PR #405 now removes the legacy reversed Mobile composition and corrects the panel animation's height allocation to use the actual Detail-rail shell height. Desktop and standalone Dock calculations remain unchanged. Do not accept until a new run on the final PR HEAD passes and the geometry artifacts confirm collapsed, expanded, disclosure-open and combined states. Physical iOS Safari remains outstanding.
