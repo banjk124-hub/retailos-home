@@ -87,3 +87,12 @@ The owner-provided iPhone screenshot exposed a Mobile-only regression not covere
 
 
 **Mobile disclosure implementation refinement:** Mobile now uses a deterministic max-height/opacity/transform transition on the native `<details>` content wrapper regardless of whether the engine supports `details::details-content`. The native pseudo-element transition is disabled on Mobile to avoid double ownership. Desktop keeps its existing intrinsic-size path. This makes the Mobile interaction independent of Safari's support for discrete `content-visibility` transitions.
+
+
+## 2026-12-20 — Mobile dual-sheet regression follow-up
+
+CI #50646490707 confirmed the failing assertion was the expanded Basket panel's top edge: the panel appeared before the summary in the combined Mobile flow (measured panel top 25px versus summary bottom 309.72px). Source review found a legacy `column-reverse` rule in `display-hamper-basket.css` contradicting the accepted Summary → Panel order. That rule is removed; Mobile Detail context now preserves DOM order.
+
+A second source-level mismatch was found in the Basket expansion controller: the animation target was calculated from the Basket shell's CSS `max-height`, then treated as though it were the available panel height. In the shared Detail rail, the shell's actual flex allocation is authoritative; the Mobile Detail branch now uses its client height minus the Summary height. The ordinary Mobile dock and Desktop path retain their existing calculation.
+
+The failing regression remains a hard geometry acceptance: the panel top must align with the Summary bottom, the panel must stay inside the Basket shell, and Basket expansion must continue to allocate real space from the Detail sheet. No assertion was weakened. Exact-head CI and artifact review are required before acceptance; physical iOS Safari verification remains open.
