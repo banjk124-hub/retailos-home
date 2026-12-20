@@ -1002,9 +1002,8 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   };
 
   for (const viewport of viewports) {
-    // Each viewport starts from the same compact state. The Dense-mode scenario
-    // below deliberately opens both disclosures and must not leak into the next
-    // viewport's compact Basket geometry assertions.
+    // Each viewport starts from the same compact state. The combined expanded
+    // Basket + disclosure scenario must not leak into the next viewport.
     await resetDisclosureState();
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await expect(detail).toBeVisible();
@@ -1014,7 +1013,6 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     expect(collapsed.layoutDirection, viewport.id + ' Mobile composition anchors Basket after the Detail sheet').toBe('column-reverse');
     expect(collapsed.dialog.top, viewport.id + ' Detail respects the system top inset').toBeGreaterThanOrEqual(safeArea.top - 1);
     expect(collapsed.dialog.bottom, viewport.id + ' Detail surface reaches the viewport bottom').toBeCloseTo(viewport.height, 0);
-    expect(collapsed.sheet.bottom, viewport.id + ' Bottom Sheet reaches the viewport bottom').toBeCloseTo(viewport.height, 0);
     expect(await page.locator('.display-hamper__sheet').evaluate((element) => getComputedStyle(element).paddingBottom), viewport.id + ' safe-area remains inside Sheet content').toBe('34px');
     expect(collapsed.basket.top, viewport.id + ' Basket remains inside the viewport').toBeGreaterThanOrEqual(-1);
     expect(collapsed.basket.bottom, viewport.id + ' compact Basket is anchored to the viewport bottom').toBeCloseTo(viewport.height, 0);
@@ -1042,7 +1040,6 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     const expanded = await measure();
     expect(expanded.dialog.top, viewport.id + ' expanded Detail respects the system top inset').toBeGreaterThanOrEqual(safeArea.top - 1);
     expect(expanded.dialog.bottom, viewport.id + ' expanded Detail surface reaches the viewport bottom').toBeCloseTo(viewport.height, 0);
-    expect(expanded.sheet.bottom, viewport.id + ' expanded Bottom Sheet reaches the viewport bottom').toBeCloseTo(viewport.height, 0);
     expect(expanded.basket.bottom, viewport.id + ' expanded Basket remains anchored to the viewport bottom').toBeCloseTo(viewport.height, 0);
     expect(expanded.basket.height, viewport.id + ' expanded Basket consumes real vertical composition space').toBeGreaterThan(collapsed.basket.height + 24);
     expect(expanded.sheet.bottom, viewport.id + ' Detail sheet ends at the expanded Basket boundary').toBeCloseTo(expanded.basket.top, 0);
