@@ -361,6 +361,9 @@ async function runHamperJourney(
   const basketPanel = basket.locator('.display-hamper-basket__panel');
   await expect.poll(() => basketPanel.evaluate((node) => node.getAnimations().some((animation) => animation.playState === 'running'))).toBe(true);
   await expect(basket.locator('.display-hamper-basket__line')).toContainText(fixture.productName);
+  // The Review action belongs to the fully expanded Desktop panel. Do not click
+  // while its height animation is still in flight; that would test an unstable surface.
+  await settleBasketMotion(page);
 
   await basket.getByRole('button', { name: 'Rà soát giỏ' }).click();
   const review = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
