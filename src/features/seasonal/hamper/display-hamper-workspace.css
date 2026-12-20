@@ -870,6 +870,19 @@
      the viewport edge instead of exposing a strip of backdrop underneath. */
   padding-bottom: 0;
 }
+/* Session lifecycle is explicit: a never-started session is a standalone
+   Detail sheet; once the first line is accepted, Detail gains its floating
+   Basket rail. Do not reserve rail spacing for an absent Basket. */
+.display-hamper__detail-layout--mobile.is-basket-empty {
+  gap: 0;
+}
+.display-hamper__detail-layout--mobile.has-basket {
+  gap: 12px;
+}
+.display-hamper__detail-layout--mobile.is-basket-empty .display-hamper__detail-content {
+  flex: 0 1 auto;
+}
+
 .display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
   align-self: stretch;
   flex: 0 1 auto;
