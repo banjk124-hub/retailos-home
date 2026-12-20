@@ -876,15 +876,20 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     const sheet = dialog.querySelector<HTMLElement>('.display-hamper__sheet')!;
     const name = sheet.querySelector<HTMLElement>('[data-detail-motion="product-name"]')!;
     const stock = sheet.querySelector<HTMLElement>('[data-detail-motion="stock-state"]')!;
+    const toMilliseconds = (value: string) => {
+      const amount = Number.parseFloat(value);
+      return value.trim().endsWith('ms') ? amount : amount * 1000;
+    };
     return {
-      surfaceDuration: getComputedStyle(sheet).animationDuration,
-      contentDelay: getComputedStyle(name).animationDelay,
+      surfaceDurationMs: toMilliseconds(getComputedStyle(sheet).animationDuration),
+      contentDelayMs: toMilliseconds(getComputedStyle(name).animationDelay),
       stockShadow: getComputedStyle(stock).boxShadow,
       stockDotRadius: getComputedStyle(stock, '::before').borderRadius,
     };
   });
-  expect(motionTiming.surfaceDuration, 'The Detail surface has its own entrance transition').not.toBe('0s');
-  expect(parseFloat(motionTiming.contentDelay), 'Semantic content waits for the surface transition').toBeGreaterThanOrEqual(0.23);
+  expect(motionTiming.surfaceDurationMs, 'The Detail surface has its own entrance transition').toBeGreaterThan(0);
+  expect(motionTiming.contentDelayMs, 'Semantic content waits for the surface transition')
+    .toBeGreaterThanOrEqual(motionTiming.surfaceDurationMs);
   expect(motionTiming.stockShadow, 'Stock state does not use a rectangular halo').toBe('none');
   expect(motionTiming.stockDotRadius, 'Stock state uses a circular semantic indicator').toBe('50%');
   const basket = detail.locator('.display-hamper-basket');
