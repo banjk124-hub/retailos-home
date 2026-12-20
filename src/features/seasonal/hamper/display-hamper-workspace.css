@@ -922,14 +922,6 @@
   animation: detail-value-settle 180ms ease both;
   font-variant-numeric: tabular-nums;
 }
-.display-hamper__sheet [data-price-state="discount"] [data-detail-motion="price-value"] {
-  text-decoration-color: rgba(153, 83, 65, .35);
-}
-.display-hamper__sheet [data-price-state="discount"] [data-detail-motion="price-value"] {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-}
 .display-hamper__sheet [data-detail-motion="stock-state"] {
   display: inline-flex;
   border-radius: 6px;
