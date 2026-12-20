@@ -1086,10 +1086,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
         const fallbackDuration = getComputedStyle(content).transitionDuration;
         return { nativeSupported, nativeDuration, fallbackDuration };
       });
-      const activeDisclosureDuration = disclosureMotion.nativeSupported
-        ? disclosureMotion.nativeDuration
-        : disclosureMotion.fallbackDuration;
-      expect(Number.parseFloat(activeDisclosureDuration), 'Mobile disclosure has an animated path on the active browser engine')
+      expect(Number.parseFloat(disclosureMotion.fallbackDuration), 'Mobile disclosure uses the cross-engine wrapper transition')
         .toBeGreaterThan(0);
       const sourcePrice = disclosure.locator('.display-hamper__source-price');
       if (await sourcePrice.count()) {
