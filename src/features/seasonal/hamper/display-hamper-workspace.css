@@ -995,9 +995,6 @@
 .display-hamper__sheet [data-detail-motion="promotion-context"] {
   animation: detail-promotion-arrive 230ms cubic-bezier(.2,.82,.18,1) calc(var(--detail-content-start) + 125ms) both;
 }
-.display-hamper__sheet [data-detail-motion="disclosure-trigger"] {
-  animation: detail-context-arrive 180ms ease calc(var(--detail-content-start) + 150ms) both;
-}
 .display-hamper__sheet [data-detail-motion="primary-action"] {
   animation: detail-action-arrive 220ms cubic-bezier(.2,.82,.18,1) calc(var(--detail-content-start) + 175ms) both;
 }
