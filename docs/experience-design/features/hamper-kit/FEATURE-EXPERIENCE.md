@@ -525,3 +525,8 @@ The latest CI failure exposed a stale Mobile Basket ordering rule and a panel an
 ## Mobile Detail Basket rail — post-merge correction (2026-12-20)
 
 The Basket in Product Detail is a distinct compact rail, not the full Search Dock. It floats immediately above the bottom-anchored Product Detail Sheet with a deliberate 12px inter-surface gap. The collapsed Sheet remains content-sized and must not reserve unused viewport height as a blank region. When Basket expands, its line panel opens below the summary and consumes real composition space, yielding the Detail Sheet; intentional overlap is not used in this Detail context. The Sheet background reaches the viewport edge while its content respects the bottom safe-area inset exactly once. Search Dock behavior and Desktop layout remain independently owned.
+
+
+## Mobile Basket session lifecycle — explicit composition boundary
+
+A completely new Display session with no accepted Working lines is a standalone Product Detail experience: no Basket rail, no reserved gap, and a content-sized Sheet. Once the first product is accepted into the Working Basket, or an existing populated session is resumed, Product Detail becomes Basket-aware: the Basket floats above Detail with a 12px designed gap. A collapsed Basket never overlays Detail; user-initiated expansion may consume additional in-flow space and make Detail yield. Search's full Dock and Detail's floating rail remain different presentation contexts even though they share Basket state and behavior. The transition is explicit in `data-detail-basket-state` and covered by a Mobile lifecycle regression test.
