@@ -312,6 +312,11 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       // Surface exit owns the entire Detail subtree. Stop semantic child motion
       // at its current frame before animating the shell exactly once.
       dialog.getAnimations({ subtree: true }).forEach((animation) => {
+        // Basket is portalled into the Detail DOM but remains a persistent,
+        // independently-owned workspace surface. Do not freeze/commit its
+        // animation styles as part of the Detail exit lifecycle.
+        const target = animation.effect?.target;
+        if (target instanceof Element && target.closest('.display-hamper-basket')) return;
         try {
           animation.commitStyles();
         } catch {
