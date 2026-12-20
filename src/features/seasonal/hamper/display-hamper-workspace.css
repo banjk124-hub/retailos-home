@@ -87,7 +87,7 @@
 .display-hamper__composition-foot>p{margin:8px 0 0;color:#a08d7f;font-size:8px;line-height:1.4}
 .display-hamper__mobile-tabs{display:none}
 .display-hamper__sheet-backdrop{--display-hamper-safe-top:env(safe-area-inset-top,0px);--display-hamper-safe-bottom:env(safe-area-inset-bottom,0px);position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;padding:0;background:rgba(35,24,24,.44);animation:display-sheet-backdrop 180ms ease both}
-.display-hamper__detail-backdrop{overflow:hidden}
+.display-hamper__detail-backdrop{overflow:visible;isolation:isolate}
 
 /* Detail is a platform composition, not a breakpoint-only rearrangement.
    The controller and detail content stay shared; only surface geometry changes. */
@@ -214,30 +214,7 @@
 @keyframes display-sheet-backdrop{from{opacity:0}to{opacity:1}}
 @keyframes display-sheet-enter{from{opacity:.6;transform:translateY(28px)}to{opacity:1;transform:none}}
 @keyframes display-review-enter{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
-/* Detail reveal follows information hierarchy: identity first, then codes,
-   commercial facts, optional source detail, and finally the commit action. */
-@keyframes display-detail-content-in {
-  from { opacity: 0; transform: translate3d(0, 9px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-@keyframes display-detail-desktop-in {
-  from { opacity: 0; transform: translate3d(8px, 5px, 0) scale(.992); }
-  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-}
-.display-hamper__sheet [data-detail-motion] {
-  animation: display-detail-content-in 300ms cubic-bezier(.2,.82,.18,1) both;
-  will-change: opacity, transform;
-}
-.display-hamper__sheet [data-detail-motion="eyebrow"] { animation-delay: 35ms; }
-.display-hamper__sheet [data-detail-motion="title"] { animation-delay: 65ms; }
-.display-hamper__sheet [data-detail-motion="identifiers"] { animation-delay: 105ms; }
-.display-hamper__sheet [data-detail-motion="commercial-facts"] { animation-delay: 145ms; }
-.display-hamper__sheet [data-detail-motion="promotion"] { animation-delay: 175ms; }
-.display-hamper__sheet [data-detail-motion="disclosure"] { animation-delay: 205ms; }
-.display-hamper__sheet [data-detail-motion="action"] { animation-delay: 235ms; }
-.display-hamper__detail-layout--desktop .display-hamper__sheet [data-detail-motion] {
-  animation-name: display-detail-desktop-in;
-}
+/* Product Detail motion is semantic, not a DOM-order stagger. */
 
 
 @media(max-width:900px){.display-hamper__body{grid-template-columns:minmax(0,1fr)}.display-hamper__results{max-height:calc(100dvh - 330px)}}
@@ -969,4 +946,68 @@
 .display-hamper__detail-layout--mobile .display-hamper-basket__panel {
   max-height: min(38dvh, 320px);
   pointer-events: auto;
+}
+
+
+/* Coordinated Product Detail motion system.
+   Each fact uses a motion vocabulary that communicates its role and state. */
+@keyframes detail-context-settle { from { opacity: 0; } to { opacity: 1; } }
+@keyframes detail-name-arrive { from { opacity: 0; transform: translate3d(0, 7px, 0); letter-spacing: .015em; } to { opacity: 1; transform: none; letter-spacing: normal; } }
+@keyframes detail-code-reveal { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+@keyframes detail-price-emphasis { 0% { opacity: 0; transform: translateY(7px) scale(.97); filter: blur(2px); } 70% { opacity: 1; transform: translateY(-1px) scale(1.015); filter: blur(0); } 100% { opacity: 1; transform: none; } }
+@keyframes detail-stock-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: scale(1); } }
+@keyframes detail-stock-available { 0% { box-shadow: 0 0 0 0 rgba(82,118,91,0); } 45% { box-shadow: 0 0 0 5px rgba(82,118,91,.13); } 100% { box-shadow: 0 0 0 0 rgba(82,118,91,0); } }
+@keyframes detail-stock-empty { 0% { box-shadow: 0 0 0 0 rgba(157,68,70,0); } 45% { box-shadow: 0 0 0 5px rgba(157,68,70,.14); } 100% { box-shadow: 0 0 0 0 rgba(157,68,70,0); } }
+@keyframes detail-promotion-mark { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
+@keyframes detail-action-ready { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+
+.display-hamper__sheet [data-detail-motion] { animation-fill-mode: both; will-change: opacity, transform; }
+.display-hamper__sheet [data-detail-motion="context"] { animation: detail-context-settle 180ms ease both; }
+.display-hamper__sheet [data-detail-motion="product-name"] { animation: detail-name-arrive 260ms cubic-bezier(.2,.82,.18,1) 25ms both; }
+.display-hamper__sheet [data-detail-motion="identifiers"] { animation: detail-code-reveal 230ms cubic-bezier(.2,.82,.18,1) 65ms both; }
+.display-hamper__sheet [data-detail-motion="commercial-facts"] { animation: detail-context-settle 180ms ease 45ms both; }
+.display-hamper__sheet [data-detail-motion="price-value"] { display: inline-block; animation: detail-price-emphasis 360ms cubic-bezier(.2,.82,.18,1) 70ms both; }
+.display-hamper__sheet [data-detail-motion="stock-state"] { display: inline-flex; animation: detail-stock-in 220ms cubic-bezier(.2,.85,.25,1.1) 90ms both; }
+.display-hamper__sheet [data-detail-motion="promotion-context"] { animation: detail-promotion-mark 240ms cubic-bezier(.2,.82,.18,1) 95ms both; }
+.display-hamper__sheet [data-detail-motion="disclosure-trigger"] { animation: detail-context-settle 180ms ease 80ms both; }
+.display-hamper__sheet [data-detail-motion="primary-action"] { animation: detail-action-ready 220ms cubic-bezier(.2,.82,.18,1) 80ms both; }
+.display-hamper__sheet [data-stock-state="is-in-stock"] [data-detail-motion="stock-state"] { animation: detail-stock-in 220ms ease 90ms both, detail-stock-available 620ms ease 180ms both; }
+.display-hamper__sheet [data-stock-state="is-out-of-stock"] [data-detail-motion="stock-state"] { animation: detail-stock-in 220ms ease 90ms both, detail-stock-empty 620ms ease 180ms both; }
+.display-hamper__detail-dialog[data-detail-closing="true"] .display-hamper__sheet [data-detail-motion] { animation: none !important; will-change: auto; }
+
+/* Both disclosure levels share one intrinsic-size transition contract. */
+.display-hamper__detail-disclosure,
+.display-hamper__source-price { interpolate-size: allow-keywords; }
+.display-hamper__source-price > summary { cursor: pointer; transition: color 180ms ease; }
+.display-hamper__source-price > summary::marker { color: #9b6c50; }
+@supports selector(details::details-content) {
+  .display-hamper__source-price::details-content {
+    content-visibility: hidden;
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: content-visibility 260ms allow-discrete, block-size 260ms cubic-bezier(.2,.8,.2,1), opacity 180ms ease, transform 220ms cubic-bezier(.2,.8,.2,1);
+  }
+  .display-hamper__source-price[open]::details-content {
+    content-visibility: visible;
+    block-size: auto;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Mobile Basket panel is an overlay above its fixed summary anchor.
+   Do not let the layout wrapper clip it or let a stale flex-basis consume the sheet. */
+.display-hamper__detail-layout--mobile { overflow: visible; }
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail { overflow: visible; flex: 0 0 auto; }
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail:has(> .display-hamper-basket.is-expanded) { flex: 0 0 auto; }
+.display-hamper__detail-layout--mobile .display-hamper-basket__mobile-composition { position: relative; display: flex; flex: 0 0 auto; height: auto; max-height: none; overflow: visible; }
+.display-hamper__detail-layout--mobile .display-hamper-basket__mobile-sheet { position: absolute; inset-inline: 0; bottom: 100%; display: block; width: 100%; flex: none; min-height: 0; overflow: visible; pointer-events: none; }
+.display-hamper__detail-layout--mobile .display-hamper-basket__panel { max-height: min(38dvh, 320px); overflow-y: auto; pointer-events: auto; }
+.display-hamper__detail-layout--mobile .display-hamper__detail-content { overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .display-hamper__sheet [data-detail-motion] { animation: none !important; transform: none !important; filter: none !important; clip-path: none !important; will-change: auto; }
+  .display-hamper__source-price::details-content { transition: none !important; }
 }
