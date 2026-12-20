@@ -844,10 +844,11 @@
 }
 
 /* Mobile Detail/Basket is a shared vertical workspace, not two independent
-   overlays. The Basket is anchored to the viewport bottom; its expanded panel
-   consumes real rail height and flexes the Product Detail sheet upward. Detail
-   metadata scrolls inside its own sheet, so neither surface is pushed off-screen.
-   Desktop geometry remains independently owned by the Desktop composition. */
+   overlays. The Basket rail sits above the bottom-anchored Product Detail sheet.
+   Its summary stays at the rail top; expansion opens the line panel beneath it,
+   consuming real rail height and pushing the Detail sheet down within the viewport.
+   Detail metadata and Basket lines scroll independently. Desktop geometry remains
+   independently owned by the Desktop composition. */
 .display-hamper__detail-layout--mobile {
   display: flex;
   flex: 1 1 0;
