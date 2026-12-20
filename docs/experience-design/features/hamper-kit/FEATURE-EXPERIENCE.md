@@ -482,3 +482,18 @@ The follow-up implementation extends the established Display workspace rather th
 
 The canonical behavioral details and boundaries are in [VS-01B-02 §18](../../../seasonal/hamper/view-specs/VS-01B-02-DISPLAY-WORKSPACE.md). Implementation evidence and verification status are tracked in [Implementation Status §25](../../../seasonal/hamper/IMPLEMENTATION_STATUS.md). The follow-up branch is not considered accepted until final-head CI, responsive review, physical-device testing and owner review are complete.
 
+
+
+## 27. ED-RECON-01 — Product Detail / Basket lifecycle refinement (2026-12-20)
+
+This section refines the existing Display motion and Detail/Basket composition requirements; it does not replace VS-01B-02 or the full ED/PCR-01 contracts.
+
+- **Stable identity:** Product Detail and Giỏ Hamper are coupled surfaces, but changing Basket presentation context must not remount its React component or recreate its business state. Use one persistent host/outlet strategy.
+- **Single close authority:** Close button, backdrop and Escape converge on one idempotent Workspace-owned transition coordinator. One request produces one surface exit and one state commit. Add-to-Hamper remains a distinct business completion path.
+- **Surface-first choreography:** Bottom Sheet surface geometry settles before semantic product facts reveal. Mobile and Desktop may use distinct surface curves and composition; do not infer one platform's geometry from the other.
+- **Semantic motion:** Product identity, identifiers, price, stock, promotion and primary action receive element-specific feedback. Disclosure remains native/content-driven. Availability must use a semantic indicator rather than a decorative rectangular halo.
+- **Animation ownership:** One writer per element/property at a time. Cancel stale WAAPI effects on the semantic target before starting the next; freeze child Detail motion while the parent surface exits. Reduced Motion must remain a complete, understandable equivalent.
+- **Return contract:** Closing Detail returns to the same discovery context and preserves Basket line state and prior expansion state. Dock summary must remain in viewport and hit-testable; expansion/collapse remains directly operable.
+- **Business boundary:** No change to add/quantity/pricing/stock/collection/Working State/Review/Commit semantics is implied by presentation lifecycle work.
+
+Implementation and evidence: [ED-RECON-01 — Detail / Basket Lifecycle](../../../seasonal/hamper/ED-RECON-01-DETAIL-BASKET-LIFECYCLE.md). The original pre-fix source findings remain historical at [ED-RECON audit](../../../ED/ED-RECON-HAMPER-LIFECYCLE-AUDIT.md).
