@@ -976,3 +976,10 @@
     will-change: auto;
   }
 }
+
+/* Stable React portal outlets: the Basket instance remains mounted while its
+   physical DOM host moves between the workspace dock and Detail rail. */
+.display-hamper__basket-portal-outlet,
+.display-hamper__basket-portal-host {
+  display: contents;
+}
