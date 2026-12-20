@@ -105,3 +105,15 @@ Owner iPhone evidence after PR #405 merge identified three presentation regressi
 The correction restores a bottom-anchored composition with a deliberate 12px gap between the compact Detail-context Basket rail and the Product Detail Sheet. The Basket remains a distinct Detail-context rail, not the full Search dock. The Sheet returns to intrinsic content sizing and shrinks only when the available viewport requires it; the Add action stays at the lower edge without stretching the content to fill unused height. Bottom safe-area ownership moves to the Sheet surface only, allowing its background to reach the viewport edge while keeping content clear of the home-indicator area.
 
 Acceptance now explicitly requires: compact Basket floats above the Sheet with 8–16px separation; expanded Basket grows in-flow and yields Sheet space; the Sheet surface reaches the viewport edge with one safe-area inset; collapsed Detail has no viewport-sized blank region; Search Dock behavior remains unchanged; Desktop remains unchanged. Validate portrait 390×844, compact portrait 320×568, and landscape 844×390, including combined Basket + disclosure state.
+
+
+## 2026-12-20 — Explicit Mobile Basket session lifecycle
+
+Mobile Detail must distinguish two session states; they are not interchangeable compositions:
+
+1. **Never-started / no Basket:** the user is browsing a catalog and has not accepted a product into a Working Basket. No Basket rail is mounted, the Detail layout uses the standalone mode (`data-detail-basket-state="none"`), and no inter-surface gap is reserved. Product Detail remains a content-sized bottom sheet.
+2. **Active Basket session:** the first product is accepted into the Working Basket, or the user resumes a session containing accepted lines. Detail uses the Basket-aware composition (`data-detail-basket-state="active"`): the Basket is a floating rail above Product Detail with a 12px designed gap. Collapsed rail does not cover Detail; expansion may consume additional in-flow space and yield the Sheet.
+
+An empty catalog workspace is not an empty persisted Working Basket. Current persistence deliberately rejects empty Working Sessions; therefore Basket activation is derived from accepted Working lines, not from opening Search, opening Product Detail, or merely having a catalog loaded. Removing the final line returns the workspace to the no-Basket composition. This lifecycle is shared across platforms while Mobile and Desktop retain independent presentation geometry.
+
+Regression coverage must prove the Mobile transition from no Basket → first accepted line → active Basket-aware Detail, in addition to testing resumed/populated sessions. It must assert absence of the rail and zero gap before activation, then assert the rail, 8–16px separation, and independent collapsed/expanded behavior after activation. Search Dock behavior remains separate from the Detail-context rail.
