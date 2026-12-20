@@ -123,16 +123,25 @@ function DisplayHamperExperienceView({
     }
 
     detailExitInFlightRef.current = true;
+    // Capture running child motion before the closing attribute disables CSS
+    // animations. commitStyles preserves the current visual frame, avoiding a
+    // snap back to the animation's underlying style during the surface exit.
+    const childAnimations = dialog.getAnimations({ subtree: true });
     dialog.dataset.detailClosing = 'true';
     dialog.inert = true;
     dialog.setAttribute('aria-hidden', 'true');
-    // Freeze/cancel child entry and disclosure animations before the single
-    // surface exit. Competing child animations were the source of the exit flash.
-    dialog.getAnimations({ subtree: true }).forEach((animation) => animation.cancel());
+    childAnimations.forEach((animation) => {
+      try {
+        animation.commitStyles();
+      } catch {
+        // Older Web Animations implementations may not support commitStyles.
+      }
+      animation.cancel();
+    });
     const shellExit = dialog.animate(
       [
-        { opacity: 1, transform: 'translate3d(0,0,0) scale(1)', filter: 'none' },
-        { opacity: 0, transform: 'translate3d(0,5px,0) scale(.996)', filter: 'blur(1px)' },
+        { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' },
+        { opacity: 0, transform: 'translate3d(0,3px,0) scale(.998)' },
       ],
       { duration: 210, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
     );
