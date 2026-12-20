@@ -833,41 +833,42 @@
 
 /* Desktop is a bounded flex workspace. Every intermediate flex/grid item must
    be allowed to shrink so the result list, not its ancestors, owns scrolling. */
-@media (min-width: 901px) {
-  .display-hamper[data-platform="desktop"] {
-    box-sizing: border-box;
-    height: 100dvh;
-    min-height: 0;
-    max-height: 100dvh;
-    overflow: hidden;
-  }
-  .display-hamper[data-platform="desktop"] .display-hamper__body {
-    display: grid;
-    grid-template-rows: minmax(0, 1fr);
-    align-items: stretch;
-    flex: 1 1 0%;
-    min-height: 0;
-    overflow: hidden;
-  }
-  .display-hamper[data-platform="desktop"] .display-hamper__catalog {
-    display: flex;
-    min-width: 0;
-    min-height: 0;
-    flex: 1 1 0%;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .display-hamper[data-platform="desktop"] .display-hamper__section-heading {
-    flex: 0 0 auto;
-  }
-  .display-hamper[data-platform="desktop"] .display-hamper__results {
-    display: grid;
-    flex: 1 1 0%;
-    min-height: 0;
-    max-height: none;
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-gutter: stable;
-  }
+/* Desktop is a bounded flex workspace. Every intermediate flex/grid item must
+   be allowed to shrink so the result list, not its ancestors, owns scrolling.
+   Platform capability, not viewport width, selects this composition. */
+.display-hamper[data-platform="desktop"] {
+  box-sizing: border-box;
+  height: 100dvh;
+  min-height: 0;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+.display-hamper[data-platform="desktop"] .display-hamper__body {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow: hidden;
+}
+.display-hamper[data-platform="desktop"] .display-hamper__catalog {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 0%;
+  flex-direction: column;
+  overflow: hidden;
+}
+.display-hamper[data-platform="desktop"] .display-hamper__section-heading {
+  flex: 0 0 auto;
+}
+.display-hamper[data-platform="desktop"] .display-hamper__results {
+  display: grid;
+  flex: 1 1 0%;
+  min-height: 0;
+  max-height: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
