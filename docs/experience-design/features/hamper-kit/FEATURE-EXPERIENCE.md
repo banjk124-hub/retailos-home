@@ -511,3 +511,6 @@ The Mobile Product Detail and Basket are one coordinated viewport composition, n
 - Desktop rail composition remains separately owned and must not inherit Mobile geometry changes.
 
 The previous Mobile Dense-mode behavior (moving Basket after the full Detail content) is explicitly rejected. Implementation and regression evidence are tracked in [ED-RECON-01](../../../seasonal/hamper/ED-RECON-01-DETAIL-BASKET-LIFECYCLE.md).
+
+
+Mobile uses a deterministic wrapper-level max-height/opacity/transform transition for disclosure content regardless of native `details::details-content` support. Desktop retains its independent native intrinsic-size transition. This avoids relying on partial Safari support for discrete content-visibility transitions and keeps one motion owner on Mobile.
