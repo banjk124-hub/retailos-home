@@ -928,3 +928,45 @@
     transform: none !important;
   }
 }
+
+
+/* ED Basket-in-Detail: Mobile keeps the compact summary at the Detail boundary.
+   The expanded line panel floats upward from that anchor instead of taking
+   flex space from the Product Detail sheet. Desktop uses column-reverse in
+   the Basket rail and remains bottom-aligned beside the sheet. */
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
+  overflow: visible;
+}
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail:has(> .display-hamper-basket.is-expanded) {
+  flex: 0 0 auto;
+}
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail > .display-hamper-basket.is-detail-context,
+.display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail > .display-hamper-basket.is-detail-context.is-expanded {
+  flex: 0 0 auto;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+.display-hamper__detail-layout--mobile .display-hamper-basket__mobile-composition {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+.display-hamper__detail-layout--mobile .display-hamper-basket__mobile-sheet {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  display: block;
+  width: 100%;
+  flex: none;
+  min-height: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.display-hamper__detail-layout--mobile .display-hamper-basket__panel {
+  max-height: min(38dvh, 320px);
+  pointer-events: auto;
+}
