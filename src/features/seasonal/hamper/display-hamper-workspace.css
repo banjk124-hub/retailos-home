@@ -1076,7 +1076,6 @@
   padding-bottom: 18px;
 }
 .display-hamper__detail-layout--mobile:has(.display-hamper-basket.is-expanded):has(.display-hamper__detail-disclosure[open]) .display-hamper__detail-basket-rail {
-  order: 2;
   flex: 0 0 auto;
   width: 100%;
 }
