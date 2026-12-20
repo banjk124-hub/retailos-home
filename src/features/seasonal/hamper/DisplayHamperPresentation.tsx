@@ -124,18 +124,26 @@ function DisplayHamperExperienceView({
 
     detailExitInFlightRef.current = true;
     dialog.dataset.detailClosing = 'true';
+    dialog.inert = true;
+    dialog.setAttribute('aria-hidden', 'true');
+    // Freeze/cancel child entry and disclosure animations before the single
+    // surface exit. Competing child animations were the source of the exit flash.
+    dialog.getAnimations({ subtree: true }).forEach((animation) => animation.cancel());
     const shellExit = dialog.animate(
-      [{ opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }, { opacity: 0, transform: 'translate3d(0,7px,0) scale(.992)' }],
-      { duration: 190, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
+      [
+        { opacity: 1, transform: 'translate3d(0,0,0) scale(1)', filter: 'none' },
+        { opacity: 0, transform: 'translate3d(0,5px,0) scale(.996)', filter: 'blur(1px)' },
+      ],
+      { duration: 210, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
     );
     const backdropExit = backdrop?.animate(
       [{ opacity: 1 }, { opacity: 0 }],
-      { duration: 190, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
+      { duration: 210, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
     );
     void Promise.all([shellExit.finished, ...(backdropExit ? [backdropExit.finished] : [])])
       .catch(() => undefined)
+      .then(() => closeProductDetail(true))
       .finally(() => {
-        void closeProductDetail(true);
         detailExitInFlightRef.current = false;
       });
   };
