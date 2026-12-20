@@ -119,7 +119,7 @@ function DisplayHamperExperienceView({
     if (!workspace || !dock) return;
 
     const updateDockSpace = () => {
-      workspace.style.setProperty('--display-hamper-mobile-dock-height', dock.getBoundingClientRect().height + 'px');
+      workspace.style.setProperty('--display-hamper-mobile-dock-height', Math.ceil(dock.getBoundingClientRect().height) + 'px');
     };
     updateDockSpace();
     const observer = new ResizeObserver(updateDockSpace);
