@@ -115,12 +115,8 @@ function DisplayHamperExperienceView({
   const detailExitInFlightRef = useRef(false);
   const requestDetailClose = () => {
     if (detailExitInFlightRef.current) return;
-    const dialog = detailDialogRef && 'current' in detailDialogRef
-      ? detailDialogRef.current
-      : document.querySelector<HTMLElement>('.display-hamper__detail-dialog');
-    const backdrop = detailBackdropRef && 'current' in detailBackdropRef
-      ? detailBackdropRef.current
-      : document.querySelector<HTMLElement>('.display-hamper__detail-backdrop');
+    const dialog = document.querySelector<HTMLElement>('.display-hamper__detail-dialog');
+    const backdrop = document.querySelector<HTMLElement>('.display-hamper__detail-backdrop');
     if (!dialog || typeof dialog.animate !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       void closeProductDetail(true);
       return;
