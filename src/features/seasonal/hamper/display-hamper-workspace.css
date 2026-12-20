@@ -905,7 +905,9 @@
 }
 .display-hamper__detail-layout--mobile .display-hamper-basket__mobile-composition {
   display: flex;
-  flex-direction: column-reverse;
+  /* Summary stays at the top of its rail; the expanded line panel opens
+     beneath it and pushes Product Detail down within the shared viewport. */
+  flex-direction: column;
   flex: 0 1 auto;
   min-height: 0;
   max-height: inherit;
