@@ -494,10 +494,11 @@ The manifest currently requests `standalone`; physical iOS Safari and Android Ch
 **Implementation PR:** [#396 — Product Detail content-sized Sheet](https://github.com/banjk124-hub/retailos-home/pull/396).  
 **Scope:** presentation-only correction on top of the Detail/Basket composition. It does not change product projection, stock/price interpretation, Add eligibility, Working State, Working Session persistence, Basket calculation or commit behavior.
 
-### ED-04A — Content-sized Mobile Detail
-- Mobile Detail Sheet is bottom-anchored and sizes to its content instead of reserving an arbitrary full-height/62% region when content is short.
-- The Sheet remains bounded by the available safe-area-adjusted viewport. Long content remains reachable through the existing Detail scroll owner.
-- Regression coverage checks collapsed and expanded disclosure geometry in portrait, narrow portrait and landscape.
+### ED-04A — Mobile Detail sizing (superseded by ED-RECON-01 dual-sheet composition)
+- In the dual-sheet Detail context, the Mobile Detail Sheet fills only the space left after the in-flow Basket rail and remains bounded by the safe-area-adjusted viewport.
+- The Sheet uses a column layout; the primary Add action is anchored at its lower edge when spare height exists, preventing a dead zone below the action. When disclosure/content exceeds the available height, the Sheet scrolls internally.
+- Basket expansion reduces the Sheet allocation; Basket lines retain their independent capped scroll region.
+- Regression coverage checks collapsed and expanded Basket, disclosure and combined states in portrait, narrow portrait and landscape.
 
 ### ED-04B — Disclosure and product-context motion
 - Secondary product metadata is progressively disclosed; primary identity, price, stock and Add controls remain visible.
