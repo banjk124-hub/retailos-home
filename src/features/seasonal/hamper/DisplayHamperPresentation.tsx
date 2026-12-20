@@ -123,19 +123,36 @@ function DisplayHamperExperienceView({
     }
 
     detailExitInFlightRef.current = true;
+    // Capture running child motion before the closing attribute disables CSS
+    // animations. commitStyles preserves the current visual frame, avoiding a
+    // snap back to the animation's underlying style during the surface exit.
+    const childAnimations = dialog.getAnimations({ subtree: true });
     dialog.dataset.detailClosing = 'true';
+    dialog.inert = true;
+    dialog.setAttribute('aria-hidden', 'true');
+    childAnimations.forEach((animation) => {
+      try {
+        animation.commitStyles();
+      } catch {
+        // Older Web Animations implementations may not support commitStyles.
+      }
+      animation.cancel();
+    });
     const shellExit = dialog.animate(
-      [{ opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }, { opacity: 0, transform: 'translate3d(0,7px,0) scale(.992)' }],
-      { duration: 190, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
+      [
+        { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' },
+        { opacity: 0, transform: 'translate3d(0,3px,0) scale(.998)' },
+      ],
+      { duration: 210, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
     );
     const backdropExit = backdrop?.animate(
       [{ opacity: 1 }, { opacity: 0 }],
-      { duration: 190, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
+      { duration: 210, easing: 'cubic-bezier(.4,0,.7,.2)', fill: 'forwards' },
     );
     void Promise.all([shellExit.finished, ...(backdropExit ? [backdropExit.finished] : [])])
       .catch(() => undefined)
+      .then(() => closeProductDetail(true))
       .finally(() => {
-        void closeProductDetail(true);
         detailExitInFlightRef.current = false;
       });
   };
@@ -278,7 +295,7 @@ function DisplayHamperExperienceView({
         <button type="button" className="display-hamper__sheet-close" data-dialog-initial-focus onClick={requestDetailClose} aria-label="Đóng chi tiết"><X size={18} /></button>
         <span className="display-hamper__detail-kicker" data-detail-motion="context">PRODUCT DETAIL · {detail.source || 'SEASONAL'}</span>
         <h2 id="display-detail-title" data-detail-motion="product-name">{detail.name}</h2>
-        <div className="display-hamper__detail-identifiers" data-detail-motion="identifiers"><span>Goldcode <b>{detail.goldcode || '—'}</b></span><span>Barcode <b>{detail.barcode || '—'}</b></span></div>
+        <div className="display-hamper__detail-identifiers" data-detail-motion="identifiers"><span>Goldcode <b data-detail-motion="code-value">{detail.goldcode || '—'}</b></span><span>Barcode <b data-detail-motion="code-value">{detail.barcode || '—'}</b></span></div>
         <div className="display-hamper__detail-price" data-detail-motion="commercial-facts" data-price-state={detail.displayPrice.presentation} data-stock-state={stockTone(detail.stock)}>
           <div>
             <span>{detail.displayPrice.presentation === 'discount' ? 'Giá chương trình' : detail.displayPrice.presentation === 'special' ? 'Giá thường' : 'Giá bán'}</span>

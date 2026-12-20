@@ -361,6 +361,9 @@ async function runHamperJourney(
   const basketPanel = basket.locator('.display-hamper-basket__panel');
   await expect.poll(() => basketPanel.evaluate((node) => node.getAnimations().some((animation) => animation.playState === 'running'))).toBe(true);
   await expect(basket.locator('.display-hamper-basket__line')).toContainText(fixture.productName);
+  // The Review action belongs to the fully expanded Desktop panel. Do not click
+  // while its height animation is still in flight; that would test an unstable surface.
+  await settleBasketMotion(page);
 
   await basket.getByRole('button', { name: 'Rà soát giỏ' }).click();
   const review = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
@@ -845,9 +848,26 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
 
   const detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
-  const revealNames = await detail.locator('.display-hamper__sheet [data-detail-motion]').evaluateAll((elements) => elements.map((element) => getComputedStyle(element).animationName));
-  expect(revealNames.length, 'Detail exposes semantic reveal targets').toBeGreaterThanOrEqual(5);
-  expect(revealNames.every((name) => name !== 'none'), 'Each Detail information group receives its reveal motion').toBe(true);
+  const motion = await detail.locator('.display-hamper__sheet').evaluate((sheet) => {
+    const animation = (selector: string) => {
+      const element = sheet.querySelector<HTMLElement>(selector);
+      return element ? getComputedStyle(element).animationName : 'missing';
+    };
+    return {
+      productName: animation('[data-detail-motion="product-name"]'),
+      identifier: animation('[data-detail-motion="code-value"]'),
+      price: animation('[data-detail-motion="price-value"]'),
+      stock: animation('[data-detail-motion="stock-state"]'),
+      disclosure: animation('[data-detail-motion="disclosure-trigger"]'),
+      action: animation('[data-detail-motion="primary-action"]'),
+    };
+  });
+  expect(motion.productName, 'Product name receives restrained typography motion').not.toBe('missing');
+  expect(motion.identifier, 'Product identifiers are addressable for data motion').not.toBe('missing');
+  expect(motion.price, 'Price value receives numeric emphasis').not.toBe('none');
+  expect(motion.stock, 'Stock state receives its own availability signal').not.toBe('none');
+  expect(motion.disclosure, 'Disclosure remains structurally stable rather than receiving decorative entrance motion').toBe('none');
+  expect(motion.action, 'Primary action remains stable while product facts resolve').toBe('none');
   const basket = detail.locator('.display-hamper-basket');
   const summary = basket.locator('.display-hamper-basket__summary');
   await expect(basket).toBeVisible();
@@ -872,13 +892,14 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
 
   const measure = async () => page.evaluate(() => {
     const dialog = document.querySelector<HTMLElement>('.display-hamper__detail-dialog');
+    const layout = dialog?.querySelector<HTMLElement>('.display-hamper__detail-layout--mobile');
     const basket = dialog?.querySelector<HTMLElement>('.display-hamper-basket');
     const sheet = dialog?.querySelector<HTMLElement>('.display-hamper__sheet');
     const rail = dialog?.querySelector<HTMLElement>('.display-hamper__detail-basket-rail');
     const summary = basket?.querySelector<HTMLElement>('.display-hamper-basket__summary');
     const panel = basket?.querySelector<HTMLElement>('.display-hamper-basket__panel');
     const totalLabel = basket?.querySelector<HTMLElement>('.display-hamper-basket__summary-total small');
-    if (!dialog || !basket || !sheet || !rail || !summary || !panel || !totalLabel) throw new Error('Detail/Basket composition is incomplete.');
+    if (!dialog || !layout || !basket || !sheet || !rail || !summary || !panel || !totalLabel) throw new Error('Detail/Basket composition is incomplete.');
     const rect = (element: HTMLElement) => {
       const value = element.getBoundingClientRect();
       return { top: value.top, right: value.right, bottom: value.bottom, left: value.left, width: value.width, height: value.height };
@@ -887,6 +908,8 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
       viewport: { width: window.innerWidth, height: window.innerHeight },
       documentWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
       dialog: rect(dialog),
+      layoutDisplay: getComputedStyle(layout).display,
+      layoutDirection: getComputedStyle(layout).flexDirection,
       rail: rect(rail),
       basket: rect(basket),
       summary: rect(summary),
@@ -901,11 +924,29 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     };
   });
 
+  const disclosure = detail.locator('.display-hamper__detail-disclosure');
+  const resetDisclosureState = async () => {
+    if (!(await disclosure.count())) return;
+    await disclosure.evaluate((element) => {
+      element.open = false;
+      element.querySelectorAll<HTMLDetailsElement>('.display-hamper__source-price').forEach((nested) => {
+        nested.open = false;
+      });
+    });
+    await expect(disclosure).not.toHaveAttribute('open', '');
+  };
+
   for (const viewport of viewports) {
+    // Each viewport starts from the same compact state. The Dense-mode scenario
+    // below deliberately opens both disclosures and must not leak into the next
+    // viewport's compact Basket geometry assertions.
+    await resetDisclosureState();
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await expect(detail).toBeVisible();
     await expect(summary).toHaveAttribute('aria-expanded', 'false');
     const collapsed = await measure();
+    expect(collapsed.layoutDisplay, viewport.id + ' Mobile composition uses its explicit flex layout contract').toBe('flex');
+    expect(collapsed.layoutDirection, viewport.id + ' compact Basket precedes the Detail sheet').toBe('column');
     expect(collapsed.dialog.top, viewport.id + ' Detail respects the system top inset').toBeGreaterThanOrEqual(safeArea.top - 1);
     expect(collapsed.dialog.bottom, viewport.id + ' Detail surface reaches the viewport bottom').toBeCloseTo(viewport.height, 0);
     expect(collapsed.sheet.bottom, viewport.id + ' Bottom Sheet reaches the viewport bottom').toBeCloseTo(viewport.height, 0);
@@ -967,12 +1008,69 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     await expect(summary).toHaveAttribute('aria-expanded', 'false');
     await expect(detail).toBeVisible();
     await settleBasketMotion(page);
+
+    // Dense Mobile state: when secondary product fields are open, the Basket
+    // must move below the scrollable Detail instead of covering the viewport.
+    if (await disclosure.count()) {
+      await disclosure.locator(':scope > summary').click();
+      await expect(disclosure).toHaveAttribute('open', '');
+      const sourcePrice = disclosure.locator('.display-hamper__source-price');
+      if (await sourcePrice.count()) {
+        await sourcePrice.locator(':scope > summary').click();
+        await expect(sourcePrice).toHaveAttribute('open', '');
+      }
+      await summary.click();
+      await expect(summary).toHaveAttribute('aria-expanded', 'true');
+      await settleBasketMotion(page);
+      const denseState = await detail.evaluate((element) => {
+        const layout = element.querySelector<HTMLElement>('.display-hamper__detail-layout--mobile')!;
+        const content = element.querySelector<HTMLElement>('.display-hamper__detail-content')!;
+        const rail = element.querySelector<HTMLElement>('.display-hamper__detail-basket-rail')!;
+        const composition = element.querySelector<HTMLElement>('.display-hamper-basket__mobile-composition')!;
+        const summaryRect = element.querySelector<HTMLElement>('.display-hamper-basket__summary')!.getBoundingClientRect();
+        const panelRect = element.querySelector<HTMLElement>('.display-hamper-basket__panel')!.getBoundingClientRect();
+        return {
+          layoutOverflowY: getComputedStyle(layout).overflowY,
+          layoutPaddingBottom: getComputedStyle(layout).paddingBottom,
+          sheetPaddingBottom: getComputedStyle(element.querySelector<HTMLElement>('.display-hamper__sheet')!).paddingBottom,
+          contentBottom: content.getBoundingClientRect().bottom,
+          railTop: rail.getBoundingClientRect().top,
+          compositionDirection: getComputedStyle(composition).flexDirection,
+          summaryTop: summaryRect.top,
+          summaryBottom: summaryRect.bottom,
+          panelTop: panelRect.top,
+          panelBottom: panelRect.bottom,
+          layoutScrollHeight: layout.scrollHeight,
+          layoutClientHeight: layout.clientHeight,
+        };
+      });
+      expect(denseState.layoutOverflowY).toBe('auto');
+      expect(denseState.layoutPaddingBottom).toBe('16px');
+      expect(denseState.sheetPaddingBottom).toBe('34px');
+      expect(denseState.railTop).toBeGreaterThanOrEqual(denseState.contentBottom - 1);
+      expect(denseState.compositionDirection).toBe('column');
+      expect(denseState.panelTop).toBeGreaterThanOrEqual(denseState.summaryBottom - 1);
+      expect(denseState.panelBottom).toBeGreaterThan(denseState.summaryBottom + 24);
+      expect(denseState.layoutScrollHeight).toBeGreaterThan(denseState.layoutClientHeight);
+      await summary.click();
+      await expect(summary).toHaveAttribute('aria-expanded', 'false');
+      await settleBasketMotion(page);
+    }
   }
 
+  const exitingDetail = page.locator('.display-hamper__detail-dialog');
   await detail.getByRole('button', { name: 'Đóng chi tiết' }).click();
-  await expect(detail).toHaveAttribute('data-detail-closing', 'true');
-  await expect.poll(() => detail.evaluate((dialog) => dialog.getAnimations().some((animation) => animation.playState === 'running'))).toBe(true);
-  await expect(detail).toHaveCount(0);
+  await expect(exitingDetail).toHaveAttribute('data-detail-closing', 'true');
+  await expect.poll(() => exitingDetail.evaluate((dialog) => dialog.getAnimations().some((animation) => animation.playState === 'running'))).toBe(true);
+  await expect.poll(() => exitingDetail.evaluate((dialog) => Number(getComputedStyle(dialog).opacity))).toBeLessThan(1);
+  const mobileExitState = await exitingDetail.evaluate((dialog) => ({
+    opacity: Number(getComputedStyle(dialog).opacity),
+    runningChildAnimations: dialog.querySelector('.display-hamper__sheet')!.getAnimations({ subtree: true })
+      .filter((animation) => animation.playState === 'running').length,
+  }));
+  expect(mobileExitState.opacity).toBeGreaterThan(0);
+  expect(mobileExitState.runningChildAnimations, 'Mobile child motion is frozen while the Detail surface exits').toBe(0);
+  await expect(exitingDetail).toHaveCount(0);
   const dock = page.locator('.display-hamper-basket[data-basket-platform="mobile"]');
   await expect(dock).toBeVisible();
   // The dock re-enters after Detail closes. Measure its settled layout, not an in-flight reveal transform.
@@ -1168,5 +1266,19 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   expect(desktopShadowState.backdropOverflow, 'Desktop Detail backdrop must not crop Basket shadow').toBe('visible');
   expect(desktopShadowState.railOverflow, 'Desktop Basket rail must preserve outer shadow').toBe('visible');
   expect(desktopShadowState.basketShadow, 'Desktop Basket retains its elevation shadow').not.toBe('none');
+
+  const exitingDetail = page.locator('.display-hamper__detail-dialog');
+  await detail.getByRole('button', { name: 'Đóng chi tiết' }).click();
+  await expect(exitingDetail).toHaveAttribute('data-detail-closing', 'true');
+  await expect.poll(() => exitingDetail.evaluate((dialog) => dialog.getAnimations().some((animation) => animation.playState === 'running'))).toBe(true);
+  await expect.poll(() => exitingDetail.evaluate((dialog) => Number(getComputedStyle(dialog).opacity))).toBeLessThan(1);
+  const desktopExitState = await exitingDetail.evaluate((dialog) => ({
+    opacity: Number(getComputedStyle(dialog).opacity),
+    runningChildAnimations: dialog.querySelector('.display-hamper__sheet')!.getAnimations({ subtree: true })
+      .filter((animation) => animation.playState === 'running').length,
+  }));
+  expect(desktopExitState.opacity).toBeGreaterThan(0);
+  expect(desktopExitState.runningChildAnimations, 'Desktop child motion is frozen while the Detail surface exits').toBe(0);
+  await expect(exitingDetail).toHaveCount(0);
 
 });
