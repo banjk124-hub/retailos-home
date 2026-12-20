@@ -967,6 +967,51 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     await expect(summary).toHaveAttribute('aria-expanded', 'false');
     await expect(detail).toBeVisible();
     await settleBasketMotion(page);
+
+    // Dense Mobile state: when secondary product fields are open, the Basket
+    // must move below the scrollable Detail instead of covering the viewport.
+    const disclosure = detail.locator('.display-hamper__detail-disclosure');
+    if (await disclosure.count()) {
+      await disclosure.locator(':scope > summary').click();
+      await expect(disclosure).toHaveAttribute('open', '');
+      const sourcePrice = disclosure.locator('.display-hamper__source-price');
+      if (await sourcePrice.count()) {
+        await sourcePrice.locator(':scope > summary').click();
+        await expect(sourcePrice).toHaveAttribute('open', '');
+      }
+      await summary.click();
+      await expect(summary).toHaveAttribute('aria-expanded', 'true');
+      await settleBasketMotion(page);
+      const denseState = await detail.evaluate((element) => {
+        const layout = element.querySelector<HTMLElement>('.display-hamper__detail-layout--mobile')!;
+        const content = element.querySelector<HTMLElement>('.display-hamper__detail-content')!;
+        const rail = element.querySelector<HTMLElement>('.display-hamper__detail-basket-rail')!;
+        const composition = element.querySelector<HTMLElement>('.display-hamper-basket__mobile-composition')!;
+        const summaryRect = element.querySelector<HTMLElement>('.display-hamper-basket__summary')!.getBoundingClientRect();
+        const panelRect = element.querySelector<HTMLElement>('.display-hamper-basket__panel')!.getBoundingClientRect();
+        return {
+          layoutOverflowY: getComputedStyle(layout).overflowY,
+          contentBottom: content.getBoundingClientRect().bottom,
+          railTop: rail.getBoundingClientRect().top,
+          compositionDirection: getComputedStyle(composition).flexDirection,
+          summaryTop: summaryRect.top,
+          summaryBottom: summaryRect.bottom,
+          panelTop: panelRect.top,
+          panelBottom: panelRect.bottom,
+          layoutScrollHeight: layout.scrollHeight,
+          layoutClientHeight: layout.clientHeight,
+        };
+      });
+      expect(denseState.layoutOverflowY).toBe('auto');
+      expect(denseState.railTop).toBeGreaterThanOrEqual(denseState.contentBottom - 1);
+      expect(denseState.compositionDirection).toBe('column');
+      expect(denseState.panelTop).toBeGreaterThanOrEqual(denseState.summaryBottom - 1);
+      expect(denseState.panelBottom).toBeGreaterThan(denseState.summaryBottom + 24);
+      expect(denseState.layoutScrollHeight).toBeGreaterThan(denseState.layoutClientHeight);
+      await summary.click();
+      await expect(summary).toHaveAttribute('aria-expanded', 'false');
+      await settleBasketMotion(page);
+    }
   }
 
   await detail.getByRole('button', { name: 'Đóng chi tiết' }).click();
