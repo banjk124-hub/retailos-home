@@ -393,6 +393,7 @@ async function runHamperJourney(
   await basket.locator('.display-hamper-basket__summary').click();
   await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
 
+  const originalBasketNode = await basket.evaluateHandle((node) => node);
   await page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]').click();
   const detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
@@ -401,6 +402,8 @@ async function runHamperJourney(
   await expect(detail.locator('.display-hamper__detail-layout')).toHaveClass(new RegExp(platform === 'desktop' ? 'display-hamper__detail-layout--desktop' : 'display-hamper__detail-layout--mobile'));
   await expect(detail).toHaveAttribute('aria-modal', 'true');
   await expect(detail.locator('.display-hamper__detail-basket-rail .display-hamper-basket')).toHaveCount(1);
+  expect(await basket.evaluate((node, original) => node === original, originalBasketNode),
+    platform + ' Basket DOM identity is preserved when moving into Detail');
   await expect(detail.locator('.display-hamper__detail-content .display-hamper__sheet')).toBeVisible();
   const detailComposition = await detail.evaluate((dialog) => {
     const rail = dialog.querySelector<HTMLElement>('.display-hamper__detail-basket-rail');
@@ -1071,6 +1074,8 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   expect(mobileExitState.opacity).toBeGreaterThan(0);
   expect(mobileExitState.runningChildAnimations, 'Mobile child motion is frozen while the Detail surface exits').toBe(0);
   await expect(exitingDetail).toHaveCount(0);
+  expect(await basket.evaluate((node, original) => node === original, originalBasketNode),
+    platform + ' Basket DOM identity is preserved when returning to Dock');
   const dock = page.locator('.display-hamper-basket[data-basket-platform="mobile"]');
   await expect(dock).toBeVisible();
   // The dock re-enters after Detail closes. Measure its settled layout, not an in-flight reveal transform.
