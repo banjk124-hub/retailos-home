@@ -889,13 +889,14 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
 
   const measure = async () => page.evaluate(() => {
     const dialog = document.querySelector<HTMLElement>('.display-hamper__detail-dialog');
+    const layout = dialog?.querySelector<HTMLElement>('.display-hamper__detail-layout--mobile');
     const basket = dialog?.querySelector<HTMLElement>('.display-hamper-basket');
     const sheet = dialog?.querySelector<HTMLElement>('.display-hamper__sheet');
     const rail = dialog?.querySelector<HTMLElement>('.display-hamper__detail-basket-rail');
     const summary = basket?.querySelector<HTMLElement>('.display-hamper-basket__summary');
     const panel = basket?.querySelector<HTMLElement>('.display-hamper-basket__panel');
     const totalLabel = basket?.querySelector<HTMLElement>('.display-hamper-basket__summary-total small');
-    if (!dialog || !basket || !sheet || !rail || !summary || !panel || !totalLabel) throw new Error('Detail/Basket composition is incomplete.');
+    if (!dialog || !layout || !basket || !sheet || !rail || !summary || !panel || !totalLabel) throw new Error('Detail/Basket composition is incomplete.');
     const rect = (element: HTMLElement) => {
       const value = element.getBoundingClientRect();
       return { top: value.top, right: value.right, bottom: value.bottom, left: value.left, width: value.width, height: value.height };
@@ -904,6 +905,8 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
       viewport: { width: window.innerWidth, height: window.innerHeight },
       documentWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
       dialog: rect(dialog),
+      layoutDisplay: getComputedStyle(layout).display,
+      layoutDirection: getComputedStyle(layout).flexDirection,
       rail: rect(rail),
       basket: rect(basket),
       summary: rect(summary),
@@ -923,6 +926,8 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     await expect(detail).toBeVisible();
     await expect(summary).toHaveAttribute('aria-expanded', 'false');
     const collapsed = await measure();
+    expect(collapsed.layoutDisplay, viewport.id + ' Mobile composition uses its explicit flex layout contract').toBe('flex');
+    expect(collapsed.layoutDirection, viewport.id + ' compact Basket precedes the Detail sheet').toBe('column');
     expect(collapsed.dialog.top, viewport.id + ' Detail respects the system top inset').toBeGreaterThanOrEqual(safeArea.top - 1);
     expect(collapsed.dialog.bottom, viewport.id + ' Detail surface reaches the viewport bottom').toBeCloseTo(viewport.height, 0);
     expect(collapsed.sheet.bottom, viewport.id + ' Bottom Sheet reaches the viewport bottom').toBeCloseTo(viewport.height, 0);
