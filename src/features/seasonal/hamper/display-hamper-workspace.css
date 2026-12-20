@@ -538,6 +538,12 @@
   margin: 0;
 }
 
+/* Safe-area padding follows the resolved Mobile presentation, including landscape
+   phones wider than the generic narrow-screen breakpoint. */
+.display-hamper__detail-backdrop[data-detail-platform="mobile"] .display-hamper__sheet {
+  padding-bottom: calc(18px + var(--display-hamper-safe-bottom, env(safe-area-inset-bottom, 0px)));
+}
+
 /* Mobile rail sizing is owned by the consolidated Detail composition contract below. */
 
 
