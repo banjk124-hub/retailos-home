@@ -1031,6 +1031,11 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
   await page.locator('.hamper-capability--display').click();
   await expect(page.locator('.display-hamper')).toBeVisible();
+  const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
+  await search.fill('HMP PHASE 2B PRODUCT');
+  const first = page.locator('.display-hamper__result').filter({ hasText: fixture.productName });
+  await expect(first).toBeVisible();
+
   const desktopSearchGeometry = await page.evaluate(() => {
     const workspace = document.querySelector<HTMLElement>('.display-hamper')!;
     const results = document.querySelector<HTMLElement>('.display-hamper__results')!;
@@ -1047,10 +1052,6 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   expect(desktopSearchGeometry.resultsMaxHeight, 'Desktop result collection uses the available flex height').toBe('none');
   expect(desktopSearchGeometry.documentHeight, 'Desktop search does not extend the document beyond the viewport').toBeLessThanOrEqual(desktopSearchGeometry.viewportHeight + 1);
 
-  const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
-  await search.fill('HMP PHASE 2B PRODUCT');
-  const first = page.locator('.display-hamper__result').filter({ hasText: fixture.productName });
-  await expect(first).toBeVisible();
   await first.click();
 
   let detail = page.getByRole('dialog', { name: fixture.productName });
