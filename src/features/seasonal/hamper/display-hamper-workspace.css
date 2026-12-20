@@ -808,3 +808,17 @@
     transform: none !important;
   }
 }
+
+/* Mobile capability owns the continuous workspace scroll even in landscape,
+   where the CSS viewport width may exceed the portrait breakpoint. */
+.display-hamper[data-platform="mobile"] {
+  padding-bottom: calc(82px + env(safe-area-inset-bottom));
+}
+.display-hamper[data-platform="mobile"] .display-hamper__body {
+  display: block;
+  margin-top: 16px;
+}
+.display-hamper[data-platform="mobile"] .display-hamper__results {
+  max-height: none;
+  overflow: visible;
+}
