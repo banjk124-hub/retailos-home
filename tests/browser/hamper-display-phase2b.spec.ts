@@ -928,6 +928,29 @@ test('Hamper Mobile Detail separates a never-started session from an active Bask
   expect(standalone.sheetBottom - standalone.actionBottom).toBeLessThanOrEqual(72);
   expect(standalone.sheetHeight).toBeLessThan(standalone.viewportHeight * 0.8);
 
+  // Opening product disclosure is an intentional Detail expansion, not a
+  // small intrinsic-height increase that leaves the user scrolling a short
+  // partial sheet. It promotes the standalone surface to the available screen.
+  const standaloneDisclosure = detail.locator('.display-hamper__detail-disclosure');
+  await expect(standaloneDisclosure).toHaveCount(1);
+  await standaloneDisclosure.locator(':scope > summary').click();
+  await expect(standaloneDisclosure).toHaveAttribute('open', '');
+  await expect.poll(async () => standaloneSheet.evaluate((sheet) => {
+    const rect = sheet.getBoundingClientRect();
+    return { top: rect.top, height: rect.height, viewport: innerHeight };
+  }), { timeout: 2_000 }).toMatchObject({ top: expect.any(Number) });
+  const expandedStandalone = await standaloneSheet.evaluate((sheet) => {
+    const rect = sheet.getBoundingClientRect();
+    return { top: rect.top, height: rect.height, bottom: rect.bottom, viewport: innerHeight };
+  });
+  expect(expandedStandalone.top, 'expanded standalone Detail reaches the available top edge').toBeLessThanOrEqual(8);
+  expect(expandedStandalone.height, 'expanded standalone Detail becomes a full-height workspace').toBeGreaterThan(expandedStandalone.viewport * 0.9);
+  expect(expandedStandalone.bottom).toBeCloseTo(expandedStandalone.viewport, 0);
+  await standaloneDisclosure.locator(':scope > summary').click();
+  await expect(standaloneDisclosure).not.toHaveAttribute('open', '');
+  await expect.poll(async () => standaloneSheet.evaluate((sheet) => sheet.getBoundingClientRect().height))
+    .toBeLessThan(standalone.viewportHeight * 0.8);
+
   // The first accepted line transitions the same workspace into an active
   // Basket session. Subsequent Detail opens must use the two-surface layout.
   await detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' }).click();
@@ -958,17 +981,24 @@ test('Hamper Mobile Detail separates a never-started session from an active Bask
     const sheet = dialog.querySelector<HTMLElement>('.display-hamper__sheet')!;
     const railRect = rail.getBoundingClientRect();
     const sheetRect = sheet.getBoundingClientRect();
+    const action = dialog.querySelector<HTMLElement>('.display-hamper__detail-add')!;
     return {
       direction: getComputedStyle(layout).flexDirection,
       gap: getComputedStyle(layout).gap,
       railBottom: railRect.bottom,
       sheetTop: sheetRect.top,
+      sheetHeight: sheetRect.height,
+      actionBottom: action.getBoundingClientRect().bottom,
+      viewportHeight: innerHeight,
     };
   });
   expect(active.direction).toBe('column');
   expect(active.gap).toBe('12px');
   expect(active.sheetTop - active.railBottom).toBeGreaterThanOrEqual(8);
   expect(active.sheetTop - active.railBottom).toBeLessThanOrEqual(16);
+  expect(active.sheetHeight).toBeLessThan(active.viewportHeight * 0.8);
+  expect(active.sheetTop + active.sheetHeight - active.actionBottom)
+    .toBeLessThanOrEqual(72);
 });
 
 test('Hamper Detail and Basket remain one bounded Mobile composition in portrait and landscape', async ({ page }) => {
