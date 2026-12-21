@@ -1411,6 +1411,49 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
       expect(pinnedAfterScroll.basket.top).toBeCloseTo(pinnedBeforeScroll.basket.top, 0);
       expect(pinnedAfterScroll.basket.bottom).toBeCloseTo(pinnedBeforeScroll.basket.bottom, 0);
       expect(pinnedAfterScroll.action.bottom).toBeLessThanOrEqual(denseState.viewportHeight + 1);
+
+      // Capture the actual hit target and every clipping/scrolling ancestor at
+      // the failing interaction boundary. This distinguishes layout clipping,
+      // viewport-coordinate drift and an overlapping hit target without
+      // bypassing Playwright's normal actionability checks.
+      const summaryHitTest = await summary.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        const visual = window.visualViewport;
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        const ancestors = [];
+        let current: HTMLElement | null = element as HTMLElement;
+        while (current) {
+          const style = getComputedStyle(current);
+          const box = current.getBoundingClientRect();
+          ancestors.push({
+            tag: current.tagName,
+            className: typeof current.className === 'string' ? current.className : '',
+            rect: { top: box.top, right: box.right, bottom: box.bottom, left: box.left, width: box.width, height: box.height },
+            overflowX: style.overflowX,
+            overflowY: style.overflowY,
+            position: style.position,
+            transform: style.transform,
+            clipPath: style.clipPath,
+            scrollTop: current.scrollTop,
+            scrollHeight: current.scrollHeight,
+            clientHeight: current.clientHeight,
+          });
+          current = current.parentElement;
+        }
+        const hit = document.elementFromPoint(x, y);
+        return {
+          viewport: { innerWidth: window.innerWidth, innerHeight: window.innerHeight, outerWidth: window.outerWidth, outerHeight: window.outerHeight, scrollX: window.scrollX, scrollY: window.scrollY },
+          visualViewport: visual ? { width: visual.width, height: visual.height, offsetLeft: visual.offsetLeft, offsetTop: visual.offsetTop, pageLeft: visual.pageLeft, pageTop: visual.pageTop, scale: visual.scale } : null,
+          summary: { rect: { top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left, width: rect.width, height: rect.height }, center: { x, y }, connected: element.isConnected },
+          hitTarget: hit ? { tag: hit.tagName, className: typeof (hit as HTMLElement).className === 'string' ? (hit as HTMLElement).className : '', isSummary: hit === element || element.contains(hit) } : null,
+          ancestors,
+        };
+      });
+      await testInfo.attach(viewport.id + '-summary-hit-test.json', {
+        body: Buffer.from(JSON.stringify(summaryHitTest, null, 2)),
+        contentType: 'application/json',
+      });
       await summary.click();
       await expect(summary).toHaveAttribute('aria-expanded', 'false');
       await settleBasketMotion(page);
