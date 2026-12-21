@@ -1088,10 +1088,18 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   const originalBasketNode = await basket.evaluateHandle((node) => node);
   const summary = basket.locator('.display-hamper-basket__summary');
   await expect(basket).toBeVisible();
-  // Geometry is measured after the approved entrance choreography settles, not mid-translateY.
-  await detail.locator('.display-hamper__sheet').evaluate(async (element) => {
-    await Promise.all(element.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
-  });
+  // Geometry is measured only after BOTH surfaces finish their independent
+  // entrance choreography. Waiting for the Sheet alone leaves the Basket's
+  // 300ms WAAPI translateY/scale animation active; at 320x568 that transient
+  // visual offset is incorrectly measured as extra inter-surface spacing.
+  await Promise.all([
+    detail.locator('.display-hamper__sheet').evaluate(async (element) => {
+      await Promise.all(element.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
+    }),
+    basket.evaluate(async (element) => {
+      await Promise.all(element.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
+    }),
+  ]);
 
   // Simulate the non-fullscreen app viewport: system UI owns top and bottom safe areas.
   const safeArea = { top: 24, bottom: 16 };
