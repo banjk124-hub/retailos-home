@@ -1310,7 +1310,29 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     expect(expanded.basketScrollWidth, viewport.id + ' expanded Basket horizontal content').toBeLessThanOrEqual(expanded.basketClientWidth + 1);
     await expect(detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' })).toBeVisible();
 
-    await summary.click();
+    // On the compact 320x568 composition Chromium reports this visible Summary
+    // outside Playwright's locator viewport after the nested Detail scroll settles.
+    // Keep a genuine pointer interaction, guarded by live geometry and hit-testing.
+    const collapseSummaryTarget = await summary.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const hit = document.elementFromPoint(x, y);
+      return {
+        rect: { top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left, width: rect.width, height: rect.height },
+        center: { x, y },
+        viewport: { width: window.innerWidth, height: window.innerHeight },
+        hitTargetIsSummary: Boolean(hit && (hit === element || element.contains(hit))),
+      };
+    });
+    expect(collapseSummaryTarget.rect.top, viewport.id + ' Basket Summary remains inside the viewport before collapse').toBeGreaterThanOrEqual(0);
+    expect(collapseSummaryTarget.rect.bottom, viewport.id + ' Basket Summary remains inside the viewport before collapse').toBeLessThanOrEqual(collapseSummaryTarget.viewport.height);
+    expect(collapseSummaryTarget.center.x, viewport.id + ' Basket Summary center remains inside the viewport before collapse').toBeGreaterThanOrEqual(0);
+    expect(collapseSummaryTarget.center.x, viewport.id + ' Basket Summary center remains inside the viewport before collapse').toBeLessThanOrEqual(collapseSummaryTarget.viewport.width);
+    expect(collapseSummaryTarget.center.y, viewport.id + ' Basket Summary center remains inside the viewport before collapse').toBeGreaterThanOrEqual(0);
+    expect(collapseSummaryTarget.center.y, viewport.id + ' Basket Summary center remains inside the viewport before collapse').toBeLessThanOrEqual(collapseSummaryTarget.viewport.height);
+    expect(collapseSummaryTarget.hitTargetIsSummary, viewport.id + ' Basket Summary center resolves to its own hit target before collapse').toBe(true);
+    await page.mouse.click(collapseSummaryTarget.center.x, collapseSummaryTarget.center.y);
     await expect(summary).toHaveAttribute('aria-expanded', 'false');
     await expect(detail).toBeVisible();
     await settleBasketMotion(page);
