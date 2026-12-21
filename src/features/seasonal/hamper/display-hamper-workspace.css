@@ -922,9 +922,11 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-/* Keep the Sheet content-sized while all expansion controls are closed.
-   Expanded Basket and expanded product disclosure are the only states that
-   promote it to the remaining viewport allocation. */
+/* Keep the Sheet content-sized while both controls are closed.
+   When Basket expands, the shared column flex layout naturally shrinks the
+   Sheet and moves its top edge down while preserving its bottom anchor.
+   Only the product disclosure promotes the Sheet to fill the remaining
+   viewport allocation. */
 .display-hamper__detail-layout--mobile.has-basket .display-hamper__sheet,
 .display-hamper__detail-layout--mobile.is-basket-empty .display-hamper__sheet {
   flex: 0 1 auto;
