@@ -935,6 +935,15 @@ test('Hamper Mobile Detail separates a never-started session from an active Bask
   await expect(standaloneDisclosure).toHaveCount(1);
   await standaloneDisclosure.locator(':scope > summary').click();
   await expect(standaloneDisclosure).toHaveAttribute('open', '');
+  const openingFlexMotion = await standaloneSheet.evaluate((sheet) => {
+    const content = sheet.closest('.display-hamper__detail-content');
+    const scrollContent = sheet.querySelector('.display-hamper__detail-scroll-content');
+    return [content, sheet, scrollContent].filter(Boolean).some((element) =>
+      element!.getAnimations().some((animation) =>
+        animation instanceof CSSTransition && animation.transitionProperty === 'flex-grow'
+          && Number(animation.effect?.getTiming().duration) >= 250));
+  });
+  expect(openingFlexMotion, 'Detail opening animates its surface allocation in the same direction as closing').toBe(true);
   await expect.poll(async () => standaloneSheet.evaluate((sheet) => sheet.getBoundingClientRect().top), {
     timeout: 2_000,
   }).toBeLessThanOrEqual(8);
@@ -947,6 +956,15 @@ test('Hamper Mobile Detail separates a never-started session from an active Bask
   expect(expandedStandalone.bottom).toBeCloseTo(expandedStandalone.viewport, 0);
   await standaloneDisclosure.locator(':scope > summary').click();
   await expect(standaloneDisclosure).not.toHaveAttribute('open', '');
+  const closingFlexMotion = await standaloneSheet.evaluate((sheet) => {
+    const content = sheet.closest('.display-hamper__detail-content');
+    const scrollContent = sheet.querySelector('.display-hamper__detail-scroll-content');
+    return [content, sheet, scrollContent].filter(Boolean).some((element) =>
+      element!.getAnimations().some((animation) =>
+        animation instanceof CSSTransition && animation.transitionProperty === 'flex-grow'
+          && Number(animation.effect?.getTiming().duration) >= 250));
+  });
+  expect(closingFlexMotion, 'Detail closing animates its surface allocation').toBe(true);
   await expect.poll(async () => standaloneSheet.evaluate((sheet) => sheet.getBoundingClientRect().height))
     .toBeLessThan(standalone.viewportHeight * 0.8);
 
@@ -1179,6 +1197,16 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     // Basket interaction must remain inside the Detail context and consume its available space.
     await summary.click();
     await expect(summary).toHaveAttribute('aria-expanded', 'true');
+    const openingPanelMotion = await detail.locator('.display-hamper-basket__panel').evaluate((panel) => {
+      const animation = panel.getAnimations().find((item) => item.playState === 'running');
+      const lastFrame = animation?.effect?.getKeyframes().at(-1);
+      return {
+        targetHeight: Number.parseFloat(String(lastFrame?.height ?? '0')),
+        duration: Number(animation?.effect?.getTiming().duration ?? 0),
+      };
+    });
+    expect(openingPanelMotion.targetHeight, viewport.id + ' Basket opening animation must have a non-zero target immediately').toBeGreaterThan(0);
+    expect(openingPanelMotion.duration, viewport.id + ' Basket opening feedback starts without a delayed zero-height hold').toBeGreaterThan(0);
     await expect(detail).toBeVisible();
     await settleBasketMotion(page);
     const expanded = await measure();
