@@ -602,3 +602,10 @@ The run failed only in two Mobile Hamper Detail geometry tests (16/18 passed). R
 ## 2026-12-21 — CI #50653369572 test synchronization
 
 The latest failure was one of 18 tests: Mobile no-Basket Detail bottom measured 853.31px vs viewport 844px. Inspection of the failure screenshot and CSS traced this to the test sampling `getBoundingClientRect()` during the Sheet's 270ms `translateY(30px → 0)` entrance, while staggered child animations also had not completed. The runtime layout assertions for active Basket expansion and responsive composition passed. Updated the lifecycle test to wait for all finite Sheet/subtree entrance animations before geometry measurement. Acceptance values were not loosened and production CSS was not changed to remove intended motion. Exact-HEAD CI is pending.
+
+
+## 2026-12-21 — Mobile Detail expansion state ownership after PR #406
+
+Owner screenshots identified that the merged implementation still conflated `has Basket` with `Basket expanded`. The cause was in the canonical Mobile CSS block: `has-basket` unconditionally assigned `flex: 1` to Detail content and Sheet, while the Add action used `margin-top:auto`. Thus even a collapsed Basket stretched Detail to the available viewport height. Separately, the no-Basket disclosure open state did not promote its parent flex items, leaving the expanded content in a partially capped sheet.
+
+A follow-up branch now assigns expansion by actual UI state: collapsed no-Basket and collapsed active-Basket both retain intrinsic/content-sized Detail; an expanded Basket or open product disclosure promotes Detail to the remaining viewport allocation. Regression coverage asserts compact active Basket has no dead zone and no-Basket disclosure expansion reaches the available top edge/full-height surface before collapsing back to intrinsic size. Desktop, Search Dock, Basket business rules and Working State remain unchanged. Exact-head CI and screenshot/trace review are pending; this is not yet accepted.
