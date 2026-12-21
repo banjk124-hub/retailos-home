@@ -897,10 +897,19 @@
 }
 
 .display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
+  /* This wrapper is a real flex item, so its box must hug the Basket surface.
+     The previous inherited desktop align-items:flex-end + shrinkable rail let
+     the wrapper retain spare height on short portrait screens; the 12px parent
+     gap was then measured from the Basket surface as almost 30px. */
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
   align-self: stretch;
-  flex: 0 1 auto;
+  align-items: stretch;
+  justify-content: flex-start;
   width: 100%;
   min-width: 0;
+  min-height: 0;
   max-height: min(38dvh, 320px);
   overflow: visible;
 }

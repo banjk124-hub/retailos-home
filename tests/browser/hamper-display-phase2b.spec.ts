@@ -1138,6 +1138,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
       layoutDirection: getComputedStyle(layout).flexDirection,
       rail: rect(rail),
       basket: rect(basket),
+      railToBasketGap: rect(rail).bottom - rect(basket).bottom,
       basketTransform: getComputedStyle(basket).transform,
       summary: rect(summary),
       panel: rect(panel),
@@ -1185,6 +1186,10 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     expect(collapsed.basketTransform, viewport.id + ' Basket rail entrance must not transform its layout box away from the Detail composition').toBe('none');
     expect(collapsed.basket.top, viewport.id + ' Basket remains inside the viewport').toBeGreaterThanOrEqual(-1);
     expect(collapsed.sheet.bottom, viewport.id + ' compact Detail sheet surface reaches the viewport edge').toBeCloseTo(viewport.height, 0);
+    expect(collapsed.railToBasketGap, viewport.id + ' Basket rail must hug its visible Basket surface without reserving hidden space')
+      .toBeLessThanOrEqual(1);
+    expect(collapsed.railToBasketGap, viewport.id + ' Basket surface must remain inside its rail')
+      .toBeGreaterThanOrEqual(-1);
     const compactSheetBasketGap = collapsed.sheet.top - collapsed.basket.bottom;
     expect(compactSheetBasketGap, viewport.id + ' Basket floats above Detail with a deliberate gap').toBeGreaterThanOrEqual(8);
     expect(compactSheetBasketGap, viewport.id + ' Detail sheet and Basket keep only the designed inter-surface gap').toBeLessThanOrEqual(16);
@@ -1225,6 +1230,10 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     expect(expanded.dialog.bottom, viewport.id + ' expanded Detail surface reaches the viewport bottom').toBeCloseTo(viewport.height, 0);
     expect(expanded.sheet.bottom, viewport.id + ' expanded Detail sheet surface reaches the viewport edge').toBeCloseTo(viewport.height, 0);
     expect(expanded.basket.height, viewport.id + ' expanded Basket consumes real vertical composition space').toBeGreaterThan(collapsed.basket.height + 24);
+    expect(expanded.railToBasketGap, viewport.id + ' expanded Basket rail hugs its visible Basket surface')
+      .toBeLessThanOrEqual(1);
+    expect(expanded.railToBasketGap, viewport.id + ' expanded Basket surface remains inside its rail')
+      .toBeGreaterThanOrEqual(-1);
     const expandedSheetBasketGap = expanded.sheet.top - expanded.basket.bottom;
     expect(expandedSheetBasketGap, viewport.id + ' expanded Basket floats above Detail with a deliberate gap').toBeGreaterThanOrEqual(8);
     expect(expandedSheetBasketGap, viewport.id + ' expanded Detail sheet and Basket keep only the designed inter-surface gap').toBeLessThanOrEqual(16);
