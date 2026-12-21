@@ -935,10 +935,9 @@ test('Hamper Mobile Detail separates a never-started session from an active Bask
   await expect(standaloneDisclosure).toHaveCount(1);
   await standaloneDisclosure.locator(':scope > summary').click();
   await expect(standaloneDisclosure).toHaveAttribute('open', '');
-  await expect.poll(async () => standaloneSheet.evaluate((sheet) => {
-    const rect = sheet.getBoundingClientRect();
-    return { top: rect.top, height: rect.height, viewport: innerHeight };
-  }), { timeout: 2_000 }).toMatchObject({ top: expect.any(Number) });
+  await expect.poll(async () => standaloneSheet.evaluate((sheet) => sheet.getBoundingClientRect().top), {
+    timeout: 2_000,
+  }).toBeLessThanOrEqual(8);
   const expandedStandalone = await standaloneSheet.evaluate((sheet) => {
     const rect = sheet.getBoundingClientRect();
     return { top: rect.top, height: rect.height, bottom: rect.bottom, viewport: innerHeight };
