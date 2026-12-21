@@ -597,3 +597,8 @@ PR #406 now exposes an explicit Detail Basket state: `none` for a never-started 
 ## 2026-12-20 — PR #406 CI #50651740264 remediation
 
 The run failed only in two Mobile Hamper Detail geometry tests (16/18 passed). Root causes and fixes: (1) the Mobile Detail dialog used `height:100%` together with a flex allocation inside a backdrop already offset by the top safe-area inset, causing a 4.31px bottom overflow in the no-Basket session; changed to `height:auto` while retaining flex allocation. (2) safe-area padding had conflicting 18px and 20px declarations; consolidated ownership to the Detail backdrop rule at 20px + system inset and removed the duplicate Sheet declaration. (3) esbuild reported an unmatched closing brace at the end of `display-hamper-sessions.css`; removed the stray brace. Geometry assertions were not loosened. Await exact-HEAD CI and artifact verification.
+
+
+## 2026-12-21 — CI #50653369572 test synchronization
+
+The latest failure was one of 18 tests: Mobile no-Basket Detail bottom measured 853.31px vs viewport 844px. Inspection of the failure screenshot and CSS traced this to the test sampling `getBoundingClientRect()` during the Sheet's 270ms `translateY(30px → 0)` entrance, while staggered child animations also had not completed. The runtime layout assertions for active Basket expansion and responsive composition passed. Updated the lifecycle test to wait for all finite Sheet/subtree entrance animations before geometry measurement. Acceptance values were not loosened and production CSS was not changed to remove intended motion. Exact-HEAD CI is pending.
