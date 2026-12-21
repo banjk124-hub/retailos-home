@@ -535,3 +535,8 @@ A completely new Display session with no accepted Working lines is a standalone 
 ## Mobile Detail geometry — CI regression correction (2026-12-20)
 
 The PR #406 CI identified a 4.31px overflow in the never-started/no-Basket Detail dialog and a conflicting safe-area padding declaration (18px vs 20px content spacing). The dialog now uses flex-allocated auto height rather than combining a full 100% height with the backdrop's top safe-area offset. The Detail backdrop is the sole safe-area owner (20px + system inset); the duplicate inner Sheet declaration is removed. An unrelated extra closing brace at the end of the Session stylesheet was also removed to eliminate esbuild CSS syntax warnings. Acceptance geometry thresholds remain unchanged.
+
+
+## Detail entrance motion and geometry verification
+
+Mobile Detail entrance motion intentionally uses a short surface translation and staggered semantic child reveals. Geometry assertions must measure the settled composition, not an in-flight transformed bounding rectangle. The lifecycle regression test waits for the Sheet and its descendants to finish their finite entrance animations before measuring viewport alignment, content-sized height and Add-action position. This synchronizes evidence with the designed end state; it does not relax layout acceptance thresholds or alter runtime presentation.
