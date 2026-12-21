@@ -61,14 +61,13 @@ export function DisplayHamperBasket({
     const isMobileDetailRail = dock?.dataset.basketPlatform === 'mobile' && dock.classList.contains('is-detail-context');
     const dockMaxHeight = dock ? Number.parseFloat(getComputedStyle(dock).maxHeight) : Number.NaN;
     const summaryHeight = dock?.querySelector<HTMLElement>('.display-hamper-basket__summary')?.getBoundingClientRect().height ?? 0;
-    // In the shared Mobile Detail rail, CSS flex allocation owns the panel's
-    // available height. Do not derive it from the shell's max-height: that
-    // max-height caps the entire Basket (summary + panel), not panel alone.
-    const availablePanelHeight = isMobileDetailRail
-      ? Math.max(0, dock!.clientHeight - summaryHeight)
-      : Number.isFinite(dockMaxHeight)
-        ? Math.max(0, dockMaxHeight - summaryHeight)
-        : panel.scrollHeight;
+    // The rail's max-height is the actual cap for the complete Basket
+    // (summary + panel). Derive the panel budget from that cap, not from
+    // dock.clientHeight: while collapsed clientHeight equals summaryHeight,
+    // which incorrectly produces a zero-height opening animation.
+    const availablePanelHeight = Number.isFinite(dockMaxHeight)
+      ? Math.max(0, dockMaxHeight - summaryHeight)
+      : panel.scrollHeight;
     const targetHeight = expanded ? Math.min(panel.scrollHeight, availablePanelHeight) : 0;
     panel.style.height = String(currentHeight) + 'px';
     panel.style.opacity = '1';
