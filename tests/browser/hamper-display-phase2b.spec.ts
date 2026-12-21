@@ -944,6 +944,14 @@ test('Hamper Mobile Detail separates a never-started session from an active Bask
   await expect(detail).toBeVisible();
   await expect(detail).toHaveAttribute('data-detail-has-basket', 'true');
   await expect(detail).toHaveAttribute('data-detail-basket-state', 'active');
+  // The active-session Detail surface also has a staggered entrance. Measure
+  // the actual settled 12px floating gap, not the temporary transformed rect
+  // while the Sheet is still travelling into its final position.
+  const activeSheet = detail.locator('.display-hamper__sheet');
+  await expect.poll(async () => activeSheet.evaluate((sheet) => {
+    const animations = sheet.getAnimations({ subtree: true });
+    return animations.length > 0 && animations.every((animation) => animation.playState === 'finished');
+  }), { timeout: 2_000 }).toBe(true);
   const active = await detail.evaluate((dialog) => {
     const layout = dialog.querySelector<HTMLElement>('.display-hamper__detail-layout--mobile')!;
     const rail = dialog.querySelector<HTMLElement>('.display-hamper__detail-basket-rail')!;
