@@ -41,9 +41,14 @@ export function DisplayHamperBasket({
   useLayoutEffect(() => {
     const dock = dockRef.current;
     if (!dock || prefersReducedMotion) return;
+    // Basket is a flex participant inside the Mobile Detail rail as well as
+    // a dock in Search. Do not animate its transform: a transformed rail child
+    // visually leaves its allocated flex slot, so getBoundingClientRect() and
+    // the adjacent Detail surface disagree while the entrance is running.
+    // Opacity keeps the entrance feedback without moving the measured surface.
     const animation = dock.animate(
-      [{ opacity: 0, transform: 'translate3d(0, 14px, 0) scale(.985)' }, { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }],
-      { duration: 300, easing: 'cubic-bezier(.2,.85,.25,1.08)', fill: 'both' },
+      [{ opacity: 0 }, { opacity: 1 }],
+      { duration: 180, easing: 'ease-out', fill: 'both' },
     );
     return () => animation.cancel();
   }, [prefersReducedMotion]);
