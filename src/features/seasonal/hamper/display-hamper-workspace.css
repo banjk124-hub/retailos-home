@@ -875,13 +875,10 @@
   gap: 0;
 }
 .display-hamper__detail-layout--mobile.has-basket {
-  /* Keep the 12px composition contract. The rail's own flex allocation adds
-     roughly another 12px below the Basket border box, so reclaim that slack
-     at the rail boundary instead of removing the designed inter-sheet gap. */
+  /* The Basket and Detail are separate flex items. Keep the designed floating
+     separation as real layout space; do not compensate with a negative rail
+     margin, which collapses the measured gap and can overlap the two surfaces. */
   gap: 12px;
-}
-.display-hamper__detail-layout--mobile.has-basket .display-hamper__detail-basket-rail {
-  margin-bottom: -12px;
 }
 /* A collapsed Basket is only a floating summary: it must not allocate
    the unused viewport to Product Detail. Expanding the Basket increases the
