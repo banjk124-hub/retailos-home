@@ -875,7 +875,10 @@
   gap: 0;
 }
 .display-hamper__detail-layout--mobile.has-basket {
-  gap: 12px;
+  /* The Basket rail already contributes the visible separation from the
+     Detail surface. An additional flex gap doubled that spacing on compact
+     portrait viewports (24px measured against the 8–16px interaction spec). */
+  gap: 0;
 }
 /* A collapsed Basket is only a floating summary: it must not allocate
    the unused viewport to Product Detail. Expanding the Basket increases the
