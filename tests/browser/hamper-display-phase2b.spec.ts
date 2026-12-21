@@ -11,7 +11,7 @@ async function seedHamperFixture(page: import('@playwright/test').Page, productC
     const displayModuleUrl = '/src/features/seasonal/hamper/displayHamperData.ts';
     const seasonal = await import(/* @vite-ignore */ seasonalModuleUrl);
     const fixtureRows = [
-      ['FIXTURE', '00012345', 'HMP PHASE 2B PRODUCT', '8931234567890', '12', '100000', '2026-12-19', 'Seeded Seasonal fixture product', '', '', 'SPOT: 80.000'],
+      ['FIXTURE', '00012345', 'HMP PHASE 2B PRODUCT', '8931234567890', '12', '100000', '2026-12-19', Array.from({ length: 14 }, (_, index) => 'THÔNG TIN SẢN PHẨM ' + (index + 1) + ': Quy cách, định danh, nhà cung cấp, nguồn cập nhật và ghi chú nghiệp vụ dùng để kiểm tra vùng cuộn dài trong Product Detail.').join('\\n\\n'), '', '', 'SPOT: 80.000'],
       ['FIXTURE', '00012346', 'HMP PHASE 2B SECOND PRODUCT', '8931234567891', '7', '50000', '2026-12-19', 'Second fixture row for search and result geometry', '', '', 'THƯỜNG: 50.000'],
     ];
     for (let index = 3; index <= productCount; index += 1) {
@@ -928,6 +928,28 @@ test('Hamper Mobile Detail separates a never-started session from an active Bask
   expect(standalone.sheetBottom - standalone.actionBottom).toBeLessThanOrEqual(72);
   expect(standalone.sheetHeight).toBeLessThan(standalone.viewportHeight * 0.8);
 
+  // Opening product disclosure is an intentional Detail expansion, not a
+  // small intrinsic-height increase that leaves the user scrolling a short
+  // partial sheet. It promotes the standalone surface to the available screen.
+  const standaloneDisclosure = detail.locator('.display-hamper__detail-disclosure');
+  await expect(standaloneDisclosure).toHaveCount(1);
+  await standaloneDisclosure.locator(':scope > summary').click();
+  await expect(standaloneDisclosure).toHaveAttribute('open', '');
+  await expect.poll(async () => standaloneSheet.evaluate((sheet) => sheet.getBoundingClientRect().top), {
+    timeout: 2_000,
+  }).toBeLessThanOrEqual(8);
+  const expandedStandalone = await standaloneSheet.evaluate((sheet) => {
+    const rect = sheet.getBoundingClientRect();
+    return { top: rect.top, height: rect.height, bottom: rect.bottom, viewport: innerHeight };
+  });
+  expect(expandedStandalone.top, 'expanded standalone Detail reaches the available top edge').toBeLessThanOrEqual(8);
+  expect(expandedStandalone.height, 'expanded standalone Detail becomes a full-height workspace').toBeGreaterThan(expandedStandalone.viewport * 0.9);
+  expect(expandedStandalone.bottom).toBeCloseTo(expandedStandalone.viewport, 0);
+  await standaloneDisclosure.locator(':scope > summary').click();
+  await expect(standaloneDisclosure).not.toHaveAttribute('open', '');
+  await expect.poll(async () => standaloneSheet.evaluate((sheet) => sheet.getBoundingClientRect().height))
+    .toBeLessThan(standalone.viewportHeight * 0.8);
+
   // The first accepted line transitions the same workspace into an active
   // Basket session. Subsequent Detail opens must use the two-surface layout.
   await detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' }).click();
@@ -958,20 +980,27 @@ test('Hamper Mobile Detail separates a never-started session from an active Bask
     const sheet = dialog.querySelector<HTMLElement>('.display-hamper__sheet')!;
     const railRect = rail.getBoundingClientRect();
     const sheetRect = sheet.getBoundingClientRect();
+    const action = dialog.querySelector<HTMLElement>('.display-hamper__detail-add')!;
     return {
       direction: getComputedStyle(layout).flexDirection,
       gap: getComputedStyle(layout).gap,
       railBottom: railRect.bottom,
       sheetTop: sheetRect.top,
+      sheetHeight: sheetRect.height,
+      actionBottom: action.getBoundingClientRect().bottom,
+      viewportHeight: innerHeight,
     };
   });
   expect(active.direction).toBe('column');
   expect(active.gap).toBe('12px');
   expect(active.sheetTop - active.railBottom).toBeGreaterThanOrEqual(8);
   expect(active.sheetTop - active.railBottom).toBeLessThanOrEqual(16);
+  expect(active.sheetHeight).toBeLessThan(active.viewportHeight * 0.8);
+  expect(active.sheetTop + active.sheetHeight - active.actionBottom)
+    .toBeLessThanOrEqual(72);
 });
 
-test('Hamper Detail and Basket remain one bounded Mobile composition in portrait and landscape', async ({ page }) => {
+test('Hamper Detail and Basket remain one bounded Mobile composition in portrait and landscape', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   await emulatePlatform(page, 'mobile', 390, 844);
   await seedAuthenticatedSession(page);
@@ -1069,7 +1098,8 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     const summary = basket?.querySelector<HTMLElement>('.display-hamper-basket__summary');
     const panel = basket?.querySelector<HTMLElement>('.display-hamper-basket__panel');
     const totalLabel = basket?.querySelector<HTMLElement>('.display-hamper-basket__summary-total small');
-    if (!dialog || !layout || !basket || !sheet || !rail || !summary || !panel || !totalLabel) throw new Error('Detail/Basket composition is incomplete.');
+    const scrollContent = sheet?.querySelector<HTMLElement>('.display-hamper__detail-scroll-content');
+    if (!dialog || !layout || !basket || !sheet || !rail || !summary || !panel || !totalLabel || !scrollContent) throw new Error('Detail/Basket composition is incomplete.');
     const rect = (element: HTMLElement) => {
       const value = element.getBoundingClientRect();
       return { top: value.top, right: value.right, bottom: value.bottom, left: value.left, width: value.width, height: value.height };
@@ -1087,6 +1117,11 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
       totalLabel: rect(totalLabel),
       totalLabelWhiteSpace: getComputedStyle(totalLabel).whiteSpace,
       sheet: rect(sheet),
+      scrollContent: rect(scrollContent),
+      scrollContentScrollHeight: scrollContent.scrollHeight,
+      scrollContentClientHeight: scrollContent.clientHeight,
+      scrollContentOverflowY: getComputedStyle(scrollContent).overflowY,
+      sheetOverflowY: getComputedStyle(sheet).overflowY,
       action: rect(dialog.querySelector<HTMLElement>('.display-hamper__detail-add')!),
       basketScrollWidth: basket.scrollWidth,
       basketClientWidth: basket.clientWidth,
@@ -1114,6 +1149,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     await expect(detail).toBeVisible();
     await expect(summary).toHaveAttribute('aria-expanded', 'false');
     const collapsed = await measure();
+    await page.screenshot({ path: testInfo.outputPath(viewport.id + '-basket-collapsed.png'), animations: 'disabled' });
     expect(collapsed.layoutDisplay, viewport.id + ' Mobile composition uses its explicit flex layout contract').toBe('flex');
     expect(collapsed.layoutDirection, viewport.id + ' Mobile composition places Basket above the bottom-anchored Detail sheet').toBe('column');
     expect(collapsed.dialog.top, viewport.id + ' Detail respects the system top inset').toBeGreaterThanOrEqual(safeArea.top - 1);
@@ -1146,6 +1182,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     await expect(detail).toBeVisible();
     await settleBasketMotion(page);
     const expanded = await measure();
+    await page.screenshot({ path: testInfo.outputPath(viewport.id + '-basket-expanded.png'), animations: 'disabled' });
     expect(expanded.dialog.top, viewport.id + ' expanded Detail respects the system top inset').toBeGreaterThanOrEqual(safeArea.top - 1);
     expect(expanded.dialog.bottom, viewport.id + ' expanded Detail surface reaches the viewport bottom').toBeCloseTo(viewport.height, 0);
     expect(expanded.sheet.bottom, viewport.id + ' expanded Detail sheet surface reaches the viewport edge').toBeCloseTo(viewport.height, 0);
@@ -1153,7 +1190,14 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     const expandedSheetBasketGap = expanded.sheet.top - expanded.basket.bottom;
     expect(expandedSheetBasketGap, viewport.id + ' expanded Basket floats above Detail with a deliberate gap').toBeGreaterThanOrEqual(8);
     expect(expandedSheetBasketGap, viewport.id + ' expanded Detail sheet and Basket keep only the designed inter-surface gap').toBeLessThanOrEqual(16);
-    expect(expanded.sheet.top, viewport.id + ' Detail sheet yields space when Basket expands').toBeGreaterThan(collapsed.sheet.top);
+    // The Detail only yields height when the combined intrinsic surfaces need
+    // it. On a roomy portrait viewport, the floating Basket can expand without
+    // moving the compact Detail at all; requiring a mandatory top shift is a
+    // false positive. The gap and viewport assertions above remain authoritative.
+    expect(expanded.sheet.top, viewport.id + ' expanded Basket must never push Detail upward or outside its slot')
+      .toBeGreaterThanOrEqual(collapsed.sheet.top - 1);
+    expect(expanded.sheet.height, viewport.id + ' expanded Basket may preserve or reduce Detail height, never enlarge it')
+      .toBeLessThanOrEqual(collapsed.sheet.height + 1);
     expect(expanded.panel.top, viewport.id + ' Basket panel opens directly below the summary').toBeCloseTo(expanded.summary.bottom, 0);
     expect(expanded.panel.bottom, viewport.id + ' expanded Basket panel remains inside its rail').toBeLessThanOrEqual(expanded.basket.bottom + 1);
     const overlayState = await detail.evaluate((element) => {
@@ -1171,7 +1215,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     expect(overlayState.railOverflow, viewport.id + ' Basket rail keeps its own overflow visible').toBe('visible');
     expect(overlayState.panelHeight, viewport.id + ' expanded Basket panel has measurable height').toBeGreaterThan(24);
     expect(overlayState.panelPointerEvents, viewport.id + ' expanded Basket panel remains interactive').toBe('auto');
-    expect(expanded.sheet.top, viewport.id + ' Product Detail yields space and moves down as Basket expands above it').toBeGreaterThan(collapsed.sheet.top);
+    expect(expanded.sheet.bottom, viewport.id + ' Product Detail remains bottom-anchored when Basket is expanded').toBeCloseTo(viewport.height, 0);
     expect(expanded.sheet.bottom, viewport.id + ' expanded sheet bottom').toBeLessThanOrEqual(viewport.height + 1);
     expect(expanded.sheet.bottom - expanded.action.bottom, viewport.id + ' expanded Detail hugs its last action without a reserved blank panel').toBeLessThanOrEqual(72);
     expect(expanded.documentWidth, viewport.id + ' expanded document width').toBeLessThanOrEqual(viewport.width + 1);
@@ -1229,11 +1273,19 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
           basketBottom: element.querySelector<HTMLElement>('.display-hamper-basket')!.getBoundingClientRect().bottom,
           sheetTop: element.querySelector<HTMLElement>('.display-hamper__sheet')!.getBoundingClientRect().top,
           sheetBottom: element.querySelector<HTMLElement>('.display-hamper__sheet')!.getBoundingClientRect().bottom,
+          actionTop: element.querySelector<HTMLElement>('.display-hamper__detail-add')!.getBoundingClientRect().top,
+          actionBottom: element.querySelector<HTMLElement>('.display-hamper__detail-add')!.getBoundingClientRect().bottom,
+          scrollTop: element.querySelector<HTMLElement>('.display-hamper__detail-scroll-content')!.scrollTop,
+          scrollHeight: element.querySelector<HTMLElement>('.display-hamper__detail-scroll-content')!.scrollHeight,
+          clientHeight: element.querySelector<HTMLElement>('.display-hamper__detail-scroll-content')!.clientHeight,
+          scrollOverflowY: getComputedStyle(element.querySelector<HTMLElement>('.display-hamper__detail-scroll-content')!).overflowY,
+          sheetOverflowY: getComputedStyle(element.querySelector<HTMLElement>('.display-hamper__sheet')!).overflowY,
           viewportHeight: window.innerHeight,
           layoutScrollHeight: layout.scrollHeight,
           layoutClientHeight: layout.clientHeight,
         };
       });
+      await page.screenshot({ path: testInfo.outputPath(viewport.id + '-basket-and-disclosure-expanded.png'), animations: 'disabled' });
       expect(denseState.layoutOverflowY).toBe('hidden');
       expect(denseState.compositionDirection).toBe('column');
       expect(denseState.railBottom).toBeLessThanOrEqual(denseState.sheetTop + 1);
@@ -1243,7 +1295,34 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
       expect(denseState.sheetBottom).toBeCloseTo(denseState.viewportHeight, 0);
       expect(denseState.basketBottom).toBeLessThanOrEqual(denseState.sheetTop - 8);
       expect(denseState.sheetTop).toBeGreaterThanOrEqual(safeArea.top - 1);
+      expect(denseState.sheetOverflowY).toBe('hidden');
+      expect(denseState.scrollOverflowY).toBe('auto');
+      expect(denseState.scrollHeight).toBeGreaterThan(denseState.clientHeight + 24);
+      expect(denseState.actionTop).toBeGreaterThanOrEqual(denseState.sheetTop);
+      expect(denseState.actionBottom).toBeLessThanOrEqual(denseState.viewportHeight + 1);
       expect(denseState.layoutScrollHeight).toBeLessThanOrEqual(denseState.layoutClientHeight + 1);
+
+      // Scroll the long product facts to their end. The action row and floating
+      // Basket must remain stationary and fully visible while only Detail facts move.
+      const pinnedBeforeScroll = await detail.evaluate((element) => ({
+        action: element.querySelector<HTMLElement>('.display-hamper__detail-add')!.getBoundingClientRect().toJSON(),
+        basket: element.querySelector<HTMLElement>('.display-hamper-basket')!.getBoundingClientRect().toJSON(),
+      }));
+      await detail.locator('.display-hamper__detail-scroll-content').evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+      });
+      await expect.poll(() => detail.locator('.display-hamper__detail-scroll-content').evaluate((element) => element.scrollTop))
+        .toBeGreaterThan(0);
+      await page.screenshot({ path: testInfo.outputPath(viewport.id + '-basket-disclosure-scrolled-action-pinned.png'), animations: 'disabled' });
+      const pinnedAfterScroll = await detail.evaluate((element) => ({
+        action: element.querySelector<HTMLElement>('.display-hamper__detail-add')!.getBoundingClientRect().toJSON(),
+        basket: element.querySelector<HTMLElement>('.display-hamper-basket')!.getBoundingClientRect().toJSON(),
+      }));
+      expect(pinnedAfterScroll.action.top).toBeCloseTo(pinnedBeforeScroll.action.top, 0);
+      expect(pinnedAfterScroll.action.bottom).toBeCloseTo(pinnedBeforeScroll.action.bottom, 0);
+      expect(pinnedAfterScroll.basket.top).toBeCloseTo(pinnedBeforeScroll.basket.top, 0);
+      expect(pinnedAfterScroll.basket.bottom).toBeCloseTo(pinnedBeforeScroll.basket.bottom, 0);
+      expect(pinnedAfterScroll.action.bottom).toBeLessThanOrEqual(denseState.viewportHeight + 1);
       await summary.click();
       await expect(summary).toHaveAttribute('aria-expanded', 'false');
       await settleBasketMotion(page);

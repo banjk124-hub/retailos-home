@@ -877,11 +877,17 @@
 .display-hamper__detail-layout--mobile.has-basket {
   gap: 12px;
 }
-.display-hamper__detail-layout--mobile.has-basket .display-hamper__detail-content {
-  flex: 1 1 0;
-}
+/* A collapsed Basket is only a floating summary: it must not allocate
+   the unused viewport to Product Detail. Expanding the Basket increases the
+   rail's intrinsic height; the shared column lets Detail shrink only when the
+   combined surfaces need that space. On roomy viewports Detail stays put.
+   Product disclosure is the only state that explicitly fills remaining space. */
+.display-hamper__detail-layout--mobile.has-basket .display-hamper__detail-content,
 .display-hamper__detail-layout--mobile.is-basket-empty .display-hamper__detail-content {
   flex: 0 1 auto;
+}
+.display-hamper__detail-layout--mobile:has(.display-hamper__detail-disclosure[open]) .display-hamper__detail-content {
+  flex: 1 1 0;
 }
 
 .display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
@@ -918,12 +924,38 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.display-hamper__detail-layout--mobile.has-basket .display-hamper__sheet {
-  flex: 1 1 auto;
-  max-height: 100%;
-}
+/* Keep the Sheet content-sized while both controls are closed.
+   When Basket expands, the shared column flex layout may shrink the Sheet
+   if the combined intrinsic heights exceed the viewport allocation; otherwise
+   its top edge remains stable. The bottom stays anchored in either case.
+   Only product disclosure promotes the Sheet to fill remaining space. */
+.display-hamper__detail-layout--mobile.has-basket .display-hamper__sheet,
 .display-hamper__detail-layout--mobile.is-basket-empty .display-hamper__sheet {
   flex: 0 1 auto;
+}
+.display-hamper__detail-layout--mobile:has(.display-hamper__detail-disclosure[open]) .display-hamper__sheet {
+  flex: 1 1 0;
+  max-height: 100%;
+}
+/* Mobile Detail owns a fixed action row and a separately scrollable
+   information region. Long product facts must never push the primary action
+   below the viewport or make the entire Sheet the competing scroll owner. */
+.display-hamper__detail-layout--mobile .display-hamper__sheet {
+  overflow: hidden;
+}
+.display-hamper__detail-layout--mobile .display-hamper__detail-scroll-content {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.display-hamper__detail-layout--mobile:has(.display-hamper__detail-disclosure[open]) .display-hamper__detail-scroll-content {
+  flex: 1 1 0;
 }
 .display-hamper__detail-layout--mobile .display-hamper__detail-add {
   flex: 0 0 auto;

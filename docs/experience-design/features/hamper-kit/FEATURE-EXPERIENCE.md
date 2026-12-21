@@ -540,3 +540,10 @@ The PR #406 CI identified a 4.31px overflow in the never-started/no-Basket Detai
 ## Detail entrance motion and geometry verification
 
 Mobile Detail entrance motion intentionally uses a short surface translation and staggered semantic child reveals. Geometry assertions must measure the settled composition, not an in-flight transformed bounding rectangle. The lifecycle regression test waits for the Sheet and its descendants to finish their finite entrance animations before measuring viewport alignment, content-sized height and Add-action position. This synchronizes evidence with the designed end state; it does not relax layout acceptance thresholds or alter runtime presentation.
+
+
+## 2026-12-21 — Mobile Detail scroll ownership and pinned primary action
+
+Mobile Product Detail now separates the information region from the primary action row. The sheet remains the bounded surface; `.display-hamper__detail-scroll-content` is the sole vertical scroll owner for product facts and the supplementary disclosure, while `.display-hamper__detail-add` remains outside that scroll region and stays anchored at the bottom of the visible sheet. This applies to both a new session without a Basket and an active session with a floating Basket. Expanding the disclosure promotes the Detail surface to its available viewport allocation; long metadata scrolls internally rather than pushing the add action below the viewport. The Basket remains in its own rail and must not move when Detail facts scroll.
+
+Runtime verification added to `hamper-display-phase2b.spec.ts`: long seeded product information, disclosure + expanded Basket, scroll-to-end interaction, bounding-rect checks for the action and Basket before/after scrolling, and separate screenshots of the top and scrolled states at 390×844, 320×568 and 844×390. Assertions verify the Sheet is not a competing scroll container, the information region is scrollable, the action remains inside the viewport, and the Basket stays stationary.
