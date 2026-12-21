@@ -146,3 +146,10 @@ Owner screenshots after PR #406 merge exposed two remaining runtime defects. Sou
 The canonical Mobile composition now keeps both no-Basket and active-Basket Detail content-sized while controls are collapsed. The Sheet receives the remaining viewport allocation only when the Basket root is actually `.is-expanded` or the product disclosure is `[open]`. The Add action remains bottom-aligned within a genuinely expanded surface; it no longer creates blank space in the compact state. The Basket rail remains a separate 12px floating surface and its Search Dock counterpart is untouched.
 
 The regression test now checks all three semantics: no-Basket compact → disclosure-open full-height → disclosure-closed compact; active-Basket compact remains content-sized with the Add action close to its content; Basket expansion remains the only Basket-driven state that yields Detail. These are runtime acceptance requirements, not animation-timing accommodations. Desktop rules and business/session state are unchanged.
+
+
+## 2026-12-21 — Basket expansion must not resize Product Detail
+
+Playwright run #50740003759 executed the real Mobile flow and exposed a stale geometry contract: the test expected Product Detail to move down when the Basket expanded, while the active CSS also promoted the Detail content and Sheet to `flex: 1`, causing the Sheet to grow upward (390×844: top moved from about 392.67px to 322.72px). This was not a browser startup failure; 17/18 Data Platform tests passed and the remaining test failed on that assertion.
+
+The Mobile contract is now explicit: the Basket rail owns its expansion height; opening/closing its panel must not independently stretch or reposition the compact Detail Sheet. Product Detail expands to the available viewport only when its own product disclosure is open. The regression test exercises actual summary clicks and disclosure interaction at portrait 390×844, portrait 320×568 and landscape 844×390, measures both surfaces, and saves screenshots for compact, Basket-expanded and combined expanded states. CI artifacts are required for visual review; passing assertions alone do not constitute UX acceptance.
