@@ -129,3 +129,8 @@ The same build exposed an unrelated unmatched closing brace at the end of `displ
 ### Correction to the CSS syntax diagnosis
 
 The previous CI follow-up incorrectly classified the final brace in `display-hamper-sessions.css` as stray. It actually closes the trailing `@media (prefers-reduced-motion: reduce)` block. The closing brace has been restored. The current Mobile geometry correction separately removes percentage-height overflow from the Detail composition and gives the active Basket-aware Detail content a shrinkable flex allocation, while the no-Basket state retains intrinsic sizing. No assertions were relaxed.
+
+
+## 2026-12-21 — Stable-state geometry measurement
+
+CI #50653369572 passed 17/18 tests. The remaining assertion measured the never-started Mobile Detail immediately after the dialog became visible, while the intentional 270ms Sheet entrance animation was still applying `translateY(30px → 0)`. The measured bottom was 853.31px against an 844px viewport, a transient transformed visual rect; the Sheet's settled layout is bottom-anchored. The failure screenshot also captured staggered child entrance animations before product facts had appeared. The lifecycle test now waits until the Sheet and its descendants have completed their finite entrance animations before reading geometry. This is synchronization with the designed transition, not a relaxed viewport threshold. Keep assertions at viewport bottom, content-sized Sheet and visible Add action unchanged.
