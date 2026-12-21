@@ -134,3 +134,15 @@ The previous CI follow-up incorrectly classified the final brace in `display-ham
 ## 2026-12-21 — Stable-state geometry measurement
 
 CI #50653369572 passed 17/18 tests. The remaining assertion measured the never-started Mobile Detail immediately after the dialog became visible, while the intentional 270ms Sheet entrance animation was still applying `translateY(30px → 0)`. The measured bottom was 853.31px against an 844px viewport, a transient transformed visual rect; the Sheet's settled layout is bottom-anchored. The failure screenshot also captured staggered child entrance animations before product facts had appeared. The lifecycle test now waits until the Sheet and its descendants have completed their finite entrance animations before reading geometry. This is synchronization with the designed transition, not a relaxed viewport threshold. Keep assertions at viewport bottom, content-sized Sheet and visible Add action unchanged.
+
+
+## 2026-12-21 — State-owned Mobile Detail expansion correction
+
+Owner screenshots after PR #406 merge exposed two remaining runtime defects. Source inspection traced both to one CSS state-allocation error, not to Basket business state or a missing scroll handler:
+
+- `.display-hamper__detail-layout--mobile.has-basket .display-hamper__detail-content { flex: 1 1 0 }` and the matching `.has-basket .display-hamper__sheet { flex: 1 1 auto }` promoted every active Basket session to a viewport-filling Detail surface, even while the Basket summary was collapsed. The Sheet's `margin-top:auto` Add action then pinned itself to the bottom and made the unused area appear as a large blank region.
+- Standalone/no-Basket Detail had no expansion-state rule connecting the native disclosure's `[open]` state to the outer flex allocation. Its content grew only intrinsically and then hit the Mobile Sheet `max-height` cap, so disclosure expansion did not deliberately promote the Sheet to the available screen height.
+
+The canonical Mobile composition now keeps both no-Basket and active-Basket Detail content-sized while controls are collapsed. The Sheet receives the remaining viewport allocation only when the Basket root is actually `.is-expanded` or the product disclosure is `[open]`. The Add action remains bottom-aligned within a genuinely expanded surface; it no longer creates blank space in the compact state. The Basket rail remains a separate 12px floating surface and its Search Dock counterpart is untouched.
+
+The regression test now checks all three semantics: no-Basket compact → disclosure-open full-height → disclosure-closed compact; active-Basket compact remains content-sized with the Add action close to its content; Basket expansion remains the only Basket-driven state that yields Detail. These are runtime acceptance requirements, not animation-timing accommodations. Desktop rules and business/session state are unchanged.
