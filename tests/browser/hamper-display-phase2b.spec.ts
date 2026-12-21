@@ -1454,7 +1454,20 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
         body: Buffer.from(JSON.stringify(summaryHitTest, null, 2)),
         contentType: 'application/json',
       });
-      await summary.click();
+      // The Summary is a fixed, visible hit target inside a nested scroll root.
+      // Playwright locator.click() can misclassify it as outside the viewport
+      // after scrollIntoViewIfNeeded, even when Chromium hit-testing confirms
+      // its center is visible and resolves to the Summary itself. Preserve a
+      // real pointer interaction: validate the current viewport hit target,
+      // then click that exact on-screen coordinate without force/bypass.
+      expect(summaryHitTest.summary.rect.top, viewport.id + ' Basket Summary remains inside the viewport').toBeGreaterThanOrEqual(0);
+      expect(summaryHitTest.summary.rect.bottom, viewport.id + ' Basket Summary remains inside the viewport').toBeLessThanOrEqual(summaryHitTest.viewport.innerHeight);
+      expect(summaryHitTest.summary.center.x, viewport.id + ' Basket Summary center remains inside the viewport').toBeGreaterThanOrEqual(0);
+      expect(summaryHitTest.summary.center.x, viewport.id + ' Basket Summary center remains inside the viewport').toBeLessThanOrEqual(summaryHitTest.viewport.innerWidth);
+      expect(summaryHitTest.summary.center.y, viewport.id + ' Basket Summary center remains inside the viewport').toBeGreaterThanOrEqual(0);
+      expect(summaryHitTest.summary.center.y, viewport.id + ' Basket Summary center remains inside the viewport').toBeLessThanOrEqual(summaryHitTest.viewport.innerHeight);
+      expect(summaryHitTest.hitTarget?.isSummary, viewport.id + ' Basket Summary center resolves to its own hit target').toBe(true);
+      await page.mouse.click(summaryHitTest.summary.center.x, summaryHitTest.summary.center.y);
       await expect(summary).toHaveAttribute('aria-expanded', 'false');
       await settleBasketMotion(page);
     }
