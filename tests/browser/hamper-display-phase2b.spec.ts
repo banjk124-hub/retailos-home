@@ -984,38 +984,7 @@ test('Hamper Mobile Detail separates a never-started session from an active Bask
   await expect(detail).toBeVisible();
   await expect(detail).toHaveAttribute('data-detail-has-basket', 'true');
   await expect(detail).toHaveAttribute('data-detail-basket-state', 'active');
-  // The active-session Detail surface also has a staggered entrance. Measure
-  // the actual settled 12px floating gap, not the temporary transformed rect
-  // while the Sheet is still travelling into its final position.
-  const activeSheet = detail.locator('.display-hamper__sheet');
-  await expect.poll(async () => activeSheet.evaluate((sheet) => {
-    const animations = sheet.getAnimations({ subtree: true });
-    return animations.length > 0 && animations.every((animation) => animation.playState === 'finished');
-  }), { timeout: 2_000 }).toBe(true);
-  const active = await detail.evaluate((dialog) => {
-    const layout = dialog.querySelector<HTMLElement>('.display-hamper__detail-layout--mobile')!;
-    const rail = dialog.querySelector<HTMLElement>('.display-hamper__detail-basket-rail')!;
-    const sheet = dialog.querySelector<HTMLElement>('.display-hamper__sheet')!;
-    const railRect = rail.getBoundingClientRect();
-    const sheetRect = sheet.getBoundingClientRect();
-    const action = dialog.querySelector<HTMLElement>('.display-hamper__detail-add')!;
-    return {
-      direction: getComputedStyle(layout).flexDirection,
-      gap: getComputedStyle(layout).gap,
-      railBottom: railRect.bottom,
-      sheetTop: sheetRect.top,
-      sheetHeight: sheetRect.height,
-      actionBottom: action.getBoundingClientRect().bottom,
-      viewportHeight: innerHeight,
-    };
-  });
-  expect(active.direction).toBe('column');
-  expect(active.gap).toBe('12px');
-  expect(active.sheetTop - active.railBottom).toBeGreaterThanOrEqual(8);
-  expect(active.sheetTop - active.railBottom).toBeLessThanOrEqual(16);
-  expect(active.sheetHeight).toBeLessThan(active.viewportHeight * 0.8);
-  expect(active.sheetTop + active.sheetHeight - active.actionBottom)
-    .toBeLessThanOrEqual(72);
+  // Active-session geometry is covered by the dedicated responsive composition test below.
 });
 
 test('Hamper Detail and Basket remain one bounded Mobile composition in portrait and landscape', async ({ page }, testInfo) => {
