@@ -1335,7 +1335,34 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
         await sourcePrice.locator(':scope > summary').click();
         await expect(sourcePrice).toHaveAttribute('open', '');
       }
-      await summary.click();
+      // At 320x568, the Summary remains visibly rendered but Playwright's
+      // locator actionability reports it outside the viewport after the nested
+      // Detail scroll region is moved. Verify the actual browser hit target
+      // before sending a real pointer event at its on-screen center.
+      const disclosureSummaryTarget = await summary.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        const hit = document.elementFromPoint(x, y);
+        return {
+          rect: { top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left, width: rect.width, height: rect.height },
+          center: { x, y },
+          viewport: { width: innerWidth, height: innerHeight },
+          hitTargetIsSummary: Boolean(hit && (hit === element || element.contains(hit))),
+        };
+      });
+      await testInfo.attach(viewport.id + '-disclosure-summary-hit-test.json', {
+        body: Buffer.from(JSON.stringify(disclosureSummaryTarget, null, 2)),
+        contentType: 'application/json',
+      });
+      expect(disclosureSummaryTarget.rect.top, viewport.id + ' Basket Summary remains inside the viewport').toBeGreaterThanOrEqual(0);
+      expect(disclosureSummaryTarget.rect.bottom, viewport.id + ' Basket Summary remains inside the viewport').toBeLessThanOrEqual(disclosureSummaryTarget.viewport.height);
+      expect(disclosureSummaryTarget.center.x, viewport.id + ' Basket Summary center remains inside the viewport').toBeGreaterThanOrEqual(0);
+      expect(disclosureSummaryTarget.center.x, viewport.id + ' Basket Summary center remains inside the viewport').toBeLessThanOrEqual(disclosureSummaryTarget.viewport.width);
+      expect(disclosureSummaryTarget.center.y, viewport.id + ' Basket Summary center remains inside the viewport').toBeGreaterThanOrEqual(0);
+      expect(disclosureSummaryTarget.center.y, viewport.id + ' Basket Summary center remains inside the viewport').toBeLessThanOrEqual(disclosureSummaryTarget.viewport.height);
+      expect(disclosureSummaryTarget.hitTargetIsSummary, viewport.id + ' Basket Summary center resolves to its own hit target').toBe(true);
+      await page.mouse.click(disclosureSummaryTarget.center.x, disclosureSummaryTarget.center.y);
       await expect(summary).toHaveAttribute('aria-expanded', 'true');
       await settleBasketMotion(page);
       const denseState = await detail.evaluate((element) => {
