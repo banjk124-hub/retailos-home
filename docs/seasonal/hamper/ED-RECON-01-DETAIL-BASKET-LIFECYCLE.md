@@ -96,3 +96,41 @@ CI #50646490707 confirmed the failing assertion was the expanded Basket panel's 
 A second source-level mismatch was found in the Basket expansion controller: the animation target was calculated from the Basket shell's CSS `max-height`, then treated as though it were the available panel height. In the shared Detail rail, the shell's actual flex allocation is authoritative; the Mobile Detail branch now uses its client height minus the Summary height. The ordinary Mobile dock and Desktop path retain their existing calculation.
 
 The failing regression remains a hard geometry acceptance: the panel top must align with the Summary bottom, the panel must stay inside the Basket shell, and Basket expansion must continue to allocate real space from the Detail sheet. No assertion was weakened. Exact-head CI and artifact review are required before acceptance; physical iOS Safari verification remains open.
+
+
+## 2026-12-20 — Post-merge Mobile Detail surface correction
+
+Owner iPhone evidence after PR #405 merge identified three presentation regressions in the accepted Mobile composition: the Basket rail was pinned to the top of the Detail dialog instead of floating above the Sheet; the content-sized Sheet had expanded into the unused viewport and retained a large empty region when Basket was collapsed; and the Sheet surface stopped above the viewport edge because bottom safe-area spacing was applied at both the composition and surface levels.
+
+The correction restores a bottom-anchored composition with a deliberate 12px gap between the compact Detail-context Basket rail and the Product Detail Sheet. The Basket remains a distinct Detail-context rail, not the full Search dock. The Sheet returns to intrinsic content sizing and shrinks only when the available viewport requires it; the Add action stays at the lower edge without stretching the content to fill unused height. Bottom safe-area ownership moves to the Sheet surface only, allowing its background to reach the viewport edge while keeping content clear of the home-indicator area.
+
+Acceptance now explicitly requires: compact Basket floats above the Sheet with 8–16px separation; expanded Basket grows in-flow and yields Sheet space; the Sheet surface reaches the viewport edge with one safe-area inset; collapsed Detail has no viewport-sized blank region; Search Dock behavior remains unchanged; Desktop remains unchanged. Validate portrait 390×844, compact portrait 320×568, and landscape 844×390, including combined Basket + disclosure state.
+
+
+## 2026-12-20 — Explicit Mobile Basket session lifecycle
+
+Mobile Detail must distinguish two session states; they are not interchangeable compositions:
+
+1. **Never-started / no Basket:** the user is browsing a catalog and has not accepted a product into a Working Basket. No Basket rail is mounted, the Detail layout uses the standalone mode (`data-detail-basket-state="none"`), and no inter-surface gap is reserved. Product Detail remains a content-sized bottom sheet.
+2. **Active Basket session:** the first product is accepted into the Working Basket, or the user resumes a session containing accepted lines. Detail uses the Basket-aware composition (`data-detail-basket-state="active"`): the Basket is a floating rail above Product Detail with a 12px designed gap. Collapsed rail does not cover Detail; expansion may consume additional in-flow space and yield the Sheet.
+
+An empty catalog workspace is not an empty persisted Working Basket. Current persistence deliberately rejects empty Working Sessions; therefore Basket activation is derived from accepted Working lines, not from opening Search, opening Product Detail, or merely having a catalog loaded. Removing the final line returns the workspace to the no-Basket composition. This lifecycle is shared across platforms while Mobile and Desktop retain independent presentation geometry.
+
+Regression coverage must prove the Mobile transition from no Basket → first accepted line → active Basket-aware Detail, in addition to testing resumed/populated sessions. It must assert absence of the rail and zero gap before activation, then assert the rail, 8–16px separation, and independent collapsed/expanded behavior after activation. Search Dock behavior remains separate from the Detail-context rail.
+
+
+## 2026-12-20 — PR #406 CI geometry follow-up
+
+CI #50651740264 completed with 16/18 tests passing. The two failures were Mobile Detail lifecycle/geometry assertions, not Data Platform regressions. The never-started session's Detail dialog exceeded the simulated viewport because its Mobile flex item combined `flex: 1` with an explicit `height: 100%` despite the backdrop's top safe-area padding. Mobile dialog height is now content/flex allocated (`height: auto`) so the top inset is not added on top of a full-viewport height. The safe-area rule had competing declarations (18px + inset vs 20px + inset); the single authoritative Mobile Detail backdrop rule now owns 20px + the inset, and the duplicate Sheet padding declaration has been removed. The expected 36px in the 16px simulated inset fixture is therefore a direct consequence of the explicit 20px content spacing plus 16px system inset.
+
+The same build exposed an unrelated unmatched closing brace at the end of `display-hamper-sessions.css`, causing esbuild CSS-minify warnings in both production and Pages builds. The stray brace is removed. The original assertions remain strict; no viewport, spacing, or safe-area thresholds were relaxed.
+
+
+### Correction to the CSS syntax diagnosis
+
+The previous CI follow-up incorrectly classified the final brace in `display-hamper-sessions.css` as stray. It actually closes the trailing `@media (prefers-reduced-motion: reduce)` block. The closing brace has been restored. The current Mobile geometry correction separately removes percentage-height overflow from the Detail composition and gives the active Basket-aware Detail content a shrinkable flex allocation, while the no-Basket state retains intrinsic sizing. No assertions were relaxed.
+
+
+## 2026-12-21 — Stable-state geometry measurement
+
+CI #50653369572 passed 17/18 tests. The remaining assertion measured the never-started Mobile Detail immediately after the dialog became visible, while the intentional 270ms Sheet entrance animation was still applying `translateY(30px → 0)`. The measured bottom was 853.31px against an 844px viewport, a transient transformed visual rect; the Sheet's settled layout is bottom-anchored. The failure screenshot also captured staggered child entrance animations before product facts had appeared. The lifecycle test now waits until the Sheet and its descendants have completed their finite entrance animations before reading geometry. This is synchronization with the designed transition, not a relaxed viewport threshold. Keep assertions at viewport bottom, content-sized Sheet and visible Add action unchanged.

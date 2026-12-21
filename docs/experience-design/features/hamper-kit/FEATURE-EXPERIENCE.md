@@ -520,3 +520,23 @@ Mobile uses a deterministic wrapper-level max-height/opacity/transform transitio
 ## PR #405 Mobile dual-sheet regression follow-up (2026-12-20)
 
 The latest CI failure exposed a stale Mobile Basket ordering rule and a panel animation height calculation that confused the shell's max-height with the panel's available flex allocation. The legacy `column-reverse` rule has been removed so the Summary remains before the expanded panel. In Mobile Detail context, the animation now measures the actual allocated shell height minus the Summary; the standalone Dock and Desktop behavior remain separately owned. The original geometry assertions remain strict. Acceptance is pending exact-head CI and screenshot/trace review; physical iOS Safari confirmation remains required.
+
+
+## Mobile Detail Basket rail — post-merge correction (2026-12-20)
+
+The Basket in Product Detail is a distinct compact rail, not the full Search Dock. It floats immediately above the bottom-anchored Product Detail Sheet with a deliberate 12px inter-surface gap. The collapsed Sheet remains content-sized and must not reserve unused viewport height as a blank region. When Basket expands, its line panel opens below the summary and consumes real composition space, yielding the Detail Sheet; intentional overlap is not used in this Detail context. The Sheet background reaches the viewport edge while its content respects the bottom safe-area inset exactly once. Search Dock behavior and Desktop layout remain independently owned.
+
+
+## Mobile Basket session lifecycle — explicit composition boundary
+
+A completely new Display session with no accepted Working lines is a standalone Product Detail experience: no Basket rail, no reserved gap, and a content-sized Sheet. Once the first product is accepted into the Working Basket, or an existing populated session is resumed, Product Detail becomes Basket-aware: the Basket floats above Detail with a 12px designed gap. A collapsed Basket never overlays Detail; user-initiated expansion may consume additional in-flow space and make Detail yield. Search's full Dock and Detail's floating rail remain different presentation contexts even though they share Basket state and behavior. The transition is explicit in `data-detail-basket-state` and covered by a Mobile lifecycle regression test.
+
+
+## Mobile Detail geometry — CI regression correction (2026-12-20)
+
+The PR #406 CI identified a 4.31px overflow in the never-started/no-Basket Detail dialog and a conflicting safe-area padding declaration (18px vs 20px content spacing). The dialog now uses flex-allocated auto height rather than combining a full 100% height with the backdrop's top safe-area offset. The Detail backdrop is the sole safe-area owner (20px + system inset); the duplicate inner Sheet declaration is removed. An unrelated extra closing brace at the end of the Session stylesheet was also removed to eliminate esbuild CSS syntax warnings. Acceptance geometry thresholds remain unchanged.
+
+
+## Detail entrance motion and geometry verification
+
+Mobile Detail entrance motion intentionally uses a short surface translation and staggered semantic child reveals. Geometry assertions must measure the settled composition, not an in-flight transformed bounding rectangle. The lifecycle regression test waits for the Sheet and its descendants to finish their finite entrance animations before measuring viewport alignment, content-sized height and Add-action position. This synchronizes evidence with the designed end state; it does not relax layout acceptance thresholds or alter runtime presentation.

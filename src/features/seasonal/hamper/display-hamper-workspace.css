@@ -532,7 +532,7 @@
   align-self: stretch;
   flex: 1 1 0;
   width: 100%;
-  height: 100%;
+  height: auto;
   max-height: 100%;
   min-height: 0;
   margin: 0;
@@ -541,7 +541,7 @@
 /* Safe-area padding follows the resolved Mobile presentation, including landscape
    phones wider than the generic narrow-screen breakpoint. */
 .display-hamper__detail-backdrop[data-detail-platform="mobile"] .display-hamper__sheet {
-  padding-bottom: calc(18px + var(--display-hamper-safe-bottom, env(safe-area-inset-bottom, 0px)));
+  padding-bottom: calc(20px + var(--display-hamper-safe-bottom, env(safe-area-inset-bottom, 0px)));
 }
 
 /* Mobile rail sizing is owned by the consolidated Detail composition contract below. */
@@ -852,22 +852,41 @@
 .display-hamper__detail-layout--mobile {
   display: flex;
   flex: 1 1 0;
-  /* DOM order is Basket rail then Product Detail: keep that order on Mobile
-     so the Basket sits directly above the bottom-anchored Detail sheet. */
+  /* Use the dialog's flex allocation rather than a percentage height: the
+     backdrop already consumes the top safe-area inset. A second 100% height
+     can exceed that reduced containing block and move the Sheet below viewport. */
   flex-direction: column;
-  justify-content: flex-start;
+  justify-content: flex-end;
+  align-items: stretch;
   box-sizing: border-box;
   width: 100%;
-  height: 100%;
+  height: auto;
   max-height: 100%;
   min-height: 0;
+  gap: 12px;
   overflow: hidden;
   overscroll-behavior: contain;
-  padding-bottom: var(--display-hamper-safe-bottom, env(safe-area-inset-bottom, 0px));
+  padding-bottom: 0;
 }
+/* Session lifecycle is explicit: a never-started session is a standalone
+   Detail sheet; once the first line is accepted, Detail gains its floating
+   Basket rail. Do not reserve rail spacing for an absent Basket. */
+.display-hamper__detail-layout--mobile.is-basket-empty {
+  gap: 0;
+}
+.display-hamper__detail-layout--mobile.has-basket {
+  gap: 12px;
+}
+.display-hamper__detail-layout--mobile.has-basket .display-hamper__detail-content {
+  flex: 1 1 0;
+}
+.display-hamper__detail-layout--mobile.is-basket-empty .display-hamper__detail-content {
+  flex: 0 1 auto;
+}
+
 .display-hamper__detail-layout--mobile .display-hamper__detail-basket-rail {
   align-self: stretch;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   width: 100%;
   min-width: 0;
   max-height: min(38dvh, 320px);
@@ -875,7 +894,7 @@
 }
 .display-hamper__detail-layout--mobile .display-hamper__detail-content {
   display: flex;
-  flex: 1 1 0;
+  flex: 0 1 auto;
   flex-direction: column;
   justify-content: flex-end;
   box-sizing: border-box;
@@ -887,17 +906,24 @@
   overflow: hidden;
 }
 .display-hamper__detail-layout--mobile .display-hamper__sheet {
-  /* The sheet fills the remaining Detail region and shrinks as Basket grows.
-     A column layout lets the primary action occupy the lower edge instead of
-     leaving a large dead zone below the product facts. */
+  /* Intrinsic height in a new session; active sessions let the Sheet consume
+     only the remaining flex allocation after the Basket rail expands. */
   display: flex;
-  flex: 1 1 0;
+  box-sizing: border-box;
+  flex: 0 1 auto;
   flex-direction: column;
   min-height: 0;
-  max-height: 100%;
+  max-height: min(calc(84dvh - 62px), 758px);
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+.display-hamper__detail-layout--mobile.has-basket .display-hamper__sheet {
+  flex: 1 1 auto;
+  max-height: 100%;
+}
+.display-hamper__detail-layout--mobile.is-basket-empty .display-hamper__sheet {
+  flex: 0 1 auto;
 }
 .display-hamper__detail-layout--mobile .display-hamper__detail-add {
   flex: 0 0 auto;
