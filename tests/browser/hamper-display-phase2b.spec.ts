@@ -1138,6 +1138,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
       layoutDirection: getComputedStyle(layout).flexDirection,
       rail: rect(rail),
       basket: rect(basket),
+      basketTransform: getComputedStyle(basket).transform,
       summary: rect(summary),
       panel: rect(panel),
       totalLabel: rect(totalLabel),
@@ -1181,6 +1182,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     expect(collapsed.dialog.top, viewport.id + ' Detail respects the system top inset').toBeGreaterThanOrEqual(safeArea.top - 1);
     expect(collapsed.dialog.bottom, viewport.id + ' Detail surface reaches the viewport bottom').toBeCloseTo(viewport.height, 0);
     expect(await page.locator('.display-hamper__sheet').evaluate((element) => getComputedStyle(element).paddingBottom), viewport.id + ' Sheet owns the bottom safe-area inset exactly once').toBe('36px');
+    expect(collapsed.basketTransform, viewport.id + ' Basket rail entrance must not transform its layout box away from the Detail composition').toBe('none');
     expect(collapsed.basket.top, viewport.id + ' Basket remains inside the viewport').toBeGreaterThanOrEqual(-1);
     expect(collapsed.sheet.bottom, viewport.id + ' compact Detail sheet surface reaches the viewport edge').toBeCloseTo(viewport.height, 0);
     const compactSheetBasketGap = collapsed.sheet.top - collapsed.basket.bottom;
