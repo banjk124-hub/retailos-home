@@ -937,6 +937,26 @@
   flex: 1 1 0;
   max-height: 100%;
 }
+/* Mobile Detail owns a fixed action row and a separately scrollable
+   information region. Long product facts must never push the primary action
+   below the viewport or make the entire Sheet the competing scroll owner. */
+.display-hamper__detail-layout--mobile .display-hamper__sheet {
+  overflow: hidden;
+}
+.display-hamper__detail-layout--mobile .display-hamper__detail-scroll-content {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.display-hamper__detail-layout--mobile:has(.display-hamper__detail-disclosure[open]) .display-hamper__detail-scroll-content {
+  flex: 1 1 0;
+}
 .display-hamper__detail-layout--mobile .display-hamper__detail-add {
   flex: 0 0 auto;
   margin-top: auto;
