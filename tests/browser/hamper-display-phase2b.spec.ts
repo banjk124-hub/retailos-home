@@ -126,6 +126,40 @@ async function settleDisclosureLayout(disclosure: import('@playwright/test').Loc
   });
 }
 
+
+async function settleDetailComposition(page: import('@playwright/test').Page, detail: import('@playwright/test').Locator) {
+  await detail.evaluate(async (dialog) => {
+    const layout = dialog.querySelector<HTMLElement>('.display-hamper__detail-layout--mobile');
+    if (!layout) throw new Error('Mobile Detail layout is missing during responsive settling.');
+    const finiteAnimations = layout.getAnimations({ subtree: true }).filter((animation) => {
+      const timing = animation.effect?.getComputedTiming();
+      return animation.playState === 'running'
+        && Boolean(timing)
+        && Number.isFinite(timing?.endTime)
+        && (timing?.endTime ?? 0) < 1_500;
+    });
+    await Promise.all(finiteAnimations.map((animation) => animation.finished.catch(() => undefined)));
+    let previous = '';
+    let stableFrames = 0;
+    for (let frame = 0; frame < 90 && stableFrames < 4; frame += 1) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const selectors = ['.display-hamper__detail-layout--mobile', '.display-hamper__detail-basket-rail',
+        '.display-hamper-basket', '.display-hamper__detail-content', '.display-hamper__sheet'];
+      const geometry = selectors.map((selector) => {
+        const node = dialog.querySelector<HTMLElement>(selector);
+        if (!node) return 'missing';
+        const rect = node.getBoundingClientRect();
+        return [rect.top, rect.right, rect.bottom, rect.left, rect.width, rect.height]
+          .map((value) => value.toFixed(3)).join(',');
+      }).join('|');
+      if (geometry === previous) stableFrames += 1;
+      else stableFrames = 0;
+      previous = geometry;
+    }
+    if (stableFrames < 4) throw new Error('Mobile Detail composition did not reach four stable frames after viewport resize.');
+  });
+}
+
 async function settleDialogMotion(page: import('@playwright/test').Page, dialog: import('@playwright/test').Locator) {
   await dialog.evaluate(async (element) => {
     await Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined)));
@@ -1089,12 +1123,13 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     const layout = dialog?.querySelector<HTMLElement>('.display-hamper__detail-layout--mobile');
     const basket = dialog?.querySelector<HTMLElement>('.display-hamper-basket');
     const sheet = dialog?.querySelector<HTMLElement>('.display-hamper__sheet');
+    const content = dialog?.querySelector<HTMLElement>('.display-hamper__detail-content');
     const rail = dialog?.querySelector<HTMLElement>('.display-hamper__detail-basket-rail');
     const summary = basket?.querySelector<HTMLElement>('.display-hamper-basket__summary');
     const panel = basket?.querySelector<HTMLElement>('.display-hamper-basket__panel');
     const totalLabel = basket?.querySelector<HTMLElement>('.display-hamper-basket__summary-total small');
     const scrollContent = sheet?.querySelector<HTMLElement>('.display-hamper__detail-scroll-content');
-    if (!dialog || !layout || !basket || !sheet || !rail || !summary || !panel || !totalLabel || !scrollContent) throw new Error('Detail/Basket composition is incomplete.');
+    if (!dialog || !layout || !basket || !sheet || !content || !rail || !summary || !panel || !totalLabel || !scrollContent) throw new Error('Detail/Basket composition is incomplete.');
     const rect = (element: HTMLElement) => {
       const value = element.getBoundingClientRect();
       return { top: value.top, right: value.right, bottom: value.bottom, left: value.left, width: value.width, height: value.height };
@@ -1113,7 +1148,38 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
       panel: rect(panel),
       totalLabel: rect(totalLabel),
       totalLabelWhiteSpace: getComputedStyle(totalLabel).whiteSpace,
+      content: rect(content),
+      contentComputed: {
+        flex: getComputedStyle(content).flex,
+        flexBasis: getComputedStyle(content).flexBasis,
+        flexGrow: getComputedStyle(content).flexGrow,
+        flexShrink: getComputedStyle(content).flexShrink,
+        height: getComputedStyle(content).height,
+        minHeight: getComputedStyle(content).minHeight,
+        maxHeight: getComputedStyle(content).maxHeight,
+        margin: getComputedStyle(content).margin,
+        padding: getComputedStyle(content).padding,
+        justifyContent: getComputedStyle(content).justifyContent,
+        transitionProperty: getComputedStyle(content).transitionProperty,
+        transitionDuration: getComputedStyle(content).transitionDuration,
+        transitionDelay: getComputedStyle(content).transitionDelay,
+      },
+      layoutComputed: {
+        flex: getComputedStyle(layout).flex,
+        height: getComputedStyle(layout).height,
+        minHeight: getComputedStyle(layout).minHeight,
+        maxHeight: getComputedStyle(layout).maxHeight,
+        gap: getComputedStyle(layout).gap,
+      },
+      railComputed: {
+        flex: getComputedStyle(rail).flex,
+        height: getComputedStyle(rail).height,
+        minHeight: getComputedStyle(rail).minHeight,
+        maxHeight: getComputedStyle(rail).maxHeight,
+      },
       sheet: rect(sheet),
+      contentToSheetGap: rect(sheet).top - rect(content).top,
+      contentBottomToSheetBottom: rect(content).bottom - rect(sheet).bottom,
       scrollContent: rect(scrollContent),
       scrollContentScrollHeight: scrollContent.scrollHeight,
       scrollContentClientHeight: scrollContent.clientHeight,
@@ -1145,7 +1211,13 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await expect(detail).toBeVisible();
     await expect(summary).toHaveAttribute('aria-expanded', 'false');
+    const postResizeImmediate = await measure();
+    await settleDetailComposition(page, detail);
     const collapsed = await measure();
+    await testInfo.attach(viewport.id + '-responsive-settle-diagnostics.json', {
+      body: Buffer.from(JSON.stringify({ immediate: postResizeImmediate, settled: collapsed }, null, 2)),
+      contentType: 'application/json',
+    });
     await page.screenshot({ path: testInfo.outputPath(viewport.id + '-basket-collapsed.png'), animations: 'disabled' });
     expect(collapsed.layoutDisplay, viewport.id + ' Mobile composition uses its explicit flex layout contract').toBe('flex');
     expect(collapsed.layoutDirection, viewport.id + ' Mobile composition places Basket above the bottom-anchored Detail sheet').toBe('column');
