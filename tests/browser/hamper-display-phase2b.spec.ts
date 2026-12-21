@@ -899,13 +899,13 @@ test('Hamper Mobile Detail separates a never-started session from an active Bask
 
   let detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
-  // Geometry is a stable-state contract. The Mobile Sheet has an intentional
-  // 270ms entrance animation; getBoundingClientRect includes its in-flight
-  // translateY and otherwise reports a temporary visual position below the
-  // viewport even though the settled layout is correctly bottom-anchored.
+  // Geometry is a stable-state contract. The Mobile Sheet and its semantic
+  // children have staggered entrance animations; getBoundingClientRect includes
+  // their in-flight transforms and can report a temporary visual position
+  // below the viewport even though the settled layout is correctly anchored.
   const standaloneSheet = detail.locator('.display-hamper__sheet');
   await expect.poll(async () => standaloneSheet.evaluate((sheet) => {
-    const animations = sheet.getAnimations({ subtree: false });
+    const animations = sheet.getAnimations({ subtree: true });
     return animations.length > 0 && animations.every((animation) => animation.playState === 'finished');
   }), { timeout: 2_000 }).toBe(true);
   await expect(detail).toHaveAttribute('data-detail-has-basket', 'false');
