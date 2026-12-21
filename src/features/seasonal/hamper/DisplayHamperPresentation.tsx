@@ -274,6 +274,7 @@ function DisplayHamperExperienceView({
         <div className="display-hamper__sheet">
         <div className="display-hamper__sheet-handle" />
         <button type="button" className="display-hamper__sheet-close" data-dialog-initial-focus onClick={requestDetailClose} aria-label="Đóng chi tiết"><X size={18} /></button>
+        <div className="display-hamper__detail-scroll-content">
         <span className="display-hamper__detail-kicker" data-detail-motion="context">PRODUCT DETAIL · {detail.source || 'SEASONAL'}</span>
         <h2 id="display-detail-title" data-detail-motion="product-name">{detail.name}</h2>
         <div className="display-hamper__detail-identifiers" data-detail-motion="identifiers"><span>Goldcode <b data-detail-motion="code-value">{detail.goldcode || '—'}</b></span><span>Barcode <b data-detail-motion="code-value">{detail.barcode || '—'}</b></span></div>
@@ -298,6 +299,7 @@ function DisplayHamperExperienceView({
             <div className="display-hamper__detail-source"><span>Cập nhật nguồn</span><b>{detail.sourceUpdatedAt || 'Không có thông tin'}</b><span>Định danh</span><b>{detail.identityAmbiguous ? 'Chưa đủ duy nhất · Không thể chọn' : detail.identityMode}</b></div>
           </div>
         </details>}
+        </div>
         <div className="display-hamper__detail-add" data-detail-motion="primary-action">
           <div className="display-hamper__quantity"><button type="button" onClick={() => setDetailQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng"><Minus size={14} /></button><b>{detailQuantity}</b><button type="button" onClick={() => setDetailQuantity((value) => value + 1)} aria-label="Tăng số lượng"><Plus size={14} /></button></div>
           <div className="display-hamper__add-control">
