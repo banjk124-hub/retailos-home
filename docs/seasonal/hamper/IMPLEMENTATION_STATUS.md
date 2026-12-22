@@ -692,14 +692,15 @@ VS-01B-02 may be closed only after:
 4. Physical iOS Safari and Android Chrome checks pass, including safe area, touch/drag, viewport changes, keyboard and scanner permission behavior.
 5. Session/PCR-01 recovery and reconciliation gates are evidenced; unresolved items remain explicitly open rather than being inferred from UI tests.
 
-CI success is necessary but not sufficient for VS-01B-02 acceptance. PR #408 was merged on 2026-12-22; its price/stock/motion refinement continues separately in draft PR #409 pending owner/device acceptance.
- 
-## 13. Product Detail visual refinement — implementation in progress (2026-12-22)
+CI success is necessary but not sufficient for VS-01B-02 acceptance. PR #408 remains unmerged pending owner/device acceptance.
 
-Draft PR #409 implements source-derived program tags, price/stock information surfaces and the Product Detail entrance choreography.
+## 13. Corrected Product Detail and Search commercial presentation — 2026-12-22
 
-- Parser v7 derives deduplicated program tags from explicit source labels (`SPOT`, `THE1`, `CTKM`, `KHUYẾN MÃI`, `CLEAR`).
-- Search and Detail now render tags adjacent to price; condition text remains separate.
-- Price and stock use separate compact cards. In-stock quantity is a numeric inset; out-of-stock uses the full “Hết hàng” label in its card; unknown stock remains neutral.
-- Motion choreography is grouped by surface, identity, commercial facts and action, with Reduced Motion and exit cancellation retained.
-- **Not yet accepted:** browser/CI, cross-viewport visual review, Desktop/Mobile motion review and physical-device verification. Do not close VS-01B-02 based on code changes alone.
+The large commercial-card treatment from PR #409 is rolled back in this correction branch. Source-derived program tags are retained (parser v7); the visual treatment is narrowed to the approved direction:
+
+- Search retains its existing row composition. Price, program labels and stock facts are independent compact tags/text, not one large card.
+- Desktop result metadata uses bounded responsive grid tracks and wrapping content; row height expands with wrapped product names/tags instead of clipping or pinning text outside the row.
+- Product Detail restores the pre-PR-409 spacing and two-column commercial layout. Only the price value and program labels receive compact tags.
+- Positive stock is plain “Còn hàng” plus a quantity tag. Zero stock is a “Hết hàng” tag. No detached dot. Unknown stock remains neutral.
+- Existing Detail surface motion and Reduced Motion behavior are retained; no new commercial-card wrapper is introduced.
+- Acceptance remains open pending exact-head CI and cross-viewport visual review.
