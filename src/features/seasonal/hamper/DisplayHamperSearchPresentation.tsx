@@ -12,7 +12,7 @@ function ProgramMarkers({product}:{product:DisplayProduct}) {
 }
 function PriceContext({product}:{product:DisplayProduct}) {
   return <>
-    <span className="display-search-result__price" data-display-price-value>{product.displayPrice.effectiveUnitPrice===null?'Chưa rõ giá':money(product.displayPrice.effectiveUnitPrice)}</span>
+    <span className="display-hamper__price-tag display-search-result__price" data-display-price-value>{product.displayPrice.effectiveUnitPrice===null?'Chưa rõ giá':money(product.displayPrice.effectiveUnitPrice)}</span>
     <ProgramMarkers product={product}/>
     {product.displayPrice.presentation==='discount'&&product.displayPrice.discountPercentage!==null&&product.displayPrice.regularUnitPrice!==null&&<small className="display-search-result__discount display-hamper__discount">-{product.displayPrice.discountPercentage}% · <s>{money(product.displayPrice.regularUnitPrice)}</s></small>}
   </>;
