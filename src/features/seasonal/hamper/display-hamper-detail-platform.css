@@ -109,106 +109,19 @@
 }
 
 
-/* Commercial hierarchy refinement: price comparison, stock quantity and special offer. */
-.display-hamper__price-comparison{
-  display:inline-flex;
-  width:max-content;
-  max-width:100%;
-  align-items:center;
-  flex-wrap:nowrap;
-  gap:8px;
-  margin-top:2px;
-  padding:4px 7px;
-  border:1px solid rgba(132,83,58,.09);
-  border-radius:7px;
-  background:rgba(244,236,226,.72);
-  color:var(--display-ink-secondary,#806f64);
-  font-size:11px;
-  font-variant-numeric:tabular-nums;
-  line-height:1.2;
-}
-.display-hamper__price-comparison s{color:#9c897c;text-decoration-thickness:1px;text-decoration-color:#a98f7e}
-.display-hamper__price-comparison .display-hamper__discount-rate{
-  display:inline-flex;
-  align-items:center;
-  min-height:20px;
-  padding:3px 6px;
-  border-radius:5px;
-  background:#f4e3df;
-  color:#a3474c;
-  font-size:10px;
-  font-weight:850;
-  line-height:1;
-  white-space:nowrap;
-}
-.display-hamper__detail-stock-value{align-items:center;gap:9px}
-.display-hamper__detail-stock-value strong{font-size:15px!important;font-weight:700;line-height:1.1}
-.display-hamper__detail-stock-value .display-hamper__stock-quantity-tag{
-  display:inline-grid;
-  min-width:48px;
-  min-height:34px;
-  place-items:center;
-  padding:4px 10px;
-  border-radius:8px;
-  font-size:20px;
-  font-weight:850;
-  line-height:1;
-}
-.display-hamper__special-promotion{
-  display:inline-grid;
-  grid-template-columns:auto minmax(0,1fr);
-  align-items:center;
-  gap:5px 9px;
-  width:fit-content;
-  max-width:100%;
-  box-sizing:border-box;
-  margin:10px 0 0;
-  padding:8px 11px;
-  border:1px solid rgba(141,91,67,.13);
-  border-left:3px solid #a56f50;
-  border-radius:7px;
-  background:linear-gradient(100deg,rgba(243,232,220,.86),rgba(255,250,244,.9));
-  color:var(--display-ink-primary,#51383a);
-  font-size:12px;
-  line-height:1.35;
-}
-.display-hamper__special-promotion>small{
-  color:#956448;
-  font-size:8px;
-  font-weight:850;
-  letter-spacing:.07em;
-  line-height:1.2;
-  white-space:nowrap;
-}
-.display-hamper__special-promotion>span{min-width:0;font-weight:700;overflow-wrap:anywhere}
-.display-hamper__special-promotion--detail{margin-top:11px}
-.display-hamper__sheet--detail-mobile .display-hamper__detail-stock-value strong{font-size:13px!important}
-.display-hamper__sheet--detail-mobile .display-hamper__detail-stock-value .display-hamper__stock-quantity-tag{
-  min-width:48px;
-  min-height:34px;
-  padding:4px 9px;
-  font-size:19px;
-}
-.display-hamper__sheet--detail-mobile .display-hamper__price-comparison{gap:7px;padding:4px 6px;font-size:10px}
-.display-hamper__sheet--detail-mobile .display-hamper__price-comparison .display-hamper__discount-rate{font-size:10px}
-.display-hamper__sheet--detail-mobile .display-hamper__special-promotion--detail{font-size:11px}
+/* Detail-only scale: preserve the two-column commercial layout without growing the sheet. */
+.display-hamper__sheet--detail-desktop .display-hamper__detail-stock-value{align-items:center;gap:9px}
+.display-hamper__sheet--detail-desktop .display-hamper__detail-stock-value strong{font-size:13px!important;line-height:1.15}
+.display-hamper__sheet--detail-desktop .display-hamper__detail-stock-value .display-hamper__stock-quantity-tag{min-width:48px;min-height:29px;padding:4px 9px;font-size:17px;line-height:1}
+.display-hamper__sheet--detail-mobile .display-hamper__detail-stock-value{align-items:center;gap:7px}
+.display-hamper__sheet--detail-mobile .display-hamper__detail-stock-value strong{font-size:12px!important;line-height:1.15}
+.display-hamper__sheet--detail-mobile .display-hamper__detail-stock-value .display-hamper__stock-quantity-tag{min-width:44px;min-height:27px;padding:3px 8px;font-size:15px;line-height:1}
+.display-hamper__sheet--detail-desktop .display-hamper__price-comparison{margin-top:3px}
+.display-hamper__sheet--detail-mobile .display-hamper__price-comparison{margin-top:3px}
+.display-hamper__special-promotion--detail{margin-top:9px}
 @media(max-width:380px){
-  .display-hamper__sheet--detail-mobile .display-hamper__detail-stock-value{gap:6px}
-  .display-hamper__sheet--detail-mobile .display-hamper__detail-stock-value strong{font-size:12px!important}
-  .display-hamper__sheet--detail-mobile .display-hamper__detail-stock-value .display-hamper__stock-quantity-tag{min-width:44px;min-height:32px;font-size:18px}
-  .display-hamper__sheet--detail-mobile .display-hamper__special-promotion--detail{grid-template-columns:1fr;gap:3px}
-}
-
-/* Keep the Mobile stock row compact while preserving a stronger quantity figure. */
-.display-hamper__sheet--detail-mobile .display-hamper__detail-stock-value .display-hamper__stock-quantity-tag{
-  min-height:28px;
-  padding:3px 8px;
-  font-size:14px;
-  line-height:1.05;
-}
-@media(max-width:380px){
-  .display-hamper__sheet--detail-mobile .display-hamper__detail-stock-value .display-hamper__stock-quantity-tag{
-    min-height:27px;
-    font-size:13px;
-  }
+ .display-hamper__sheet--detail-mobile .display-hamper__detail-stock-value{gap:5px}
+ .display-hamper__sheet--detail-mobile .display-hamper__detail-stock-value strong{font-size:11px!important}
+ .display-hamper__sheet--detail-mobile .display-hamper__detail-stock-value .display-hamper__stock-quantity-tag{min-width:40px;min-height:26px;font-size:14px}
+ .display-hamper__sheet--detail-mobile .display-hamper__detail-price{column-gap:7px}
 }
