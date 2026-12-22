@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react';
 import type { DisplayProduct } from './displayHamperData';
+import './display-commercial-shared.css';
 import './display-search-desktop.css';
 import './display-search-mobile.css';
 
