@@ -85,7 +85,11 @@ function money(value: number): string {
 
 function describeStock(stock: number | null): string {
   if (stock === null) return 'Tồn chưa rõ';
-  return stock > 0 ? 'Còn hàng · ' + new Intl.NumberFormat('vi-VN').format(stock) : 'Hết hàng';
+  return stock > 0 ? 'Còn hàng' : 'Hết hàng';
+}
+
+function formatStockQuantity(stock: number): string {
+  return new Intl.NumberFormat('vi-VN').format(stock);
 }
 
 function stockTone(stock: number | null): string {
@@ -201,12 +205,18 @@ function DisplayHamperExperienceView({
               <span className="display-hamper__result-number">{String(index + 1).padStart(2, '0')}</span>
               <span className="display-hamper__result-copy"><strong>{product.name}</strong><small>{product.goldcode} {product.barcode ? '· ' + product.barcode : ''}</small><span>{product.source || 'Nguồn Seasonal'}{product.identityAmbiguous ? ' · Định danh trùng cần xác minh' : ''}</span></span>
               <span className="display-hamper__result-meta">
-                <b data-display-price-value>{product.displayPrice.effectiveUnitPrice === null ? 'Chưa rõ giá' : money(product.displayPrice.effectiveUnitPrice)}</b>
-                {product.displayPrice.presentation === 'discount' && product.displayPrice.discountPercentage !== null && product.displayPrice.regularUnitPrice !== null
-                  && <small className="display-hamper__discount">-{product.displayPrice.discountPercentage}% · <s>{money(product.displayPrice.regularUnitPrice)}</s></small>}
+                <span className="display-hamper__result-price-card" data-display-motion="price-card">
+                  <b data-display-price-value>{product.displayPrice.effectiveUnitPrice === null ? 'Chưa rõ giá' : money(product.displayPrice.effectiveUnitPrice)}</b>
+                  {product.displayPrice.presentation === 'discount' && product.displayPrice.discountPercentage !== null && product.displayPrice.regularUnitPrice !== null
+                    && <small className="display-hamper__discount">-{product.displayPrice.discountPercentage}% · <s>{money(product.displayPrice.regularUnitPrice)}</s></small>}
+                  {product.displayPrice.programTags.length > 0 && <span className="display-hamper__program-tags" data-display-program-tags>{product.displayPrice.programTags.map((tag) => <small className="display-hamper__program-tag" key={tag}>{tag}</small>)}</span>}
+                </span>
                 {product.displayPrice.promotionNote
                   && <small className="display-hamper__promotion-note-inline" data-display-promotion-note-value>{product.displayPrice.promotionNote}</small>}
-                <small className={"display-hamper__stock-status " + stockTone(product.stock)} data-display-stock-value>{describeStock(product.stock)}</small>
+                <span className={"display-hamper__stock-card " + stockTone(product.stock)} data-display-stock-value data-display-motion="stock-card">
+                  <span>{describeStock(product.stock)}</span>
+                  {product.stock !== null && product.stock > 0 && <b>{formatStockQuantity(product.stock)}</b>}
+                </span>
               </span>
               <ChevronRight size={17} />
             </button>)}
@@ -278,17 +288,19 @@ function DisplayHamperExperienceView({
         <span className="display-hamper__detail-kicker" data-detail-motion="context">PRODUCT DETAIL · {detail.source || 'SEASONAL'}</span>
         <h2 id="display-detail-title" data-detail-motion="product-name">{detail.name}</h2>
         <div className="display-hamper__detail-identifiers" data-detail-motion="identifiers"><span>Goldcode <b data-detail-motion="code-value">{detail.goldcode || '—'}</b></span><span>Barcode <b data-detail-motion="code-value">{detail.barcode || '—'}</b></span></div>
-        <div className="display-hamper__detail-price" data-detail-motion="commercial-facts" data-price-state={detail.displayPrice.presentation} data-stock-state={stockTone(detail.stock)}>
-          <div>
+        <div className="display-hamper__detail-price" data-price-state={detail.displayPrice.presentation} data-stock-state={stockTone(detail.stock)}>
+          <section className="display-hamper__detail-price-card" data-detail-motion="price-card">
             <span>{detail.displayPrice.presentation === 'discount' ? 'Giá chương trình' : detail.displayPrice.presentation === 'special' ? 'Giá thường' : 'Giá bán'}</span>
             <strong data-detail-motion="price-value">{detail.displayPrice.effectiveUnitPrice === null ? 'Chưa xác định' : money(detail.displayPrice.effectiveUnitPrice)}</strong>
             {detail.displayPrice.presentation === 'discount' && detail.displayPrice.discountPercentage !== null && detail.displayPrice.regularUnitPrice !== null
               && <small className="display-hamper__discount-detail"><s>{money(detail.displayPrice.regularUnitPrice)}</s> · Giảm {detail.displayPrice.discountPercentage}%</small>}
-          </div>
-          <div className="display-hamper__detail-stock">
+            {detail.displayPrice.programTags.length > 0 && <div className="display-hamper__program-tags" data-detail-motion="program-tags">{detail.displayPrice.programTags.map((tag) => <small className="display-hamper__program-tag" key={tag}>{tag}</small>)}</div>}
+          </section>
+          <section className={"display-hamper__detail-stock-card " + stockTone(detail.stock)} data-detail-motion="stock-card">
             <span>Tình trạng hàng</span>
-            <strong className={stockTone(detail.stock)} data-detail-motion="stock-state">{describeStock(detail.stock)}</strong>
-          </div>
+            <strong>{describeStock(detail.stock)}</strong>
+            {detail.stock !== null && detail.stock > 0 && <b>{formatStockQuantity(detail.stock)}</b>}
+          </section>
         </div>
         {detail.displayPrice.promotionNote && <p className="display-hamper__promotion-note" data-detail-motion="promotion-context">{detail.displayPrice.promotionNote}</p>}
         {(detail.information || detail.sourceUpdatedAt || detail.identityMode || detail.displayPrice.raw) && <details key={detail.rowId} className="display-hamper__detail-disclosure" data-detail-motion="disclosure-trigger">

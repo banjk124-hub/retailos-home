@@ -1,4 +1,4 @@
-export const DISPLAY_PRICE_PARSER_VERSION = 6;
+export const DISPLAY_PRICE_PARSER_VERSION = 7;
 
 export type DisplayPrice = {
   raw: string;
@@ -6,6 +6,7 @@ export type DisplayPrice = {
   regularUnitPrice: number | null;
   discountPercentage: number | null;
   promotionNote: string | null;
+  programTags: string[];
   presentation: 'single' | 'discount' | 'special' | 'unresolved';
   status: 'resolved' | 'unresolved';
   parserVersion: number;
@@ -55,9 +56,22 @@ function stripProgramLabel(line: string): string {
 const REGULAR_LABELS = 'thường|giá\\s*thường|regular';
 const PROGRAM_LABELS = 'spot|the\\s*1|the1|ctkm|khuyến\\s*mãi';
 
+
+function extractProgramTags(lines: string[]): string[] {
+  const tags = new Set<string>();
+  for (const line of lines) {
+    const match = line.match(/^\s*(spot|the\s*1|the1|ctkm|khuyến\s*mãi|clear)\s*[:\-]?/i);
+    if (!match) continue;
+    const token = match[1].replace(/\s+/g, '').toLocaleUpperCase('vi');
+    tags.add(token === 'KHUYẾNMÃI' ? 'KHUYẾN MÃI' : token);
+  }
+  return [...tags];
+}
+
 export function parseDisplayPrice(rawValue: string, regularPriceRaw = ''): DisplayPrice {
   const raw = String(rawValue ?? '');
   const lines = raw.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const programTags = extractProgramTags(lines);
   const regularLine = lines.find((line) => labeledValue(line, REGULAR_LABELS) !== null);
   const clearLine = lines.find((line) => labeledValue(line, 'clear') !== null);
   const programLines = lines.filter((line) => labeledValue(line, PROGRAM_LABELS) !== null);
@@ -130,6 +144,7 @@ export function parseDisplayPrice(rawValue: string, regularPriceRaw = ''): Displ
     regularUnitPrice,
     discountPercentage,
     promotionNote,
+    programTags,
     presentation,
     status: effectiveUnitPrice === null ? 'unresolved' : 'resolved',
     parserVersion: DISPLAY_PRICE_PARSER_VERSION,
