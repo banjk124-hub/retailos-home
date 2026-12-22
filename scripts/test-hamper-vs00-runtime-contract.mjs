@@ -120,7 +120,7 @@ assert.match(displayDetailPlatformCss, /detail-stock-value strong\{font-size:13p
 assert.match(displayDetailPlatformCss, /detail-stock-value \.display-hamper__stock-quantity-tag\{[^}]*font-size:15px/);
 assert.match(displaySearchDesktopCss, /display-search-result__price-programs/);
 assert.match(displaySearchMobileCss, /display-search-result__price-programs/);
-assert.doesNotMatch(displayDetailPlatformCss, /\\\\n\\.display-hamper__detail-mobile-header/);
+assert.equal(displayDetailPlatformCss.includes('\\n.display-hamper__detail-mobile-header'), false);
 assert.match(displayView, /before\.note !== current\.note/);
 assert.match(displaySearchPresentation, /data-display-promotion-note/);
 assert.match(displaySearchPresentation, /data-display-result-id/);
