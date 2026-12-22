@@ -345,3 +345,16 @@ Special promotions are not ordinary discounts. Parser presentation special can r
 | VS1B-C08 | All | 320px Mobile | No horizontal scroll; stock quantity remains one line |
 
 Visual acceptance requires screenshots for ordinary price, genuine discount and conditional special promotion. CI contract tests do not substitute for those screenshots.
+
+
+## Detail commercial alignment — corrective acceptance
+
+The Detail price and stock groups form one two-column information row. Their top labels must share the same horizontal baseline; column content height must never vertically center or offset the other column.
+
+- Both columns align to the top of the commercial row (align-items: start).
+- Price remains the primary value; reference price and discount rate are secondary metadata beneath it.
+- Stock state and quantity form one compact inline value. The state label is subordinate; the quantity is numerically prominent. Neither may wrap independently at supported Mobile widths.
+- The stock column must not be vertically centered against a taller price column when a discount/reference price is present.
+- Desktop and Mobile preserve distinct density, spacing and type scales while retaining the same semantic hierarchy.
+- Acceptance covers 320px and 390px Mobile widths and a 1440px Desktop viewport, with both discounted and regular-price products.
+- Verify label top-edge delta ≤ 2 CSS px and stock state/quantity top-edge delta ≤ 2 CSS px after motion settles. No horizontal overflow or clipped price/program markers.
