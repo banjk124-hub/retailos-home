@@ -105,7 +105,7 @@ assert.match(displaySearchPresentation, /export function DisplaySearchMobileResu
 assert.match(displaySearchPresentation, /Hết hàng/);
 assert.doesNotMatch(displayView, /describeStock\(product\.stock\)/);
 assert.match(displaySearchPresentation, /data-display-stock-value/);
-assert.match(displayProductDetailContent, /data-stock-state=\{stockTone\(d\.stock\)\}/);
+assert.match(displayProductDetailContent, /data-stock-state=\{stockTone\(detail\.stock\)\}/);
 assert.match(displayProductDetailContent, /display-hamper__sheet--detail-desktop/);
 assert.match(displayProductDetailContent, /display-hamper__sheet--detail-mobile/);
 assert.match(displayDetailPlatformCss, /display-hamper__detail-scroll-content--desktop/);
