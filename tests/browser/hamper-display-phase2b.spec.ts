@@ -935,6 +935,19 @@ test('Hamper Mobile Detail separates a never-started session from an active Bask
   await search.fill('HMP PHASE 2B PRODUCT');
   const first = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
   await expect(first).toBeVisible();
+  const priceComparison = first.locator('[data-price-reference]');
+  await expect(priceComparison, 'Discounted result exposes one paired regular-price comparison').toBeVisible();
+  const comparisonGeometry = await priceComparison.evaluate((element) => ({
+    width: element.getBoundingClientRect().width,
+    height: element.getBoundingClientRect().height,
+    availableWidth: element.parentElement!.getBoundingClientRect().width,
+    display: getComputedStyle(element).display,
+    whiteSpace: getComputedStyle(element).whiteSpace,
+  }));
+  expect(comparisonGeometry.width, 'Price comparison remains inside the commercial price line').toBeLessThanOrEqual(comparisonGeometry.availableWidth + 1);
+  expect(comparisonGeometry.height, 'Regular price and discount rate stay on one compact visual line').toBeLessThanOrEqual(26);
+  expect(comparisonGeometry.display).toBe('inline-flex');
+  expect(comparisonGeometry.whiteSpace).toBe('nowrap');
   await expect(first.locator('.display-hamper__price-tag')).toBeVisible();
   await expect(first.locator('[data-program-tag-anchor]')).toContainText('SPOT');
   await expect(first.locator('.display-hamper__stock-quantity-tag')).toHaveText('12');
@@ -1853,6 +1866,19 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   await search.fill('HMP PHASE 2B PRODUCT');
   const first = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
   await expect(first).toBeVisible();
+  const priceComparison = first.locator('[data-price-reference]');
+  await expect(priceComparison, 'Discounted result exposes one paired regular-price comparison').toBeVisible();
+  const comparisonGeometry = await priceComparison.evaluate((element) => ({
+    width: element.getBoundingClientRect().width,
+    height: element.getBoundingClientRect().height,
+    availableWidth: element.parentElement!.getBoundingClientRect().width,
+    display: getComputedStyle(element).display,
+    whiteSpace: getComputedStyle(element).whiteSpace,
+  }));
+  expect(comparisonGeometry.width, 'Price comparison remains inside the commercial price line').toBeLessThanOrEqual(comparisonGeometry.availableWidth + 1);
+  expect(comparisonGeometry.height, 'Regular price and discount rate stay on one compact visual line').toBeLessThanOrEqual(26);
+  expect(comparisonGeometry.display).toBe('inline-flex');
+  expect(comparisonGeometry.whiteSpace).toBe('nowrap');
 
   const desktopSearchGeometry = await page.evaluate(() => {
     const workspace = document.querySelector<HTMLElement>('.display-hamper')!;
