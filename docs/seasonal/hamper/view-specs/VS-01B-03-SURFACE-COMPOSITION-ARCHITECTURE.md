@@ -1,7 +1,7 @@
 # VS-01B-03 — Surface Composition & Responsive Design Architecture
 
-**Status:** DESIGN STRUCTURE DEFINED — RUNTIME REFACTOR NOT STARTED  
-**Baseline:** post-PR #411 merge, `ad8e0cba8641541314dccd8e763d4fd54322d22e`  
+**Status:** IMPLEMENTED — VISUAL DEVICE ACCEPTANCE PENDING  
+**Baseline:** post-PR #413 merge, `e84f719583490c3cda8892fa36c0b796334d269d`  
 **Scope:** Display Product Discovery Search and Product Detail, Desktop and Mobile.  
 **Non-goals:** business rules, parser, data projection, Working State, Basket logic, persistence, navigation and Tablet approval.
 
@@ -268,3 +268,38 @@ Each slice must be independently reviewable and reversible. Do not combine all s
 - Owner explicitly accepts integrated runtime screenshots.
 
 CI success alone is not visual acceptance.
+
+## 12. Runtime refinement — price, program and stock hierarchy
+
+This follow-up implements the three practical refinements requested after the VS-01B surface merge.
+
+### Program marker attachment
+- Search Desktop, Search Mobile, Detail Desktop and Detail Mobile use a price anchor as the visual owner of program labels.
+- Program markers sit as a compact corner tab attached to the effective-price surface, only when source-derived program tags exist.
+- The marker is not a sibling card or a separate commercial row. Discount reference remains a separate tertiary line.
+- Program type and wording continue to come from `DisplayProduct.displayPrice.programTags`; no UI inference or parser change is permitted.
+
+### Detail stock hierarchy
+- Positive availability is a single inline group: smaller “Còn hàng” text followed by a larger tabular stock quantity.
+- The quantity is the primary numeric cue; it must not wrap below the state label at 320px portrait.
+- Zero stock remains a single “Hết hàng” state treatment. Unknown stock remains neutral and never fabricates a quantity.
+- Search keeps its own compact availability line and does not inherit Detail's larger quantity scale.
+
+### Spacing and surface economy
+- Program tabs are content-sized and attached to the price edge; they do not create a full-width card.
+- Commercial spacing is tightened without reducing touch targets or the primary Add action.
+- Desktop and Mobile retain separate selectors and composition rules.
+- No business logic, stock gating, parser, Basket lifecycle, persistence or motion lifecycle is changed.
+
+### Acceptance additions
+| ID | Surface | Required state | Pass condition |
+|---|---|---|---|
+| VS1B-P01 | Search Desktop/Mobile | Program tag present | Tag attaches to price upper-right edge; no detached badge row |
+| VS1B-P02 | Detail Desktop/Mobile | Program tag present | Same price attachment rule, platform-appropriate scale |
+| VS1B-P03 | Detail Mobile | Positive stock, 320px | “Còn hàng” and quantity remain on one line; quantity visually leads |
+| VS1B-P04 | Detail Desktop | Positive stock | Inline stock state and quantity remain aligned |
+| VS1B-P05 | All | No program tag | Price alignment remains unchanged; no empty marker space |
+| VS1B-P06 | All | Zero/unknown stock | Correct status without invented quantity |
+| VS1B-P07 | All | Long program labels / large quantity | No horizontal overflow or collision with price text |
+
+These checks supplement, and do not replace, the full VS-01B screenshot acceptance matrix above.
