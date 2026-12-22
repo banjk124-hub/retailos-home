@@ -947,6 +947,25 @@ test('Hamper Mobile Detail separates a never-started session from an active Bask
   await expect(detail.locator('.display-hamper__detail-program-tags')).toContainText('SPOT');
   await expect(detail.locator('.display-hamper__detail-stock .display-hamper__stock-quantity-tag')).toHaveText('12');
   await expect(detail.locator('.display-hamper__detail-stock strong')).toHaveText('Còn hàng');
+  await settleDialogMotion(page, detail);
+  const mobileCommercialAlignment = await detail.evaluate((dialog) => {
+    const priceLabel = dialog.querySelector<HTMLElement>('.display-hamper__detail-price-value > span')!.getBoundingClientRect();
+    const stock = dialog.querySelector<HTMLElement>('.display-hamper__detail-stock')!;
+    const stockLabel = stock.querySelector<HTMLElement>(':scope > span:first-child')!.getBoundingClientRect();
+    const state = stock.querySelector<HTMLElement>('.display-hamper__detail-stock-value')!;
+    const stateLabel = state.querySelector<HTMLElement>('strong')!.getBoundingClientRect();
+    const quantity = state.querySelector<HTMLElement>('.display-hamper__stock-quantity-tag')!.getBoundingClientRect();
+    return {
+      columnLabelDelta: Math.abs(priceLabel.top - stockLabel.top),
+      stateLineCenterDelta: Math.abs((stateLabel.top + stateLabel.height / 2) - (quantity.top + quantity.height / 2)),
+      stateLineHeight: state.getBoundingClientRect().height,
+      stockColumnAlign: getComputedStyle(dialog.querySelector('.display-hamper__detail-price')!).alignItems,
+    };
+  });
+  expect(mobileCommercialAlignment.columnLabelDelta, 'Mobile price and stock labels share the same top alignment').toBeLessThanOrEqual(2);
+  expect(mobileCommercialAlignment.stateLineCenterDelta, 'Mobile stock state and quantity share a vertical centerline').toBeLessThanOrEqual(2);
+  expect(mobileCommercialAlignment.stateLineHeight, 'Mobile stock state remains a compact single line').toBeLessThanOrEqual(30);
+  expect(mobileCommercialAlignment.stockColumnAlign).toBe('start');
   // Geometry is a stable-state contract. The Mobile Sheet and its semantic
   // children have staggered entrance animations; getBoundingClientRect includes
   // their in-flight transforms and can report a temporary visual position
@@ -1871,6 +1890,24 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   let detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
   await settleDialogMotion(page, detail);
+  const desktopCommercialAlignment = await detail.evaluate((dialog) => {
+    const priceLabel = dialog.querySelector<HTMLElement>('.display-hamper__detail-price-value > span')!.getBoundingClientRect();
+    const stock = dialog.querySelector<HTMLElement>('.display-hamper__detail-stock')!;
+    const stockLabel = stock.querySelector<HTMLElement>(':scope > span:first-child')!.getBoundingClientRect();
+    const state = stock.querySelector<HTMLElement>('.display-hamper__detail-stock-value')!;
+    const stateLabel = state.querySelector<HTMLElement>('strong')!.getBoundingClientRect();
+    const quantity = state.querySelector<HTMLElement>('.display-hamper__stock-quantity-tag')!.getBoundingClientRect();
+    return {
+      columnLabelDelta: Math.abs(priceLabel.top - stockLabel.top),
+      stateLineCenterDelta: Math.abs((stateLabel.top + stateLabel.height / 2) - (quantity.top + quantity.height / 2)),
+      stateLineHeight: state.getBoundingClientRect().height,
+      stockColumnAlign: getComputedStyle(dialog.querySelector('.display-hamper__detail-price')!).alignItems,
+    };
+  });
+  expect(desktopCommercialAlignment.columnLabelDelta, 'Desktop price and stock labels share the same top alignment').toBeLessThanOrEqual(2);
+  expect(desktopCommercialAlignment.stateLineCenterDelta, 'Desktop stock state and quantity share a vertical centerline').toBeLessThanOrEqual(2);
+  expect(desktopCommercialAlignment.stateLineHeight, 'Desktop stock state remains a compact single line').toBeLessThanOrEqual(32);
+  expect(desktopCommercialAlignment.stockColumnAlign).toBe('start');
   const disclosure = detail.locator('.display-hamper__detail-disclosure');
   await expect(disclosure).toBeVisible();
   await expect(disclosure).not.toHaveAttribute('open', '');
