@@ -10,6 +10,8 @@ const displayController = fs.readFileSync('src/features/seasonal/hamper/DisplayH
 const displayPresentation = fs.readFileSync('src/features/seasonal/hamper/DisplayHamperPresentation.tsx', 'utf8');
 const displaySearchPresentation = fs.readFileSync('src/features/seasonal/hamper/DisplayHamperSearchPresentation.tsx', 'utf8');
 const displayDetailPresentation = fs.readFileSync('src/features/seasonal/hamper/DisplayHamperDetailPresentation.tsx', 'utf8');
+const displayProductDetailContent = fs.readFileSync('src/features/seasonal/hamper/DisplayHamperProductDetailContent.tsx', 'utf8');
+const displayDetailPlatformCss = fs.readFileSync('src/features/seasonal/hamper/display-hamper-detail-platform.css', 'utf8');
 const displaySessionPresentation = fs.readFileSync('src/features/seasonal/hamper/DisplayHamperSessionPresentation.tsx', 'utf8');
 const displayDecisionPresentation = fs.readFileSync('src/features/seasonal/hamper/DisplayHamperDecisionPresentation.tsx', 'utf8');
 const displayView = [displayController, displayPresentation].join('\n');
@@ -101,7 +103,11 @@ assert.match(displaySearchPresentation, /export function DisplaySearchMobileResu
 assert.match(displaySearchPresentation, /Hết hàng/);
 assert.doesNotMatch(displayView, /describeStock\(product\.stock\)/);
 assert.match(displaySearchPresentation, /data-display-stock-value/);
-assert.match(displayView, /data-stock-state=\{stockTone\(detail\.stock\)\}/);
+assert.match(displayProductDetailContent, /data-stock-state=\{stockTone\(d\.stock\)\}/);
+assert.match(displayProductDetailContent, /display-hamper__sheet--detail-desktop/);
+assert.match(displayProductDetailContent, /display-hamper__sheet--detail-mobile/);
+assert.match(displayDetailPlatformCss, /display-hamper__detail-scroll-content--desktop/);
+assert.match(displayDetailPlatformCss, /display-hamper__detail-scroll-content--mobile/);
 assert.match(displayView, /before\.note !== current\.note/);
 assert.match(displaySearchPresentation, /data-display-promotion-note/);
 assert.match(displaySearchPresentation, /data-display-result-id/);
