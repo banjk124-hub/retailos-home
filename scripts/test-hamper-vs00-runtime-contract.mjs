@@ -115,9 +115,9 @@ assert.match(displayView, /resultMotionRef/);
 assert.match(displayView, /detailDialogRef/);
 assert.match(displayView, /await closeProductDetail\(false\)/);
 assert.match(displayView, /addAccepted/);
-assert.match(displayView, /detail\.stock <= 0/); // Availability is represented in the Add control, not a persistent warning panel.
-assert.match(displayView, /className=\{.*is-blocked/);
-assert.match(displayView, /aria-label=\{detailUnavailable \? 'Không còn trong snapshot'/);
+assert.match(displayProductDetailContent, /p\.detail\.stock<=0/); // Availability is represented in the Add control, not a persistent warning panel.
+assert.match(displayProductDetailContent, /is-blocked/);
+assert.match(displayProductDetailContent, /p\.detailUnavailable\?'Không còn trong snapshot'/);
 assert.doesNotMatch(displayView, /display-hamper__add-state/);
 assert.doesNotMatch(displayCss, /display-hamper__add-state/);
 assert.match(displayView, /closeDisplayOverlay/);
