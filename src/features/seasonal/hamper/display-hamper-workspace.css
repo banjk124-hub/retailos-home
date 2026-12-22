@@ -1055,7 +1055,6 @@
 .display-hamper__sheet [data-detail-motion="stock-card"] { animation: detail-card-arrive 300ms cubic-bezier(.2,.82,.18,1) calc(var(--detail-content-start) + 125ms) both; }
 .display-hamper__sheet [data-detail-motion="program-tags"] { animation: detail-tag-arrive 230ms cubic-bezier(.2,.82,.18,1) calc(var(--detail-content-start) + 155ms) both; }
 .display-hamper__sheet [data-detail-motion="promotion-context"] { animation: detail-context-arrive 190ms ease calc(var(--detail-content-start) + 185ms) both; }
-.display-hamper__sheet [data-detail-motion="disclosure-trigger"] { animation: detail-context-arrive 190ms ease calc(var(--detail-content-start) + 210ms) both; }
 .display-hamper__sheet [data-detail-motion="primary-action"] { animation: detail-action-arrive 220ms cubic-bezier(.2,.82,.18,1) calc(var(--detail-content-start) + 240ms) both; }
 .display-hamper__detail-dialog[data-detail-closing="true"] .display-hamper__sheet [data-detail-motion] { animation: none !important; will-change: auto; }
 @media (prefers-reduced-motion: reduce) {
