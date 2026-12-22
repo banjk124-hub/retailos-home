@@ -1899,7 +1899,7 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
     const quantity = state.querySelector<HTMLElement>('.display-hamper__stock-quantity-tag')!.getBoundingClientRect();
     return {
       columnLabelDelta: Math.abs(priceLabel.top - stockLabel.top),
-      stateLineDelta: Math.abs(stateLabel.top - quantity.top),
+      stateLineCenterDelta: Math.abs((stateLabel.top + stateLabel.height / 2) - (quantity.top + quantity.height / 2)),
       stateLineHeight: state.getBoundingClientRect().height,
       stockColumnAlign: getComputedStyle(dialog.querySelector('.display-hamper__detail-price')!).alignItems,
     };
