@@ -1,0 +1,55 @@
+/* VS-01B-03 / Slice D–E — platform-authored Product Detail surfaces.
+   The two layouts share business values and lifecycle, not their visual hierarchy. */
+.display-hamper__sheet--detail-desktop{display:flex;flex-direction:column;gap:0;max-height:min(78dvh,720px);padding:26px 30px 22px;border:1px solid var(--display-surface-edge,#ead9c7);border-radius:22px;background:var(--display-surface-primary,#fffaf4);box-shadow:0 24px 70px rgba(55,31,25,.2);overflow:hidden}
+.display-hamper__detail-desktop-header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;min-width:0;padding:0 54px 18px 0;border-bottom:1px solid var(--display-surface-divider,#eee3d8)}
+.display-hamper__detail-desktop-header h2{max-width:100%;margin:6px 0 0;font-size:clamp(22px,2vw,28px);line-height:1.2;overflow-wrap:anywhere}
+.display-hamper__detail-desktop-header>span:last-child{flex:0 0 auto;padding:5px 8px;border-radius:5px;background:#f5eee5;color:#9b806d;font-size:8px;font-weight:800;letter-spacing:.12em}
+.display-hamper__sheet--detail-desktop .display-hamper__sheet-handle{display:none}
+.display-hamper__sheet--detail-desktop .display-hamper__sheet-close{top:22px;right:22px;width:36px;height:36px}
+.display-hamper__detail-scroll-content--desktop{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);align-content:start;gap:18px 24px;min-height:0;padding-top:18px;overflow:auto}
+.display-hamper__detail-desktop-identity{grid-column:1;min-width:0}
+.display-hamper__detail-desktop-identity .display-hamper__detail-identifiers{display:grid;gap:12px;padding:2px 0 0;border:0}
+.display-hamper__detail-desktop-identity .display-hamper__detail-identifiers span{gap:5px;font-size:10px}
+.display-hamper__detail-desktop-identity .display-hamper__detail-identifiers b{font-size:12px;overflow-wrap:anywhere}
+.display-hamper__detail-desktop-commercial{grid-column:2;grid-row:1 / span 2;min-width:0;padding-left:22px;border-left:1px solid var(--display-surface-divider,#eee3d8)}
+.display-hamper__detail-desktop-commercial .display-hamper__detail-price{grid-template-columns:minmax(0,1fr) minmax(0,.8fr);align-items:start;gap:14px;margin:0;padding:0}
+.display-hamper__detail-desktop-commercial .display-hamper__detail-price-value,.display-hamper__detail-desktop-commercial .display-hamper__detail-stock{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+.display-hamper__detail-desktop-commercial .display-hamper__detail-price-value>span,.display-hamper__detail-desktop-commercial .display-hamper__detail-stock>span{color:var(--display-ink-tertiary,#927f72);font-size:10px;font-weight:650}
+.display-hamper__detail-desktop-commercial .display-hamper__detail-price-tag{margin:0;padding:7px 10px;border-color:rgba(113,50,58,.16);border-radius:8px;background:#fffdf9;font-size:clamp(18px,1.6vw,22px)}
+.display-hamper__detail-desktop-commercial .display-hamper__detail-stock strong{font-size:17px}
+.display-hamper__detail-desktop-commercial .display-hamper__stock-quantity-tag,.display-hamper__detail-desktop-commercial .display-hamper__stock-state-tag{min-height:25px;padding:4px 9px;border:0;border-radius:6px;background:var(--display-stock-quantity-surface,#edf1e8);font-size:11px}
+.display-hamper__detail-desktop-commercial .display-hamper__stock-state-tag.is-out-of-stock{background:#f6e8e5;color:#a3474c}
+.display-hamper__detail-desktop-commercial .display-hamper__detail-program-tags{justify-content:flex-start;margin-top:0}
+.display-hamper__detail-desktop-commercial .display-hamper__program-tag{min-height:20px;border:0;border-radius:5px;font-size:9px}
+.display-hamper__detail-desktop-commercial .display-hamper__discount-detail{font-size:10px}
+.display-hamper__detail-desktop-commercial .display-hamper__promotion-note{margin:12px 0 0;font-size:10px;line-height:1.45}
+.display-hamper__sheet--detail-desktop .display-hamper__detail-disclosure{grid-column:1/-1;margin-top:2px}
+.display-hamper__sheet--detail-desktop .display-hamper__detail-add{flex:0 0 auto;margin-top:16px;padding-top:16px;border-top:1px solid var(--display-surface-divider,#eee3d8)}
+.display-hamper__sheet--detail-desktop .display-hamper__quantity button{width:38px;height:38px}
+.display-hamper__sheet--detail-desktop .display-hamper__add{min-height:44px}
+.display-hamper__sheet--detail-mobile{display:flex;flex-direction:column;gap:0;min-height:0;overflow:hidden}
+.display-hamper__detail-scroll-content--mobile{flex:0 1 auto;min-height:0;min-width:0}\n.display-hamper__detail-mobile-header{padding-right:38px}
+.display-hamper__detail-mobile-header h2{max-width:100%;margin:7px 0 14px;font-size:clamp(21px,5.6vw,25px);line-height:1.2;overflow-wrap:anywhere}
+.display-hamper__sheet--detail-mobile .display-hamper__detail-identifiers{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:8px 14px;padding:12px 0}
+.display-hamper__sheet--detail-mobile .display-hamper__detail-identifiers span{min-width:0;font-size:10px}
+.display-hamper__sheet--detail-mobile .display-hamper__detail-identifiers b{font-size:11px;overflow-wrap:anywhere}
+.display-hamper__detail-mobile-commercial{margin-top:2px;padding:14px 0 15px;border-bottom:1px solid var(--display-surface-divider,#eee3d8)}
+.display-hamper__detail-mobile-commercial .display-hamper__detail-price{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:0;padding:0}
+.display-hamper__detail-mobile-commercial .display-hamper__detail-price-value,.display-hamper__detail-mobile-commercial .display-hamper__detail-stock{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0}
+.display-hamper__detail-mobile-commercial .display-hamper__detail-price-value>span,.display-hamper__detail-mobile-commercial .display-hamper__detail-stock>span{font-size:10px;color:var(--display-ink-tertiary,#927f72)}
+.display-hamper__detail-mobile-commercial .display-hamper__detail-price-tag{margin:0;padding:6px 8px;border-radius:7px;font-size:clamp(17px,4.8vw,20px)}
+.display-hamper__detail-mobile-commercial .display-hamper__detail-stock strong{font-size:clamp(15px,4.3vw,18px)}
+.display-hamper__detail-mobile-commercial .display-hamper__stock-quantity-tag,.display-hamper__detail-mobile-commercial .display-hamper__stock-state-tag{min-height:23px;padding:3px 8px;border:0;border-radius:5px;background:var(--display-stock-quantity-surface,#edf1e8);font-size:10px}
+.display-hamper__detail-mobile-commercial .display-hamper__stock-state-tag.is-out-of-stock{background:#f6e8e5;color:#a3474c}
+.display-hamper__detail-mobile-commercial .display-hamper__detail-program-tags{justify-content:flex-start;margin-top:0}
+.display-hamper__detail-mobile-commercial .display-hamper__program-tag{min-height:19px;padding:3px 6px;border:0;border-radius:4px;font-size:8px}
+.display-hamper__detail-mobile-commercial .display-hamper__discount-detail{font-size:9px}
+.display-hamper__detail-mobile-commercial .display-hamper__promotion-note{margin:9px 0 0;font-size:10px;line-height:1.4}
+.display-hamper__sheet--detail-mobile .display-hamper__detail-disclosure{margin-top:0}
+.display-hamper__sheet--detail-mobile .display-hamper__detail-add{flex:0 0 auto;margin-top:auto;padding-top:14px;border-top:1px solid var(--display-surface-divider,#eee3d8)}
+.display-hamper__sheet--detail-mobile .display-hamper__quantity button{width:38px;height:38px}
+.display-hamper__sheet--detail-mobile .display-hamper__add{min-height:44px}
+.display-hamper__sheet [data-detail-motion="price-group"]{animation:detail-price-arrive 280ms cubic-bezier(.2,.82,.18,1) calc(var(--detail-content-start) + 75ms) both}
+.display-hamper__sheet [data-detail-motion="stock-group"]{animation:detail-context-arrive 190ms ease calc(var(--detail-content-start) + 110ms) both}
+@media(max-width:380px){.display-hamper__sheet--detail-mobile{padding-inline:16px}.display-hamper__detail-mobile-commercial .display-hamper__detail-price{gap:7px}.display-hamper__detail-mobile-commercial .display-hamper__detail-price-tag{padding:5px 6px;font-size:16px}}
+@media(prefers-reduced-motion:reduce){.display-hamper__sheet [data-detail-motion="price-group"],.display-hamper__sheet [data-detail-motion="stock-group"]{animation:none!important}}

@@ -1,10 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type Ref, type SetStateAction } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, Barcode, Check, ChevronRight, Minus, Plus, Search, Trash2, X } from 'lucide-react';
+import './display-hamper-surface-tokens.css';
+import { ArrowLeft, Barcode, ChevronRight, Search, Trash2, X } from 'lucide-react';
 import type { RetailPlatform } from '../../../shared/platform/platformCapabilities';
 import type { CameraLeaseRequest } from '../../../shared/services/cameraSession';
 import { DisplaySeasonalScanner } from './DisplaySeasonalScanner';
 import { DisplayHamperDetailPresentation } from './DisplayHamperDetailPresentation';
+import { DisplayHamperProductDetailContent } from './DisplayHamperProductDetailContent';
+import './display-hamper-detail-platform.css';
+import { DisplaySearchDesktopResult, DisplaySearchMobileResult } from './DisplayHamperSearchPresentation';
 import { DisplayHamperSessionPresentation } from './DisplayHamperSessionPresentation';
 import { DisplayHamperDecisionPresentation } from './DisplayHamperDecisionPresentation';
 import { calculateDisplayComposition } from './displayWorkingState';
@@ -86,14 +90,6 @@ function money(value: number): string {
 function describeStock(stock: number | null): string {
   if (stock === null) return 'Tồn chưa rõ';
   return stock > 0 ? 'Còn hàng' : 'Hết hàng';
-}
-
-function formatStockQuantity(stock: number): string {
-  return new Intl.NumberFormat('vi-VN').format(stock);
-}
-
-function stockTone(stock: number | null): string {
-  return stock === null ? 'is-unknown' : stock > 0 ? 'is-in-stock' : 'is-out-of-stock';
 }
 
 function describeSession(state: DisplayWorkingState): string {
@@ -197,26 +193,10 @@ function DisplayHamperExperienceView({
           {catalogState === 'error' && <div className="display-hamper__state is-error"><strong>Không thể đọc danh mục</strong><span>{catalogError}</span><button type="button" onClick={() => void loadCatalog()}>Thử đọc lại</button></div>}
           {catalogState === 'ready' && !query.trim() && <div className="display-hamper__empty-search"><Search size={25} /><strong>Bắt đầu bằng một thông tin bạn biết</strong><span>Nhập một phần tên, mã barcode, Goldcode hoặc chi tiết sản phẩm. Kết quả sẽ được xếp theo mức độ phù hợp.</span></div>}
           {catalogState === 'ready' && query.trim() && results.length === 0 && <div className="display-hamper__empty-search"><strong>Không tìm thấy kết quả phù hợp</strong><span>Thử một phần tên khác hoặc quét barcode trực tiếp.</span></div>}
-          {catalogState === 'ready' && results.length > 0 && <div ref={resultsRef} className="display-hamper__results" aria-live="polite">
-            {results.map((product, index) => <button type="button" className="display-hamper__result" key={product.rowId}
-              data-display-reveal="product" data-product-index={index} data-display-result-id={product.rowId}
-              data-display-price={product.displayPrice.effectiveUnitPrice ?? 'unresolved'} data-display-stock={product.stock ?? 'unknown'} data-display-promotion-note={product.displayPrice.promotionNote ?? ''}
-              onClick={() => openProductDetailFromResult(product)}>
-              <span className="display-hamper__result-number">{String(index + 1).padStart(2, '0')}</span>
-              <span className="display-hamper__result-copy"><strong>{product.name}</strong><small>{product.goldcode} {product.barcode ? '· ' + product.barcode : ''}</small><span>{product.source || 'Nguồn Seasonal'}{product.identityAmbiguous ? ' · Định danh trùng cần xác minh' : ''}</span></span>
-              <span className="display-hamper__result-meta">
-                <span className="display-hamper__price-tag" data-display-price-value>{product.displayPrice.effectiveUnitPrice === null ? 'Chưa rõ giá' : money(product.displayPrice.effectiveUnitPrice)}</span>
-                {product.displayPrice.presentation === 'discount' && product.displayPrice.discountPercentage !== null && product.displayPrice.regularUnitPrice !== null
-                  && <small className="display-hamper__discount">-{product.displayPrice.discountPercentage}% · <s>{money(product.displayPrice.regularUnitPrice)}</s></small>}
-                {product.displayPrice.programTags.length > 0 && <span className="display-hamper__program-tags" data-display-program-tags>{product.displayPrice.programTags.map((tag) => <small className="display-hamper__program-tag" key={tag}>{tag}</small>)}</span>}
-                {product.displayPrice.promotionNote
-                  && <small className="display-hamper__promotion-note-inline" data-display-promotion-note-value>{product.displayPrice.promotionNote}</small>}
-                {product.stock !== null && product.stock > 0 && <><small className="display-hamper__stock-status is-in-stock" data-display-stock-value>Còn hàng</small><small className="display-hamper__stock-quantity-tag">{formatStockQuantity(product.stock)}</small></>}
-                {product.stock === 0 && <small className="display-hamper__stock-state-tag is-out-of-stock" data-display-stock-value>Hết hàng</small>}
-                {product.stock === null && <small className="display-hamper__stock-status is-unknown" data-display-stock-value>Tồn chưa rõ</small>}
-              </span>
-              <ChevronRight size={17} />
-            </button>)}
+          {catalogState === 'ready' && results.length > 0 && <div ref={resultsRef} className={'display-hamper__results display-search-results display-search-results--' + platform} aria-live="polite">
+            {results.map((product, index) => platform === 'mobile'
+              ? <DisplaySearchMobileResult key={product.rowId} product={product} index={index} onOpen={openProductDetailFromResult} />
+              : <DisplaySearchDesktopResult key={product.rowId} product={product} index={index} onOpen={openProductDetailFromResult} />)}
           </div>}
         </section>
 
@@ -277,58 +257,7 @@ function DisplayHamperExperienceView({
         basket={hasBasket ? <div ref={detailBasketOutletRef} className="display-hamper__basket-portal-outlet" /> : null}
         close={requestDetailClose}
         covered={reviewOpen}
-        content={
-        <div className="display-hamper__sheet">
-        <div className="display-hamper__sheet-handle" />
-        <button type="button" className="display-hamper__sheet-close" data-dialog-initial-focus onClick={requestDetailClose} aria-label="Đóng chi tiết"><X size={18} /></button>
-        <div className="display-hamper__detail-scroll-content">
-        <span className="display-hamper__detail-kicker" data-detail-motion="context">PRODUCT DETAIL · {detail.source || 'SEASONAL'}</span>
-        <h2 id="display-detail-title" data-detail-motion="product-name">{detail.name}</h2>
-        <div className="display-hamper__detail-identifiers" data-detail-motion="identifiers"><span>Goldcode <b data-detail-motion="code-value">{detail.goldcode || '—'}</b></span><span>Barcode <b data-detail-motion="code-value">{detail.barcode || '—'}</b></span></div>
-        <div className="display-hamper__detail-price" data-detail-motion="commercial-facts" data-price-state={detail.displayPrice.presentation} data-stock-state={stockTone(detail.stock)}>
-          <div>
-            <span>{detail.displayPrice.presentation === 'discount' ? 'Giá chương trình' : detail.displayPrice.presentation === 'special' ? 'Giá thường' : 'Giá bán'}</span>
-            <strong className="display-hamper__detail-price-tag" data-detail-motion="price-value">{detail.displayPrice.effectiveUnitPrice === null ? 'Chưa xác định' : money(detail.displayPrice.effectiveUnitPrice)}</strong>
-            {detail.displayPrice.presentation === 'discount' && detail.displayPrice.discountPercentage !== null && detail.displayPrice.regularUnitPrice !== null
-              && <small className="display-hamper__discount-detail"><s>{money(detail.displayPrice.regularUnitPrice)}</s> · Giảm {detail.displayPrice.discountPercentage}%</small>}
-            {detail.displayPrice.programTags.length > 0 && <div className="display-hamper__program-tags display-hamper__detail-program-tags" data-detail-motion="program-tags">{detail.displayPrice.programTags.map((tag) => <small className="display-hamper__program-tag" key={tag}>{tag}</small>)}</div>}
-          </div>
-          <div className="display-hamper__detail-stock">
-            <span>Tình trạng hàng</span>
-            {detail.stock !== null && detail.stock > 0 && <><strong className="is-in-stock" data-detail-motion="stock-state">Còn hàng</strong><b className="display-hamper__stock-quantity-tag">{formatStockQuantity(detail.stock)}</b></>}
-            {detail.stock === 0 && <strong className="display-hamper__stock-state-tag is-out-of-stock" data-detail-motion="stock-state">Hết hàng</strong>}
-            {detail.stock === null && <strong className="is-unknown" data-detail-motion="stock-state">Tồn chưa rõ</strong>}
-          </div>
-        </div>
-        {detail.displayPrice.promotionNote && <p className="display-hamper__promotion-note" data-detail-motion="promotion-context">{detail.displayPrice.promotionNote}</p>}
-        {(detail.information || detail.sourceUpdatedAt || detail.identityMode || detail.displayPrice.raw) && <details key={detail.rowId} className="display-hamper__detail-disclosure" data-detail-motion="disclosure-trigger">
-          <summary><span>Thông tin bổ sung</span><small>Chi tiết nguồn, định danh và mô tả sản phẩm</small></summary>
-          <div className="display-hamper__detail-disclosure-content">
-            {detail.information && <section className="display-hamper__detail-information"><span>THÔNG TIN SẢN PHẨM</span><p>{detail.information}</p></section>}
-            {detail.displayPrice.raw && <details className="display-hamper__source-price"><summary>Thông tin giá nguồn</summary><p>{detail.displayPrice.raw}</p></details>}
-            <div className="display-hamper__detail-source"><span>Cập nhật nguồn</span><b>{detail.sourceUpdatedAt || 'Không có thông tin'}</b><span>Định danh</span><b>{detail.identityAmbiguous ? 'Chưa đủ duy nhất · Không thể chọn' : detail.identityMode}</b></div>
-          </div>
-        </details>}
-        </div>
-        <div className="display-hamper__detail-add" data-detail-motion="primary-action">
-          <div className="display-hamper__quantity"><button type="button" onClick={() => setDetailQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng"><Minus size={14} /></button><b>{detailQuantity}</b><button type="button" onClick={() => setDetailQuantity((value) => value + 1)} aria-label="Tăng số lượng"><Plus size={14} /></button></div>
-          <div className="display-hamper__add-control">
-            <button
-              ref={addButtonRef}
-              type="button"
-              className={'display-hamper__add' + (addAccepted ? ' is-accepted' : '') + (detailUnavailable || detail.identityAmbiguous || detail.stock === null || detail.stock <= 0 ? ' is-blocked' : '')}
-              disabled={detailUnavailable || detail.identityAmbiguous || detail.stock === null || detail.stock <= 0}
-              aria-label={detailUnavailable ? 'Không còn trong snapshot' : detail.identityAmbiguous ? 'Cần xác minh định danh' : detail.stock === null ? 'Chưa có dữ liệu tồn' : detail.stock <= 0 ? 'Hết hàng' : addAccepted ? 'Đã thêm vào Giỏ Hamper' : 'Thêm vào Giỏ Hamper'}
-              title={detailUnavailable ? 'Đóng chi tiết và tìm lại sản phẩm từ nguồn hiện tại.' : detail.identityAmbiguous ? 'Không tự chọn hoặc gộp dòng hàng trùng định danh.' : detail.stock === null ? 'Tồn kho chưa xác định; hệ thống không tự suy diễn là còn hàng.' : detail.stock <= 0 ? 'Tồn snapshot bằng 0; không thể thêm mới.' : undefined}
-              onClick={() => void addToHamper()}
-            >
-              <span className="display-hamper__add-icon">{detailUnavailable || detail.identityAmbiguous || detail.stock === null || detail.stock <= 0 ? <X size={16} /> : addAccepted ? <Check size={16} /> : <Plus size={16} />}</span>
-              <span>{detailUnavailable ? 'Không còn trong snapshot' : detail.identityAmbiguous ? 'Cần xác minh định danh' : detail.stock === null ? 'Chưa rõ tồn kho' : detail.stock <= 0 ? 'Hết hàng' : addAccepted ? 'Đã thêm vào Giỏ Hamper' : 'Thêm vào Giỏ Hamper'}</span>
-            </button>
-          </div>
-        </div>
-        </div>
-        }
+        content={<DisplayHamperProductDetailContent platform={platform} detail={detail} quantity={detailQuantity} setQuantity={setDetailQuantity} addButtonRef={addButtonRef} addAccepted={addAccepted} detailUnavailable={detailUnavailable} addToHamper={addToHamper} close={requestDetailClose} />}
       />}
 
       {reviewOpen && <DisplayHamperDecisionPresentation platform={platform} kind="review" dialogRef={reviewDialogRef} labelledBy="display-review-title" onBackdropDismiss={() => void closeReview()}>
