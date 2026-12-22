@@ -27,7 +27,7 @@ function PriceContext({ product }: { product: DisplayProduct }) {
         <ProgramMarkers product={product} />
       </span>
       {product.displayPrice.presentation === 'discount' && product.displayPrice.discountPercentage !== null && product.displayPrice.regularUnitPrice !== null && (
-        <small className="display-search-result__discount display-hamper__discount">-{product.displayPrice.discountPercentage}% · <s>{money(product.displayPrice.regularUnitPrice)}</s></small>
+        <small className="display-search-result__discount display-hamper__discount" data-price-reference><s>{money(product.displayPrice.regularUnitPrice)}</s><b className="display-hamper__discount-rate">−{product.displayPrice.discountPercentage}%</b></small>
       )}
     </>
   );
@@ -61,7 +61,11 @@ function Commercial({ product }: { product: DisplayProduct }) {
     <span className="display-search-result__commercial">
       <span className="display-search-result__price-line"><PriceContext product={product} /></span>
       <span className="display-search-result__stock-line"><Availability product={product} /></span>
-      {product.displayPrice.promotionNote && <small className="display-search-result__note" data-display-promotion-note-value>{product.displayPrice.promotionNote}</small>}
+      {product.displayPrice.presentation === 'special' && product.displayPrice.promotionNote && (
+        <span className="display-search-result__special-promotion display-hamper__special-promotion" data-special-promotion-surface data-display-promotion-note-value>
+          <small>ĐIỀU KIỆN</small><span>{product.displayPrice.promotionNote}</span>
+        </span>
+      )}
     </span>
   );
 }
