@@ -929,10 +929,14 @@ test('Hamper Mobile Detail separates a never-started session from an active Bask
   await search.fill('HMP PHASE 2B PRODUCT');
   const first = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
   await expect(first).toBeVisible();
+  await expect(first.locator('.display-hamper__result-price-card')).toBeVisible();
+  await expect(first.locator('.display-hamper__stock-card')).toBeVisible();
   await first.click();
 
   let detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
+  await expect(detail.locator('.display-hamper__detail-price-card')).toBeVisible();
+  await expect(detail.locator('.display-hamper__detail-stock-card')).toBeVisible();
   // Geometry is a stable-state contract. The Mobile Sheet and its semantic
   // children have staggered entrance animations; getBoundingClientRect includes
   // their in-flight transforms and can report a temporary visual position
