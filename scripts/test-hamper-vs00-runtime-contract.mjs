@@ -12,6 +12,8 @@ const displaySearchPresentation = fs.readFileSync('src/features/seasonal/hamper/
 const displayDetailPresentation = fs.readFileSync('src/features/seasonal/hamper/DisplayHamperDetailPresentation.tsx', 'utf8');
 const displayProductDetailContent = fs.readFileSync('src/features/seasonal/hamper/DisplayHamperProductDetailContent.tsx', 'utf8');
 const displayDetailPlatformCss = fs.readFileSync('src/features/seasonal/hamper/display-hamper-detail-platform.css', 'utf8');
+const displaySearchDesktopCss = fs.readFileSync('src/features/seasonal/hamper/display-search-desktop.css', 'utf8');
+const displaySearchMobileCss = fs.readFileSync('src/features/seasonal/hamper/display-search-mobile.css', 'utf8');
 const displaySessionPresentation = fs.readFileSync('src/features/seasonal/hamper/DisplayHamperSessionPresentation.tsx', 'utf8');
 const displayDecisionPresentation = fs.readFileSync('src/features/seasonal/hamper/DisplayHamperDecisionPresentation.tsx', 'utf8');
 const displayView = [displayController, displayPresentation].join('\n');
@@ -103,11 +105,22 @@ assert.match(displaySearchPresentation, /export function DisplaySearchMobileResu
 assert.match(displaySearchPresentation, /Hết hàng/);
 assert.doesNotMatch(displayView, /describeStock\(product\.stock\)/);
 assert.match(displaySearchPresentation, /data-display-stock-value/);
-assert.match(displayProductDetailContent, /data-stock-state=\{stockTone\(d\.stock\)\}/);
+assert.match(displayProductDetailContent, /data-stock-state=\{stockTone\(detail\.stock\)\}/);
 assert.match(displayProductDetailContent, /display-hamper__sheet--detail-desktop/);
 assert.match(displayProductDetailContent, /display-hamper__sheet--detail-mobile/);
 assert.match(displayDetailPlatformCss, /display-hamper__detail-scroll-content--desktop/);
 assert.match(displayDetailPlatformCss, /display-hamper__detail-scroll-content--mobile/);
+assert.match(displayProductDetailContent, /data-stock-value-layout="inline"/);
+assert.match(displayProductDetailContent, /display-hamper__detail-stock-value/);
+assert.match(displayProductDetailContent, /display-hamper__price-anchor/);
+assert.match(displayProductDetailContent, /data-program-tag-anchor/);
+assert.match(displaySearchPresentation, /display-search-result__price-anchor/);
+assert.match(displaySearchPresentation, /data-program-tag-anchor/);
+assert.match(displayDetailPlatformCss, /detail-stock-value strong\{font-size:13px/);
+assert.match(displayDetailPlatformCss, /detail-stock-value \.display-hamper__stock-quantity-tag\{[^}]*font-size:15px/);
+assert.match(displaySearchDesktopCss, /display-search-result__price-programs/);
+assert.match(displaySearchMobileCss, /display-search-result__price-programs/);
+assert.equal(displayDetailPlatformCss.includes('\\n.display-hamper__detail-mobile-header'), false);
 assert.match(displayView, /before\.note !== current\.note/);
 assert.match(displaySearchPresentation, /data-display-promotion-note/);
 assert.match(displaySearchPresentation, /data-display-result-id/);
@@ -115,9 +128,9 @@ assert.match(displayView, /resultMotionRef/);
 assert.match(displayView, /detailDialogRef/);
 assert.match(displayView, /await closeProductDetail\(false\)/);
 assert.match(displayView, /addAccepted/);
-assert.match(displayProductDetailContent, /p\.detail\.stock<=0/); // Availability is represented in the Add control, not a persistent warning panel.
+assert.match(displayProductDetailContent, /props\.detail\.stock\s*<=\s*0/); // Availability is represented in the Add control, not a persistent warning panel.
 assert.match(displayProductDetailContent, /is-blocked/);
-assert.match(displayProductDetailContent, /p\.detailUnavailable\?'Không còn trong snapshot'/);
+assert.match(displayProductDetailContent, /props\.detailUnavailable\s*\?\s*'Không còn trong snapshot'/);
 assert.doesNotMatch(displayView, /display-hamper__add-state/);
 assert.doesNotMatch(displayCss, /display-hamper__add-state/);
 assert.match(displayView, /closeDisplayOverlay/);

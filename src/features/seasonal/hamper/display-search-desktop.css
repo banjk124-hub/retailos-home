@@ -22,3 +22,14 @@
 .display-hamper[data-platform="desktop"] .display-search-result__chevron{color:#b39b88}
 @media(max-width:900px){.display-hamper[data-platform="desktop"] .display-search-result--desktop{grid-template-columns:24px minmax(0,1fr) minmax(170px,31%) 16px;gap:9px;padding-inline:12px}.display-hamper[data-platform="desktop"] .display-search-result__price{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.display-hamper[data-platform="desktop"] .display-search-result--desktop{transition:none}}
+
+/* Program markers are attached to the price anchor, not laid out as a peer tag. */
+.display-hamper[data-platform="desktop"] .display-search-result__price-anchor{margin-right:5px}
+.display-hamper[data-platform="desktop"] .display-search-result__price-programs{max-width:min(190px,calc(100% - 4px))}
+.display-hamper[data-platform="desktop"] .display-search-result__price-programs .display-hamper__program-tag{font-size:8px;min-height:14px}
+.display-hamper[data-platform="desktop"] .display-search-result__price-line{align-items:center;column-gap:7px;row-gap:6px}
+.display-hamper[data-platform="desktop"] .display-search-result__commercial{gap:6px}
+.display-hamper[data-platform="desktop"] .display-search-result--desktop{grid-template-columns:28px minmax(0,1fr) minmax(175px,min(32%,300px)) 16px;gap:clamp(9px,1vw,14px);padding:12px 14px}
+@media(max-width:900px){
+ .display-hamper[data-platform="desktop"] .display-search-result--desktop{grid-template-columns:22px minmax(0,1fr) minmax(158px,34%) 16px;gap:8px;padding-inline:10px}
+}
