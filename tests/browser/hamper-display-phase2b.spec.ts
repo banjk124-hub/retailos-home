@@ -2012,6 +2012,19 @@ test('Hamper special conditional promotion is distinct from a discount in Search
   await expect(result.locator('[data-program-tag-anchor]')).toContainText('CTKM');
   await expect(result.locator('[data-special-promotion-surface]')).toContainText('MUA 2 TẶNG 1');
   await expect(result.locator('.display-search-result__discount')).toHaveCount(0);
+  const searchStock = await result.locator('.display-search-result__availability').evaluate((row) => {
+    const state = row.querySelector<HTMLElement>('.display-hamper__stock-status')!;
+    const quantity = row.querySelector<HTMLElement>('.display-hamper__stock-quantity-tag')!;
+    const stateRect = state.getBoundingClientRect();
+    const quantityRect = quantity.getBoundingClientRect();
+    return {
+      centerDelta: Math.abs((stateRect.top + stateRect.height / 2) - (quantityRect.top + quantityRect.height / 2)),
+      stateSize: Number.parseFloat(getComputedStyle(state).fontSize),
+      quantitySize: Number.parseFloat(getComputedStyle(quantity).fontSize),
+    };
+  });
+  expect(searchStock.centerDelta, 'Search stock label and quantity remain on one line').toBeLessThanOrEqual(2);
+  expect(searchStock.quantitySize, 'Search stock quantity is the visual anchor').toBeGreaterThan(searchStock.stateSize);
   await result.click();
 
   const detail = page.getByRole('dialog', { name: 'HMP PHASE 2B PRODUCT SPECIAL OFFER' });
@@ -2020,4 +2033,23 @@ test('Hamper special conditional promotion is distinct from a discount in Search
   await expect(detail.locator('[data-special-promotion-surface]')).toContainText('MUA 2 TẶNG 1');
   await expect(detail.locator('.display-hamper__discount-detail')).toHaveCount(0);
   await expect(detail.locator('.display-hamper__detail-price-value')).toContainText('Giá áp dụng');
+  const detailStock = await detail.locator('.display-hamper__detail-stock-value').evaluate((row) => {
+    const state = row.querySelector<HTMLElement>('[data-detail-motion="stock-state"]')!;
+    const quantity = row.querySelector<HTMLElement>('.display-hamper__stock-quantity-tag')!;
+    const stateRect = state.getBoundingClientRect();
+    const quantityRect = quantity.getBoundingClientRect();
+    return {
+      centerDelta: Math.abs((stateRect.top + stateRect.height / 2) - (quantityRect.top + quantityRect.height / 2)),
+      stateSize: Number.parseFloat(getComputedStyle(state).fontSize),
+      quantitySize: Number.parseFloat(getComputedStyle(quantity).fontSize),
+    };
+  });
+  expect(detailStock.centerDelta, 'Detail stock label and quantity remain on one line').toBeLessThanOrEqual(2);
+  expect(detailStock.quantitySize, 'Detail stock quantity is the visual anchor').toBeGreaterThan(detailStock.stateSize);
+  const promotion = detail.locator('[data-special-promotion-surface]');
+  const promotionGeometry = await promotion.evaluate((element) => ({
+    width: element.getBoundingClientRect().width,
+    parentWidth: element.parentElement!.getBoundingClientRect().width,
+  }));
+  expect(promotionGeometry.width, 'Special offer context stays within its commercial surface').toBeLessThanOrEqual(promotionGeometry.parentWidth);
 });
