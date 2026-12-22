@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type Ref, type SetStateAction } from 'react';
 import { createPortal } from 'react-dom';
 import './display-hamper-surface-tokens.css';
-import { ArrowLeft, Barcode, Check, ChevronRight, Minus, Plus, Search, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Barcode, ChevronRight, Search, Trash2, X } from 'lucide-react';
 import type { RetailPlatform } from '../../../shared/platform/platformCapabilities';
 import type { CameraLeaseRequest } from '../../../shared/services/cameraSession';
 import { DisplaySeasonalScanner } from './DisplaySeasonalScanner';
@@ -90,14 +90,6 @@ function money(value: number): string {
 function describeStock(stock: number | null): string {
   if (stock === null) return 'Tồn chưa rõ';
   return stock > 0 ? 'Còn hàng' : 'Hết hàng';
-}
-
-function formatStockQuantity(stock: number): string {
-  return new Intl.NumberFormat('vi-VN').format(stock);
-}
-
-function stockTone(stock: number | null): string {
-  return stock === null ? 'is-unknown' : stock > 0 ? 'is-in-stock' : 'is-out-of-stock';
 }
 
 function describeSession(state: DisplayWorkingState): string {
