@@ -463,7 +463,7 @@ async function runHamperJourney(
   const semanticMotion = await detail.evaluate((dialog) => {
     const sheet = dialog.querySelector<HTMLElement>('.display-hamper__sheet')!;
     const name = sheet.querySelector<HTMLElement>('[data-detail-motion="product-name"]')!;
-    const stock = sheet.querySelector<HTMLElement>('[data-detail-motion="stock-card"]')!;
+    const stock = sheet.querySelector<HTMLElement>('[data-detail-motion="stock-state"]')!;
     const toMilliseconds = (value: string) => {
       const amount = Number.parseFloat(value);
       return value.trim().endsWith('ms') ? amount : amount * 1000;
@@ -480,8 +480,8 @@ async function runHamperJourney(
   expect(semanticMotion.semanticDelayMs, platform + ' semantic content waits for the surface')
     .toBeGreaterThanOrEqual(semanticMotion.surfaceDurationMs);
   expect(semanticMotion.stockShadow, platform + ' stock state has no rectangular halo').toBe('none');
-  expect(semanticMotion.stockBorderRadius, platform + ' stock card keeps its own rounded surface').not.toBe('0px');
-  expect(semanticMotion.stockBeforeContent, platform + ' stock card does not add a detached status dot').toBe('none');
+  expect(semanticMotion.stockBorderRadius, platform + ' positive stock remains plain text, not a card').toBe('0px');
+  expect(semanticMotion.stockBeforeContent, platform + ' stock state does not add a detached status dot').toBe('none');
   const detailComposition = await detail.evaluate((dialog) => {
     const rail = dialog.querySelector<HTMLElement>('.display-hamper__detail-basket-rail');
     const content = dialog.querySelector<HTMLElement>('.display-hamper__detail-content');
@@ -1066,7 +1066,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
       productName: animation('[data-detail-motion="product-name"]'),
       identifier: animation('[data-detail-motion="code-value"]'),
       price: animation('[data-detail-motion="price-value"]'),
-      stock: animation('[data-detail-motion="stock-card"]'),
+      stock: animation('[data-detail-motion="stock-state"]'),
       disclosure: (() => {
         const element = sheet.querySelector<HTMLElement>('.display-hamper__detail-disclosure');
         return element ? getComputedStyle(element).animationName : 'missing';
@@ -1083,7 +1083,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   const motionTiming = await detail.evaluate((dialog) => {
     const sheet = dialog.querySelector<HTMLElement>('.display-hamper__sheet')!;
     const name = sheet.querySelector<HTMLElement>('[data-detail-motion="product-name"]')!;
-    const stock = sheet.querySelector<HTMLElement>('[data-detail-motion="stock-card"]')!;
+    const stock = sheet.querySelector<HTMLElement>('[data-detail-motion="stock-state"]')!;
     const toMilliseconds = (value: string) => {
       const amount = Number.parseFloat(value);
       return value.trim().endsWith('ms') ? amount : amount * 1000;
@@ -1100,8 +1100,8 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   expect(motionTiming.contentDelayMs, 'Semantic content waits for the surface transition')
     .toBeGreaterThanOrEqual(motionTiming.surfaceDurationMs);
   expect(motionTiming.stockShadow, 'Stock state does not use a rectangular halo').toBe('none');
-  expect(motionTiming.stockBorderRadius, 'Stock card keeps its own rounded surface').not.toBe('0px');
-  expect(motionTiming.stockBeforeContent, 'Stock card does not render a detached status dot').toBe('none');
+  expect(motionTiming.stockBorderRadius, 'Positive stock remains plain text, not a card').toBe('0px');
+  expect(motionTiming.stockBeforeContent, 'Stock state does not render a detached status dot').toBe('none');
   const basket = detail.locator('.display-hamper-basket');
   const originalBasketNode = await basket.evaluateHandle((node) => node);
   const summary = basket.locator('.display-hamper-basket__summary');
