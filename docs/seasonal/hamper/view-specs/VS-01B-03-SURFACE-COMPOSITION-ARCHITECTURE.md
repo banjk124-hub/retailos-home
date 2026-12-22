@@ -1,0 +1,270 @@
+# VS-01B-03 — Surface Composition & Responsive Design Architecture
+
+**Status:** DESIGN STRUCTURE DEFINED — RUNTIME REFACTOR NOT STARTED  
+**Baseline:** post-PR #411 merge, `ad8e0cba8641541314dccd8e763d4fd54322d22e`  
+**Scope:** Display Product Discovery Search and Product Detail, Desktop and Mobile.  
+**Non-goals:** business rules, parser, data projection, Working State, Basket logic, persistence, navigation and Tablet approval.
+
+## 1. Objective
+
+Create four intentionally different presentation compositions:
+
+1. Desktop Search
+2. Mobile Search
+3. Desktop Product Detail
+4. Mobile Product Detail
+
+All four consume the same typed `DisplayProduct` projection and existing business decisions. They must not share one visual DOM tree rearranged only by breakpoints. Shared code is restricted to semantic formatting primitives; each surface owns hierarchy, grouping, layout, sizing, surface treatment and motion.
+
+The objective is not to add cards. It is to reduce visual noise and make information hierarchy legible through typography, spacing, alignment, contrast and selective surface use.
+
+## 2. Current-state diagnosis
+
+The current compatibility renderer combines Search and Detail in `DisplayHamperExperienceView`. Search uses a fixed multi-column result row. Detail uses a shared content slot and relies mainly on outer sheet geometry for platform differences. The workspace stylesheet contains successive refinement/override layers.
+
+Consequences:
+- Search and Detail inherit the same composition assumptions despite different tasks.
+- Desktop and Mobile mostly resize/reflow rather than owning distinct information architecture.
+- Price, program and stock facts become a loose sequence of tags without a clear semantic group.
+- Repeated borders, backgrounds and radii create nested-card noise.
+- Fixed commercial widths can squeeze product identity or strand content.
+
+Do not solve these causes with another CSS override block.
+
+## 3. Information hierarchy
+
+### Search
+1. Product name — primary identification.
+2. Effective selling price — primary commercial value.
+3. Program marker(s) — secondary classification.
+4. Stock state — operational availability.
+5. Stock quantity — supporting numeric fact.
+6. Goldcode/barcode/source — identity metadata.
+7. Discount reference and promotion note — tertiary context.
+
+### Detail
+1. Product name.
+2. Effective selling price and price context.
+3. Stock state and quantity.
+4. Program marker(s).
+5. Product identifiers.
+6. Supplementary source/product information.
+7. Quantity selector and Add action.
+
+Search is a fast identification surface. Detail is an inspection-and-decision surface. They must not be visually identical or share a commercial layout.
+
+## 4. Four surface view maps
+
+### 4.1 Desktop Search — horizontal editorial row
+
+**Composition**
+- One parent result surface; no nested commercial card.
+- Flexible identity column: product name, then compact identifier/source line.
+- Content-sized commercial region: price anchor; program/discount context; separate availability line.
+- Chevron remains at the far edge and never consumes the commercial text flow.
+
+**Behavior**
+- Identity track uses `minmax(0, 1fr)`; all flexible children use `min-width:0`.
+- Commercial width is content-sized with a max bound, never a rigid fixed width.
+- At narrow Desktop, commercial facts may wrap into two deliberate rows rather than squeezing the name.
+- Long names wrap and row height grows naturally.
+- Long promotion notes remain tertiary and cannot displace price or stock.
+
+**Visual language**
+- Parent row is the only broad surface: warm neutral fill, restrained edge/shadow and one radius family.
+- Price emphasis is typographic first. If backed by a surface, it is small, content-hugging and quieter than the parent.
+- Program labels are text-first micro-annotations with a restrained accent; no individual card border and no button treatment.
+- “Còn hàng” remains plain text. Quantity uses tabular numerals and, only if useful, a soft compact data accent.
+
+### 4.2 Mobile Search — vertical identity + commercial footer
+
+**Composition**
+- Product name first and given the greatest width.
+- Goldcode/barcode/source follows in lower-contrast metadata.
+- Commercial facts form a compact footer below identity, not a right-side mini-dashboard.
+- First line/group: price with adjacent program/discount context.
+- Second line/group: stock state and quantity.
+- Chevron is aligned to the parent edge, outside the commercial text flow.
+
+**Behavior**
+- Never force all commercial facts into one line at 320px.
+- Never shrink product-name typography to preserve a one-line tag cluster.
+- Whole row remains the touch target; internal facts are not controls.
+- No fixed row height or absolutely positioned metadata. Height follows content.
+
+**Visual language**
+- Parent row is the only broad surface.
+- Price uses clear typographic emphasis, not a heavy outlined pill.
+- Program label is a quiet inline accent.
+- Stock state remains readable plain text; quantity is a compact number accent only if it improves scanning.
+- Prefer whitespace and grouping to borders.
+
+### 4.3 Desktop Product Detail — price-weighted two-column inspection
+
+**Composition**
+- Header: context kicker, title and close action.
+- Identifier strip: Goldcode and Barcode in low-emphasis metadata.
+- One commercial region with two semantic columns, not two cards:
+  - Price: label, prominent effective price, reference/discount line, program context.
+  - Availability: label, plain stock state, compact quantity when positive.
+- Supplementary information disclosure below.
+- Quantity and Add in a stable action footer.
+
+**Behavior**
+- Keep Desktop dialog proportions and two-column concept, but use explicit grid areas.
+- Price column receives greater visual weight; columns need not be equal.
+- Program labels wrap within the price column without shifting availability.
+- Content scrolls within Detail; primary actions remain reachable.
+
+**Visual language**
+- Detail sheet is the primary surface.
+- Commercial region is a semantic group, separated by spacing, a subtle divider or tonal shift; do not enclose each column.
+- Price may receive a small inset treatment around the value only.
+- Program labels read as editorial annotations, not buttons.
+- Positive stock is plain text; quantity compact. Zero stock gets one concise status treatment; unknown is neutral.
+
+### 4.4 Mobile Product Detail — vertical decision sheet
+
+**Composition**
+- Sheet header: handle, close action, context kicker and title.
+- Identifiers in a compact two-field row; stack only when narrow or content requires.
+- Price is the first commercial block and dominant value.
+- Program and discount context stay attached to price, never orphaned on another line.
+- Availability follows as a separate block: plain state and compact quantity when positive.
+- Supplementary disclosure follows commercial facts.
+- Quantity and Add remain in the action region.
+
+**Behavior**
+- Do not inherit Desktop's two-column grid.
+- Single-column reading order with deliberate grouping.
+- At 320px, identifiers and commercial context may wrap; no horizontal scroll.
+- Detail content owns vertical scrolling; action footer respects safe-area.
+- With Basket present, preserve existing Detail/Basket geometry, focus and scroll ownership.
+
+**Visual language**
+- Sheet is the dominant surface.
+- Price uses typography and controlled tonal backing, not a large card.
+- Program marker is a small contextual label attached to price.
+- Availability is a clean text group; quantity is secondary and compact.
+- Dividers separate meaningful sections only, not every field.
+
+## 5. Surface system
+
+| Level | Role | Treatment |
+|---|---|---|
+| L0 Canvas | Workspace | Existing seasonal canvas |
+| L1 Primary container | Search row / Detail sheet | One clear boundary and radius family |
+| L2 Semantic group | Commercial facts, identifiers, disclosure | Spacing/divider; not automatically a card |
+| L3 Value emphasis | Price, quantity, program label | Content-sized and low visual weight |
+| L4 Tertiary text | Reference price, source, helper note | Typography/tone only; no surface |
+
+Rules:
+- Never wrap the whole commercial region in a card.
+- Do not apply identical border/background/radius to price, program and quantity.
+- Do not create nested surfaces just to make an item stand out.
+- A micro-surface must hug its content; no full-width quantity strips.
+- Avoid shadows on program labels and numeric quantity.
+- Spacing must express semantic grouping, not decorate every element.
+- State must remain distinguishable without color alone.
+
+## 6. Component architecture
+
+### Presentation roots
+- `DisplayHamperDesktopPresentation`
+- `DisplayHamperMobilePresentation`
+
+The workspace/controller remains the only owner of data, business decisions, state, persistence and callbacks. Roots compose platform-owned surfaces from typed props.
+
+### Search
+- `DisplaySearchDesktop`
+- `DisplaySearchMobile`
+- `DisplaySearchResultIdentity` only if markup/order are truly invariant
+- `DisplaySearchCommercialDesktop`
+- `DisplaySearchCommercialMobile`
+
+Search components do not import Detail layout components.
+
+### Detail
+- `DisplayDetailDesktop`
+- `DisplayDetailMobile`
+- `DisplayDetailHeader` semantic data only; arrangement may differ by platform
+- `DisplayDetailIdentifiersDesktop` / `DisplayDetailIdentifiersMobile`
+- `DisplayDetailCommercialDesktop` / `DisplayDetailCommercialMobile`
+- `DisplayDetailDisclosure`
+- `DisplayDetailActions`
+
+Desktop and Mobile commercial components are intentionally separate. Do not implement them as one two-column component with breakpoint overrides.
+
+### Shared semantic primitives
+- `DisplayMoneyValue`: formats an already-resolved amount.
+- `DisplayProgramMarker`: source-derived program marker; surface owns its visual variant.
+- `DisplayStockLabel`: semantic state text only.
+- `DisplayStockQuantity`: numeric formatting only.
+
+Shared primitives must not own parent layout, width, padding, surface, placement or motion sequence. No component may infer program type, price semantics, stock availability or discount from presentation text.
+
+### CSS ownership
+Create scoped files:
+- `display-search-desktop.css`
+- `display-search-mobile.css`
+- `display-detail-desktop.css`
+- `display-detail-mobile.css`
+- `display-commercial-primitives.css`
+
+Do not append another override block to `display-hamper-workspace.css`. Move rules by component ownership and delete superseded declarations only after screenshot/computed-style parity.
+
+## 7. Motion ownership
+
+- Search: row-level opacity + restrained vertical settle; stagger rows only. Price/program/stock enter with the row. Parent row owns hover/focus feedback.
+- Desktop Detail: one composed dialog entrance; restrained grouped reveal for header, identifiers and commercial region. Disclosure animates its content allocation only. Footer stays stable.
+- Mobile Detail: preserve established bottom-sheet lifecycle; inner content reveals by meaningful groups, not every tag. Disclosure remains reversible and Reduced Motion compliant.
+- Basket/Detail coordinated motion remains owned by the existing composition controller.
+
+Preserve Escape, focus, scroll lock, portal, safe-area and Basket geometry contracts.
+
+## 8. Anti-patterns
+
+Reject: shared Search/Detail DOM rearranged only by breakpoints; fixed commercial widths; large/nested commercial cards; outlined tags for every fact; stretched stock quantity; positive stock as badge/dot; button-like program labels; independent animation on every micro-label; CSS override stacking; business/parser changes for presentation.
+
+## 9. Implementation sequence
+
+A. Tokens and composition contract.  
+B. Search Desktop.  
+C. Search Mobile.  
+D. Detail Desktop.  
+E. Detail Mobile.  
+F. Motion and CSS cleanup.
+
+Each slice must be independently reviewable and reversible. Do not combine all surfaces into one visual rewrite.
+
+## 10. Screenshot acceptance matrix
+
+| ID | Surface | Viewport/state | Pass condition |
+|---|---|---|---|
+| SD-01 | Search Desktop | 1280×720 | Identity/commercial balance; no overflow |
+| SD-02 | Search Desktop | 724px | Intentional metadata wrapping; title readable |
+| SD-03 | Search Mobile | 390×844 | Identity first; commercial footer grouped |
+| SD-04 | Search Mobile | 360×800 | No crowding/tag collision |
+| SD-05 | Search Mobile | 320×568 | No horizontal scroll; content-driven height |
+| SD-06 | Detail Desktop | 1280×720 | Price-weighted two-column hierarchy; stable action |
+| SD-07 | Detail Desktop | 724px | No squeezed columns or orphaned program label |
+| SD-08 | Detail Mobile | 390×844 | Vertical decision flow; balanced spacing |
+| SD-09 | Detail Mobile | 360×800 | Identifiers/commercial facts wrap without clipping |
+| SD-10 | Detail Mobile | 320×568 | Scroll and pinned action usable |
+| SD-11 | Detail Mobile | 844×390 | Bounded sheet; content/actions accessible |
+| SD-12 | Detail + Basket | 320×568 / 390×844 | Existing Basket/Detail geometry and focus unchanged |
+| SD-13 | All | Reduced Motion | No nonessential motion or layout jump |
+| SD-14 | All | Long content | Long names, notes and multiple markers never overflow |
+
+## 11. Completion criteria
+
+- Desktop and Mobile have separate presentation roots and surface compositions.
+- Search and Detail have separate information architectures and components.
+- Shared code is limited to semantic/data primitives, not layout.
+- Surface usage is selective and content-sized.
+- Typography, alignment and spacing are consistent within each surface.
+- Every acceptance state has screenshot evidence.
+- Existing data, Basket, persistence, focus, scroll and modal contracts remain intact.
+- Owner explicitly accepts integrated runtime screenshots.
+
+CI success alone is not visual acceptance.
