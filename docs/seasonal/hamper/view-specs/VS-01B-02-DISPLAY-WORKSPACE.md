@@ -672,3 +672,34 @@ Các mục này vẫn là điều kiện nghiệm thu toàn VS-01B, không đư�
 - [ ] Positive stock: plain “Còn hàng” + quantity tag only.
 - [ ] Zero stock: “Hết hàng” tag only; no dot.
 - [ ] Unknown stock remains neutral.
+## 21. Owner visual correction — commercial surface and spacing
+
+The screenshots reviewed on 2026-12-22 showed that the independent tags were present but visually under-scaled and poorly balanced. The prior styling is not accepted as the final visual treatment.
+
+### Visual hierarchy
+- Search result remains one primary row surface. Commercial facts form a compact, right-aligned cluster with consistent baselines and controlled wrapping; they must not read as a second card embedded in the row.
+- Price is the primary commercial value. Program tags are secondary identifiers. Discount/reference price is tertiary. Stock text is semantic; stock quantity is a compact data tag.
+- Detail retains its existing sheet and two-column price/stock structure. It must not gain a large commercial sub-card.
+- Detail price and stock values must be legible at normal device scale; labels, values and tags must have visibly distinct typographic hierarchy.
+- The quantity tag aligns to the stock text group, not stretched across the entire column.
+- Use fewer nested borders and surfaces. Border, background and radius should establish one hierarchy rather than multiple competing boxes.
+
+### Spacing and responsive behavior
+- Use consistent internal rhythm between label, value, discount and program tag. Avoid isolated tags stranded on a separate line without a semantic grouping.
+- Search commercial cluster must remain balanced against the product identity column at 320px, 360px, 390px and Desktop widths.
+- Long product names, long promotion notes and multiple program tags wrap inside the row; row height grows naturally.
+- Detail commercial region keeps even column alignment and enough vertical breathing room without expanding the overall sheet unnecessarily.
+- Desktop and Mobile may use different sizing, but must preserve the same information hierarchy and not share accidental fixed dimensions.
+
+### Motion
+- Keep one entrance sequence for the commercial region; price, program and stock elements may have restrained local feedback.
+- Motion must not create layout shifts, animate pseudo-elements that are no longer part of the design, or change the geometry of the Sheet.
+- Reduced Motion remains respected.
+
+### Acceptance
+- [ ] Review Search at 320×568, 360×800, 390×844, 724px Desktop and 1280×720.
+- [ ] Review Detail at 724px Desktop and Mobile portrait/landscape.
+- [ ] Price, program, discount, stock text and quantity are aligned and readable.
+- [ ] No nested-card appearance, inconsistent radius, clipping or horizontal overflow.
+- [ ] Detail spacing is balanced; no stranded SPOT tag or stretched quantity strip.
+- [ ] Motion does not cause geometry jumps; Reduced Motion passes.
