@@ -692,4 +692,14 @@ VS-01B-02 may be closed only after:
 4. Physical iOS Safari and Android Chrome checks pass, including safe area, touch/drag, viewport changes, keyboard and scanner permission behavior.
 5. Session/PCR-01 recovery and reconciliation gates are evidenced; unresolved items remain explicitly open rather than being inferred from UI tests.
 
-CI success is necessary but not sufficient for VS-01B-02 acceptance. PR #408 remains unmerged pending owner/device acceptance.
+CI success is necessary but not sufficient for VS-01B-02 acceptance. PR #408 was merged on 2026-12-22; its price/stock/motion refinement continues separately in draft PR #409 pending owner/device acceptance.
+ 
+## 13. Product Detail visual refinement — implementation in progress (2026-12-22)
+
+Draft PR #409 implements source-derived program tags, price/stock information surfaces and the Product Detail entrance choreography.
+
+- Parser v7 derives deduplicated program tags from explicit source labels (`SPOT`, `THE1`, `CTKM`, `KHUYẾN MÃI`, `CLEAR`).
+- Search and Detail now render tags adjacent to price; condition text remains separate.
+- Price and stock use separate compact cards. In-stock quantity is a numeric inset; out-of-stock uses the full “Hết hàng” label in its card; unknown stock remains neutral.
+- Motion choreography is grouped by surface, identity, commercial facts and action, with Reduced Motion and exit cancellation retained.
+- **Not yet accepted:** browser/CI, cross-viewport visual review, Desktop/Mobile motion review and physical-device verification. Do not close VS-01B-02 based on code changes alone.

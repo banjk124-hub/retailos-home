@@ -11,7 +11,7 @@ const module = { exports: {} };
 vm.runInNewContext(javascript, { module, exports: module.exports });
 const { DISPLAY_PRICE_PARSER_VERSION, normalizeDisplaySearch, parseDisplayPrice } = module.exports;
 
-assert.equal(DISPLAY_PRICE_PARSER_VERSION, 6);
+assert.equal(DISPLAY_PRICE_PARSER_VERSION, 7);
 assert.equal(normalizeDisplaySearch('Đường Phố Bánh Mì'), 'duong pho banh mi');
 
 const fixtures = [
@@ -46,6 +46,10 @@ for (const fixture of fixtures) {
   assert.equal(result.status, fixture.expected === null ? 'unresolved' : 'resolved', fixture.raw);
   assert.equal(result.parserVersion, DISPLAY_PRICE_PARSER_VERSION);
   if (fixture.note) assert.ok(result.promotionNote?.includes(fixture.note), fixture.raw);
+  const expectedTags = [...fixture.raw.matchAll(/^\s*(spot|the\s*1|the1|ctkm|khuyến\s*mãi|clear)\s*[:\-]?/gim)]
+    .map(([, label]) => label.replace(/\s+/g, '').toLocaleUpperCase('vi'))
+    .map((label) => label === 'KHUYẾNMÃI' ? 'KHUYẾN MÃI' : label);
+  assert.deepEqual(Array.from(result.programTags), [...new Set(expectedTags)], fixture.raw + ' program tags');
   if ('discount' in fixture) assert.equal(result.discountPercentage, fixture.discount, fixture.raw);
 }
 
