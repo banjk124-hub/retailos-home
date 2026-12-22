@@ -98,7 +98,7 @@ assert.match(displayView, /Còn hàng/);
 assert.match(displayView, /Hết hàng/);
 assert.doesNotMatch(displayView, /describeStock\(product\.stock\)/);
 assert.match(displayView, /data-display-stock-value/);
-assert.match(displayView, /stockTone\(product\.stock\)/);
+assert.match(displayView, /data-stock-state=\{stockTone\(detail\.stock\)\}/);
 assert.match(displayView, /before\.note !== current\.note/);
 assert.match(displayView, /data-display-promotion-note/);
 assert.match(displayView, /data-display-result-id/);
