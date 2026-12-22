@@ -931,14 +931,18 @@ test('Hamper Mobile Detail separates a never-started session from an active Bask
   await search.fill('HMP PHASE 2B PRODUCT');
   const first = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
   await expect(first).toBeVisible();
-  await expect(first.locator('.display-hamper__result-price-card')).toBeVisible();
-  await expect(first.locator('.display-hamper__stock-card')).toBeVisible();
+  await expect(first.locator('.display-hamper__price-tag')).toBeVisible();
+  await expect(first.locator('[data-display-program-tags]')).toContainText('SPOT');
+  await expect(first.locator('.display-hamper__stock-quantity-tag')).toHaveText('12');
+  await expect(first.locator('.display-hamper__stock-status')).toHaveText('Còn hàng');
   await first.click();
 
   let detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
-  await expect(detail.locator('.display-hamper__detail-price-card')).toBeVisible();
-  await expect(detail.locator('.display-hamper__detail-stock-card')).toBeVisible();
+  await expect(detail.locator('.display-hamper__detail-price-tag')).toBeVisible();
+  await expect(detail.locator('.display-hamper__detail-program-tags')).toContainText('SPOT');
+  await expect(detail.locator('.display-hamper__detail-stock .display-hamper__stock-quantity-tag')).toHaveText('12');
+  await expect(detail.locator('.display-hamper__detail-stock strong')).toHaveText('Còn hàng');
   // Geometry is a stable-state contract. The Mobile Sheet and its semantic
   // children have staggered entrance animations; getBoundingClientRect includes
   // their in-flight transforms and can report a temporary visual position

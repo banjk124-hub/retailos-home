@@ -644,46 +644,31 @@ Các mục này vẫn là điều kiện nghiệm thu toàn VS-01B, không đư�
 - Kết quả này đóng regression CI cho lỗi wrapper không shrink ở tested head. Nó **không** đóng owner acceptance, physical-device acceptance, Tablet review hoặc toàn bộ checklist §19.4.
 
 **Disposition:** VS-01B-02 vẫn ở trạng thái IMPLEMENTED / ACCEPTANCE IN PROGRESS. Không đánh dấu CLOSED và không merge PR #408 chỉ dựa trên CI success.
- 
-## 20. Product commercial facts and Detail motion refinement — 2026-12-22
 
-### 20.1 Program tags
+## 20. Product price and stock tags — corrected presentation direction
 
-- Program labels are derived only from the source price text, never inferred from the effective price or discount percentage.
-- Recognized source labels currently include `SPOT`, `THE1` / `THE 1`, `CTKM`, `KHUYẾN MÃI` and `CLEAR`. Duplicate labels are deduplicated while preserving source order.
-- The same source-derived tags appear in Search Result and Product Detail, adjacent to the price surface.
-- Promotion condition text (e.g. buy-X-get-Y, bundle or member conditions) remains separate explanatory context; a tag is not a substitute for the condition.
-- Parser version must be incremented when this derived contract changes so cached projections can be refreshed.
+### Search
+- Preserve the existing result-row composition; do not wrap the commercial area in one large card.
+- Price, source-derived program labels and stock facts are independent compact tags/text.
+- Program tags are derived only from explicit source labels (`SPOT`, `THE1` / `THE 1`, `CTKM`, `KHUYẾN MÃI`, `CLEAR`); never infer a program from price.
+- Desktop result rows are content-driven. Long product names wrap in the copy column; metadata has a bounded responsive width; tags wrap without overflowing the row. Row height grows naturally.
 
-### 20.2 Price and stock surfaces
+### Product Detail
+- Preserve the pre-PR-409 spacing, hierarchy and two-column commercial layout. Do not convert price/stock into large peer cards.
+- Place price on a small bordered tag within the existing price block. Program tags sit beside/below the price.
+- Positive stock: “Còn hàng” is plain text; only quantity is a compact tag. No dot or stock card.
+- Zero stock: “Hết hàng” is a compact status tag. No dot.
+- Unknown stock remains neutral “Tồn chưa rõ”; never coerce null to zero.
+- Keep discount/reference price and promotion condition text in their existing secondary positions.
 
-- Search Result: price is presented in a compact bordered card; promotion tags sit within the price card; existing discount comparison remains secondary.
-- Product Detail: price and stock are separate peer cards with consistent visual weight. Desktop may use more horizontal space; Mobile cards must remain readable without horizontal overflow.
-- In-stock state is flat text “Còn hàng”; quantity is a distinct numeric inset/badge.
-- Out-of-stock state is the complete “Hết hàng” label inside the stock card; do not render a dot or a detached status label.
-- Unknown stock remains a distinct neutral state (“Tồn chưa rõ”), never coerced to zero or “Hết hàng”.
-- Do not use color alone to communicate stock state; preserve readable text.
-
-### 20.3 Detail motion sequence
-
-Motion is hierarchical and surface-aware, not a generic cascade:
-1. Sheet surface enters first (Mobile bottom-up; Desktop restrained opacity/scale).
-2. Context and product name establish identity.
-3. Identifier row settles.
-4. Price card and stock card arrive as coordinated peer surfaces; price value receives a restrained numeric emphasis.
-5. Program tags appear after their parent price card; promotion conditions follow only when present.
-6. Disclosure trigger and primary action settle last, preserving action availability.
-- Basket and Detail surface motion must not share transform ownership with child elements.
-- Closing Detail cancels child entrance motion before the surface exit.
-- Reduced Motion removes all nonessential transitions/animations and transform/filter effects.
-- Desktop and Mobile share data semantics but may vary card density, spacing, and motion amplitude according to their surface constraints.
-
-### 20.4 Acceptance additions
-
-- [ ] Search and Detail show identical source-derived program tags for the same product.
-- [ ] No program tag is rendered when source data contains no recognized program label.
-- [ ] In-stock quantity is visually separated from “Còn hàng”; out-of-stock card contains “Hết hàng” without a dot indicator.
-- [ ] Unknown stock remains neutral and distinct from out-of-stock.
-- [ ] Price and stock cards remain legible at 320×568, 390×844, 844×390 and Desktop 1440×900.
-- [ ] Detail entrance sequence is sampled on both Desktop and Mobile; no child animation remains active during surface exit.
-- [ ] Reduced Motion is checked for both platform presentations.
+### Responsive and motion constraints
+- Search rows are fluid at 320×568, 360×800, 390×844, 844×390 and Desktop 1024×768 / 1280×720 / 1440×900.
+- Desktop grid tracks use bounded metadata width and min-width:0 on flexible children; product names and tags wrap without horizontal overflow.
+- Detail retains existing sheet geometry, content spacing and platform motion. Tags must not alter Detail height allocation.
+- Reduced Motion continues to disable nonessential animation.
+- [ ] Search: independent price/program/stock tags; no large commercial card.
+- [ ] Desktop: long product names and multiple tags wrap within the result row.
+- [ ] Detail: legacy spacing retained; price and program tags are compact.
+- [ ] Positive stock: plain “Còn hàng” + quantity tag only.
+- [ ] Zero stock: “Hết hàng” tag only; no dot.
+- [ ] Unknown stock remains neutral.
