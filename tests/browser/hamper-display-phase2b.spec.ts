@@ -932,7 +932,7 @@ test('Hamper Mobile Detail separates a never-started session from an active Bask
   const first = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
   await expect(first).toBeVisible();
   await expect(first.locator('.display-hamper__price-tag')).toBeVisible();
-  await expect(first.locator('[data-display-program-tags]')).toContainText('SPOT');
+  await expect(first.locator('[data-program-tag-anchor]')).toContainText('SPOT');
   await expect(first.locator('.display-hamper__stock-quantity-tag')).toHaveText('12');
   await expect(first.locator('.display-hamper__stock-status')).toHaveText('Còn hàng');
   await first.click();
