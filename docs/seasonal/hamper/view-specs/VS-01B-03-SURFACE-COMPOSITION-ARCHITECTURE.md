@@ -303,3 +303,45 @@ This follow-up implements the three practical refinements requested after the VS
 | VS1B-P07 | All | Long program labels / large quantity | No horizontal overflow or collision with price text |
 
 These checks supplement, and do not replace, the full VS-01B screenshot acceptance matrix above.
+
+
+## 13. Commercial refinement — balanced value hierarchy and special promotion surfaces
+
+This refinement is presentation-only and covers Search and Detail on Desktop and Mobile. Existing product, stock, price parsing and promotion classification remain authoritative.
+
+### 13.1 Price and stock balance
+- Price and availability columns use content-aware proportions rather than equal-width assumptions; price retains stronger visual weight without forcing stock into a second line.
+- Positive stock is one aligned inline unit: plain “Còn hàng” text plus a tabular quantity accent. Quantity receives stronger numeric emphasis; the state label is intentionally smaller.
+- Quantity must remain one line at 320px. Under pressure, reduce state-label scale and gap before reducing quantity legibility.
+- Zero stock remains a single compact “Hết hàng” treatment; unknown stock stays neutral and shows no fabricated quantity.
+
+### 13.2 Ordinary discount comparison
+- Effective/program price remains the primary amount.
+- Regular/reference price is a struck-through secondary amount.
+- Discount percentage is a compact semantic rate marker with restrained offer accent, not plain text floating after a separator.
+- Keep reference amount and rate in one comparison group. They may wrap naturally but must not collide with the program marker or stock column.
+
+### 13.3 Special conditional promotions
+Special promotions are not ordinary discounts. Parser presentation special can represent conditions such as “Mua 2 tặng 1”, combo/bundle, member-only, purchase-with conditions or other conditional offers. The parser promotionNote is explanatory context, not a second price and not a calculated discount.
+
+- Keep the source-derived program tag attached to the effective-price anchor.
+- Do not render the special condition as a discount percentage or strike-through comparison unless the parser separately resolves a genuine discount.
+- Render the condition as a compact contextual annotation: small “ĐIỀU KIỆN” label plus the original promotion note.
+- Surface treatment is content-sized, low contrast and editorial (subtle tonal backing/left keyline); never a full-width promotional card, large banner, button or nested card.
+- Search places the condition directly below price context within the commercial group; Detail places it beneath price within the price column, before supplementary product information.
+- Long conditions wrap naturally and remain secondary to effective price, stock and primary action. No truncation that hides purchase conditions.
+- No marketing copy is invented. Preserve the parser original condition text.
+
+### 13.4 Acceptance additions
+| ID | Surface | State | Pass condition |
+|---|---|---|---|
+| VS1B-C01 | Detail Mobile | Large stock quantity | State and quantity align on one line; quantity visually dominant |
+| VS1B-C02 | Detail Desktop | Large stock quantity | Same semantic grouping with Desktop spacing and scale |
+| VS1B-C03 | Search Desktop/Mobile | Ordinary discount | Reference amount and rate read as one comparison group |
+| VS1B-C04 | Search Desktop/Mobile | Special conditional promotion | Condition visible below price, distinct from discount, no card/banner |
+| VS1B-C05 | Detail Desktop/Mobile | Special conditional promotion | Condition stays in price column and does not disturb stock alignment |
+| VS1B-C06 | All | Multiple program tags + long condition | No overlap, clipping or horizontal overflow |
+| VS1B-C07 | All | Regular price / no promotion | No empty promotion region or reserved whitespace |
+| VS1B-C08 | All | 320px Mobile | No horizontal scroll; stock quantity remains one line |
+
+Visual acceptance requires screenshots for ordinary price, genuine discount and conditional special promotion. CI contract tests do not substitute for those screenshots.

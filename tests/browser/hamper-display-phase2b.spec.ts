@@ -16,7 +16,11 @@ async function seedHamperFixture(page: import('@playwright/test').Page, productC
     ];
     for (let index = 3; index <= productCount; index += 1) {
       const suffix = String(index).padStart(5, '0');
-      fixtureRows.push(['FIXTURE', '000' + suffix, 'HMP PHASE 2B PRODUCT ' + index, '89312345' + String(index).padStart(5, '0'), '5', '25000', '2026-12-19', 'Long search scroll fixture product ' + index, '', '', 'THƯỜNG: 25.000']);
+      if (index === 3) {
+        fixtureRows.push(['FIXTURE', '00012347', 'HMP PHASE 2B PRODUCT SPECIAL OFFER', '8931234567892', '12', '25000', '2026-12-19', 'Conditional promotion fixture', '', '', 'CTKM\nMUA 2 TẶNG 1']);
+      } else {
+        fixtureRows.push(['FIXTURE', '000' + suffix, 'HMP PHASE 2B PRODUCT ' + index, '89312345' + String(index).padStart(5, '0'), '5', '25000', '2026-12-19', 'Long search scroll fixture product ' + index, '', '', 'THƯỜNG: 25.000']);
+      }
     }
     const sourceRows = seasonal.parseSeasonalCatalogRows([
       ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'],
@@ -1948,4 +1952,35 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   expect(desktopExitState.runningChildAnimations, 'Desktop child motion is frozen while the Detail surface exits').toBe(0);
   await expect(exitingDetail).toHaveCount(0);
 
+});
+
+
+test('Hamper special conditional promotion is distinct from a discount in Search and Detail', async ({ page }) => {
+  await emulatePlatform(page, 'mobile', 390, 844);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+  await seedHamperFixture(page, 3);
+  await page.locator('.seasonal-launcher--tet').click();
+  await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+  await page.locator('.hamper-capability--display').click();
+  await expect(page.locator('.display-hamper')).toBeVisible();
+
+  const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
+  await search.fill('HMP PHASE 2B PRODUCT SPECIAL OFFER');
+  const result = page.locator('.display-hamper__result[data-display-result-id="gold:00012347"]');
+  await expect(result).toBeVisible();
+  await expect(result.locator('[data-program-tag-anchor]')).toContainText('CTKM');
+  await expect(result.locator('[data-special-promotion-surface]')).toContainText('MUA 2 TẶNG 1');
+  await expect(result.locator('.display-search-result__discount')).toHaveCount(0);
+  await result.click();
+
+  const detail = page.getByRole('dialog', { name: 'HMP PHASE 2B PRODUCT SPECIAL OFFER' });
+  await expect(detail).toBeVisible();
+  await expect(detail.locator('.display-hamper__detail-program-tags')).toContainText('CTKM');
+  await expect(detail.locator('[data-special-promotion-surface]')).toContainText('MUA 2 TẶNG 1');
+  await expect(detail.locator('.display-hamper__discount-detail')).toHaveCount(0);
+  await expect(detail.locator('.display-hamper__detail-price-value')).toContainText('Giá áp dụng');
 });

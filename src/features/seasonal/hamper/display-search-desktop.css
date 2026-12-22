@@ -33,3 +33,9 @@
 @media(max-width:900px){
  .display-hamper[data-platform="desktop"] .display-search-result--desktop{grid-template-columns:22px minmax(0,1fr) minmax(158px,34%) 16px;gap:8px;padding-inline:10px}
 }
+
+
+/* Search commercial hierarchy: compare prices as one pair; special terms are contextual, not a second card. */
+.display-hamper[data-platform="desktop"] .display-search-result__discount{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--display-ink-tertiary);font-variant-numeric:tabular-nums}
+.display-hamper[data-platform="desktop"] .display-search-result__discount .display-hamper__discount-rate{min-height:17px;padding:2px 5px;font-size:9px}
+.display-hamper[data-platform="desktop"] .display-search-result__special-promotion{max-width:100%;margin-top:1px;font-size:9px}

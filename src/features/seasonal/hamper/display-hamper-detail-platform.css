@@ -77,3 +77,16 @@
  .display-hamper__sheet--detail-mobile .display-hamper__detail-stock-value .display-hamper__stock-quantity-tag{font-size:13px}
  .display-hamper__sheet--detail-mobile .display-hamper__detail-price-tag{font-size:clamp(15px,4.4vw,18px)}
 }
+
+
+/* Commercial refinement — balance the value columns and distinguish conditional promotions. */
+.display-hamper__sheet--detail-desktop .display-hamper__detail-price{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-items:center}
+.display-hamper__sheet--detail-mobile .display-hamper__detail-price{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:center}
+.display-hamper__sheet--detail-mobile .display-hamper__detail-stock-value,.display-hamper__sheet--detail-desktop .display-hamper__detail-stock-value{align-items:center}
+.display-hamper__discount-detail{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:2px;color:var(--display-ink-tertiary,#a18e80);font-size:10px;line-height:1.3;font-variant-numeric:tabular-nums}
+.display-hamper__discount-rate{display:inline-flex;align-items:center;min-height:19px;padding:2px 6px;border-radius:5px;background:#f7e9e3;color:#a3474c;font-size:10px;font-weight:850;line-height:1}
+.display-hamper__special-promotion{display:flex;align-items:flex-start;gap:7px;min-width:0;max-width:100%;margin-top:8px;padding:6px 8px;border-left:2px solid #bd8a62;border-radius:0 5px 5px 0;background:rgba(243,232,220,.62);color:var(--display-ink-secondary,#806f64);font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+.display-hamper__special-promotion>small{flex:0 0 auto;color:#986b4e;font-size:8px;font-weight:850;letter-spacing:.045em;line-height:1.55}
+.display-hamper__special-promotion>span{min-width:0}
+.display-hamper__detail-desktop-commercial .display-hamper__special-promotion{max-width:440px}
+.display-hamper__detail-mobile-commercial .display-hamper__special-promotion{margin-top:7px}
