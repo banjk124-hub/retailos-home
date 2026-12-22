@@ -32,7 +32,7 @@ function PriceValue({ detail }: { detail: DisplayProduct }) {
   const hasPrograms = detail.displayPrice.programTags.length > 0;
   return (
     <div className="display-hamper__detail-price-value" data-detail-motion="price-group">
-      <span>{detail.displayPrice.presentation === 'discount' ? 'Giá chương trình' : detail.displayPrice.presentation === 'special' ? 'Giá thường' : 'Giá bán'}</span>
+      <span>{detail.displayPrice.presentation === 'discount' ? 'Giá chương trình' : detail.displayPrice.presentation === 'special' ? 'Giá áp dụng' : 'Giá bán'}</span>
       <span className={'display-hamper__price-anchor display-hamper__detail-price-anchor' + (hasPrograms ? ' has-programs' : '')}>
         <strong className="display-hamper__detail-price-tag" data-detail-motion="price-value">
           {detail.displayPrice.effectiveUnitPrice === null ? 'Chưa xác định' : money(detail.displayPrice.effectiveUnitPrice)}
@@ -40,8 +40,8 @@ function PriceValue({ detail }: { detail: DisplayProduct }) {
         <ProgramMarkers detail={detail} />
       </span>
       {detail.displayPrice.presentation === 'discount' && detail.displayPrice.discountPercentage !== null && detail.displayPrice.regularUnitPrice !== null && (
-        <small className="display-hamper__discount-detail">
-          <s>{money(detail.displayPrice.regularUnitPrice)}</s> · Giảm {detail.displayPrice.discountPercentage}%
+        <small className="display-hamper__discount-detail" data-price-reference>
+          <s>{money(detail.displayPrice.regularUnitPrice)}</s><b className="display-hamper__discount-rate">−{detail.displayPrice.discountPercentage}%</b>
         </small>
       )}
     </div>
@@ -138,7 +138,11 @@ export function DisplayHamperProductDetailContent(props: Props) {
     </div>
   );
   const disclosure = <Disclosure detail={detail} />;
-  const note = detail.displayPrice.promotionNote && <p className="display-hamper__promotion-note" data-detail-motion="promotion-context">{detail.displayPrice.promotionNote}</p>;
+  const note = detail.displayPrice.presentation === 'special' && detail.displayPrice.promotionNote && (
+    <div className="display-hamper__special-promotion" data-special-promotion-surface data-detail-motion="promotion-context">
+      <small>ĐIỀU KIỆN KHUYẾN MÃI</small><span>{detail.displayPrice.promotionNote}</span>
+    </div>
+  );
   const add = <AddAction {...props} />;
 
   if (props.platform === 'desktop') {
