@@ -398,7 +398,7 @@ This section binds PCR-01 data truth to the owner-requested VS-01B-02 presentati
 - Display owns the versioned parser and typed projection. Preserve raw text, parser version, effective unit price, regular/reference price, presentation kind, discount metadata and promotion note.
 - Presentation never parses source strings and never calculates a separate price rule.
 
-Current implementation uses DISPLAY_PRICE_PARSER_VERSION = 6 in displayPriceParser.ts. The adapter calls parseDisplayPrice(row.displayPriceRaw, regularPriceRaw); the regular field is read separately from the normalized source row. The typed projection is then used by Search, Detail, Working Session lines, Basket and Review.
+Current implementation uses DISPLAY_PRICE_PARSER_VERSION = 7 in displayPriceParser.ts. The adapter calls parseDisplayPrice(row.displayPriceRaw, regularPriceRaw); the regular field is read separately from the normalized source row. The typed projection preserves explicit source program tags alongside price semantics and is then used by Search, Detail, Working Session lines, Basket and Review.
 
 ### 15.2 Binding display semantics
 
