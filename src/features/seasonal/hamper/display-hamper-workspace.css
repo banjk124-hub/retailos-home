@@ -887,10 +887,10 @@
    Product disclosure is the only state that explicitly fills remaining space. */
 .display-hamper__detail-layout--mobile.has-basket .display-hamper__detail-content,
 .display-hamper__detail-layout--mobile.is-basket-empty .display-hamper__detail-content {
-  /* Keep the wrapper content-sized in compact mode. This selector is more
-     specific than the shared Mobile wrapper rule below, so the flex basis
-     must be corrected here rather than overridden by a weaker declaration. */
-  flex: 0 0 auto;
+  /* Keep the wrapper content-sized when space is available, but allow it to
+     shrink when an expanded Basket and the Detail Sheet exceed the viewport.
+     min-height: 0 below lets the Sheet's own content region become the scroll owner. */
+  flex: 0 1 auto;
 }
 .display-hamper__detail-layout--mobile .display-hamper__detail-content {
   transition: flex-grow 300ms cubic-bezier(.2,.8,.2,1);
