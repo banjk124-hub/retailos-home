@@ -198,3 +198,17 @@
   .display-hamper__sheet--detail-mobile .display-hamper__detail-stock-value .display-hamper__stock-quantity-tag{min-width:44px;min-height:32px;font-size:18px}
   .display-hamper__sheet--detail-mobile .display-hamper__special-promotion--detail{grid-template-columns:1fr;gap:3px}
 }
+
+/* Keep the Mobile stock row compact while preserving a stronger quantity figure. */
+.display-hamper__sheet--detail-mobile .display-hamper__detail-stock-value .display-hamper__stock-quantity-tag{
+  min-height:28px;
+  padding:3px 8px;
+  font-size:14px;
+  line-height:1.05;
+}
+@media(max-width:380px){
+  .display-hamper__sheet--detail-mobile .display-hamper__detail-stock-value .display-hamper__stock-quantity-tag{
+    min-height:27px;
+    font-size:13px;
+  }
+}
