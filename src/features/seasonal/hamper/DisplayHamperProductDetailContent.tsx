@@ -1,4 +1,5 @@
 import type { Dispatch, Ref, SetStateAction } from 'react';
+import './display-commercial-shared.css';
 import { Check, Minus, Plus, X } from 'lucide-react';
 import type { RetailPlatform } from '../../../shared/platform/platformCapabilities';
 import type { DisplayProduct } from './displayHamperData';
