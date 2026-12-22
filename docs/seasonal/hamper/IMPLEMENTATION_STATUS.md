@@ -640,3 +640,56 @@ Owner recordings identified two independent presentation defects. The active Bas
 Mobile Detail disclosure expansion also promoted its flex allocation immediately while the reverse motion was largely driven by the disclosure content collapsing. The Mobile Detail content, Sheet and scroll region now transition their `flex-grow` allocation over the same 300ms easing in both directions. Collapsed intrinsic sizing, expanded viewport allocation, independent scroll ownership and the fixed primary action remain unchanged.
 
 Playwright regression coverage verifies that the Basket opening animation has a non-zero target immediately after activation, and that both opening and closing Detail create matching `flex-grow` transitions. Exact-head CI and screenshot/trace review remain required before merge.
+
+## 12. VS-01B-02 runtime acceptance update — 2026-12-22
+
+**Current PR:** [#408 — Fix Mobile Hamper interaction and Detail expansion motion](https://github.com/banjk124-hub/retailos-home/pull/408).  
+**Branch:** `fix/hamper-mobile-interaction-motion`.  
+**Exact tested head:** `0a654417975ea8363d37c376b2ed9b0415bc82f2`.  
+**Exact-head CI:** [run #4672](https://github.com/banjk124-hub/retailos-home/actions/runs/50949247490) — **SUCCESS**.
+
+### 12.1 Verified changes
+
+- Basket panel target height now derives from the rail's available max-height rather than the collapsed summary height. This removes the zero-height animation target.
+- Mobile Detail `flex-grow` now transitions in both directions, so disclosure open/close allocation is visually symmetric.
+- Mobile Detail wrapper now permits shrink while Basket is expanded. This prevents the combined Detail/Basket layout from pushing the compact Basket Summary above the viewport.
+- The change is limited to Mobile interaction/layout behavior. Basket business logic, Working State, Search Dock, Desktop layout and geometry thresholds were not changed.
+
+### 12.2 Exact-head CI evidence
+
+Run #4672 completed SUCCESS. The job passed:
+- Local-equivalent preflight.
+- Cloudflare Auth Worker security tests.
+- Cloudflare Data Worker contract tests.
+- Responsive and runtime evidence tests against the Pages build.
+- Data Platform IndexedDB and recovery runtime tests.
+- Hamper Phase 2B geometry and Detail exit evidence upload.
+
+Artifact: `hamper-phase2b-geometry` (run artifact ID `17500238798`). In the 320×568 expanded-Basket geometry record, Basket bounds are within the viewport (`top=272.40625`, `bottom=568`), Summary remains visible, and horizontal document overflow is zero. The artifact also includes Desktop geometry, Mobile 320/360/390 portrait and 844×390 landscape captures, plus Detail/Basket exit evidence.
+
+### 12.3 Updated workstream disposition
+
+| Workstream | State | Evidence / remaining gate |
+|---|---|---|
+| VS-01B-02 runtime baseline | Implemented | PR #390/#391 merged; PR #408 contains the latest Mobile interaction correction and remains open |
+| Mobile Basket/Detail geometry regression | **CI regression passed** | Exact-head run #4672; physical-device confirmation still required |
+| Basket opening motion | CI passed | Runtime animation sampling in Chromium; tune only if owner/device review identifies a real discrepancy |
+| Detail disclosure open/close motion | CI passed | Symmetric flex allocation regression covered by PR #408 tests |
+| Desktop presentation | Existing baseline; not changed by PR #408 | Separate owner review remains |
+| Session lifecycle/deletion | Runtime present; acceptance open | Verify keep/discard/stay, read-back, delete transaction isolation and failure/cancel behavior |
+| PCR-01 source reconciliation | Partially implemented | Verify source refresh, dirty-state continuity, removed-row preservation and cold-start/LKG |
+| Keyboard/focus/accessibility | Open | Focus return, modal semantics, screen reader and Reduced Motion review |
+| Physical iOS Safari / Android Chrome | **Open** | Required device acceptance; Chromium does not substitute |
+| Tablet | **Review required** | No platform approval inferred |
+| Authoritative commit / POS / stock reservation | Out of scope / not implemented | No claim of server-side business write |
+
+### 12.4 Acceptance rule
+
+VS-01B-02 may be closed only after:
+1. Exact-head CI passes on the final implementation commit.
+2. The complete §19 acceptance checklist in `view-specs/VS-01B-02-DISPLAY-WORKSPACE.md` is reviewed against the integrated runtime.
+3. Owner verifies the actual Display journey and the platform-specific Desktop/Mobile compositions.
+4. Physical iOS Safari and Android Chrome checks pass, including safe area, touch/drag, viewport changes, keyboard and scanner permission behavior.
+5. Session/PCR-01 recovery and reconciliation gates are evidenced; unresolved items remain explicitly open rather than being inferred from UI tests.
+
+CI success is necessary but not sufficient for VS-01B-02 acceptance. PR #408 remains unmerged pending owner/device acceptance.

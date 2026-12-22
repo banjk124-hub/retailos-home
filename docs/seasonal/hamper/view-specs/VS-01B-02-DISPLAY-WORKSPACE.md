@@ -563,3 +563,84 @@ This addendum supersedes earlier Mobile compact-rail inset assumptions and the e
 - Automated tests must cover Desktop expansion motion, Mobile flush-bottom geometry, full-width summary, no obsolete collapse control/disclaimer, and scroll reservation for the final Search result.
 - Verify short and long viewports, 320px-class narrow widths, unresolved total, long count labels, expanded lines, Detail open/close and Reduced Motion.
 - Physical iOS Safari and Android Chrome remain required for viewport/safe-area and animation acceptance. Chromium evidence alone does not close device acceptance.
+
+## 19. VS-01B-02 nghiệm thu runtime — baseline 2026-12-22
+
+Phần này bổ sung tiêu chí nghiệm thu runtime cho đặc tả trải nghiệm. Nó không thay thế các quyết định nghiệp vụ ở VS-01A, PCR-01 hoặc các owner refinement tại §§18.5–18.8.
+
+### 19.1 Baseline triển khai đã xác minh
+
+- Runtime Display hiện có trên DEV; PR #390/#391 là baseline đã merge. PR #408 tiếp tục xử lý riêng tương tác Mobile giữa Giỏ Hamper và Product Detail.
+- PR #408: [Fix Mobile Hamper interaction and Detail expansion motion](https://github.com/banjk124-hub/retailos-home/pull/408), branch `fix/hamper-mobile-interaction-motion`.
+- Exact tested head: `0a654417975ea8363d37c376b2ed9b0415bc82f2`.
+- Thay đổi được ghi nhận trên head này:
+  1. Tính chiều cao đích của Basket panel từ giới hạn chiều cao khả dụng của rail, không lấy chiều cao collapsed summary làm giới hạn khiến target bằng 0.
+  2. Chuyển tiếp `flex-grow` của Mobile Detail theo cả hai chiều mở/đóng, giữ trạng thái content-sized khi đóng và allocation khi mở.
+  3. Cho phép Mobile Detail wrapper shrink khi Basket mở rộng để tổng hai vùng không đẩy Basket rail ra ngoài viewport; vùng scroll nội dung Detail vẫn là scroll owner.
+- Không thay đổi Basket business logic, Working State, Search Dock, Desktop layout hoặc ngưỡng geometry trong thay đổi sửa lỗi này.
+
+### 19.2 Ma trận nghiệm thu trình bày
+
+Các viewport sau là bộ kiểm thử browser đã có trong pipeline; chúng không phải tuyên bố rằng mọi thiết bị vật lý đã được nghiệm thu.
+
+| Platform profile | Viewport | Trạng thái phải kiểm tra |
+|---|---:|---|
+| Desktop wide | 1440×900 | Basket collapsed/expanded; Detail open/close; hover/click |
+| Desktop standard | 1280×720 | Basket collapsed/expanded; Detail open/close; scroll ownership |
+| Desktop compact | 1024×768 | Không chồng lấn; không crop; footer/action còn truy cập |
+| Desktop narrow | 900×700 | Không tràn ngang; hierarchy và controls không bị cắt |
+| Mobile portrait | 390×844 | Basket collapsed/expanded; Detail + disclosure; return |
+| Mobile portrait | 360×800 | Như trên; kiểm tra vùng thao tác và scroll |
+| Mobile minimum | 320×568 | Basket expanded không đẩy Summary ra ngoài viewport; Detail vẫn có vùng nội dung và scroll |
+| Mobile landscape | 844×390 | Bounded layout; Summary/Detail không crop; action vẫn truy cập |
+
+### 19.3 Acceptance checklist — tương tác Basket / Detail
+
+| ID | Điều kiện nghiệm thu | Bằng chứng cần có |
+|---|---|---|
+| VS01B-GEO-01 | Basket collapsed bám đúng đáy viewport; safe-area nằm trong padding nội bộ; không có horizontal overflow | Geometry + screenshot theo viewport |
+| VS01B-GEO-02 | Basket expanded nằm trong giới hạn viewport; Summary vẫn nhìn thấy và có hit-area hợp lệ | Geometry + hit-test + screenshot |
+| VS01B-GEO-03 | Khi Detail mở, compact Basket rail hiển thị ngoài scrim, không che Detail và trở thành inert | Screenshot + focus/pointer assertions |
+| VS01B-GEO-04 | Khi Basket mở rộng trong Detail context, Detail wrapper nhường không gian; Basket Summary không bị đẩy khỏi viewport | Geometry assertion tại 320×568 và 390×844 |
+| VS01B-MOT-01 | Basket mở có target height khác 0 ngay trong frame đầu; không đợi animation kết thúc mới hiện | Runtime animation sampling |
+| VS01B-MOT-02 | Detail disclosure mở/đóng có chuyển động allocation đối xứng, không nhảy layout | Computed style + frame sampling |
+| VS01B-MOT-03 | Motion có thể interrupt/reverse/settle; cleanup khi unmount; Reduced Motion không tạo chuyển động bắt buộc | Playwright + Reduced Motion emulation |
+| VS01B-INT-01 | Tap/click/drag Basket chỉ điều khiển Basket; gesture bắt đầu trong Detail chỉ điều khiển Detail | Pointer/touch interaction tests |
+| VS01B-INT-02 | Detail giữ focus, scroll lock và Escape/back priority; Basket không cướp focus/gesture khi Detail mở | Keyboard/focus/Escape tests |
+| VS01B-INT-03 | Đóng Detail trả về đúng Basket state hợp lệ; Add từ Detail đóng Detail và để Basket ở compact | Journey assertions |
+| VS01B-SCR-01 | Basket lines và Detail content có scroll owner riêng; action/footer không bị cuốn khỏi vùng truy cập | Scroll geometry + pinned-action screenshot |
+
+### 19.4 Acceptance checklist — nghiệp vụ và dữ liệu
+
+Các mục này vẫn là điều kiện nghiệm thu toàn VS-01B, không được coi là đã đóng chỉ vì PR #408 CI xanh.
+
+- [ ] Entry từ Display Spotlight mở đúng Display workspace; không tạo Hamper record, không commit và không tự resume Working Session.
+- [ ] Return về đúng Hamper Kit context, card focus và scroll position.
+- [ ] Search giữ query, result order/scroll và nhận diện chính xác barcode/Goldcode; fuzzy matching không áp dụng lên identifier-like query.
+- [ ] Scanner dùng shared scanner engine; kết quả scan hội tụ về cùng Product Detail; Escape đóng lớp trên cùng trước, không làm mất trạng thái Basket bên dưới.
+- [ ] Product Detail hiển thị đúng source identity, stock, typed price interpretation, promotion note và Add availability.
+- [ ] Add thành công cập nhật một Working State; sản phẩm trùng tăng quantity, không tạo duplicate line; Add không tự mở Basket.
+- [ ] Basket compact/expanded dùng cùng một nguồn dữ liệu; line count khác unit count; total chỉ hiển thị khi mọi line có applied unit price hợp lệ.
+- [ ] Stock 0 chặn Add; stock null là unknown, không được hiểu thành 0.
+- [ ] Source refresh/reconciliation không ghi đè employee intent; removed/changed source row được giữ lại dưới trạng thái cần xử lý.
+- [ ] Session Switcher chỉ hiển thị retained non-empty sessions; resume phải do nhân viên chọn rõ ràng; save/migration phải read-back verify.
+- [ ] Xóa một/all retained sessions tuân thủ §18.5: transaction đúng store/scope, xác nhận hủy không thay đổi dữ liệu, không xóa active/interrupted checkpoint; lỗi không được optimistic-clear UI.
+- [ ] Review/exit tuân thủ keep/discard/stay; persistence failure phải giữ nhân viên trong phiên hiện tại.
+- [ ] Keyboard navigation, focus restoration, semantic dialog, screen-reader labels và Reduced Motion được kiểm tra độc lập.
+
+### 19.5 Phân loại kết quả nghiệm thu
+
+- **CI/browser pass:** chứng minh các assertions tự động chạy trên đúng commit và browser fixture đã pass.
+- **Runtime/ED acceptance:** cần owner review trên ứng dụng tích hợp, kiểm tra hành vi, hierarchy, motion và luồng nghiệp vụ thực tế.
+- **Physical-device acceptance:** bắt buộc kiểm tra iOS Safari và Android Chrome trên thiết bị thật, gồm safe area, viewport resize, touch/drag, keyboard, background/foreground và camera permission.
+- **Tablet:** vẫn là REVIEW REQUIRED; không suy diễn từ CSS medium-width hoặc Desktop/Mobile browser profile.
+- **Business/commit acceptance:** chưa nằm trong phạm vi PR #408; không tuyên bố authoritative commit, stock reservation/decrement, POS hay Supabase business write.
+
+### 19.6 Evidence cập nhật 2026-12-22
+
+- [RetailOS CI run #4672](https://github.com/banjk124-hub/retailos-home/actions/runs/50949247490) — **SUCCESS** trên exact head `0a654417975ea8363d37c376b2ed9b0415bc82f2`.
+- Các bước preflight, Cloudflare Auth Worker tests, Cloudflare Data Worker tests, responsive/runtime evidence tests và Data Platform IndexedDB/recovery tests đều hoàn tất thành công.
+- Artifact `hamper-phase2b-geometry` được upload từ cùng run. Ở viewport 320×568, expanded Basket có bounds `y=272.40625` đến `568`, Summary nằm trong viewport; document có `scrollWidth=320` và `clientWidth=320` (không tràn ngang). Browser artifact cũng chứa ảnh Detail/Basket tại 320×568, 390×844 và 844×390.
+- Kết quả này đóng regression CI cho lỗi wrapper không shrink ở tested head. Nó **không** đóng owner acceptance, physical-device acceptance, Tablet review hoặc toàn bộ checklist §19.4.
+
+**Disposition:** VS-01B-02 vẫn ở trạng thái IMPLEMENTED / ACCEPTANCE IN PROGRESS. Không đánh dấu CLOSED và không merge PR #408 chỉ dựa trên CI success.
