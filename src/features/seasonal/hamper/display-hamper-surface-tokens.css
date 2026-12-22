@@ -1,0 +1,46 @@
+/* VS-01B-03 / Slice A — semantic surface tokens.
+   Scoped to the Display workspace; no global theme or unrelated module impact. */
+.display-hamper {
+  --display-surface-canvas: #f7f1e8;
+  --display-surface-primary: #fffaf4;
+  --display-surface-raised: #fffdf9;
+  --display-surface-muted: #f4ece2;
+  --display-surface-edge: rgba(104, 67, 53, .14);
+  --display-surface-divider: rgba(104, 67, 53, .12);
+
+  --display-ink-primary: #51383a;
+  --display-ink-secondary: #806f64;
+  --display-ink-tertiary: #a18e80;
+  --display-ink-accent: #71323a;
+
+  --display-price-ink: #71323a;
+  --display-program-ink: #865b43;
+  --display-program-surface: #f3e8dc;
+  --display-stock-positive: #6f8763;
+  --display-stock-negative: #a3474c;
+  --display-stock-neutral: #8b7a70;
+  --display-stock-quantity-surface: #edf1e8;
+
+  --display-radius-surface: 16px;
+  --display-radius-group: 10px;
+  --display-radius-value: 6px;
+  --display-space-1: 4px;
+  --display-space-2: 8px;
+  --display-space-3: 12px;
+  --display-space-4: 16px;
+  --display-space-5: 20px;
+  --display-space-6: 24px;
+
+  --display-motion-fast: 140ms;
+  --display-motion-standard: 220ms;
+  --display-motion-enter: 280ms;
+  --display-motion-ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .display-hamper {
+    --display-motion-fast: 0ms;
+    --display-motion-standard: 0ms;
+    --display-motion-enter: 0ms;
+  }
+}
