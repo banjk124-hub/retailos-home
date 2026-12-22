@@ -32,3 +32,10 @@
  .display-hamper[data-platform="mobile"] .display-search-result__price{font-size:13px}
  .display-hamper[data-platform="mobile"] .display-search-result__price-programs .display-hamper__program-tag{font-size:7px;padding-inline:4px}
 }
+
+
+/* Mobile Search: keep price comparison and conditional promotion in a compact readable cluster. */
+.display-hamper[data-platform="mobile"] .display-search-result__discount{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--display-ink-tertiary);font-variant-numeric:tabular-nums}
+.display-hamper[data-platform="mobile"] .display-search-result__discount .display-hamper__discount-rate{min-height:17px;padding:2px 5px;font-size:9px}
+.display-hamper[data-platform="mobile"] .display-search-result__special-promotion{margin-top:1px;font-size:9px}
+@media(max-width:360px){.display-hamper[data-platform="mobile"] .display-search-result__special-promotion{gap:5px;padding:5px 6px}.display-hamper[data-platform="mobile"] .display-search-result__special-promotion>small{font-size:7px}}
