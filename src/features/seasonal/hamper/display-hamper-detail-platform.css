@@ -28,7 +28,7 @@
 .display-hamper__sheet--detail-desktop .display-hamper__quantity button{width:38px;height:38px}
 .display-hamper__sheet--detail-desktop .display-hamper__add{min-height:44px}
 .display-hamper__sheet--detail-mobile{display:flex;flex-direction:column;gap:0;min-height:0;overflow:hidden}
-.display-hamper__detail-mobile-header{padding-right:38px}
+.display-hamper__detail-scroll-content--mobile{flex:0 1 auto;min-height:0;min-width:0}\n.display-hamper__detail-mobile-header{padding-right:38px}
 .display-hamper__detail-mobile-header h2{max-width:100%;margin:7px 0 14px;font-size:clamp(21px,5.6vw,25px);line-height:1.2;overflow-wrap:anywhere}
 .display-hamper__sheet--detail-mobile .display-hamper__detail-identifiers{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:8px 14px;padding:12px 0}
 .display-hamper__sheet--detail-mobile .display-hamper__detail-identifiers span{min-width:0;font-size:10px}
