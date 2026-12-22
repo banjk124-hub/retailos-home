@@ -203,7 +203,7 @@ function DisplayHamperExperienceView({
             {results.map((product, index) => platform === 'mobile'
               ? <DisplaySearchMobileResult key={product.rowId} product={product} index={index} onOpen={openProductDetailFromResult} />
               : <DisplaySearchDesktopResult key={product.rowId} product={product} index={index} onOpen={openProductDetailFromResult} />)}
-          </div>}}
+          </div>}
         </section>
 
         <div ref={dockBasketOutletRef} className="display-hamper__basket-portal-outlet" />
