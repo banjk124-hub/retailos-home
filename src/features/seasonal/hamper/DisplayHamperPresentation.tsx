@@ -6,6 +6,7 @@ import type { RetailPlatform } from '../../../shared/platform/platformCapabiliti
 import type { CameraLeaseRequest } from '../../../shared/services/cameraSession';
 import { DisplaySeasonalScanner } from './DisplaySeasonalScanner';
 import { DisplayHamperDetailPresentation } from './DisplayHamperDetailPresentation';
+import { DisplaySearchDesktopResult, DisplaySearchMobileResult } from './DisplayHamperSearchPresentation';
 import { DisplayHamperSessionPresentation } from './DisplayHamperSessionPresentation';
 import { DisplayHamperDecisionPresentation } from './DisplayHamperDecisionPresentation';
 import { calculateDisplayComposition } from './displayWorkingState';
@@ -198,27 +199,11 @@ function DisplayHamperExperienceView({
           {catalogState === 'error' && <div className="display-hamper__state is-error"><strong>Không thể đọc danh mục</strong><span>{catalogError}</span><button type="button" onClick={() => void loadCatalog()}>Thử đọc lại</button></div>}
           {catalogState === 'ready' && !query.trim() && <div className="display-hamper__empty-search"><Search size={25} /><strong>Bắt đầu bằng một thông tin bạn biết</strong><span>Nhập một phần tên, mã barcode, Goldcode hoặc chi tiết sản phẩm. Kết quả sẽ được xếp theo mức độ phù hợp.</span></div>}
           {catalogState === 'ready' && query.trim() && results.length === 0 && <div className="display-hamper__empty-search"><strong>Không tìm thấy kết quả phù hợp</strong><span>Thử một phần tên khác hoặc quét barcode trực tiếp.</span></div>}
-          {catalogState === 'ready' && results.length > 0 && <div ref={resultsRef} className="display-hamper__results" aria-live="polite">
-            {results.map((product, index) => <button type="button" className="display-hamper__result" key={product.rowId}
-              data-display-reveal="product" data-product-index={index} data-display-result-id={product.rowId}
-              data-display-price={product.displayPrice.effectiveUnitPrice ?? 'unresolved'} data-display-stock={product.stock ?? 'unknown'} data-display-promotion-note={product.displayPrice.promotionNote ?? ''}
-              onClick={() => openProductDetailFromResult(product)}>
-              <span className="display-hamper__result-number">{String(index + 1).padStart(2, '0')}</span>
-              <span className="display-hamper__result-copy"><strong>{product.name}</strong><small>{product.goldcode} {product.barcode ? '· ' + product.barcode : ''}</small><span>{product.source || 'Nguồn Seasonal'}{product.identityAmbiguous ? ' · Định danh trùng cần xác minh' : ''}</span></span>
-              <span className="display-hamper__result-meta">
-                <span className="display-hamper__price-tag" data-display-price-value>{product.displayPrice.effectiveUnitPrice === null ? 'Chưa rõ giá' : money(product.displayPrice.effectiveUnitPrice)}</span>
-                {product.displayPrice.presentation === 'discount' && product.displayPrice.discountPercentage !== null && product.displayPrice.regularUnitPrice !== null
-                  && <small className="display-hamper__discount">-{product.displayPrice.discountPercentage}% · <s>{money(product.displayPrice.regularUnitPrice)}</s></small>}
-                {product.displayPrice.programTags.length > 0 && <span className="display-hamper__program-tags" data-display-program-tags>{product.displayPrice.programTags.map((tag) => <small className="display-hamper__program-tag" key={tag}>{tag}</small>)}</span>}
-                {product.displayPrice.promotionNote
-                  && <small className="display-hamper__promotion-note-inline" data-display-promotion-note-value>{product.displayPrice.promotionNote}</small>}
-                {product.stock !== null && product.stock > 0 && <><small className="display-hamper__stock-status is-in-stock" data-display-stock-value>Còn hàng</small><small className="display-hamper__stock-quantity-tag">{formatStockQuantity(product.stock)}</small></>}
-                {product.stock === 0 && <small className="display-hamper__stock-state-tag is-out-of-stock" data-display-stock-value>Hết hàng</small>}
-                {product.stock === null && <small className="display-hamper__stock-status is-unknown" data-display-stock-value>Tồn chưa rõ</small>}
-              </span>
-              <ChevronRight size={17} />
-            </button>)}
-          </div>}
+          {catalogState === 'ready' && results.length > 0 && <div ref={resultsRef} className={'display-hamper__results display-search-results display-search-results--' + platform} aria-live="polite">
+            {results.map((product, index) => platform === 'mobile'
+              ? <DisplaySearchMobileResult key={product.rowId} product={product} index={index} onOpen={openProductDetailFromResult} />
+              : <DisplaySearchDesktopResult key={product.rowId} product={product} index={index} onOpen={openProductDetailFromResult} />)}
+          </div>}}
         </section>
 
         <div ref={dockBasketOutletRef} className="display-hamper__basket-portal-outlet" />
