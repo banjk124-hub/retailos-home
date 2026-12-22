@@ -17,7 +17,7 @@ async function seedHamperFixture(page: import('@playwright/test').Page, productC
     for (let index = 3; index <= productCount; index += 1) {
       const suffix = String(index).padStart(5, '0');
       if (index === 3) {
-        fixtureRows.push(['FIXTURE', '00012347', 'HMP SPECIAL OFFER PRODUCT', '8931234567892', '12', '25000', '2026-12-19', 'Conditional promotion fixture', '', '', 'CTKM\\nMUA 2 TẶNG 1']);
+        fixtureRows.push(['FIXTURE', '00012347', 'HMP SPECIAL OFFER PRODUCT', '8931234567892', '12', '25000', '2026-12-19', 'Conditional promotion fixture', '', '', 'CTKM\nMUA 2 TẶNG 1']);
       } else {
         fixtureRows.push(['FIXTURE', '000' + suffix, 'HMP PHASE 2B PRODUCT ' + index, '89312345' + String(index).padStart(5, '0'), '5', '25000', '2026-12-19', 'Long search scroll fixture product ' + index, '', '', 'THƯỜNG: 25.000']);
       }
