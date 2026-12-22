@@ -6,6 +6,8 @@ import type { RetailPlatform } from '../../../shared/platform/platformCapabiliti
 import type { CameraLeaseRequest } from '../../../shared/services/cameraSession';
 import { DisplaySeasonalScanner } from './DisplaySeasonalScanner';
 import { DisplayHamperDetailPresentation } from './DisplayHamperDetailPresentation';
+import { DisplayHamperProductDetailContent } from './DisplayHamperProductDetailContent';
+import './display-hamper-detail-platform.css';
 import { DisplaySearchDesktopResult, DisplaySearchMobileResult } from './DisplayHamperSearchPresentation';
 import { DisplayHamperSessionPresentation } from './DisplayHamperSessionPresentation';
 import { DisplayHamperDecisionPresentation } from './DisplayHamperDecisionPresentation';
@@ -263,58 +265,7 @@ function DisplayHamperExperienceView({
         basket={hasBasket ? <div ref={detailBasketOutletRef} className="display-hamper__basket-portal-outlet" /> : null}
         close={requestDetailClose}
         covered={reviewOpen}
-        content={
-        <div className="display-hamper__sheet">
-        <div className="display-hamper__sheet-handle" />
-        <button type="button" className="display-hamper__sheet-close" data-dialog-initial-focus onClick={requestDetailClose} aria-label="Đóng chi tiết"><X size={18} /></button>
-        <div className="display-hamper__detail-scroll-content">
-        <span className="display-hamper__detail-kicker" data-detail-motion="context">PRODUCT DETAIL · {detail.source || 'SEASONAL'}</span>
-        <h2 id="display-detail-title" data-detail-motion="product-name">{detail.name}</h2>
-        <div className="display-hamper__detail-identifiers" data-detail-motion="identifiers"><span>Goldcode <b data-detail-motion="code-value">{detail.goldcode || '—'}</b></span><span>Barcode <b data-detail-motion="code-value">{detail.barcode || '—'}</b></span></div>
-        <div className="display-hamper__detail-price" data-detail-motion="commercial-facts" data-price-state={detail.displayPrice.presentation} data-stock-state={stockTone(detail.stock)}>
-          <div>
-            <span>{detail.displayPrice.presentation === 'discount' ? 'Giá chương trình' : detail.displayPrice.presentation === 'special' ? 'Giá thường' : 'Giá bán'}</span>
-            <strong className="display-hamper__detail-price-tag" data-detail-motion="price-value">{detail.displayPrice.effectiveUnitPrice === null ? 'Chưa xác định' : money(detail.displayPrice.effectiveUnitPrice)}</strong>
-            {detail.displayPrice.presentation === 'discount' && detail.displayPrice.discountPercentage !== null && detail.displayPrice.regularUnitPrice !== null
-              && <small className="display-hamper__discount-detail"><s>{money(detail.displayPrice.regularUnitPrice)}</s> · Giảm {detail.displayPrice.discountPercentage}%</small>}
-            {detail.displayPrice.programTags.length > 0 && <div className="display-hamper__program-tags display-hamper__detail-program-tags" data-detail-motion="program-tags">{detail.displayPrice.programTags.map((tag) => <small className="display-hamper__program-tag" key={tag}>{tag}</small>)}</div>}
-          </div>
-          <div className="display-hamper__detail-stock">
-            <span>Tình trạng hàng</span>
-            {detail.stock !== null && detail.stock > 0 && <><strong className="is-in-stock" data-detail-motion="stock-state">Còn hàng</strong><b className="display-hamper__stock-quantity-tag">{formatStockQuantity(detail.stock)}</b></>}
-            {detail.stock === 0 && <strong className="display-hamper__stock-state-tag is-out-of-stock" data-detail-motion="stock-state">Hết hàng</strong>}
-            {detail.stock === null && <strong className="is-unknown" data-detail-motion="stock-state">Tồn chưa rõ</strong>}
-          </div>
-        </div>
-        {detail.displayPrice.promotionNote && <p className="display-hamper__promotion-note" data-detail-motion="promotion-context">{detail.displayPrice.promotionNote}</p>}
-        {(detail.information || detail.sourceUpdatedAt || detail.identityMode || detail.displayPrice.raw) && <details key={detail.rowId} className="display-hamper__detail-disclosure" data-detail-motion="disclosure-trigger">
-          <summary><span>Thông tin bổ sung</span><small>Chi tiết nguồn, định danh và mô tả sản phẩm</small></summary>
-          <div className="display-hamper__detail-disclosure-content">
-            {detail.information && <section className="display-hamper__detail-information"><span>THÔNG TIN SẢN PHẨM</span><p>{detail.information}</p></section>}
-            {detail.displayPrice.raw && <details className="display-hamper__source-price"><summary>Thông tin giá nguồn</summary><p>{detail.displayPrice.raw}</p></details>}
-            <div className="display-hamper__detail-source"><span>Cập nhật nguồn</span><b>{detail.sourceUpdatedAt || 'Không có thông tin'}</b><span>Định danh</span><b>{detail.identityAmbiguous ? 'Chưa đủ duy nhất · Không thể chọn' : detail.identityMode}</b></div>
-          </div>
-        </details>}
-        </div>
-        <div className="display-hamper__detail-add" data-detail-motion="primary-action">
-          <div className="display-hamper__quantity"><button type="button" onClick={() => setDetailQuantity((value) => Math.max(1, value - 1))} aria-label="Giảm số lượng"><Minus size={14} /></button><b>{detailQuantity}</b><button type="button" onClick={() => setDetailQuantity((value) => value + 1)} aria-label="Tăng số lượng"><Plus size={14} /></button></div>
-          <div className="display-hamper__add-control">
-            <button
-              ref={addButtonRef}
-              type="button"
-              className={'display-hamper__add' + (addAccepted ? ' is-accepted' : '') + (detailUnavailable || detail.identityAmbiguous || detail.stock === null || detail.stock <= 0 ? ' is-blocked' : '')}
-              disabled={detailUnavailable || detail.identityAmbiguous || detail.stock === null || detail.stock <= 0}
-              aria-label={detailUnavailable ? 'Không còn trong snapshot' : detail.identityAmbiguous ? 'Cần xác minh định danh' : detail.stock === null ? 'Chưa có dữ liệu tồn' : detail.stock <= 0 ? 'Hết hàng' : addAccepted ? 'Đã thêm vào Giỏ Hamper' : 'Thêm vào Giỏ Hamper'}
-              title={detailUnavailable ? 'Đóng chi tiết và tìm lại sản phẩm từ nguồn hiện tại.' : detail.identityAmbiguous ? 'Không tự chọn hoặc gộp dòng hàng trùng định danh.' : detail.stock === null ? 'Tồn kho chưa xác định; hệ thống không tự suy diễn là còn hàng.' : detail.stock <= 0 ? 'Tồn snapshot bằng 0; không thể thêm mới.' : undefined}
-              onClick={() => void addToHamper()}
-            >
-              <span className="display-hamper__add-icon">{detailUnavailable || detail.identityAmbiguous || detail.stock === null || detail.stock <= 0 ? <X size={16} /> : addAccepted ? <Check size={16} /> : <Plus size={16} />}</span>
-              <span>{detailUnavailable ? 'Không còn trong snapshot' : detail.identityAmbiguous ? 'Cần xác minh định danh' : detail.stock === null ? 'Chưa rõ tồn kho' : detail.stock <= 0 ? 'Hết hàng' : addAccepted ? 'Đã thêm vào Giỏ Hamper' : 'Thêm vào Giỏ Hamper'}</span>
-            </button>
-          </div>
-        </div>
-        </div>
-        }
+        content={<DisplayHamperProductDetailContent platform={platform} detail={detail} quantity={detailQuantity} setQuantity={setDetailQuantity} addButtonRef={addButtonRef} addAccepted={addAccepted} detailUnavailable={detailUnavailable} addToHamper={addToHamper} close={requestDetailClose} />}
       />}
 
       {reviewOpen && <DisplayHamperDecisionPresentation platform={platform} kind="review" dialogRef={reviewDialogRef} labelledBy="display-review-title" onBackdropDismiss={() => void closeReview()}>
