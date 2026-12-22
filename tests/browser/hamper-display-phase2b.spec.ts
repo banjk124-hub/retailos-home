@@ -17,7 +17,7 @@ async function seedHamperFixture(page: import('@playwright/test').Page, productC
     for (let index = 3; index <= productCount; index += 1) {
       const suffix = String(index).padStart(5, '0');
       if (index === 3) {
-        fixtureRows.push(['FIXTURE', '00012347', 'HMP SPECIAL OFFER PRODUCT', '8931234567892', '12', '25000', '2026-12-19', 'Conditional promotion fixture', '', '', 'CTKM\nMUA 2 TẶNG 1']);
+        fixtureRows.push(['FIXTURE', '00012347', 'HMP PHASE 2B PRODUCT SPECIAL OFFER', '8931234567892', '12', '25000', '2026-12-19', 'Conditional promotion fixture', '', '', 'CTKM\nMUA 2 TẶNG 1']);
       } else {
         fixtureRows.push(['FIXTURE', '000' + suffix, 'HMP PHASE 2B PRODUCT ' + index, '89312345' + String(index).padStart(5, '0'), '5', '25000', '2026-12-19', 'Long search scroll fixture product ' + index, '', '', 'THƯỜNG: 25.000']);
       }
@@ -1969,7 +1969,7 @@ test('Hamper special conditional promotion is distinct from a discount in Search
   await expect(page.locator('.display-hamper')).toBeVisible();
 
   const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
-  await search.fill('HMP SPECIAL OFFER PRODUCT');
+  await search.fill('HMP PHASE 2B PRODUCT SPECIAL OFFER');
   const result = page.locator('.display-hamper__result[data-display-result-id="gold:00012347"]');
   await expect(result).toBeVisible();
   await expect(result.locator('[data-program-tag-anchor]')).toContainText('CTKM');
@@ -1977,7 +1977,7 @@ test('Hamper special conditional promotion is distinct from a discount in Search
   await expect(result.locator('.display-search-result__discount')).toHaveCount(0);
   await result.click();
 
-  const detail = page.getByRole('dialog', { name: 'HMP SPECIAL OFFER PRODUCT' });
+  const detail = page.getByRole('dialog', { name: 'HMP PHASE 2B PRODUCT SPECIAL OFFER' });
   await expect(detail).toBeVisible();
   await expect(detail.locator('.display-hamper__detail-program-tags')).toContainText('CTKM');
   await expect(detail.locator('[data-special-promotion-surface]')).toContainText('MUA 2 TẶNG 1');
