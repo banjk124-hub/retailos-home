@@ -69,3 +69,13 @@
   .display-search-result__availability .display-hamper__stock-quantity-tag{min-width:40px;min-height:25px;font-size:14px}
   .display-search-result__availability .display-hamper__stock-status{font-size:11px!important}
 }
+
+/* Platform-scoped override: quantity remains the visual anchor in Desktop Search. */
+.display-hamper[data-platform="desktop"] .display-search-result__availability .display-hamper__stock-quantity-tag{
+  min-width:42px;
+  min-height:27px;
+  padding:3px 8px;
+  font-size:14px;
+  font-weight:850;
+  line-height:1.05;
+}
