@@ -2204,6 +2204,7 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
     const nextQuickAdd = page.locator('.display-search-result__add:not(:disabled)').first();
     await expect(nextQuickAdd, 'A distinct eligible product remains available for Quick Add').toBeVisible();
     await nextQuickAdd.click();
+    await expect(basket.locator('.display-hamper-basket__line')).toHaveCount(index + 2);
   }
   await expect(basket.locator('.display-hamper-basket__line')).toHaveCount(9);
   await basket.locator('.display-hamper-basket__summary').click();
