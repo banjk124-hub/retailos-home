@@ -164,7 +164,7 @@ A card is a non-interactive `article` or group. It must not be a `button` contai
 - Keep a visible keyboard focus indicator; do not remove focus styling globally.
 - Scope the Search redesign to its own Detail/Quick Add controls.
 - Do not use a 3px red perimeter as generic hover, selected or active treatment.
-- Focus must not move automatically when a product is added or the result grid reflows.
+- When Quick Add replaces its focused Add button with the quantity stepper, transfer focus to the increment control as the direct continuation of the same action; do not move focus merely because the grid reflows or unrelated results update.
 - If a focused card/control disappears because the query or source changes, move focus to a meaningful surviving control and announce the changed result state once.
 - DOM order must preserve row-major visual reading order in the grid.
 
