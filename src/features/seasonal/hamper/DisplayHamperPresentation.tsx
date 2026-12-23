@@ -50,7 +50,7 @@ export interface DisplayHamperPresentationProps {
   resultsRef: Ref<HTMLDivElement>;
   searchInputRef: Ref<HTMLInputElement>;
   openProductDetailFromResult: (product: DisplayProduct) => void;
-  addProductToHamper: (rowId: string, quantity: number) => boolean;
+  addProductToHamper: (rowId: string, quantity: number) => Promise<boolean>;
   onQuantityChange: (rowId: string, delta: number) => void;
   basketElement: ReactNode;
   sessionSwitcherRef: Ref<HTMLElement>;
