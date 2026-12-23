@@ -2197,6 +2197,32 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   const basket = page.locator('.display-hamper-basket');
   await expect(basket).toBeVisible();
 
+  // Search's default Basket state is a quiet summary integrated into the
+  // workspace, not an empty full-height panel. This must hold even with lines.
+  const collapsedDockGeometry = await basket.evaluate((element) => {
+    const root = element as HTMLElement;
+    const summary = root.querySelector<HTMLElement>('.display-hamper-basket__summary')!;
+    const panel = root.querySelector<HTMLElement>('.display-hamper-basket__panel')!;
+    const rootRect = root.getBoundingClientRect();
+    const summaryRect = summary.getBoundingClientRect();
+    const style = getComputedStyle(root);
+    return {
+      expanded: summary.getAttribute('aria-expanded'),
+      rootHeight: rootRect.height,
+      summaryHeight: summaryRect.height,
+      panelHeight: panel.getBoundingClientRect().height,
+      background: style.backgroundColor,
+      boxShadow: style.boxShadow,
+      borderRadius: style.borderRadius,
+    };
+  });
+  expect(collapsedDockGeometry.expanded).toBe('false');
+  expect(collapsedDockGeometry.rootHeight).toBeLessThanOrEqual(collapsedDockGeometry.summaryHeight + 2);
+  expect(collapsedDockGeometry.panelHeight).toBeLessThanOrEqual(1);
+  expect(collapsedDockGeometry.background).toBe('rgba(0, 0, 0, 0)');
+  expect(collapsedDockGeometry.boxShadow).toBe('none');
+  expect(collapsedDockGeometry.borderRadius).toBe('0px');
+
   // Populate enough unique lines to prove the Desktop Basket has a real,
   // independently scrollable line region rather than a clipped full panel.
   await search.fill('HMP PHASE 2B PRODUCT');
@@ -2207,6 +2233,10 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
     await expect(basket.locator('.display-hamper-basket__line')).toHaveCount(index + 2);
   }
   await expect(basket.locator('.display-hamper-basket__line')).toHaveCount(9);
+  await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
+  const stillCollapsedHeight = await basket.evaluate((element) => element.getBoundingClientRect().height);
+  const compactSummaryHeight = await basket.locator('.display-hamper-basket__summary').evaluate((element) => element.getBoundingClientRect().height);
+  expect(stillCollapsedHeight).toBeLessThanOrEqual(compactSummaryHeight + 2);
   await basket.locator('.display-hamper-basket__summary').click();
   await settleBasketMotion(page);
 
