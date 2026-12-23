@@ -48,6 +48,7 @@ export interface DisplayHamperPresentationProps {
   loadCatalog: () => void | Promise<void>;
   results: DisplayProduct[];
   resultsRef: Ref<HTMLDivElement>;
+  searchInputRef: Ref<HTMLInputElement>;
   openProductDetailFromResult: (product: DisplayProduct) => void;
   addProductToHamper: (rowId: string, quantity: number) => boolean;
   onQuantityChange: (rowId: string, delta: number) => void;
@@ -107,7 +108,7 @@ function DisplayHamperExperienceView({
   workingStateReady, savingWorkingState, lines, itemCount, total, requestBack,
   sessionSwitcherOpen, openSessionSwitcher, savedSessions, interruptedWorking,
   query, setQuery, scannerAvailable, openScanner, scannerNotice, workingStateError,
-  catalogMeta, catalogState, catalogError, loadCatalog, results, resultsRef,
+  catalogMeta, catalogState, catalogError, loadCatalog, results, resultsRef, searchInputRef,
   openProductDetailFromResult, addProductToHamper, onQuantityChange, basketElement, sessionSwitcherRef, reviewDialogRef, exitDialogRef, closeSessionSwitcher,
   resumeSavedSession, discardInterruptedWorking, deleteSavedSession, deleteAllSavedSessions,
   detail, detailBackdropRef, detailDialogRef, closeProductDetail, detailQuantity,
@@ -177,7 +178,7 @@ function DisplayHamperExperienceView({
 
       {!workingStateReady && <div className="display-hamper__state" role="status"><strong>Đang kiểm tra phiên làm việc</strong><span>Danh mục và trạng thái cục bộ được đọc trong nền.</span></div>}
       <div className="display-hamper__toolbar" data-display-reveal="toolbar">
-        <label className="display-hamper__search"><Search size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tên sản phẩm, barcode, Goldcode, thông tin…" aria-label="Tìm sản phẩm" /><kbd>⌕</kbd></label>
+        <label className="display-hamper__search"><Search size={18} /><input ref={searchInputRef} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tên sản phẩm, barcode, Goldcode, thông tin…" aria-label="Tìm sản phẩm" /><kbd>⌕</kbd></label>
         {scannerAvailable && <button type="button" className="display-hamper__scan" onClick={openScanner}><Barcode size={17} /> Quét barcode</button>}
       </div>
 
