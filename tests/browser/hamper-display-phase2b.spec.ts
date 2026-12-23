@@ -514,7 +514,7 @@ async function runHamperJourney(
   await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
 
   const originalBasketNode = await basket.evaluateHandle((node) => node);
-  await page.locator('.display-hamper__result[data-display-result-id="gold:00012345"] .display-search-result__detail').click();
+  await page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]').click();
   const detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
   await expect(detail).toHaveAttribute('data-detail-platform', platform);
