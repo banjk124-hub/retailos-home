@@ -2260,9 +2260,15 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
       footerTop: footerRect.top,
       linesBottom: linesRect.bottom,
       footerVisible: footerRect.height > 0 && footerRect.top >= rootRect.top && footerRect.bottom <= rootRect.bottom,
+      background: getComputedStyle(root).backgroundColor,
+      boxShadow: getComputedStyle(root).boxShadow,
+      borderRadius: getComputedStyle(root).borderRadius,
     };
   });
   expect(dockBasketGeometry.rootBottom).toBeLessThanOrEqual(dockBasketGeometry.bodyBottom + 1);
+  expect(dockBasketGeometry.background).toBe('rgb(255, 250, 244)');
+  expect(dockBasketGeometry.boxShadow).not.toBe('none');
+  expect(dockBasketGeometry.borderRadius).toBe('18px');
   expect(dockBasketGeometry.panelDisplay).toBe('flex');
   expect(dockBasketGeometry.linesOverflowY).toBe('auto');
   expect(dockBasketGeometry.linesScrollHeight).toBeGreaterThan(dockBasketGeometry.linesClientHeight);
