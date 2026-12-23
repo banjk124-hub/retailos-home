@@ -5,12 +5,18 @@ import { dirname } from 'node:path';
 const prototypeUrl = new URL('../../docs/seasonal/hamper/view-specs/VS-01B-04-prototype.html', import.meta.url);
 
 async function loadPrototype(page: import('@playwright/test').Page, view: 'desktop' | 'mobile', width: number, height: number) {
+  const runtimeErrors: string[] = [];
+  page.on('pageerror', (error) => runtimeErrors.push(error.stack ?? error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') runtimeErrors.push(message.text());
+  });
   await page.setViewportSize({ width, height });
   const html = await readFile(prototypeUrl, 'utf8');
   await page.setContent(html, { waitUntil: 'domcontentloaded' });
   await page.locator('#app').evaluate((node, selectedView) => {
     (node as HTMLElement).dataset.view = selectedView;
   }, view);
+  return runtimeErrors;
 }
 
 async function capture(page: import('@playwright/test').Page, testInfo: import('@playwright/test').TestInfo, name: string) {
@@ -32,8 +38,8 @@ test('VS-01B-04 prototype adapts Desktop and Mobile card density without clippin
   ];
 
   for (const item of cases) {
-    await loadPrototype(page, item.view, item.width, item.height);
-    await expect(page.locator('.card')).toHaveCount(8);
+    const runtimeErrors = await loadPrototype(page, item.view, item.width, item.height);
+    await expect(page.locator('.card'), `Prototype runtime errors at ${item.view} ${item.width}x${item.height}: ${runtimeErrors.join(' | ') || 'none captured'}`).toHaveCount(8);
     const geometry = await page.evaluate(() => {
       const grid = document.querySelector<HTMLElement>('#grid')!;
       const cards = [...grid.querySelectorAll<HTMLElement>('.card')];
