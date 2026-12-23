@@ -718,10 +718,12 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
   const openProductDetailFromResult = (product: DisplayProduct) => openProductDetail(product);
 
-  const addToHamper = async () => {
-    if (!detail) return;
-    const product = productById.get(detail.rowId);
-    if (!product || product.identityAmbiguous || (product.stock !== null && product.stock <= 0)) return;
+  // The Workspace is the sole owner of product acceptance into Working State.
+  // Search and Detail supply an identity + quantity; neither surface owns line data.
+  const addProductToHamper = (rowId: string, quantity: number): boolean => {
+    if (!Number.isSafeInteger(quantity) || quantity < 1) return false;
+    const product = productById.get(rowId);
+    if (!product || product.identityAmbiguous || (product.stock !== null && product.stock <= 0)) return false;
     if (!sessionIdRef.current) {
       sessionIdRef.current = createId();
       createdAtRef.current = new Date().toISOString();
@@ -732,7 +734,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       const existing = current.find((line) => line.rowId === product.rowId);
       if (existing) {
         return current.map((line) => line.rowId === product.rowId
-          ? { ...line, quantity: line.quantity + detailQuantity }
+          ? { ...line, quantity: line.quantity + quantity }
           : line);
       }
       const line: DisplayWorkingLine = {
@@ -740,7 +742,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         name: product.name,
         goldcode: product.goldcode,
         barcode: product.barcode,
-        quantity: detailQuantity,
+        quantity,
         appliedUnitPrice: product.displayPrice.effectiveUnitPrice,
         regularUnitPrice: product.displayPrice.regularUnitPrice,
         discountPercentage: product.displayPrice.discountPercentage,
@@ -754,6 +756,13 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       };
       return [...current, line];
     });
+    return true;
+  };
+
+  // Detail retains its existing acknowledgement and close choreography. Only
+  // the business command is shared with Search Quick Add.
+  const addToHamper = async () => {
+    if (!detail || !addProductToHamper(detail.rowId, detailQuantity)) return;
     restoreBasketExpandedRef.current = false;
     setBasketExpanded(false);
     setAddAccepted(true);
