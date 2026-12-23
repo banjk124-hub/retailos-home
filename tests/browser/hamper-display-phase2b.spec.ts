@@ -2247,6 +2247,64 @@ for (const platform of ['desktop', 'mobile'] as const) {
 }
 
 
+for (const platform of ['desktop', 'mobile'] as const) {
+  test(`Hamper Search keyboard actions preserve focus through Quick Add and Detail on ${platform}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await emulatePlatform(page, platform, platform === 'desktop' ? 1440 : 390, platform === 'desktop' ? 900 : 844);
+    await seedAuthenticatedSession(page);
+    await page.setViewportSize({ width: platform === 'desktop' ? 1440 : 390, height: platform === 'desktop' ? 900 : 844 });
+    await page.goto('./', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.home-main')).toBeVisible();
+
+    const fixture = await seedHamperFixture(page);
+    await page.locator('.seasonal-launcher--tet').click();
+    await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+    await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+    await page.locator('.hamper-capability--display').click();
+    await expect(page.locator('.display-hamper')).toHaveAttribute('aria-busy', 'false');
+
+    const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
+    await search.fill('HMP PHASE 2B SECOND PRODUCT');
+    const result = page.locator('.display-hamper__result[data-display-result-id="gold:00012346"]');
+    await expect(result).toBeVisible();
+
+    const add = result.getByRole('button', { name: 'Thêm HMP PHASE 2B SECOND PRODUCT vào giỏ' });
+    await add.focus();
+    await expect(add).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    const stepper = result.locator('.display-search-result__stepper');
+    const increment = stepper.getByRole('button', { name: 'Tăng HMP PHASE 2B SECOND PRODUCT' });
+    await expect(stepper).toBeVisible();
+    await expect(increment).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(stepper).toContainText('2');
+
+    const decrement = stepper.getByRole('button', { name: 'Giảm HMP PHASE 2B SECOND PRODUCT' });
+    await decrement.focus();
+    await page.keyboard.press('Enter');
+    await expect(stepper).toContainText('1');
+
+    const detailTrigger = result.getByRole('button', { name: 'Xem chi tiết HMP PHASE 2B SECOND PRODUCT' });
+    await detailTrigger.focus();
+    await page.keyboard.press('Enter');
+    const detail = page.getByRole('dialog', { name: 'HMP PHASE 2B SECOND PRODUCT' });
+    await expect(detail).toBeVisible();
+    await expect(detail.locator('[data-dialog-initial-focus]')).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(detail).toHaveCount(0);
+    await expect(detailTrigger).toBeFocused();
+
+    await expect.poll(async () => page.evaluate(async (userId) => {
+      const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+      const state = await display.readDisplayActiveWorkingState(userId);
+      return state?.lines.find((line: { rowId: string }) => line.rowId === 'gold:00012346')?.quantity ?? 0;
+    }, fixture.userId)).toBe(1);
+  });
+}
+
+
 async function verifySearchReducedMotion(
   page: import('@playwright/test').Page,
   platform: 'desktop' | 'mobile',
