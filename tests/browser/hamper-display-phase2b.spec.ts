@@ -2354,19 +2354,10 @@ for (const platform of ['desktop', 'mobile'] as const) {
     const add = result.getByRole('button', { name: 'Thêm HMP PHASE 2B SECOND PRODUCT vào giỏ' });
     await expect(add).toBeEnabled();
     await add.click();
-    const stepper = result.locator('.display-search-result__stepper');
-    const quantity = stepper.locator('output');
-    await expect(stepper).toBeVisible();
-    await expect(quantity).toHaveText('1');
+    await expect(result.getByRole('button', { name: 'HMP PHASE 2B SECOND PRODUCT đã có trong giỏ' })).toBeDisabled();
     await expect(basket).toContainText('2 mặt hàng · 2 đơn vị');
     await expect(search).toHaveValue('HMP PHASE 2B PRODUCT');
     await expect(page.getByRole('dialog', { name: 'HMP PHASE 2B SECOND PRODUCT' })).toHaveCount(0);
-
-    const increment = stepper.getByRole('button', { name: 'Tăng HMP PHASE 2B SECOND PRODUCT' });
-    await expect(increment).toBeFocused();
-    await increment.click();
-    await expect(quantity).toHaveText('2');
-    await expect(basket).toContainText('2 mặt hàng · 3 đơn vị');
 
     const readBack = async () => page.evaluate(async (userId) => {
       const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
@@ -2384,20 +2375,24 @@ for (const platform of ['desktop', 'mobile'] as const) {
     await expect.poll(readBack).toEqual({
       sessionId: fixture.sessionId,
       lineCount: 2,
-      quantity: 2,
+      quantity: 1,
       appliedUnitPrice: 50_000,
       stockAtSelection: 7,
       sourceFingerprint: expect.any(String),
     });
 
-    await stepper.getByRole('button', { name: 'Giảm HMP PHASE 2B SECOND PRODUCT' }).click();
-    await expect(quantity).toHaveText('1');
+    await basket.locator('.display-hamper-basket__summary').click();
+    const basketLine = basket.locator('.display-hamper-basket__line[data-display-line-row="gold:00012346"]');
+    await expect(basketLine).toBeVisible();
+    await basketLine.getByRole('button', { name: 'Tăng số lượng HMP PHASE 2B SECOND PRODUCT' }).click();
+    await expect(basket).toContainText('2 mặt hàng · 3 đơn vị');
+    await expect.poll(readBack).toMatchObject({ sessionId: fixture.sessionId, lineCount: 2, quantity: 2 });
+    await basketLine.getByRole('button', { name: 'Giảm số lượng HMP PHASE 2B SECOND PRODUCT' }).click();
     await expect(basket).toContainText('2 mặt hàng · 2 đơn vị');
     await expect.poll(readBack).toMatchObject({ sessionId: fixture.sessionId, lineCount: 2, quantity: 1 });
     expect(runtimeErrors, platform + ' Search Quick Add runtime errors').toEqual([]);
   });
 }
-
 
 for (const platform of ['desktop', 'mobile'] as const) {
   test(`Hamper Search keyboard actions preserve focus through Quick Add and Detail on ${platform}`, async ({ page }) => {
