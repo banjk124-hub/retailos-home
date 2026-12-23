@@ -150,6 +150,35 @@
   overscroll-behavior: contain;
 }
 
+/* Desktop Basket has a bounded shell and three explicit vertical owners:
+   summary (fixed), product lines (scrollable), and review footer (fixed).
+   The dock receives the workspace grid track; the Detail rail keeps its own
+   viewport cap. Neither composition lets long line content push the footer
+   below the visible surface. */
+.display-hamper-basket[data-basket-platform="desktop"] .display-hamper-basket__panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+}
+
+.display-hamper-basket[data-basket-platform="desktop"] .display-hamper-basket__lines {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.display-hamper-basket[data-basket-platform="desktop"] .display-hamper-basket__footer {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+}
+
 .display-hamper-basket__line {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -392,16 +421,21 @@
 }
 
 .display-hamper-basket.is-detail-context .display-hamper-basket__panel {
-  display: block;
+  display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
   min-height: 0;
   max-height: none;
-  overflow-y: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
 }
 
 .display-hamper-basket.is-detail-context .display-hamper-basket__lines {
+  flex: 1 1 auto;
+  min-height: 0;
   max-height: none;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 @media (max-width: 900px) and (min-width: 701px) {

@@ -705,6 +705,23 @@
   scrollbar-gutter: stable;
 }
 
+/* The portaled Desktop Basket occupies the second grid track. Its expanded
+   shell must fit that track rather than size itself from the full product list.
+   Collapsed state remains content-sized; expanded state fills the available
+   workspace height so only the line list scrolls. */
+.display-hamper[data-platform="desktop"] .display-hamper-basket:not(.is-detail-context) {
+  position: relative;
+  top: auto;
+  align-self: stretch;
+  box-sizing: border-box;
+  min-height: 0;
+  max-height: 100%;
+}
+
+.display-hamper[data-platform="desktop"] .display-hamper-basket:not(.is-detail-context).is-expanded {
+  height: 100%;
+}
+
 
 /* Disclosure animates on both platform layouts. Native <details> keeps its
    keyboard and semantics; the browser's intrinsic-size transition handles
