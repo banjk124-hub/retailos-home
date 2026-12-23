@@ -74,6 +74,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const platform = useRetailPlatform();
   const pendingBarcodeRef = useRef('');
   const persistWorkingRef = useRef(true);
+  const pendingAddRowIdsRef = useRef(new Set<string>());
   const persistedFingerprintRef = useRef<string | null>(null);
   const sessionIdRef = useRef<string | null>(null);
   const createdAtRef = useRef<string | null>(null);
@@ -177,6 +178,12 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     })();
     return () => { cancelled = true; };
   }, []);
+
+  useEffect(() => {
+    for (const rowId of pendingAddRowIdsRef.current) {
+      if (lines.some((line) => line.rowId === rowId)) pendingAddRowIdsRef.current.delete(rowId);
+    }
+  }, [lines]);
 
   useEffect(() => {
     if (!products.length || !lines.length) return;
@@ -721,9 +728,10 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   // The Workspace is the sole owner of product acceptance into Working State.
   // Search and Detail supply an identity + quantity; neither surface owns line data.
   const addProductToHamper = (rowId: string, quantity: number): boolean => {
-    if (!Number.isSafeInteger(quantity) || quantity < 1) return false;
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || pendingAddRowIdsRef.current.has(rowId)) return false;
     const product = productById.get(rowId);
     if (!product || product.identityAmbiguous || (product.stock !== null && product.stock <= 0)) return false;
+    pendingAddRowIdsRef.current.add(rowId);
     if (!sessionIdRef.current) {
       sessionIdRef.current = createId();
       createdAtRef.current = new Date().toISOString();

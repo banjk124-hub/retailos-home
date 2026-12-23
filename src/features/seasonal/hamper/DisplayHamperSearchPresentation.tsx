@@ -20,7 +20,7 @@ const stockQuantity = (value: number) => new Intl.NumberFormat('vi-VN').format(v
 function ProgramMarkers({ product }: { product: DisplayProduct }) {
   if (!product.displayPrice.programTags.length) return null;
   return (
-    <span className="display-hamper__program-tags display-search-result__programs display-hamper__price-programs" data-program-tag-anchor>
+    <span className="display-hamper__program-tags display-search-result__programs display-search-result__price-programs display-hamper__price-programs" data-program-tag-anchor>
       {product.displayPrice.programTags.map((tag) => <small className="display-hamper__program-tag" key={tag}>{tag}</small>)}
     </span>
   );

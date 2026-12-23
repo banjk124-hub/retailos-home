@@ -10,7 +10,6 @@
 .display-hamper[data-platform="desktop"] .display-search-result--desktop {
   display: flex;
   min-width: 0;
-  min-height: 100%;
   flex-direction: column;
   align-items: stretch;
   gap: 12px;
@@ -21,9 +20,12 @@
   background: rgba(255,253,249,.88);
   color: var(--display-ink-primary);
   box-shadow: 0 3px 12px rgba(83,45,33,.035);
+  transform: none;
+  cursor: default;
   transition: border-color var(--display-motion-standard) var(--display-motion-ease), background var(--display-motion-standard) var(--display-motion-ease), box-shadow var(--display-motion-standard) var(--display-motion-ease);
 }
 .display-hamper[data-platform="desktop"] .display-search-result--desktop:hover {
+  transform: none;
   border-color: rgba(130,70,57,.25);
   background: var(--display-surface-raised);
   box-shadow: 0 8px 20px rgba(83,45,33,.07);
@@ -37,6 +39,7 @@
 .display-hamper[data-platform="desktop"] .display-search-result__commercial { display: grid; min-width: 0; gap: 8px; }
 .display-hamper[data-platform="desktop"] .display-search-result__price-line { display: flex; min-width: 0; align-items: center; flex-wrap: wrap; gap: 6px 9px; }
 .display-hamper[data-platform="desktop"] .display-search-result__price { color: var(--display-price-ink); font-size: 17px; font-weight: 850; font-variant-numeric: tabular-nums; white-space: normal; overflow-wrap: anywhere; }
+.display-hamper[data-platform="desktop"] .display-search-result__price-programs { max-width: 100%; }
 .display-hamper[data-platform="desktop"] .display-search-result__programs { display: inline-flex; max-width: 100%; flex-wrap: wrap; gap: 4px; }
 .display-hamper[data-platform="desktop"] .display-search-result__programs .display-hamper__program-tag { padding: 2px 5px; border: 0; border-radius: 4px; background: var(--display-program-surface); color: var(--display-program-ink); font-size: 9px; font-weight: 800; line-height: 1.25; }
 .display-hamper[data-platform="desktop"] .display-search-result__discount { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--display-ink-tertiary); font-size: 10px; font-variant-numeric: tabular-nums; }
@@ -62,3 +65,8 @@
 @media(prefers-reduced-motion:reduce) {
   .display-hamper[data-platform="desktop"] .display-search-result--desktop { transition: none; }
 }
+
+.display-hamper[data-platform="desktop"] .display-search-result--desktop:active { transform: none; }
+.display-hamper[data-platform="desktop"] .display-search-result__detail:active,
+.display-hamper[data-platform="desktop"] .display-search-result__stepper button:active,
+.display-hamper[data-platform="desktop"] .display-search-result__add:active { transform: scale(.97); }
