@@ -443,14 +443,32 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       if (openingNestedModal) return;
       if (returningToParentModal) {
         const returnFocus = modalReturnFocusRef.current.get(activeModal) ?? previousFocus;
-        if (returnFocus?.isConnected) returnFocus.focus();
+        if (returnFocus?.isConnected) {
+          // Wait until the parent modal has completed its DOM commit before
+          // restoring focus. On touch layouts, the closing surface can still
+          // own an inert/aria-hidden subtree during the current cleanup turn.
+          requestAnimationFrame(() => {
+            if (activeModalRef.current !== nextModal || !returnFocus.isConnected) return;
+            if (returnFocus.closest('[inert], [aria-hidden="true"]')) return;
+            if (returnFocus instanceof HTMLButtonElement && returnFocus.disabled) return;
+            returnFocus.focus({ preventScroll: true });
+          });
+        }
         modalFocusInitializedRef.current.delete(activeModal);
         modalReturnFocusRef.current.delete(activeModal);
         return;
       }
       if (nextModal === null) {
         const returnFocus = modalReturnFocusRef.current.get(activeModal);
-        if (returnFocus?.isConnected) returnFocus.focus();
+        if (returnFocus?.isConnected) {
+          // Restore after React has committed the non-modal Search surface.
+          requestAnimationFrame(() => {
+            if (activeModalRef.current !== null || !returnFocus.isConnected) return;
+            if (returnFocus.closest('[inert], [aria-hidden="true"]')) return;
+            if (returnFocus instanceof HTMLButtonElement && returnFocus.disabled) return;
+            returnFocus.focus({ preventScroll: true });
+          });
+        }
         modalFocusInitializedRef.current.delete(activeModal);
         modalReturnFocusRef.current.delete(activeModal);
         return;
