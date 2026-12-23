@@ -318,19 +318,21 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       // layout-effect turn can be lost while the closing sheet relinquishes
       // its inert/aria-hidden state.
       requestAnimationFrame(() => {
-        if (activeModalRef.current !== null) return;
-        const latestResult = rowId
-          ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
-            .find((row) => row.dataset.displayResultId === rowId)
-          : null;
-        const latestTrigger = latestResult?.querySelector<HTMLButtonElement>('.display-search-result__detail');
-        const target = latestTrigger ?? returnFocus;
-        const canRestoreTarget = target?.isConnected
-          && !target.closest('[inert], [aria-hidden="true"]')
-          && (!(target instanceof HTMLButtonElement) || !target.disabled);
-        // A source refresh can remove the product row while its Detail is open.
-        // Fall back to the persistent Search field instead of losing keyboard focus.
-        (canRestoreTarget ? target : searchInputRef.current)?.focus({ preventScroll: true });
+        requestAnimationFrame(() => {
+          if (activeModalRef.current !== null) return;
+          const latestResult = rowId
+            ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
+              .find((row) => row.dataset.displayResultId === rowId)
+            : null;
+          const latestTrigger = latestResult?.querySelector<HTMLButtonElement>('.display-search-result__detail');
+          const target = latestTrigger ?? returnFocus;
+          const canRestoreTarget = target?.isConnected
+            && !target.closest('[inert], [aria-hidden="true"]')
+            && (!(target instanceof HTMLButtonElement) || !target.disabled);
+          // A source refresh can remove the product row while its Detail is open.
+          // Fall back to the persistent Search field instead of losing keyboard focus.
+          (canRestoreTarget ? target : searchInputRef.current)?.focus({ preventScroll: true });
+        });
       });
       modalFocusInitializedRef.current.delete('detail');
       modalReturnFocusRef.current.delete('detail');
