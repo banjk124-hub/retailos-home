@@ -4,6 +4,7 @@ import {
   deleteDisplayWorkingSession,
   deleteAllDisplayWorkingSessions,
   getDisplayCatalogSnapshot,
+  reconcileDisplayCatalog,
   getDisplayWorkingScopeId,
   listDisplayWorkingSessions,
   readDisplayActiveWorkingState,
@@ -74,6 +75,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const platform = useRetailPlatform();
   const pendingBarcodeRef = useRef('');
   const persistWorkingRef = useRef(true);
+  const pendingAddRowIdsRef = useRef(new Set<string>());
   const persistedFingerprintRef = useRef<string | null>(null);
   const sessionIdRef = useRef<string | null>(null);
   const createdAtRef = useRef<string | null>(null);
@@ -88,8 +90,11 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const activeModalRef = useRef<string | null>(null);
   const modalFocusInitializedRef = useRef(new Set<string>());
   const modalReturnFocusRef = useRef(new Map<string, HTMLElement | null>());
+  const modalReturnFocusRowIdRef = useRef(new Map<string, string>());
+  const previousActiveModalRef = useRef<string | null>(null);
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
   const resultsRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const resultMotionRef = useRef(new Map<string, { price: string; stock: string; note: string }>());
   const detailMotionRef = useRef<{ rowId: string; fingerprint: string; price: string; stock: string; note: string } | null>(null);
   const guardStateRef = useRef({
@@ -179,6 +184,12 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   }, []);
 
   useEffect(() => {
+    for (const rowId of pendingAddRowIdsRef.current) {
+      if (lines.some((line) => line.rowId === rowId)) pendingAddRowIdsRef.current.delete(rowId);
+    }
+  }, [lines]);
+
+  useEffect(() => {
     if (!products.length || !lines.length) return;
     setLines((current) => current.map((line) => reconcileWorkingLine(line, productById.get(line.rowId))));
   }, [productById, products.length]);
@@ -229,7 +240,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         }
       } else if (!prefersReducedMotion && !before) {
         row.animate(
-          [{ opacity: 0, transform: 'translate3d(0,10px,0) scale(.99)' }, { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }],
+          [{ opacity: 0 }, { opacity: 1 }],
           { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' },
         );
       }
@@ -288,6 +299,48 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       : reviewOpen ? 'review'
         : detail ? 'detail' : null;
   activeModalRef.current = activeModal;
+
+  // Restore Detail focus in the layout phase: React has already committed the
+  // non-modal Search surface, but passive-effect cleanup has not yet run.
+  // Resolve the current action by product identity because Mobile result rows
+  // may be reconciled while the Detail sheet is mounted.
+  useLayoutEffect(() => {
+    const previousModal = previousActiveModalRef.current;
+    if (previousModal === 'detail' && activeModal === null) {
+      const returnFocus = modalReturnFocusRef.current.get('detail');
+      const rowId = modalReturnFocusRowIdRef.current.get('detail');
+      const currentResult = rowId
+        ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
+          .find((row) => row.dataset.displayResultId === rowId)
+        : null;
+      const currentTrigger = currentResult?.querySelector<HTMLButtonElement>('.display-search-result__detail');
+      // Wait one frame after the Detail subtree has been removed and the
+      // restored Basket layout has committed. On Mobile, focusing during the
+      // layout-effect turn can be lost while the closing sheet relinquishes
+      // its inert/aria-hidden state.
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (activeModalRef.current !== null) return;
+          const latestResult = rowId
+            ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
+              .find((row) => row.dataset.displayResultId === rowId)
+            : null;
+          const latestTrigger = latestResult?.querySelector<HTMLButtonElement>('.display-search-result__detail');
+          const target = latestTrigger ?? returnFocus;
+          const canRestoreTarget = target?.isConnected
+            && !target.closest('[inert], [aria-hidden="true"]')
+            && (!(target instanceof HTMLButtonElement) || !target.disabled);
+          // A source refresh can remove the product row while its Detail is open.
+          // Fall back to the persistent Search field instead of losing keyboard focus.
+          (canRestoreTarget ? target : searchInputRef.current)?.focus({ preventScroll: true });
+        });
+      });
+      modalFocusInitializedRef.current.delete('detail');
+      modalReturnFocusRef.current.delete('detail');
+      modalReturnFocusRowIdRef.current.delete('detail');
+    }
+    previousActiveModalRef.current = activeModal;
+  }, [activeModal]);
 
   const captureModalReturnFocus = (modal: string) => {
     const activeElement = document.activeElement;
@@ -376,6 +429,11 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const closeExitPrompt = () => closeDisplayOverlay('exit', exitDialogRef, () => setExitPrompt(false));
 
   const openProductDetail = (product: DisplayProduct) => {
+    // Capture the invoking control before the modal render changes focus. This
+    // is especially important on touch-sized layouts where the browser may
+    // not retain the trigger as document.activeElement across the transition.
+    captureModalReturnFocus('detail');
+    modalReturnFocusRowIdRef.current.set('detail', product.rowId);
     restoreBasketExpandedRef.current = basketExpanded;
     if (basketExpanded) setBasketExpanded(false);
     setDetail(product);
@@ -432,16 +490,24 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       if (openingNestedModal) return;
       if (returningToParentModal) {
         const returnFocus = modalReturnFocusRef.current.get(activeModal) ?? previousFocus;
-        if (returnFocus?.isConnected) returnFocus.focus();
+        if (returnFocus?.isConnected) {
+          // Wait until the parent modal has completed its DOM commit before
+          // restoring focus. On touch layouts, the closing surface can still
+          // own an inert/aria-hidden subtree during the current cleanup turn.
+          requestAnimationFrame(() => {
+            if (activeModalRef.current !== nextModal || !returnFocus.isConnected) return;
+            if (returnFocus.closest('[inert], [aria-hidden="true"]')) return;
+            if (returnFocus instanceof HTMLButtonElement && returnFocus.disabled) return;
+            returnFocus.focus({ preventScroll: true });
+          });
+        }
         modalFocusInitializedRef.current.delete(activeModal);
         modalReturnFocusRef.current.delete(activeModal);
         return;
       }
       if (nextModal === null) {
-        const returnFocus = modalReturnFocusRef.current.get(activeModal);
-        if (returnFocus?.isConnected) returnFocus.focus();
-        modalFocusInitializedRef.current.delete(activeModal);
-        modalReturnFocusRef.current.delete(activeModal);
+        // Detail focus restoration is handled by the layout effect after the
+        // Search surface commits, not by passive-effect cleanup.
         return;
       }
       if (previousFocus?.isConnected) previousFocus.focus();
@@ -718,42 +784,66 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
   const openProductDetailFromResult = (product: DisplayProduct) => openProductDetail(product);
 
-  const addToHamper = async () => {
-    if (!detail) return;
-    const product = productById.get(detail.rowId);
-    if (!product || product.identityAmbiguous || (product.stock !== null && product.stock <= 0)) return;
-    if (!sessionIdRef.current) {
-      sessionIdRef.current = createId();
-      createdAtRef.current = new Date().toISOString();
-    }
-    persistWorkingRef.current = true;
-    persistedFingerprintRef.current = null;
-    setLines((current) => {
-      const existing = current.find((line) => line.rowId === product.rowId);
-      if (existing) {
-        return current.map((line) => line.rowId === product.rowId
-          ? { ...line, quantity: line.quantity + detailQuantity }
-          : line);
+  // The Workspace is the sole owner of product acceptance into Working State.
+  // Search and Detail supply an identity + quantity; neither surface owns line data.
+  const addProductToHamper = async (rowId: string, quantity: number): Promise<boolean> => {
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || pendingAddRowIdsRef.current.has(rowId)) return false;
+    pendingAddRowIdsRef.current.add(rowId);
+    try {
+      // Reconcile the committed Seasonal snapshot before accepting the row.
+      // The visible Search projection can lag briefly behind an IndexedDB
+      // source commit while its update event is being processed.
+      await reconcileDisplayCatalog();
+      const latestCatalog = await getDisplayCatalogSnapshot();
+      const product = latestCatalog?.products.find((candidate) => candidate.rowId === rowId);
+      if (!product || product.identityAmbiguous || (product.stock !== null && product.stock <= 0)) {
+        pendingAddRowIdsRef.current.delete(rowId);
+        return false;
       }
-      const line: DisplayWorkingLine = {
-        rowId: product.rowId,
-        name: product.name,
-        goldcode: product.goldcode,
-        barcode: product.barcode,
-        quantity: detailQuantity,
-        appliedUnitPrice: product.displayPrice.effectiveUnitPrice,
-        regularUnitPrice: product.displayPrice.regularUnitPrice,
-        discountPercentage: product.displayPrice.discountPercentage,
-        rawDisplayPrice: product.displayPrice.raw,
-        promotionNote: product.displayPrice.promotionNote,
-        pricePresentation: product.displayPrice.presentation,
-        sourceFingerprint: product.sourceFingerprint,
-        stockAtSelection: product.stock,
-        collectionState: 'not-collected',
-        sourceMissing: false,
-      };
-      return [...current, line];
-    });
+      if (!sessionIdRef.current) {
+        sessionIdRef.current = createId();
+        createdAtRef.current = new Date().toISOString();
+      }
+      persistWorkingRef.current = true;
+      persistedFingerprintRef.current = null;
+      setLines((current) => {
+        const existing = current.find((line) => line.rowId === product.rowId);
+        if (existing) {
+          return current.map((line) => line.rowId === product.rowId
+            ? { ...line, quantity: line.quantity + quantity }
+            : line);
+        }
+        const line: DisplayWorkingLine = {
+          rowId: product.rowId,
+          name: product.name,
+          goldcode: product.goldcode,
+          barcode: product.barcode,
+          quantity,
+          appliedUnitPrice: product.displayPrice.effectiveUnitPrice,
+          regularUnitPrice: product.displayPrice.regularUnitPrice,
+          discountPercentage: product.displayPrice.discountPercentage,
+          rawDisplayPrice: product.displayPrice.raw,
+          promotionNote: product.displayPrice.promotionNote,
+          pricePresentation: product.displayPrice.presentation,
+          sourceFingerprint: product.sourceFingerprint,
+          stockAtSelection: product.stock,
+          collectionState: 'not-collected',
+          sourceMissing: false,
+        };
+        return [...current, line];
+      });
+      return true;
+    } catch (error) {
+      pendingAddRowIdsRef.current.delete(rowId);
+      setWorkingStateError(error instanceof Error ? error.message : 'Không thể xác minh sản phẩm mới nhất trước khi thêm.');
+      return false;
+    }
+  };
+
+  // Detail retains its existing acknowledgement and close choreography. Only
+  // the business command is shared with Search Quick Add.
+  const addToHamper = async () => {
+    if (!detail || !(await addProductToHamper(detail.rowId, detailQuantity))) return;
     restoreBasketExpandedRef.current = false;
     setBasketExpanded(false);
     setAddAccepted(true);
@@ -903,7 +993,10 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       loadCatalog={loadCatalog}
       results={results}
       resultsRef={resultsRef}
+      searchInputRef={searchInputRef}
       openProductDetailFromResult={openProductDetailFromResult}
+      addProductToHamper={addProductToHamper}
+      onQuantityChange={changeQuantity}
       basketElement={basketElement}
       sessionSwitcherRef={sessionSwitcherRef}
       reviewDialogRef={reviewDialogRef}
