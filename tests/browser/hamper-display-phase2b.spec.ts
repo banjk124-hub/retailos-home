@@ -378,6 +378,26 @@ async function runHamperJourney(
   await expect(search).toBeVisible();
   await search.fill('HMP PHASE 2B PRODUCT');
   await expect(page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]')).toBeVisible();
+  await expect(page.locator('.display-hamper__intro p')).toHaveCount(0);
+  if (platform === 'desktop') {
+    const desktopResultGeometry = await page.locator('.display-search-result--desktop').first().evaluate((row) => {
+      const commercial = row.querySelector<HTMLElement>('.display-search-result__commercial');
+      const rowRect = row.getBoundingClientRect();
+      const commercialRect = commercial?.getBoundingClientRect();
+      return {
+        rowWidth: rowRect.width,
+        commercialRight: commercialRect?.right ?? Number.POSITIVE_INFINITY,
+        rowRight: rowRect.right,
+        commercialScrollWidth: commercial?.scrollWidth ?? Number.POSITIVE_INFINITY,
+        commercialClientWidth: commercial?.clientWidth ?? 0,
+      };
+    });
+    expect(desktopResultGeometry.rowWidth, 'Desktop Search result has a measurable bounded surface').toBeGreaterThan(0);
+    expect(desktopResultGeometry.commercialRight, 'Desktop commercial facts stay inside the result surface')
+      .toBeLessThanOrEqual(desktopResultGeometry.rowRight + 1);
+    expect(desktopResultGeometry.commercialScrollWidth, 'Desktop commercial facts do not create internal horizontal overflow')
+      .toBeLessThanOrEqual(desktopResultGeometry.commercialClientWidth + 1);
+  }
 
   await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
   const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
@@ -464,6 +484,26 @@ async function runHamperJourney(
     .evaluate((node, original) => node === original, originalBasketNode),
     platform + ' Basket DOM identity is preserved when moving into Detail');
   await expect(detail.locator('.display-hamper__detail-content .display-hamper__sheet')).toBeVisible();
+  if (platform === 'desktop') {
+    const desktopDetailGeometry = await detail.locator('.display-hamper__detail-scroll-content--desktop').evaluate((content) => {
+      const commercial = content.querySelector<HTMLElement>('.display-hamper__detail-desktop-commercial');
+      const rect = commercial?.getBoundingClientRect();
+      return {
+        clientWidth: content.clientWidth,
+        scrollWidth: content.scrollWidth,
+        commercialLeft: rect?.left ?? Number.NEGATIVE_INFINITY,
+        commercialRight: rect?.right ?? Number.POSITIVE_INFINITY,
+        contentLeft: content.getBoundingClientRect().left,
+        contentRight: content.getBoundingClientRect().right,
+      };
+    });
+    expect(desktopDetailGeometry.scrollWidth, 'Desktop Detail content has no horizontal scrolling surface')
+      .toBeLessThanOrEqual(desktopDetailGeometry.clientWidth + 1);
+    expect(desktopDetailGeometry.commercialLeft, 'Desktop commercial region starts within Detail content')
+      .toBeGreaterThanOrEqual(desktopDetailGeometry.contentLeft - 1);
+    expect(desktopDetailGeometry.commercialRight, 'Desktop commercial region ends within Detail content')
+      .toBeLessThanOrEqual(desktopDetailGeometry.contentRight + 1);
+  }
   const semanticMotion = await detail.evaluate((dialog) => {
     const sheet = dialog.querySelector<HTMLElement>('.display-hamper__sheet')!;
     const name = sheet.querySelector<HTMLElement>('[data-detail-motion="product-name"]')!;
