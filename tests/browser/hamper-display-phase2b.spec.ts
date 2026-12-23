@@ -172,6 +172,17 @@ async function settleSearchResultInteraction(
   // Let the finite result entrance/update motion finish. Playwright's own
   // locator.click() then owns visibility, stability, scrolling and hit testing.
   await detail.scrollIntoViewIfNeeded();
+  await page.locator('.display-hamper__results').evaluate(async (results) => {
+    const animations = results.getAnimations({ subtree: true }).filter((animation) => {
+      const timing = animation.effect?.getComputedTiming();
+      return animation.playState === 'running'
+        && Boolean(timing)
+        && Number.isFinite(timing?.endTime)
+        && (timing?.endTime ?? 0) < 2_000;
+    });
+    await Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)));
+  });
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   const platform = await page.locator('.display-hamper').getAttribute('data-platform');
   if (platform === 'desktop') {
     const rowGeometry = await page.locator('.display-hamper__results').evaluate((results) => {
@@ -192,16 +203,6 @@ async function settleSearchResultInteraction(
       expect(rowGeometry.rows[index - 1].bottom, 'Desktop Search card rows do not overlap').toBeLessThanOrEqual(rowGeometry.rows[index].top + 1);
     }
   }
-  await page.locator('.display-hamper__results').evaluate(async (results) => {
-    const animations = results.getAnimations({ subtree: true }).filter((animation) => {
-      const timing = animation.effect?.getComputedTiming();
-      return animation.playState === 'running'
-        && Boolean(timing)
-        && Number.isFinite(timing?.endTime)
-        && (timing?.endTime ?? 0) < 2_000;
-    });
-    await Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)));
-  });
   await detail.click();
 }
 
