@@ -164,6 +164,65 @@ async function settleDetailComposition(page: import('@playwright/test').Page, de
   });
 }
 
+async function settleSearchResultInteraction(
+  page: import('@playwright/test').Page,
+  result: import('@playwright/test').Locator,
+  detail: import('@playwright/test').Locator,
+) {
+  // Search updates can animate card content while the result viewport is also
+  // scrolling. Wait for finite result animations, then wait for the actual
+  // scroll position and target hit area to settle before using a real click.
+  await detail.scrollIntoViewIfNeeded();
+  await page.evaluate(async ({ resultSelector, detailSelector }) => {
+    const results = document.querySelector<HTMLElement>('.display-hamper__results');
+    const card = document.querySelector<HTMLElement>(resultSelector);
+    const button = card?.querySelector<HTMLElement>(detailSelector);
+    if (!results || !card || !button) throw new Error('Search Detail target is missing during motion settling.');
+
+    const finiteAnimations = results.getAnimations({ subtree: true }).filter((animation) => {
+      const timing = animation.effect?.getComputedTiming();
+      return animation.playState === 'running'
+        && Boolean(timing)
+        && Number.isFinite(timing?.endTime)
+        && (timing?.endTime ?? 0) < 2_000;
+    });
+    await Promise.all(finiteAnimations.map((animation) => animation.finished.catch(() => undefined)));
+
+    let previous = '';
+    let stableFrames = 0;
+    for (let frame = 0; frame < 120 && stableFrames < 4; frame += 1) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const rect = button.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const hit = document.elementFromPoint(centerX, centerY);
+      const resultsRect = results.getBoundingClientRect();
+      const geometry = [
+        results.scrollTop, rect.left, rect.top, rect.width, rect.height,
+        resultsRect.top, resultsRect.bottom,
+      ].map((value) => Math.round(value * 10) / 10).join(':');
+      const ownHitTarget = Boolean(hit && (hit === button || button.contains(hit)));
+      if (geometry === previous && ownHitTarget) stableFrames += 1;
+      else stableFrames = 0;
+      previous = geometry;
+    }
+    if (stableFrames < 4) {
+      const rect = button.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      throw new Error('Search Detail hit target did not settle: ' + (hit instanceof HTMLElement
+        ? hit.tagName.toLowerCase() + (hit.className ? '.' + String(hit.className).trim().replace(/\\s+/g, '.') : '')
+        : String(hit)));
+    }
+  }, {
+    resultSelector: await result.evaluate((node) => {
+      const id = (node as HTMLElement).dataset.displayResultId;
+      return '.display-hamper__result[data-display-result-id="' + id + '"]';
+    }),
+    detailSelector: '.display-search-result__detail',
+  });
+  await detail.click();
+}
+
 async function settleDialogMotion(page: import('@playwright/test').Page, dialog: import('@playwright/test').Locator) {
   await dialog.evaluate(async (element) => {
     await Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined)));
@@ -826,7 +885,7 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
   await result.hover();
   const mobileHoverTransform = await result.evaluate((element) => getComputedStyle(element).transform);
   expect(mobileHoverTransform, 'Mobile Search hover must preserve the result hit-target geometry').toBe('none');
-  await result.locator('.display-search-result__detail').click();
+  await settleSearchResultInteraction(page, result, result.locator('.display-search-result__detail'));
 
   const detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
@@ -996,7 +1055,7 @@ test('Hamper Mobile Detail separates a never-started session from an active Bask
   await expect(first.locator('[data-program-tag-anchor]')).toContainText('SPOT');
   await expect(first.locator('.display-hamper__stock-quantity-tag')).toHaveText('12');
   await expect(first.locator('.display-hamper__stock-status')).toHaveText('Còn hàng');
-  await first.locator('.display-search-result__detail').click();
+  await settleSearchResultInteraction(page, first, first.locator('.display-search-result__detail'));
 
   let detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
@@ -1103,7 +1162,7 @@ test('Hamper Mobile Detail separates a never-started session from an active Bask
   await search.fill('HMP PHASE 2B SECOND PRODUCT');
   const second = page.locator('.display-hamper__result').filter({ hasText: 'HMP PHASE 2B SECOND PRODUCT' });
   await expect(second).toBeVisible();
-  await second.locator('.display-search-result__detail').click();
+  await settleSearchResultInteraction(page, second, second.locator('.display-search-result__detail'));
   detail = page.getByRole('dialog', { name: 'HMP PHASE 2B SECOND PRODUCT' });
   await expect(detail).toBeVisible();
   await expect(detail).toHaveAttribute('data-detail-has-basket', 'true');
@@ -1133,7 +1192,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   await search.fill('HMP PHASE 2B PRODUCT');
   const result = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
   await expect(result).toBeVisible();
-  await result.locator('.display-search-result__detail').click();
+  await settleSearchResultInteraction(page, result, result.locator('.display-search-result__detail'));
 
   const detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
@@ -1732,7 +1791,7 @@ test('Hamper Detail exits through Escape and backdrop without remounting Basket 
       await search.fill('HMP PHASE 2B PRODUCT');
       const first = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
       await expect(first).toBeVisible();
-      await first.locator('.display-search-result__detail').click();
+      await settleSearchResultInteraction(page, first, first.locator('.display-search-result__detail'));
       let detail = page.getByRole('dialog', { name: fixture.productName });
       await expect(detail).toBeVisible();
       await detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' }).click();
@@ -1741,7 +1800,7 @@ test('Hamper Detail exits through Escape and backdrop without remounting Basket 
       await search.fill('HMP PHASE 2B SECOND PRODUCT');
       const second = page.locator('.display-hamper__result').filter({ hasText: 'HMP PHASE 2B SECOND PRODUCT' });
       await expect(second).toBeVisible();
-      await second.locator('.display-search-result__detail').click();
+      await settleSearchResultInteraction(page, second, second.locator('.display-search-result__detail'));
       detail = page.getByRole('dialog', { name: 'HMP PHASE 2B SECOND PRODUCT' });
       await expect(detail).toBeVisible();
       await settleDialogMotion(page, detail);
@@ -1956,7 +2015,7 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   expect(desktopScrollGeometry.scrollHeight, 'Long Desktop result set exceeds the available scroll viewport').toBeGreaterThan(desktopScrollGeometry.clientHeight);
   expect(desktopScrollGeometry.lastResultBottom, 'Desktop can scroll the final search result fully into the results viewport').toBeLessThanOrEqual(desktopScrollGeometry.resultsBottom + 1);
 
-  await first.locator('.display-search-result__detail').click();
+  await settleSearchResultInteraction(page, first, first.locator('.display-search-result__detail'));
 
   let detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
@@ -2002,7 +2061,7 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   await search.fill('HMP PHASE 2B SECOND PRODUCT');
   const second = page.locator('.display-hamper__result').filter({ hasText: 'HMP PHASE 2B SECOND PRODUCT' });
   await expect(second).toBeVisible();
-  await second.locator('.display-search-result__detail').click();
+  await settleSearchResultInteraction(page, second, second.locator('.display-search-result__detail'));
 
   detail = page.getByRole('dialog', { name: 'HMP PHASE 2B SECOND PRODUCT' });
   await expect(detail).toBeVisible();
@@ -2096,7 +2155,7 @@ test('Hamper special conditional promotion is distinct from a discount in Search
   });
   expect(searchStock.centerDelta, 'Search stock label and quantity remain on one line').toBeLessThanOrEqual(2);
   expect(searchStock.quantitySize, 'Search stock quantity is the visual anchor').toBeGreaterThan(searchStock.stateSize);
-  await result.locator('.display-search-result__detail').click();
+  await settleSearchResultInteraction(page, result, result.locator('.display-search-result__detail'));
 
   const detail = page.getByRole('dialog', { name: 'HMP PHASE 2B PRODUCT SPECIAL OFFER' });
   await expect(detail).toBeVisible();
