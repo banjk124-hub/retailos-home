@@ -2431,7 +2431,7 @@ for (const platform of ['desktop', 'mobile'] as const) {
 
     await page.keyboard.press('Escape');
     await expect(detail).toHaveCount(0);
-    await expect(search).toBeFocused();
+    await expect(result).toBeFocused();
   });
 }
 
