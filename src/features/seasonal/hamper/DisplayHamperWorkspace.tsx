@@ -960,6 +960,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       scannerOpen={scannerOpen}
       prefersReducedMotion={prefersReducedMotion}
       onExpandedChange={handleBasketExpandedChange}
+      onQuantityChange={changeQuantity}
       onRemove={removeLine}
       onResolveCollection={resolveCollection}
       onReview={() => { captureModalReturnFocus('review'); setReviewOpen(true); }}
