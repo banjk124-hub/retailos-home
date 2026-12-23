@@ -991,6 +991,16 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
     sourceMissing: true,
     rowId: fixture.rowId,
   });
+
+  // The source row no longer exists. Escape must return focus to persistent Search.
+  await page.keyboard.press('Escape');
+  await expect(detail).toHaveCount(0);
+  await expect(search).toBeFocused();
+  await expect.poll(async () => page.evaluate(async (userId) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const state = await display.readDisplayActiveWorkingState(userId);
+    return state ? { sessionId: state.sessionId, quantity: state.lines[0]?.quantity ?? 0, sourceMissing: state.lines[0]?.sourceMissing ?? false } : null;
+  }, fixture.userId)).toEqual({ sessionId: fixture.sessionId, quantity: 2, sourceMissing: true });
 });
 
 
