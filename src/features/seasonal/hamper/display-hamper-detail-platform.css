@@ -6,13 +6,13 @@
 .display-hamper__detail-desktop-header>span:last-child{flex:0 0 auto;padding:5px 8px;border-radius:5px;background:#f5eee5;color:#9b806d;font-size:8px;font-weight:800;letter-spacing:.12em}
 .display-hamper__sheet--detail-desktop .display-hamper__sheet-handle{display:none}
 .display-hamper__sheet--detail-desktop .display-hamper__sheet-close{top:22px;right:22px;width:36px;height:36px}
-.display-hamper__detail-scroll-content--desktop{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);align-content:start;gap:18px 24px;min-height:0;padding-top:18px;overflow:auto}
+.display-hamper__detail-scroll-content--desktop{display:grid;grid-template-columns:minmax(0,.68fr) minmax(0,1.32fr);align-content:start;gap:18px 16px;min-width:0;min-height:0;padding-top:18px;overflow:auto}
 .display-hamper__detail-desktop-identity{grid-column:1;min-width:0}
 .display-hamper__detail-desktop-identity .display-hamper__detail-identifiers{display:grid;gap:12px;padding:2px 0 0;border:0}
 .display-hamper__detail-desktop-identity .display-hamper__detail-identifiers span{gap:5px;font-size:10px}
 .display-hamper__detail-desktop-identity .display-hamper__detail-identifiers b{font-size:12px;overflow-wrap:anywhere}
-.display-hamper__detail-desktop-commercial{grid-column:2;grid-row:1 / span 2;min-width:0;padding-left:22px;border-left:1px solid var(--display-surface-divider,#eee3d8)}
-.display-hamper__detail-desktop-commercial .display-hamper__detail-price{grid-template-columns:minmax(0,1fr) minmax(0,.8fr);align-items:start;gap:14px;margin:0;padding:0}
+.display-hamper__detail-desktop-commercial{grid-column:2;grid-row:1 / span 2;min-width:0;max-width:100%;padding-left:16px;border-left:1px solid var(--display-surface-divider,#eee3d8)}
+.display-hamper__detail-desktop-commercial .display-hamper__detail-price{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);align-items:start;gap:9px;margin:0;padding:0}
 .display-hamper__detail-desktop-commercial .display-hamper__detail-price-value,.display-hamper__detail-desktop-commercial .display-hamper__detail-stock{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
 .display-hamper__detail-desktop-commercial .display-hamper__detail-price-value>span,.display-hamper__detail-desktop-commercial .display-hamper__detail-stock>span{color:var(--display-ink-tertiary,#927f72);font-size:10px;font-weight:650}
 .display-hamper__detail-desktop-commercial .display-hamper__detail-price-tag{margin:0;padding:7px 10px;border-color:rgba(113,50,58,.16);border-radius:8px;background:#fffdf9;font-size:clamp(18px,1.6vw,22px)}
@@ -80,7 +80,10 @@
 
 
 /* Detail commercial facts: both columns share one top alignment axis. */
-.display-hamper__sheet--detail-desktop .display-hamper__detail-price,
+.display-hamper__sheet--detail-desktop .display-hamper__detail-price{
+  grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);
+  align-items:start;
+}
 .display-hamper__sheet--detail-mobile .display-hamper__detail-price{
   grid-template-columns:minmax(0,1fr) minmax(0,1fr);
   align-items:start;
@@ -124,4 +127,40 @@
  .display-hamper__sheet--detail-mobile .display-hamper__detail-stock-value strong{font-size:11px!important}
  .display-hamper__sheet--detail-mobile .display-hamper__detail-stock-value .display-hamper__stock-quantity-tag{min-width:40px;min-height:26px;font-size:14px}
  .display-hamper__sheet--detail-mobile .display-hamper__detail-price{column-gap:7px}
+}
+
+
+/* Desktop Detail: constrain the nested commercial grid to the dialog's content box. */
+.display-hamper__sheet--detail-desktop .display-hamper__detail-scroll-content--desktop > *,
+.display-hamper__sheet--detail-desktop .display-hamper__detail-desktop-commercial,
+.display-hamper__sheet--detail-desktop .display-hamper__detail-price-value,
+.display-hamper__sheet--detail-desktop .display-hamper__detail-stock{
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+.display-hamper__sheet--detail-desktop .display-hamper__detail-price-value{
+  overflow-wrap:anywhere;
+}
+.display-hamper__sheet--detail-desktop .display-hamper__detail-price-tag{
+  max-width:100%;
+  white-space:nowrap;
+}
+.display-hamper__sheet--detail-desktop .display-hamper__detail-stock-value{
+  gap:6px;
+  max-width:100%;
+  white-space:nowrap;
+}
+@media(max-width:760px){
+  .display-hamper__sheet--detail-desktop .display-hamper__detail-scroll-content--desktop{
+    grid-template-columns:minmax(0,.58fr) minmax(0,1.42fr);
+    gap:16px 12px;
+  }
+  .display-hamper__sheet--detail-desktop .display-hamper__detail-desktop-commercial{
+    padding-left:12px;
+  }
+  .display-hamper__sheet--detail-desktop .display-hamper__detail-desktop-commercial .display-hamper__detail-price{
+    grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);
+    gap:7px;
+  }
 }

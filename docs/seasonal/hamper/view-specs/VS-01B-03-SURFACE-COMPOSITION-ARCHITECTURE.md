@@ -358,3 +358,42 @@ The Detail price and stock groups form one two-column information row. Their top
 - Desktop and Mobile preserve distinct density, spacing and type scales while retaining the same semantic hierarchy.
 - Acceptance covers 320px and 390px Mobile widths and a 1440px Desktop viewport, with both discounted and regular-price products.
 - Verify label top-edge delta ≤ 2 CSS px and stock state/quantity top-edge delta ≤ 2 CSS px after motion settles. No horizontal overflow or clipped price/program markers.
+
+
+## 14. Post-merge runtime correction — Desktop containment and Search header
+
+This correction addresses the first integrated Desktop acceptance screenshots after the VS-01B commercial presentation merge. It is a layout-only refinement; product data, promotion classification, stock semantics, Basket state and interaction lifecycle remain unchanged.
+
+### 14.1 Desktop Search result containment
+- The result row is a bounded surface. Its commercial column must use a shrinkable grid track (minmax(0, …)) rather than a hard minimum width that can force the row's contents beyond its edge.
+- Identity retains the flexible share of the row. Commercial facts receive a responsive maximum share, not a fixed-width dashboard.
+- Price/program context remains the first commercial group. Reference price and discount rate may wrap as one comparison group when the available width is constrained.
+- Stock state and quantity remain grouped and legible. Long conditional promotion notes wrap within their commercial region and cannot widen the parent row.
+- All grid children must be allowed to shrink (min-width: 0); containment must be achieved through layout, not by clipping meaningful text or hiding overflow.
+
+### 14.2 Desktop Detail containment
+- Desktop Detail keeps its distinct identity/commercial split, but the commercial side receives enough width for price and availability to coexist.
+- The nested price/stock grid uses content-aware proportions and a reduced inter-column gap. Stock state and quantity remain one inline value.
+- The Detail scroll region may scroll vertically only. No horizontal scrollbar is permitted at supported Desktop widths.
+- Price, program markers, reference price, discount rate and stock quantity must remain inside the Detail content box. Long product names and identifiers may wrap; numeric price and stock values remain readable.
+- Do not widen the dialog indiscriminately or reduce the established typography hierarchy to hide an allocation error.
+
+### 14.3 Search introduction and vertical rhythm
+- Remove the redundant sentence below “Chọn sản phẩm”; the search field already communicates the supported input types.
+- Keep the eyebrow and page title as the single title group.
+- Reduce the intro section's bottom spacing and the gap before the toolbar/body so the removed sentence does not leave a visual void.
+- Desktop and Mobile retain separate spacing values. The Gift/session seal remains aligned with the title group and must not be vertically detached.
+
+### 14.4 Runtime acceptance additions
+| ID | Surface | Viewport/state | Pass condition |
+|---|---|---|---|
+| VS1B-D15 | Search Desktop | 1440×900 | Commercial content stays within each result surface; no internal horizontal overflow |
+| VS1B-D16 | Search Desktop | 900px and 724px | Commercial track shrinks and comparison context wraps without card overflow |
+| VS1B-D17 | Detail Desktop | 1440×900 | Detail content and commercial region remain within the sheet; vertical scrolling only |
+| VS1B-D18 | Detail Desktop | 724px | Price and stock remain visible, aligned and contained without a horizontal scrollbar |
+| VS1B-D19 | Search Mobile | 390×844 | Intro description absent; title, seal and toolbar spacing remain balanced |
+| VS1B-D20 | Search Desktop | 1440×900 | Intro description absent; no empty vertical gap above the search toolbar |
+| VS1B-D21 | All | Long name, program note and large quantity | Text wraps within its semantic region; no row/sheet expansion beyond its parent |
+| VS1B-D22 | All | Existing Basket/Detail workflow | Basket DOM identity, focus, scroll ownership and modal geometry remain unchanged |
+
+CI now includes explicit assertions for Desktop Search commercial containment, Desktop Detail horizontal scroll width and removal of the redundant intro description. Screenshot review remains required for visual acceptance.
