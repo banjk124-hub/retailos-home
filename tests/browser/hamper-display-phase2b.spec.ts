@@ -2166,3 +2166,82 @@ test('Hamper special conditional promotion is distinct from a discount in Search
   }));
   expect(promotionGeometry.width, 'Special offer context stays within its commercial surface').toBeLessThanOrEqual(promotionGeometry.parentWidth);
 });
+
+for (const platform of ['desktop', 'mobile'] as const) {
+  test(`Hamper Search Quick Add persists one shared Working State on ${platform}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const runtimeErrors: string[] = [];
+    page.on('pageerror', (error) => runtimeErrors.push(error.message));
+    await emulatePlatform(page, platform, platform === 'desktop' ? 1440 : 390, platform === 'desktop' ? 900 : 844);
+    await seedAuthenticatedSession(page);
+    await page.setViewportSize({ width: platform === 'desktop' ? 1440 : 390, height: platform === 'desktop' ? 900 : 844 });
+    await page.goto('./', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.home-main')).toBeVisible();
+
+    const fixture = await seedHamperFixture(page);
+    await page.locator('.seasonal-launcher--tet').click();
+    await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+    await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+    await expect(page.locator('.hamper-workspace')).toBeVisible();
+    await page.locator('.hamper-capability--display').click();
+    await expect(page.locator('.display-hamper')).toHaveAttribute('aria-busy', 'false');
+
+    const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
+    await search.fill('HMP PHASE 2B PRODUCT');
+    const result = page.locator('.display-hamper__result[data-display-result-id="gold:00012346"]');
+    await expect(result).toBeVisible();
+
+    await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+    const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+    await expect(sessions).toBeVisible();
+    await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+    const basket = page.locator('.display-hamper-basket');
+    await expect(basket).toBeVisible();
+    await expect(basket).toContainText('1 mặt hàng · 1 đơn vị');
+
+    const add = result.getByRole('button', { name: 'Thêm HMP PHASE 2B SECOND PRODUCT vào giỏ' });
+    await expect(add).toBeEnabled();
+    await add.click();
+    const stepper = result.locator('.display-search-result__stepper');
+    const quantity = stepper.locator('output');
+    await expect(stepper).toBeVisible();
+    await expect(quantity).toHaveText('1');
+    await expect(basket).toContainText('2 mặt hàng · 2 đơn vị');
+    await expect(search).toHaveValue('HMP PHASE 2B PRODUCT');
+    await expect(page.getByRole('dialog', { name: 'HMP PHASE 2B SECOND PRODUCT' })).toHaveCount(0);
+
+    const increment = stepper.getByRole('button', { name: 'Tăng HMP PHASE 2B SECOND PRODUCT' });
+    await expect(increment).toBeFocused();
+    await increment.click();
+    await expect(quantity).toHaveText('2');
+    await expect(basket).toContainText('2 mặt hàng · 3 đơn vị');
+
+    const readBack = async () => page.evaluate(async (userId) => {
+      const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+      const state = await module.readDisplayActiveWorkingState(userId);
+      const added = state?.lines.find((line: { rowId: string }) => line.rowId === 'gold:00012346');
+      return state && added ? {
+        sessionId: state.sessionId,
+        lineCount: state.lines.length,
+        quantity: added.quantity,
+        appliedUnitPrice: added.appliedUnitPrice,
+        stockAtSelection: added.stockAtSelection,
+        sourceFingerprint: added.sourceFingerprint,
+      } : null;
+    }, fixture.userId);
+    await expect.poll(readBack).toEqual({
+      sessionId: fixture.sessionId,
+      lineCount: 2,
+      quantity: 2,
+      appliedUnitPrice: 50_000,
+      stockAtSelection: 7,
+      sourceFingerprint: expect.any(String),
+    });
+
+    await stepper.getByRole('button', { name: 'Giảm HMP PHASE 2B SECOND PRODUCT' }).click();
+    await expect(quantity).toHaveText('1');
+    await expect(basket).toContainText('2 mặt hàng · 2 đơn vị');
+    await expect.poll(readBack).toMatchObject({ sessionId: fixture.sessionId, lineCount: 2, quantity: 1 });
+    expect(runtimeErrors, platform + ' Search Quick Add runtime errors').toEqual([]);
+  });
+}
