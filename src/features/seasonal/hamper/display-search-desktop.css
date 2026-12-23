@@ -29,9 +29,9 @@
 .display-hamper[data-platform="desktop"] .display-search-result__price-programs .display-hamper__program-tag{font-size:8px;min-height:14px}
 .display-hamper[data-platform="desktop"] .display-search-result__price-line{align-items:center;column-gap:7px;row-gap:6px}
 .display-hamper[data-platform="desktop"] .display-search-result__commercial{gap:6px}
-.display-hamper[data-platform="desktop"] .display-search-result--desktop{grid-template-columns:28px minmax(0,1fr) minmax(175px,min(32%,300px)) 16px;gap:clamp(9px,1vw,14px);padding:12px 14px}
+.display-hamper[data-platform="desktop"] .display-search-result--desktop{grid-template-columns:28px minmax(0,1fr) minmax(0,min(30%,290px)) 16px;gap:clamp(8px,.9vw,13px);padding:12px 14px}
 @media(max-width:900px){
- .display-hamper[data-platform="desktop"] .display-search-result--desktop{grid-template-columns:22px minmax(0,1fr) minmax(158px,34%) 16px;gap:8px;padding-inline:10px}
+ .display-hamper[data-platform="desktop"] .display-search-result--desktop{grid-template-columns:22px minmax(0,1fr) minmax(0,36%) 16px;gap:8px;padding-inline:10px}
 }
 
 
@@ -47,3 +47,30 @@
 .display-hamper[data-platform="desktop"] .display-search-result__availability .display-hamper__stock-quantity-tag{display:inline-grid;min-width:44px;min-height:28px;place-items:center;padding:3px 8px;border-radius:7px;font-size:15px;font-weight:850;line-height:1;font-variant-numeric:tabular-nums}
 .display-hamper[data-platform="desktop"] .display-search-result__discount.display-hamper__price-comparison{font-size:10px}
 .display-hamper[data-platform="desktop"] .display-search-result__special-promotion--search{margin-top:3px;font-size:10px}
+
+
+/* Desktop result containment: commercial content adapts to the actual row track. */
+.display-hamper[data-platform="desktop"] .display-search-result--desktop,
+.display-hamper[data-platform="desktop"] .display-search-result--desktop > *{
+  box-sizing:border-box;
+  min-width:0;
+}
+.display-hamper[data-platform="desktop"] .display-search-result__commercial,
+.display-hamper[data-platform="desktop"] .display-search-result__price-line,
+.display-hamper[data-platform="desktop"] .display-search-result__stock-line{
+  max-width:100%;
+}
+.display-hamper[data-platform="desktop"] .display-search-result__price-anchor{
+  max-width:100%;
+}
+.display-hamper[data-platform="desktop"] .display-search-result__discount{
+  min-width:0;
+  max-width:100%;
+  flex-wrap:wrap;
+  white-space:normal;
+}
+.display-hamper[data-platform="desktop"] .display-search-result__special-promotion{
+  width:fit-content;
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
