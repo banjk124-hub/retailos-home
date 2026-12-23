@@ -89,6 +89,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const activeModalRef = useRef<string | null>(null);
   const modalFocusInitializedRef = useRef(new Set<string>());
   const modalReturnFocusRef = useRef(new Map<string, HTMLElement | null>());
+  const modalReturnFocusRowIdRef = useRef(new Map<string, string>());
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
   const resultsRef = useRef<HTMLDivElement | null>(null);
   const resultMotionRef = useRef(new Map<string, { price: string; stock: string; note: string }>());
@@ -387,6 +388,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     // is especially important on touch-sized layouts where the browser may
     // not retain the trigger as document.activeElement across the transition.
     captureModalReturnFocus('detail');
+    modalReturnFocusRowIdRef.current.set('detail', product.rowId);
     restoreBasketExpandedRef.current = basketExpanded;
     if (basketExpanded) setBasketExpanded(false);
     setDetail(product);
@@ -460,17 +462,28 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       }
       if (nextModal === null) {
         const returnFocus = modalReturnFocusRef.current.get(activeModal);
-        if (returnFocus?.isConnected) {
-          // Restore after React has committed the non-modal Search surface.
-          requestAnimationFrame(() => {
-            if (activeModalRef.current !== null || !returnFocus.isConnected) return;
-            if (returnFocus.closest('[inert], [aria-hidden="true"]')) return;
-            if (returnFocus instanceof HTMLButtonElement && returnFocus.disabled) return;
-            returnFocus.focus({ preventScroll: true });
-          });
-        }
-        modalFocusInitializedRef.current.delete(activeModal);
-        modalReturnFocusRef.current.delete(activeModal);
+        const returnFocusRowId = modalReturnFocusRowIdRef.current.get(activeModal);
+        // Search result rows can be reconciled/remounted while the mobile
+        // Detail sheet is open. Resolve the invoking action from its stable
+        // product identity after the non-modal Search surface has committed,
+        // rather than focusing a possibly stale button node.
+        requestAnimationFrame(() => {
+          if (activeModalRef.current !== null) return;
+          const currentResult = returnFocusRowId
+            ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
+              .find((row) => row.dataset.displayResultId === returnFocusRowId)
+            : null;
+          const currentTrigger = currentResult?.querySelector<HTMLButtonElement>('.display-search-result__detail');
+          const target = currentTrigger ?? returnFocus;
+          if (target?.isConnected
+            && !target.closest('[inert], [aria-hidden="true"]')
+            && (!(target instanceof HTMLButtonElement) || !target.disabled)) {
+            target.focus({ preventScroll: true });
+          }
+          modalFocusInitializedRef.current.delete(activeModal);
+          modalReturnFocusRef.current.delete(activeModal);
+          modalReturnFocusRowIdRef.current.delete(activeModal);
+        });
         return;
       }
       if (previousFocus?.isConnected) previousFocus.focus();
