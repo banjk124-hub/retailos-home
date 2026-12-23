@@ -716,7 +716,7 @@
   box-sizing: border-box;
   min-height: 0;
   max-height: 100%;
-  border-color: transparent;
+  border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
@@ -737,10 +737,14 @@
 .display-hamper[data-platform="desktop"] .display-hamper-basket:not(.is-detail-context).is-expanded {
   align-self: stretch;
   height: 100%;
-  border-color: rgba(117, 77, 59, .22);
+  border: 1px solid rgba(117, 77, 59, .22);
   border-radius: 18px;
   background: #fffaf4;
   box-shadow: 0 20px 54px rgba(48, 31, 28, .2);
+}
+
+.display-hamper[data-platform="desktop"] .display-hamper-basket:not(.is-detail-context):not(.is-expanded) .display-hamper-basket__panel {
+  border-top: 0;
 }
 
 .display-hamper[data-platform="desktop"] .display-hamper-basket:not(.is-detail-context):not(.is-expanded) .display-hamper-basket__summary {
