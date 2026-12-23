@@ -210,7 +210,7 @@ async function settleSearchResultInteraction(
       const rect = button.getBoundingClientRect();
       const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
       throw new Error('Search Detail hit target did not settle: ' + (hit instanceof HTMLElement
-        ? hit.tagName.toLowerCase() + (hit.className ? '.' + String(hit.className).trim().replace(/\\s+/g, '.') : '')
+        ? hit.tagName.toLowerCase() + (hit.className ? '.' + String(hit.className).trim().split(' ').filter(Boolean).join('.') : '')
         : String(hit)));
     }
   }, {
