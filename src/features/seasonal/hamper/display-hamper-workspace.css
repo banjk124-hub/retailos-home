@@ -712,14 +712,60 @@
 .display-hamper[data-platform="desktop"] .display-hamper-basket:not(.is-detail-context) {
   position: relative;
   top: auto;
-  align-self: stretch;
+  align-self: start;
   box-sizing: border-box;
   min-height: 0;
   max-height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transition:
+    border-color 220ms ease,
+    border-radius 220ms ease,
+    background 220ms ease,
+    box-shadow 220ms ease;
+}
+
+/* Search starts with a quiet, content-sized Basket summary integrated into
+   the workspace background. Only explicit expansion promotes it to a raised
+   management surface that owns the available grid track. */
+.display-hamper[data-platform="desktop"] .display-hamper-basket:not(.is-detail-context):not(.is-expanded) {
+  height: auto;
 }
 
 .display-hamper[data-platform="desktop"] .display-hamper-basket:not(.is-detail-context).is-expanded {
+  align-self: stretch;
   height: 100%;
+  border: 1px solid rgba(117, 77, 59, .22);
+  border-radius: 18px;
+  background: #fffaf4;
+  box-shadow: 0 20px 54px rgba(48, 31, 28, .2);
+}
+
+.display-hamper[data-platform="desktop"] .display-hamper-basket:not(.is-detail-context):not(.is-expanded) .display-hamper-basket__panel {
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  border-top: 0;
+}
+
+.display-hamper[data-platform="desktop"] .display-hamper-basket:not(.is-detail-context).is-expanded .display-hamper-basket__panel {
+  position: relative;
+  top: auto;
+  inset-inline: auto;
+}
+
+.display-hamper[data-platform="desktop"] .display-hamper-basket:not(.is-detail-context):not(.is-expanded) .display-hamper-basket__summary {
+  min-height: 76px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.display-hamper[data-platform="desktop"] .display-hamper-basket:not(.is-detail-context).is-expanded .display-hamper-basket__summary {
+  border-radius: 0;
 }
 
 
