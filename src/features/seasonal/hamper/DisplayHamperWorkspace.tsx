@@ -314,11 +314,10 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
           .find((row) => row.dataset.displayResultId === rowId)
         : null;
-      const currentTrigger = currentResult?.querySelector<HTMLButtonElement>('.display-search-result__detail');
-      // Wait one frame after the Detail subtree has been removed and the
-      // restored Basket layout has committed. On Mobile, focusing during the
-      // layout-effect turn can be lost while the closing sheet relinquishes
-      // its inert/aria-hidden state.
+      // The whole Search Card is now the Detail trigger (there is no nested
+      // ".display-search-result__detail" button). Restore focus to the current
+      // card by stable product identity, not to a stale child-control selector.
+      // Wait until the closing sheet has relinquished inert/aria-hidden state.
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           if (activeModalRef.current !== null) return;
@@ -326,11 +325,11 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
             ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
               .find((row) => row.dataset.displayResultId === rowId)
             : null;
-          const latestTrigger = latestResult?.querySelector<HTMLButtonElement>('.display-search-result__detail');
-          const target = latestTrigger ?? returnFocus;
+          const target = latestResult ?? returnFocus;
           const canRestoreTarget = target?.isConnected
             && !target.closest('[inert], [aria-hidden="true"]')
-            && (!(target instanceof HTMLButtonElement) || !target.disabled);
+            && (!(target instanceof HTMLButtonElement) || !target.disabled)
+            && target.tabIndex >= 0;
           // A source refresh can remove the product row while its Detail is open.
           // Fall back to the persistent Search field instead of losing keyboard focus.
           (canRestoreTarget ? target : searchInputRef.current)?.focus({ preventScroll: true });
