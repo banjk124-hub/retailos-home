@@ -797,6 +797,11 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       const product = await getLatestDisplayProduct(rowId);
       if (!product || product.identityAmbiguous || (product.stock !== null && product.stock <= 0)) {
         pendingAddRowIdsRef.current.delete(rowId);
+        // A rejected stale Add must also converge the visible Search projection.
+        // Keep this full reconciliation off the successful interaction path.
+        void reconcileDisplayCatalog().catch((error) => {
+          setWorkingStateError(error instanceof Error ? error.message : 'Không thể cập nhật danh mục sau khi xác minh tồn kho.');
+        });
         return false;
       }
       if (!sessionIdRef.current) {
