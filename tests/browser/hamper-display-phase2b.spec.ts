@@ -946,7 +946,8 @@ test('Hamper Mobile Detail separates a never-started session from an active Bask
   }));
   expect(comparisonGeometry.width, 'Price comparison remains inside the commercial price line').toBeLessThanOrEqual(comparisonGeometry.availableWidth + 1);
   expect(comparisonGeometry.height, 'Regular price and discount rate stay on one compact visual line').toBeLessThanOrEqual(26);
-  expect(comparisonGeometry.display).toBe('inline-flex');
+  // CSS Display blockifies inline-flex when this comparison is a flex item.
+  expect(comparisonGeometry.display).toBe('flex');
   expect(comparisonGeometry.whiteSpace).toBe('nowrap');
   await expect(first.locator('.display-hamper__price-tag')).toBeVisible();
   await expect(first.locator('[data-program-tag-anchor]')).toContainText('SPOT');
@@ -1877,7 +1878,8 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   }));
   expect(comparisonGeometry.width, 'Price comparison remains inside the commercial price line').toBeLessThanOrEqual(comparisonGeometry.availableWidth + 1);
   expect(comparisonGeometry.height, 'Regular price and discount rate stay on one compact visual line').toBeLessThanOrEqual(26);
-  expect(comparisonGeometry.display).toBe('inline-flex');
+  // CSS Display blockifies inline-flex when this comparison is a flex item.
+  expect(comparisonGeometry.display).toBe('flex');
   expect(comparisonGeometry.whiteSpace).toBe('nowrap');
 
   const desktopSearchGeometry = await page.evaluate(() => {
