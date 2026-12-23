@@ -66,8 +66,8 @@
 .display-hamper[data-platform="desktop"] .display-search-result__discount{
   min-width:0;
   max-width:100%;
-  flex-wrap:wrap;
-  white-space:normal;
+  flex-wrap:nowrap;
+  white-space:nowrap;
 }
 .display-hamper[data-platform="desktop"] .display-search-result__special-promotion{
   width:fit-content;
