@@ -1,0 +1,185 @@
+# Hamper tự chọn — Composition, Working State và Review Contract
+
+> Trạng thái: technical design / AS-IS audit, chưa phải business contract đã được Owner chốt.
+> Phạm vi: DEV, nối tiếp PR #425. Không tạo Hamper record, không thêm Supabase schema/RPC/Realtime.
+
+## 1. Mục tiêu
+
+Tách ba khái niệm hiện đang bị đặt gần nhau trong runtime:
+
+1. **Composition** — tập hợp sản phẩm và số lượng người dùng đang cấu thành.
+2. **Working State / Working Session** — vòng đời lưu cục bộ, khôi phục, giữ lại hoặc bỏ composition.
+3. **Business Context** — quyết định nghiệp vụ được gắn vào composition ở giai đoạn phù hợp; hiện chưa được Owner định nghĩa loại/nhánh.
+
+Composition phải có thể tồn tại và được rà soát mà không cần chọn trước một loại Hamper hoặc gọi backend. Việc lưu cục bộ không đồng nghĩa lưu nghiệp vụ; việc Review không đồng nghĩa Commit.
+
+## 2. AS-IS đã xác minh trong source
+
+### 2.1 Runtime và persistence
+
+- DisplayHamperWorkspace.tsx hiện sở hữu state tương tác: lines, detail, reviewOpen, sessionIdRef, createdAtRef, persistWorkingRef và các lifecycle handlers.
+- displayHamperData.ts chiếu Seasonal Derived Cache thành DisplayProduct; lưu active checkpoint và retained sessions trong IndexedDB.
+- DisplayWorkingState đang là envelope có userId, sessionId, timestamp, source release/date và lines.
+- DisplayWorkingLine đang chứa cùng lúc product identity, quantity, giá áp dụng, dữ liệu giá khuyến mãi, source fingerprint, stock snapshot và collection state.
+- Search, scanner, detail, basket, quantity, remove và composition calculation chạy trong client. Add xác minh lại đúng source row qua getLatestDisplayProduct trước khi chấp nhận.
+- Review hiện chỉ trình bày tổng số, tổng tiền và số dòng cần xử lý; nút Commit bị disable với nhãn Commit chưa khả dụng.
+- getDisplayWorkingScopeId() đọc Supabase Auth session để lấy user ID dùng làm local scope. Đây là đọc auth session hiện có, không phải ghi Hamper record hay đồng bộ composition.
+- Chưa có bằng chứng trong runtime hiện tại về Hamper remote commit, remote Picked Hamper List hoặc Realtime invalidation.
+
+### 2.2 Vấn đề mô hình dữ liệu cần xử lý
+
+DisplayWorkingLine.sourceMissing hiện đang đại diện cho hai trạng thái khác nhau:
+- không tìm thấy source row (latest không tồn tại); và
+- source row có identityAmbiguous.
+
+Hai trạng thái này không tương đương. Một trạng thái là missing; trạng thái kia là identity chưa đủ chắc chắn. Review/validation không nên suy luận nguyên nhân từ một boolean gộp.
+
+Đây là finding cần được xử lý bằng model rõ nghĩa và migration/backward-compatibility có kiểm soát; không đổi nghĩa dữ liệu cũ một cách âm thầm.
+
+## 3. Target conceptual model
+
+### 3.1 Composition
+
+Composition là dữ liệu nghiệp vụ cục bộ, độc lập với session envelope.
+
+Các thuộc tính khái niệm:
+- compositionId: định danh ổn định cho composition.
+- lines[]: một dòng cho một product identity đã được chấp nhận.
+- Mỗi line giữ product identity, quantity, source provenance, price observation và các resolution flags cần thiết.
+- Giá hiển thị/ước tính được tính lại từ local projection; không gửi request cho mỗi thao tác.
+- Composition không chứa businessType mặc định và không tự nhận là Hamper khách đặt / Hamper trưng bày / loại khác.
+
+Đề xuất trên là logical boundary, chưa phải schema persisted cuối cùng.
+
+### 3.2 Working State / Working Session
+
+Working State là envelope vòng đời cục bộ, bao gồm:
+- local owner scope từ Auth session hiện có;
+- session identity và timestamps;
+- composition payload;
+- source release/snapshot provenance;
+- lifecycle metadata cần để resume/reconcile.
+
+Working Session là một Working State được người dùng chủ động giữ lại để mở tiếp. Nó không phải:
+- Hamper record đã commit;
+- lệnh gom hàng;
+- đơn khách hàng;
+- shared record trên thiết bị khác.
+
+Giữ nguyên IndexedDB stores hiện tại trong giai đoạn đầu. Không đổi database name/version hoặc keyPath chỉ để đổi thuật ngữ. Migration chỉ thực hiện khi model mới có test round-trip và test đọc được dữ liệu cũ.
+
+### 3.3 Business Context
+
+Business Context là lớp tùy chọn, tách khỏi Composition. Nó chỉ được gắn khi Owner xác nhận lựa chọn nghiệp vụ ở Review hoặc sau Review.
+
+Hiện chưa chốt:
+- tập loại Hamper;
+- quy tắc phân nhánh;
+- trường bắt buộc theo từng loại;
+- ai có quyền chọn/chỉnh;
+- thời điểm chính xác composition chuyển thành business intent.
+
+Không tạo enum, field hoặc UI choices để lấp các khoảng trống này.
+
+## 4. Review contract — local-only
+
+Review phải trở thành một bước kiểm tra có cấu trúc, không phải nút Commit.
+
+### 4.1 Các nhóm nội dung
+
+1. **Composition summary**: số dòng, tổng đơn vị, tổng giá có thể tính.
+2. **Product/source validation**: source row missing, identity ambiguous, source changed hoặc provenance không còn xác thực.
+3. **Price validation**: giá chưa xác định, dữ liệu giá không đủ để tính tổng, thay đổi giá so với snapshot tại thời điểm chọn.
+4. **Availability/collection resolution**: tình trạng tồn và collection state hiện tại theo logic nghiệp vụ đã có; không tự diễn giải collected thành một trạng thái kho khác.
+5. **Business decision**: vùng trống có kiểm soát cho quyết định nghiệp vụ tương lai; không hiển thị loại Hamper giả định.
+6. **Exit path**: quay lại Composition mà không mất Working State.
+
+### 4.2 Validation output
+
+Review nên tiêu thụ một kết quả thuần (pure result) được tính từ Composition + latest local catalog projection, thay vì tự chứa logic nghiệp vụ trong JSX.
+
+Mỗi issue cần có:
+- stable issue code;
+- severity (blocking / warning / informational);
+- affected line identity nếu có;
+- message/action hint;
+- có thể resolve locally hay cần business decision.
+
+Không được coi total !== null là điều kiện duy nhất để Review hợp lệ. Không được coi một warning là blocker nếu chưa có rule nghiệp vụ xác nhận.
+
+### 4.3 Nguyên tắc
+
+- Mở Review, tính tổng, validation và quay lại đều local.
+- Review không gọi Supabase, không tạo record và không phát Realtime.
+- Không thay đổi composition khi chỉ mở Review.
+- Khi source snapshot thay đổi, Review phải hiển thị kết quả reconcile mới nhất; không âm thầm dùng giá cũ làm giá authoritative.
+- Mọi thao tác sửa line từ Review phải đi qua cùng command/state owner của Composition.
+
+## 5. Explicit Save / Share boundary — chưa triển khai
+
+Chỉ sau khi nhân viên chủ động chọn một hành động Save/Share đã được định nghĩa, client mới được gửi business payload tới Supabase.
+
+Target sequence:
+
+1. Client hoàn tất local validation và yêu cầu người dùng xác nhận hành động cụ thể.
+2. Client tạo immutable submission snapshot từ Composition + Business Context đã chọn (nếu có).
+3. Client gửi một payload theo contract đã chốt; payload phải có idempotency key để retry không tạo record trùng.
+4. Backend xác thực identity, quyền, schema, source provenance và business rules; backend là authoritative cho shared persistence.
+5. Chỉ sau backend success, client hiển thị trạng thái đã lưu/chia sẻ và cập nhật Picked Hamper List projection.
+6. Thiết bị khác nhận Realtime event nhẹ (status/invalidation), sau đó fetch authoritative state. Event không mang logic tính toán và không thay thế dữ liệu backend.
+7. Khi lỗi mạng/timeout, giữ local composition; trạng thái submission phải phân biệt failed, unknown/pending và confirmed. Không báo success nếu chưa có xác nhận authoritative.
+
+Chưa chốt payload fields, database schema, RPC/API, RLS, event name, retention, conflict policy hoặc retry limits. Không triển khai backend trước các quyết định đó.
+
+## 6. Backward compatibility và migration
+
+- Dữ liệu hiện tại trong IndexedDB phải tiếp tục đọc được.
+- Không đổi meaning của sourceMissing in place. Cần một migration/adaptation rõ ràng, có test dữ liệu cũ và mới.
+- Giữ Display* identifiers và database keys nội bộ trong giai đoạn refactor; rename đồng loạt không tạo thêm giá trị nghiệp vụ.
+- Không xóa hoặc ghi đè retained sessions trong lúc nâng cấp model.
+- Migration phải atomic; read-back verification; rollback/abort khi không xác minh được.
+- Reconciliation phải giữ user intent (quantity/composition) và chỉ cập nhật source facts theo rule đã xác định.
+
+## 7. Kế hoạch triển khai kỹ thuật
+
+### HMP-NEXT-01 — Model boundary (local)
+- Tạo pure domain model cho Composition và line validation.
+- Chuyển đổi từ DisplayWorkingLine cũ bằng adapter, không thay IndexedDB shape ngay.
+- Tách source identity status khỏi collection status.
+- Unit tests: legacy conversion, ambiguous identity, missing source, changed price, quantity invariants, unresolved totals.
+
+### HMP-NEXT-02 — Review projection (local)
+- Xây pure buildReview / validation result.
+- Review UI chỉ render projection; actions đi qua Workspace command owner.
+- Giữ nguyên responsive modal shell và desktop/mobile composition.
+- Test Review data matrix và modal interaction; không có network call.
+
+### HMP-NEXT-03 — Business decision specification
+- Chờ Owner chốt business types/branches/required fields.
+- Viết discriminated union và validation theo quyết định đã xác nhận.
+- Không suy ra loại nghiệp vụ từ Landing card cũ.
+
+### HMP-NEXT-04 — Save/Share contract
+- Chốt payload, idempotency, auth/authorization, RLS, status lifecycle, retries, shared list projection và Realtime invalidation.
+- Sau khi contract được duyệt mới tạo Supabase schema/RPC/policies/client sync.
+
+## 8. Acceptance gates
+
+- [ ] Existing active checkpoint and retained sessions remain readable.
+- [ ] Existing add/search/scan/basket behavior is unchanged.
+- [ ] Composition operations make no Supabase data writes.
+- [ ] Review open/close/validation makes no network request.
+- [ ] Validation distinguishes missing source from ambiguous identity.
+- [ ] Price and total display never imply an authoritative committed price.
+- [ ] No business type is invented or selected by default.
+- [ ] Save/Share cannot be triggered implicitly by Review or session retention.
+- [ ] CI is green on the exact PR head SHA.
+- [ ] Device acceptance is reported separately from CI.
+
+## 9. Out of scope
+
+- Supabase schema, RPC, RLS, Realtime channels and remote persistence.
+- Production project or account.
+- Customer order flow or fulfillment/warehouse workflow.
+- Final Hamper type taxonomy.
+- UI redesign of existing Search, Detail, Basket or motion behavior.
