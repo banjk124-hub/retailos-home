@@ -166,6 +166,11 @@ async function settleDetailComposition(page: import('@playwright/test').Page, de
 
 async function settleSearchResultMotion(result: import('@playwright/test').Locator) {
   await result.evaluate(async (element) => {
+    // Wait for the result's own finite entrance/transition effects. Do not
+    // require its viewport coordinates to remain identical: scroll anchoring
+    // and the surrounding results container can legitimately move the row.
+    // Locator.click() below performs Playwright's real visibility/stability
+    // checks before dispatching the pointer action.
     const finiteAnimations = element.getAnimations({ subtree: true }).filter((animation) => {
       const timing = animation.effect?.getComputedTiming();
       return animation.playState === 'running'
@@ -174,17 +179,7 @@ async function settleSearchResultMotion(result: import('@playwright/test').Locat
         && (timing?.endTime ?? 0) < 1_500;
     });
     await Promise.all(finiteAnimations.map((animation) => animation.finished.catch(() => undefined)));
-    let previous = '';
-    let stableFrames = 0;
-    for (let frame = 0; frame < 90 && stableFrames < 4; frame += 1) {
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-      const rect = element.getBoundingClientRect();
-      const geometry = [rect.x, rect.y, rect.width, rect.height].map((value) => value.toFixed(2)).join(',');
-      if (geometry === previous) stableFrames += 1;
-      else stableFrames = 0;
-      previous = geometry;
-    }
-    if (stableFrames < 4) throw new Error('Hamper Search result did not settle before opening Product Detail.');
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   });
 }
 
