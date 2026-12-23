@@ -2465,21 +2465,13 @@ async function verifySearchReducedMotion(
   await page.mouse.down();
   expect(await add.evaluate((element) => getComputedStyle(element).transform), 'Reduced Motion removes pressed scale on Quick Add').toBe('none');
   await page.mouse.up();
-  const stepper = result.locator('.display-search-result__stepper');
-  await expect(stepper).toBeVisible();
-  const increment = stepper.getByRole('button', { name: 'Tăng HMP PHASE 2B SECOND PRODUCT' });
-  const incrementBox = await increment.boundingBox();
-  expect(incrementBox).not.toBeNull();
-  await page.mouse.move(incrementBox!.x + incrementBox!.width / 2, incrementBox!.y + incrementBox!.height / 2);
-  await page.mouse.down();
-  expect(await increment.evaluate((element) => getComputedStyle(element).transform), 'Reduced Motion removes pressed scale on quantity controls').toBe('none');
-  await page.mouse.up();
-  await expect(stepper).toContainText('2');
+  await expect(result.getByRole('button', { name: 'HMP PHASE 2B SECOND PRODUCT đã có trong giỏ' })).toBeDisabled();
+  await expect(page.locator('.display-hamper-basket')).toContainText('1 mặt hàng · 1 đơn vị');
   await expect.poll(async () => page.evaluate(async (userId) => {
     const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
     const state = await display.readDisplayActiveWorkingState(userId);
     return state?.lines.find((line: { rowId: string }) => line.rowId === 'gold:00012346')?.quantity ?? 0;
-  }, fixture.userId)).toBe(2);
+  }, fixture.userId)).toBe(1);
 }
 
 test('Hamper Desktop Search controls honor Reduced Motion during pointer press', async ({ page }) => {
