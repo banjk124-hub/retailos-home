@@ -64,7 +64,13 @@
   .display-hamper[data-platform="mobile"] .display-search-result__price { font-size: 15px; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .display-hamper[data-platform="mobile"] .display-search-result--mobile { transition: none; }
+  .display-hamper[data-platform="mobile"] .display-search-result--mobile,
+  .display-hamper[data-platform="mobile"] .display-search-result__detail,
+  .display-hamper[data-platform="mobile"] .display-search-result__stepper button,
+  .display-hamper[data-platform="mobile"] .display-search-result__add { transition: none; }
+  .display-hamper[data-platform="mobile"] .display-search-result__detail:active,
+  .display-hamper[data-platform="mobile"] .display-search-result__stepper button:active,
+  .display-hamper[data-platform="mobile"] .display-search-result__add:active { transform: none; }
 }
 
 .display-hamper[data-platform="mobile"] .display-search-result--mobile:hover,
