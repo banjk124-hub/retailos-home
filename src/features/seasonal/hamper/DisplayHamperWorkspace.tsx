@@ -4,6 +4,7 @@ import {
   deleteDisplayWorkingSession,
   deleteAllDisplayWorkingSessions,
   getDisplayCatalogSnapshot,
+  getLatestDisplayProduct,
   reconcileDisplayCatalog,
   getDisplayWorkingScopeId,
   listDisplayWorkingSessions,
@@ -790,12 +791,10 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     if (!Number.isSafeInteger(quantity) || quantity < 1 || pendingAddRowIdsRef.current.has(rowId)) return false;
     pendingAddRowIdsRef.current.add(rowId);
     try {
-      // Reconcile the committed Seasonal snapshot before accepting the row.
-      // The visible Search projection can lag briefly behind an IndexedDB
-      // source commit while its update event is being processed.
-      await reconcileDisplayCatalog();
-      const latestCatalog = await getDisplayCatalogSnapshot();
-      const product = latestCatalog?.products.find((candidate) => candidate.rowId === rowId);
+      // Revalidate only the selected row against the authoritative Seasonal
+      // cache. A full-catalog reconcile on the interaction path added avoidable
+      // IndexedDB work and delayed both the basket and the new Working State.
+      const product = await getLatestDisplayProduct(rowId);
       if (!product || product.identityAmbiguous || (product.stock !== null && product.stock <= 0)) {
         pendingAddRowIdsRef.current.delete(rowId);
         return false;
