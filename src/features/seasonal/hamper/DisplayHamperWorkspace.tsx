@@ -4,6 +4,7 @@ import {
   deleteDisplayWorkingSession,
   deleteAllDisplayWorkingSessions,
   getDisplayCatalogSnapshot,
+  reconcileDisplayCatalog,
   getDisplayWorkingScopeId,
   listDisplayWorkingSessions,
   readDisplayActiveWorkingState,
@@ -785,50 +786,64 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
 
   // The Workspace is the sole owner of product acceptance into Working State.
   // Search and Detail supply an identity + quantity; neither surface owns line data.
-  const addProductToHamper = (rowId: string, quantity: number): boolean => {
+  const addProductToHamper = async (rowId: string, quantity: number): Promise<boolean> => {
     if (!Number.isSafeInteger(quantity) || quantity < 1 || pendingAddRowIdsRef.current.has(rowId)) return false;
-    const product = productById.get(rowId);
-    if (!product || product.identityAmbiguous || (product.stock !== null && product.stock <= 0)) return false;
     pendingAddRowIdsRef.current.add(rowId);
-    if (!sessionIdRef.current) {
-      sessionIdRef.current = createId();
-      createdAtRef.current = new Date().toISOString();
-    }
-    persistWorkingRef.current = true;
-    persistedFingerprintRef.current = null;
-    setLines((current) => {
-      const existing = current.find((line) => line.rowId === product.rowId);
-      if (existing) {
-        return current.map((line) => line.rowId === product.rowId
-          ? { ...line, quantity: line.quantity + quantity }
-          : line);
+    try {
+      // Reconcile the committed Seasonal snapshot before accepting the row.
+      // The visible Search projection can lag briefly behind an IndexedDB
+      // source commit while its update event is being processed.
+      await reconcileDisplayCatalog();
+      const latestCatalog = await getDisplayCatalogSnapshot();
+      const product = latestCatalog?.products.find((candidate) => candidate.rowId === rowId);
+      if (!product || product.identityAmbiguous || (product.stock !== null && product.stock <= 0)) {
+        pendingAddRowIdsRef.current.delete(rowId);
+        return false;
       }
-      const line: DisplayWorkingLine = {
-        rowId: product.rowId,
-        name: product.name,
-        goldcode: product.goldcode,
-        barcode: product.barcode,
-        quantity,
-        appliedUnitPrice: product.displayPrice.effectiveUnitPrice,
-        regularUnitPrice: product.displayPrice.regularUnitPrice,
-        discountPercentage: product.displayPrice.discountPercentage,
-        rawDisplayPrice: product.displayPrice.raw,
-        promotionNote: product.displayPrice.promotionNote,
-        pricePresentation: product.displayPrice.presentation,
-        sourceFingerprint: product.sourceFingerprint,
-        stockAtSelection: product.stock,
-        collectionState: 'not-collected',
-        sourceMissing: false,
-      };
-      return [...current, line];
-    });
-    return true;
+      if (!sessionIdRef.current) {
+        sessionIdRef.current = createId();
+        createdAtRef.current = new Date().toISOString();
+      }
+      persistWorkingRef.current = true;
+      persistedFingerprintRef.current = null;
+      setLines((current) => {
+        const existing = current.find((line) => line.rowId === product.rowId);
+        if (existing) {
+          return current.map((line) => line.rowId === product.rowId
+            ? { ...line, quantity: line.quantity + quantity }
+            : line);
+        }
+        const line: DisplayWorkingLine = {
+          rowId: product.rowId,
+          name: product.name,
+          goldcode: product.goldcode,
+          barcode: product.barcode,
+          quantity,
+          appliedUnitPrice: product.displayPrice.effectiveUnitPrice,
+          regularUnitPrice: product.displayPrice.regularUnitPrice,
+          discountPercentage: product.displayPrice.discountPercentage,
+          rawDisplayPrice: product.displayPrice.raw,
+          promotionNote: product.displayPrice.promotionNote,
+          pricePresentation: product.displayPrice.presentation,
+          sourceFingerprint: product.sourceFingerprint,
+          stockAtSelection: product.stock,
+          collectionState: 'not-collected',
+          sourceMissing: false,
+        };
+        return [...current, line];
+      });
+      return true;
+    } catch (error) {
+      pendingAddRowIdsRef.current.delete(rowId);
+      setWorkingStateError(error instanceof Error ? error.message : 'Không thể xác minh sản phẩm mới nhất trước khi thêm.');
+      return false;
+    }
   };
 
   // Detail retains its existing acknowledgement and close choreography. Only
   // the business command is shared with Search Quick Add.
   const addToHamper = async () => {
-    if (!detail || !addProductToHamper(detail.rowId, detailQuantity)) return;
+    if (!detail || !(await addProductToHamper(detail.rowId, detailQuantity))) return;
     restoreBasketExpandedRef.current = false;
     setBasketExpanded(false);
     setAddAccepted(true);
