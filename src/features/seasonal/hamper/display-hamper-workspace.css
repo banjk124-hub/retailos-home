@@ -744,7 +744,16 @@
 }
 
 .display-hamper[data-platform="desktop"] .display-hamper-basket:not(.is-detail-context):not(.is-expanded) .display-hamper-basket__panel {
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
   border-top: 0;
+}
+
+.display-hamper[data-platform="desktop"] .display-hamper-basket:not(.is-detail-context).is-expanded .display-hamper-basket__panel {
+  position: relative;
+  top: auto;
+  inset-inline: auto;
 }
 
 .display-hamper[data-platform="desktop"] .display-hamper-basket:not(.is-detail-context):not(.is-expanded) .display-hamper-basket__summary {
