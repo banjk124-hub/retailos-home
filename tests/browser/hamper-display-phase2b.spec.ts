@@ -1010,6 +1010,93 @@ for (const platform of ['desktop', 'mobile'] as const) {
 }
 
 
+
+for (const platform of ['desktop', 'mobile'] as const) {
+ test(`Hamper Search Quick Add enforces identity and stock eligibility on ${platform}`, async ({ page }) => {
+  test.setTimeout(120_000);
+  const width = platform === 'desktop' ? 1440 : 390;
+  const height = platform === 'desktop' ? 900 : 844;
+  await emulatePlatform(page, platform, width, height);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width, height });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+
+  const userId = authTestProfiles.owner.userId;
+  await page.evaluate(async ({ userId }) => {
+    const seasonal = await import(/* @vite-ignore */ '/src/features/seasonal/data/seasonalCatalogCache.ts');
+    const rows = seasonal.parseSeasonalCatalogRows([
+      ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'],
+      ['FIXTURE', '00099101', 'HMP ELIGIBILITY ZERO STOCK', '8939910100001', '0', '25000', '2026-12-19', 'Known zero stock', '', '', 'THƯỜNG: 25.000'],
+      ['FIXTURE', '00099102', 'HMP ELIGIBILITY UNKNOWN STOCK', '8939910200001', '', '26000', '2026-12-19', 'Unknown stock', '', '', 'THƯỜNG: 26.000'],
+      ['FIXTURE', '00099103', 'HMP ELIGIBILITY AMBIGUOUS A', '8939910300001', '5', '27000', '2026-12-19', 'Ambiguous identity A', '', '', 'THƯỜNG: 27.000'],
+      ['FIXTURE', '00099103', 'HMP ELIGIBILITY AMBIGUOUS B', '8939910300002', '5', '27000', '2026-12-19', 'Ambiguous identity B', '', '', 'THƯỜNG: 27.000'],
+    ]);
+    await seasonal.commitSeasonalCatalogCache({
+      source: {
+        moduleId: 'dataset:ton-gia',
+        datasetId: 'ton-gia',
+        releaseId: 'hmp-eligibility-fixture-r1',
+        snapshotDate: '2026-12-19',
+        cachedAt: '2026-12-19T09:00:00.000Z',
+        commitId: 'hmp-eligibility-fixture-commit-r1',
+        schemaVersion: '1',
+        data: { fixture: 'hamper-quick-add-eligibility' },
+      },
+      products: rows,
+    });
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    await display.reconcileDisplayCatalog();
+    const catalog = await display.getDisplayCatalogSnapshot();
+    if (!catalog || catalog.meta.sourceReleaseId !== 'hmp-eligibility-fixture-r1') {
+      throw new Error('Eligibility fixture was not committed and read back.');
+    }
+    const unknown = catalog.products.find((row: { goldcode: string }) => row.goldcode === '00099102');
+    const ambiguous = catalog.products.filter((row: { goldcode: string }) => row.goldcode === '00099103');
+    const zero = catalog.products.find((row: { goldcode: string }) => row.goldcode === '00099101');
+    if (!unknown || unknown.stock !== null || !zero || zero.stock !== 0
+      || ambiguous.length !== 2 || ambiguous.some((row: { identityAmbiguous: boolean }) => !row.identityAmbiguous)) {
+      throw new Error('Eligibility fixture did not produce the expected stock/identity states.');
+    }
+    return userId;
+  }, { userId });
+
+  await page.locator('.seasonal-launcher--tet').click();
+  await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+  await page.locator('.hamper-capability--display').click();
+  await expect(page.locator('.display-hamper')).toHaveAttribute('aria-busy', 'false');
+
+  const search = page.getByRole('textbox', { name: 'Tìm sản phẩm' });
+  await search.fill('HMP ELIGIBILITY');
+  const zero = page.locator('.display-hamper__result').filter({ hasText: 'HMP ELIGIBILITY ZERO STOCK' });
+  const unknown = page.locator('.display-hamper__result').filter({ hasText: 'HMP ELIGIBILITY UNKNOWN STOCK' });
+  const ambiguousA = page.locator('.display-hamper__result').filter({ hasText: 'HMP ELIGIBILITY AMBIGUOUS A' });
+  const ambiguousB = page.locator('.display-hamper__result').filter({ hasText: 'HMP ELIGIBILITY AMBIGUOUS B' });
+  await expect(zero).toBeVisible();
+  await expect(unknown).toBeVisible();
+  await expect(ambiguousA).toBeVisible();
+  await expect(ambiguousB).toBeVisible();
+
+  await expect(zero.getByRole('button', { name: 'Thêm HMP ELIGIBILITY ZERO STOCK vào giỏ' })).toBeDisabled();
+  await expect(ambiguousA.getByRole('button', { name: 'Thêm HMP ELIGIBILITY AMBIGUOUS A vào giỏ' })).toBeDisabled();
+  await expect(ambiguousB.getByRole('button', { name: 'Thêm HMP ELIGIBILITY AMBIGUOUS B vào giỏ' })).toBeDisabled();
+  const addUnknown = unknown.getByRole('button', { name: 'Thêm HMP ELIGIBILITY UNKNOWN STOCK vào giỏ' });
+  await expect(unknown.locator('[data-display-stock-value]')).toContainText('Tồn chưa rõ');
+  await expect(addUnknown).toBeEnabled();
+  await addUnknown.click();
+
+  const persisted = await expect.poll(async () => page.evaluate(async (userId) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const state = await display.readDisplayActiveWorkingState(userId);
+    const line = state?.lines.find((item: { goldcode: string }) => item.goldcode === '00099102');
+    return line ? { quantity: line.quantity, stockAtSelection: line.stockAtSelection, sessionId: state.sessionId } : null;
+  }, userId)).toEqual({ quantity: 1, stockAtSelection: null, sessionId: expect.any(String) });
+  void persisted;
+ });
+}
+
+
 test('Hamper Mobile Detail separates a never-started session from an active Basket session', async ({ page }) => {
   test.setTimeout(90_000);
   await emulatePlatform(page, 'mobile', 390, 844);
