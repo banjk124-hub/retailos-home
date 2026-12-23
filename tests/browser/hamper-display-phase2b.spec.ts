@@ -1109,24 +1109,26 @@ for (const platform of ['desktop', 'mobile'] as const) {
       },
       products: rows,
     });
-    // Suppress only the view-refresh notification to hold the rendered button
-    // on its prior positive-stock snapshot; the committed IndexedDB data stays current.
-    window.addEventListener(display.DISPLAY_CATALOG_UPDATED_EVENT, (event) => {
-      event.stopImmediatePropagation();
-    }, { capture: true, once: true });
-    await display.reconcileDisplayCatalog();
+    // Keep the Display projection/rendered Search result on its prior positive-stock
+    // snapshot. Only the authoritative Seasonal source cache advances here.
+    // The Workspace Add command must reconcile that source at action time.
   });
-  await stale.getByRole('button', { name: 'Thêm HMP ELIGIBILITY STALE STOCK vào giỏ' }).click();
+  const staleAdd = stale.getByRole('button', { name: 'Thêm HMP ELIGIBILITY STALE STOCK vào giỏ' });
+  await expect(staleAdd).toBeEnabled();
+  await staleAdd.click();
   await expect.poll(async () => page.evaluate(async (userId) => {
     const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
-    const state = await display.readDisplayActiveWorkingState(userId);
-    return state?.lines.some((line: { goldcode: string }) => line.goldcode === '00099104') ?? false;
-  }, userId)).toBe(false);
-  await page.evaluate(async () => {
-    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
-    window.dispatchEvent(new CustomEvent(display.DISPLAY_CATALOG_UPDATED_EVENT));
-  });
-  await expect(stale.getByRole('button', { name: 'Thêm HMP ELIGIBILITY STALE STOCK vào giỏ' })).toBeDisabled();
+    const [catalog, state] = await Promise.all([
+      display.getDisplayCatalogSnapshot(),
+      display.readDisplayActiveWorkingState(userId),
+    ]);
+    const latest = catalog?.products.find((row: { goldcode: string }) => row.goldcode === '00099104');
+    return {
+      latestStock: latest?.stock ?? null,
+      wasAdded: state?.lines.some((line: { goldcode: string }) => line.goldcode === '00099104') ?? false,
+    };
+  }, userId)).toEqual({ latestStock: 0, wasAdded: false });
+  await expect(staleAdd).toBeDisabled();
 
   const addUnknown = unknown.getByRole('button', { name: 'Thêm HMP ELIGIBILITY UNKNOWN STOCK vào giỏ' });
   await expect(unknown.locator('[data-display-stock-value]')).toContainText('Tồn chưa rõ');
