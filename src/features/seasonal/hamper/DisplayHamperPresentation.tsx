@@ -163,7 +163,7 @@ function DisplayHamperExperienceView({
     <div className="display-hamper" data-platform={platform} aria-busy={!workingStateReady || savingWorkingState}>
       <header className="display-hamper__top" data-display-reveal="header">
         <button type="button" className="display-hamper__back" onClick={requestBack}><ArrowLeft size={16} /> Về Hamper Kit</button>
-        <div className="display-hamper__identity"><span>DISPLAY ATELIER</span><strong>Hamper trưng bày</strong></div>
+        <div className="display-hamper__identity"><span>SELF-SELECTED HAMPER</span><strong>Hamper tự chọn</strong></div>
         <span className="display-hamper__session-state"><i /> {lines.length > 0 ? 'WORKING · CHƯA COMMIT' : 'WORKSPACE · EMPTY'}</span>
       </header>
 
@@ -276,9 +276,9 @@ function DisplayHamperExperienceView({
 
       {exitPrompt && <DisplayHamperDecisionPresentation platform={platform} kind="exit" dialogRef={exitDialogRef} labelledBy="display-exit-title">
           <span>WORKING SESSION</span>
-          <h2 id="display-exit-title">{exitPromptMode === 'exit' ? 'Rời không gian trưng bày?' : 'Đổi phiên làm việc?'}</h2>
+          <h2 id="display-exit-title">{exitPromptMode === 'exit' ? 'Rời không gian Hamper tự chọn?' : 'Đổi phiên làm việc?'}</h2>
           <p>{scopeId
-            ? 'Phiên hiện tại có ' + lines.length + ' mặt hàng. Hãy quyết định giữ lại để tiếp tục sau, bỏ phần thao tác đang làm, hoặc ở lại.'
+            ? 'Phiên Hamper tự chọn hiện có ' + lines.length + ' mặt hàng. Hãy quyết định giữ lại để tiếp tục sau, bỏ phần thao tác đang làm, hoặc ở lại.'
             : 'Tài khoản hiện tại chưa có định danh lưu cục bộ. Chỉ có thể bỏ phiên đang làm hoặc ở lại workspace.'}</p>
           {workingStateError && <p className="display-hamper__notice is-error" role="alert">{workingStateError}</p>}
           {scopeId && <button type="button" className="display-hamper__primary" onClick={() => void resolveExitPrompt('keep')}>

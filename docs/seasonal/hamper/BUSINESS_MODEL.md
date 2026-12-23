@@ -1,3 +1,5 @@
+> **Current owner direction (2026-12-24):** The current Landing model is defined by [Hamper tự chọn — Foundation & Business Expansion Specification](./HAMPER_SELF_SELECTED_FOUNDATION.md). Landing has two entries only: **Hamper Kit có sẵn** and **Hamper tự chọn**. The former **Hamper trưng bày** runtime is the foundation for Hamper tự chọn. **Hamper khách đặt** is not a peer Landing capability; customer-order intent is a downstream decision to be specified after local composition review. The three-capability table and workflow sections below are retained as historical/inherited business context and are **superseded wherever they conflict** with the current specification. Do not implement their old Landing topology or infer that their customer fields/type branches remain approved.
+
 # Hamper Kit — Business Model & Workflow Contract
 
 **Status:** Owner-confirmed capability boundaries with inherited business rules marked for revalidation.  

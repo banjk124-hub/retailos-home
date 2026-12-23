@@ -758,7 +758,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     if (state.lines.length > 0 && (!state.scopeId || !state.catalogMeta || !state.sessionId
       || state.saving || state.workingStateError
       || state.persistedFingerprint !== JSON.stringify({ sessionId: state.sessionId, lines: state.lines }))) {
-      return 'Working Session của Hamper trưng bày chưa được lưu an toàn trên thiết bị.';
+      return 'Working Session của Hamper tự chọn chưa được lưu an toàn trên thiết bị.';
     }
     return null;
   }), []);
