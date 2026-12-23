@@ -236,7 +236,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         }
       } else if (!prefersReducedMotion && !before) {
         row.animate(
-          [{ opacity: 0, transform: 'translate3d(0,10px,0) scale(.99)' }, { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }],
+          [{ opacity: 0 }, { opacity: 1 }],
           { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' },
         );
       }
