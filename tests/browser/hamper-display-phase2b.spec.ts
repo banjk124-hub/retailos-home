@@ -2285,11 +2285,12 @@ async function verifySearchReducedMotion(
   await page.mouse.down();
   expect(await increment.evaluate((element) => getComputedStyle(element).transform), 'Reduced Motion removes pressed scale on quantity controls').toBe('none');
   await page.mouse.up();
+  await expect(stepper).toContainText('2');
   await expect.poll(async () => page.evaluate(async (userId) => {
     const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
     const state = await display.readDisplayActiveWorkingState(userId);
     return state?.lines.find((line: { rowId: string }) => line.rowId === 'gold:00012346')?.quantity ?? 0;
-  }, fixture.userId)).toBe(1);
+  }, fixture.userId)).toBe(2);
 }
 
 test('Hamper Desktop Search controls honor Reduced Motion during pointer press', async ({ page }) => {
