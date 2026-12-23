@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type Ref, type SetStateAction } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type Ref, type SetStateAction } from 'react';
 import { createPortal } from 'react-dom';
 import './display-hamper-surface-tokens.css';
 import { ArrowLeft, Barcode, ChevronRight, Search, Trash2, X } from 'lucide-react';
@@ -49,6 +49,8 @@ export interface DisplayHamperPresentationProps {
   results: DisplayProduct[];
   resultsRef: Ref<HTMLDivElement>;
   openProductDetailFromResult: (product: DisplayProduct) => void;
+  addProductToHamper: (rowId: string, quantity: number) => boolean;
+  onQuantityChange: (rowId: string, delta: number) => void;
   basketElement: ReactNode;
   sessionSwitcherRef: Ref<HTMLElement>;
   reviewDialogRef: Ref<HTMLElement>;
@@ -106,7 +108,7 @@ function DisplayHamperExperienceView({
   sessionSwitcherOpen, openSessionSwitcher, savedSessions, interruptedWorking,
   query, setQuery, scannerAvailable, openScanner, scannerNotice, workingStateError,
   catalogMeta, catalogState, catalogError, loadCatalog, results, resultsRef,
-  openProductDetailFromResult, basketElement, sessionSwitcherRef, reviewDialogRef, exitDialogRef, closeSessionSwitcher,
+  openProductDetailFromResult, addProductToHamper, onQuantityChange, basketElement, sessionSwitcherRef, reviewDialogRef, exitDialogRef, closeSessionSwitcher,
   resumeSavedSession, discardInterruptedWorking, deleteSavedSession, deleteAllSavedSessions,
   detail, detailBackdropRef, detailDialogRef, closeProductDetail, detailQuantity,
   setDetailQuantity, addButtonRef, addAccepted, detailUnavailable, addToHamper,
@@ -116,6 +118,7 @@ function DisplayHamperExperienceView({
   // Every Detail exit trigger delegates to the Workspace lifecycle coordinator.
   // Keeping animation and state commit in one owner prevents duplicate exits.
   const requestDetailClose = () => { void closeProductDetail(true); };
+  const lineQuantities = useMemo(() => new Map(lines.map((line) => [line.rowId, line.quantity])), [lines]);
 
   // The Basket has one persistent React portal container. Only its DOM outlet
   // changes between Dock and Detail; the Basket component instance does not.
@@ -195,8 +198,8 @@ function DisplayHamperExperienceView({
           {catalogState === 'ready' && query.trim() && results.length === 0 && <div className="display-hamper__empty-search"><strong>Không tìm thấy kết quả phù hợp</strong><span>Thử một phần tên khác hoặc quét barcode trực tiếp.</span></div>}
           {catalogState === 'ready' && results.length > 0 && <div ref={resultsRef} className={'display-hamper__results display-search-results display-search-results--' + platform} aria-live="polite">
             {results.map((product, index) => platform === 'mobile'
-              ? <DisplaySearchMobileResult key={product.rowId} product={product} index={index} onOpen={openProductDetailFromResult} />
-              : <DisplaySearchDesktopResult key={product.rowId} product={product} index={index} onOpen={openProductDetailFromResult} />)}
+              ? <DisplaySearchMobileResult key={product.rowId} product={product} index={index} quantity={lineQuantities.get(product.rowId) ?? 0} canAdd={workingStateReady && catalogState === 'ready' && !product.identityAmbiguous && product.stock !== 0} onOpen={openProductDetailFromResult} onAdd={addProductToHamper} onQuantityChange={onQuantityChange} />
+              : <DisplaySearchDesktopResult key={product.rowId} product={product} index={index} quantity={lineQuantities.get(product.rowId) ?? 0} canAdd={workingStateReady && catalogState === 'ready' && !product.identityAmbiguous && product.stock !== 0} onOpen={openProductDetailFromResult} onAdd={addProductToHamper} onQuantityChange={onQuantityChange} />)}
           </div>}
         </section>
 
