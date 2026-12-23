@@ -1,6 +1,6 @@
 # Phase 2E — Platform Composition & Rendering Architecture
 
-**Status:** Architecture direction accepted; Basket and Detail composition slices implemented on PR #393. This document establishes an extensible rendering strategy without forcing one UI engine or runtime onto every surface.
+**Status:** Architecture direction accepted; current Hamper Display runtime reconciled through PR #423 (see §10). This document establishes an extensible rendering strategy without forcing one UI engine or runtime onto every surface.
 
 ## 1. Owner direction
 
@@ -123,3 +123,24 @@ A surface may be implemented in a separate file, module, worker or package. The 
 - Visual and motion failure must not corrupt data or block safe exit.
 - Every platform and rendering path must have explicit fallback and test coverage.
 - Do not claim Tablet or physical-device support from Chromium emulation alone.
+
+## 10. Current Hamper Display runtime — VS-01 closure update (2026-12-24)
+
+**Current source baseline:** DEV `main` `77c7c0f0ff534b5f4af6c304c5cc93ac0feeae1a` (PR #423).  
+**Exact-head CI:** [run 51351027404](https://github.com/banjk124-hub/retailos-home/actions/runs/51351027404) — SUCCESS.
+
+The PR #393 description above is an earlier implementation checkpoint, not the latest state. The current runtime adds the following verified slices:
+
+- **PR #420 — Search / Quick Add:** Search cards are the Detail trigger; Quick Add is an independent action; quantity changes are Basket-owned. Add-time validation reads the latest authoritative product row by row identity instead of reconciling the whole catalog before every add. Rejected stale/unavailable products may trigger background reconciliation.
+- **PR #421 — Desktop Basket:** Desktop Basket uses a bounded shell; product lines own vertical scrolling; summary and Review footer remain visible. The same composition applies in the Detail context.
+- **PR #422 — Collapsed state:** Search Basket remains a compact, flat, content-sized summary until explicitly expanded. Hidden panel content does not reserve layout height.
+- **PR #423 — Search arena / elevation:** Desktop workspace permits Basket elevation to paint without clipping, reserves right/bottom paint gutters, and returns vertical space to Product Discovery.
+
+Current source boundaries:
+- `DisplayHamperWorkspace.tsx`: business state, add validation, Detail lifecycle and focus restoration.
+- `DisplayHamperPresentation.tsx`: persistent Basket portal host and Dock/Detail outlets.
+- `DisplayHamperSearchPresentation.tsx`: platform-specific Search result cards and independent Quick Add.
+- `display-hamper-basket.css` and `display-hamper-workspace.css`: Desktop Basket scroll/elevation and Search workspace geometry.
+- `hamper-display-phase2b.spec.ts`: seeded browser regression evidence for Search, Quick Add, Basket scrolling/controls/Review, Detail and layout geometry.
+
+**Acceptance boundary:** exact-head Chromium CI is green. Platform emulation does not establish physical iOS Safari/Android Chrome acceptance; Tablet and comprehensive assistive-technology acceptance remain separate gates. See [VS-01 Closure](../seasonal/hamper/VS-01-CLOSURE.md) for the complete current runtime record.

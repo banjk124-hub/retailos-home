@@ -179,3 +179,41 @@ Owner recordings identified two independent presentation defects. The active Bas
 Mobile Detail disclosure expansion also promoted its flex allocation immediately while the reverse motion was largely driven by the disclosure content collapsing. The Mobile Detail content, Sheet and scroll region now transition their `flex-grow` allocation over the same 300ms easing in both directions. Collapsed intrinsic sizing, expanded viewport allocation, independent scroll ownership and the fixed primary action remain unchanged.
 
 Playwright regression coverage verifies that the Basket opening animation has a non-zero target immediately after activation, and that both opening and closing Detail create matching `flex-grow` transitions. Exact-head CI and screenshot/trace review remain required before merge.
+
+
+## 10. Post-#404 runtime reconciliation — Search and Desktop Basket (2026-12-24)
+
+This section supersedes the earlier implementation checkpoint in this document where it describes Search/Basket behavior before PRs #420–#423. The existing Detail close/portal lifecycle contract remains in force.
+
+### 10.1 Search and Quick Add — PR #420
+
+- Search result card is the primary Detail trigger. The previous nested Detail action and inline quantity stepper are not the current Search-card contract.
+- Quick Add is an independent card action; it stops propagation and cannot open Detail.
+- Quick Add is unavailable while adding, when the item is already in Basket, or when current product eligibility fails.
+- Add-time validation reads the latest product row from the Seasonal catalog cache by stable row identity. It does not force a full catalog reconciliation before every add.
+- A rejected stale/unavailable product may trigger background catalog reconciliation so the Search projection can recover.
+- Quantity mutation remains Basket-owned. Detail quantity is scoped to the explicit Add action.
+
+### 10.2 Desktop Basket — PRs #421–#423
+
+- The collapsed Search Basket is a flat, content-sized summary integrated into the workspace; it is not a hidden full-height panel.
+- Explicit expansion promotes the same Basket to a raised surface occupying the available workspace track.
+- Expanded Basket has a bounded panel; product lines are the scroll owner; the Review footer stays visible and reachable.
+- The same bounded line-scroll/footer composition applies while Basket is hosted in the Desktop Detail rail.
+- Workspace overflow permits the raised Basket to paint. The expanded surface reserves right and bottom paint gutters to avoid clipping its shadow.
+- Desktop Search receives additional useful vertical space by reducing non-task intro/body spacing on wide layouts.
+
+### 10.3 Updated source and evidence map
+
+- Search/action controller and focus restoration: `DisplayHamperWorkspace.tsx`.
+- Persistent Basket portal host and Dock/Detail outlet: `DisplayHamperPresentation.tsx`.
+- Search card and Quick Add presentation: `DisplayHamperSearchPresentation.tsx`.
+- Basket structure/styles: `DisplayHamperBasket.tsx`, `display-hamper-basket.css`.
+- Workspace geometry/styles: `display-hamper-workspace.css`.
+- Browser regressions: `tests/browser/hamper-display-phase2b.spec.ts`.
+- Merged sequence: PR #420 → #421 → #422 → #423.
+- Exact-head CI for #423 merge: [run 51351027404](https://github.com/banjk124-hub/retailos-home/actions/runs/51351027404), SUCCESS.
+
+### 10.4 Verification boundary
+
+The browser suite exercises deterministic seeded Chromium journeys and platform emulation. It verifies the covered Search, Quick Add, Detail, Basket scroll/controls/Review and geometry contracts. It does not establish physical-device acceptance, complete Tablet sign-off or comprehensive VoiceOver/TalkBack and assistive-technology acceptance. These remain explicit follow-up gates, not hidden claims of this runtime closure.
