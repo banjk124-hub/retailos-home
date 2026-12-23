@@ -166,59 +166,21 @@ async function settleDetailComposition(page: import('@playwright/test').Page, de
 
 async function settleSearchResultInteraction(
   page: import('@playwright/test').Page,
-  result: import('@playwright/test').Locator,
+  _result: import('@playwright/test').Locator,
   detail: import('@playwright/test').Locator,
 ) {
-  // Search updates can animate card content while the result viewport is also
-  // scrolling. Wait for finite result animations, then wait for the actual
-  // scroll position and target hit area to settle before using a real click.
+  // Let the finite result entrance/update motion finish. Playwright's own
+  // locator.click() then owns visibility, stability, scrolling and hit testing.
   await detail.scrollIntoViewIfNeeded();
-  await page.evaluate(async ({ resultSelector, detailSelector }) => {
-    const results = document.querySelector<HTMLElement>('.display-hamper__results');
-    const card = document.querySelector<HTMLElement>(resultSelector);
-    const button = card?.querySelector<HTMLElement>(detailSelector);
-    if (!results || !card || !button) throw new Error('Search Detail target is missing during motion settling.');
-
-    const finiteAnimations = results.getAnimations({ subtree: true }).filter((animation) => {
+  await page.locator('.display-hamper__results').evaluate(async (results) => {
+    const animations = results.getAnimations({ subtree: true }).filter((animation) => {
       const timing = animation.effect?.getComputedTiming();
       return animation.playState === 'running'
         && Boolean(timing)
         && Number.isFinite(timing?.endTime)
         && (timing?.endTime ?? 0) < 2_000;
     });
-    await Promise.all(finiteAnimations.map((animation) => animation.finished.catch(() => undefined)));
-
-    let previous = '';
-    let stableFrames = 0;
-    for (let frame = 0; frame < 120 && stableFrames < 4; frame += 1) {
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-      const rect = button.getBoundingClientRect();
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
-      const hit = document.elementFromPoint(centerX, centerY);
-      const resultsRect = results.getBoundingClientRect();
-      const geometry = [
-        results.scrollTop, rect.left, rect.top, rect.width, rect.height,
-        resultsRect.top, resultsRect.bottom,
-      ].map((value) => Math.round(value * 10) / 10).join(':');
-      const ownHitTarget = Boolean(hit && (hit === button || button.contains(hit)));
-      if (geometry === previous && ownHitTarget) stableFrames += 1;
-      else stableFrames = 0;
-      previous = geometry;
-    }
-    if (stableFrames < 4) {
-      const rect = button.getBoundingClientRect();
-      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-      throw new Error('Search Detail hit target did not settle: ' + (hit instanceof HTMLElement
-        ? hit.tagName.toLowerCase() + (hit.className ? '.' + String(hit.className).trim().split(' ').filter(Boolean).join('.') : '')
-        : String(hit)));
-    }
-  }, {
-    resultSelector: await result.evaluate((node) => {
-      const id = (node as HTMLElement).dataset.displayResultId;
-      return '.display-hamper__result[data-display-result-id="' + id + '"]';
-    }),
-    detailSelector: '.display-search-result__detail',
+    await Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)));
   });
   await detail.click();
 }
