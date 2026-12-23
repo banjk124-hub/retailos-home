@@ -164,25 +164,6 @@ async function settleDetailComposition(page: import('@playwright/test').Page, de
   });
 }
 
-async function settleSearchResultMotion(result: import('@playwright/test').Locator) {
-  await result.evaluate(async (element) => {
-    // Wait for the result's own finite entrance/transition effects. Do not
-    // require its viewport coordinates to remain identical: scroll anchoring
-    // and the surrounding results container can legitimately move the row.
-    // Locator.click() below performs Playwright's real visibility/stability
-    // checks before dispatching the pointer action.
-    const finiteAnimations = element.getAnimations({ subtree: true }).filter((animation) => {
-      const timing = animation.effect?.getComputedTiming();
-      return animation.playState === 'running'
-        && Boolean(timing)
-        && Number.isFinite(timing?.endTime)
-        && (timing?.endTime ?? 0) < 1_500;
-    });
-    await Promise.all(finiteAnimations.map((animation) => animation.finished.catch(() => undefined)));
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-  });
-}
-
 async function settleDialogMotion(page: import('@playwright/test').Page, dialog: import('@playwright/test').Locator) {
   await dialog.evaluate(async (element) => {
     await Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined)));
@@ -842,7 +823,9 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
   await search.fill('HMP PHASE 2B PRODUCT');
   const result = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
   await expect(result).toBeVisible();
-  await settleSearchResultMotion(result);
+  await result.hover();
+  const mobileHoverTransform = await result.evaluate((element) => getComputedStyle(element).transform);
+  expect(mobileHoverTransform, 'Mobile Search hover must preserve the result hit-target geometry').toBe('none');
   await result.click();
 
   const detail = page.getByRole('dialog', { name: fixture.productName });
