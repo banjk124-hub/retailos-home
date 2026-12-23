@@ -90,6 +90,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const modalFocusInitializedRef = useRef(new Set<string>());
   const modalReturnFocusRef = useRef(new Map<string, HTMLElement | null>());
   const modalReturnFocusRowIdRef = useRef(new Map<string, string>());
+  const previousActiveModalRef = useRef<string | null>(null);
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
   const resultsRef = useRef<HTMLDivElement | null>(null);
   const resultMotionRef = useRef(new Map<string, { price: string; stock: string; note: string }>());
@@ -297,6 +298,33 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         : detail ? 'detail' : null;
   activeModalRef.current = activeModal;
 
+  // Restore Detail focus in the layout phase: React has already committed the
+  // non-modal Search surface, but passive-effect cleanup has not yet run.
+  // Resolve the current action by product identity because Mobile result rows
+  // may be reconciled while the Detail sheet is mounted.
+  useLayoutEffect(() => {
+    const previousModal = previousActiveModalRef.current;
+    if (previousModal === 'detail' && activeModal === null) {
+      const returnFocus = modalReturnFocusRef.current.get('detail');
+      const rowId = modalReturnFocusRowIdRef.current.get('detail');
+      const currentResult = rowId
+        ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
+          .find((row) => row.dataset.displayResultId === rowId)
+        : null;
+      const currentTrigger = currentResult?.querySelector<HTMLButtonElement>('.display-search-result__detail');
+      const target = currentTrigger ?? returnFocus;
+      if (target?.isConnected
+        && !target.closest('[inert], [aria-hidden="true"]')
+        && (!(target instanceof HTMLButtonElement) || !target.disabled)) {
+        target.focus({ preventScroll: true });
+      }
+      modalFocusInitializedRef.current.delete('detail');
+      modalReturnFocusRef.current.delete('detail');
+      modalReturnFocusRowIdRef.current.delete('detail');
+    }
+    previousActiveModalRef.current = activeModal;
+  }, [activeModal]);
+
   const captureModalReturnFocus = (modal: string) => {
     const activeElement = document.activeElement;
     if (activeElement instanceof HTMLElement) modalReturnFocusRef.current.set(modal, activeElement);
@@ -461,29 +489,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         return;
       }
       if (nextModal === null) {
-        const returnFocus = modalReturnFocusRef.current.get(activeModal);
-        const returnFocusRowId = modalReturnFocusRowIdRef.current.get(activeModal);
-        // Search result rows can be reconciled/remounted while the mobile
-        // Detail sheet is open. Resolve the invoking action from its stable
-        // product identity after the non-modal Search surface has committed,
-        // rather than focusing a possibly stale button node.
-        requestAnimationFrame(() => {
-          if (activeModalRef.current !== null) return;
-          const currentResult = returnFocusRowId
-            ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
-              .find((row) => row.dataset.displayResultId === returnFocusRowId)
-            : null;
-          const currentTrigger = currentResult?.querySelector<HTMLButtonElement>('.display-search-result__detail');
-          const target = currentTrigger ?? returnFocus;
-          if (target?.isConnected
-            && !target.closest('[inert], [aria-hidden="true"]')
-            && (!(target instanceof HTMLButtonElement) || !target.disabled)) {
-            target.focus({ preventScroll: true });
-          }
-          modalFocusInitializedRef.current.delete(activeModal);
-          modalReturnFocusRef.current.delete(activeModal);
-          modalReturnFocusRowIdRef.current.delete(activeModal);
-        });
+        // Detail focus restoration is handled by the layout effect after the
+        // Search surface commits, not by passive-effect cleanup.
         return;
       }
       if (previousFocus?.isConnected) previousFocus.focus();
