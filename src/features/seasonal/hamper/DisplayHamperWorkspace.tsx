@@ -994,7 +994,6 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       searchInputRef={searchInputRef}
       openProductDetailFromResult={openProductDetailFromResult}
       addProductToHamper={addProductToHamper}
-      onQuantityChange={changeQuantity}
       basketElement={basketElement}
       sessionSwitcherRef={sessionSwitcherRef}
       reviewDialogRef={reviewDialogRef}
