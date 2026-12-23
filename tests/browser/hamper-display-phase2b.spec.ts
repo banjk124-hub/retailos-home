@@ -187,14 +187,17 @@ async function settleSearchResultInteraction(
   if (platform === 'desktop') {
     const rowGeometry = await page.locator('.display-hamper__results').evaluate((results) => {
       const cards = Array.from(results.querySelectorAll<HTMLElement>('.display-search-result--desktop'));
+      // offsetTop/offsetHeight measure grid layout slots, not the visual
+      // transform used by the hovered/focused card. getBoundingClientRect()
+      // splits two cards in the same row when one is elevated on hover.
       const rows = new Map<number, { top: number; bottom: number; count: number }>();
       for (const card of cards) {
-        const rect = card.getBoundingClientRect();
-        const key = Math.round(rect.top * 10) / 10;
-        const row = rows.get(key) ?? { top: rect.top, bottom: rect.bottom, count: 0 };
-        row.bottom = Math.max(row.bottom, rect.bottom);
+        const top = card.offsetTop;
+        const bottom = top + card.offsetHeight;
+        const row = rows.get(top) ?? { top, bottom, count: 0 };
+        row.bottom = Math.max(row.bottom, bottom);
         row.count += 1;
-        rows.set(key, row);
+        rows.set(top, row);
       }
       return { gridAutoRows: getComputedStyle(results).gridAutoRows, rows: Array.from(rows.values()).sort((a, b) => a.top - b.top) };
     });
@@ -514,7 +517,7 @@ async function runHamperJourney(
   await expect(basket.locator('.display-hamper-basket__summary')).toHaveAttribute('aria-expanded', 'false');
 
   const originalBasketNode = await basket.evaluateHandle((node) => node);
-  await page.locator('.display-hamper__result[data-display-result-id="gold:00012345"] .display-search-result__detail').click();
+  await page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]').click();
   const detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
   await expect(detail).toHaveAttribute('data-detail-platform', platform);
@@ -873,7 +876,7 @@ for (const platform of ['desktop', 'mobile'] as const) {
     const mobileHoverTransform = await result.evaluate((element) => getComputedStyle(element).transform);
     expect(mobileHoverTransform, 'Mobile Search hover must preserve the result hit-target geometry').toBe('none');
   }
-  await settleSearchResultInteraction(page, result, result.locator('.display-search-result__detail'));
+  await settleSearchResultInteraction(page, result, result);
 
   const detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
@@ -1190,7 +1193,7 @@ test('Hamper Mobile Detail separates a never-started session from an active Bask
   await expect(first.locator('[data-program-tag-anchor]')).toContainText('SPOT');
   await expect(first.locator('.display-hamper__stock-quantity-tag')).toHaveText('12');
   await expect(first.locator('.display-hamper__stock-status')).toHaveText('Còn hàng');
-  await settleSearchResultInteraction(page, first, first.locator('.display-search-result__detail'));
+  await settleSearchResultInteraction(page, first, first);
 
   let detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
@@ -1297,7 +1300,7 @@ test('Hamper Mobile Detail separates a never-started session from an active Bask
   await search.fill('HMP PHASE 2B SECOND PRODUCT');
   const second = page.locator('.display-hamper__result').filter({ hasText: 'HMP PHASE 2B SECOND PRODUCT' });
   await expect(second).toBeVisible();
-  await settleSearchResultInteraction(page, second, second.locator('.display-search-result__detail'));
+  await settleSearchResultInteraction(page, second, second);
   detail = page.getByRole('dialog', { name: 'HMP PHASE 2B SECOND PRODUCT' });
   await expect(detail).toBeVisible();
   await expect(detail).toHaveAttribute('data-detail-has-basket', 'true');
@@ -1327,7 +1330,7 @@ test('Hamper Detail and Basket remain one bounded Mobile composition in portrait
   await search.fill('HMP PHASE 2B PRODUCT');
   const result = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
   await expect(result).toBeVisible();
-  await settleSearchResultInteraction(page, result, result.locator('.display-search-result__detail'));
+  await settleSearchResultInteraction(page, result, result);
 
   const detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
@@ -1926,7 +1929,7 @@ test('Hamper Detail exits through Escape and backdrop without remounting Basket 
       await search.fill('HMP PHASE 2B PRODUCT');
       const first = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
       await expect(first).toBeVisible();
-      await settleSearchResultInteraction(page, first, first.locator('.display-search-result__detail'));
+      await settleSearchResultInteraction(page, first, first);
       let detail = page.getByRole('dialog', { name: fixture.productName });
       await expect(detail).toBeVisible();
       await detail.getByRole('button', { name: 'Thêm vào Giỏ Hamper' }).click();
@@ -1935,7 +1938,7 @@ test('Hamper Detail exits through Escape and backdrop without remounting Basket 
       await search.fill('HMP PHASE 2B SECOND PRODUCT');
       const second = page.locator('.display-hamper__result').filter({ hasText: 'HMP PHASE 2B SECOND PRODUCT' });
       await expect(second).toBeVisible();
-      await settleSearchResultInteraction(page, second, second.locator('.display-search-result__detail'));
+      await settleSearchResultInteraction(page, second, second);
       detail = page.getByRole('dialog', { name: 'HMP PHASE 2B SECOND PRODUCT' });
       await expect(detail).toBeVisible();
       await settleDialogMotion(page, detail);
@@ -2150,7 +2153,7 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   expect(desktopScrollGeometry.scrollHeight, 'Long Desktop result set exceeds the available scroll viewport').toBeGreaterThan(desktopScrollGeometry.clientHeight);
   expect(desktopScrollGeometry.lastResultBottom, 'Desktop can scroll the final search result fully into the results viewport').toBeLessThanOrEqual(desktopScrollGeometry.resultsBottom + 1);
 
-  await settleSearchResultInteraction(page, first, first.locator('.display-search-result__detail'));
+  await settleSearchResultInteraction(page, first, first);
 
   let detail = page.getByRole('dialog', { name: fixture.productName });
   await expect(detail).toBeVisible();
@@ -2196,7 +2199,7 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   await search.fill('HMP PHASE 2B SECOND PRODUCT');
   const second = page.locator('.display-hamper__result').filter({ hasText: 'HMP PHASE 2B SECOND PRODUCT' });
   await expect(second).toBeVisible();
-  await settleSearchResultInteraction(page, second, second.locator('.display-search-result__detail'));
+  await settleSearchResultInteraction(page, second, second);
 
   detail = page.getByRole('dialog', { name: 'HMP PHASE 2B SECOND PRODUCT' });
   await expect(detail).toBeVisible();
@@ -2290,7 +2293,7 @@ test('Hamper special conditional promotion is distinct from a discount in Search
   });
   expect(searchStock.centerDelta, 'Search stock label and quantity remain on one line').toBeLessThanOrEqual(2);
   expect(searchStock.quantitySize, 'Search stock quantity is the visual anchor').toBeGreaterThan(searchStock.stateSize);
-  await settleSearchResultInteraction(page, result, result.locator('.display-search-result__detail'));
+  await settleSearchResultInteraction(page, result, result);
 
   const detail = page.getByRole('dialog', { name: 'HMP PHASE 2B PRODUCT SPECIAL OFFER' });
   await expect(detail).toBeVisible();
@@ -2354,19 +2357,10 @@ for (const platform of ['desktop', 'mobile'] as const) {
     const add = result.getByRole('button', { name: 'Thêm HMP PHASE 2B SECOND PRODUCT vào giỏ' });
     await expect(add).toBeEnabled();
     await add.click();
-    const stepper = result.locator('.display-search-result__stepper');
-    const quantity = stepper.locator('output');
-    await expect(stepper).toBeVisible();
-    await expect(quantity).toHaveText('1');
+    await expect(result.getByRole('button', { name: 'HMP PHASE 2B SECOND PRODUCT đã có trong giỏ' })).toBeDisabled();
     await expect(basket).toContainText('2 mặt hàng · 2 đơn vị');
     await expect(search).toHaveValue('HMP PHASE 2B PRODUCT');
     await expect(page.getByRole('dialog', { name: 'HMP PHASE 2B SECOND PRODUCT' })).toHaveCount(0);
-
-    const increment = stepper.getByRole('button', { name: 'Tăng HMP PHASE 2B SECOND PRODUCT' });
-    await expect(increment).toBeFocused();
-    await increment.click();
-    await expect(quantity).toHaveText('2');
-    await expect(basket).toContainText('2 mặt hàng · 3 đơn vị');
 
     const readBack = async () => page.evaluate(async (userId) => {
       const module = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
@@ -2384,23 +2378,27 @@ for (const platform of ['desktop', 'mobile'] as const) {
     await expect.poll(readBack).toEqual({
       sessionId: fixture.sessionId,
       lineCount: 2,
-      quantity: 2,
+      quantity: 1,
       appliedUnitPrice: 50_000,
       stockAtSelection: 7,
       sourceFingerprint: expect.any(String),
     });
 
-    await stepper.getByRole('button', { name: 'Giảm HMP PHASE 2B SECOND PRODUCT' }).click();
-    await expect(quantity).toHaveText('1');
+    await basket.locator('.display-hamper-basket__summary').click();
+    const basketLine = basket.locator('.display-hamper-basket__line[data-display-line-row="gold:00012346"]');
+    await expect(basketLine).toBeVisible();
+    await basketLine.getByRole('button', { name: 'Tăng số lượng HMP PHASE 2B SECOND PRODUCT' }).click();
+    await expect(basket).toContainText('2 mặt hàng · 3 đơn vị');
+    await expect.poll(readBack).toMatchObject({ sessionId: fixture.sessionId, lineCount: 2, quantity: 2 });
+    await basketLine.getByRole('button', { name: 'Giảm số lượng HMP PHASE 2B SECOND PRODUCT' }).click();
     await expect(basket).toContainText('2 mặt hàng · 2 đơn vị');
     await expect.poll(readBack).toMatchObject({ sessionId: fixture.sessionId, lineCount: 2, quantity: 1 });
     expect(runtimeErrors, platform + ' Search Quick Add runtime errors').toEqual([]);
   });
 }
 
-
 for (const platform of ['desktop', 'mobile'] as const) {
-  test(`Hamper Search keyboard actions preserve focus through Quick Add and Detail on ${platform}`, async ({ page }) => {
+  test(`Hamper Search keyboard actions open Detail from the card and keep Quick Add separate on ${platform}`, async ({ page }) => {
     test.setTimeout(120_000);
     await emulatePlatform(page, platform, platform === 'desktop' ? 1440 : 390, platform === 'desktop' ? 900 : 844);
     await seedAuthenticatedSession(page);
@@ -2408,7 +2406,7 @@ for (const platform of ['desktop', 'mobile'] as const) {
     await page.goto('./', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.home-main')).toBeVisible();
 
-    const fixture = await seedHamperFixture(page);
+    await seedHamperFixture(page);
     await page.locator('.seasonal-launcher--tet').click();
     await expect(page.locator('.seasonal-page--tet')).toBeVisible();
     await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
@@ -2424,21 +2422,11 @@ for (const platform of ['desktop', 'mobile'] as const) {
     await add.focus();
     await expect(add).toBeFocused();
     await page.keyboard.press('Enter');
+    const accepted = result.getByRole('button', { name: 'HMP PHASE 2B SECOND PRODUCT đã có trong giỏ' });
+    await expect(accepted).toBeDisabled();
+    await expect(page.locator('.display-hamper-basket')).toContainText('1 mặt hàng · 1 đơn vị');
 
-    const stepper = result.locator('.display-search-result__stepper');
-    const increment = stepper.getByRole('button', { name: 'Tăng HMP PHASE 2B SECOND PRODUCT' });
-    await expect(stepper).toBeVisible();
-    await expect(increment).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(stepper).toContainText('2');
-
-    const decrement = stepper.getByRole('button', { name: 'Giảm HMP PHASE 2B SECOND PRODUCT' });
-    await decrement.focus();
-    await page.keyboard.press('Enter');
-    await expect(stepper).toContainText('1');
-
-    const detailTrigger = result.getByRole('button', { name: 'Xem chi tiết HMP PHASE 2B SECOND PRODUCT' });
-    await detailTrigger.focus();
+    await result.focus();
     await page.keyboard.press('Enter');
     const detail = page.getByRole('dialog', { name: 'HMP PHASE 2B SECOND PRODUCT' });
     await expect(detail).toBeVisible();
@@ -2446,13 +2434,7 @@ for (const platform of ['desktop', 'mobile'] as const) {
 
     await page.keyboard.press('Escape');
     await expect(detail).toHaveCount(0);
-    await expect(detailTrigger).toBeFocused();
-
-    await expect.poll(async () => page.evaluate(async (userId) => {
-      const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
-      const state = await display.readDisplayActiveWorkingState(userId);
-      return state?.lines.find((line: { rowId: string }) => line.rowId === 'gold:00012346')?.quantity ?? 0;
-    }, fixture.userId)).toBe(1);
+    await expect(result).toBeFocused();
   });
 }
 
@@ -2486,21 +2468,13 @@ async function verifySearchReducedMotion(
   await page.mouse.down();
   expect(await add.evaluate((element) => getComputedStyle(element).transform), 'Reduced Motion removes pressed scale on Quick Add').toBe('none');
   await page.mouse.up();
-  const stepper = result.locator('.display-search-result__stepper');
-  await expect(stepper).toBeVisible();
-  const increment = stepper.getByRole('button', { name: 'Tăng HMP PHASE 2B SECOND PRODUCT' });
-  const incrementBox = await increment.boundingBox();
-  expect(incrementBox).not.toBeNull();
-  await page.mouse.move(incrementBox!.x + incrementBox!.width / 2, incrementBox!.y + incrementBox!.height / 2);
-  await page.mouse.down();
-  expect(await increment.evaluate((element) => getComputedStyle(element).transform), 'Reduced Motion removes pressed scale on quantity controls').toBe('none');
-  await page.mouse.up();
-  await expect(stepper).toContainText('2');
+  await expect(result.getByRole('button', { name: 'HMP PHASE 2B SECOND PRODUCT đã có trong giỏ' })).toBeDisabled();
+  await expect(page.locator('.display-hamper-basket')).toContainText('1 mặt hàng · 1 đơn vị');
   await expect.poll(async () => page.evaluate(async (userId) => {
     const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
     const state = await display.readDisplayActiveWorkingState(userId);
     return state?.lines.find((line: { rowId: string }) => line.rowId === 'gold:00012346')?.quantity ?? 0;
-  }, fixture.userId)).toBe(2);
+  }, fixture.userId)).toBe(1);
 }
 
 test('Hamper Desktop Search controls honor Reduced Motion during pointer press', async ({ page }) => {

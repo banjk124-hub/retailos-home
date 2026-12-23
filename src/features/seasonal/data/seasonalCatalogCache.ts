@@ -422,6 +422,37 @@ export async function getSeasonalCatalogMeta(): Promise<SeasonalCatalogMeta | un
   });
 }
 
+/** Read one authoritative row for action-time validation without loading the full catalog. */
+export async function getSeasonalCatalogProduct(rowId: string): Promise<SeasonalProductRow | undefined> {
+  const database = await openDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const transaction = database.transaction([META_STORE, ROW_STORE], 'readonly');
+      const metaRequest = transaction.objectStore(META_STORE).get(SEASONAL_CATALOG_DATASET_ID);
+      const rowRequest = transaction.objectStore(ROW_STORE).get([SEASONAL_CATALOG_DATASET_ID, rowId]);
+      let meta: unknown;
+      let row: unknown;
+      let loaded = 0;
+      const finish = () => {
+        if (++loaded !== 2) return;
+        if (!isValidMeta(meta) || !isValidProductRow(row)) {
+          resolve(undefined);
+          return;
+        }
+        resolve(row);
+      };
+      metaRequest.onsuccess = () => { meta = metaRequest.result; finish(); };
+      rowRequest.onsuccess = () => { row = rowRequest.result; finish(); };
+      metaRequest.onerror = () => reject(metaRequest.error ?? new Error('Không thể đọc Seasonal metadata.'));
+      rowRequest.onerror = () => reject(rowRequest.error ?? new Error('Không thể đọc Seasonal product row.'));
+      transaction.onerror = () => reject(transaction.error ?? new Error('Seasonal row lookup failed.'));
+      transaction.onabort = () => reject(transaction.error ?? new Error('Seasonal row lookup aborted.'));
+    });
+  } finally {
+    database.close();
+  }
+}
+
 export async function getSeasonalCatalogSnapshot(): Promise<SeasonalCatalogSnapshot | undefined> {
   const database = await openDatabase();
   try {
