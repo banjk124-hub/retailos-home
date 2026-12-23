@@ -6,7 +6,7 @@
 .display-hamper__detail-desktop-header>span:last-child{flex:0 0 auto;padding:5px 8px;border-radius:5px;background:#f5eee5;color:#9b806d;font-size:8px;font-weight:800;letter-spacing:.12em}
 .display-hamper__sheet--detail-desktop .display-hamper__sheet-handle{display:none}
 .display-hamper__sheet--detail-desktop .display-hamper__sheet-close{top:22px;right:22px;width:36px;height:36px}
-.display-hamper__detail-scroll-content--desktop{display:grid;grid-template-columns:minmax(0,.68fr) minmax(0,1.32fr);align-content:start;gap:18px 16px;min-width:0;min-height:0;padding-top:18px;overflow:auto}
+.display-hamper__detail-scroll-content--desktop{display:grid;flex:1 1 auto;grid-template-columns:minmax(0,.68fr) minmax(0,1.32fr);align-content:start;gap:18px 16px;min-width:0;min-height:0;padding-top:18px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
 .display-hamper__detail-desktop-identity{grid-column:1;min-width:0}
 .display-hamper__detail-desktop-identity .display-hamper__detail-identifiers{display:grid;gap:12px;padding:2px 0 0;border:0}
 .display-hamper__detail-desktop-identity .display-hamper__detail-identifiers span{gap:5px;font-size:10px}
