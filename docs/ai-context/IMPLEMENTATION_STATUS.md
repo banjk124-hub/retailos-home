@@ -8,6 +8,8 @@
 **Cloudflare Pages (historical):** Preview https://129227fd.retailos-home-eah.pages.dev was recorded for the earlier `c7b05b9` baseline; this is not a deployment claim for the restored `b589434e` runtime baseline.  
 **Supabase DEV (last recorded state):** reset migration `20261217052549` was recorded; do not treat this historical status as a fresh live schema verification.  
 **Production:** no schema, data or deployment change was performed in this workstream.  
+**Current VS-01 runtime closure (2026-12-24):** DEV main baseline `77c7c0f0ff534b5f4af6c304c5cc93ac0feeae1a`; exact-head push CI run `51351027404` SUCCESS. PRs #420–#423 completed Search/Quick Add, Desktop Basket scroll/footer, compact collapsed Basket and unclipped elevation/Search workspace. See [VS-01 Closure](../seasonal/hamper/VS-01-CLOSURE.md), [ED Detail/Basket lifecycle reconciliation](../seasonal/hamper/ED-RECON-01-DETAIL-BASKET-LIFECYCLE.md) §10 and [Phase 2E current runtime](./PHASE_02E_PLATFORM_COMPOSITION_AND_RENDERING_ARCHITECTURE.md) §10. Physical-device, Tablet and comprehensive assistive-technology acceptance are not claimed by Chromium CI.
+
 **Authority:** repository-wide summary; active domain trees own detailed implementation state and acceptance.
 
 > **Historical-section rule:** dated records below preserve earlier baselines. Treat them as historical unless reverified against current main.
