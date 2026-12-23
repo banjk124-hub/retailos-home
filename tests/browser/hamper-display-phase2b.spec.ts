@@ -172,6 +172,26 @@ async function settleSearchResultInteraction(
   // Let the finite result entrance/update motion finish. Playwright's own
   // locator.click() then owns visibility, stability, scrolling and hit testing.
   await detail.scrollIntoViewIfNeeded();
+  const platform = await page.locator('.display-hamper').getAttribute('data-platform');
+  if (platform === 'desktop') {
+    const rowGeometry = await page.locator('.display-hamper__results').evaluate((results) => {
+      const cards = Array.from(results.querySelectorAll<HTMLElement>('.display-search-result--desktop'));
+      const rows = new Map<number, { top: number; bottom: number; count: number }>();
+      for (const card of cards) {
+        const rect = card.getBoundingClientRect();
+        const key = Math.round(rect.top * 10) / 10;
+        const row = rows.get(key) ?? { top: rect.top, bottom: rect.bottom, count: 0 };
+        row.bottom = Math.max(row.bottom, rect.bottom);
+        row.count += 1;
+        rows.set(key, row);
+      }
+      return { gridAutoRows: getComputedStyle(results).gridAutoRows, rows: Array.from(rows.values()).sort((a, b) => a.top - b.top) };
+    });
+    expect(rowGeometry.gridAutoRows, 'Desktop Search rows size to their card content').toBe('max-content');
+    for (let index = 1; index < rowGeometry.rows.length; index += 1) {
+      expect(rowGeometry.rows[index - 1].bottom, 'Desktop Search card rows do not overlap').toBeLessThanOrEqual(rowGeometry.rows[index].top + 1);
+    }
+  }
   await page.locator('.display-hamper__results').evaluate(async (results) => {
     const animations = results.getAnimations({ subtree: true }).filter((animation) => {
       const timing = animation.effect?.getComputedTiming();
