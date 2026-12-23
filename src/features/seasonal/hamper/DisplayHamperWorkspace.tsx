@@ -93,6 +93,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const previousActiveModalRef = useRef<string | null>(null);
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
   const resultsRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const resultMotionRef = useRef(new Map<string, { price: string; stock: string; note: string }>());
   const detailMotionRef = useRef<{ rowId: string; fingerprint: string; price: string; stock: string; note: string } | null>(null);
   const guardStateRef = useRef({
@@ -313,11 +314,12 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         : null;
       const currentTrigger = currentResult?.querySelector<HTMLButtonElement>('.display-search-result__detail');
       const target = currentTrigger ?? returnFocus;
-      if (target?.isConnected
+      const canRestoreTarget = target?.isConnected
         && !target.closest('[inert], [aria-hidden="true"]')
-        && (!(target instanceof HTMLButtonElement) || !target.disabled)) {
-        target.focus({ preventScroll: true });
-      }
+        && (!(target instanceof HTMLButtonElement) || !target.disabled);
+      // A source refresh can remove the product row while its Detail is open.
+      // Fall back to the persistent Search field instead of losing keyboard focus.
+      (canRestoreTarget ? target : searchInputRef.current)?.focus({ preventScroll: true });
       modalFocusInitializedRef.current.delete('detail');
       modalReturnFocusRef.current.delete('detail');
       modalReturnFocusRowIdRef.current.delete('detail');
@@ -962,6 +964,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       loadCatalog={loadCatalog}
       results={results}
       resultsRef={resultsRef}
+      searchInputRef={searchInputRef}
       openProductDetailFromResult={openProductDetailFromResult}
       addProductToHamper={addProductToHamper}
       onQuantityChange={changeQuantity}
