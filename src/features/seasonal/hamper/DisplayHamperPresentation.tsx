@@ -199,7 +199,7 @@ function DisplayHamperExperienceView({
           {catalogState === 'ready' && results.length > 0 && <div ref={resultsRef} className={'display-hamper__results display-search-results display-search-results--' + platform} aria-live="polite">
             {results.map((product, index) => platform === 'mobile'
               ? <DisplaySearchMobileResult key={product.rowId} product={product} index={index} inBasket={lineQuantities.has(product.rowId)} canAdd={workingStateReady && catalogState === 'ready' && !product.identityAmbiguous && product.stock !== 0} onOpen={openProductDetailFromResult} onAdd={addProductToHamper} />
-              : <DisplaySearchDesktopResult key={product.rowId} product={product} index={index} quantity={lineQuantities.get(product.rowId) ?? 0} canAdd={workingStateReady && catalogState === 'ready' && !product.identityAmbiguous && product.stock !== 0} onOpen={openProductDetailFromResult} onAdd={addProductToHamper} onQuantityChange={onQuantityChange} />)}
+              : <DisplaySearchDesktopResult key={product.rowId} product={product} index={index} inBasket={lineQuantities.has(product.rowId)} canAdd={workingStateReady && catalogState === 'ready' && !product.identityAmbiguous && product.stock !== 0} onOpen={openProductDetailFromResult} onAdd={addProductToHamper} />)}
           </div>}
         </section>
 
