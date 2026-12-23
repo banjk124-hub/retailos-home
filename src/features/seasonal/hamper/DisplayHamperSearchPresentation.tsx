@@ -118,7 +118,7 @@ function ResultCard({ product, index, inBasket, canAdd, onOpen, onAdd, platform 
     <article
       className={'display-hamper__result display-search-result display-search-result--' + platform}
       {...attributes(product, index)}
-      role="button"
+      role="group"
       tabIndex={0}
       aria-label={'Mở chi tiết ' + product.name}
       onClick={() => onOpen(product)}
