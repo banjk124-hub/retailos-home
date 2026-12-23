@@ -1029,6 +1029,7 @@ for (const platform of ['desktop', 'mobile'] as const) {
       ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'],
       ['FIXTURE', '00099101', 'HMP ELIGIBILITY ZERO STOCK', '8939910100001', '0', '25000', '2026-12-19', 'Known zero stock', '', '', 'THƯỜNG: 25.000'],
       ['FIXTURE', '00099102', 'HMP ELIGIBILITY UNKNOWN STOCK', '8939910200001', '', '26000', '2026-12-19', 'Unknown stock', '', '', 'THƯỜNG: 26.000'],
+      ['FIXTURE', '00099104', 'HMP ELIGIBILITY STALE STOCK', '8939910400001', '5', '28000', '2026-12-19', 'Stock changes after render', '', '', 'THƯỜNG: 28.000'],
       ['FIXTURE', '00099103', 'HMP ELIGIBILITY AMBIGUOUS A', '8939910300001', '5', '27000', '2026-12-19', 'Ambiguous identity A', '', '', 'THƯỜNG: 27.000'],
       ['FIXTURE', '00099103', 'HMP ELIGIBILITY AMBIGUOUS B', '8939910300001', '5', '27000', '2026-12-19', 'Ambiguous identity B', '', '', 'THƯỜNG: 27.000'],
     ]);
@@ -1073,14 +1074,60 @@ for (const platform of ['desktop', 'mobile'] as const) {
   const unknown = page.locator('.display-hamper__result').filter({ hasText: 'HMP ELIGIBILITY UNKNOWN STOCK' });
   const ambiguousA = page.locator('.display-hamper__result').filter({ hasText: 'HMP ELIGIBILITY AMBIGUOUS A' });
   const ambiguousB = page.locator('.display-hamper__result').filter({ hasText: 'HMP ELIGIBILITY AMBIGUOUS B' });
+  const stale = page.locator('.display-hamper__result').filter({ hasText: 'HMP ELIGIBILITY STALE STOCK' });
   await expect(zero).toBeVisible();
   await expect(unknown).toBeVisible();
   await expect(ambiguousA).toBeVisible();
   await expect(ambiguousB).toBeVisible();
+  await expect(stale).toBeVisible();
 
   await expect(zero.getByRole('button', { name: 'Thêm HMP ELIGIBILITY ZERO STOCK vào giỏ' })).toBeDisabled();
   await expect(ambiguousA.getByRole('button', { name: 'Thêm HMP ELIGIBILITY AMBIGUOUS A vào giỏ' })).toBeDisabled();
   await expect(ambiguousB.getByRole('button', { name: 'Thêm HMP ELIGIBILITY AMBIGUOUS B vào giỏ' })).toBeDisabled();
+  // Keep the rendered result deliberately stale while the committed cache
+  // and Display projection advance to zero stock. A real pointer click must
+  // be rejected by the Workspace command's action-time IndexedDB revalidation.
+  await expect(stale.getByRole('button', { name: 'Thêm HMP ELIGIBILITY STALE STOCK vào giỏ' })).toBeEnabled();
+  await page.evaluate(async () => {
+    const seasonal = await import(/* @vite-ignore */ '/src/features/seasonal/data/seasonalCatalogCache.ts');
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const rows = seasonal.parseSeasonalCatalogRows([
+      ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'],
+      ['FIXTURE', '00099101', 'HMP ELIGIBILITY ZERO STOCK', '8939910100001', '0', '25000', '2026-12-19', 'Known zero stock', '', '', 'THƯỜNG: 25.000'],
+      ['FIXTURE', '00099102', 'HMP ELIGIBILITY UNKNOWN STOCK', '8939910200001', '', '26000', '2026-12-19', 'Unknown stock', '', '', 'THƯỜNG: 26.000'],
+      ['FIXTURE', '00099103', 'HMP ELIGIBILITY AMBIGUOUS A', '8939910300001', '5', '27000', '2026-12-19', 'Ambiguous identity A', '', '', 'THƯỜNG: 27.000'],
+      ['FIXTURE', '00099103', 'HMP ELIGIBILITY AMBIGUOUS B', '8939910300001', '5', '27000', '2026-12-19', 'Ambiguous identity B', '', '', 'THƯỜNG: 27.000'],
+      ['FIXTURE', '00099104', 'HMP ELIGIBILITY STALE STOCK', '8939910400001', '0', '28000', '2026-12-19', 'Stock changed after render', '', '', 'THƯỜNG: 28.000'],
+    ]);
+    await seasonal.commitSeasonalCatalogCache({
+      source: {
+        moduleId: 'dataset:ton-gia', datasetId: 'ton-gia',
+        releaseId: 'hmp-eligibility-fixture-r2', snapshotDate: '2026-12-19',
+        publishedAt: '2026-12-19T10:00:00.000Z', cachedAt: '2026-12-19T10:00:00.000Z',
+        commitId: 'hmp-eligibility-fixture-commit-r2', schemaVersion: '1',
+        data: { fixture: 'hamper-quick-add-eligibility-r2' },
+      },
+      products: rows,
+    });
+    // Suppress only the view-refresh notification to hold the rendered button
+    // on its prior positive-stock snapshot; the committed IndexedDB data stays current.
+    window.addEventListener(display.DISPLAY_CATALOG_UPDATED_EVENT, (event) => {
+      event.stopImmediatePropagation();
+    }, { capture: true, once: true });
+    await display.reconcileDisplayCatalog();
+  });
+  await stale.getByRole('button', { name: 'Thêm HMP ELIGIBILITY STALE STOCK vào giỏ' }).click();
+  await expect.poll(async () => page.evaluate(async (userId) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const state = await display.readDisplayActiveWorkingState(userId);
+    return state?.lines.some((line: { goldcode: string }) => line.goldcode === '00099104') ?? false;
+  }, userId)).toBe(false);
+  await page.evaluate(async () => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    window.dispatchEvent(new CustomEvent(display.DISPLAY_CATALOG_UPDATED_EVENT));
+  });
+  await expect(stale.getByRole('button', { name: 'Thêm HMP ELIGIBILITY STALE STOCK vào giỏ' })).toBeDisabled();
+
   const addUnknown = unknown.getByRole('button', { name: 'Thêm HMP ELIGIBILITY UNKNOWN STOCK vào giỏ' });
   await expect(unknown.locator('[data-display-stock-value]')).toContainText('Tồn chưa rõ');
   await expect(addUnknown).toBeEnabled();
