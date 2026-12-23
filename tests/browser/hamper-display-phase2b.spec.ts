@@ -202,6 +202,32 @@ async function settleSearchResultInteraction(
       return { gridAutoRows: getComputedStyle(results).gridAutoRows, rows: Array.from(rows.values()).sort((a, b) => a.top - b.top) };
     });
     expect(rowGeometry.gridAutoRows, 'Desktop Search rows size to their card content').toBe('max-content');
+    const arenaGeometry = await page.evaluate(() => {
+      const workspace = document.querySelector<HTMLElement>('.display-hamper');
+      const body = document.querySelector<HTMLElement>('.display-hamper__body');
+      const catalog = document.querySelector<HTMLElement>('.display-hamper__catalog');
+      const results = document.querySelector<HTMLElement>('.display-hamper__results');
+      const basket = document.querySelector<HTMLElement>('.display-hamper-basket:not(.is-detail-context)');
+      const rootStyle = workspace ? getComputedStyle(workspace) : null;
+      return {
+        bodyOverflow: body ? getComputedStyle(body).overflow : '',
+        resultsHeight: results?.getBoundingClientRect().height ?? 0,
+        resultsBottom: results?.getBoundingClientRect().bottom ?? 0,
+        catalogBottom: catalog?.getBoundingClientRect().bottom ?? 0,
+        basketExpanded: basket?.classList.contains('is-expanded') ?? false,
+        basketMarginRight: basket ? getComputedStyle(basket).marginRight : '',
+        basketMarginBottom: basket ? getComputedStyle(basket).marginBottom : '',
+        workspacePaddingRight: rootStyle?.paddingRight ?? '',
+        workspacePaddingBottom: rootStyle?.paddingBottom ?? '',
+      };
+    });
+    expect(arenaGeometry.bodyOverflow, 'Desktop workspace must not clip the Basket elevation').toBe('visible');
+    expect(arenaGeometry.resultsHeight, 'Desktop Search keeps a useful, flexible observation area').toBeGreaterThan(200);
+    expect(arenaGeometry.resultsBottom, 'Search result scrolling ends within the catalog track').toBeLessThanOrEqual(arenaGeometry.catalogBottom + 1);
+    if (arenaGeometry.basketExpanded) {
+      expect(Number.parseFloat(arenaGeometry.basketMarginRight)).toBeGreaterThanOrEqual(8);
+      expect(Number.parseFloat(arenaGeometry.basketMarginBottom)).toBeGreaterThanOrEqual(14);
+    }
     for (let index = 1; index < rowGeometry.rows.length; index += 1) {
       expect(rowGeometry.rows[index - 1].bottom, 'Desktop Search card rows do not overlap').toBeLessThanOrEqual(rowGeometry.rows[index].top + 1);
     }

@@ -444,7 +444,10 @@
 }
 @media(min-width:1100px){
  .display-hamper{padding:clamp(24px,2.8vw,40px) clamp(28px,3.5vw,52px)}
- .display-hamper__intro{padding-block:clamp(28px,4vh,44px) 30px}
+ /* Keep the editorial title treatment, but return vertical space to the
+    actual product discovery surface on short Desktop viewports. */
+ .display-hamper__intro{padding-block:clamp(18px,2.2vh,26px) 18px}
+ .display-hamper__body{margin-top:clamp(14px,1.6vh,18px)}
  .display-hamper__body.has-basket{grid-template-columns:minmax(0,1fr) minmax(320px,390px);gap:clamp(22px,2.2vw,32px)}
  .display-hamper__result{min-height:86px}
  .display-hamper__composition-head{padding:19px}
@@ -681,7 +684,9 @@
   align-items: stretch;
   flex: 1 1 0%;
   min-height: 0;
-  overflow: hidden;
+  /* Keep the result/catalog scroll region bounded, but let the sibling Basket
+     elevation paint into the workspace's reserved outer padding. */
+  overflow: visible;
 }
 .display-hamper[data-platform="desktop"] .display-hamper__catalog {
   display: flex;
@@ -736,11 +741,15 @@
 
 .display-hamper[data-platform="desktop"] .display-hamper-basket:not(.is-detail-context).is-expanded {
   align-self: stretch;
-  height: 100%;
+  /* Reserve a real paint gutter for the elevation instead of allowing the
+     grid track edge to cut the shadow. The workspace owns the remaining
+     outer gutter; the line list keeps its existing bounded scroll contract. */
+  height: calc(100% - 14px);
+  margin: 0 8px 14px 0;
   border: 1px solid rgba(117, 77, 59, .22);
   border-radius: 18px;
   background: #fffaf4;
-  box-shadow: 0 20px 54px rgba(48, 31, 28, .2);
+  box-shadow: 0 18px 46px rgba(48, 31, 28, .2);
 }
 
 .display-hamper[data-platform="desktop"] .display-hamper-basket:not(.is-detail-context):not(.is-expanded) .display-hamper-basket__panel {
