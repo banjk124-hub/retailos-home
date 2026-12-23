@@ -1,5 +1,5 @@
 import { ChevronRight, Minus, Plus } from 'lucide-react';
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { DisplayProduct } from './displayHamperData';
 import './display-commercial-shared.css';
 import './display-search-desktop.css';
@@ -11,7 +11,7 @@ type Props = {
   quantity: number;
   canAdd: boolean;
   onOpen: (product: DisplayProduct) => void;
-  onAdd: (rowId: string, quantity: number) => boolean;
+  onAdd: (rowId: string, quantity: number) => Promise<boolean>;
   onQuantityChange: (rowId: string, delta: number) => void;
 };
 const money = (value: number) => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(value) + ' ₫';
@@ -95,6 +95,7 @@ function attributes(product: DisplayProduct, index: number) {
 
 function QuickQuantity({ product, quantity, canAdd, onAdd, onQuantityChange }: Pick<Props, 'product' | 'quantity' | 'canAdd' | 'onAdd' | 'onQuantityChange'>) {
   const addFocusRequested = useRef(false);
+  const [adding, setAdding] = useState(false);
   const incrementRef = useRef<HTMLButtonElement | null>(null);
 
   useLayoutEffect(() => {
@@ -118,10 +119,17 @@ function QuickQuantity({ product, quantity, canAdd, onAdd, onQuantityChange }: P
     <button
       type="button"
       className="display-search-result__add"
-      disabled={!canAdd}
+      disabled={!canAdd || adding}
+      aria-busy={adding}
       onClick={() => {
+        if (adding) return;
         addFocusRequested.current = true;
-        if (!onAdd(product.rowId, 1)) addFocusRequested.current = false;
+        setAdding(true);
+        void onAdd(product.rowId, 1).then((accepted) => {
+          if (!accepted) addFocusRequested.current = false;
+        }).catch(() => {
+          addFocusRequested.current = false;
+        }).finally(() => setAdding(false));
       }}
       aria-label={'Thêm ' + product.name + ' vào giỏ'}
     >
