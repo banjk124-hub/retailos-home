@@ -1,6 +1,6 @@
 # VS-01B-04 — Adaptive Search & Quick Add: ED Source Audit and Exploration
 
-**Status:** SOURCE-INSPECTED / EXPLORATION IN PROGRESS — no runtime implementation authorized by this artifact alone.  
+**Status:** IMPLEMENTED ON DEV — PR #419 OPEN / DRAFT; runtime CI and Chromium artifact review passed. Physical-device and owner acceptance remain open.  
 **Baseline:** DEV `main` at merge commit `9850df054efc778e8686f0e92276af0f1d533aa6` (PR #418 merged; exact-head CI #4724 SUCCESS).  
 **Owner request:** replace long, overflow-prone Search result rows with content-driven product surfaces on Desktop and Mobile; remove the inappropriate whole-card red focus treatment; add quantity adjustment directly from Search without opening Product Detail.  
 **Scope:** Hamper Display Product Discovery Search, its result interactions, Search scroll/focus/motion and the existing Basket/Working State add path.  
@@ -259,9 +259,7 @@ Tablet remains review-required; no Tablet approval is implied by intermediate vi
 - **Source-inspected:** current Search presentation, Workspace add/quantity paths, Basket consumer, relevant CSS and canonical ED/VS documents listed in §2.
 - **Observed from owner evidence:** Desktop commercial overflow, long-row visual fatigue, apparent bottom crop and a red perimeter on one result. Cause of red perimeter and exact crop/scroll owner remain unverified.
 - **Proposed:** Adaptive Product Grid with platform-owned Desktop/Mobile composition and shared Workspace Quick Add command.
-- **Not yet prototyped:** all proposed card and quantity-control visuals/interactions.
-- **Not implemented:** no runtime source, tests, CSS or data/business behavior changed by this audit.
-- **Not accepted:** no visual/device acceptance is claimed.
+- The original exploration status below is retained as the historical state at the time this audit was written; it is superseded by the implementation record in §12.
 
 The source audit does not close VS-01B-03 or VS-01B-02. It adds a new Search redesign slice and must be reconciled into the canonical VS-01B-03 architecture and Hamper Feature Experience record only after the interaction direction is validated.
 
@@ -305,3 +303,18 @@ Source: https://developer.apple.com/design/human-interface-guidelines/accessibil
 - No external asset is copied.
 - No physical iOS/Android test is claimed.
 - A rendered prototype with realistic source-derived content is still required before the direction is considered validated.
+
+
+## 12. Runtime implementation and validation disposition — 2026-12-23
+
+- **Implementation:** delivered on DEV PR [#419](https://github.com/banjk124-hub/retailos-home/pull/419), branch `feat/hamper-adaptive-search-exploration`; current implementation is not merged.
+- **Search presentation:** Desktop adaptive multi-column results and Mobile single-column results; product identity, effective price, program/discount context, special promotion conditions and stock are presented within content-driven result surfaces.
+- **Quick Add:** Search Add and quantity controls call the Workspace-owned command and shared Working State quantity path. No Search-local Basket or parallel business state is introduced.
+- **Eligibility at action time:** Workspace resolves the latest product by `rowId`, rejects missing or ambiguous identity and known zero/negative stock, and prevents duplicate pending Add for the same row. Unknown stock (`null`) is not rejected by this guard; this is an explicit runtime behavior to preserve and test, not evidence of confirmed stock availability.
+- **Focus recovery:** when source refresh removes the row that opened Detail, closing Detail falls back to the persistent Search input if the original trigger is no longer a valid focus target.
+- **Exact-head CI:** [run #4754](https://github.com/banjk124-hub/retailos-home/actions/runs/51313560213) completed SUCCESS on PR HEAD `25c0eabb232962fe8b0699172d19a5ac1ef4fe42`.
+- **Browser evidence:** CI artifact `hamper-phase2b-geometry-4754` was reviewed across Desktop 900×700, 1024×768, 1280×720 and 1440×900; Mobile 320×568, 360×800, 390×844 and 844×390. Captured Chromium geometry reports zero horizontal document overflow at reviewed viewports. This is automated Chromium evidence, not physical-device acceptance.
+- **Remaining gates:** direct Desktop + Mobile source-removal focus recovery regression is being added; negative Quick Add eligibility cases require explicit runtime tests; physical iOS Safari, Android Chrome, screen-reader/keyboard accessibility and Tablet review remain open. Owner visual acceptance remains separate.
+- **Non-claims:** no authoritative Hamper commit, stock reservation/decrement, POS integration, cross-device Working State sync, backend write or Production deployment is included.
+
+The historical exploration and proposed-prototype sections above explain the original design rationale. They must not be read as the current implementation status; §12 is the current disposition.
