@@ -1,5 +1,6 @@
 import {
   getSeasonalCatalogSnapshot,
+  getSeasonalCatalogProduct,
   SEASONAL_DERIVED_CACHE_UPDATED_EVENT,
   type SeasonalCatalogSnapshot,
   type SeasonalProductRow,
@@ -352,6 +353,12 @@ export async function reconcileDisplayCatalog(): Promise<boolean> {
   } finally {
     db.close();
   }
+}
+
+/** Resolve the latest authoritative source row and project only that product for Add. */
+export async function getLatestDisplayProduct(rowId: string): Promise<DisplayProduct | undefined> {
+  const sourceRow = await getSeasonalCatalogProduct(rowId);
+  return sourceRow ? projectProduct(sourceRow) : undefined;
 }
 
 export async function getDisplayCatalogSnapshot(): Promise<DisplayCatalogSnapshot | undefined> {
