@@ -51,7 +51,6 @@ export interface DisplayHamperPresentationProps {
   searchInputRef: Ref<HTMLInputElement>;
   openProductDetailFromResult: (product: DisplayProduct) => void;
   addProductToHamper: (rowId: string, quantity: number) => Promise<boolean>;
-  onQuantityChange: (rowId: string, delta: number) => void;
   basketElement: ReactNode;
   sessionSwitcherRef: Ref<HTMLElement>;
   reviewDialogRef: Ref<HTMLElement>;
@@ -109,7 +108,7 @@ function DisplayHamperExperienceView({
   sessionSwitcherOpen, openSessionSwitcher, savedSessions, interruptedWorking,
   query, setQuery, scannerAvailable, openScanner, scannerNotice, workingStateError,
   catalogMeta, catalogState, catalogError, loadCatalog, results, resultsRef, searchInputRef,
-  openProductDetailFromResult, addProductToHamper, onQuantityChange, basketElement, sessionSwitcherRef, reviewDialogRef, exitDialogRef, closeSessionSwitcher,
+  openProductDetailFromResult, addProductToHamper, basketElement, sessionSwitcherRef, reviewDialogRef, exitDialogRef, closeSessionSwitcher,
   resumeSavedSession, discardInterruptedWorking, deleteSavedSession, deleteAllSavedSessions,
   detail, detailBackdropRef, detailDialogRef, closeProductDetail, detailQuantity,
   setDetailQuantity, addButtonRef, addAccepted, detailUnavailable, addToHamper,
@@ -199,7 +198,7 @@ function DisplayHamperExperienceView({
           {catalogState === 'ready' && query.trim() && results.length === 0 && <div className="display-hamper__empty-search"><strong>Không tìm thấy kết quả phù hợp</strong><span>Thử một phần tên khác hoặc quét barcode trực tiếp.</span></div>}
           {catalogState === 'ready' && results.length > 0 && <div ref={resultsRef} className={'display-hamper__results display-search-results display-search-results--' + platform} aria-live="polite">
             {results.map((product, index) => platform === 'mobile'
-              ? <DisplaySearchMobileResult key={product.rowId} product={product} index={index} quantity={lineQuantities.get(product.rowId) ?? 0} canAdd={workingStateReady && catalogState === 'ready' && !product.identityAmbiguous && product.stock !== 0} onOpen={openProductDetailFromResult} onAdd={addProductToHamper} onQuantityChange={onQuantityChange} />
+              ? <DisplaySearchMobileResult key={product.rowId} product={product} index={index} inBasket={lineQuantities.has(product.rowId)} canAdd={workingStateReady && catalogState === 'ready' && !product.identityAmbiguous && product.stock !== 0} onOpen={openProductDetailFromResult} onAdd={addProductToHamper} />
               : <DisplaySearchDesktopResult key={product.rowId} product={product} index={index} quantity={lineQuantities.get(product.rowId) ?? 0} canAdd={workingStateReady && catalogState === 'ready' && !product.identityAmbiguous && product.stock !== 0} onOpen={openProductDetailFromResult} onAdd={addProductToHamper} onQuantityChange={onQuantityChange} />)}
           </div>}
         </section>
