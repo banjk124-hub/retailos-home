@@ -250,3 +250,44 @@ Tablet remains review-required; no Tablet approval is implied by intermediate vi
 - **Not accepted:** no visual/device acceptance is claimed.
 
 The source audit does not close VS-01B-03 or VS-01B-02. It adds a new Search redesign slice and must be reconciled into the canonical VS-01B-03 architecture and Hamper Feature Experience record only after the interaction direction is validated.
+
+
+## 11. Targeted design and accessibility research
+
+Research was conducted after the RetailOS source audit so references answer observed problems rather than dictate a component choice.
+
+### 11.1 Focus is not selection or hover
+
+- Apple Human Interface Guidelines, **Focus and selection**: focus is an input-navigation signal; selection/activation is a distinct state. For list/collection content, a highlighted appearance may be more legible than a persistent ring around every large cell. Focus must not move without user input.  
+  Source: https://developer.apple.com/design/human-interface-guidelines/focus-and-selection/
+- W3C WCAG 2.2, **Focus Order (2.4.3)**: sequential focus order must preserve meaning and operability. A visual grid must not produce a confusing tab sequence or nested focus targets.  
+  Source: https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html
+- W3C WCAG 2.2, **Focus Appearance (2.4.13)**: a visible authored focus indicator must have sufficient area and contrast. Removing the red perimeter must not mean removing keyboard focus visibility.  
+  Source: https://www.w3.org/TR/WCAG22/#focus-appearance
+
+**RetailOS adaptation:** keep a deliberate `:focus-visible` treatment for keyboard navigation; use a subtle surface highlight only when an actual collection-selection state exists; do not present hover as selected; do not use a red full-card outline as a generic active state. The Search result is not currently a selectable persistent collection item, so no selected state should be invented.
+
+### 11.2 Touch target sizing
+
+Apple's accessibility guidance lists a 44×44 pt default control size for iOS/iPadOS and recommends spacing between controls to reduce accidental activation.  
+Source: https://developer.apple.com/design/human-interface-guidelines/accessibility/
+
+**RetailOS adaptation:** Mobile Quick Add controls should target approximately 44×44 CSS-independent points where feasible; if the card is dense, use a single compact but comfortable action surface and keep adjacent minus/plus controls sufficiently separated. Desktop may use smaller controls appropriate to pointer/keyboard use. Do not scale the entire card to meet target size.
+
+### 11.3 Original principles extracted
+
+1. **One product, one bounded decision surface:** identity, price truth, availability and the next safe action should be scannable without turning every fact into a separate badge/card.
+2. **Adaptive density, not responsive shrink:** Desktop gains columns as real catalog width allows; Mobile protects a single readable column until a second column is proven with real content and touch targets.
+3. **Card height follows semantic content:** long conditional terms are allowed to increase card height; the layout must not truncate business conditions to preserve a decorative grid rhythm.
+4. **Input state is modality-aware:** hover is pointer feedback; focus is keyboard navigation; pressed is transient activation feedback; in-Basket quantity is persistent business state.
+5. **Quick Add is a command into the existing Working State:** the result card presents the control, but Workspace remains the only business/state owner.
+6. **Spatial continuity beats decorative movement:** a local quantity change should not shift the entire grid, move neighboring hit targets or steal focus.
+7. **Visual grid and focus order must agree:** DOM order follows the visual row-major reading order unless an explicitly tested keyboard model provides a better equivalent.
+
+### 11.4 Research limitations
+
+- These sources establish accessibility and interaction principles; they do not determine the final RetailOS card art direction or exact grid breakpoints.
+- No third-party component or dependency is adopted.
+- No external asset is copied.
+- No physical iOS/Android test is claimed.
+- A rendered prototype with realistic source-derived content is still required before the direction is considered validated.
