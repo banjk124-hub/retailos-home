@@ -383,6 +383,10 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const closeExitPrompt = () => closeDisplayOverlay('exit', exitDialogRef, () => setExitPrompt(false));
 
   const openProductDetail = (product: DisplayProduct) => {
+    // Capture the invoking control before the modal render changes focus. This
+    // is especially important on touch-sized layouts where the browser may
+    // not retain the trigger as document.activeElement across the transition.
+    captureModalReturnFocus('detail');
     restoreBasketExpandedRef.current = basketExpanded;
     if (basketExpanded) setBasketExpanded(false);
     setDetail(product);
