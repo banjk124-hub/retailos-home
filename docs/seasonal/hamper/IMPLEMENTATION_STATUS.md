@@ -1,6 +1,6 @@
 # Hamper Kit — Implementation Status
 
-**Status date:** 2026-12-19  
+**Status date:** 2026-12-23  
 **Verified DEV runtime baseline:** `b589434efea7dbcbd5f7303347c3936d5187a82e` (PR #391 merge; exact pre-PR #392 source).  
 **Exact-baseline CI:** [run 50361375447](https://github.com/banjk124-hub/retailos-home/actions/runs/50361375447) — SUCCESS on the exact runtime SHA.  
 **Recovery:** PR #392 changes are excluded from current main; the post-#392 tree is preserved on `recovery/backup-main-after-pr392-2026-12-19` at `37100a4f8657a81efbf77ab4b5b697bf714aacbb`.  
@@ -694,7 +694,7 @@ VS-01B-02 may be closed only after:
 
 CI success is necessary but not sufficient for VS-01B-02 acceptance. PR #408 remains unmerged pending owner/device acceptance.
 
-## 13. Corrected Product Detail and Search commercial presentation — 2026-12-22
+## 13. Corrected Product Detail and Search commercial presentation — 2026-12-22 (historical state before PR #419)
 
 The large commercial-card treatment from PR #409 is rolled back in this correction branch. Source-derived program tags are retained (parser v7); the visual treatment is narrowed to the approved direction:
 
@@ -703,4 +703,41 @@ The large commercial-card treatment from PR #409 is rolled back in this correcti
 - Product Detail restores the pre-PR-409 spacing and two-column commercial layout. Only the price value and program labels receive compact tags.
 - Positive stock is plain “Còn hàng” plus a quantity tag. Zero stock is a “Hết hàng” tag. No detached dot. Unknown stock remains neutral.
 - Existing Detail surface motion and Reduced Motion behavior are retained; no new commercial-card wrapper is introduced.
-- Acceptance remains open pending exact-head CI and cross-viewport visual review.
+- This was the accepted source baseline before PR #419. The statement that Search retains its old row composition is superseded by §16; the Product Detail commercial presentation and price/stock interpretation remain protected.
+
+
+## 16. VS-01B-04 Adaptive Search & Quick Add — 2026-12-23
+
+**Current PR:** [#419 — Adaptive Search grid and in-place Quick Add](https://github.com/banjk124-hub/retailos-home/pull/419).  
+**Branch:** `feat/hamper-adaptive-search-exploration` (DEV).  
+**Current implementation HEAD at this record:** `c72c6810f57180a173c2cf9531b7ccb6bbcad9f5` (documentation/test synchronization commits are now on top of the previously validated runtime).  
+**Previously validated runtime HEAD:** `25c0eabb232962fe8b0699172d19a5ac1ef4fe42`.  
+**Previously exact-head CI:** [run #4754](https://github.com/banjk124-hub/retailos-home/actions/runs/51313560213) — SUCCESS on runtime HEAD `25c0eabb232962fe8b0699172d19a5ac1ef4fe42`. This CI does not validate commits added after that SHA; a fresh exact-head run is required.
+
+### 16.1 Implemented runtime scope
+
+- Search uses adaptive Desktop multi-column and Mobile single-column result compositions, with content-driven product surfaces.
+- Result surfaces expose product identity, effective price, program/discount context, special promotion conditions and stock state.
+- Search Quick Add and quantity stepper use the Workspace-owned add command and shared Working State; Search does not own a parallel Basket or quantity model.
+- Workspace re-resolves the product by `rowId` at action time and rejects invalid quantity, duplicate pending Add, missing product, ambiguous identity and known zero/negative stock. `stock === null` is currently allowed; it must not be described as verified availability.
+- When a source refresh removes the result row that opened Detail, closing Detail restores focus to the persistent Search input if the original trigger is no longer available.
+
+### 16.2 Test coverage and remaining test work
+
+- Existing browser tests cover successful Quick Add on Desktop and Mobile, quantity increment/decrement, Working State read-back, keyboard focus, Reduced Motion, special conditional promotion presentation and snapshot refresh preserving dirty Working State.
+- The source-removal focus recovery regression was initially covered on Mobile. PR #419 follow-up now parameterizes this scenario for Desktop and Mobile; this new coverage requires exact-head CI.
+- Explicit negative-case runtime assertions for zero stock, ambiguous identity and unknown-stock semantics, plus a stale-source/action-time revalidation race, remain required before merge. Do not infer these cases from fixture coverage or source guards alone.
+
+### 16.3 Browser evidence and acceptance boundary
+
+- Runtime artifact from CI #4754 was reviewed across Desktop 900×700, 1024×768, 1280×720 and 1440×900; Mobile 320×568, 360×800, 390×844 and 844×390. The captured Chromium geometry reports zero horizontal document overflow at those reviewed viewports.
+- These are Playwright/Chromium results, not physical iOS Safari or Android Chrome acceptance.
+- Physical iOS Safari, Android Chrome, screen-reader and full assistive-technology review remain open. Tablet remains review-required. Owner visual acceptance remains separate.
+- No authoritative Hamper commit, stock reservation/decrement, POS integration, cross-device Working State sync, backend write or Production deployment is included.
+
+### 16.4 Merge gate
+
+1. Exact-head CI passes after the Desktop focus regression and synchronized documentation.
+2. Explicit runtime negative-case tests cover the Workspace eligibility guards and action-time source revalidation.
+3. Review current CI screenshots/geometry and traces; no forced/synthetic clicks or weakened business assertions.
+4. Merge only after automated gates pass. Physical-device and owner visual acceptance are separate post-merge checks owned by the user; they must not be claimed as completed by CI.
