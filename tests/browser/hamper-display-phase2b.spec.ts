@@ -1030,7 +1030,7 @@ for (const platform of ['desktop', 'mobile'] as const) {
       ['FIXTURE', '00099101', 'HMP ELIGIBILITY ZERO STOCK', '8939910100001', '0', '25000', '2026-12-19', 'Known zero stock', '', '', 'THƯỜNG: 25.000'],
       ['FIXTURE', '00099102', 'HMP ELIGIBILITY UNKNOWN STOCK', '8939910200001', '', '26000', '2026-12-19', 'Unknown stock', '', '', 'THƯỜNG: 26.000'],
       ['FIXTURE', '00099103', 'HMP ELIGIBILITY AMBIGUOUS A', '8939910300001', '5', '27000', '2026-12-19', 'Ambiguous identity A', '', '', 'THƯỜNG: 27.000'],
-      ['FIXTURE', '00099103', 'HMP ELIGIBILITY AMBIGUOUS B', '8939910300002', '5', '27000', '2026-12-19', 'Ambiguous identity B', '', '', 'THƯỜNG: 27.000'],
+      ['FIXTURE', '00099103', 'HMP ELIGIBILITY AMBIGUOUS B', '8939910300001', '5', '27000', '2026-12-19', 'Ambiguous identity B', '', '', 'THƯỜNG: 27.000'],
     ]);
     await seasonal.commitSeasonalCatalogCache({
       source: {
