@@ -164,6 +164,30 @@ async function settleDetailComposition(page: import('@playwright/test').Page, de
   });
 }
 
+async function settleSearchResultMotion(result: import('@playwright/test').Locator) {
+  await result.evaluate(async (element) => {
+    const finiteAnimations = element.getAnimations({ subtree: true }).filter((animation) => {
+      const timing = animation.effect?.getComputedTiming();
+      return animation.playState === 'running'
+        && Boolean(timing)
+        && Number.isFinite(timing?.endTime)
+        && (timing?.endTime ?? 0) < 1_500;
+    });
+    await Promise.all(finiteAnimations.map((animation) => animation.finished.catch(() => undefined)));
+    let previous = '';
+    let stableFrames = 0;
+    for (let frame = 0; frame < 90 && stableFrames < 4; frame += 1) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const rect = element.getBoundingClientRect();
+      const geometry = [rect.x, rect.y, rect.width, rect.height].map((value) => value.toFixed(2)).join(',');
+      if (geometry === previous) stableFrames += 1;
+      else stableFrames = 0;
+      previous = geometry;
+    }
+    if (stableFrames < 4) throw new Error('Hamper Search result did not settle before opening Product Detail.');
+  });
+}
+
 async function settleDialogMotion(page: import('@playwright/test').Page, dialog: import('@playwright/test').Locator) {
   await dialog.evaluate(async (element) => {
     await Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined)));
@@ -823,6 +847,7 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
   await search.fill('HMP PHASE 2B PRODUCT');
   const result = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
   await expect(result).toBeVisible();
+  await settleSearchResultMotion(result);
   await result.click();
 
   const detail = page.getByRole('dialog', { name: fixture.productName });
