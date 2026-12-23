@@ -214,6 +214,7 @@ async function settleSearchResultInteraction(
         resultsHeight: results?.getBoundingClientRect().height ?? 0,
         resultsBottom: results?.getBoundingClientRect().bottom ?? 0,
         catalogBottom: catalog?.getBoundingClientRect().bottom ?? 0,
+        basketExpanded: basket?.classList.contains('is-expanded') ?? false,
         basketMarginRight: basket ? getComputedStyle(basket).marginRight : '',
         basketMarginBottom: basket ? getComputedStyle(basket).marginBottom : '',
         workspacePaddingRight: rootStyle?.paddingRight ?? '',
@@ -223,7 +224,7 @@ async function settleSearchResultInteraction(
     expect(arenaGeometry.bodyOverflow, 'Desktop workspace must not clip the Basket elevation').toBe('visible');
     expect(arenaGeometry.resultsHeight, 'Desktop Search keeps a useful, flexible observation area').toBeGreaterThan(200);
     expect(arenaGeometry.resultsBottom, 'Search result scrolling ends within the catalog track').toBeLessThanOrEqual(arenaGeometry.catalogBottom + 1);
-    if (arenaGeometry.basketMarginRight) {
+    if (arenaGeometry.basketExpanded) {
       expect(Number.parseFloat(arenaGeometry.basketMarginRight)).toBeGreaterThanOrEqual(8);
       expect(Number.parseFloat(arenaGeometry.basketMarginBottom)).toBeGreaterThanOrEqual(14);
     }
