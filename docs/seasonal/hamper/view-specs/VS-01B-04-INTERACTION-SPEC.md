@@ -1,9 +1,9 @@
 # VS-01B-04 — Adaptive Search & Quick Add Interaction Specification
 
-**Status:** PROPOSED — derived from source audit and targeted research; prototype and owner review pending.  
+**Status:** IMPLEMENTED ON DEV — PR #419 OPEN / DRAFT. Automated Chromium validation passed; owner/device acceptance remains open.  
 **Parent exploration:** [VS-01B-04 Adaptive Search Exploration](./VS-01B-04-ADAPTIVE-SEARCH-EXPLORATION.md).  
 **Baseline:** `9850df054efc778e8686f0e92276af0f1d533aa6`.  
-**Authorization boundary:** this document specifies the proposed experience. It does not authorize production runtime implementation until the prototype and architecture/PCR-01 gate are reviewed.
+**Implementation boundary:** the design direction in this specification has been implemented on DEV by PR #419. The original prototype/architecture gates below are retained as historical design controls; they are superseded for implementation authorization by the merged review decision represented by PR #419. They do not imply owner/device acceptance.
 
 ## 1. Product decision
 
@@ -224,9 +224,9 @@ The current `max-height: calc(100dvh - 335px)` on the result list is not automat
 - Vietnamese product names, identifiers, price strings and promotion conditions wrap naturally.
 - Numerals use tabular formatting where helpful; currency and quantity units remain explicit.
 
-## 10. Required prototype fixtures
+## 10. Required source-derived and adversarial runtime fixtures
 
-Prototype must include realistic and adversarial records:
+Runtime acceptance must cover realistic and adversarial records. Existing fixture/prototype coverage alone does not prove all runtime eligibility rules:
 
 1. Short product name, one identifier, single price, positive stock.
 2. Long Vietnamese name with wrapping.
@@ -242,9 +242,9 @@ Prototype must include realistic and adversarial records:
 12. Existing Working Line whose source stock changes to zero.
 13. Product removed from current source while a retained Working Line remains.
 
-Fixture operations are simulated and must be labeled as prototype-only. They do not prove IndexedDB or PCR-01 runtime integration.
+Any simulated fixture operation is not proof of IndexedDB or PCR-01 runtime integration. Runtime browser tests must verify persisted Working State read-back.
 
-## 11. Prototype and acceptance matrix
+## 11. Responsive and interaction acceptance matrix
 
 | ID | Platform / viewport | Required evidence |
 |---|---|---|
@@ -266,9 +266,9 @@ Fixture operations are simulated and must be labeled as prototype-only. They do 
 | SG-16 | All | Search and Basket state remain coherent after repeated Quick Add |
 | SG-17 | All | Source refresh simulation preserves Working quantity and local intent |
 
-## 12. Architecture and migration gate before runtime
+## 12. Architecture and migration decisions (implemented)
 
-Before production code:
+The implementation on PR #419 follows these decisions:
 - Extract one Workspace-owned add command accepting `rowId` and quantity, used by both Detail and Search.
 - Keep product resolution and eligibility guards inside Workspace at action time.
 - Keep session creation, persistence signaling and Working Line creation in the current Workspace owner.
@@ -281,12 +281,19 @@ Before production code:
 - Add tests for shared add command, duplicate activation, persistence failure, source refresh and Working State preservation.
 - Keep rollback bounded: the new Search presentation can be reverted without reverting Workspace state/persistence, Detail, Basket or scanner.
 
-## 13. Approval and status
+## 13. Acceptance status and remaining gates
 
-- **Proposed direction:** Adaptive Product Grid.
-- **Quick Add contract:** proposed shared Workspace command and shared Working Line state.
-- **Owner review:** pending prototype inspection.
-- **Prototype:** not yet built.
-- **Runtime implementation:** not authorized.
+- **Implemented direction:** Adaptive Product Grid on PR #419 (DEV, open/draft; not merged).
+- **Quick Add contract:** Workspace-owned product resolution and add command; shared Working Line/Working State; Search has no parallel Basket state.
+- **Automated validation:** exact-head CI #4754 succeeded on `25c0eabb232962fe8b0699172d19a5ac1ef4fe42`; Chromium geometry evidence reviewed for the documented viewport matrix.
+- **Still required:** direct Desktop and Mobile source-removal focus-recovery test; explicit runtime tests for known zero stock, ambiguous identity, unknown stock semantics and stale-source action-time revalidation.
+- **Owner review:** pending integrated PR review and post-merge visual inspection.
 - **Tablet:** review-required; not accepted.
-- **Physical iOS Safari / Android Chrome:** not tested.
+- **Physical iOS Safari / Android Chrome:** not tested; required before claiming device acceptance.
+- **Accessibility:** keyboard/focus behavior is partially automated; screen-reader semantics and full assistive-technology acceptance remain open.
+- **Business boundary:** no authoritative Hamper commit, stock reservation/decrement or POS operation is included.
+
+
+### 13.1 Runtime contract notes — 2026-12-23
+
+The Workspace implementation resolves the product again from the current `productById` map when Add is invoked. It rejects a missing product, `identityAmbiguous`, and known stock values at or below zero; `stock === null` is currently allowed. The implementation also rejects non-positive/non-integer quantities and duplicate pending Add for the same row. These are business guards, not merely presentation-disabled states. The test suite currently exercises successful Desktop/Mobile Quick Add, quantity persistence/read-back, keyboard focus, Reduced Motion and snapshot refresh, but does not yet contain explicit negative-case assertions for every guard. Add those tests before merge; do not change the guard semantics without a source/business decision.
