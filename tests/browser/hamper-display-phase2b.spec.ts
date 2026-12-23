@@ -2279,7 +2279,7 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   await basket.getByRole('button', { name: 'Rà soát giỏ' }).click();
   const dockReview = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
   await expect(dockReview).toBeVisible();
-  await expect(dockReview.locator('.display-hamper-basket__line')).toHaveCount(8);
+  await expect(dockReview.locator('.display-hamper__review-lines > div')).toHaveCount(8);
   await dockReview.getByRole('button', { name: 'Đóng rà soát' }).click();
   await expect(dockReview).toHaveCount(0);
 
@@ -2344,6 +2344,21 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   expect(detailBasketGeometry.footerVisible, 'Detail-context Basket review action remains pinned inside its rail').toBe(true);
   expect(detailBasketGeometry.footerTop).toBeGreaterThanOrEqual(detailBasketGeometry.linesBottom - 1);
   await expect(detailBasket.getByRole('button', { name: 'Rà soát giỏ' })).toBeVisible();
+
+  // The Detail rail must expose the same per-line controls as the Search dock.
+  const detailLines = detailBasket.locator('.display-hamper-basket__lines');
+  await page.mouse.move((await detailLines.boundingBox())!.x + 40, (await detailLines.boundingBox())!.y + 40);
+  await page.mouse.wheel(0, 1600);
+  const detailLastLine = detailBasket.locator('.display-hamper-basket__line').last();
+  await expect(detailLastLine.getByRole('button', { name: /Tăng số lượng/ })).toBeVisible();
+  await expect(detailLastLine.getByRole('button', { name: /Giảm số lượng/ })).toBeVisible();
+  const detailQuantity = detailLastLine.locator('[data-display-line-quantity]');
+  const detailQuantityBefore = Number(await detailQuantity.textContent());
+  await detailLastLine.getByRole('button', { name: /Tăng số lượng/ }).click();
+  await expect(detailQuantity).toHaveText(String(detailQuantityBefore + 1));
+  await detailLastLine.getByRole('button', { name: /Giảm số lượng/ }).click();
+  await expect(detailQuantity).toHaveText(String(detailQuantityBefore));
+
   expect(withBasketGeometry.basket.left).toBeGreaterThanOrEqual(withBasketGeometry.dialog.left - 1);
   const desktopShadowState = await detail.evaluate((element) => {
     const backdrop = element.closest<HTMLElement>('.display-hamper__detail-backdrop')!;
