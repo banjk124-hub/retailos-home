@@ -112,7 +112,7 @@ assert.match(displaySearchPresentation, /export function DisplaySearchMobileResu
 assert.match(displaySearchPresentation, /onClick=\{\(\) => onOpen\(product\)\}/);
 assert.match(displaySearchPresentation, /event\.stopPropagation\(\)/);
 assert.doesNotMatch(displaySearchPresentation, /display-search-result__detail|display-search-result__stepper/);
-assert.match(displaySearchPresentation, /inBasket \|\| adding/);
+assert.match(displaySearchPresentation, /!canAdd \|\| adding \|\| inBasket/);
 assert.match(displaySearchPresentation, /Hết hàng/);
 assert.doesNotMatch(displayView, /describeStock\(product\.stock\)/);
 assert.match(displaySearchPresentation, /data-display-stock-value/);
