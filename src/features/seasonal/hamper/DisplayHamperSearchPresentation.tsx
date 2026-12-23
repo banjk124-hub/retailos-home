@@ -1,5 +1,5 @@
-import { ChevronRight, Minus, Plus } from 'lucide-react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { Check, Plus } from 'lucide-react';
+import { useState } from 'react';
 import type { DisplayProduct } from './displayHamperData';
 import './display-commercial-shared.css';
 import './display-search-desktop.css';
@@ -8,11 +8,10 @@ import './display-search-mobile.css';
 type Props = {
   product: DisplayProduct;
   index: number;
-  quantity: number;
+  inBasket: boolean;
   canAdd: boolean;
   onOpen: (product: DisplayProduct) => void;
   onAdd: (rowId: string, quantity: number) => Promise<boolean>;
-  onQuantityChange: (rowId: string, delta: number) => void;
 };
 const money = (value: number) => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(value) + ' ₫';
 const stockQuantity = (value: number) => new Intl.NumberFormat('vi-VN').format(value);
@@ -93,62 +92,49 @@ function attributes(product: DisplayProduct, index: number) {
   };
 }
 
-function QuickQuantity({ product, quantity, canAdd, onAdd, onQuantityChange }: Pick<Props, 'product' | 'quantity' | 'canAdd' | 'onAdd' | 'onQuantityChange'>) {
-  const addFocusRequested = useRef(false);
+function QuickAdd({ product, inBasket, canAdd, onAdd }: Pick<Props, 'product' | 'inBasket' | 'canAdd' | 'onAdd'>) {
   const [adding, setAdding] = useState(false);
-  const incrementRef = useRef<HTMLButtonElement | null>(null);
-
-  useLayoutEffect(() => {
-    if (quantity > 0 && addFocusRequested.current) {
-      addFocusRequested.current = false;
-      incrementRef.current?.focus({ preventScroll: true });
-    }
-  }, [quantity]);
-
-  if (quantity > 0) {
-    return (
-      <div className="display-search-result__stepper" aria-label={'Số lượng ' + product.name}>
-        <button type="button" aria-label={'Giảm ' + product.name} disabled={quantity <= 1} onClick={() => onQuantityChange(product.rowId, -1)}><Minus size={14} /></button>
-        <output aria-label={'Số lượng hiện tại ' + product.name} aria-live="polite">{quantity}</output>
-        <button ref={incrementRef} type="button" aria-label={'Tăng ' + product.name} onClick={() => onQuantityChange(product.rowId, 1)}><Plus size={14} /></button>
-      </div>
-    );
-  }
-
   return (
     <button
       type="button"
       className="display-search-result__add"
-      disabled={!canAdd || adding}
+      disabled={!canAdd || adding || inBasket}
       aria-busy={adding}
-      onClick={() => {
-        if (adding) return;
-        addFocusRequested.current = true;
+      onClick={(event) => {
+        event.stopPropagation();
+        if (adding || inBasket) return;
         setAdding(true);
-        void onAdd(product.rowId, 1).then((accepted) => {
-          if (!accepted) addFocusRequested.current = false;
-        }).catch(() => {
-          addFocusRequested.current = false;
-        }).finally(() => setAdding(false));
+        void onAdd(product.rowId, 1).finally(() => setAdding(false));
       }}
-      aria-label={'Thêm ' + product.name + ' vào giỏ'}
+      aria-label={inBasket ? product.name + ' đã có trong giỏ' : 'Thêm ' + product.name + ' vào giỏ'}
     >
-      <Plus size={15} /> Thêm
+      {inBasket ? <><Check size={15} /> Đã thêm</> : <><Plus size={15} /> Thêm</>}
     </button>
   );
 }
 
-function ResultCard({ product, index, quantity, canAdd, onOpen, onAdd, onQuantityChange, platform }: Props & { platform: 'desktop' | 'mobile' }) {
+function ResultCard({ product, index, inBasket, canAdd, onOpen, onAdd, platform }: Props & { platform: 'desktop' | 'mobile' }) {
   return (
-    <article className={'display-hamper__result display-search-result display-search-result--' + platform} {...attributes(product, index)}>
+    <article
+      className={'display-hamper__result display-search-result display-search-result--' + platform}
+      {...attributes(product, index)}
+      role="button"
+      tabIndex={0}
+      aria-label={'Mở chi tiết ' + product.name}
+      onClick={() => onOpen(product)}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onOpen(product);
+        }
+      }}
+    >
       <span className="display-hamper__result-number display-search-result__index">{String(index + 1).padStart(2, '0')}</span>
       <Identity product={product} />
       <Commercial product={product} />
       <div className="display-search-result__actions">
-        <button type="button" className="display-search-result__detail" onClick={() => onOpen(product)} aria-label={'Xem chi tiết ' + product.name}>
-          Chi tiết <ChevronRight size={15} aria-hidden="true" />
-        </button>
-        <QuickQuantity product={product} quantity={quantity} canAdd={canAdd} onAdd={onAdd} onQuantityChange={onQuantityChange} />
+        <QuickAdd product={product} inBasket={inBasket} canAdd={canAdd} onAdd={onAdd} />
       </div>
     </article>
   );
