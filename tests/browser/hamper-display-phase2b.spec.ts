@@ -2196,6 +2196,14 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   await expect(detail).toHaveCount(0);
   const basket = page.locator('.display-hamper-basket');
   await expect(basket).toBeVisible();
+  // Detail close and the persistent portal host move are separate React
+  // commit effects. Do not measure the Detail Rail's compact summary while
+  // the same Basket instance is still transitioning back to Search.
+  await expect(basket).not.toHaveClass(/is-detail-context/);
+  await expect(basket).toHaveAttribute('data-basket-platform', 'desktop');
+  await expect.poll(() => basket.evaluate((element) =>
+    element.closest('.display-hamper__basket-portal-host')?.parentElement?.classList.contains('display-hamper__basket-portal-outlet') ?? false
+  )).toBe(true);
 
   // Search's default Basket state is a quiet summary integrated into the
   // workspace, not an empty full-height panel. This must hold even with lines.
