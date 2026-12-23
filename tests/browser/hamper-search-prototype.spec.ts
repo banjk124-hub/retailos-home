@@ -25,7 +25,7 @@ async function capture(page: import('@playwright/test').Page, testInfo: import('
   await page.screenshot({ path, fullPage: true });
 }
 
-test('VS-01B-04 prototype adapts Desktop and Mobile card density without clipping', async ({ page }, testInfo) => {
+test('VS-01B-04 prototype adapts Desktop and Mobile card density without clipping', async ({ browser }, testInfo) => {
   const cases = [
     { view: 'desktop' as const, width: 1440, height: 900, minColumns: 3 },
     { view: 'desktop' as const, width: 1280, height: 720, minColumns: 2 },
@@ -38,37 +38,39 @@ test('VS-01B-04 prototype adapts Desktop and Mobile card density without clippin
   ];
 
   for (const item of cases) {
-    const runtimeErrors = await loadPrototype(page, item.view, item.width, item.height);
-    await expect(page.locator('.card'), `Prototype runtime errors at ${item.view} ${item.width}x${item.height}: ${runtimeErrors.join(' | ') || 'none captured'}`).toHaveCount(8);
-    const geometry = await page.evaluate(() => {
-      const grid = document.querySelector<HTMLElement>('#grid')!;
-      const cards = [...grid.querySelectorAll<HTMLElement>('.card')];
-      const first = cards[0].getBoundingClientRect();
-      const second = cards[1].getBoundingClientRect();
-      const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length;
-      return {
-        columns,
-        viewportWidth: innerWidth,
-        documentWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
-        cardWidth: first.width,
-        firstTop: first.top,
-        secondTop: second.top,
-        secondLeft: second.left,
-        gridGap: getComputedStyle(grid).columnGap,
-        allCardsInsideViewport: cards.every((card) => {
-          const rect = card.getBoundingClientRect();
-          return rect.left >= -1 && rect.right <= innerWidth + 1 && rect.width > 0 && rect.height > 0;
-        }),
-        longConditionVisible: Boolean([...document.querySelectorAll('.condition')].find((node) => node.textContent?.includes('Số lượng quà tặng'))),
-      };
-    });
-    expect(geometry.documentWidth, `${item.view} ${item.width}x${item.height}: no horizontal document overflow`).toBeLessThanOrEqual(item.width);
-    expect(geometry.columns, `${item.view} ${item.width}x${item.height}: intended adaptive column count`).toBeGreaterThanOrEqual(item.minColumns);
-    if (item.maxColumns !== undefined) expect(geometry.columns).toBeLessThanOrEqual(item.maxColumns);
-    expect(geometry.allCardsInsideViewport).toBe(true);
-    expect(geometry.longConditionVisible).toBe(true);
-    expect(geometry.cardWidth).toBeGreaterThanOrEqual(item.view === 'mobile' && item.width <= 390 ? item.width - 40 : 280);
-    await capture(page, testInfo, `${item.view}-${item.width}x${item.height}`);
+    // Each viewport gets a fresh document and JavaScript realm. Reusing one Page
+    // with repeated setContent() calls can retain global lexical declarations.
+    const page = await browser.newPage({ viewport: { width: item.width, height: item.height } });
+    try {
+      const runtimeErrors = await loadPrototype(page, item.view, item.width, item.height);
+      await expect(page.locator('.card'), `Prototype runtime errors at ${item.view} ${item.width}x${item.height}: ${runtimeErrors.join(' | ') || 'none captured'}`).toHaveCount(8);
+      const geometry = await page.evaluate(() => {
+        const grid = document.querySelector<HTMLElement>('#grid')!;
+        const cards = [...grid.querySelectorAll<HTMLElement>('.card')];
+        const first = cards[0].getBoundingClientRect();
+        const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length;
+        return {
+          columns,
+          viewportWidth: innerWidth,
+          documentWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+          cardWidth: first.width,
+          allCardsInsideViewport: cards.every((card) => {
+            const rect = card.getBoundingClientRect();
+            return rect.left >= -1 && rect.right <= innerWidth + 1 && rect.width > 0 && rect.height > 0;
+          }),
+          longConditionVisible: Boolean([...document.querySelectorAll('.condition')].find((node) => node.textContent?.includes('Số lượng quà tặng'))),
+        };
+      });
+      expect(geometry.documentWidth, `${item.view} ${item.width}x${item.height}: no horizontal document overflow`).toBeLessThanOrEqual(item.width);
+      expect(geometry.columns, `${item.view} ${item.width}x${item.height}: intended adaptive column count`).toBeGreaterThanOrEqual(item.minColumns);
+      if (item.maxColumns !== undefined) expect(geometry.columns).toBeLessThanOrEqual(item.maxColumns);
+      expect(geometry.allCardsInsideViewport).toBe(true);
+      expect(geometry.longConditionVisible).toBe(true);
+      expect(geometry.cardWidth).toBeGreaterThanOrEqual(item.view === 'mobile' && item.width <= 390 ? item.width - 40 : 280);
+      await capture(page, testInfo, `${item.view}-${item.width}x${item.height}`);
+    } finally {
+      await page.close();
+    }
   }
 });
 
