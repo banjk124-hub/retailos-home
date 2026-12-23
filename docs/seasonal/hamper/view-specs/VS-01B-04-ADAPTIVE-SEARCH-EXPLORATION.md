@@ -54,7 +54,10 @@ Inspected at `9850df054efc778e8686f0e92276af0f1d533aa6`:
 - The Desktop CSS has accumulated several later rule blocks that repeatedly redefine the same grid columns, commercial widths, price comparison wrapping and card spacing. This is a maintenance and cascade risk, not a sound basis for another override.
 - The Mobile CSS is separately scoped, but still shares the base result surface and shared result semantics.
 - The global workspace stylesheet still contains legacy generic result grid, hover/active transforms and focus-visible rules. Some declarations are overridden by the newer Search files; this means the effective result depends on cascade order and selector specificity.
-- The result list is a nested scroll surface with `max-height: calc(100dvh - 335px)` and `overflow:auto`, while the workspace root itself is also scrollable. This is a candidate cause of the reported bottom crop/scroll friction and must be measured before changing scroll ownership.
+- The base workspace stylesheet contains a legacy `max-height: calc(100dvh - 335px)` result rule, but the effective platform cascade overrides it:
+  - Desktop workspace root is bounded and `overflow:hidden`; the catalog is a flex column and the result collection owns `overflow-y:auto` with `max-height:none`.
+  - Mobile workspace root owns continuous `overflow-y:auto`; the result collection has `max-height:none` and `overflow:visible`.
+- Therefore the current effective design does **not** have two simultaneous Search scroll owners on either platform. The reported crop must be investigated within the correct owner: Desktop result viewport/flex allocation, Mobile workspace content extent and bottom Dock reservation. Do not introduce another scroll container or remove the existing owner without runtime evidence.
 
 **Implication**
 The Desktop result-row assumption is the wrong primary composition for the requested information density. The new direction should change the Search collection layout and result component anatomy, not keep the row and keep shrinking its commercial track.
@@ -94,6 +97,17 @@ Quick Add must not duplicate this logic or keep a second quantity state in the c
 - Determine how source refresh/reconciliation interacts with a card whose quantity control is open.
 - Define whether a result with ambiguous identity can expose a Detail route but must not offer Quick Add; current Add rejects ambiguous identity.
 - Quantity ceiling semantics are not inferred from stock: current Basket quantity logic has a lower bound but does not reserve/decrement stock. Do not invent a stock cap.
+
+
+
+### 2.6 Effective scroll ownership — cascade verified
+
+The final effective CSS rules in `display-hamper-workspace.css` were inspected after the base declarations:
+
+- Mobile root: `height/max-height:100dvh`, `overflow-x:hidden`, `overflow-y:auto`; result collection: `overflow:visible`, `max-height:none`. The Mobile dock footprint is reserved through the measured `--display-hamper-mobile-dock-height` custom property.
+- Desktop root: `height/max-height:100dvh`, `overflow:hidden`; body and catalog are bounded flex/grid participants; result collection: `flex:1`, `min-height:0`, `overflow-y:auto`, `max-height:none`.
+
+The screenshot's visible right-edge scrollbar and final-row crop therefore cannot be attributed to a generic nested-scroll bug. The next runtime probe must record the effective element bounds, client/scroll heights, last-card bounds, scrollbar owner and Dock reservation at each viewport. Preserve the current platform-specific scroll contract unless that evidence identifies a defect.
 
 ### 2.5 Data and business invariants
 
