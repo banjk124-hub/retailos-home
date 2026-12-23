@@ -835,11 +835,14 @@ test('Hamper retained-session deletion is scoped and never removes the interrupt
 });
 
 
-test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Working State', async ({ page }) => {
+for (const platform of ['desktop', 'mobile'] as const) {
+ test(`Hamper ${platform} snapshot refresh reconciles open Detail and preserves dirty Working State`, async ({ page }) => {
   test.setTimeout(120_000);
-  await emulatePlatform(page, 'mobile', 390, 844);
+  const width = platform === 'desktop' ? 1440 : 390;
+  const height = platform === 'desktop' ? 900 : 844;
+  await emulatePlatform(page, platform, width, height);
   await seedAuthenticatedSession(page);
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width, height });
   await page.goto('./', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.home-main')).toBeVisible();
 
@@ -866,8 +869,10 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
   const result = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
   await expect(result).toBeVisible();
   await result.hover();
-  const mobileHoverTransform = await result.evaluate((element) => getComputedStyle(element).transform);
-  expect(mobileHoverTransform, 'Mobile Search hover must preserve the result hit-target geometry').toBe('none');
+  if (platform === 'mobile') {
+    const mobileHoverTransform = await result.evaluate((element) => getComputedStyle(element).transform);
+    expect(mobileHoverTransform, 'Mobile Search hover must preserve the result hit-target geometry').toBe('none');
+  }
   await settleSearchResultInteraction(page, result, result.locator('.display-search-result__detail'));
 
   const detail = page.getByRole('dialog', { name: fixture.productName });
@@ -1001,7 +1006,8 @@ test('Hamper snapshot refresh reconciles an open Detail and preserves dirty Work
     const state = await display.readDisplayActiveWorkingState(userId);
     return state ? { sessionId: state.sessionId, quantity: state.lines[0]?.quantity ?? 0, sourceMissing: state.lines[0]?.sourceMissing ?? false } : null;
   }, fixture.userId)).toEqual({ sessionId: fixture.sessionId, quantity: 2, sourceMissing: true });
-});
+ });
+}
 
 
 test('Hamper Mobile Detail separates a never-started session from an active Basket session', async ({ page }) => {
