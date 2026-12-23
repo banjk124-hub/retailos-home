@@ -187,14 +187,17 @@ async function settleSearchResultInteraction(
   if (platform === 'desktop') {
     const rowGeometry = await page.locator('.display-hamper__results').evaluate((results) => {
       const cards = Array.from(results.querySelectorAll<HTMLElement>('.display-search-result--desktop'));
+      // offsetTop/offsetHeight measure grid layout slots, not the visual
+      // transform used by the hovered/focused card. getBoundingClientRect()
+      // splits two cards in the same row when one is elevated on hover.
       const rows = new Map<number, { top: number; bottom: number; count: number }>();
       for (const card of cards) {
-        const rect = card.getBoundingClientRect();
-        const key = Math.round(rect.top * 10) / 10;
-        const row = rows.get(key) ?? { top: rect.top, bottom: rect.bottom, count: 0 };
-        row.bottom = Math.max(row.bottom, rect.bottom);
+        const top = card.offsetTop;
+        const bottom = top + card.offsetHeight;
+        const row = rows.get(top) ?? { top, bottom, count: 0 };
+        row.bottom = Math.max(row.bottom, bottom);
         row.count += 1;
-        rows.set(key, row);
+        rows.set(top, row);
       }
       return { gridAutoRows: getComputedStyle(results).gridAutoRows, rows: Array.from(rows.values()).sort((a, b) => a.top - b.top) };
     });
