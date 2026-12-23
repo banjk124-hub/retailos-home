@@ -64,7 +64,13 @@
 .display-hamper[data-platform="desktop"] .display-search-result__stepper button:focus-visible,
 .display-hamper[data-platform="desktop"] .display-search-result__add:focus-visible { outline: 2px solid #8b705b; outline-offset: 2px; border-radius: 7px; }
 @media(prefers-reduced-motion:reduce) {
-  .display-hamper[data-platform="desktop"] .display-search-result--desktop { transition: none; }
+  .display-hamper[data-platform="desktop"] .display-search-result--desktop,
+  .display-hamper[data-platform="desktop"] .display-search-result__detail,
+  .display-hamper[data-platform="desktop"] .display-search-result__stepper button,
+  .display-hamper[data-platform="desktop"] .display-search-result__add { transition: none; }
+  .display-hamper[data-platform="desktop"] .display-search-result__detail:active,
+  .display-hamper[data-platform="desktop"] .display-search-result__stepper button:active,
+  .display-hamper[data-platform="desktop"] .display-search-result__add:active { transform: none; }
 }
 
 .display-hamper[data-platform="desktop"] .display-search-result--desktop:active { transform: none; }
