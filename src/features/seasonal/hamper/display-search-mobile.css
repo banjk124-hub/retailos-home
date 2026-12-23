@@ -39,3 +39,16 @@
 .display-hamper[data-platform="mobile"] .display-search-result__discount .display-hamper__discount-rate{min-height:17px;padding:2px 5px;font-size:9px}
 .display-hamper[data-platform="mobile"] .display-search-result__special-promotion{margin-top:1px;font-size:9px}
 @media(max-width:360px){.display-hamper[data-platform="mobile"] .display-search-result__special-promotion{gap:5px;padding:5px 6px}.display-hamper[data-platform="mobile"] .display-search-result__special-promotion>small{font-size:7px}}
+
+
+/* Mobile-specific commercial scale; identity and commercial facts keep their stacked composition. */
+.display-hamper[data-platform="mobile"] .display-search-result__availability{align-items:center;gap:8px;flex-wrap:nowrap}
+.display-hamper[data-platform="mobile"] .display-search-result__availability .display-hamper__stock-status{font-size:12px!important;line-height:1.1;white-space:nowrap}
+.display-hamper[data-platform="mobile"] .display-search-result__availability .display-hamper__stock-quantity-tag{display:inline-grid;min-width:44px;min-height:28px;place-items:center;padding:3px 8px;border-radius:7px;font-size:15px;font-weight:850;line-height:1;font-variant-numeric:tabular-nums}
+.display-hamper[data-platform="mobile"] .display-search-result__discount.display-hamper__price-comparison{font-size:10px}
+.display-hamper[data-platform="mobile"] .display-search-result__special-promotion--search{margin-top:3px;font-size:10px}
+@media(max-width:380px){
+ .display-hamper[data-platform="mobile"] .display-search-result__availability{gap:6px}
+ .display-hamper[data-platform="mobile"] .display-search-result__availability .display-hamper__stock-quantity-tag{min-width:40px;min-height:26px;font-size:14px}
+ .display-hamper[data-platform="mobile"] .display-search-result__availability .display-hamper__stock-status{font-size:11px!important}
+}

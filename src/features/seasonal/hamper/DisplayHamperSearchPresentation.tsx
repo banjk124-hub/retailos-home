@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react';
 import type { DisplayProduct } from './displayHamperData';
+import './display-commercial-shared.css';
 import './display-search-desktop.css';
 import './display-search-mobile.css';
 
@@ -27,7 +28,7 @@ function PriceContext({ product }: { product: DisplayProduct }) {
         <ProgramMarkers product={product} />
       </span>
       {product.displayPrice.presentation === 'discount' && product.displayPrice.discountPercentage !== null && product.displayPrice.regularUnitPrice !== null && (
-        <small className="display-search-result__discount display-hamper__discount" data-price-reference><s>{money(product.displayPrice.regularUnitPrice)}</s><b className="display-hamper__discount-rate">−{product.displayPrice.discountPercentage}%</b></small>
+        <small className="display-search-result__discount display-hamper__discount display-hamper__price-comparison" data-price-reference><s>{money(product.displayPrice.regularUnitPrice)}</s><b className="display-hamper__discount-rate">−{product.displayPrice.discountPercentage}%</b></small>
       )}
     </>
   );
@@ -62,7 +63,7 @@ function Commercial({ product }: { product: DisplayProduct }) {
       <span className="display-search-result__price-line"><PriceContext product={product} /></span>
       <span className="display-search-result__stock-line"><Availability product={product} /></span>
       {product.displayPrice.presentation === 'special' && product.displayPrice.promotionNote && (
-        <span className="display-search-result__special-promotion display-hamper__special-promotion" data-special-promotion-surface data-display-promotion-note-value>
+        <span className="display-search-result__special-promotion display-hamper__special-promotion display-hamper__special-promotion--search" data-special-promotion-surface data-display-promotion-note-value>
           <small>ĐIỀU KIỆN</small><span>{product.displayPrice.promotionNote}</span>
         </span>
       )}

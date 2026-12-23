@@ -39,3 +39,11 @@
 .display-hamper[data-platform="desktop"] .display-search-result__discount{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--display-ink-tertiary);font-variant-numeric:tabular-nums}
 .display-hamper[data-platform="desktop"] .display-search-result__discount .display-hamper__discount-rate{min-height:17px;padding:2px 5px;font-size:9px}
 .display-hamper[data-platform="desktop"] .display-search-result__special-promotion{max-width:100%;margin-top:1px;font-size:9px}
+
+
+/* Desktop-specific commercial scale; shared surfaces live in display-commercial-shared.css. */
+.display-hamper[data-platform="desktop"] .display-search-result__availability{align-items:center;gap:8px;flex-wrap:nowrap}
+.display-hamper[data-platform="desktop"] .display-search-result__availability .display-hamper__stock-status{font-size:12px!important;line-height:1.1;white-space:nowrap}
+.display-hamper[data-platform="desktop"] .display-search-result__availability .display-hamper__stock-quantity-tag{display:inline-grid;min-width:44px;min-height:28px;place-items:center;padding:3px 8px;border-radius:7px;font-size:15px;font-weight:850;line-height:1;font-variant-numeric:tabular-nums}
+.display-hamper[data-platform="desktop"] .display-search-result__discount.display-hamper__price-comparison{font-size:10px}
+.display-hamper[data-platform="desktop"] .display-search-result__special-promotion--search{margin-top:3px;font-size:10px}

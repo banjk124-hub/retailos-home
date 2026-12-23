@@ -935,6 +935,20 @@ test('Hamper Mobile Detail separates a never-started session from an active Bask
   await search.fill('HMP PHASE 2B PRODUCT');
   const first = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
   await expect(first).toBeVisible();
+  const priceComparison = first.locator('[data-price-reference]');
+  await expect(priceComparison, 'Discounted result exposes one paired regular-price comparison').toBeVisible();
+  const comparisonGeometry = await priceComparison.evaluate((element) => ({
+    width: element.getBoundingClientRect().width,
+    height: element.getBoundingClientRect().height,
+    availableWidth: element.parentElement!.getBoundingClientRect().width,
+    display: getComputedStyle(element).display,
+    whiteSpace: getComputedStyle(element).whiteSpace,
+  }));
+  expect(comparisonGeometry.width, 'Price comparison remains inside the commercial price line').toBeLessThanOrEqual(comparisonGeometry.availableWidth + 1);
+  expect(comparisonGeometry.height, 'Regular price and discount rate stay on one compact visual line').toBeLessThanOrEqual(26);
+  // CSS Display blockifies inline-flex when this comparison is a flex item.
+  expect(comparisonGeometry.display).toBe('flex');
+  expect(comparisonGeometry.whiteSpace).toBe('nowrap');
   await expect(first.locator('.display-hamper__price-tag')).toBeVisible();
   await expect(first.locator('[data-program-tag-anchor]')).toContainText('SPOT');
   await expect(first.locator('.display-hamper__stock-quantity-tag')).toHaveText('12');
@@ -1853,6 +1867,20 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   await search.fill('HMP PHASE 2B PRODUCT');
   const first = page.locator('.display-hamper__result[data-display-result-id="gold:00012345"]');
   await expect(first).toBeVisible();
+  const priceComparison = first.locator('[data-price-reference]');
+  await expect(priceComparison, 'Discounted result exposes one paired regular-price comparison').toBeVisible();
+  const comparisonGeometry = await priceComparison.evaluate((element) => ({
+    width: element.getBoundingClientRect().width,
+    height: element.getBoundingClientRect().height,
+    availableWidth: element.parentElement!.getBoundingClientRect().width,
+    display: getComputedStyle(element).display,
+    whiteSpace: getComputedStyle(element).whiteSpace,
+  }));
+  expect(comparisonGeometry.width, 'Price comparison remains inside the commercial price line').toBeLessThanOrEqual(comparisonGeometry.availableWidth + 1);
+  expect(comparisonGeometry.height, 'Regular price and discount rate stay on one compact visual line').toBeLessThanOrEqual(26);
+  // CSS Display blockifies inline-flex when this comparison is a flex item.
+  expect(comparisonGeometry.display).toBe('flex');
+  expect(comparisonGeometry.whiteSpace).toBe('nowrap');
 
   const desktopSearchGeometry = await page.evaluate(() => {
     const workspace = document.querySelector<HTMLElement>('.display-hamper')!;
@@ -2012,6 +2040,19 @@ test('Hamper special conditional promotion is distinct from a discount in Search
   await expect(result.locator('[data-program-tag-anchor]')).toContainText('CTKM');
   await expect(result.locator('[data-special-promotion-surface]')).toContainText('MUA 2 TẶNG 1');
   await expect(result.locator('.display-search-result__discount')).toHaveCount(0);
+  const searchStock = await result.locator('.display-search-result__availability').evaluate((row) => {
+    const state = row.querySelector<HTMLElement>('.display-hamper__stock-status')!;
+    const quantity = row.querySelector<HTMLElement>('.display-hamper__stock-quantity-tag')!;
+    const stateRect = state.getBoundingClientRect();
+    const quantityRect = quantity.getBoundingClientRect();
+    return {
+      centerDelta: Math.abs((stateRect.top + stateRect.height / 2) - (quantityRect.top + quantityRect.height / 2)),
+      stateSize: Number.parseFloat(getComputedStyle(state).fontSize),
+      quantitySize: Number.parseFloat(getComputedStyle(quantity).fontSize),
+    };
+  });
+  expect(searchStock.centerDelta, 'Search stock label and quantity remain on one line').toBeLessThanOrEqual(2);
+  expect(searchStock.quantitySize, 'Search stock quantity is the visual anchor').toBeGreaterThan(searchStock.stateSize);
   await result.click();
 
   const detail = page.getByRole('dialog', { name: 'HMP PHASE 2B PRODUCT SPECIAL OFFER' });
@@ -2020,4 +2061,23 @@ test('Hamper special conditional promotion is distinct from a discount in Search
   await expect(detail.locator('[data-special-promotion-surface]')).toContainText('MUA 2 TẶNG 1');
   await expect(detail.locator('.display-hamper__discount-detail')).toHaveCount(0);
   await expect(detail.locator('.display-hamper__detail-price-value')).toContainText('Giá áp dụng');
+  const detailStock = await detail.locator('.display-hamper__detail-stock-value').evaluate((row) => {
+    const state = row.querySelector<HTMLElement>('[data-detail-motion="stock-state"]')!;
+    const quantity = row.querySelector<HTMLElement>('.display-hamper__stock-quantity-tag')!;
+    const stateRect = state.getBoundingClientRect();
+    const quantityRect = quantity.getBoundingClientRect();
+    return {
+      centerDelta: Math.abs((stateRect.top + stateRect.height / 2) - (quantityRect.top + quantityRect.height / 2)),
+      stateSize: Number.parseFloat(getComputedStyle(state).fontSize),
+      quantitySize: Number.parseFloat(getComputedStyle(quantity).fontSize),
+    };
+  });
+  expect(detailStock.centerDelta, 'Detail stock label and quantity remain on one line').toBeLessThanOrEqual(2);
+  expect(detailStock.quantitySize, 'Detail stock quantity is the visual anchor').toBeGreaterThan(detailStock.stateSize);
+  const promotion = detail.locator('[data-special-promotion-surface]');
+  const promotionGeometry = await promotion.evaluate((element) => ({
+    width: element.getBoundingClientRect().width,
+    parentWidth: element.parentElement!.getBoundingClientRect().width,
+  }));
+  expect(promotionGeometry.width, 'Special offer context stays within its commercial surface').toBeLessThanOrEqual(promotionGeometry.parentWidth);
 });

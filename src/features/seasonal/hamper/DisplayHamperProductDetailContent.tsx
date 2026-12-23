@@ -1,4 +1,5 @@
 import type { Dispatch, Ref, SetStateAction } from 'react';
+import './display-commercial-shared.css';
 import { Check, Minus, Plus, X } from 'lucide-react';
 import type { RetailPlatform } from '../../../shared/platform/platformCapabilities';
 import type { DisplayProduct } from './displayHamperData';
@@ -40,7 +41,7 @@ function PriceValue({ detail }: { detail: DisplayProduct }) {
         <ProgramMarkers detail={detail} />
       </span>
       {detail.displayPrice.presentation === 'discount' && detail.displayPrice.discountPercentage !== null && detail.displayPrice.regularUnitPrice !== null && (
-        <small className="display-hamper__discount-detail" data-price-reference>
+        <small className="display-hamper__discount-detail display-hamper__price-comparison" data-price-reference>
           <s>{money(detail.displayPrice.regularUnitPrice)}</s><b className="display-hamper__discount-rate">−{detail.displayPrice.discountPercentage}%</b>
         </small>
       )}
@@ -139,7 +140,7 @@ export function DisplayHamperProductDetailContent(props: Props) {
   );
   const disclosure = <Disclosure detail={detail} />;
   const note = detail.displayPrice.presentation === 'special' && detail.displayPrice.promotionNote && (
-    <div className="display-hamper__special-promotion" data-special-promotion-surface data-detail-motion="promotion-context">
+    <div className="display-hamper__special-promotion display-hamper__special-promotion--detail" data-special-promotion-surface data-detail-motion="promotion-context">
       <small>ĐIỀU KIỆN KHUYẾN MÃI</small><span>{detail.displayPrice.promotionNote}</span>
     </div>
   );
