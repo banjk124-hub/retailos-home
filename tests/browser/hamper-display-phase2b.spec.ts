@@ -2246,7 +2246,42 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   await page.mouse.wheel(0, 520);
   await expect.poll(() => basket.locator('.display-hamper-basket__lines').evaluate((element) => element.scrollTop))
     .toBeGreaterThan(dockScrollBefore);
+
+  // Reach the final line through normal wheel input, then prove its content and
+  // every line-level management control remain usable at the bottom of the list.
+  await page.mouse.wheel(0, 1800);
+  const basketLines = basket.locator('.display-hamper-basket__lines');
+  await expect.poll(() => basketLines.evaluate((element) => {
+    const last = element.lastElementChild as HTMLElement | null;
+    if (!last) return false;
+    const viewport = element.getBoundingClientRect();
+    const line = last.getBoundingClientRect();
+    return line.bottom <= viewport.bottom + 1 && line.top >= viewport.top - 1;
+  })).toBe(true);
+  const lastLine = basket.locator('.display-hamper-basket__line').last();
+  await expect(lastLine).toContainText('HMP PHASE 2B PRODUCT');
+  const increaseLast = lastLine.getByRole('button', { name: /Tăng số lượng/ });
+  const decreaseLast = lastLine.getByRole('button', { name: /Giảm số lượng/ });
+  const quantityLast = lastLine.locator('[data-display-line-quantity]');
+  await expect(increaseLast).toBeVisible();
+  await expect(decreaseLast).toBeVisible();
+  await expect(lastLine.getByRole('button', { name: /Bỏ .* khỏi Giỏ Hamper/ })).toBeVisible();
+  await expect(quantityLast).toHaveText('1');
+  await increaseLast.click();
+  await expect(quantityLast).toHaveText('2');
+  await decreaseLast.click();
+  await expect(quantityLast).toHaveText('1');
+
+  // Removal is also a real action on the final, scrolled-to line.
+  await lastLine.getByRole('button', { name: /Bỏ .* khỏi Giỏ Hamper/ }).click();
+  await expect(basket.locator('.display-hamper-basket__line')).toHaveCount(8);
   await expect(basket.getByRole('button', { name: 'Rà soát giỏ' })).toBeVisible();
+  await basket.getByRole('button', { name: 'Rà soát giỏ' }).click();
+  const dockReview = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
+  await expect(dockReview).toBeVisible();
+  await expect(dockReview.locator('.display-hamper-basket__line')).toHaveCount(8);
+  await dockReview.getByRole('button', { name: 'Đóng rà soát' }).click();
+  await expect(dockReview).toHaveCount(0);
 
   await search.fill('HMP PHASE 2B SECOND PRODUCT');
   const second = page.locator('.display-hamper__result').filter({ hasText: 'HMP PHASE 2B SECOND PRODUCT' });
