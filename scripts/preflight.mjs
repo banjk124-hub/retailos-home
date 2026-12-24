@@ -64,6 +64,16 @@ const checks = [
     args: ["scripts/test-hamper-display-working-state.mjs"],
   },
   {
+    name: "HMP-NEXT-01 local Composition model and legacy adapter invariants",
+    command: process.execPath,
+    args: ["scripts/test-hamper-composition-model.mjs"],
+  },
+  {
+    name: "HMP-NEXT-02 local Review projection and validation matrix",
+    command: process.execPath,
+    args: ["scripts/test-hamper-review-model.mjs"],
+  },
+  {
     name: "JRN-03B Stocktake Page ownership and exit guard contracts",
     command: process.execPath,
     args: ["scripts/test-jrn-03b-stocktake-page.mjs"],

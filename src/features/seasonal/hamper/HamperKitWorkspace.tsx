@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ArrowRight, Gift, Layers3, PackageCheck, ShoppingBasket, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Gift, Layers3, PackageCheck, Sparkles } from 'lucide-react';
 import { useMotionState } from '../../../shared/motion';
 import { useShellNavigationOverlay } from '../../../platform/shell/shellNavigationContext';
 import './HamperKitWorkspace.css';
@@ -21,22 +21,13 @@ const CAPABILITIES = [
     tone: 'ready',
   },
   {
-    id: 'display',
-    eyebrow: '02 · DISPLAY ATELIER',
-    title: 'Hamper trưng bày',
-    description: 'Chọn sản phẩm Seasonal để xây dựng bộ Hamper trưng bày.',
-    status: 'Mở không gian trưng bày',
+    id: 'self-selected',
+    eyebrow: '02 · SELF-SELECTED HAMPER',
+    title: 'Hamper tự chọn',
+    description: 'Chủ động chọn sản phẩm Seasonal và xây dựng cấu hình Hamper theo nhu cầu.',
+    status: 'Mở không gian tự chọn',
     icon: Layers3,
     tone: 'display',
-  },
-  {
-    id: 'customer',
-    eyebrow: '03 · CUSTOMER ORDER',
-    title: 'Hamper khách đặt',
-    description: 'Chuẩn bị Hamper theo nhu cầu đặt hàng của khách.',
-    status: 'Quy trình đang được triển khai',
-    icon: ShoppingBasket,
-    tone: 'customer',
   },
 ] as const;
 
@@ -158,8 +149,8 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
         ornament: [{ opacity: .7, transform: 'scale(1) rotate(0deg)' }, { opacity: 0, transform: 'scale(.82) rotate(12deg)' }],
         footer: [{ opacity: .75, transform: 'none' }, { opacity: 0, transform: 'translate3d(0, 7px, 0)' }],
         'ready-made': [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(-16px, 6px, 0) scale(.97)' }],
-        display: [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(0, 16px, 0) scale(.97)' }],
-        customer: [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(16px, 6px, 0) scale(.97)' }],
+        'self-selected': [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(0, 16px, 0) scale(.97)' }],
+
       };
       const exitElements = Array.from(workspaceRef.current?.querySelectorAll<HTMLElement>('[data-hamper-reveal], [data-capability-card]') ?? []);
       exitElements.forEach((element) => {
@@ -375,17 +366,17 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
                   return (
                     <article
                       key={item.id}
-                      ref={item.id === 'display' ? displayCardRef : undefined}
-                      className={`hamper-capability hamper-capability--${item.tone}${activeIndex === index ? ' is-centered' : ''}${item.id === 'display' && displayPhase !== 'closed' ? ' is-display-source' : ''}`}
+                      ref={item.id === 'self-selected' ? displayCardRef : undefined}
+                      className={`hamper-capability hamper-capability--${item.tone}${activeIndex === index ? ' is-centered' : ''}${item.id === 'self-selected' && displayPhase !== 'closed' ? ' is-display-source' : ''}`}
                       data-capability-card={item.id}
-                      role={item.id === 'display' ? 'button' : undefined}
-                      aria-label={item.id === 'display' ? 'Mở Hamper trưng bày' : undefined}
-                      aria-hidden={item.id === 'display' && displayPhase !== 'closed' ? true : undefined}
-                      tabIndex={item.id === 'display' && displayPhase !== 'closed' ? -1 : 0}
-                      onFocus={() => { if (displayPhase === 'closed') { if (item.id === 'display') setActiveIndex(index); else focusCapability(index); } }}
-                      onPointerDown={() => { if (item.id === 'display' && displayPhase === 'closed') displayOriginRef.current = displayCardRef.current?.getBoundingClientRect() ?? null; }}
-                      onKeyDown={item.id === 'display' && displayPhase === 'closed' ? (event) => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); displayOriginRef.current = displayCardRef.current?.getBoundingClientRect() ?? null; openDisplay(); } } : undefined}
-                      onClick={() => { if (item.id === 'display') openDisplay(); else focusCapability(index); }}
+                      role={item.id === 'self-selected' ? 'button' : undefined}
+                      aria-label={item.id === 'self-selected' ? 'Mở Hamper tự chọn' : undefined}
+                      aria-hidden={item.id === 'self-selected' && displayPhase !== 'closed' ? true : undefined}
+                      tabIndex={item.id === 'self-selected' && displayPhase !== 'closed' ? -1 : 0}
+                      onFocus={() => { if (displayPhase === 'closed') { if (item.id === 'self-selected') setActiveIndex(index); else focusCapability(index); } }}
+                      onPointerDown={() => { if (item.id === 'self-selected' && displayPhase === 'closed') displayOriginRef.current = displayCardRef.current?.getBoundingClientRect() ?? null; }}
+                      onKeyDown={item.id === 'self-selected' && displayPhase === 'closed' ? (event) => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); displayOriginRef.current = displayCardRef.current?.getBoundingClientRect() ?? null; openDisplay(); } } : undefined}
+                      onClick={() => { if (item.id === 'self-selected') openDisplay(); else focusCapability(index); }}
                     >
                       <span className="hamper-capability__number">0{index + 1}</span>
                       <span className="hamper-capability__icon"><Icon size={24} strokeWidth={1.55} /></span>
@@ -425,7 +416,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
           className={`hamper-display-overlay hamper-display-overlay--${displayPhase}`}
           role="dialog"
           aria-modal="true"
-          aria-label="Không gian Hamper trưng bày"
+          aria-label="Không gian Hamper tự chọn"
           tabIndex={-1}
         >
           <DisplayHamperWorkspace onBack={() => void closeDisplay()} />

@@ -9,9 +9,13 @@ export function reconcileWorkingLine(line: DisplayWorkingLine, latest?: DisplayP
     || latest.displayPrice.promotionNote !== (line.promotionNote ?? null)
     || latest.displayPrice.presentation !== (line.pricePresentation ?? 'single');
   const identityChanged = latest.name !== line.name || latest.goldcode !== line.goldcode || latest.barcode !== line.barcode;
+  const sourceChanged = Boolean(line.sourceChanged)
+    || latest.sourceFingerprint !== line.sourceFingerprint
+    || priceProjectionChanged
+    || identityChanged;
   if (latest.sourceFingerprint === line.sourceFingerprint
     && line.sourceMissing === latest.identityAmbiguous
-    && !priceProjectionChanged && !identityChanged) return line;
+    && !priceProjectionChanged && !identityChanged && !line.sourceChanged) return line;
   const collectionState = latest.stock === 0 && line.stockAtSelection !== 0 && line.collectionState !== 'collected'
     ? 'needs-resolution'
     : line.collectionState === 'needs-resolution' && latest.stock !== 0 && latest.stock !== null
@@ -31,6 +35,8 @@ export function reconcileWorkingLine(line: DisplayWorkingLine, latest?: DisplayP
     sourceFingerprint: latest.sourceFingerprint,
     collectionState,
     sourceMissing: latest.identityAmbiguous,
+    // Preserve selection-time drift after refreshing the current source facts.
+    sourceChanged,
   };
 }
 
