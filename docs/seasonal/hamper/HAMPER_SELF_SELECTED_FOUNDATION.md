@@ -200,3 +200,193 @@ Until HMP-SPEC-01 through HMP-SPEC-05 are reviewed and approved:
 ## 11. Non-goals
 
 No separate Display and Customer workflow, no separate Hamper data model, no duplicate cache or Realtime infrastructure, no automatic stock reservation/decrement, no POS/checkout bundle integration, and no speculative delivery/payment fields.
+
+## 12. HMP-SPEC-01 — Unified Business Workflow (working contract)
+
+**Stage status:** Drafted for owner review. The one-workflow direction is owner-confirmed; detailed rules below are a structured specification proposal unless explicitly marked owner-confirmed. This section does not authorize implementation.
+
+### 12.1 Business objective
+
+Provide one employee workflow that turns a locally composed product selection into one or more named Hamper configurations, optionally associates the resulting context with a customer, and commits the complete context as one shared business record. The same Hamper structure and calculation rules apply whether customer information is skipped or supplied.
+
+Success means the employee can:
+- pick products and inspect a local basket;
+- create/configure one or more Hampers from that composition;
+- set the number of identical physical Hampers represented by each configuration;
+- optionally select an existing customer or enter a new customer's information;
+- review per-Hamper and whole-context totals;
+- save/commit once, then see the correct display-style or customer-style presentation in Picked Hamper List;
+- resume an uncommitted session without losing its customer association, Hamper configurations or active editing position.
+
+### 12.2 Canonical terms
+
+| Term | Meaning | Identity rule |
+|---|---|---|
+| Working Session | Local recoverable work, whether still picking or editing an existing committed context | Session identity is local and is not a shared business record |
+| Hamper Context | One logical group of Hamper configurations that is reviewed and committed together | Has its own stable identity; never use Customer ID as Context ID |
+| Customer | Reusable customer identity/profile, if supplied | Optional reference from a Context; one Customer may be associated with multiple Contexts over time |
+| Hamper | One distinct configuration/recipe of a physical gift basket | Belongs to exactly one Context; has its own name, lines and quantity |
+| Hamper Line | A product and its per-Hamper quantity and applied price basis | Belongs to one Hamper |
+| Picked Hamper List | Frontend projection of successfully committed Contexts | Contains no uncommitted Draft/Working Session |
+| Revision | Version of a committed Context used for concurrency checks | Monotonically advances on accepted commits; exact storage contract belongs to HMP-SPEC-03/04 |
+
+The term “Hamper count” must always mean the number of physical Hampers, not the number of distinct configurations. Use “Hamper configuration count” for the latter.
+
+### 12.3 One workflow — normative sequence
+
+1. **Pick:** employee searches/scans/selects products. Product selection and basket edits remain local.
+2. **Composition Review:** employee checks product identity/source, quantities, applied price and line totals. This is a review of the composition, not a commit.
+3. **Configure Hamper:** employee creates a named Hamper configuration from the selected composition, reviews its products and quantities per Hamper, and sets the number of identical physical Hampers represented by that configuration.
+4. **Add another Hamper or continue:** employee may add another distinct configuration to the same Working Context. Each configuration has independent lines, name, quantity and totals. Do not overwrite an existing configuration when adding another.
+5. **Optional customer information:** employee may select an existing Customer, stage a new Customer profile, or skip. This is not a workflow-type choice. Skipping is a valid path and must not create a synthetic/placeholder Customer.
+6. **Context Review:** show all Hamper configurations, each per-Hamper total, each extended total, configuration count, total physical Hamper count and context bill. If a Customer is attached, show the associated customer information; otherwise show the display identity/name defined by the accepted display naming rule.
+7. **Explicit Save/Commit:** employee confirms the complete Context. Only this action crosses the shared persistence boundary.
+8. **Post-commit presentation:** Picked Hamper List derives presentation from committed data. No Customer reference means display-style presentation; a Customer reference means customer-style presentation. This is not a separate data model or workflow.
+
+The exact order/placement of optional customer information relative to Hamper configuration is a View/ED decision. The business invariant is that the employee can skip it, and revisiting Review never resets already-entered information or asks for a workflow type again.
+
+### 12.4 Context and Hamper cardinality
+
+- A Context contains one or more Hamper configurations at commit.
+- A Hamper contains one or more valid product lines at commit.
+- A Hamper has a positive integer hamperQuantity, representing how many identical physical Hampers use that configuration.
+- A display-style Context will commonly contain one configuration, but the shared model must not hard-code a separate one-Hamper data type or a separate workflow.
+- A customer-style Context may contain multiple configurations for the same Customer.
+- A Customer may be associated with multiple Contexts over time. Starting a new Context for an existing Customer must not silently append to or mutate a previously committed Context.
+- A new Hamper in an existing uncommitted Context is a new child configuration; editing an existing Hamper retains its identity within that Draft.
+
+### 12.5 Naming and identity rules
+
+- Every Context has a stable Context ID independent of whether it has a Customer.
+- Every Hamper has a stable Hamper ID within the Context.
+- Each Hamper requires a user-visible name before commit. The naming UX, default name generation and duplicate-name policy remain open decisions.
+- Customer identity is optional. No Customer ID means display-style presentation; do not infer customer identity from a free-text name.
+- If a new Customer is entered, it remains staged locally until the Context commit. A failed/abandoned Context must not create a partially committed Customer record as a side effect.
+- Customer matching/deduplication fields and the source/cache for existing Customer lookup must be defined in HMP-SPEC-03/04; do not invent identity matching from name alone.
+
+### 12.6 Calculation contract
+
+For a Hamper configuration H:
+- lineTotal = appliedUnitPrice × quantityPerHamper
+- perHamperTotal(H) = sum(lineTotal for all lines in H)
+- extendedTotal(H) = perHamperTotal(H) × hamperQuantity(H)
+
+For a Context C:
+- hamperConfigurationCount(C) = count(distinct Hampers in C)
+- totalPhysicalHamperCount(C) = sum(hamperQuantity(H) for H in C)
+- contextBill(C) = sum(extendedTotal(H) for H in C)
+
+Illustrative example only:
+
+| Configuration | Quantity per Hamper | Per-Hamper total | Hamper quantity | Extended total |
+|---|---:|---:|---:|---:|
+| Tết Sum Vầy | 1 set of lines | 500,000đ | 2 | 1,000,000đ |
+| An Khang | 1 set of lines | 750,000đ | 1 | 750,000đ |
+| **Context total** | **2 configurations** | — | **3 physical Hampers** | **1,750,000đ** |
+
+The UI must not label the per-Hamper total as the Context bill. Context bill is the sum of extended totals, not the sum of per-Hamper totals and not a second multiplication of the already-extended total. Currency precision, rounding, tax/fees (if any), price source precedence and invalid-price rules must reuse the existing approved price contract; any unapproved tax/fee is excluded rather than assumed.
+
+### 12.7 Draft/session state machine
+
+These are business/workflow states, not separate entity types or storage systems:
+
+| State | Entry condition | Allowed next actions | Persistence meaning |
+|---|---|---|---|
+| PICKING | Product selection started; no Hamper configuration yet | Edit basket, Review composition, create first Hamper, exit/resume | Local Working Session only |
+| COMPOSING | At least one Hamper configuration is being built/edited | Edit lines, quantity, name; add another Hamper; Review Context | Local Draft |
+| CUSTOMER_STAGED | Optional Customer selected or new details staged | Continue configuration, change/clear Customer, Review Context | Local Draft; no remote Customer write |
+| READY_TO_COMMIT | Context has valid Hampers and all required checks pass | Confirm Commit, return to edit | Local Draft snapshot |
+| COMMITTING | Employee explicitly confirms and request is submitted | Await result; retry/reconcile uncertain outcome | Commit in progress; must be idempotent |
+| COMMITTED | Authoritative commit success verified | Open from Picked List, start a new Context, edit via a new Draft revision | Shared business record |
+| EDITING_COMMITTED | Existing committed Context opened for modification | Edit children, Review, Commit new revision, discard local edits | Local Draft based on captured baseRevision; old committed revision remains visible |
+| CONFLICTED | Commit rejected because base revision is stale or target was deleted | Reconcile authoritative state, compare, retry explicitly or discard | No overwrite; preserve local intent for employee review |
+| DELETED | Authoritative deletion confirmed | Remove from Picked List; stale drafts become invalid | Shared record is deleted; tombstone/revision metadata prevents resurrection |
+
+Opening Review, returning to Basket, changing tabs, app backgrounding, browser reload or saving a Working Session must not itself cause COMMITTED or emit a business Realtime event.
+
+### 12.8 Resume and continuation rules
+
+- Resume restores the same Working Session, Context identity, all Hamper identities, all line contents, Customer selection/staged data, and the last active Hamper/View where safe.
+- If the session has no Customer, resume remains a display-style candidate; do not prompt for Customer or workflow type automatically.
+- If the session has a Customer, resume that exact Customer association; Review must not ask the employee to select/enter it again.
+- “Continue existing Hamper” and “Add new Hamper to this Context” are distinct actions. The former opens the existing Hamper; the latter creates a new child and leaves prior Hampers intact.
+- Starting a new Context for the same Customer is distinct from adding a Hamper to the current Context.
+- A committed Context is never edited in place locally. Open it as a Draft with baseRevision; only successful commit creates the next authoritative revision.
+- Discarding a Draft must not delete a committed Context or other unrelated Working Sessions.
+
+### 12.9 Edit, remove and delete semantics
+
+- Removing a product line from an uncommitted Draft is a local edit.
+- Removing a Hamper configuration from a Draft is a local edit; recalculate Context configuration count, physical count and bill.
+- Removing all lines makes that Hamper invalid for commit. The employee must either restore lines or remove the empty Hamper.
+- Deleting a committed Hamper or entire committed Context is a separate explicit business action, not a side effect of closing a View or discarding a Draft.
+- Deleting a committed Context invalidates all active local Drafts based on it after the delete event is reconciled. They must not recreate it by committing stale state.
+- Exact delete confirmation, audit retention and physical row/tombstone policy belong to HMP-SPEC-02/04.
+
+### 12.10 Commit eligibility and validation
+
+A Context is eligible for Commit only when:
+- it contains at least one Hamper configuration;
+- each Hamper has a non-empty valid composition;
+- each Hamper has a non-blank accepted name;
+- each Hamper quantity is a positive integer within the accepted business limit;
+- every product line has a valid product identity and positive quantity;
+- every line has an acceptable applied price/source state under the existing price contract;
+- all per-Hamper and Context totals are finite, non-negative and within supported numeric precision;
+- optional Customer data, if supplied, passes the accepted required-field and identity rules;
+- the user explicitly confirms the exact Context snapshot being committed.
+
+Missing/ambiguous/changed/unverified product source or invalid price remains blocking where required by the existing Review contract. Warnings that are explicitly non-blocking may be shown but must not be silently promoted to errors. Empty Drafts may be retained locally but cannot be committed.
+
+### 12.11 Display-to-customer continuation
+
+The owner has raised the need to turn a display Hamper into one for a customer. The safe business rule is:
+- employee opens the committed display Context and chooses an explicit “use as starting point for customer” action;
+- the system creates a new local Draft/Context derived from the source composition and Hamper configuration;
+- employee selects/creates Customer and may adjust the copy;
+- committing the new Context does not mutate, relabel or delete the original display Context;
+- provenance records the source Context/Hamper relationship if the accepted data contract supports it.
+
+Whether the source Hamper quantity is copied, reset to one, or explicitly confirmed is **not decided**. Do not implement conversion until this is resolved in HMP-SPEC-02/03.
+
+### 12.12 Error and exception behavior
+
+| Condition | Required business behavior |
+|---|---|
+| Product source changes while Draft is open | Preserve sticky changed status; block commit or require explicit resolution under existing Review rules |
+| Customer is cleared before commit | Context becomes display-style candidate; no Customer record should be created by the abandoned selection |
+| Existing Customer is unavailable/stale | Do not silently attach another Customer; show unresolved state and require refresh/selection |
+| New Customer has incomplete/duplicate identity | Keep local Draft; block commit until the identity rule is satisfied |
+| Commit response is lost | Treat outcome as unknown, not failed or successful; query by idempotency key/authoritative state before retry |
+| Two employees commit from same base revision | First valid commit wins on the conflicting scope; later stale commit reconciles and requires employee decision |
+| Event is duplicated or out of order | Deduplicate by event identity and apply only monotonic revisions |
+| Device misses events while offline | Replay from durable cursor or fetch the affected authoritative Context when a gap is detected |
+| Context deleted by another employee | Invalidate stale Draft and prevent resurrection; notify the active employee |
+| Employee exits without Commit | Retain or discard according to explicit Working Session policy; never publish as Picked |
+
+### 12.13 Owner decisions still required to close HMP-SPEC-01
+
+The following are intentionally not guessed:
+
+1. **Hamper naming:** Is every Hamper name mandatory and freely editable? Is there a default generated name? Must names be unique within one Context?
+2. **Display Context identity:** When Customer is skipped, what is the Context title/name? Is it simply the Hamper name, or is there a separate group/context name?
+3. **Multiple Hamper configurations without Customer:** May a display-style Context contain multiple Hampers, or should the UI normally create one while the data model remains capable of more?
+4. **New Context vs add Hamper:** When selecting an existing Customer, should the default action resume the latest uncommitted Context, offer committed Context history, or always create a new Context unless the employee explicitly chooses one?
+5. **Customer information minimum:** Which fields are mandatory for a new Customer (e.g. name, phone), and which are optional? Do not assume a phone number is always available.
+6. **Customer duplicate matching:** Which fields identify an existing Customer and how should duplicate candidates be handled?
+7. **Display-to-customer quantity:** When copying a display Context to a Customer, should each Hamper quantity be copied, reset, or confirmed?
+8. **Deletion semantics:** Does deleting a committed Customer Context mean deleting only this order/context, or also deleting the reusable Customer profile? These must be separate actions by default unless owner says otherwise.
+9. **Numeric limits:** Maximum Hampers per Context, maximum physical quantity, maximum product quantity per Hamper, and monetary precision/rounding limits.
+
+### 12.14 HMP-SPEC-01 exit checklist
+
+- [x] One workflow and optional Customer direction owner-confirmed.
+- [x] Shared Context → Hamper → Hamper Line conceptual model documented.
+- [x] Per-Hamper, extended and Context calculation formulas documented.
+- [x] Draft, commit, edit, conflict and delete lifecycle drafted.
+- [x] Resume and customer continuation rules drafted.
+- [ ] Owner decisions 1–9 resolved or explicitly deferred with an accepted default.
+- [ ] Existing business/price rules cross-checked against source documents and no contradiction remains.
+- [ ] Owner accepts the final HMP-SPEC-01 contract.
+
+**Current result:** HMP-SPEC-01 is substantially drafted but remains **In progress / Owner review required**. Do not advance to HMP-SPEC-02 as an approved baseline until the blocking owner decisions are resolved.
