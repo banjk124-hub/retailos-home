@@ -244,3 +244,24 @@ PR #396 implements the next Detail presentation slice:
 - obsolete warning-panel styling and stale selector cleanup.
 
 Exact-head CI #4501 passed on `6e5cd84ec59f0fa1c9ea4bf2e60adabdd15501d5`. This is automated Chromium evidence only. Physical iOS Safari/Android Chrome, assistive technology, complete keyboard/focus and owner visual acceptance remain open. Merge to DEV does not mean VS-01B-02 is complete or authorize Production.
+
+
+## 11. Unified Hamper workflow roadmap — owner decision 2026-12-24
+
+**Binding correction:** The former HMP-VS-01 Display and HMP-VS-02 Customer end-to-end tracks are superseded as separate workflows. They must not be implemented as two capability branches. The merged PR #425 foundation is the current technical baseline; the next work is specification, not runtime implementation.
+
+| Stage | Goal | Status at 2026-12-24 | Exit gate |
+|---|---|---|---|
+| HMP-SPEC-01 — Unified business workflow | One workflow, optional customer identity, one/many Hampers, calculations, resume and display-to-customer conversion | **In progress — owner direction confirmed; detailed contract pending** | Approved lifecycle/state machine, entity/field dictionary, calculations and edge cases |
+| HMP-SPEC-02 — ED / View architecture | Define Review, optional customer information, Hamper configuration, context summary, confirmation and Picked List presentation | **Not started** | Per-View ED contracts and accepted interactive prototype |
+| HMP-SPEC-03 — PCR-01 data/cache architecture | Define Working Context, Customer reference, Hamper/Line, committed cache, revisions, events and offline recovery | **Not started** | Approved logical model, cache/reconciliation/event/conflict contracts |
+| HMP-SPEC-04 — Commit/security contract | One atomic, idempotent Save/Commit with authorization, PII and concurrency policy | **Not started — gated** | Approved payload, trusted scope, permissions, RLS/RPC/API, retry and conflict contract |
+| HMP-SPEC-05 — Integrated implementation plan | Dependency-ordered slices, tests, CI/device acceptance and rollback | **Not started** | Owner-approved implementation plan |
+| Runtime implementation | Implement accepted slices only | **Blocked pending HMP-SPEC-01…05 approval** | Separate explicit implementation authorization |
+
+### Superseded roadmap interpretation
+
+- Do not create a separate Customer workflow/projection/Working State merely because older roadmap sections name HMP-VS-02.
+- Do not create a separate Display workflow/model merely because the runtime retains `Display*` internal identifiers.
+- Keep Hamper Kit có sẵn deferred until its upstream feed contract is available; it is not part of this unified custom-pick workflow.
+- Existing PR #425 implementation remains the local-first foundation; it does not implement business Commit, Picked List persistence or Realtime.
