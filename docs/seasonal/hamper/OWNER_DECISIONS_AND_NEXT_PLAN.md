@@ -1,5 +1,21 @@
 > **Superseding owner clarification (2026-12-24):** See [Hamper tự chọn — Foundation & Business Expansion Specification](./HAMPER_SELF_SELECTED_FOUNDATION.md). The previous Display/Customer split is no longer the Landing/runtime capability model. Keep the existing Display runtime as the local-first foundation and expand it incrementally. All product lookup, selection, composition, calculations, Working State and Review remain local. Supabase is used only after an explicit save/share decision for authoritative persistence and post-success Realtime invalidation; Realtime is a hint, not business data or a calculation service. The older decisions below remain historical evidence and are superseded where inconsistent with this clarification. This note does not authorize schema, RPC, RLS, Realtime or Production changes.
 
+
+## 0. Unified workflow decision — 2026-12-24 (binding)
+
+This section supersedes the older Display/Customer split in this document, including the separate Stage 1 (Display) and Stage 3 (Customer) discovery/implementation tracks.
+
+- One Hamper tự chọn workflow; no employee-facing choice between Display and Customer.
+- Customer information is optional. Skip means display-style presentation; selected/created customer means customer-style presentation.
+- One Hamper Context contains one or more Hamper configurations. A display context normally has one; a customer context may have several.
+- Customer identity is separate from Hamper Context identity; one customer may have multiple contexts over time.
+- One Working State/Session model, one Review journey, one Commit contract, one authoritative cache and one Realtime event mechanism.
+- The frontend derives Picked List presentation from the committed context's optional customer reference. It does not infer business identity from local navigation state.
+- Customer continuation restores the same context and active Hamper; adding a new Hamper must not overwrite an existing one.
+- A committed display context may seed a customer context only through an explicit conversion/copy contract; the original committed record is not silently mutated.
+
+The new specification sequence is HMP-SPEC-01 Unified Business Workflow → HMP-SPEC-02 ED/View Architecture → HMP-SPEC-03 PCR-01 Data/Cache Architecture → HMP-SPEC-04 Commit/Security Contract → HMP-SPEC-05 Integrated Implementation Plan. Each stage has an explicit exit gate in [HAMPER_SELF_SELECTED_FOUNDATION.md](./HAMPER_SELF_SELECTED_FOUNDATION.md) §9. No runtime, IndexedDB or Supabase changes are authorized until the complete specification and plan are approved.
+
 # Hamper Kit — Owner Decision Reconciliation & Next Delivery Plan
 
 **Decision baseline:** owner clarification in the 2026-12-18 continuation. This document supersedes conflicting earlier statements in the Hamper documentation tree. It does not authorize runtime UI, database schema, RPC, RLS, Realtime channel, Worker, deployment or Production changes.
