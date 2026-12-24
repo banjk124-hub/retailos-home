@@ -252,7 +252,7 @@ Exact-head CI #4501 passed on `6e5cd84ec59f0fa1c9ea4bf2e60adabdd15501d5`. This i
 
 | Stage | Goal | Status at 2026-12-24 | Exit gate |
 |---|---|---|---|
-| HMP-SPEC-01 — Unified business workflow | One workflow, optional customer identity, one/many Hampers, calculations, resume and display-to-customer conversion | **In progress — owner direction confirmed; detailed contract pending** | Approved lifecycle/state machine, entity/field dictionary, calculations and edge cases |
+| HMP-SPEC-01 — Unified business workflow | One workflow, optional customer identity, one/many Hampers, calculations, resume and display-to-customer conversion | **In progress — detailed workflow contract drafted; owner decisions 1–9 pending** | Resolve owner decisions 1–9, cross-check inherited rules and obtain owner acceptance of §12 contract |
 | HMP-SPEC-02 — ED / View architecture | Define Review, optional customer information, Hamper configuration, context summary, confirmation and Picked List presentation | **Not started** | Per-View ED contracts and accepted interactive prototype |
 | HMP-SPEC-03 — PCR-01 data/cache architecture | Define Working Context, Customer reference, Hamper/Line, committed cache, revisions, events and offline recovery | **Not started** | Approved logical model, cache/reconciliation/event/conflict contracts |
 | HMP-SPEC-04 — Commit/security contract | One atomic, idempotent Save/Commit with authorization, PII and concurrency policy | **Not started — gated** | Approved payload, trusted scope, permissions, RLS/RPC/API, retry and conflict contract |
