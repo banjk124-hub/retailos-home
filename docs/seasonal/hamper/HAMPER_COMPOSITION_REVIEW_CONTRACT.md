@@ -149,10 +149,15 @@ Chưa chốt payload fields, database schema, RPC/API, RLS, event name, retentio
 - Unit tests: legacy conversion, ambiguous identity, missing source, changed price, quantity invariants, unresolved totals.
 
 ### HMP-NEXT-02 — Review projection (local)
-- Xây pure buildReview / validation result.
-- Review UI chỉ render projection; actions đi qua Workspace command owner.
-- Giữ nguyên responsive modal shell và desktop/mobile composition.
-- Test Review data matrix và modal interaction; không có network call.
+- [x] Xây pure buildReview / validation result trong reviewModel.ts.
+- [x] Workspace tạo projection từ Composition adapter + local catalog map; Presentation chỉ render kết quả.
+- [x] Giữ nguyên DisplayHamperDecisionPresentation, portal, kind="review", platform prop và backdrop/close handlers.
+- [x] Giữ nút Commit disabled; Review không tạo Save/Share action.
+- [x] Test validation matrix: source status, price, quantity, collection warning, mixed issues và empty composition.
+- [x] Source contract xác nhận Review không gọi network/Supabase và không thay đổi modal shell.
+- [ ] Chờ CI trên exact PR head SHA; nghiệm thu thiết bị thật vẫn là gate riêng.
+
+**Validation policy hiện tại:** source missing / ambiguous / changed / unverified, giá không hợp lệ và quantity không hợp lệ là blocking cho local total/reviewability. Collection needs-resolution là warning, không tự động chặn Review vì chưa có business rule được Owner xác nhận. Reviewability chỉ là kết quả kiểm tra cục bộ, không phải phê duyệt nghiệp vụ.
 
 ### HMP-NEXT-03 — Business decision specification
 - Chờ Owner chốt business types/branches/required fields.
