@@ -27,6 +27,8 @@ import { useRetailPlatform } from '../../../shared/platform/platformContext';
 import { DisplayHamperBasket } from './DisplayHamperBasket';
 import { DisplayHamperPresentationRoot } from './DisplayHamperPresentation';
 import { calculateDisplayComposition, reconcileWorkingLine } from './displayWorkingState';
+import { adaptDisplayWorkingLines } from './compositionModel';
+import { buildReview } from './reviewModel';
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
 import { useMotionState } from '../../../shared/motion';
 import { notifyPwaUpdateSafetyChanged, registerPwaUpdateBlocker } from '../../../shared/pwa/updateSafety';
@@ -294,6 +296,10 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const { itemCount, total, unresolvedCount } = useMemo(() => calculateDisplayComposition(lines), [lines]);
   const issueCount = useMemo(() => lines.filter((line) => line.appliedUnitPrice === null
     || line.sourceMissing || line.collectionState === 'needs-resolution').length, [lines]);
+  const reviewProjection = useMemo(
+    () => buildReview(adaptDisplayWorkingLines(lines, productById)),
+    [lines, productById],
+  );
   const detailUnavailable = Boolean(detail && !productById.has(detail.rowId));
   const activeModal = exitPrompt ? 'exit'
     : sessionSwitcherOpen ? 'sessions'
@@ -1019,6 +1025,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       detailUnavailable={detailUnavailable}
       addToHamper={addToHamper}
       reviewOpen={reviewOpen}
+      reviewProjection={reviewProjection}
       closeReview={closeReview}
       exitPrompt={exitPrompt}
       exitPromptMode={exitPromptMode}
