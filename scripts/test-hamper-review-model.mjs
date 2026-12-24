@@ -82,3 +82,8 @@ assert.match(workspace, /reviewProjection=\{reviewProjection\}/);
 assert.doesNotMatch(presentation.slice(presentation.indexOf('{reviewOpen &&'), presentation.indexOf('{exitPrompt &&')), /fetch\(|supabase|GenUI\./i);
 assert.match(presentation, /disabled>Commit chưa khả dụng/);
 console.log('HMP-NEXT-02 existing modal choreography boundary and projection-only rendering contract passed.');
+
+const overflowReview = model.buildReview([line({ unitPrice: Number.MAX_VALUE, quantity: 2 })]);
+assert.ok(overflowReview.issues.some((entry) => entry.code === 'TOTAL_OVERFLOW' && entry.severity === 'blocking'));
+assert.equal(overflowReview.lines[0].lineTotal, null);
+assert.equal(overflowReview.isLocallyReviewable, false);
