@@ -90,3 +90,6 @@ assert.equal(collected.sourceStatus, 'available');
 assert.equal(collected.collectionState, 'collected');
 
 console.log('HMP-NEXT-01 local Composition adapter, legacy ambiguity preservation, source status, quantity and total invariants passed.');
+
+const overflow = model.summarizeComposition([{ ...valid, unitPrice: Number.MAX_VALUE, quantity: 2 }]);
+assert.equal(overflow.total, null);
