@@ -1,139 +1,202 @@
-# Hamper tự chọn — Foundation & Business Expansion Specification
+# Hamper tự chọn — Unified Workflow & Business Expansion Specification
 
-**Status:** Owner-confirmed direction, foundation specification in progress.
-**Scope:** DEV specification and landing/runtime terminology alignment. This document does not authorize Supabase schema, RPC, RLS, Realtime channel, or production changes.
-**Supersedes:** Conflicting three-peer-capability Landing descriptions in earlier Hamper documents. Historical decisions remain preserved as history; they are not silently deleted.
+**Status:** Owner-confirmed workflow direction; unified business/data specification in progress.  
+**Decision date:** 2026-12-24  
+**Scope:** DEV specification and planning. This document does not authorize runtime implementation, Supabase schema/RPC/RLS/Realtime changes, or Production changes.  
+**Supersedes:** Any proposal that creates separate Display and Customer Hamper workflows, separate context models, or separate commit/realtime infrastructure.
 
-## 1. Binding capability model
+## 1. Binding owner decisions
 
-Hamper Kit Landing has exactly two entries:
+### 1.1 One workflow, one Hamper model
 
-1. **Hamper Kit có sẵn** — supplied-kit discovery/presentation. The source feed is not connected; do not imply an operational catalog.
-2. **Hamper tự chọn** — employee-led product selection and composition. This capability inherits the current Hamper trưng bày runtime as its technical foundation.
+Hamper tự chọn is one employee workflow. Do not ask the employee to choose between “Hamper trưng bày” and “Hamper khách đặt” as separate capabilities or workflows.
 
-There is no separate **Hamper khách đặt** entry on Landing. Customer-order intent is a downstream business decision, not a third peer workspace. The precise Hamper types and the complete set of downstream branches are not yet approved; do not invent or hard-code them.
+The employee:
+1. Picks products and builds the basket locally.
+2. Reviews the composition, source validity, quantities and applicable prices.
+3. May optionally enter/select customer information.
+4. Configures one or more Hamper sets/configurations, their quantities and totals.
+5. Reviews the complete context and explicitly confirms Save/Commit.
 
-The old technical names `display`, `DisplayHamper*`, `displayHamperData`, CSS class prefixes and existing IndexedDB stores may remain during incremental migration. They are legacy implementation identifiers, not user-facing business taxonomy. Do not rename storage keys or migrate persisted data merely to align labels.
+Customer information is optional. If the employee skips customer information, the committed context is presented as a display Hamper. If customer information is attached, the same committed data model is presented as a customer Hamper. Presentation is derived from committed data; it is not a second business workflow.
+
+### 1.2 One context containing one or more Hampers
+
+Use one common logical structure:
+
+- **Hamper Context:** one working/committed business context, with a stable context identity and aggregate totals.
+- **Hamper:** one distinct hamper configuration inside the context.
+- **Hamper Line:** one selected product identity and its quantity per Hamper.
+- **Customer identity:** optional reference to a reusable Customer record; absence of this reference means display presentation.
+
+A display context normally contains one Hamper, but the shared model must not require a separate DisplayHamper entity. A customer context may contain multiple Hampers.
+
+Do not create parallel DisplayContext/CustomerContext models, parallel Hamper types, or separate caches/commit pipelines. Do not create a separate Display-vs-Customer capability selector.
+
+### 1.3 Presentation rule
+
+The Picked Hamper List derives presentation from the committed context:
+
+- No customer reference: display-style presentation.
+- Customer reference present: customer-style presentation, grouped by customer context and showing its Hampers and aggregate totals.
+
+This is a frontend presentation decision based on authoritative committed fields. It must not be inferred from local navigation state or a transient session label.
+
+### 1.4 Customer continuation
+
+For a customer context:
+- The employee may select an existing customer or create a new customer during the optional customer-information step.
+- A context can contain multiple independently configured Hampers.
+- Resume must restore the exact customer context and active Hamper.
+- The employee may continue editing an existing Hamper or add a new Hamper to the same context.
+- Returning to Review is a calculation/verification step; it must not ask again for customer identity or workflow type when that information is already part of the retained working context.
+
+A customer may have more than one business context/order over time. Therefore Customer identity and Hamper Context identity must remain separate. Do not equate Customer ID with Context ID.
+
+### 1.5 Optional conversion from display to customer
+
+A committed display context may be used as the starting composition for a customer context. The conversion must preserve provenance and must not silently mutate or reassign the original committed record. The exact UX (copy/derive/link source) remains a design decision for the next specification stage.
 
 ## 2. Local-first responsibility boundary
 
-All interactive work and business calculations before an explicit save/share decision remain local to the device:
-
-- Seasonal catalog lookup and local projection consumption;
-- product search, barcode lookup, product detail and selection;
-- quantity/composition editing;
-- price interpretation and local calculations;
+Before explicit Save/Commit, all interaction remains local:
+- Seasonal catalog lookup and local projection;
+- product search, barcode lookup, detail and selection;
+- Hamper composition and quantity changes;
+- applied-price interpretation and all per-Hamper/context calculations;
 - Working State, Working Session recovery and Review;
-- validation and preparation of the payload to be saved.
+- customer selection/entry in local working context;
+- validation and immutable submission preparation.
 
-The local workspace must remain usable without making Supabase a dependency for each interaction or calculation. It consumes the existing Seasonal Derived Cache and existing Auth identity/cache. It must not introduce a second authentication system or duplicate the Seasonal ETL/catalog pipeline.
+Reuse Seasonal Derived Cache and existing Auth identity/cache. Do not introduce a second authentication system, duplicate ETL/catalog pipeline, or Supabase dependency for each interaction.
 
-IndexedDB is local continuity storage, not an authoritative shared Hamper record. A saved Working Session is not a business commit and must not appear in the shared Picked Hamper List.
+IndexedDB is local continuity storage. A retained Working Session is not a committed business record and must never appear in the shared Picked Hamper List.
 
-## 3. Explicit save/share boundary
+## 3. Unified calculation contract
 
-Remote synchronization starts only after an employee explicitly chooses the save/share action and the client has completed local validation.
+For each Hamper:
+- product line total = applied unit price × quantity per Hamper;
+- Hamper per-set total = sum of its product line totals;
+- Hamper extended total = Hamper per-set total × number of identical Hampers represented.
 
-The intended sequence is:
+For a context containing multiple Hampers:
+- Hamper type/configuration count = number of distinct Hamper configurations;
+- total physical Hamper count = sum of each Hamper quantity;
+- context bill = sum of each Hamper extended total.
 
-1. Prepare a complete local business payload from the current Working State and selected downstream business context.
-2. Perform explicit user confirmation.
-3. Submit the payload to the authoritative remote write boundary.
-4. The server validates authorization and business invariants and atomically persists the committed Hamper graph/revision.
-5. The client verifies authoritative success/readback.
-6. The committed record becomes eligible for the shared **Danh sách Hamper đã pick** projection.
-7. Only after authoritative success, publish a lightweight Realtime invalidation signal.
-8. Other devices treat the signal as a hint, retrieve authoritative state, and reconcile by record identity and revision.
+The UI must label per-Hamper total and extended/context total distinctly. Do not multiply the context total twice. Currency precision, rounding and price validity follow the accepted Hamper price contract; unresolved price/source must not be presented as a valid committed total.
 
-Realtime is not the business payload, not the source of truth, and not a calculation engine. It must not be emitted for search, product detail, local edits, intermediate Working State or failed/uncertain commits.
+## 4. Review and optional customer information
 
-The existing Supabase Auth identity/cache is reused for authenticated attribution and authorization. Supabase is deliberately kept to the minimum remote responsibility needed for shared persistence and invalidation; local UX must not become coupled to Realtime availability.
+Review is one continuous workflow with staged content, not two separate review implementations:
+1. Composition review: selected products, quantities, source identity/status and price certainty.
+2. Hamper review: each Hamper configuration, quantity, per-Hamper total and extended total.
+3. Optional customer information: choose existing customer, create customer, or skip.
+4. Context summary: number of Hamper configurations, total physical count and overall bill.
+5. Explicit confirmation: Save/Commit.
 
-## 4. Runtime evolution
+The precise ordering and View choreography are owned by ED exploration. The business contract requires that skipping customer information is a valid path and that an existing customer context can resume without re-entry.
 
-The current Hamper trưng bày runtime is retained as the starting implementation of Hamper tự chọn:
+Review, customer selection/entry, calculations and Working State changes do not emit Realtime and do not write Hamper business payload to Supabase.
 
-- Seasonal product projection and source identity;
-- Search, Detail, Scanner, Basket and selection behavior;
-- local Working State and Working Session persistence;
-- current price parsing and source reconciliation;
-- Review presentation;
-- desktop/mobile presentation split and existing interaction choreography.
+## 5. Working State and session lifecycle
 
-The runtime was originally shaped around a display-only workflow. Its internal state and contracts must now be generalized incrementally so the local composition is not prematurely assigned a business type.
+Retain one local Working State model with explicit context metadata. At minimum, the lifecycle must distinguish:
 
-### 4.1 Local composition vs business identity
+- `PICKING`: products selected; no Hamper configuration created yet.
+- `HAMPER_CONFIGURING`: one or more Hamper configurations exist locally but are not committed.
+- `CUSTOMER_CONTEXT_CONFIGURING`: optional customer information is attached to the same working context; one or more Hampers may exist.
+- `EDITING_COMMITTED`: a committed context is opened into local Working State with a captured `baseRevision`.
 
-Keep these concepts distinct:
+These are workflow states, not separate entity types or separate stores. The customer/no-customer distinction is context data, not a separate session engine.
 
-- **Working State:** mutable local work in progress.
-- **Working Session:** a recoverable local container for Working State.
-- **Composition:** selected product lines and quantities, plus any future grouping/configuration data.
-- **Business Context / Hamper Type:** downstream decision that gives the composition its intended business meaning.
-- **Committed Hamper:** authoritative remote record created only after explicit save/share succeeds.
-- **Picked List Projection:** shared read model derived from committed records only.
+Resume rules:
+- Restore the exact Working Context and active Hamper.
+- Customer context: resume the same customer and active Hamper, or explicitly add a new Hamper to that customer context.
+- Returning to Review must preserve the already-entered customer information and must not restart the workflow.
+- Local edits remain isolated from the committed Picked List until commit succeeds.
+- Retention, discard, interrupted-write and account-switch behavior must preserve the existing Working Session guarantees; do not silently delete other retained sessions.
 
-Do not collapse these into one object or treat a local session ID as a committed Hamper ID.
+## 6. Commit, revision and Picked List
 
-### 4.2 Review as a decision boundary
+Save/Commit is the only business persistence boundary.
 
-Review must evolve from a read-only basket summary into a staged business decision point. It remains local until the user explicitly saves/shares.
+The intended sequence:
+1. Frontend validates the complete Working Context locally.
+2. Frontend creates an immutable submission snapshot and idempotency key.
+3. Supabase validates authenticated employee/site scope, permissions, business invariants and expected revision.
+4. Parent context, customer association and child Hampers/Lines are persisted atomically.
+5. Client verifies authoritative success/readback.
+6. Only then does the committed context enter/update the local Picked Hamper List cache.
+7. Only after successful authoritative commit is a lightweight event/invalidation published.
 
-The expansion should be incremental:
-1. Preserve the existing review of selected lines, quantity, source status and price certainty.
-2. Add a separable decision stage for the business context/type once the allowed choices and rules are specified.
-3. Collect only fields required by the selected context.
-4. Validate the selected context and composition locally.
-5. Prepare the save/share action.
-6. Keep the current Working State recoverable if the user returns, cancels or a remote write fails.
+For edits, preserve the previous committed revision in Picked List until the new revision is committed and verified. A failed or uncertain commit is never shown as success.
 
-No exact type list, customer fields, delivery/payment fields, stock reservation, POS behavior or other adjacent workflow is approved by this foundation document.
+## 7. Realtime, cache and multi-employee consistency
 
-## 5. Data and lifecycle invariants
+Use one shared event mechanism and one shared authoritative persistence contract for all Hamper contexts.
 
-- Local edits never mutate the shared Picked List.
-- Catalog refresh reconciles source-derived product facts but must not silently erase employee selection intent.
-- Unknown/ambiguous product identity or uncertain price remains visible as a local validation issue; do not guess.
-- A failed or uncertain remote write must not be shown as committed.
-- Idempotency is required for retries after ambiguous network outcomes.
-- Parent and child committed composition data must be atomic.
-- A new revision must not replace the previous Picked List revision until the new revision is authoritatively committed and verified.
-- Realtime invalidation is published only after commit success.
-- Receiving devices re-read authoritative state and reject stale revisions.
-- Local Working State cleanup must not delete committed records or other sessions.
-- Account switching must not expose another employee's local sessions.
+Realtime is only an event notification/invalidation hint. It does not:
+- carry authoritative business payload;
+- calculate prices or totals;
+- own UI routing/presentation;
+- synchronize transient Working State;
+- emit for local product/quantity edits or Review.
 
-## 6. What is implemented vs target
+The event contract must identify at least event ID, aggregate/context ID, event type, revision, base revision where applicable, changed scope, actor and commit timestamp.
 
-| Area | Current evidence | Target |
-|---|---|---|
-| Landing | Three entries including customer order | Two entries: Hamper Kit có sẵn + Hamper tự chọn |
-| Self-selected runtime | Existing Display runtime | Retain and generalize incrementally |
-| Local product selection | Implemented against Seasonal Derived Cache | Preserve |
-| Working State / Session | IndexedDB local persistence | Preserve; later generalize lifecycle without inventing Draft entity |
-| Review | Local summary; Commit unavailable | Add business decision stage and explicit save/share preparation |
-| Remote committed Hamper | No current DEV Hamper table/RPC evidence | Design separately after business/data contract |
-| Picked List | Empty/unconnected state | Shared projection of committed records only |
-| Realtime | No confirmed Hamper invalidation runtime | Post-commit invalidation only |
-| Hamper types/branches | Not finalized | Specify before implementation |
+Frontend owns event interpretation and scoped cache reconciliation:
+- line/quantity change: reconcile the affected Hamper and recompute only its parent context totals;
+- Hamper add/update/delete: reconcile that Hamper and its parent context summary;
+- context/customer delete: invalidate the entire context and all child Hampers;
+- stale or duplicate events: ignore using event ID/revision;
+- revision gap or missed event: fetch the authoritative affected context, not the entire Picked List.
 
-## 7. Delivery sequence
+Concurrency uses optimistic revision checks. The first valid commit on the same conflicting scope wins. A stale client must not overwrite a newer revision. Preserve local intent, reconcile authoritative state and ask the employee to compare/retry; never silently overwrite.
 
-1. **Landing contract:** two entries, updated labels/statuses and tests; preserve internal display runtime identifiers where safe.
-2. **Runtime vocabulary and state boundary:** remove display-only assumptions from user-facing and business-facing contracts without destructive IndexedDB migration.
-3. **Review decomposition:** separate composition review from business decision state; keep local-only behavior.
-4. **Business branch specification:** define each approved type, actor, required fields, validation, permissions, and resulting committed record.
-5. **Remote save/share contract:** define idempotent write, authorization, atomic persistence, readback, revision and invalidation.
-6. **Picked List and cross-device reconciliation:** implement only after the authoritative record contract is accepted.
-7. **Acceptance:** local offline interaction, recovery, explicit save boundary, commit failure, retry, multi-device invalidation and physical-device UX.
+Offline recovery requires a durable event cursor or equivalent replay position, deduplication, revision-gap detection and authoritative scoped repair after reconnect. Realtime subscription alone is not a durable event queue. Deletion must propagate as a real business deletion, with a tombstone/event marker sufficient to prevent stale offline caches from resurrecting deleted records.
 
-## 8. Non-goals
+## 8. AS-IS baseline and implementation status
 
-This foundation does not authorize:
-- continuous Supabase writes or Realtime traffic for local edits;
-- server-side product search, price calculation or basket calculation;
-- a new auth system;
-- a third Landing capability for customer orders;
-- speculative Hamper type options or customer data fields;
-- stock reservation/decrement, POS transactions or checkout bundle behavior;
-- production database/deployment changes.
+- PR #425 was merged into DEV main as merge commit `a3923dd13c77cf410b0e0f587d56d984c46cf9ba`.
+- Landing has two entries: Hamper Kit có sẵn and Hamper tự chọn.
+- The former Display runtime is the technical foundation for the unified workflow; its internal `Display*` identifiers are legacy implementation names, not business taxonomy.
+- Local Composition adapter and Review projection are implemented in the merged foundation.
+- Working State and retained Working Sessions exist locally.
+- Review Commit remains unavailable; no committed Hamper graph/Picked List remote persistence or Hamper Realtime lifecycle is established by PR #425.
+- Physical-device acceptance remains separate from CI evidence.
+
+## 9. Goals and exit criteria for the next specification stages
+
+### HMP-SPEC-01 — Unified business workflow
+**Goal:** close the end-to-end workflow, entity semantics, customer optionality, multi-Hamper calculation, resume and conversion rules.  
+**Exit:** one approved workflow diagram, state machine, field dictionary, calculation examples and edge-case matrix; no Display/Customer workflow split remains in active specifications.
+
+### HMP-SPEC-02 — ED / View architecture
+**Goal:** define the exact Review → optional customer info → Hamper configuration → context summary → confirmation journey and Picked List presentation.  
+**Exit:** per-View ED contracts, desktop/mobile behavior, transition/focus/motion/accessibility states, error/empty/loading/offline states and an accepted interactive prototype.
+
+### HMP-SPEC-03 — PCR-01 data/cache architecture
+**Goal:** define shared Working Context, Customer identity reference, Hamper/Line data, committed cache, revision and scoped reconciliation without duplicate infrastructure.  
+**Exit:** source-of-truth map, logical model, IndexedDB compatibility strategy, cache ownership, invalidation matrix, event replay/cursor-gap recovery and conflict matrix.
+
+### HMP-SPEC-04 — Commit/security contract
+**Goal:** define one idempotent authoritative Save/Commit contract and authorization boundary.  
+**Exit:** approved payload, atomicity, RLS/RPC/API, trusted site scope, employee permissions, PII access/retention, revision conflict and uncertain-outcome recovery contract. No implementation before approval.
+
+### HMP-SPEC-05 — Integrated implementation plan
+**Goal:** convert accepted specifications into small dependency-ordered implementation slices.  
+**Exit:** each slice has scope, dependencies, files/systems affected, test strategy, CI/device gates, rollback and explicit exclusions; Owner approves before runtime/backend implementation.
+
+## 10. Current stop gates
+
+Until HMP-SPEC-01 through HMP-SPEC-05 are reviewed and approved:
+- do not create runtime implementation branches/PRs;
+- do not change React runtime or IndexedDB schema;
+- do not create/alter Supabase tables, RPC, RLS, Realtime or Workers;
+- do not modify Production;
+- do not merge or deploy feature work.
+
+## 11. Non-goals
+
+No separate Display and Customer workflow, no separate Hamper data model, no duplicate cache or Realtime infrastructure, no automatic stock reservation/decrement, no POS/checkout bundle integration, and no speculative delivery/payment fields.
