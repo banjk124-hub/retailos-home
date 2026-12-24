@@ -80,6 +80,8 @@ export type DisplayWorkingLine = {
   stockAtSelection: number | null;
   collectionState: 'not-collected' | 'collected' | 'needs-resolution';
   sourceMissing: boolean;
+  /** Sticky provenance marker: reconciliation updated source facts after selection. */
+  sourceChanged?: boolean;
 };
 
 export type DisplayWorkingState = {
