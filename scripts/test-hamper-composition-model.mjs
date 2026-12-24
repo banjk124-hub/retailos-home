@@ -6,7 +6,7 @@ const source = fs.readFileSync('src/features/seasonal/hamper/compositionModel.ts
 const reconciliationSource = fs.readFileSync('src/features/seasonal/hamper/displayWorkingState.ts', 'utf8');
 const compilerOptions = { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 };
 const javascript = ts.transpile(source, compilerOptions)
-  + '\\n' + ts.transpile(reconciliationSource, compilerOptions);
+  + '\n' + ts.transpile(reconciliationSource, compilerOptions);
 const model = await import('data:text/javascript;base64,' + Buffer.from(javascript).toString('base64'));
 
 function legacy(overrides = {}) {
