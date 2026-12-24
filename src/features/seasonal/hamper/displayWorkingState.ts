@@ -35,6 +35,8 @@ export function reconcileWorkingLine(line: DisplayWorkingLine, latest?: DisplayP
     sourceFingerprint: latest.sourceFingerprint,
     collectionState,
     sourceMissing: latest.identityAmbiguous,
+    // Preserve selection-time drift after refreshing the current source facts.
+    sourceChanged,
   };
 }
 
