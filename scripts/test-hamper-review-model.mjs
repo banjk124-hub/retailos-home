@@ -2,8 +2,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import ts from 'typescript';
 
-const source = fs.readFileSync('src/features/seasonal/hamper/reviewModel.ts', 'utf8');
-const javascript = ts.transpile(source, { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 });
+const compositionSource = fs.readFileSync('src/features/seasonal/hamper/compositionModel.ts', 'utf8');
+const reviewSource = fs.readFileSync('src/features/seasonal/hamper/reviewModel.ts', 'utf8');
+const compositionJavascript = ts.transpile(compositionSource, { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 });
+const reviewJavascript = ts.transpile(reviewSource, { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 })
+  .replace("import { summarizeComposition } from './compositionModel';", '');
+const javascript = compositionJavascript + '\n' + reviewJavascript;
 const model = await import('data:text/javascript;base64,' + Buffer.from(javascript).toString('base64'));
 
 function line(overrides = {}) {
