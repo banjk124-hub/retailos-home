@@ -741,3 +741,32 @@ The large commercial-card treatment from PR #409 is rolled back in this correcti
 2. Explicit runtime negative-case tests cover the Workspace eligibility guards and action-time source revalidation.
 3. Review current CI screenshots/geometry and traces; no forced/synthetic clicks or weakened business assertions.
 4. Merge only after automated gates pass. Physical-device and owner visual acceptance are separate post-merge checks owned by the user; they must not be claimed as completed by CI.
+
+
+## 17. Unified Hamper workflow — specification status 2026-12-24
+
+**Canonical baseline:** PR #425 merged into DEV main; merge commit `a3923dd13c77cf410b0e0f587d56d984c46cf9ba`. The PR established the two-entry Landing, Hamper tự chọn local-first foundation, Composition adapter, Review projection and source-change provenance handling. Its CI success is not physical-device acceptance.
+
+### 17.1 Binding owner direction
+
+- One employee workflow and one shared Hamper model.
+- Customer information is optional; skip = display-style Picked List presentation, customer selected/created = customer-style presentation.
+- One context may contain one or more Hamper configurations.
+- One Working State/Session, Review, Commit, cache and Realtime mechanism.
+- Customer identity remains separate from context identity.
+- Frontend derives presentation from committed data, not navigation state.
+
+### 17.2 Current stage status
+
+| Work item | Status | Evidence / next action |
+|---|---|---|
+| HMP-SPEC-01 Unified business workflow | **In progress** | Owner direction confirmed; complete lifecycle, field dictionary, calculations, resume and conversion contract still to be written/accepted |
+| HMP-SPEC-02 ED / View architecture | **Not started** | Design the unified Review/customer optionality/Hamper configuration/context summary journey |
+| HMP-SPEC-03 PCR-01 data/cache architecture | **Not started** | Audit current IndexedDB, Working State and Picked List ownership; define one cache/revision/event model |
+| HMP-SPEC-04 Commit/security contract | **Not started / gated** | Define idempotency, atomicity, employee/site authorization, PII, conflict, event replay and offline repair |
+| HMP-SPEC-05 implementation plan | **Not started** | Build only after specification gates close |
+| Runtime/backend implementation | **Blocked** | No new runtime branch/PR, IndexedDB migration, Supabase schema/RPC/RLS/Realtime write or Production change before owner approval |
+
+### 17.3 Status vocabulary
+
+Use the roadmap vocabulary consistently: **Documented**, **Owner-confirmed**, **Implemented**, **CI verified**, **DEV verified**, **Device accepted**, **Complete**. Do not collapse these states. A documented or owner-confirmed design is not implemented; CI is not physical-device acceptance; a merged PR is not feature completion.
