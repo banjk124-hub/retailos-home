@@ -528,7 +528,7 @@ async function runHamperJourney(
   await expect(review).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Về Hamper Kit' }).click();
-  const exitDecision = page.getByRole('dialog', { name: 'Rời không gian trưng bày?' });
+  const exitDecision = page.getByRole('dialog', { name: 'Rời không gian Hamper tự chọn?' });
   await expect(exitDecision).toBeVisible();
   expect(await exitDecision.evaluate((node) => node.contains(document.activeElement))).toBe(true);
   await page.keyboard.press('Shift+Tab');
