@@ -4,7 +4,7 @@ import { summarizeComposition } from './compositionModel';
 export type ReviewIssueSeverity = 'blocking' | 'warning' | 'info';
 export type ReviewIssueCode =
   | 'SOURCE_MISSING' | 'IDENTITY_AMBIGUOUS' | 'SOURCE_CHANGED' | 'SOURCE_UNVERIFIED'
-  | 'PRICE_UNRESOLVED' | 'QUANTITY_INVALID' | 'COLLECTION_NEEDS_RESOLUTION' | 'COMPOSITION_EMPTY';
+  | 'PRICE_UNRESOLVED' | 'QUANTITY_INVALID' | 'TOTAL_OVERFLOW' | 'COLLECTION_NEEDS_RESOLUTION' | 'COMPOSITION_EMPTY';
 export type ReviewIssue = {
   code: ReviewIssueCode;
   severity: ReviewIssueSeverity;
@@ -77,6 +77,11 @@ export function buildReview(lines: readonly CompositionLine[]): ReviewProjection
     }
   }
 
+  if (lines.length > 0 && summary.total === null && summary.unresolvedCount === 0 && summary.invalidQuantityCount === 0) {
+    issues.push(issue('TOTAL_OVERFLOW', 'blocking', null,
+      'Tổng giá trị vượt giới hạn tính toán an toàn.', 'Kiểm tra lại đơn giá và số lượng.'));
+  }
+
   const blockingCount = issues.filter((entry) => entry.severity === 'blocking').length;
   const warningCount = issues.filter((entry) => entry.severity === 'warning').length;
   return {
@@ -84,8 +89,9 @@ export function buildReview(lines: readonly CompositionLine[]): ReviewProjection
     lines: lines.map((line) => {
       const validQuantity = Number.isSafeInteger(line.quantity) && line.quantity > 0;
       const validPrice = line.unitPrice !== null && Number.isFinite(line.unitPrice) && line.unitPrice >= 0;
-      const lineTotal = line.sourceStatus === 'available' && validQuantity && validPrice
+      const candidateLineTotal = line.sourceStatus === 'available' && validQuantity && validPrice
         ? line.unitPrice! * line.quantity : null;
+      const lineTotal = candidateLineTotal !== null && Number.isFinite(candidateLineTotal) ? candidateLineTotal : null;
       return {
         rowId: line.rowId, name: line.name, quantity: line.quantity,
         unitPrice: line.unitPrice, lineTotal,
