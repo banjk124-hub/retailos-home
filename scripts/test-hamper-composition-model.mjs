@@ -3,10 +3,10 @@ import fs from 'node:fs';
 import ts from 'typescript';
 
 const source = fs.readFileSync('src/features/seasonal/hamper/compositionModel.ts', 'utf8');
-const javascript = ts.transpile(source, {
-  module: ts.ModuleKind.ESNext,
-  target: ts.ScriptTarget.ES2022,
-});
+const reconciliationSource = fs.readFileSync('src/features/seasonal/hamper/displayWorkingState.ts', 'utf8');
+const compilerOptions = { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 };
+const javascript = ts.transpile(source, compilerOptions)
+  + '\\n' + ts.transpile(reconciliationSource, compilerOptions);
 const model = await import('data:text/javascript;base64,' + Buffer.from(javascript).toString('base64'));
 
 function legacy(overrides = {}) {
@@ -62,6 +62,32 @@ const changed = model.adaptDisplayWorkingLine(legacy(), latest({
 }));
 assert.equal(changed.sourceStatus, 'changed');
 assert.equal(changed.unitPrice, 9000);
+
+// Integration regression: a catalog refresh reconciles the Working State first.
+// The updated price/fingerprint must not erase the fact that it changed after selection.
+const reconciled = model.reconcileWorkingLine(legacy(), latest({
+  sourceFingerprint: 'fp-2',
+  displayPrice: { effectiveUnitPrice: 9000 },
+}));
+assert.equal(reconciled.appliedUnitPrice, 9000);
+assert.equal(reconciled.sourceFingerprint, 'fp-2');
+assert.equal(reconciled.sourceChanged, true);
+assert.equal(model.adaptDisplayWorkingLine(reconciled, latest({
+  sourceFingerprint: 'fp-2',
+  displayPrice: { effectiveUnitPrice: 9000 },
+})).sourceStatus, 'changed');
+
+// The marker remains sticky across subsequent refreshes and JSON persistence.
+const restored = JSON.parse(JSON.stringify(reconciled));
+const reconciledAgain = model.reconcileWorkingLine(restored, latest({
+  sourceFingerprint: 'fp-2',
+  displayPrice: { effectiveUnitPrice: 9000 },
+}));
+assert.equal(reconciledAgain.sourceChanged, true);
+assert.equal(model.adaptDisplayWorkingLine(reconciledAgain, latest({
+  sourceFingerprint: 'fp-2',
+  displayPrice: { effectiveUnitPrice: 9000 },
+})).sourceStatus, 'changed');
 
 // Quantity and price invariants prevent a misleading total.
 const valid = model.adaptDisplayWorkingLine(legacy(), latest());
