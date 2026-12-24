@@ -44,6 +44,8 @@ assert.match(workspace, /workspaceRef/);
 assert.match(workspace, /data-hamper-reveal/);
 assert.match(workspace, /data-capability-card=\{item.id\}/);
 assert.match(workspace, /exitRecipes/);
+assert.match(workspace, /'self-selected': \[\{ opacity: 1, transform: 'none' \}/);
+assert.match(workspace, /data-capability-card=\{item\.id\}/);
 assert.match(workspace, /element\.getAnimations\(\)\.forEach\(\(animation\) => animation\.cancel\(\)\)/);
 assert.match(workspace, /scrollRef/);
 assert.match(workspace, /rail\.getBoundingClientRect\(\)/);
