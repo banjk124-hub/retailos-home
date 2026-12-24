@@ -40,6 +40,8 @@ export function adaptDisplayWorkingLine(
 
   if (latest?.identityAmbiguous) {
     sourceStatus = 'ambiguous';
+  } else if (legacy.sourceChanged) {
+    sourceStatus = 'changed';
   } else if (!latest) {
     sourceStatus = legacy.sourceMissing ? 'unverified' : 'missing';
   } else if (latest.sourceFingerprint !== legacy.sourceFingerprint) {
