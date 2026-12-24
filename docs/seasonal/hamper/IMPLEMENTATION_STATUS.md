@@ -770,3 +770,9 @@ The large commercial-card treatment from PR #409 is rolled back in this correcti
 ### 17.3 Status vocabulary
 
 Use the roadmap vocabulary consistently: **Documented**, **Owner-confirmed**, **Implemented**, **CI verified**, **DEV verified**, **Device accepted**, **Complete**. Do not collapse these states. A documented or owner-confirmed design is not implemented; CI is not physical-device acceptance; a merged PR is not feature completion.
+
+## 18. HMP-SPEC-01 detailed business contract — 2026-12-24
+
+A working contract has been added to HAMPER_SELF_SELECTED_FOUNDATION.md §12. It documents one workflow, optional Customer, Context → Hamper → Hamper Line, calculations, lifecycle states, resume, editing/deletion, commit eligibility, conversion and exception behavior.
+
+**Status: In progress / Owner review required.** The direction and core model are documented, but nine owner decisions remain open: Hamper naming; display Context naming; multi-Hamper display policy; existing Customer resume/new Context default; required Customer fields; duplicate matching; display-to-customer quantity behavior; Context vs Customer profile deletion; numeric limits/rounding. Do not mark HMP-SPEC-01 complete until these are resolved or explicitly deferred and the owner accepts the contract.
