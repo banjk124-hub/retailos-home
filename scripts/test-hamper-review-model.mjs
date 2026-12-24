@@ -70,3 +70,15 @@ assert.equal(empty.issues[0].code, 'COMPOSITION_EMPTY');
 assert.equal(empty.isLocallyReviewable, false);
 
 console.log('HMP-NEXT-02 Review projection and validation matrix passed.');
+
+const presentation = fs.readFileSync('src/features/seasonal/hamper/DisplayHamperPresentation.tsx', 'utf8');
+const workspace = fs.readFileSync('src/features/seasonal/hamper/DisplayHamperWorkspace.tsx', 'utf8');
+assert.match(presentation, /DisplayHamperDecisionPresentation platform=\{platform\} kind="review"/);
+assert.match(presentation, /reviewProjection\.summary/);
+assert.match(presentation, /reviewProjection\.issues\.map/);
+assert.match(presentation, /onBackdropDismiss=\{\(\) => void closeReview\(\)\}/);
+assert.match(workspace, /buildReview\(adaptDisplayWorkingLines\(lines, productById\)\)/);
+assert.match(workspace, /reviewProjection=\{reviewProjection\}/);
+assert.doesNotMatch(presentation.slice(presentation.indexOf('{reviewOpen &&'), presentation.indexOf('{exitPrompt &&')), /fetch\(|supabase|GenUI\./i);
+assert.match(presentation, /disabled>Commit chưa khả dụng/);
+console.log('HMP-NEXT-02 existing modal choreography boundary and projection-only rendering contract passed.');
