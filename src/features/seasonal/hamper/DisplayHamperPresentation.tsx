@@ -12,6 +12,7 @@ import { DisplaySearchDesktopResult, DisplaySearchMobileResult } from './Display
 import { DisplayHamperSessionPresentation } from './DisplayHamperSessionPresentation';
 import { DisplayHamperDecisionPresentation } from './DisplayHamperDecisionPresentation';
 import { calculateDisplayComposition } from './displayWorkingState';
+import type { ReviewProjection } from './reviewModel';
 import type {
   DisplayProduct,
   DisplayWorkingLine,
@@ -72,6 +73,7 @@ export interface DisplayHamperPresentationProps {
   detailUnavailable: boolean;
   addToHamper: () => void | Promise<void>;
   reviewOpen: boolean;
+  reviewProjection: ReviewProjection;
   closeReview: () => void | Promise<void>;
   exitPrompt: boolean;
   exitPromptMode: 'exit' | 'switch';
@@ -112,7 +114,7 @@ function DisplayHamperExperienceView({
   resumeSavedSession, discardInterruptedWorking, deleteSavedSession, deleteAllSavedSessions,
   detail, detailBackdropRef, detailDialogRef, closeProductDetail, detailQuantity,
   setDetailQuantity, addButtonRef, addAccepted, detailUnavailable, addToHamper,
-  reviewOpen, closeReview, exitPrompt, exitPromptMode, scopeId, resolveExitPrompt,
+  reviewOpen, reviewProjection, closeReview, exitPrompt, exitPromptMode, scopeId, resolveExitPrompt,
   scannerOpen, cameraLeaseRequest, handleScannerDetected, closeScanner,
 }: DisplayHamperPresentationProps) {
   // Every Detail exit trigger delegates to the Workspace lifecycle coordinator.
@@ -266,12 +268,18 @@ function DisplayHamperExperienceView({
       {reviewOpen && <DisplayHamperDecisionPresentation platform={platform} kind="review" dialogRef={reviewDialogRef} labelledBy="display-review-title" onBackdropDismiss={() => void closeReview()}>
           <button type="button" className="display-hamper__sheet-close" onClick={() => void closeReview()} aria-label="Đóng rà soát"><X size={18} /></button>
           <span>WORKING SESSION · REVIEW</span><h2 id="display-review-title">Rà soát Giỏ Hamper</h2>
-          <p>{itemCount} đơn vị · {lines.length} mặt hàng · {total === null ? 'Tổng chưa thể xác định' : money(total)}.</p>
-          <p>{lines.filter((line) => line.collectionState === 'needs-resolution' || line.sourceMissing).length} dòng còn trạng thái nguồn / thu gom cần xử lý.</p>
-          <div className="display-hamper__review-lines">{lines.map((line) => <div key={line.rowId}><span>{line.name} × {line.quantity}</span><b>{line.appliedUnitPrice === null ? 'Chưa rõ giá' : money(line.appliedUnitPrice * line.quantity)}</b></div>)}</div>
+          <p>{reviewProjection.summary.itemCount} đơn vị · {reviewProjection.summary.lineCount} mặt hàng · {reviewProjection.summary.total === null ? 'Tổng chưa thể xác định' : money(reviewProjection.summary.total)}.</p>
+          <p>{reviewProjection.blockingCount} vấn đề cần xử lý · {reviewProjection.warningCount} cảnh báo.</p>
+          <div className="display-hamper__review-lines">{reviewProjection.lines.map((line) => <div key={line.rowId}><span>{line.name} × {line.quantity}</span><b>{line.lineTotal === null ? 'Chưa thể tính' : money(line.lineTotal)}</b></div>)}</div>
+          {reviewProjection.issues.length > 0 && <div className="display-hamper__review-issues" aria-label="Kết quả kiểm tra">
+            {reviewProjection.issues.map((entry, index) => <p key={entry.code + ':' + (entry.rowId ?? 'composition') + ':' + index} data-review-severity={entry.severity}>
+              <strong>{entry.severity === 'blocking' ? 'Cần xử lý' : entry.severity === 'warning' ? 'Cảnh báo' : 'Thông tin'}</strong>
+              <span>{entry.message}</span><small>{entry.actionHint}</small>
+            </p>)}
+          </div>}
           <button type="button" className="display-hamper__secondary" onClick={() => void closeReview()}>Quay lại Giỏ Hamper</button>
           <button type="button" className="display-hamper__commit" disabled>Commit chưa khả dụng</button>
-          <small>Không giả lập thành công: commit cần trusted site scope và quyền ghi được xác thực phía server.</small>
+          <small>Đây là kết quả rà soát cục bộ, chưa phải phê duyệt nghiệp vụ hoặc xác nhận lưu/chia sẻ.</small>
         </DisplayHamperDecisionPresentation>}
 
       {exitPrompt && <DisplayHamperDecisionPresentation platform={platform} kind="exit" dialogRef={exitDialogRef} labelledBy="display-exit-title">
