@@ -149,7 +149,7 @@ export function HamperKitWorkspace({ onWorkspaceChange }: Props) {
         ornament: [{ opacity: .7, transform: 'scale(1) rotate(0deg)' }, { opacity: 0, transform: 'scale(.82) rotate(12deg)' }],
         footer: [{ opacity: .75, transform: 'none' }, { opacity: 0, transform: 'translate3d(0, 7px, 0)' }],
         'ready-made': [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(-16px, 6px, 0) scale(.97)' }],
-        display: [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(0, 16px, 0) scale(.97)' }],
+        'self-selected': [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translate3d(0, 16px, 0) scale(.97)' }],
 
       };
       const exitElements = Array.from(workspaceRef.current?.querySelectorAll<HTMLElement>('[data-hamper-reveal], [data-capability-card]') ?? []);
