@@ -188,3 +188,17 @@ Chưa chốt payload fields, database schema, RPC/API, RLS, event name, retentio
 - Customer order flow or fulfillment/warehouse workflow.
 - Final Hamper type taxonomy.
 - UI redesign of existing Search, Detail, Basket or motion behavior.
+
+
+## 10. Owner clarification — unified optional-customer workflow (2026-12-24)
+
+This technical contract remains the local Composition/Review foundation. Its former open-ended Business Context branching must now be interpreted under one workflow:
+
+- There is no separate Display vs Customer workflow selector.
+- Customer information is an optional step in the same workflow. Skipping it yields display-style presentation after commit; selecting/creating a customer yields customer-style presentation.
+- The same context model can contain one or more Hamper configurations. Each Hamper has its own product lines, quantity of identical physical Hampers, per-Hamper total and extended total; the context has configuration count, total physical count and overall bill.
+- Review is one continuous staged experience. Reopening Review must retain customer information and the active Hamper; it must not restart customer selection or ask for workflow type again.
+- Customer identity is distinct from Working Context identity. A customer can own multiple contexts over time.
+- These are owner-confirmed direction constraints, not permission to implement a schema or runtime before HMP-SPEC-01…05 are accepted.
+
+See [HAMPER_SELF_SELECTED_FOUNDATION.md](./HAMPER_SELF_SELECTED_FOUNDATION.md) for the canonical lifecycle, event, cache and specification gates.
