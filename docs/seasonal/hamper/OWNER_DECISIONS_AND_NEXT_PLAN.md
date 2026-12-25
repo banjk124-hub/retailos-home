@@ -11,10 +11,10 @@ This section supersedes the older Display/Customer split in this document, inclu
 - Customer information is optional. Skip means display-style presentation; selected/created customer means customer-style presentation.
 - One Hamper Context contains one or more Hamper configurations. A display context normally has one; a customer context may have several.
 - Customer identity is separate from Hamper Context identity; one customer may have multiple contexts over time.
-- One Working State/Session model, one Review journey, one Commit contract, one authoritative cache and one Realtime event mechanism.
+- One Working State/Session model, one Review journey, one Context Save/revision contract, one Hamper feature cache plus a committed Picked List replica, and one Realtime invalidation mechanism.
 - The frontend derives Picked List presentation from the committed context's optional customer reference. It does not infer business identity from local navigation state.
 - Customer continuation restores the same context and active Hamper; adding a new Hamper must not overwrite an existing one.
-- A committed display context may seed a customer context only through an explicit conversion/copy contract; the original committed record is not silently mutated.
+- Customer identity is resolved in Review before the first Context commit. Do not create a separate Display-to-Customer conversion/copy workflow.
 
 The new specification sequence is HMP-SPEC-01 Unified Business Workflow → HMP-SPEC-02 ED/View Architecture → HMP-SPEC-03 PCR-01 Data/Cache Architecture → HMP-SPEC-04 Commit/Security Contract → HMP-SPEC-05 Integrated Implementation Plan. Each stage has an explicit exit gate in [HAMPER_SELF_SELECTED_FOUNDATION.md](./HAMPER_SELF_SELECTED_FOUNDATION.md) §9. No runtime, IndexedDB or Supabase changes are authorized until the complete specification and plan are approved.
 
@@ -99,8 +99,8 @@ Catalog refreshes update the capability-owned source projection, never overwrite
 ### 3.2 Editing a committed Hamper
 
 1. Employee opens a committed record from Picked List/detail.
-2. System routes to Display or Customer capability based on the record's immutable capability kind.
-3. The capability loads the latest authoritative committed revision and creates a local edit Working State with `baseRevision`.
+2. System opens the same Hamper workspace for every Context; its optional Customer association controls the contextual presentation, not the workflow or runtime capability.
+3. The unified Hamper workspace loads the latest authoritative Context revision and creates a local Edit Working State with `baseRevision`.
 4. Employee adds/edits/removes lines locally. Picked List remains on the prior committed revision.
 5. On explicit commit, server validates the expected `baseRevision`, atomically stores the new revision, and returns authoritative identity/revision.
 6. Only after authoritative read-back does the local committed projection replace the prior Picked List revision and cleanup the matching Working State.
