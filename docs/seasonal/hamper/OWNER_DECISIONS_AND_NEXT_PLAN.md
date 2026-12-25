@@ -377,7 +377,7 @@ The Owner has resolved seven of the nine HMP-SPEC-01 decision points. The canoni
 - Required/optional fields for a new Customer: decide only after auditing the existing Customer dataset.
 - Numeric limits (configurations, physical quantity, product quantity) and monetary precision/rounding: decide only after auditing actual operational data.
 
-These open items are deliberate gates, not omissions to be filled by implementation assumptions. Customer deletion's technical cascade, authorization, audit and retention behavior also remains subject to HMP-SPEC-03/04. No runtime, IndexedDB, Supabase or Production implementation is authorized.
+These open items are technical gates, not omissions to be filled by implementation assumptions. Customer cascade deletion business scope is confirmed; transaction atomicity, server authorization, audit and non-PII sync-marker retention remain engineering requirements. Runtime proceeds after documentation merge, green exact-head CI and merged-main re-audit; Production remains excluded.
 
 ## Owner decision — editing an already committed Hamper (2026-12-25)
 
@@ -497,7 +497,7 @@ This is a preferred architecture direction, not a finalized schema or vendor loc
 
 Cloudflare Free is not unlimited: Workers/D1/DO/Queues have explicit daily CPU, request, row and storage limits. The design must measure actual usage, index queries, batch writes and provide a controlled upgrade path. Current reference limits: [Workers](https://developers.cloudflare.com/workers/platform/limits/), [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/), [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), [Durable Objects](https://developers.cloudflare.com/durable-objects/platform/limits/), [R2 pricing](https://developers.cloudflare.com/r2/pricing/). Supabase Free/Pro comparison: [Supabase pricing](https://supabase.com/pricing/).
 
-No runtime, schema, Worker, D1, Durable Object, Supabase, production or deployment changes are authorized by this decision.
+The documentation merge and subsequent DEV Runtime sequence are authorized after green exact-head CI and merged-main re-audit. This is not Production authorization and does not bypass provider/security gates.
 
 ## Owner correction — shared Free-tier portfolio and Context-driven orchestration (2026-12-25)
 
@@ -515,9 +515,9 @@ This correction supersedes any interpretation that Cloudflare must host all back
 
 ### Context-driven orchestration — binding Hamper behavior
 
-- The Local Working Context carries the employee's composition. Customer identity and destination are decided at final Review, after composition; the selected Customer/destination then remain stable within that Review flow unless the employee changes them.
-- If the employee skips all Customer identification and no existing Customer is selected, the Context remains anonymous/display-style. Requested budget is normally a per-Hamper reference value; it is not mandatory Customer data and may be left blank or adjusted according to the approved Review contract.
-- If the employee selects an existing Customer, preserve that Customer as the active Context association while the employee continues composing. Do not repeatedly ask which Customer this work belongs to.
+- The Local Working Context carries the employee's composition. Customer identity and destination are decided at final Review, after composition; preserve those decisions while the employee remains in Review unless explicitly changed.
+- If the employee skips all Customer identification and no existing Customer is selected, the Context remains anonymous. The common budget is request-level reference information and may be left blank.
+- Customer selection does not happen before product composition. If the employee changes Customer or destination in Review, preserve the exact composition and recalculate only the available routing choices.
 - At Review, present the relevant actions together: **create a new request/Context for this Customer** or **add the current composition to an existing eligible request/Context for the same Customer**. Show the available existing target(s) and their relevant summary so the employee can choose deliberately.
 - Do not silently append to an old request merely because the Customer matches. Customer identity and request destination are separate decisions. Do not silently create a new request if the employee intended to supplement an existing one.
 - If the employee changes the selected Customer or explicitly changes the destination, recalculate the available actions and show the new context choices. Otherwise preserve the current selection and do not repeat the question.
