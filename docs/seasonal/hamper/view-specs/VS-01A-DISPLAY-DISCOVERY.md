@@ -242,7 +242,7 @@ The cross-capability shared contract remains governed by Owner Decisions & Next 
 - minimal event metadata, no record payload/PII;
 - authoritative reread/reconciliation by ID, capability, revision and lifecycle;
 - expected base revision, no auto-merge;
-- explicit Customer detach, Customer cascade delete and one-Hamper delete; no user-facing Archive/Restore lifecycle;
+- explicit Customer detach, Customer cascade delete and one-Hamper delete; no user-facing Customer detach/delete lifecycle;
 - trusted employee identity and server-enforced operation authorization before authoritative writes; no branch/site partition or Customer PII dependency in this release.
 
 This VS-01A record does not authorize schema/RPC/RLS/Realtime implementation.
