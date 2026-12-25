@@ -802,7 +802,10 @@ A working contract has been added to HAMPER_SELF_SELECTED_FOUNDATION.md §12. It
 
 - Current Hamper scope is one internal store. Branch/site partitioning is not required; employee authentication/operation authorization remains.
 - Customer is deferred as a possible future extension and is not implemented or required by the current workflow. Customer fields, PII, matching, deletion and Customer UI/cache are not current blockers.
-- Quantity-aware stock feasibility is now a required Review/confirmation contract: aggregate demand = Σ(per-Hamper product quantity × configured Hamper count), aggregated by stable product identity across configurations. Insufficient/unknown/stale stock blocks confirmation with actionable UI feedback.
+- Quantity-aware stock feasibility is now a required Review/confirmation contract: aggregate demand = Σ(per-Hamper product quantity × configured Hamper count), aggregated by stable product identity across configurations. Insufficient/unknown/stale stock requires explicit acknowledgement and persistent committed exception evidence; it does not by itself block confirmation. Ambiguous product identity and invalid composition remain blockers.
 - No stock reservation, decrement or POS side effect is introduced.
 - SPEC-05 plan is documented in ROADMAP §12. Runtime, IndexedDB schema, Supabase/database, Realtime and Production work remain unimplemented and unauthorized pending explicit approval.
 - This document update is specification evidence only; it is not evidence of runtime implementation, CI pass or physical-device acceptance.
+
+
+> **Stock confirmation policy correction — 2026-12-25:** The previous status wording that treated insufficient/unknown/stale stock as a hard confirmation block is superseded. The target behavior is explicit acknowledgement, persisted with the committed Hamper revision and visible across devices. This is not stock reservation, decrement or purchase-order creation.
