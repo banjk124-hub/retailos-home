@@ -183,20 +183,20 @@ HMP-VS-01A — Display Hamper non-monetary discovery and composition foundation.
 
 ## 12. Owner decision baseline and next progress — 2026-12-18
 
-Latest owner decisions are captured in [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md). This is documentation/architecture only; no capability runtime, Hamper cache, database schema, RPC, RLS, Realtime channel or Worker has been implemented by this record.
+Historical status snapshot: this record described documentation/architecture work at the time it was written. The current Owner-approved sequence is documented at the end of this file and in [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md): merge after exact-head CI, re-audit merged DEV `main`, then begin DEV Runtime. This snapshot is not evidence that Runtime or remote persistence is already implemented.
 
 Superseded: the former 3-day Archive/Restore policy has been replaced by explicit Customer detach, cascading Customer delete and one-Hamper delete; committed Display/Customer records may be edited through a new revision; Picked List retains the old revision until authoritative commit/read-back; Seasonal ton-gia Derived Cache is the product source and Hamper owns the GIÁ BÁN HIỂN THỊ parser projection; all relevant Hamper product fields refresh incrementally on a new snapshot; Working State is retained on exit only after confirmation and resumed only by explicit choice; delivery focuses on Display then Customer and Ready-made is deferred. VS-00 is the creative-quality reference, not a template. VS-01/02 require independent ED/PCR-01 discovery, view specifications and interactive prototype acceptance before runtime UI.
 
-Next gate: finish cross-document reconciliation, then begin VS-01 Display discovery and prototype one View/flow/state at a time. CI success alone is not prototype, owner, runtime or device acceptance.
+Historical next gate, superseded by the unified workflow and current post-merge Runtime sequence. CI success alone is not prototype, owner, runtime or device acceptance.
 
 ## 9. HMP-VS-01A Display discovery — 2026-12-18
 
 - Canonical specification: [HMP-VS-01A — Display Business & Experience Discovery](./view-specs/VS-01A-DISPLAY-DISCOVERY.md).
 - Owner requirements have been consolidated for physical Display Hamper preparation, multi-field approximate search, direct barcode scan-to-detail, Bottom Sheet product detail, compact composition, applied price/discount/special-promotion rules, total formula, stock-zero collection resolution, commit-as-collection, edit confirmation only for new/changed lines, source snapshot updates and ED motion/feedback.
 - The specification includes the employee journey, experience opportunities, problem statements, PCR-01 implications and explicit unresolved design/technical questions.
-- **VS-01A state: Ready for owner review; not yet formally accepted/closed.**
+- **Historical VS-01A state at this snapshot:** Ready for owner review; later closed after PR #382 merge.
 - No runtime capability, Display feature cache, Working State implementation, Supabase schema/RPC/RLS/Realtime write, Worker or Production change is claimed by this documentation slice.
-- **Next gate:** owner review/acceptance of VS-01A. On acceptance, begin VS-01B Design Exploration, starting with product discovery and selection. Do not implement runtime UI before VS-01B/01C/01D/01E acceptance gates.
+- **Next gate:** owner review/acceptance of VS-01A. On acceptance, begin VS-01B Design Exploration, starting with product discovery and selection. This was the historical staged-design gate and is superseded by the current Owner-approved post-merge DEV Runtime sequence; each Runtime slice must still satisfy its own ED/PCR-01 and test gates.
 
 ## 10. HMP-VS-01B Design Exploration — 2026-12-18
 
@@ -204,7 +204,7 @@ Next gate: finish cross-document reconciliation, then begin VS-01 Display discov
 - First VS-01B artifact: [VS-01B-01 Product Discovery & Selection Exploration](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md).
 - Three discovery architectures are compared; existing scanner engine and Home presentation are separated; Seasonal-specific presentation reuse boundary is recorded.
 - Preliminary recommendation is Search-led Catalog, with a Desktop split-pane workbench experiment and scanner as a dedicated Seasonal subflow.
-- Owner direction is not yet selected. No runtime, dependency, cache, database, scanner-engine or Production change has been made.
+- Historical status at the time of this exploration: Owner direction was not yet selected. Later owner decisions supersede this statement; no Production or remote-persistence authorization is implied.
 
 
 ## 11. VS-01B owner direction update — 2026-12-18
@@ -779,9 +779,9 @@ Use the roadmap vocabulary consistently: **Documented**, **Owner-confirmed**, **
 
 A working contract has been added to HAMPER_SELF_SELECTED_FOUNDATION.md §12. It documents one workflow, optional Customer, Context → Hamper → Hamper Line, calculations, lifecycle states, resume, editing/deletion, commit eligibility, conversion and exception behavior.
 
-**Owner decision update — 2026-12-25:** Seven decisions are confirmed: (1) generated/editable Hamper name; (2) display Context name from Hamper name; (3) no-Customer Context normally one Hamper, without model lock; (4) employee chooses an existing Customer Context or creates a new Context; (5) phone is the primary Customer matching key; (6) employee confirms quantity when converting a display Hamper to a Customer copy; (7) deleting a Customer covers the profile and all related Contexts.
+**Historical decision snapshot — superseded:** the former Display-to-Customer conversion/copy step and quantity confirmation during conversion no longer apply. The current unified workflow resolves optional Customer identity at final Review; an employee may create a new Customer association from consultation details or select an existing committed Customer grouping, then choose a new Context or an eligible existing Context.
 
-**Still open:** required/optional fields for new Customer pending audit of existing Customer data; numeric limits and monetary precision/rounding pending audit of actual operational data. The technical deletion cascade, authorization, audit and retention rules remain HMP-SPEC-03/04 gates. HMP-SPEC-01 remains **In progress / Owner review required**; do not mark complete or treat as implementation approval.
+**Current open gates:** define fields from employee-entered consultation needs and audit any existing committed Customer-associated Picked List records/phone-primary matching behavior; numeric limits and monetary precision/rounding require operational evidence. Deletion authorization, atomicity, audit and non-PII marker retention remain engineering gates. The current integrated specification and staged Runtime sequence are governed by HMP-SPEC-05 and the latest Owner Decisions.
 
 ## HMP-SPEC-01 owner decision update — committed Hamper editing (2026-12-25)
 
@@ -789,7 +789,7 @@ A working contract has been added to HAMPER_SELF_SELECTED_FOUNDATION.md §12. It
 
 **Target behavior documented, not implemented:** Realtime announces another employee's commit; the receiving device fetches the latest affected Context and reconciles it with local edits. Non-conflicting changes are preserved/merged, overlapping or structurally incompatible changes require employee review, affected totals are recalculated, and Save performs a final expected-revision check. Stale commits must be rejected, never overwrite newer data.
 
-**Status impact:** HMP-SPEC-01 records the owner decision. PCR-01 §12 now documents logical cache separation, three-way merge/conflict scopes, event/cursor recovery, offline/multi-tab and deletion safety. HMP-RD-04 §14 documents the logical atomic Save/security, idempotency, event publication, Customer aggregate deletion and uncertain-outcome contract. Physical schema, trusted site/permission mapping, Customer PII/retention and actual DEV contract reconciliation remain open. No runtime, IndexedDB, Supabase or Production implementation is included or authorized.
+**Status impact:** HMP-SPEC-01 records the owner decision. PCR-01 §12 now documents logical cache separation, three-way merge/conflict scopes, event/cursor recovery, offline/multi-tab and deletion safety. HMP-RD-04 §14 documents the logical atomic Save/security, idempotency, event publication, Customer aggregate deletion and uncertain-outcome contract. Physical schema, trusted employee/operation permission mapping, Customer field privacy/retention and actual DEV contract reconciliation remain open. Runtime begins after documentation merge and merged-main audit; remote persistence/provider and Production remain gated.
 
 ## 25. Committed Hamper edit/reconciliation contract — documentation status (2026-12-25)
 
@@ -803,10 +803,10 @@ A working contract has been added to HAMPER_SELF_SELECTED_FOUNDATION.md §12. It
 ## 31. SPEC-05 scope correction and implementation status — 2026-12-25
 
 - Current Hamper scope is one internal store. Branch/site partitioning is not required; employee authentication/operation authorization remains.
-- Customer is an optional association in the current unified workflow, not a separate capability. Customer field requirements, PII, matching, deletion and persistence remain specification gates; the anonymous path must remain usable without Customer information.
+- Customer is an optional association in the current unified workflow, not a separate capability. Customer is optional and entered by employees at final Review; no external Customer master/feed is assumed. Existing committed Customer-associated Picked List records and phone-primary matching behavior require audit if present; privacy/retention applies only to fields actually collected. The anonymous path remains valid.
 - Quantity-aware stock feasibility is now a required Review/confirmation contract: aggregate demand = Σ(per-Hamper product quantity × configured Hamper count), aggregated by stable product identity across configurations. Insufficient/unknown/stale stock requires explicit acknowledgement and persistent committed exception evidence; it does not by itself block confirmation. Ambiguous product identity and invalid composition remain blockers.
 - No stock reservation, decrement or POS side effect is introduced.
-- SPEC-05 plan is documented in ROADMAP §12. Runtime, IndexedDB schema, Supabase/database, Realtime and Production work remain unimplemented and unauthorized pending explicit approval.
+- SPEC-05 plan is documented in ROADMAP §12. Runtime and IndexedDB work remain unimplemented until the approved post-merge main audit. DEV Runtime is owner-authorized after that audit; remote persistence/schema/provider and Production remain separately gated.
 - This document update is specification evidence only; it is not evidence of runtime implementation, CI pass or physical-device acceptance.
 
 
@@ -827,9 +827,9 @@ A working contract has been added to HAMPER_SELF_SELECTED_FOUNDATION.md §12. It
 | Removal operations | Gỡ Customer preserves Hamper data; Xóa Customer cascades; Xóa Hamper removes only the selected Hamper | Owner-confirmed business semantics; server-side permissions, atomicity and non-PII sync-marker retention remain engineering gates |
 | PCR-01 | Current single-cache/Context model documented; historical topology being reconciled | Complete source/data/cache compatibility audit |
 | SPEC-04 | Business/security behavior documented | Verify AUTH, atomicity, idempotency, read-back and event recovery |
-| SPEC-05 | Draft implementation plan documented | Complete ED/PCR-01 alignment and explicit Owner approval |
+| SPEC-05 | Integrated implementation plan documented and Owner-directed sequence confirmed | Begin DEV Runtime after exact-head CI, merge and merged-main audit |
 
-**Implementation boundary:** documentation only. No runtime, IndexedDB, Supabase, Worker, Realtime or Production changes. PR merge and implementation remain separate approval gates. Exact-head CI status must be checked from the current PR head; a prior run is not evidence for later commits.
+**Historical implementation boundary:** the earlier documentation slice made no runtime, IndexedDB, Supabase, Worker, Realtime or Production changes. Current sequence: exact-head CI → documentation merge → merged-main source/migration/test re-audit → DEV Runtime. Remote persistence/provider and Production remain separately gated.
 
 
 ## Owner correction — unified Customer-first Hamper Context with optional Customer identity (2026-12-25)
