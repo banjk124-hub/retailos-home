@@ -199,3 +199,17 @@ The unified workflow decisions in [HAMPER_SELF_SELECTED_FOUNDATION.md §12.13](.
 - Numeric limits and monetary precision/rounding remain open pending audit of actual operational data.
 
 Historical Gift Set/Display rules in this file remain applicable only where they do not conflict with this unified model; do not silently import legacy Customer fields as mandatory fields.
+
+## 8. Owner-confirmed editing of a committed Hamper — 2026-12-25
+
+Editing an existing Hamper from Picked Hamper List follows **direct-edit behavior (Option B) with local-cache isolation**:
+
+- The employee opens the latest committed Hamper into a local working copy/cache and edits that copy. The shared/authoritative record is not changed while the employee is working.
+- Only an explicit Save may update the committed Hamper. Save must validate the expected revision so an older working copy cannot overwrite a newer commit.
+- Realtime is a lightweight change notification/invalidation signal only. It does not transmit or write the business payload and does not replace the employee's local working copy.
+- If another employee commits while this employee is editing, notify the employee, fetch the latest affected Context and reconcile it with the local edits.
+- Preserve local edits and automatically accept only non-conflicting changes. Same-field/line or dependent structural changes are shown as conflicts for employee review.
+- Recalculate affected Hamper and Context totals after reconciliation. Require a final revision check at Save; if a newer commit has arrived, reconcile again before saving.
+- Never silently discard local work, silently choose a conflicting value, or allow a stale save to overwrite a newer committed revision.
+
+This is a target contract for HMP-SPEC-03/04, not evidence that editing, remote persistence or Realtime is implemented. It does not authorize runtime or Supabase changes.
