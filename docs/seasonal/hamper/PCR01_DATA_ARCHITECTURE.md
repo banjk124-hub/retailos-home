@@ -419,7 +419,7 @@ A numeric total is complete only if every selected line has a safe applied unit 
 - Zero or negative quantity: **Hết hàng**; never expose bare 0 as employee-facing availability.
 - Null/unknown source quantity remains **Tồn chưa rõ** (or equivalent unknown state), never silently available or out of stock.
 - Search Result and Product Detail use the same source snapshot and semantic state.
-- This is read-only snapshot information. It does not reserve, decrement or guarantee stock at collection. Zero blocks new Add; a selected line later reconciles through the existing collection-resolution contract.
+- This is read-only snapshot information. It does not reserve, decrement or guarantee stock at collection. Zero/negative/unknown is an availability exception, not an Add prohibition: an employee may select planned demand. Review requires explicit acknowledgement of shortage/unknown before Commit; unresolved identity/source rows still block selection.
 
 ### 15.4 Data changes and feedback
 
@@ -503,14 +503,14 @@ Realtime is a prompt to check for change, not a durable queue and not authoritat
 ### 12.6 Deletion and tombstone safety
 
 - A committed Context deletion is a distinct authorized mutation with its own expected revision, idempotency and audit contract.
-- Customer deletion is outside the current release. Do not implement a Customer aggregate or cascade. Any future Customer capability requires a separate owner-approved specification and privacy/security gate.
+- Customer deletion is an owner-confirmed current business operation: it deletes the Customer and all Hamper data belonging to that Customer after explicit employee confirmation. The authoritative transaction must be atomic, revision-checked, idempotent and server-authorized; offline replicas must not resurrect the deleted aggregate.
 - Deletion advances a durable lifecycle revision/change position and leaves sufficient tombstone/retention metadata to prevent an offline replica or stale Edit Working State from resurrecting the record.
 - Any editor of the deleted Context receives a clear deleted/access-changed outcome. It may not Save a stale revision or silently recreate the Context. A separate explicit copy/new-Context action is required if business later authorizes it.
 - Physical purge timing, legal retention, audit fields and recovery policy remain privacy/legal/security gates; a tombstone is not permission to retain PII indefinitely.
 
 ### 12.7 Explicitly unresolved implementation decisions
 
-This contract does not select physical IndexedDB stores, SQL table names, RPC names, event provider, cursor storage format or retention duration. HMP-SPEC-04 must close trusted employee/Owner authorization for the single-store boundary, atomic Context revision enforcement, idempotency, recoverable post-commit invalidation, Archive target/retention/purge behavior and uncertain-outcome recovery. Customer PII, branch/site partitioning and Customer deletion are not current-release gates. HMP-SPEC-05 must turn the accepted contract into implementation slices and tests. No runtime or backend changes are authorized.
+This contract does not select physical IndexedDB stores, SQL table names, RPC names, event provider, cursor storage format or retention duration. HMP-SPEC-04 must close trusted employee/Owner authorization for the single-store boundary, atomic Context revision enforcement, idempotency, recoverable post-commit invalidation, non-PII tombstone/change-feed retention and uncertain-outcome recovery. Customer/Context/Hamper deletion semantics are owner-confirmed; server authorization, atomicity and recovery remain implementation gates. Customer identity is entered by employees at final Review when needed; no external Customer master/feed is assumed. HMP-SPEC-05 turns the accepted contract into implementation slices and tests. Runtime implementation starts only after documentation merge and merged-main source/migration/test re-audit; remote persistence remains gated by trusted authorization and provider/capacity decisions.
 
 ### 12.8 Employee-visible states and acceptance scenarios
 
