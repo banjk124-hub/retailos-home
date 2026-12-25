@@ -515,7 +515,7 @@ This correction supersedes any interpretation that Cloudflare must host all back
 
 ### Context-driven orchestration — binding Hamper behavior
 
-- Context carries the employee's current working intent, selected Customer (if any), and whether the employee is creating a new request or continuing an existing request. This is a business interaction state, not a new separate workflow type.
+- The Local Working Context carries the employee's composition. Customer identity and destination are decided at final Review, after composition; the selected Customer/destination then remain stable within that Review flow unless the employee changes them.
 - If the employee skips all Customer identification and no existing Customer is selected, the Context remains anonymous/display-style. Requested budget is normally a per-Hamper reference value; it is not mandatory Customer data and may be left blank or adjusted according to the approved Review contract.
 - If the employee selects an existing Customer, preserve that Customer as the active Context association while the employee continues composing. Do not repeatedly ask which Customer this work belongs to.
 - At Review, present the relevant actions together: **create a new request/Context for this Customer** or **add the current composition to an existing eligible request/Context for the same Customer**. Show the available existing target(s) and their relevant summary so the employee can choose deliberately.
@@ -533,7 +533,7 @@ This correction does not authorize runtime, schema, Worker, D1, Supabase, Realti
 
 ## Context-driven orchestration — lifecycle and runtime continuation
 
-The latest binding routing behavior is specified in [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md). Preserve selected Customer while composing; Review offers new Context or explicit supplement to an eligible Context for that same Customer. Supplement does not silently merge product lines. Supplement append-as-new-configuration is confirmed. The current lifecycle uses explicit detach/delete rather than Archive/Restore. Conflict reconciliation and final-state synchronization are owner-confirmed target behavior; engineering details and provider/security gates are specified in HMP-SPEC-06 and PCR-01. Runtime source audit confirms these behaviors are not yet implemented.
+The latest binding routing behavior is specified in [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md). Customer is selected at final Review; preserve the composition when Customer or destination changes. Review offers a new Context or explicit supplement to an eligible Context for the selected Customer. Supplement does not silently merge product lines. Supplement append-as-new-configuration is confirmed. The current lifecycle uses explicit detach/delete rather than Archive/Restore. Conflict reconciliation and final-state synchronization are owner-confirmed target behavior; engineering details and provider/security gates are specified in HMP-SPEC-06 and PCR-01. Runtime source audit confirms these behaviors are not yet implemented.
 
 
 ## Confirmed owner decision — supplement adds a new configuration (2026-12-25)
@@ -548,7 +548,7 @@ Binding invariants:
 5. A stale revision, changed lifecycle state, failed eligibility read or unknown Save outcome preserves the exact local composition and requires reconciliation; never redirect or retry as a second logical append.
 6. Editing an existing committed configuration remains a separate Option B local Edit Working State + explicit Save flow. Any three-way merge used to reconcile concurrent edits is not supplement semantics and must not be reused to merge a new composition into an existing configuration.
 
-This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not approve implementation, schema, provider, authorization, archive-target or deployment choices. Those remain governed by the full specification and owner approval gate.
+This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not approve implementation, schema, provider, authorization, delete permission, provider or deployment choices. Those remain governed by the full specification and owner approval gate.
 
 
 ## Owner-confirmed Runtime decisions — 2026-12-25
