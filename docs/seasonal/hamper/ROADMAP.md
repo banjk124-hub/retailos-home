@@ -272,3 +272,11 @@ Exact-head CI #4501 passed on `6e5cd84ec59f0fa1c9ea4bf2e60adabdd15501d5`. This i
 Seven decisions are now Owner-confirmed: generated/editable Hamper name; display Context name from Hamper name; normally one but not model-locked for no-Customer Context; explicit choice of existing Customer Context or new Context; phone as primary matching key; employee confirmation of quantity during display-to-customer conversion; and Customer deletion covering the profile plus all related Contexts.
 
 Two decisions remain open pending evidence: (1) required Customer fields after auditing the existing Customer dataset; (2) numeric limits and monetary precision/rounding after auditing actual operational data. HMP-SPEC-01 remains in progress and is not yet an approved implementation baseline.
+
+## HMP-SPEC-01 decision update — committed Hamper editing (2026-12-25)
+
+Owner confirmed direct editing (Option B) for a Hamper already in Picked Hamper List, with a strict local-cache boundary: edit locally; update the authoritative committed record only on explicit Save.
+
+The target flow is: open latest committed revision → edit local working copy → receive change notification if another employee commits → fetch latest affected Context → reconcile local intent with latest committed data → employee resolves true conflicts → final expected-revision check → explicit Save. Realtime is notification/invalidation only. Non-conflicting changes may be reconciled automatically; overlapping or structurally incompatible changes require employee review. Totals are recalculated from the reconciled composition.
+
+HMP-SPEC-03/04 must define field/line merge scopes, revision enforcement, event replay and offline recovery, cache representation, authorization and uncertain-save handling. No runtime/backend implementation is authorized by this decision.
