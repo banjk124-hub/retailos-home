@@ -819,7 +819,7 @@ A working contract has been added to HAMPER_SELF_SELECTED_FOUNDATION.md §12. It
 | Workstream | Current state | Remaining gate |
 |---|---|---|
 | Business scope | Owner-confirmed: one store, one custom Hamper workflow, optional Customer association at Review | Do not split Display and Customer into separate workflows/caches; no branch/site partitioning |
-| Shared permissions | All active employees may view/create/edit; delete permissions require explicit server-side authorization design | Verify actual DEV AUTH identity/role source and server-side enforcement |
+| Shared permissions | All active employees may view/create/edit and perform Gỡ/Xóa; destructive actions require explicit confirmation and server-side authorization design | Verify actual DEV AUTH identity/role source and server-side enforcement |
 | Context/save model | Documented: Context is transaction/revision unit; atomic Save covers all Hamper configurations and Product Lines | Verify server transaction and expected-revision enforcement |
 | Multi-employee editing | Owner-confirmed target: Realtime notice, preserve local edits, reconcile non-overlap, employee resolves conflicts | Implementation and two-device acceptance not started |
 | Stock | Owner-confirmed: daily snapshot; aggregate demand; shortage/unknown acknowledgement, no reservation/decrement | Verify publication identity/freshness and current runtime behavior |
