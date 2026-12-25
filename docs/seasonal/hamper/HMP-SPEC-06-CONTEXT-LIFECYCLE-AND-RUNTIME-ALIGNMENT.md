@@ -1,7 +1,7 @@
 # HMP-SPEC-06 — Context Lifecycle, Request Routing & Runtime Alignment
 
 **Status:** Owner-confirmed business and interaction rules for Context presentation, deletion, commit batching, conflict reconciliation and final-state synchronization; technical contracts and provider/security decisions remain subject to source audit and implementation design.  
-**Baseline audited:** PR #426 is merged; DEV `main` source re-audited at `a79b601440e411267402ea21d31bb331239633e7` (exact-main CI #4938 SUCCESS). Documentation branch head `7f18499ab52399dc4922cacac289645a30255a00` is historical.  
+**Baseline audited:** PR #428 is merged; DEV `main` re-audited at `385c0abb7311d5b71f1c0f819bfee444796463bf` (exact post-merge CI #4960 SUCCESS). Earlier PR #426 and documentation-branch SHAs are historical.  
 **Scope:** One internal store, one employee-led Hamper workflow, optional Customer association, Context lifecycle and routing, and current runtime alignment.  
 **Delivery boundary:** PR #426 is merged and its exact merged DEV `main` has been re-audited. The Owner explicitly authorized DEV Runtime implementation on 2026-12-25. Runtime work must start from the verified merged `main`; Production remains out of scope. Provider/security/transaction gates still apply before authoritative remote writes.
 
@@ -391,3 +391,10 @@ Execution requirements:
 - Provider/schema/RPC/RLS/Realtime changes remain gated by the read-only source/provider audit and approved technical contracts. No Production changes.
 
 This authorization supersedes historical stop wording that prohibited all Runtime implementation before the documentation branch was merged. It does not waive the remaining technical gates in §§10–11.
+
+
+## 13. Post-PR #428 source re-audit and R1 binding — 2026-12-26
+
+The runtime still uses one flat Display Working State/Basket and the single-Gift-Set compatibility adapter. The multi-Gift-Set calculation model is not yet a persisted Context editor. PR #428 added the pure snapshot stock model, but not the Review consumer. R1 connects that model to the existing Review surface using the ready Display projection of the current Seasonal release/date.
+
+R1 acknowledgements are transient to the active Review and reset when evidence or Review lifecycle changes. They do not persist as committed stock evidence and do not enable Commit. The future Context Save must atomically persist full snapshot-bound evidence plus acknowledgement actor/time and committed revision. Customer/destination routing, Context/Gift Set persistence, Save, Picked List and synchronization remain subsequent dependency-ordered slices. No provider/schema/Production change is included.

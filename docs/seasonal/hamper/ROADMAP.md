@@ -442,3 +442,13 @@ Next execution sequence:
 7. Validate with automated failure/concurrency/offline tests and physical iOS/Android acceptance.
 
 Each Runtime slice must be planned and reviewed jointly through business rules, PCR-01 data/cache behavior and ED experience/state behavior. Runtime must not be built as isolated UI followed by data retrofit. Production and paid-tier dependencies remain excluded.
+
+
+## 2026-12-26 — Post-merge main audit and operational slice pointer
+
+- DEV main after PR #428: `385c0abb7311d5b71f1c0f819bfee444796463bf`; exact post-merge CI #4960 passed.
+- The verified KEEP / UPGRADE / REPLACE / ADD / DEFER inventory and cost constraints are recorded in `HMP-RUNTIME-IMPLEMENTATION-PLAN.md` §9.
+- R1 connects snapshot-bound stock assessment to the existing local Review, with per-product shortage/identified-unknown acknowledgement and evidence-key invalidation. Acknowledgement remains ephemeral; Commit remains disabled.
+- R2 is Context/Gift Set Working State and safe IndexedDB migration; replace flat-only ownership in one loss-safe migration, not by adding a parallel store/editor beside the old Basket.
+- Runtime slices proceed directly from owner-confirmed specifications; no prototype approval gate. ED and PCR-01 are updated alongside each source slice.
+- Provider and remote commit work remains gated by a single authoritative writer proof, whole-RetailOS Free-tier comparison, authorization, CAS/idempotency, backup/restore and unknown-outcome recovery. Production remains separately gated.

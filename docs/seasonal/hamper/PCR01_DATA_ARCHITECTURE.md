@@ -3,10 +3,10 @@
 > **Binding owner scope — 2026-12-25 (superseded by the unified Customer-first correction at the end of this document):** One internal store, one custom Hamper workflow, one Context model and one Hamper feature cache. Customer is an optional Context association resolved at Review; it is not a separate workflow/cache. Anonymous Contexts remain valid. Customer fields, matching and PII persistence remain subject to data/privacy audit. Branch/site partitioning and cross-branch inventory are out of scope. The existing Display workspace is the current runtime foundation, not a separate business workflow or a separate committed-record type. Picked Hamper List remains the committed projection; local composition/editing remains employee-scoped Working State. Ready-made is a separate deferred capability and must not be allowed to split or fork the custom Hamper workflow. This binding scope supersedes conflicting capability counts, cache tables, flow diagrams and Customer/branch gates in this document until a future owner-approved scope change.
 
 
-**Status:** Target architecture documented; no Hamper runtime cache, schema, RPC or Supabase feature object is implemented.  
+**Status:** Seasonal-derived Hamper projection and local Working State/Working Sessions are implemented. The pure Context stock assessment model is connected to local Review through R1; authoritative Context persistence, Picked List replica and cross-device business synchronization remain unimplemented.  
 **PCR standard:** `docs/ai-context/PCR_01_PROGRESSIVE_CONTENT_REVEAL.md` v1.2.  
 **Data Platform authority:** `docs/retailos-data/README.md`, `SYSTEM.md`, `DATA_MAP.md`, `LIFECYCLE.md`.  
-**Current main baseline:** `d5851db6043f1f8f7528fda0532413ecf3bbf945`.
+**Verified DEV main after PR #428:** `385c0abb7311d5b71f1c0f819bfee444796463bf`; exact post-merge CI #4960 (`51861712666`) passed.
 
 ## 1. Architectural objective
 
@@ -18,7 +18,7 @@ The architecture must preserve:
 - Ready-made's distinct upstream supplied-kit source only if/when that deferred capability is separately approved;
 - transient uncommitted work distinct from committed business records;
 - one committed-record replica for the picked list;
-- authoritative Supabase commit and post-commit cross-device invalidation/reconciliation;
+- one authoritative provider commit and post-commit cross-device invalidation/reconciliation. Compare Cloudflare Workers/D1 and Supabase Postgres/Auth/Realtime/Storage by capability and whole-RetailOS Free-tier headroom; no vendor is preselected for the Hamper business store. One authoritative writer per domain; no dual-write;
 - PCR-01 LKG, idempotency, silent background processing and localized content updates.
 
 This document defines logical contracts, not SQL table names, IndexedDB store names, RPC names, API endpoints or an approved migration.
@@ -851,3 +851,13 @@ Acknowledgement is valid only for the exact assessment key. Any change to source
 Selection-time `stockAtSelection` remains provenance only and is never used for current Review availability. This model does not reserve/decrement stock and does not imply inventory commitment.
 
 **Implementation boundary:** `contextStockReviewModel.ts` implements the pure assessment/key contract. It is not yet connected to Review UI, Working Context persistence or remote Save. The acknowledgement state must remain local to the active Review until an approved authoritative Save contract defines its persisted representation. No provider schema/RPC/Realtime or Production change is implied.
+
+
+## R1 runtime realization — Review stock exceptions (2026-12-26)
+
+- Review demand is derived from the active composition projection, never stored as a separately editable inventory fact.
+- The comparison source is the ready Display projection of one exact Seasonal release/date. It carries `rowId`, source fingerprint and parsed stock. `stockAtSelection` is provenance only and is not read for current feasibility.
+- Sufficient stock needs no acknowledgement. Shortage and identified unknown stock require a per-product explicit acknowledgement. Missing snapshot, invalid demand, unresolved/conflicted identity and duplicate source `rowId` remain unacknowledgeable.
+- Assessment keys bind stable row identity, current fingerprint, release/date, aggregate required quantity, observed stock and state. The Review acknowledgement cycle resets when this evidence changes.
+- The checkbox is transient Review state only. It is not saved as Context evidence and cannot enable Commit. The future authoritative Save must store immutable evaluation evidence, acknowledgement actor/time and committed revision under §12.9.
+- R1 does not change IndexedDB version, migrate `collectionState`, add a business provider/API/schema, reserve/decrement stock or implement multi-Gift-Set persistence.
