@@ -932,3 +932,12 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - CI #4944 on 9999a5 failed in HMP-NEXT-02 because the concatenated pure-model test harness found duplicate top-level helper name issue in reviewModel and contextReviewModel.
 - Context helper renamed to contextIssue to keep module symbols distinct in the test harness. No business rule or persisted data contract changed.
 - Exact-head CI must be rerun after this correction; no Runtime deployment or remote data change occurred.
+
+
+## 2026-12-25 — Context Review verified; stock Add gate correction in progress
+
+- Context/Gift Set Review source commit 571bc47 and test-contract corrections through 66f627b are on Draft PR #427, based on DEV main a79b601 (PR #426 merged).
+- Exact-head CI #4945: SUCCESS. Preflight, TypeScript/Production Build, Cloudflare Auth/Data contracts, Responsive/Runtime evidence, IndexedDB/recovery and Hamper browser tests passed.
+- Context Review drives active Basket totals and issue counts from the same latest-source projection and renders Review grouped by Gift Set. Multi-Gift-Set persistence/editor remains pending.
+- Current source slice removes the legacy stock-based Add gate from Workspace, Search Quick Add and Detail Add. Zero/negative/unknown stock remains truthfully displayed and selectable as planned demand; exact source identity is revalidated at click time. PCR-01, ED and historical view-spec notes are synchronized in this slice.
+- Exact-head CI for the stock eligibility correction is pending. No Supabase schema, D1, Worker, secret, Production resource or remote Hamper record was changed.

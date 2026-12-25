@@ -815,3 +815,13 @@ The first executable Context Review slice is implemented in src/features/seasona
 - Context total and product-unit total are extended by physical quantity. Per-Hamper totals remain visible alongside extended Gift Set totals.
 - The current UI adapter maps the existing flat Working Basket to one draft Gift Set with physical quantity 1. Multi-Gift-Set persistence/editor and stock assessment are subsequent slices; this commit does not claim those features complete.
 - Review remains local-only. Commit is disabled; no database schema, RPC, Worker or remote data write is introduced.
+
+
+## Runtime binding — stock is not Add eligibility (2026-12-25)
+
+- Search Quick Add and Product Detail Add accept a product when the exact Seasonal source row exists and its identity is unambiguous. The current stock value does not decide whether planned demand may be recorded.
+- Stock > 0 is displayed as available; stock <= 0 is displayed as out of stock; null/unusable stock is displayed as unknown. Zero, negative and unknown stock remain selectable planned demand.
+- Add re-resolves the exact source row at action time and stores the latest selection-time source facts. This does not assert that stock is available or physically collected.
+- Ambiguous identity or a missing/unresolvable source row remains a hard Add blocker.
+- Stock shortage/unknown acknowledgement is a separate final-Review requirement. It must be bound to the exact evaluated snapshot and committed revision; this Add correction does not implement or bypass that acknowledgement.
+- Runtime acceptance: known zero, negative and unknown stock can be added from Search; zero/unknown can be added from Detail; ambiguous identity remains disabled; a stale positive result whose source becomes zero before click is accepted with stockAtSelection=0 from the latest source row.

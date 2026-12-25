@@ -273,3 +273,8 @@ Implementation: [PR #396](https://github.com/banjk124-hub/retailos-home/pull/396
 - Exact-head CI [#4501](https://github.com/banjk124-hub/retailos-home/actions/runs/50513626633) passed on `6e5cd84ec59f0fa1c9ea4bf2e60adabdd15501d5`, including preflight, TypeScript/production build, Cloudflare Auth/Data Worker tests, responsive/runtime evidence, IndexedDB/recovery tests and Hamper geometry evidence.
 - This closes the automated ED-04A/B/C implementation checks only. Physical iOS Safari/Android Chrome, VoiceOver/TalkBack, complete keyboard/focus and owner visual acceptance remain open. Tablet remains review-required.
 - No production deployment, database/data-contract change, Working State schema change or business-rule change is included.
+
+
+## ED binding correction — availability status versus Add eligibility (2026-12-25)
+
+The earlier ED-04C statement that unknown/zero stock disables Add is superseded. Availability is communicated by the stock status itself; Add remains enabled for positive, zero, negative and unknown stock when source identity is unambiguous. The action is disabled only for missing/unresolvable source or ambiguous identity. Review must later require explicit snapshot-bound acknowledgement for shortage/unknown stock. This correction does not imply physical collection or reservation.

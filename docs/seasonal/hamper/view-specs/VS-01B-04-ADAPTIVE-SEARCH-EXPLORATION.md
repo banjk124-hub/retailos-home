@@ -318,3 +318,8 @@ Source: https://developer.apple.com/design/human-interface-guidelines/accessibil
 - **Non-claims:** no authoritative Hamper commit, stock reservation/decrement, POS integration, cross-device Working State sync, backend write or Production deployment is included.
 
 The historical exploration and proposed-prototype sections above explain the original design rationale. They must not be read as the current implementation status; §12 is the current disposition.
+
+
+## Superseding eligibility rule — stock is not an Add gate (2026-12-25)
+
+The earlier statements in this exploration that zero stock blocks Add, or that known zero/negative stock is ineligible at action time, are superseded by the binding PCR-01 and Runtime contract. Positive, zero, negative and unknown stock remain selectable as planned demand when the exact source row exists and identity is unambiguous. Stock remains a truthful availability signal; shortage/unknown requires explicit final-Review acknowledgement. This does not mean the item is available, collected, reserved or decremented.

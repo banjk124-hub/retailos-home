@@ -297,3 +297,14 @@ The implementation on PR #419 follows these decisions:
 ### 13.1 Runtime contract notes — 2026-12-23
 
 The Workspace implementation resolves the product again from the current `productById` map when Add is invoked. It rejects a missing product, `identityAmbiguous`, and known stock values at or below zero; `stock === null` is currently allowed. The implementation also rejects non-positive/non-integer quantities and duplicate pending Add for the same row. These are business guards, not merely presentation-disabled states. The test suite currently exercises successful Desktop/Mobile Quick Add, quantity persistence/read-back, keyboard focus, Reduced Motion and snapshot refresh, but does not yet contain explicit negative-case assertions for every guard. Add those tests before merge; do not change the guard semantics without a source/business decision.
+
+
+## Runtime binding correction — stock exceptions remain selectable (2026-12-25)
+
+**Supersedes §§4.2 and 5.1 stock-based Add eligibility, and the older runtime note in §13.1.** Those statements described the previous implementation and are no longer the business contract.
+
+- Add eligibility is exact source-row presence plus unambiguous product identity; stock quantity is not an eligibility condition.
+- Positive stock displays “Còn hàng”; zero or negative displays “Hết hàng”; null displays “Tồn chưa rõ”. All three availability states remain selectable as planned demand.
+- Search Quick Add and Detail Add must expose the same rule. The Workspace revalidates the selected source row at action time and records the latest stock/source fingerprint as provenance.
+- Only missing/unresolvable source or ambiguous identity blocks Add. Stock shortage/unknown is surfaced for explicit final-Review acknowledgement, not silently converted into a disabled Add action.
+- Add is not a collection confirmation, reservation, inventory decrement or POS operation.

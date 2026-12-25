@@ -53,7 +53,7 @@ function Availability({ product }: { product: DisplayProduct }) {
       </span>
     );
   }
-  if (product.stock === 0) return <span className="display-hamper__stock-state-tag is-out-of-stock" data-display-stock-value>Hết hàng</span>;
+  if (product.stock !== null && product.stock <= 0) return <span className="display-hamper__stock-state-tag is-out-of-stock" data-display-stock-value>Hết hàng</span>;
   return <span className="display-hamper__stock-status is-unknown" data-display-stock-value>Tồn chưa rõ</span>;
 }
 
@@ -100,6 +100,7 @@ function QuickAdd({ product, inBasket, canAdd, onAdd }: Pick<Props, 'product' | 
       className="display-search-result__add"
       disabled={!canAdd || adding || inBasket}
       aria-busy={adding}
+      title={product.identityAmbiguous ? 'Cần xác minh định danh trước khi thêm.' : product.stock === null ? 'Tồn kho chưa rõ. Vẫn có thể thêm làm nhu cầu dự kiến; cần xác nhận ngoại lệ tại Review.' : product.stock <= 0 ? 'Snapshot báo hết hàng. Vẫn có thể thêm làm nhu cầu dự kiến; cần xác nhận ngoại lệ tại Review.' : undefined}
       onClick={(event) => {
         event.stopPropagation();
         if (adding || inBasket) return;

@@ -238,3 +238,12 @@ Authorization does not waive engineering gates: provider allocation, trusted emp
 
 - CI #4944 reached HMP-NEXT-02 and failed because the test harness transpiles the pure model modules into one temporary module; the Context Review helper named issue collided with the existing Review helper of the same top-level name.
 - Rename the Context-specific helper to contextIssue. This is a module/test-harness symbol collision; it does not change the Review contract or business rules. Rerun exact-head CI before proceeding.
+
+
+### 7.11 Context Review verified; stock-exception Add correction in source
+
+- Exact-head CI #4945 passed on commit 66f627ba479dd0055f0c7e767a051bda8722eb16: preflight, TypeScript/Production Build, Cloudflare Auth/Data contracts, Responsive/Runtime evidence, IndexedDB/recovery and Hamper browser evidence all succeeded.
+- Context/Gift Set Review projection is integrated in the active Workspace summary and Review surface. The current UI still adapts the existing flat Basket to one draft Gift Set; multi-Gift-Set persistence/editor is not complete.
+- This source slice removes the legacy stock gate from Workspace Add, Search Quick Add and Detail Add together. Zero/negative/unknown stock remains visibly classified, but does not block planned-demand selection. Missing source and ambiguous identity remain hard Add blockers.
+- Add-time source revalidation remains mandatory. If stock changes after Search render, the click uses the latest exact Seasonal source row and records its current stock as selection provenance; it does not reject solely because the latest stock is zero/negative/unknown. Exact-head CI for this correction is pending.
+- Do not replace legacy collectionState with the new stock-acknowledgement model in this slice. That replacement must occur only when snapshot-bound Review acknowledgement is implemented and all consumers/tests are migrated.

@@ -59,7 +59,7 @@ function StockValue({ detail }: { detail: DisplayProduct }) {
           <b className="display-hamper__stock-quantity-tag">{stockQuantity(detail.stock)}</b>
         </span>
       )}
-      {detail.stock === 0 && <strong className="display-hamper__stock-state-tag is-out-of-stock" data-detail-motion="stock-state">Hết hàng</strong>}
+      {detail.stock !== null && detail.stock <= 0 && <strong className="display-hamper__stock-state-tag is-out-of-stock" data-detail-motion="stock-state">Hết hàng</strong>}
       {detail.stock === null && <strong className="is-unknown" data-detail-motion="stock-state">Tồn chưa rõ</strong>}
     </div>
   );
@@ -92,12 +92,17 @@ function Disclosure({ detail }: { detail: DisplayProduct }) {
 }
 
 function AddAction(props: Props) {
-  const blocked = props.detailUnavailable || props.detail.identityAmbiguous || props.detail.stock === null || props.detail.stock <= 0;
+  // Stock is availability evidence for Review, not an Add eligibility gate.
+  // Only a missing source row or ambiguous identity prevents demand selection.
+  const blocked = props.detailUnavailable || props.detail.identityAmbiguous;
   const label = props.detailUnavailable ? 'Không còn trong snapshot'
     : props.detail.identityAmbiguous ? 'Cần xác minh định danh'
-      : props.detail.stock === null ? 'Chưa rõ tồn kho'
-        : props.detail.stock <= 0 ? 'Hết hàng'
-          : props.addAccepted ? 'Đã thêm vào Giỏ Hamper' : 'Thêm vào Giỏ Hamper';
+      : props.addAccepted ? 'Đã thêm vào Giỏ Hamper' : 'Thêm vào Giỏ Hamper';
+  const stockHint = props.detail.stock === null
+    ? 'Tồn kho chưa rõ. Vẫn có thể thêm làm nhu cầu dự kiến; cần xác nhận ngoại lệ tại Review.'
+    : props.detail.stock <= 0
+      ? 'Snapshot báo hết hàng. Vẫn có thể thêm làm nhu cầu dự kiến; cần xác nhận ngoại lệ tại Review.'
+      : undefined;
   return (
     <div className="display-hamper__detail-add" data-detail-motion="primary-action">
       <div className="display-hamper__quantity">
@@ -112,7 +117,7 @@ function AddAction(props: Props) {
           className={'display-hamper__add' + (props.addAccepted ? ' is-accepted' : '') + (blocked ? ' is-blocked' : '')}
           disabled={blocked}
           aria-label={label}
-          title={blocked ? 'Không thể thêm khi snapshot, định danh hoặc tồn kho chưa hợp lệ.' : undefined}
+          title={blocked ? 'Không thể thêm khi sản phẩm không còn trong snapshot hoặc định danh chưa được xác minh.' : stockHint}
           onClick={() => void props.addToHamper()}
         >
           <span className="display-hamper__add-icon">{blocked ? <X size={16} /> : props.addAccepted ? <Check size={16} /> : <Plus size={16} />}</span>

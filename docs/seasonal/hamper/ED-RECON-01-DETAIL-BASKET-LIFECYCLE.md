@@ -199,3 +199,12 @@ The Review surface is Context-oriented, not merely a flat Basket total.
 - Product demand is the sum of per-Hamper Product Line quantity multiplied by each Gift Set's physical quantity. Do not merge Gift Set compositions to produce this aggregate.
 - Customer and destination selection remain at final Review, after composition; they are not fields in the local composition Working Session.
 - Current implementation adapter presents the existing single Basket as one draft Gift Set. Do not imply that the multi-Gift-Set editor or persistence is complete until its own ED/PCR acceptance passes.
+
+
+## Add eligibility — stock is evidence, not a selection gate (2026-12-25)
+
+- Search Quick Add and Detail Add remain enabled for known zero, negative and unknown stock when the exact source row exists and identity is unambiguous.
+- Availability remains visible: positive stock is “Còn hàng”; zero or negative is “Hết hàng”; null is “Tồn chưa rõ”. The action hint explains that these products may still be selected as planned demand and will require explicit Review acknowledgement.
+- Add is disabled only when the source row is missing/unavailable or identity is ambiguous (plus ordinary UI/session/pending-action constraints).
+- The Workspace re-resolves the selected row at action time. A stale Search result must not use its old stock value to decide eligibility; the accepted Working Line records the latest stockAtSelection and source fingerprint.
+- This does not mean the product has been collected, reserved, or physically available. Collection resolution and final stock-exception acknowledgement remain separate business states.

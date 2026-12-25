@@ -1059,6 +1059,7 @@ for (const platform of ['desktop', 'mobile'] as const) {
       ['FIXTURE', '00099101', 'HMP ELIGIBILITY ZERO STOCK', '8939910100001', '0', '25000', '2026-12-19', 'Known zero stock', '', '', 'THƯỜNG: 25.000'],
       ['FIXTURE', '00099102', 'HMP ELIGIBILITY UNKNOWN STOCK', '8939910200001', '', '26000', '2026-12-19', 'Unknown stock', '', '', 'THƯỜNG: 26.000'],
       ['FIXTURE', '00099104', 'HMP ELIGIBILITY STALE STOCK', '8939910400001', '5', '28000', '2026-12-19', 'Stock changes after render', '', '', 'THƯỜNG: 28.000'],
+      ['FIXTURE', '00099105', 'HMP ELIGIBILITY NEGATIVE STOCK', '8939910500001', '-2', '29000', '2026-12-19', 'Negative stock', '', '', 'THƯỜNG: 29.000'],
       ['FIXTURE', '00099103', 'HMP ELIGIBILITY AMBIGUOUS A', '8939910300001', '5', '27000', '2026-12-19', 'Ambiguous identity A', '', '', 'THƯỜNG: 27.000'],
       ['FIXTURE', '00099103', 'HMP ELIGIBILITY AMBIGUOUS B', '8939910300001', '5', '27000', '2026-12-19', 'Ambiguous identity B', '', '', 'THƯỜNG: 27.000'],
     ]);
@@ -1104,18 +1105,46 @@ for (const platform of ['desktop', 'mobile'] as const) {
   const ambiguousA = page.locator('.display-hamper__result').filter({ hasText: 'HMP ELIGIBILITY AMBIGUOUS A' });
   const ambiguousB = page.locator('.display-hamper__result').filter({ hasText: 'HMP ELIGIBILITY AMBIGUOUS B' });
   const stale = page.locator('.display-hamper__result').filter({ hasText: 'HMP ELIGIBILITY STALE STOCK' });
+  const negative = page.locator('.display-hamper__result').filter({ hasText: 'HMP ELIGIBILITY NEGATIVE STOCK' });
   await expect(zero).toBeVisible();
   await expect(unknown).toBeVisible();
   await expect(ambiguousA).toBeVisible();
   await expect(ambiguousB).toBeVisible();
   await expect(stale).toBeVisible();
+  await expect(negative).toBeVisible();
 
-  await expect(zero.getByRole('button', { name: 'Thêm HMP ELIGIBILITY ZERO STOCK vào giỏ' })).toBeDisabled();
+  const addZero = zero.getByRole('button', { name: 'Thêm HMP ELIGIBILITY ZERO STOCK vào giỏ' });
+  const addNegative = negative.getByRole('button', { name: 'Thêm HMP ELIGIBILITY NEGATIVE STOCK vào giỏ' });
+  await expect(zero.locator('[data-display-stock-value]')).toContainText('Hết hàng');
+  await expect(negative.locator('[data-display-stock-value]')).toContainText('Hết hàng');
+  await expect(addZero).toBeEnabled();
+  await expect(addNegative).toBeEnabled();
+  await addZero.click();
+  await expect.poll(async () => page.evaluate(async (userId) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const state = await display.readDisplayActiveWorkingState(userId);
+    return state?.lines.find((line: { goldcode: string }) => line.goldcode === '00099101')?.stockAtSelection ?? null;
+  }, userId)).toBe(0);
+  await zero.locator('.display-search-result__name').click();
+  const detailAdd = page.getByRole('button', { name: 'Thêm vào Giỏ Hamper' });
+  await expect(detailAdd).toBeEnabled();
+  await detailAdd.click();
+  await expect.poll(async () => page.evaluate(async (userId) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const state = await display.readDisplayActiveWorkingState(userId);
+    return state?.lines.find((line: { goldcode: string }) => line.goldcode === '00099101')?.quantity ?? 0;
+  }, userId)).toBe(2);
+  await addNegative.click();
+  await expect.poll(async () => page.evaluate(async (userId) => {
+    const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
+    const state = await display.readDisplayActiveWorkingState(userId);
+    return state?.lines.find((line: { goldcode: string }) => line.goldcode === '00099105')?.stockAtSelection ?? null;
+  }, userId)).toBe(-2);
   await expect(ambiguousA.getByRole('button', { name: 'Thêm HMP ELIGIBILITY AMBIGUOUS A vào giỏ' })).toBeDisabled();
   await expect(ambiguousB.getByRole('button', { name: 'Thêm HMP ELIGIBILITY AMBIGUOUS B vào giỏ' })).toBeDisabled();
-  // Keep the rendered result deliberately stale while the committed cache
-  // and Display projection advance to zero stock. A real pointer click must
-  // be rejected by the Workspace command's action-time IndexedDB revalidation.
+  // Keep the rendered result deliberately stale while the authoritative
+  // Seasonal source advances to zero stock. Add remains valid planned demand,
+  // but the Workspace must capture the current source facts at action time.
   await expect(stale.getByRole('button', { name: 'Thêm HMP ELIGIBILITY STALE STOCK vào giỏ' })).toBeEnabled();
   await page.evaluate(async () => {
     const seasonal = await import(/* @vite-ignore */ '/src/features/seasonal/data/seasonalCatalogCache.ts');
@@ -1127,6 +1156,7 @@ for (const platform of ['desktop', 'mobile'] as const) {
       ['FIXTURE', '00099103', 'HMP ELIGIBILITY AMBIGUOUS A', '8939910300001', '5', '27000', '2026-12-19', 'Ambiguous identity A', '', '', 'THƯỜNG: 27.000'],
       ['FIXTURE', '00099103', 'HMP ELIGIBILITY AMBIGUOUS B', '8939910300001', '5', '27000', '2026-12-19', 'Ambiguous identity B', '', '', 'THƯỜNG: 27.000'],
       ['FIXTURE', '00099104', 'HMP ELIGIBILITY STALE STOCK', '8939910400001', '0', '28000', '2026-12-19', 'Stock changed after render', '', '', 'THƯỜNG: 28.000'],
+      ['FIXTURE', '00099105', 'HMP ELIGIBILITY NEGATIVE STOCK', '8939910500001', '-2', '29000', '2026-12-19', 'Negative stock', '', '', 'THƯỜNG: 29.000'],
     ]);
     await seasonal.commitSeasonalCatalogCache({
       source: {
@@ -1152,11 +1182,14 @@ for (const platform of ['desktop', 'mobile'] as const) {
       display.readDisplayActiveWorkingState(userId),
     ]);
     const latest = catalog?.products.find((row: { goldcode: string }) => row.goldcode === '00099104');
+    const line = state?.lines.find((item: { goldcode: string }) => item.goldcode === '00099104');
+    const latest = line ? await display.getLatestDisplayProduct(line.rowId) : undefined;
     return {
       latestStock: latest?.stock ?? null,
-      wasAdded: state?.lines.some((line: { goldcode: string }) => line.goldcode === '00099104') ?? false,
+      wasAdded: Boolean(line),
+      stockAtSelection: line?.stockAtSelection ?? null,
     };
-  }, userId)).toEqual({ latestStock: 0, wasAdded: false });
+  }, userId)).toEqual({ latestStock: 0, wasAdded: true, stockAtSelection: 0 });
   await expect(staleAdd).toBeDisabled();
 
   const addUnknown = unknown.getByRole('button', { name: 'Thêm HMP ELIGIBILITY UNKNOWN STOCK vào giỏ' });

@@ -100,6 +100,15 @@ assert.match(displayView, /const product = await getLatestDisplayProduct\(rowId\
 const addHandler = displayView.slice(displayView.indexOf('const addProductToHamper = async'), displayView.indexOf('const addToHamper = async'));
 assert.match(addHandler, /const product = await getLatestDisplayProduct\(rowId\)/);
 assert.doesNotMatch(addHandler.slice(0, addHandler.indexOf('if (!product')), /reconcileDisplayCatalog|getDisplayCatalogSnapshot/);
+
+assert.match(addHandler, /if \(!product \|\| product\.identityAmbiguous\)/);
+assert.doesNotMatch(addHandler, /product\.stock\s*<=\s*0/);
+assert.doesNotMatch(displayPresentation, /product\.stock !== 0/);
+assert.match(displayPresentation, /!product\.identityAmbiguous/);
+assert.doesNotMatch(displayProductDetailContent, /props\.detail\.stock === null \|\| props\.detail\.stock <= 0/);
+assert.match(displayProductDetailContent, /const blocked = props\.detailUnavailable \|\| props\.detail\.identityAmbiguous/);
+assert.match(displayProductDetailContent, /props\.detail\.stock <= 0/);
+assert.match(displaySearchPresentation, /product\.stock !== null && product\.stock <= 0/);
 assert.match(addHandler, /if \(!product \|\| product\.identityAmbiguous \|\| \(product\.stock !== null && product\.stock <= 0\)\)/);
 assert.match(addHandler, /void reconcileDisplayCatalog\(\)\.catch/);
 assert.match(displayData, /getLatestDisplayProduct\(rowId: string\)/);
