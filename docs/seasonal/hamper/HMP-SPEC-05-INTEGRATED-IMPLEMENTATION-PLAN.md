@@ -139,3 +139,31 @@ Each slice must be independently reviewable. Do not combine unrelated refactors 
 ## 10. Approval gate
 
 This plan is drafted, not approved. Before implementation, review the complete SPEC-01…05 package and explicitly approve the bounded slices. Until then, no runtime code, IndexedDB schema, Supabase/database/RPC/RLS/Realtime, Worker, Production or deployment changes are authorized.
+
+
+## 11. DEV source audit — current implementation baseline
+
+Audit performed against DEV default-branch source during this SPEC-05 pass. This records source evidence, not runtime/device verification.
+
+### 11.1 Existing data path
+
+- `displayHamperData.ts` projects the existing Seasonal Derived Cache into `DisplayProduct`; product projection includes stable `rowId`, `stockRaw`, parsed `stock: number | null`, source fingerprint and typed price.
+- `DisplayCatalogMeta` already tracks `sourceReleaseId`, `sourceSnapshotDate`, `sourceCommitId`, source schema/processor identity and row-set fingerprint.
+- `DisplayWorkingLine` stores `stockAtSelection` and collection state. `DisplayWorkingState` currently stores source release ID and snapshot date, but not the full source commit/schema identity available in the catalog metadata. SPEC-03 must decide how the Review decision records exact source provenance without bloating each line or duplicating authority.
+- `DisplayHamperWorkspace.tsx` revalidates the selected product row against Seasonal before Add and blocks a selected row when its current stock is non-positive. This is a per-product Add gate, not a whole-order quantity feasibility check.
+- Current Working State is local IndexedDB; the current source uses Supabase Auth session to obtain the user ID for local scope. That fact alone does not establish an employee role/permission contract and does not imply Hamper business writes.
+
+### 11.2 Existing Review and UI gap
+
+- `reviewModel.ts` currently validates composition emptiness, source missing/ambiguous/changed/unverified, unresolved price, invalid line quantity, collection resolution and total overflow.
+- It does not currently accept a Hamper-count/configuration model, aggregate demand by product identity, compare required demand with available stock, or produce shortage/unknown-stock issues.
+- `DisplayHamperPresentation.tsx` currently shows line count, unit count, monetary total, blocking/warning counts and line totals. Its Commit control is explicitly disabled as “Commit chưa khả dụng”.
+- Therefore quantity-aware Review is a **new domain/UI capability**, not an already-implemented behavior to be assumed. The current UI must not be described as supporting multi-Hamper count confirmation or stock sufficiency.
+
+### 11.3 Required data/UI reconciliation
+
+- Keep `DisplayProduct.stock` as source-derived availability evidence; do not use `stockAtSelection` alone as current available quantity after source refresh.
+- Review must consume the current reconciled catalog stock and stable row identity, while retaining the source snapshot identity used for the result.
+- The Working State must preserve employee composition/count intent across source refresh. A refreshed stock value invalidates only the affected feasibility result; it must not overwrite the employee's quantities.
+- The exact source commit identity should be available to Review/confirmation so the UI can say which snapshot was evaluated. Define a minimal representation in PCR-01 before implementing it.
+- Do not treat an Auth user ID as trusted employee role. Verify the actual AUTH/role contract before any authoritative Save implementation.
