@@ -634,3 +634,46 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 - Update ED, PCR-01, RD-04 and SPEC-05 consistently. Do not initialize runtime or change schemas until the complete corrected specification and plan are approved.
 
 This is a binding correction to the business model, not implementation authorization.
+
+## Customer intake ownership and Cloudflare-first data plane (2026-12-25)
+
+This section records the current owner input as a logical data contract only. It does not define or authorize physical SQL/IndexedDB schema changes.
+
+### Data ownership boundary
+
+| Data | Logical owner | Persistence meaning |
+|---|---|---|
+| Customer name | Customer profile | Core identity field when a Customer is identified |
+| Phone number | Customer profile | Core identity/matching field; phone-primary matching remains subject to normalization and duplicate-resolution audit |
+| Business/company name | Customer profile | Optional |
+| MST | Customer profile | Optional; validate format only after business/jurisdiction rules are specified |
+| Requested Hamper quantity | Context/request | Per-request planning value; not a permanent Customer attribute |
+| Budget | Context/request | Per-request planning value; per-Hamper vs total-Context basis remains unresolved |
+| Hamper configuration quantity | Hamper configuration | Actual number of identical physical Hampers represented by that configuration |
+| Product Lines | Hamper configuration | Selected product identity and composition quantities |
+
+Do not collapse requested quantity into the sum of configured physical quantities: preserve the distinction between planning target and actual composition where both are needed. Do not assume the historical “budget per set” semantics. Customer association remains nullable; no Customer row is created for an anonymous Context.
+
+### Review resolution
+
+- Empty Customer identity inputs and no selected existing Customer resolve to an anonymous Context.
+- Customer identification requires a resolved identity with name and phone. A partial or ambiguous attempt must remain unresolved; it cannot silently become anonymous or create/match a Customer.
+- Existing Customer lookup by phone must be audited for canonicalization, country code, formatting, duplicate records, shared business phone numbers, and collision handling before the matching contract is finalized.
+- Optional company name and MST enrich the Customer profile but do not determine whether the Context is Customer-associated.
+- Customer fields are included in the same atomic Context commit only when the association is resolved and the employee is authorized to persist them.
+
+### Cloudflare-first target (subject to technical proof)
+
+Workers is the trusted API boundary; D1 is the preferred candidate for authoritative relational records and committed revisions. D1 should own the single write path for Customer and Context aggregates if transaction, idempotency and expected-revision checks are proven. Client IndexedDB remains a local Working State/committed projection, never the authority. Realtime transports invalidation/version signals only; receivers read authoritative D1 state and reconcile.
+
+Durable Objects are an optional coordination/event-delivery component, not a parallel database. Use them only if the required live cross-device behavior cannot be met acceptably with a simpler event/cursor mechanism. KV is non-authoritative configuration/cache only. R2 is for object files or retained artifacts when required; it is not needed merely to generate a quote locally. Queues, Workflows and Cron are workload-driven additions, not default dependencies.
+
+Supabase is not selected as a second business database. Audit the existing AUTH and realtime dependencies first; retain a Supabase capability only when it is demonstrably needed and define a single source of truth for each data domain. Avoid cross-provider dual writes.
+
+### Quota and resilience implications
+
+The Cloudflare Free tier has explicit limits (including Workers request/CPU limits and D1 daily rows-read/rows-written plus storage). D1 Free limits can reject queries after daily quota is exceeded; this is an availability failure mode, not just a billing alert. Use indexed point lookups, bounded list queries, batch operations, compact projections, usage telemetry and a documented paid-tier escape hatch. Verify backups/restore and data export before treating D1 as the production authority.
+
+Reference: [Workers limits](https://developers.cloudflare.com/workers/platform/limits/), [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/), [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), [Durable Objects limits](https://developers.cloudflare.com/durable-objects/platform/limits/), [Supabase pricing](https://supabase.com/pricing/).
+
+No schema, migration, API, Worker, Realtime or Supabase implementation is authorized.
