@@ -538,7 +538,7 @@ This correction does not authorize runtime, schema, Worker, D1, Supabase, Realti
 
 ## Context-driven orchestration — lifecycle and runtime continuation
 
-The latest binding routing behavior is specified in [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md). Preserve selected Customer while composing; Review offers new Context or explicit supplement to an eligible Context for that same Customer. Supplement does not silently merge product lines. The proposed initial eligibility rule, archive exclusion, revision conflict behavior and append-as-new-configuration semantics remain subject to the owner confirmations listed in SPEC-06 §10. Runtime source audit confirms these behaviors are not yet implemented.
+The latest binding routing behavior is specified in [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md). Preserve selected Customer while composing; Review offers new Context or explicit supplement to an eligible Context for that same Customer. Supplement does not silently merge product lines. Supplement append-as-new-configuration is confirmed. The current lifecycle uses explicit detach/delete rather than Archive/Restore. Conflict reconciliation and final-state synchronization are owner-confirmed target behavior; engineering details and provider/security gates are specified in HMP-SPEC-06 and PCR-01. Runtime source audit confirms these behaviors are not yet implemented.
 
 
 ## Confirmed owner decision — supplement adds a new configuration (2026-12-25)
@@ -554,3 +554,52 @@ Binding invariants:
 6. Editing an existing committed configuration remains a separate Option B local Edit Working State + explicit Save flow. Any three-way merge used to reconcile concurrent edits is not supplement semantics and must not be reused to merge a new composition into an existing configuration.
 
 This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not approve implementation, schema, provider, authorization, archive-target or deployment choices. Those remain governed by the full specification and owner approval gate.
+
+
+## Owner-confirmed Runtime decisions — 2026-12-25
+
+This section is the latest binding decision record and supersedes earlier open questions or proposals that conflict with it, including Archive/Restore, Customer source assumptions, selection timing, and event-by-event replay.
+
+### Picked List presentation
+- Without Customer association: show each Hamper directly in the top-level Picked List.
+- With Customer association: show a compact Customer/pick group with Customer name, phone, Pick date and Hamper count.
+- Open the group to see individual Hampers; open a Hamper to see its Product Lines and detailed operations.
+- Multiple Contexts for one Customer remain separate and distinguishable.
+
+### Customer actions
+- Gỡ Customer: remove the association from the selected Context/group and preserve all Hamper configurations, Product Lines and quantities. The Hampers become anonymous entries.
+- Xóa Customer: delete the Customer and all Hamper data belonging to that Customer. This requires an explicit confirmation naming the complete deletion scope.
+- Xóa one Hamper: delete only that Hamper and its Product Lines.
+- Product Line deletion/edit is a micro-edit staged until explicit Save.
+- UI may use separate buttons, menus and components. Gỡ and Xóa must never be represented as the same action.
+
+### Edit and commit boundaries
+- Product-level and within-Hamper edits are local and batched. One explicit Save commits the final aggregate once.
+- Top-level Customer detach, Customer cascade delete and one-Hamper delete execute immediately after their own confirmation.
+- One successful authoritative transaction emits one final-state invalidation. No Realtime event for intermediate UI edits.
+
+### Concurrent employees
+- Reconcile the original base, local employee intent and latest authoritative state.
+- Preserve all non-conflicting changes and recalculate dependent quantities/summaries.
+- Require the employee to resolve every conflicting change using the latest authoritative data.
+- Recheck the latest revision before Save.
+- If the edited Customer/Context/Hamper has been deleted, block stale Commit; never recreate deleted business data from an old cache.
+
+### Multi-device synchronization
+- No continuous polling.
+- A connected active Picked List receives lightweight post-commit invalidation events.
+- Multiple missed events are coalesced into one reconciliation against the latest final state, not replayed action by action.
+- Update only the affected scope when its identity/revision/cursor is provably complete; otherwise refresh the smallest safe parent scope or the full Picked List when necessary.
+- On open, foreground return, network recovery or Realtime reconnect, catch up to the authoritative latest state before showing the online Picked List. Offline cache must be labelled unverified.
+- If the change cursor has expired or a gap cannot be proven complete, fetch an authoritative snapshot and reconcile atomically.
+
+### Customer and budget
+- Customer is selected/entered at final Review, not before composition. Skipping Customer is valid.
+- Customer records originate from employee-entered consultation needs within Hamper; no external Customer master/feed is assumed.
+- Common reference budget belongs to the Context. A Hamper configuration may override it; otherwise it inherits the Context budget. It is not a hard cap by default.
+
+### Archive/Restore correction
+Archive/Restore is not the user-facing lifecycle for the current Picked Hamper workflow. A record present in Picked List remains an existing business record. Removal is performed through explicit Gỡ or Xóa semantics above. Any temporary non-PII deletion marker is synchronization metadata only, not a restorable archived business record.
+
+### Remaining engineering gates (not business questions)
+The technical owner must source-audit and specify server-side authorization, actual DEV Customer persistence/matching behavior, provider allocation across RetailOS, atomic aggregate writes, revision/CAS, idempotency, event/change-feed retention, cursor expiry, deletion marker retention, IndexedDB compatibility, shared-device privacy and recovery. These are engineering deliverables to document and test, not assumptions to hide in implementation.
