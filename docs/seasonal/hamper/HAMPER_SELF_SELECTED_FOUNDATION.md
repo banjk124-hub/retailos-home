@@ -547,3 +547,11 @@ The employee-led Hamper flow remains one unified workflow. Customer details are 
 Cloudflare is the preferred platform direction: Workers for trusted APIs, D1 as the candidate authoritative relational store, Durable Objects only if coordination/realtime needs justify them, R2 for retained files only when required, KV for non-authoritative cache/configuration, and Queues/Workflows/Cron only for concrete background workloads. Supabase remains conditional after auditing existing Auth/Realtime dependencies. Existing PWA hosting is not migrated as part of this decision.
 
 The technical target must be proven against concurrency, idempotency, recovery, backups, quota behavior and actual employee identity/permissions before implementation. No runtime/schema/infrastructure change is authorized.
+
+## Owner correction — Context-driven orchestration and shared cloud portfolio (2026-12-25)
+
+The target infrastructure is a coordinated Cloudflare + Supabase portfolio for all RetailOS modules. Cloudflare is strongly preferred where its edge/runtime/storage capabilities fit; Supabase remains an equally valid candidate for database, Auth, Realtime or other capabilities, including Hamper. Do not force all backend services into one provider. No paid-tier dependency is planned; capacity must be budgeted across the whole application and future modules, with safe behavior when Free quotas are exhausted. Each data domain has one authoritative write owner.
+
+In Hamper, selected Customer and request destination are retained as part of the active Context. If an existing Customer is selected, Review shows both creating a new request and supplementing an existing eligible request for that Customer. Existing targets are visible for deliberate selection. Do not re-ask for the Customer when unchanged and do not silently append based on identity match. If the employee changes Customer or destination, refresh the available choices while preserving the composition.
+
+Budget is normally a per-Hamper reference value attached to the request Context, not the Customer profile and not a hard price cap by default. Empty Customer identity still resolves to a valid anonymous/display Context.
