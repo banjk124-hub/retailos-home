@@ -240,7 +240,7 @@ The owner selected **direct editing (Option B)** for a Hamper already shown in P
 
 ### 12.3 Design and implementation boundary
 
-The exact merge keys, structural conflict definitions, cache data shape, event replay/cursor, offline repair, server-side revision enforcement and uncertain-save recovery remain HMP-SPEC-03/04 decisions. This contract documents target behavior only; it does not authorize schema, runtime or backend changes.
+The logical merge keys/conflict scopes, cache ownership, event/cursor recovery, offline repair and atomic Save/security requirements are documented in PCR-01 §12 and HMP-RD-04 §14. Physical schema, deployed AUTH/site-permission mapping, actual DEV database reconciliation and event/cursor implementation remain open gates. This contract documents target behavior only; it does not authorize schema, runtime or backend changes.
 
 ### 12.5 Binding cache and concurrency interpretation
 
