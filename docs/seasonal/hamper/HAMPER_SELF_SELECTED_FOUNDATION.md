@@ -559,6 +559,6 @@ Budget is normally a per-Hamper reference value attached to the request Context,
 
 ## Current Runtime authority supersedes earlier gates
 
-The owner-confirmed Picked List hierarchy, Review-time optional Customer selection, Gỡ versus Xóa semantics, micro-edit batching, immediate top-level operations, latest-state conflict resolution and final-state synchronization are specified in HMP-SPEC-06, PCR-01 and FEATURE-EXPERIENCE. Any earlier sentence in this foundation that excludes Customer, requires Archive/Restore, or prohibits Runtime after the documentation merge is historical and superseded.
+The owner-confirmed Picked List hierarchy, Review-time optional Customer selection, Gỡ versus Xóa semantics, micro-edit batching, immediate top-level operations, latest-state conflict resolution and final-state synchronization are specified in HMP-SPEC-06, PCR-01 and FEATURE-EXPERIENCE. Any earlier sentence in this foundation that excludes Customer, requires Customer detach/delete, or prohibits Runtime after the documentation merge is historical and superseded.
 
 Execution: finish cross-document alignment, green CI on the exact DEV documentation PR head, merge, re-audit merged main, then implement Runtime on verified main only. Production remains excluded.
