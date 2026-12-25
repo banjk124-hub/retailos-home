@@ -180,7 +180,7 @@ const stockSnapshot = {
   releaseId: 'release-2026-12-25',
   snapshotDate: '2026-12-25',
   rows: [
-    { rowId: 'p1', sourceFingerprint: 'fp-1', stock: 5 },
+    { rowId: 'p1', sourceFingerprint: 'fp-1', stock: 8 },
     { rowId: 'p2', sourceFingerprint: 'fp-1', stock: 0 },
   ],
 };
