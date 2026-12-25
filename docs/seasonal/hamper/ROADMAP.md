@@ -28,7 +28,7 @@ The list below records the initial discovery questions that shaped RD-04. Their 
 4. Trace the applied price and promotion source; define currency, precision, rounding and price-drift rules.
 5. Confirm the upstream owner/feed/schema/version for ready-made kits. This may remain a blocked future slice while Display/Customer work proceeds if the feed is not available.
 6. Decide ambiguous product identity and unknown/insufficient stock behavior.
-7. Confirm committed Hamper edit/revision/archive policy; defer those actions if not needed for first release.
+7. Confirm committed Hamper edit/revision/archive policy; current edit choice is now Owner-confirmed Option B, while archive/restore/delete remain separate lifecycle gates.
 8. Reconcile branch/site scope, employee authorization and customer PII visibility with the current AUTH contract.
 9. Confirm whether ready-made kits can be copied into a Customer or Display Hamper; default is no cross-flow action.
 10. Review ED prototype direction, per-element choreography, platform composition and accessibility.
@@ -119,7 +119,7 @@ The detailed decision authority is [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARC
 
 **Gate outcome: architecture shape closed; implementation authorization is slice-specific.**
 
-- **Closed:** peer capability boundaries, picked-list inclusion, Seasonal source contract, four cache boundaries, row identity/ambiguity, informational-only stock, transient Working State as a non-business entity, idempotent atomic commit contract, first-release immutable committed records, no ready-made cross-use, and per-View technology selection.
+- **Closed:** peer capability boundaries, picked-list inclusion, Seasonal source contract, four cache boundaries, row identity/ambiguity, informational-only stock, transient Working State as a non-business entity, idempotent atomic commit contract, owner-confirmed local-cache edit/revision behavior, no ready-made cross-use, and per-View technology selection. Archive/restore/delete remain separately gated.
 - **Deferred:** ready-made upstream feed to VS-03; edit/archive/restore and correction lifecycle to a separately approved management scope.
 - **Blocked:** price-dependent totals/commit pending a validated applied-price/promotion/rounding contract; Customer PII persistence and Customer schema pending field/privacy/retention approval; all Supabase writes pending trusted site scope and server-side feature authorization.
 - **Can proceed:** VS-00 landing/navigation and truthful picked-list shell; Display catalog discovery and non-monetary composition exploration using exact Seasonal row identity. This does not authorize a priced or committed Hamper.
