@@ -956,3 +956,11 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - Trace and failure context confirm the Detail dialog is removed, the Search result card remains mounted and focusable, and the failure is specifically that the card never becomes `document.activeElement`. The stock/Add tests all pass in this run.
 - The runtime correction keeps the focus contract and makes restoration resilient to Mobile sheet teardown: resolve the latest card by `rowId`, retry focus across animation frames while the modal releases ownership, and use Search input only when the result no longer qualifies.
 - The keyboard test now explicitly verifies the result card is focused before Enter opens Detail, separating the trigger precondition from the return-focus assertion. Exact-head CI is required before further runtime work.
+
+
+## 2026-12-25 — Post-merge runtime audit and Context stock model
+
+- PR #427 is merged into DEV `main` at `28d40cf613c085b8ca57b4d75bcb23718892d530`. Post-merge CI #4950 run `51790304611` failed only in the IndexedDB/recovery job's Mobile Search → Detail → Escape focus assertion; all prior preflight, Cloudflare Auth/Data and responsive/runtime evidence steps passed. Failed job retry is in progress; no assertion has been weakened.
+- Re-audit found the multi-Gift-Set calculation model already exists in `contextReviewModel.ts`, but runtime still adapts one flat Basket into one Gift Set. It is not yet a multi-Gift-Set workflow.
+- Added a pure snapshot-bound stock assessment model. It calculates cross-Gift-Set demand, shortage/unknown state and explicit acknowledgement identity against the exact snapshot and required quantity. No selection-time stock is treated as current availability.
+- UI integration, Working Context persistence/migration, Gift Set editing, authoritative Save, Picked List and multi-device synchronization remain unimplemented. No provider/schema/Production changes.
