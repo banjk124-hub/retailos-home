@@ -7,7 +7,7 @@
 
 ## 1. Delivery objective
 
-Deliver a reliable single-store Hamper workflow in which employees can discover products, compose one or more Hamper configurations, set the count of identical physical Hampers per configuration, review prices and aggregate inventory demand, and explicitly confirm only when all required business validations pass.
+Deliver a reliable single-store Hamper workflow in which employees can discover products, compose one or more Hamper configurations, set the count of identical physical Hampers per configuration, review prices and aggregate inventory demand, and explicitly confirm when required business validations pass and any stock-shortage or stock-unknown exception has been explicitly acknowledged.
 
 The implementation must preserve local-first composition, explicit Save/Commit, Picked List committed-state integrity, concurrent-edit safety, offline recovery and distinct Desktop/Mobile interaction design.
 
@@ -43,9 +43,9 @@ For the whole Context:
 - Required inventory quantity for product (p) = (sum_h(lineQty_{h,p} × hamperCount_h)), aggregated by stable source product identity.
 - Shortage = max(0, required − available valid snapshot quantity).
 
-Example: A×1, B×2, C×3 per Hamper; count=4 → A=4, B=8, C=12 required. If B stock=3, shortage=5; final confirmation is blocked. This is a snapshot feasibility check, not a reservation/decrement.
+Example: A×1, B×2, C×3 per Hamper; count=4 → A=4, B=8, C=12 required. If B stock=3, shortage=5; show the shortage and require explicit employee acknowledgement, but allow Hamper confirmation. Confirmation records the shortage against the committed revision; it does not reserve/decrement stock or create a purchase order.
 
-Unknown, malformed, negative or stale-beyond-approved-policy stock is unresolved and blocks final confirmation. The freshness threshold must be derived from the actual Seasonal snapshot contract.
+Unknown, malformed, negative or stale-beyond-approved-policy stock is an unresolved availability exception. It must be disclosed and explicitly acknowledged before confirmation; it is never treated as available. The freshness threshold must be derived from the actual Seasonal snapshot contract. Ambiguous product identity or invalid composition remains a data-integrity blocker.
 
 ## 4. Dependency-ordered slices
 
@@ -54,7 +54,7 @@ Unknown, malformed, negative or stale-beyond-approved-policy stock is unresolved
 | S0 — Audit | Verify Seasonal source identity/stock freshness, current auth/roles, existing UI/data consumers and current runtime baseline | Source audit and gap register | No assumptions carried forward |
 | S1 — Domain calculations | Pure functions for per-Hamper totals, extended totals, Context totals, aggregate demand and shortage | Unit tests and property/invariant tests | Exact arithmetic and no double multiplication |
 | S2 — Review UX | Hamper count, per-Hamper vs aggregate demand, available/shortage/unknown state | ED spec, interactive prototype, Desktop/Mobile review | Employee can understand and resolve shortage |
-| S3 — Confirmation gate | Last-moment revalidation; block insufficient/unresolved stock; preserve local work | Domain/integration tests, source-refresh race tests | No false confirmation |
+| S3 — Confirmation gate | Last-moment revalidation; require explicit acknowledgement for insufficient/unknown stock; block invalid identity/composition; preserve local work | Domain/integration tests, source-refresh race tests | No silent shortage acceptance; no false availability claim |
 | S4 — Local state/recovery | Working State persistence, source snapshot provenance, refresh/reconnect recovery | IndexedDB audit, migration/recovery tests if needed | No lost local intent |
 | S5 — Authoritative commit | Atomic idempotent Save, expected revision, read-back and Picked List update | SPEC-04 approval, integration/security tests | Server authority verified |
 | S6 — Edit/concurrency | Separate local Edit Working State, three-way reconciliation, stale rejection, uncertain outcome recovery | Two-employee and failure-injection tests | No lost update or duplicate commit |
@@ -81,7 +81,7 @@ Each slice must be independently reviewable. Do not combine unrelated refactors 
 
 ### Domain
 - A×1/B×2/C×3 at count 1 and count 4.
-- B×2 × 4 with stock 3 → required 8, shortage 5, blocked.
+- B×2 × 4 with stock 3 → required 8, shortage 5, acknowledgement required; confirmation remains possible.
 - Exact stock boundary passes; one below fails.
 - Multiple configurations aggregate same product ID.
 - Similar labels with different product IDs remain separate.
@@ -192,8 +192,8 @@ The sum is across all configurations in the current Context. Reject invalid coun
 
 - Recompute when Hamper count, line quantity, composition, source identity or source snapshot changes.
 - Re-read the latest valid local Seasonal Derived Cache and revalidate immediately before the final confirmation action. If the source changed, recalculate against the new snapshot before proceeding.
-- If stock is null, malformed, negative, stale under the approved source policy, or identity is unresolved, mark the product **unknown/unresolved** and block confirmation. Do not coerce null to zero or treat it as available.
-- If required exceeds snapshot stock, show required, snapshot stock and shortage; block confirmation until the employee changes the count/composition or obtains a valid source update.
+- If stock is null, malformed, negative or stale under the approved source policy, mark the product **unknown/unresolved** and require explicit acknowledgement before confirmation. Never coerce null to zero or treat it as available. If product identity is unresolved/ambiguous, block confirmation because demand cannot be safely attributed.
+- If required exceeds snapshot stock, show required, snapshot stock and shortage; require an explicit employee acknowledgement. The employee may still confirm the selected composition and Hamper count, including the intent to arrange replenishment later. Do not silently reduce quantities or imply that stock has been reserved.
 - Never silently reduce Hamper count or line quantity. Preserve the employee's Working State, Review position, focus and scroll while they resolve the issue.
 - The source's actual freshness/LKG policy must be audited and referenced. Do not introduce a guessed fixed TTL or claim snapshot feasibility guarantees live physical availability.
 
@@ -203,5 +203,5 @@ The sum is across all configurations in the current Context. Reject invalid coun
 - Multiple configurations containing the same product identity aggregate before comparison.
 - Same display name with different identities never merges; ambiguous identity blocks.
 - Large values that exceed safe integer multiplication or addition block.
-- Quantity and snapshot changes invalidate the prior Review result; final confirmation revalidates.
+- Quantity and snapshot changes invalidate the prior Review result; final confirmation revalidates and captures any acknowledgement against the exact evaluated snapshot.
 - No double multiplication, hidden quantity clamping, stock reservation, decrement or POS side effect.
