@@ -729,3 +729,10 @@ The workspace must distinguish product discovery availability from the quantity 
 - Revalidate against the latest valid stock snapshot immediately before confirmation. If the snapshot identity changes, recompute and refresh the acknowledgement summary before allowing the action. Insufficient/unknown stock requires acknowledgement, not automatic blocking.
 
 This is a specification contract only. It does not claim the current runtime implements this behavior.
+
+
+## Owner refinement — resume the unfinished work checkpoint
+
+Normal entry into Hamper tự chọn starts a new Working Session. Retained unfinished sessions remain available in the existing session area and are resumed only by explicit employee choice. Upgrade the checkpoint/recovery implementation to restore the exact recoverable work state (composition, quantities, source identity/provenance, unresolved source states and relevant workflow step). Navigation details such as focus, scroll, search/filter or an open detail panel are part of the restore contract only if they are deliberately persisted and covered by tests.
+
+On resume, reconcile against the latest Seasonal source projection without silently replacing or discarding employee selections. A missing, changed or ambiguous source must return as a visible resolution state. A Working Session remains local unfinished work and must never appear as a committed Picked Hamper.
