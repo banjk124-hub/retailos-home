@@ -63,7 +63,7 @@ Một Feature có thể có nhiều output phục vụ mục đích khác nhau. 
 
 ### 3.2.1. Planned Hamper consumers — architecture only, not runtime evidence
 
-The current release has one employee-led **Hamper tự chọn** workflow and one future supplied-kit discovery capability. Customer is excluded from this release and must not appear as a current capability, data consumer, cache or dependency. No Hamper consumer is currently implemented after the clean-slate reset.
+The current release has one employee-led **Hamper tự chọn** workflow and one future supplied-kit discovery capability. Customer is an optional association within the unified Hamper Context model, not a separate workflow, data consumer or cache. Customer information is entered by employees at final Review; no external Customer master/feed is assumed. No Hamper remote consumer is currently implemented after the clean-slate reset.
 
 | Capability / read model | Planned input | Planned output / persistence | Business rule / recompute owner | Evidence / state |
 |---|---|---|---|---|
@@ -148,3 +148,16 @@ For Hamper, the owner-approved product input is the existing Seasonal Derived Ca
 ## Display-specific consumer semantics — 2026-12-18
 
 The Display consumer's selected fields, price interpretation, stock/collection handling and incremental refresh expectations are specified in [HMP-VS-01A Display Discovery](../seasonal/hamper/view-specs/VS-01A-DISPLAY-DISCOVERY.md). This is a downstream Feature-owned interpretation of the existing Seasonal Derived Cache, not a change to publisher payload or ETL semantics. The Display feature must preserve raw source provenance and separate source stock from employee-confirmed physical collection.
+
+
+## Hamper committed Picked List and synchronization contract — 2026-12-25
+
+The Picked Hamper List is one committed projection over the unified Context aggregate. Customer is an optional relationship created/matched from employee-entered information at final Review; it is not an external dataset dependency and must not create a second cache.
+
+The committed projection has two presentation shapes:
+- anonymous Context: individual Hamper entries;
+- Customer-associated Context: Customer/pick group with name, phone, Pick date and Hamper count, expandable to Hampers and Product Lines.
+
+Local micro-edits are staged in Edit Working State and submitted in one explicit Save. Customer detach, Customer cascade delete and one-Hamper delete are immediate confirmed top-level transactions. Each successful transaction emits one final-state invalidation. Receivers coalesce missed events, fetch the latest authoritative state and update the proven affected scope. There is no continuous polling; open/foreground/reconnect performs one catch-up before online Picked List display. Offline cache is unverified until reconciled.
+
+See [Hamper PCR-01](../seasonal/hamper/PCR01_DATA_ARCHITECTURE.md) and [HMP-SPEC-06](../seasonal/hamper/HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md). This is a planned contract, not evidence that remote Hamper persistence/Realtime is active today.
