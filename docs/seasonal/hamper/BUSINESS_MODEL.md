@@ -191,7 +191,7 @@ The current release is one employee-led Hamper workflow for one internal store. 
 - The existing Display workspace is the runtime foundation for Hamper tự chọn, not a separate business capability.
 - Hamper quantity means the count of identical physical Hampers. Review aggregates product demand across configurations by stable product identity.
 - Stock shortage/unknown/stale is an acknowledgement-required exception, not a hard confirmation block after acknowledgement. Invalid product identity, missing source row, invalid composition and unsafe calculations remain blockers.
-- Save/edit concurrency, archive retention and cross-device reconciliation follow HMP-RD-04 §14, PCR-01 and HMP-SPEC-05. The exact Archive target when a Context contains multiple configurations remains an Owner decision; do not infer partial-vs-whole Context behavior.
+- Save/edit concurrency, explicit detach/delete and cross-device reconciliation follow HMP-RD-04, PCR-01 and HMP-SPEC-06. Archive target is not applicable to the current user-facing lifecycle; do not reintroduce Archive/Restore as a substitute for deletion.
 
 Historical Customer planning and conversion material below/above this section is reference only and must not be treated as current-release requirements.
 
