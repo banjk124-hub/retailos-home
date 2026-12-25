@@ -1,6 +1,6 @@
 # HMP-RD-04 — Integrated Architecture Gate & Decision Record
 
-> **Binding owner scope — 2026-12-25 (HMP-SPEC-05):** This record's earlier three-peer-capability model, Customer implementation gates and trusted site/branch-scope gate are historical and are superseded for the current release. Current scope is one internal store, one custom Hamper workflow and one shared Hamper data model. Customer is a possible future extension only; no Customer schema, PII, matching, cache, UI, deletion or Customer-specific authorization dependency belongs in this release. No branch/site partitioning or cross-branch inventory is required. Employee authentication and server-enforced operation authorization remain required. Ready-made remains a separate deferred capability. HMP-SPEC-05 is the current integrated delivery plan and controls current scope where older sections conflict.
+> **Binding owner scope — 2026-12-25 (superseded by §16):** Current scope is one internal store and one custom Hamper workflow with optional Customer association resolved at Review. Customer is not a separate capability, cache or commit path. No branch/site partitioning or cross-branch inventory is required. Employee authentication and server-enforced operation authorization remain required. Ready-made remains a separate deferred capability. HMP-SPEC-05 is the current integrated delivery plan and controls current scope where older sections conflict.
 
 
 **Status:** Architecture decisions closed where supported by owner direction and verified contracts; explicitly blocked business/security decisions remain isolated with measurable exit criteria.  
@@ -21,7 +21,7 @@ HMP-RD-04 is not a blanket approval to implement every capability. It closes the
 | Stock semantics | **CLOSED** | Informational snapshot only; no reservation/decrement |
 | Ready-made feed | **DEFERRED — external dependency** | VS-03 blocked; VS-00/VS-01/VS-02 architecture unaffected |
 | Applied price/promotion interpretation | **PARTIALLY CLOSED** | Owner-approved Display price interpretation and local total formula are defined in Owner Decisions §2.2 / VS-01A §6. Typed projection, unresolved-line behavior and price precision/rounding evidence remain implementation gates; authoritative commit remains security/commit-gated |
-| Customer capability | **OUT OF CURRENT RELEASE** | Future extension only; no Customer dependency in SPEC-05 |
+| Customer association | **IN CURRENT WORKFLOW — OPTIONAL AT REVIEW** | Anonymous Context remains valid; Customer-associated Context may contain multiple Hampers; field/PII contract remains gated |
 | Branch/site partitioning | **NOT REQUIRED — single internal store** | No branch selector, branch partition or cross-branch inventory; employee identity and operation authorization still required |
 | Concurrent Working State and retention | **PARTIALLY CLOSED — Display lifecycle specified** | Display supports one active session with multiple explicitly retained local sessions; keep/discard/stay and explicit resume are defined. IndexedDB migration/schema and retention horizon remain implementation gates; Customer PII-specific recovery remains security-gated |
 | Committed edit | **OWNER-CONFIRMED — Option B, local Edit Working State** | New revision only on explicit Save; details in PCR-01 §12; implementation remains security/plan-gated |
@@ -331,7 +331,7 @@ The approved Hamper price interpretation in Owner Decisions §2.2 is not reopene
 
 | ID | Decision | Status |
 |---|---|---|
-| HMP-ADR-001 | Three peer capabilities and committed picked-list output | Closed |
+| HMP-ADR-001 | One custom Hamper workflow, optional Customer association and shared committed Picked List; Ready-made deferred | Closed |
 | HMP-ADR-002 | Working State is transient local intent, not Draft business entity | Closed |
 | HMP-ADR-003 | Seasonal normalized projection is the only product source | Closed |
 | HMP-ADR-004 | Four independent cache boundaries | Closed |
