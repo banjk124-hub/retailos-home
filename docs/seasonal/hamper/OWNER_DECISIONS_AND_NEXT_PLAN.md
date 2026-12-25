@@ -396,7 +396,7 @@ Operational meaning:
 - Recalculate affected Hamper/Context totals and re-check the expected revision immediately before Save. If the revision changed again, reconcile again rather than overwriting.
 - No silent loss of local edits and no stale overwrite.
 
-**Still to specify in HMP-SPEC-03/04:** exact field/line conflict scopes and merge keys, durable event replay/cursor and missed-event recovery, local cache representation, atomic server-side expected-revision enforcement, authorization and uncertain-save recovery.
+**Specification progress:** logical merge scopes, durable event/cursor recovery requirements, offline/multi-tab behavior and deletion safety are documented in PCR-01 §12. Atomic Save, idempotency, authorization, event publication, Customer deletion and uncertain-outcome requirements are documented in HMP-RD-04 §14. Remaining gates are the trusted site/permission source, Customer PII/retention decisions, actual DEV AUTH/database reconciliation and selection of a deployable event/cursor mechanism; implementation remains unauthorized.
 
 This decision closes the business choice between copy/direct/history options. It does not close the technical contract and does not authorize runtime/backend implementation.
 
