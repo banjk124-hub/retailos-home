@@ -300,3 +300,24 @@ The design target remains one internal store and approximately 60 employees. Clo
 ### Implementation order after owner approval
 
 No stage may begin until the complete specification and implementation plan are approved. After approval, infrastructure validation should precede schema/runtime work; do not provision Cloudflare resources or alter Supabase during the current documentation-only stage.
+
+## Owner correction — whole-RetailOS Free-tier strategy and context routing (2026-12-25)
+
+### Platform strategy correction
+
+Do not plan a Cloudflare-only backend or assume Supabase is excluded from Hamper. Treat Cloudflare and Supabase as a shared RetailOS platform portfolio. Allocate each capability (API/compute, relational database, Auth, Realtime, object storage, cache and background jobs) to the provider with the best fit while keeping total current and future RetailOS usage inside the combined Free-tier budgets. There is no planned paid-tier dependency.
+
+Before selecting the Hamper database, compare D1 and Supabase Postgres using actual aggregate transaction, concurrent revision/CAS, query, backup/restore, auth integration and realtime requirements. One authoritative write owner per data domain; no dual-write. Track quota headroom across all modules and define safe degradation/recovery. Do not mistake a free quota for unlimited capacity.
+
+### Context-driven orchestration in Review
+
+- Keep selected Customer and request intent in the active composition Context.
+- For an existing Customer, Review presents two explicit destinations: create a new request/Context, or supplement an existing eligible request/Context belonging to that Customer.
+- Show the existing eligible requests and enough summary to distinguish them. Do not ask for Customer identity again if the selected Customer has not changed.
+- Never append automatically based only on Customer match. The employee chooses the destination; if they change Customer/destination, update choices without losing composition.
+- If no Customer was identified, the normal anonymous/display Context remains available.
+- Budget is normally a per-Hamper reference, stored with the current request Context, and is not a permanent Customer property or a hard price ceiling by default.
+
+### Approval sequence
+
+After the full specification is approved, platform proof must evaluate both providers and the whole-RetailOS Free-tier allocation before selecting data authority or beginning implementation. No current provisioning, schema/runtime work or deployment is authorized.
