@@ -276,8 +276,6 @@ For infrastructure, Cloudflare and Supabase are coordinated providers for the en
 
 ## Owner-confirmed Context supplement behavior — 2026-12-25
 
-## Owner-confirmed rule — supplement appends new Hamper configuration(s) (2026-12-25)
-
 **Decision status: CONFIRMED by the owner.** When an employee explicitly chooses to supplement an eligible existing Context, the incoming composition is appended as one or more new Hamper configurations within that Context.
 
 Binding invariants:
