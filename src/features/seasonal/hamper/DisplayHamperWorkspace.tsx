@@ -334,24 +334,28 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
             : null;
           const target = latestResult ?? returnFocus;
           const canRestoreTarget = target?.isConnected
-            && !target.closest('[inert], [aria-hidden="true"], [hidden]')
+            && !target.closest('[inert], [hidden]')
             && !(target instanceof HTMLButtonElement && target.disabled)
             && target.tabIndex >= 0;
           if (canRestoreTarget) {
-            target.focus({ preventScroll: true });
+            // Do not suppress the browser's normal focus/scroll hand-off on
+            // touch layouts. The result is already the semantic return target;
+            // preventScroll can leave Mobile Chromium's focus owner unchanged
+            // while the closing sheet has just been detached.
+            target.focus();
             if (document.activeElement === target) {
               clearReturnFocus();
               return;
             }
           }
-          // Mobile sheet transitions can retain focus ownership for an extra
-          // frame. Retry the same semantic target; never silently accept body focus.
-          if (attempts < 6) {
+          // Keep retrying while the browser releases the closing Mobile sheet.
+          // The retry is condition-based: it exits immediately once focus lands.
+          if (attempts < 18) {
             attempts += 1;
             restoreFocus();
             return;
           }
-          searchInputRef.current?.focus({ preventScroll: true });
+          searchInputRef.current?.focus();
           clearReturnFocus();
         });
       };
