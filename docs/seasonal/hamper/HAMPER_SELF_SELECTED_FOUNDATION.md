@@ -519,7 +519,7 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 4. The generalized model must support the more expressive Customer case (one Customer Context with multiple Hampers) without making the common anonymous/display case cumbersome. A no-Customer Context normally contains one Hamper, but this is a UI/business default, not a schema cardinality restriction.
 5. Review must not ask the employee to choose “Display” versus “Customer”. It determines the case from the resolved Customer state. If all Customer-identifying fields are empty and no existing Customer is selected, treat it as no Customer. If Customer details are partially entered or ambiguous, do not silently create/match a Customer or misclassify the data; show a clear completion/resolve path and preserve the composition.
 6. Do not invent mandatory Customer fields. Existing Customer data and the already recorded phone-primary matching decision must be audited/reconciled before specifying required fields, normalization, duplicate resolution, privacy, visibility, retention or persistence. An empty Customer is not a Customer record.
-7. Both cases use the same explicit Context Save, revision, local Working State/Edit Working State, shared Picked Hamper List, concurrency, Archive/Restore and authoritative read-back contracts. Customer association and its authorized fields are included in the same atomic Context aggregate when present.
+7. Both cases use the same explicit Context Save, revision, local Working State/Edit Working State, shared Picked Hamper List, concurrency, Customer detach/delete and authoritative read-back contracts. Customer association and its authorized fields are included in the same atomic Context aggregate when present.
 8. No Customer-specific second cache is required. Keep one Hamper feature cache boundary and the shared committed Picked List replica. Customer association and Customer presentation are projections/relationships within the unified model, not a separate writable cache or workflow.
 9. Ready-made Kit remains separate and deferred. Single internal store remains the current deployment scope. Existing stock acknowledgement, price interpretation and employee/Owner permissions remain unchanged.
 
@@ -555,3 +555,10 @@ The target infrastructure is a coordinated Cloudflare + Supabase portfolio for a
 In Hamper, selected Customer and request destination are retained as part of the active Context. If an existing Customer is selected, Review shows both creating a new request and supplementing an existing eligible request for that Customer. Existing targets are visible for deliberate selection. Do not re-ask for the Customer when unchanged and do not silently append based on identity match. If the employee changes Customer or destination, refresh the available choices while preserving the composition.
 
 Budget is normally a per-Hamper reference value attached to the request Context, not the Customer profile and not a hard price cap by default. Empty Customer identity still resolves to a valid anonymous/display Context.
+
+
+## Current Runtime authority supersedes earlier gates
+
+The owner-confirmed Picked List hierarchy, Review-time optional Customer selection, Gỡ versus Xóa semantics, micro-edit batching, immediate top-level operations, latest-state conflict resolution and final-state synchronization are specified in HMP-SPEC-06, PCR-01 and FEATURE-EXPERIENCE. Any earlier sentence in this foundation that excludes Customer, requires Archive/Restore, or prohibits Runtime after the documentation merge is historical and superseded.
+
+Execution: finish cross-document alignment, green CI on the exact DEV documentation PR head, merge, re-audit merged main, then implement Runtime on verified main only. Production remains excluded.
