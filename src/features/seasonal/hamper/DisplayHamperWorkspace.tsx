@@ -344,12 +344,15 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       : reviewOpen ? 'review'
         : detail ? 'detail' : null;
 
-  // Keep the committed modal owner available to the post-close focus handoff.
+  const pendingDetailFocusRestoreRef = useRef(false);
+
+  // Modal ownership is updated on commit. Focus restoration is scheduled from
+  // this layout effect only after the Detail state is null and its DOM is gone.
   useLayoutEffect(() => {
     activeModalRef.current = activeModal;
-  }, [activeModal]);
+    if (detail || !pendingDetailFocusRestoreRef.current) return;
+    pendingDetailFocusRestoreRef.current = false;
 
-  const restoreDetailFocusAfterClose = () => {
     const returnFocus = modalReturnFocusRef.current.get('detail');
     const rowId = modalReturnFocusRowIdRef.current.get('detail');
     const clearReturnFocus = () => {
@@ -358,9 +361,6 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       modalReturnFocusRowIdRef.current.delete('detail');
     };
 
-    // The detail dialog is inert during its exit animation. Defer one frame
-    // after the React state update so focus is handed back only after its DOM
-    // subtree has been removed and the persistent Search surface is committed.
     window.requestAnimationFrame(() => {
       if (activeModalRef.current !== null) {
         clearReturnFocus();
@@ -379,13 +379,15 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
         && !(target instanceof HTMLButtonElement && target.disabled)
         && target.tabIndex >= 0
       );
-      const target = canFocus(preferredTarget)
-        ? preferredTarget
-        : searchInputRef.current;
+      const target = canFocus(preferredTarget) ? preferredTarget : searchInputRef.current;
       if (canFocus(target)) target.focus();
+      if (target && document.activeElement !== target && target !== searchInputRef.current
+        && canFocus(searchInputRef.current)) {
+        searchInputRef.current.focus();
+      }
       clearReturnFocus();
     });
-  };
+  }, [activeModal, detail, platform]);
 
   const captureModalReturnFocus = (modal: string) => {
     const activeElement = document.activeElement;
@@ -441,11 +443,11 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       await Promise.all([backdropExit.finished.catch(() => undefined), dialogExit.finished.catch(() => undefined)]);
     }
 
+    pendingDetailFocusRestoreRef.current = true;
     setDetail(null);
     setBasketExpanded(restoreBasket && lines.length > 0 ? restoreBasketExpandedRef.current : false);
     restoreBasketExpandedRef.current = false;
     detailClosingRef.current = false;
-    restoreDetailFocusAfterClose();
   };
 
   const closeDisplayOverlay = async (key: string, surfaceRef: { current: HTMLElement | null }, onClose: () => void) => {
