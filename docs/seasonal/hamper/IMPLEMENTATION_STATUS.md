@@ -964,3 +964,11 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - Re-audit found the multi-Gift-Set calculation model already exists in `contextReviewModel.ts`, but runtime still adapts one flat Basket into one Gift Set. It is not yet a multi-Gift-Set workflow.
 - Added a pure snapshot-bound stock assessment model. It calculates cross-Gift-Set demand, shortage/unknown state and explicit acknowledgement identity against the exact snapshot and required quantity. No selection-time stock is treated as current availability.
 - UI integration, Working Context persistence/migration, Gift Set editing, authoritative Save, Picked List and multi-device synchronization remain unimplemented. No provider/schema/Production changes.
+
+## 2026-12-25 — CI #4953 and delivery roadmap update
+
+- PR #428 exact-head CI #4953 failed on `d9afc27ad3eb6f0f3078c3c3b4601c28ae09a464`: 30/31 Data Platform browser tests passed; the only failure is Mobile Search result focus not being restored after Product Detail closes with Escape. Desktop passes. Preflight, TypeScript/build, Cloudflare Auth/Data and responsive/runtime checks passed.
+- The failure is a recurring runtime focus-lifecycle defect, not a stock-review model failure. The test remains unchanged and PR #428 is not mergeable from an acceptance standpoint.
+- Branch correction `31e4da4` changes the post-close focus hand-off: no `preventScroll`, with condition-based retries up to 18 animation frames before the existing Search-input fallback. This correction is unverified until a new exact-head CI run passes.
+- Roadmap added to `HMP-RUNTIME-IMPLEMENTATION-PLAN.md`: R0 CI stability → R1 Review stock acknowledgement → R2 Context/multi-Gift-Set Working State and safe IndexedDB migration → R3 Customer/destination Review routing → R4 provider/atomic Save proof → R5 authoritative Save/Picked List → R6 multi-device reconciliation → R7 lifecycle/delete operations → R8 physical-device acceptance → R9 separately gated Production readiness.
+- Current pointer remains R0. No merge, backend schema/API, provider deployment or Production change is authorized by this update.
