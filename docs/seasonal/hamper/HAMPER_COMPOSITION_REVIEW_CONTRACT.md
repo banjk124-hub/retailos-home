@@ -1,6 +1,8 @@
 # Hamper tự chọn — Composition, Working State và Review Contract
 
 > **Binding scope correction — 2026-12-25:** Current release is one internal store and one employee-led Hamper workflow with no Customer capability. Customer optionality/selection/matching/deletion language in historical sections is superseded and must not be implemented in this release. No branch/site partitioning is required. Stock shortage/unknown is acknowledgement-required, not a hard confirmation block; the current owner clarification in §13 controls over earlier validation language.
+>
+> **Section authority:** §§10–11 are retained as historical Customer-optional exploration and are superseded by the no-Customer current-release scope above. §§12–13 remain applicable to local committed editing, Context-level reconciliation and quantity-aware stock acknowledgement. Do not treat Customer selection/deletion or Customer PII as current acceptance criteria.
 
 > Trạng thái: technical design / AS-IS audit, chưa phải business contract đã được Owner chốt.
 > Phạm vi: DEV, nối tiếp PR #425. Không tạo Hamper record, không thêm Supabase schema/RPC/Realtime.
@@ -216,7 +218,7 @@ This local Composition/Review contract must be interpreted under the following c
 - Selecting an existing Customer requires an explicit employee choice between an existing Context and creating a new Context.
 - Phone number is the primary Customer matching key; this does not settle which fields are mandatory for a new Customer.
 - Display-to-customer conversion requires employee confirmation of the copied quantity; the source Context remains unchanged.
-- Customer deletion's business scope includes the profile and every related Context. Technical cascade, authorization, audit and retention are not defined here and remain gated by HMP-SPEC-03/04.
+- Customer deletion is outside the current release. Do not add Customer deletion or cascade behavior to this workflow; any future Customer scope requires a separate owner-approved specification.
 
 Still open pending audits: new Customer required fields; numeric limits and monetary precision/rounding. Do not add fields, schema, UI constraints or migrations based on assumptions. The canonical decision register is [HAMPER_SELF_SELECTED_FOUNDATION.md §12.13](./HAMPER_SELF_SELECTED_FOUNDATION.md).
 
@@ -242,7 +244,7 @@ The owner selected **direct editing (Option B)** for a Hamper already shown in P
 
 ### 12.3 Design and implementation boundary
 
-The logical merge keys/conflict scopes, cache ownership, event/cursor recovery, offline repair and atomic Save/security requirements are documented in PCR-01 §12 and HMP-RD-04 §14. Physical schema, deployed AUTH/site-permission mapping, actual DEV database reconciliation and event/cursor implementation remain open gates. This contract documents target behavior only; it does not authorize schema, runtime or backend changes.
+The logical merge keys/conflict scopes, cache ownership, event/cursor recovery, offline repair and atomic Save/security requirements are documented in PCR-01 §12 and HMP-RD-04 §14. Physical schema, deployed AUTH employee/Owner permission mapping, actual DEV database reconciliation and event/cursor implementation remain open gates. No branch/site authorization model is required. This contract documents target behavior only; it does not authorize schema, runtime or backend changes.
 
 ### 12.5 Binding cache and concurrency interpretation
 
