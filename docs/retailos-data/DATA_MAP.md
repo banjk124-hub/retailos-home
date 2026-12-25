@@ -63,16 +63,15 @@ Một Feature có thể có nhiều output phục vụ mục đích khác nhau. 
 
 ### 3.2.1. Planned Hamper consumers — architecture only, not runtime evidence
 
-The following mapping is owner-approved as the target consumer boundary for the Hamper Kit rebuild. No Hamper consumer is currently implemented after the clean-slate reset.
+The current release has one employee-led **Hamper tự chọn** workflow and one future supplied-kit discovery capability. Customer is excluded from this release and must not appear as a current capability, data consumer, cache or dependency. No Hamper consumer is currently implemented after the clean-slate reset.
 
-| Feature ID | Planned input | Planned output cache | Business rule / recompute owner | Evidence / state |
+| Capability / read model | Planned input | Planned output / persistence | Business rule / recompute owner | Evidence / state |
 |---|---|---|---|---|
-| HMP-READY-MADE | Seasonal derived ton-gia product references plus a future upstream supplied-kit feed (ID/schema unknown) | Ready-made Kit Cache | Ready-made capability | Proposed; upstream feed blocks data integration |
-| HMP-DISPLAY | Seasonal derived ton-gia product rows and source metadata | Display Hamper Cache + separate transient Working State | Display capability | Proposed; no runtime consumer |
-| HMP-CUSTOMER | Seasonal derived ton-gia product rows and source metadata | Customer Hamper Cache + separate transient Working State | Customer capability | Proposed; no runtime consumer |
-| HMP-PICKED-LIST | Authoritative committed Display/Customer Hamper records from Supabase; no direct ton-gia dependency | Picked Hamper List Cache | Picked-list read model | Proposed; no replacement schema or consumer |
+| HMP-READY-MADE | Future upstream supplied-kit feed (ID/schema unknown); Seasonal references only when explicitly mapped | Ready-made Kit Cache | Ready-made capability | Proposed; upstream feed blocks data integration |
+| HMP-SELF-SELECTED | Seasonal derived `ton-gia` product rows and source metadata | Feature-owned Hamper catalog projection + separate employee-scoped transient Working State / Edit Working State | Hamper tự chọn capability | Proposed; no runtime consumer for the new unified workflow |
+| HMP-PICKED-LIST | Authoritative committed Hamper records from the single-store persistence boundary; no direct `ton-gia` dependency | Picked Hamper List Cache / committed read projection | Picked-list read model | Proposed; no replacement schema or consumer |
 
-The three capability caches are separate from one another. The picked-list cache is a fourth, separate committed-record replica. The Ready-made cache must not be treated as a committed picked-list record. Display/Customer transient Working State is local-only until authoritative commit; it is not a Draft business entity. See [Hamper PCR-01 Data Architecture](../seasonal/hamper/PCR01_DATA_ARCHITECTURE.md).
+The catalog projection is source-derived display data; Working State is employee-local intent and is not a Draft business entity. Picked Hamper List contains only verified authoritative committed records. Realtime is an invalidation signal; receiving devices re-read the authoritative revision. The Ready-made cache is not a committed picked-list record. There is no Customer capability/cache or branch/site partition in the current release. See [Hamper PCR-01 Data Architecture](../seasonal/hamper/PCR01_DATA_ARCHITECTURE.md).
 
 ### 3.3. Data classes và publication policy
 
