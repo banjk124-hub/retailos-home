@@ -622,3 +622,8 @@ Context routing gate:
 Budget is normally a per-Hamper reference value, not a permanent Customer field or hard price cap by default. Anonymous/display Context remains valid with no Customer identity.
 
 No infrastructure provisioning, schema migration, runtime or provider mutation is authorized.
+
+
+## Context lifecycle / runtime audit continuation — 2026-12-25
+
+[HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) is the current continuation after SPEC-05. It records the inspected DEV runtime, existing IndexedDB compatibility constraints, absence of active Hamper remote persistence in the inspected baseline, Context eligibility proposal, revision-safe supplement contract and required owner decisions. Its lifecycle/supplement semantics are proposals until confirmed. Do not treat historical SQL migrations as active schema; the DEV clean-slate reset removed the legacy Hamper objects.
