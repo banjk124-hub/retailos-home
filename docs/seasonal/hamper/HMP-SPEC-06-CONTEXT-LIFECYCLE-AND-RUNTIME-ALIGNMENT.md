@@ -336,17 +336,31 @@ After this specification set is cross-aligned, CI is green and the documentation
 - cross-device duplicate/missed events, multi-day offline recovery, final-state coalescing, no-polling behavior, and authoritative reconciliation;
 - responsive UI, physical iOS Safari/Android Chrome, keyboard/focus and assistive technology.
 
-## 10. Decisions and gates still requiring owner confirmation
+## 10. Decisions closed and remaining engineering gates
 
-**Resolved:** Supplementing an existing Context appends one or more new Hamper configurations. Existing configurations and Product Lines are immutable within this operation; no Product Line merge or overwrite is allowed. This is not the Option B edit flow.
+**Owner-confirmed and closed:**
+- One Hamper workflow and one Context aggregate with optional Customer association.
+- Customer and destination are selected at final Review, after composition. Customer may be skipped.
+- Picked List shows anonymous Hampers directly; Customer-associated Contexts show Customer name, phone, Pick date and Hamper count, then reveal Hampers and Product Lines.
+- A Customer may have multiple independent Contexts; do not merge them merely because Customer identity matches.
+- Gỡ removes the Customer association and preserves Hamper data. Xóa Customer deletes all Hamper data belonging to that Customer after explicit confirmation. Deleting one Hamper affects only that Hamper and its Product Lines.
+- Micro-edits are staged and committed once through explicit Save. Confirmed top-level detach/delete operations execute immediately.
+- Supplement appends new Hamper configurations; it never merges incoming Product Lines into an existing configuration.
+- Concurrent edits reconcile base/local/latest state, preserve non-conflicting changes, recalculate dependent values and require employee resolution for conflicts using the latest state.
+- One final-state invalidation follows each successful Commit. Missed events are coalesced to the latest authoritative state; no continuous polling.
+- Online Picked List is caught up before display on open/foreground/reconnect. Offline cache is marked unverified.
+- Context budget is the common reference; a Hamper configuration may override it.
 
-1. **Initial lifecycle:** confirm Open is the only normal supplement-eligible state in the first release; Archived is ineligible until Owner Restore; defer Closed/Completed until a real business event is defined.
-2. **Archive target:** whole Context or individual Hamper configuration remains unresolved. The existing architecture recommendation is whole Context because it is the transaction/revision aggregate.
-3. **Context candidate summary:** confirm whether requested quantity, per-Hamper budget, configuration count, composition line count and creator/last editor are sufficient to distinguish several requests without showing phone/MST.
-4. **Local Customer continuity:** approve whether an opaque Customer reference may be persisted in device-local Working State, and under what retention/account-switch rules. Until then, do not persist Customer PII or identifiers.
-5. **Customer source:** provide the actual Customer dataset/source so field mapping, phone normalization, duplicate handling and privacy rules can be evidence-based.
-6. **Budget across multiple configurations:** clarify whether the request's per-Hamper reference applies uniformly to every configuration in the Context or whether configuration-level references are required.
+**Remaining engineering gates (not owner business questions):**
+1. Verify actual DEV Customer persistence and matching implementation; define phone normalization and duplicate resolution from source evidence.
+2. Define server-side employee/Owner authorization and trusted single-store scope.
+3. Compare Cloudflare and Supabase options against whole-RetailOS workload, free-tier quotas, headroom, backup/recovery and graceful degradation. Choose one authoritative write owner per domain; no dual-write.
+4. Define physical aggregate transaction boundaries, revision/CAS, idempotency, cascade delete, read-back and unknown-outcome recovery.
+5. Define event/change-feed retention, cursor expiry, minimal event envelope and non-PII deletion-marker retention.
+6. Verify IndexedDB compatibility, Working Session resume, shared-device privacy, account switching, storage eviction and app-update recovery.
+7. Prove all invariants through domain, persistence, concurrency, synchronization, offline and physical-device tests.
 
+Do not reopen the owner-confirmed decisions above as unresolved questions.
 ## 11. Remaining technical gates and exit criteria
 
 Owner-confirmed business/experience rules now include the unified optional-Customer Context model, Review-time Customer/destination selection, anonymous Picked entries, Customer-grouped Picked entries, detach versus cascading delete, micro-edit batching, immediate confirmed top-level operations, append-as-new-configuration, conflict reconciliation against the latest state, and final-state event synchronization.
