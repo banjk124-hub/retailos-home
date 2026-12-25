@@ -1,7 +1,7 @@
 # Seasonal Tết — Hamper Kit
 
-**Current status:** HMP-VS-00 landing/workspace is closed for its defined scope. The current custom Hamper direction is one unified employee-led workflow with optional Customer association. The existing Display-named workspace is the local runtime foundation; Context routing, authoritative Save and shared committed Picked Hamper List are not implemented in the inspected baseline.
-**Current specification:** HMP-SPEC-05 plus [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md), both drafts pending owner approval.
+**Current status:** DEV main after PR #428 is `385c0abb7311d5b71f1c0f819bfee444796463bf`; exact post-merge CI #4960 passed. The owner-confirmed unified Context workflow is in DEV implementation. R1 connects snapshot-bound stock assessment to local Review, while multi-Gift-Set persistence, Customer routing, authoritative Save, Picked List and cross-device sync remain incomplete.
+**Current specification:** HMP-SPEC-05 and HMP-SPEC-06 plus binding owner corrections in Owner Decisions. DEV Runtime implementation is authorized in vertical slices; Production remains excluded.
 **Scope:** One internal store; one Context aggregate; zero-or-one Customer association; one-or-more Hamper configurations; Ready-made Kit deferred.
 **Production boundary:** No Production database, data, deployment or rollout action is authorized.
 
@@ -17,17 +17,17 @@
 8. [Roadmap](./ROADMAP.md) — delivery sequence and acceptance gates.
 9. [Implementation Status](./IMPLEMENTATION_STATUS.md) — verified runtime and implementation state.
 
-## Owner-confirmed capability model
+## Current capability and workflow model
 
-Hamper Kit contains three peer Spotlight entry points:
+The current Landing has two entries:
+- **Hamper Kit có sẵn:** deferred read-only supplied-kit capability; upstream feed and ownership are not yet approved.
+- **Hamper tự chọn:** the one active custom Hamper workflow, built on the existing Display workspace.
 
-- **Hamper Kit có sẵn:** read/present the ready-made kits supplied to the store by the upstream provider. Its feed has not yet been supplied or integrated.
-- **Hamper trưng bày:** employees pick individual products not supplied as a prebuilt kit and prepare display hampers.
-- **Hamper khách đặt:** employees prepare hampers/baskets in a customer planning context.
+**Danh sách Hamper đã pick** is a committed output section, not another creation workflow. Customer is an optional association selected/resolved at Review. Customer presence changes Context presentation and destination choices; it does not create a second workflow, feature cache or commit path.
 
-The landing page also contains **Danh sách Hamper đã pick** below the three Spotlights. It is an output/read surface for successfully committed Hamper trưng bày and Hamper khách đặt records only. It is not a fourth creation workflow and does not include the ready-made catalog by default.
+The aggregate is `Context → zero-or-one Customer → one-or-more Hamper configurations → Product Lines`. Anonymous Contexts are valid. Supplement appends distinct new configurations; editing a committed configuration is a separate local Edit Working State + explicit Save.
 
-Display and Customer consume the Seasonal normalized product projection for loose-product selection. Ready-made consumes its own upstream supplied-kit feed and may resolve validated references to Seasonal products where applicable; that feed contract is not yet available. Each capability owns a separate feature cache. The picked list has a separate committed-record replica/cache.
+The current runtime is still incomplete: the active Workspace persists one flat Basket/Working Session. R1 connects snapshot-bound stock assessment to local Review; there is no authoritative Context Save, shared Picked List replica or cross-device business synchronization yet.
 
 ## Governing boundaries
 
@@ -56,7 +56,7 @@ This tree owns Hamper business and data contracts, its roadmap and detailed impl
 
 HMP-VS-00 is closed for the landing/workspace scope after PR #377, #378 and #379 merged. The same Hamper Kit card remains the continuous workspace background; the existing Shell dock contracts in place; Desktop content is centered and crisp; Mobile uses the stable center-focused carousel with sufficient shadow clearance. Owner visual acceptance and post-merge CI #4201 are recorded in [Implementation Status](./IMPLEMENTATION_STATUS.md). Physical-device/screen-reader/full WCAG certification is not claimed and remains in RD-06/platform acceptance.
 
-**Next delivery:** VS-01 Display discovery and composition, proceeding one View/flow/state at a time through ED + PCR-01 and an interactive prototype. The old “non-monetary only” limitation and ETL price-source audit are superseded by [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md): Hamper owns interpretation of Seasonal `GIÁ BÁN HIỂN THỊ`; price parser fixtures and validation are required, while Seasonal remains the source authority.
+**Next delivery:** proceed from verified main through dependency-ordered operational slices. R1 connects stock exceptions to Review. R2 replaces flat-only ownership with Context/Gift Set Working State and safe IndexedDB migration. ED and PCR-01 are updated alongside each slice; no prototype gate is required. Seasonal remains the source authority for identity, stock and raw price inputs; Hamper owns its tested display-price interpretation.
 
 ## VS-01A Display discovery
 
