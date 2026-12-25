@@ -18,6 +18,8 @@ const displaySessionPresentation = fs.readFileSync('src/features/seasonal/hamper
 const displayDecisionPresentation = fs.readFileSync('src/features/seasonal/hamper/DisplayHamperDecisionPresentation.tsx', 'utf8');
 const displayView = [displayController, displayPresentation].join('\n');
 const displayData = fs.readFileSync('src/features/seasonal/hamper/displayHamperData.ts', 'utf8');
+const reviewModel = fs.readFileSync('src/features/seasonal/hamper/reviewModel.ts', 'utf8');
+const contextReviewModel = fs.readFileSync('src/features/seasonal/hamper/contextReviewModel.ts', 'utf8');
 const seasonalCache = fs.readFileSync('src/features/seasonal/data/seasonalCatalogCache.ts', 'utf8');
 const displayPriceParser = fs.readFileSync('src/features/seasonal/hamper/displayPriceParser.ts', 'utf8');
 const displayScanner = fs.readFileSync('src/features/seasonal/hamper/DisplaySeasonalScanner.tsx', 'utf8');
@@ -173,7 +175,12 @@ assert.match(displayView, /CAMERA_SCANNER_PLATFORM_AVAILABILITY\[platform\] === 
 assert.match(displayView, /useRetailPlatform\(\)/);
 assert.match(displayView, /const activeModal =/);
 assert.match(displayView, /document.addEventListener\('keydown', onKeyDown, true\)/);
-assert.match(displayView, /needs-resolution/);
+assert.match(reviewModel, /COLLECTION_NEEDS_RESOLUTION/);
+assert.match(displayController, /reviewProjection\\.blockingCount \\+ reviewProjection\\.warningCount/);
+assert.match(displayController, /const \\{ itemCount, total, unresolvedCount \\} = reviewProjection\\.summary/);
+assert.match(contextReviewModel, /physicalQuantity/);
+assert.match(contextReviewModel, /quantityProduct\\(reviewLine\\.quantity, giftSet\\.physicalQuantity\\)/);
+assert.doesNotMatch(contextReviewModel, /customerId|customerName|customerPhone|destination/i);
 assert.match(displayView, /Commit chưa khả dụng/);
 assert.match(displayData, /getSeasonalCatalogSnapshot/);
 assert.match(displayData, /SEASONAL_DERIVED_CACHE_UPDATED_EVENT/);

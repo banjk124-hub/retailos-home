@@ -211,3 +211,18 @@ The owner-confirmed architecture preference is Cloudflare-first **where technica
 The Owner explicitly authorized DEV Runtime source implementation on 2026-12-25 after PR #426 was merged and the exact merged main was re-audited. This supersedes historical “do not start Runtime” stop wording in older planning sections.
 
 Authorization does not waive engineering gates: provider allocation, trusted employee authorization, atomic aggregate writes, CAS/revision, idempotency, deletion semantics, read-back, event/cursor recovery and backup/restore must be proven before remote business persistence. No Production work, no direct commits to `main`, and no destructive schema cleanup are authorized.
+
+
+### 7.7 Working-session ownership and Review projection consistency
+
+- ACTIVE_WORKING_STORE is keyed only by userId; saveDisplayActiveWorkingState writes with put and read-back but no writer token/CAS. Two tabs under the same authenticated account can overwrite the single active checkpoint. This must be resolved before relying on multi-tab Working Sessions: enforce a single-writer lease or move to per-tab active checkpoints, then test two pages with the same identity.
+- DisplayHamperWorkspace previously derived Basket totals from persisted DisplayWorkingLine while Review adapted lines against the latest productById. A source price refresh could therefore produce a stale Basket summary while Review showed the current projection.
+- The old issueCount independently filtered raw DisplayWorkingLine fields and could diverge from Review source/price/quantity validation. Commit 571bc47 moves Basket totals and blocking/warning badge counts to the same latest-source Context Review projection.
+- The current single-Gift-Set adapter is intentionally temporary. Multi-Gift-Set persistence/editor must be introduced with a versioned IndexedDB migration and per-tab ownership protection, not by adding another parallel local state store.
+
+
+### 7.8 Context Review implementation checkpoint
+
+- Commit 571bc47 adds a pure Context/Gift Set Review projection, physical set multiplication, aggregate product demand by stable source rowId, per-Hamper and extended totals, and grouped Review rendering. PCR-01 and ED were updated in the same commit.
+- Exact-head CI #4942 stopped at the HMP-VS-00 static contract test because it still expected the legacy needs-resolution string inside the Workspace controller after issue derivation moved to ReviewModel. The assertion is being moved to the model contract; do not restore duplicate controller logic just to satisfy the stale assertion.
+- CI has not yet validated the Context Review slice. No database schema, D1, Worker, Supabase, secret or Production resource was changed.

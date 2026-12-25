@@ -911,3 +911,10 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - Read-only DEV provider audit: Supabase has no current Hamper tables/functions/triggers/Edge Functions; two old Realtime policies remain for retired topics. Cloudflare DEV has Auth and Data Workers but zero D1 databases and no dedicated Hamper API Worker.
 - No Supabase schema, D1 database, Worker, secret, Production resource or business data was changed.
 - Current phase: Phase 0 forensic source/provider audit and exact dependency mapping. Next code slice will stabilize the existing Detail-to-Search focus return, then proceed to the first domain/stock vertical slice.
+
+
+## 2026-12-25 — Context Review CI correction
+
+- Context/Gift Set source commit: 571bc47c882dc36c580db02f507d6ce267386eff.
+- CI #4942 failed in preflight on an outdated static assertion that expected the legacy needs-resolution token in the Workspace controller. The implementation intentionally moved issue derivation to the Review projection; the assertion is being corrected to verify the rule in the model and the projection binding in the controller.
+- No TypeScript error or browser assertion was reported before this preflight stop; exact-head CI must be rerun after the test correction before proceeding.
