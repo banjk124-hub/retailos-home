@@ -760,7 +760,7 @@ The large commercial-card treatment from PR #409 is rolled back in this correcti
 
 | Work item | Status | Evidence / next action |
 |---|---|---|
-| HMP-SPEC-01 Unified business workflow | **In progress** | Owner direction confirmed; complete lifecycle, field dictionary, calculations, resume and conversion contract still to be written/accepted |
+| HMP-SPEC-01 Unified business workflow | **In progress** | Detailed contract documented; 7 owner decisions confirmed, 2 remain open pending Customer-data and operational-data audits; inherited price/business rules and final owner acceptance remain required |
 | HMP-SPEC-02 ED / View architecture | **Not started** | Design the unified Review/customer optionality/Hamper configuration/context summary journey |
 | HMP-SPEC-03 PCR-01 data/cache architecture | **Not started** | Audit current IndexedDB, Working State and Picked List ownership; define one cache/revision/event model |
 | HMP-SPEC-04 Commit/security contract | **Not started / gated** | Define idempotency, atomicity, employee/site authorization, PII, conflict, event replay and offline repair |
@@ -775,4 +775,6 @@ Use the roadmap vocabulary consistently: **Documented**, **Owner-confirmed**, **
 
 A working contract has been added to HAMPER_SELF_SELECTED_FOUNDATION.md §12. It documents one workflow, optional Customer, Context → Hamper → Hamper Line, calculations, lifecycle states, resume, editing/deletion, commit eligibility, conversion and exception behavior.
 
-**Status: In progress / Owner review required.** The direction and core model are documented, but nine owner decisions remain open: Hamper naming; display Context naming; multi-Hamper display policy; existing Customer resume/new Context default; required Customer fields; duplicate matching; display-to-customer quantity behavior; Context vs Customer profile deletion; numeric limits/rounding. Do not mark HMP-SPEC-01 complete until these are resolved or explicitly deferred and the owner accepts the contract.
+**Owner decision update — 2026-12-25:** Seven decisions are confirmed: (1) generated/editable Hamper name; (2) display Context name from Hamper name; (3) no-Customer Context normally one Hamper, without model lock; (4) employee chooses an existing Customer Context or creates a new Context; (5) phone is the primary Customer matching key; (6) employee confirms quantity when converting a display Hamper to a Customer copy; (7) deleting a Customer covers the profile and all related Contexts.
+
+**Still open:** required/optional fields for new Customer pending audit of existing Customer data; numeric limits and monetary precision/rounding pending audit of actual operational data. The technical deletion cascade, authorization, audit and retention rules remain HMP-SPEC-03/04 gates. HMP-SPEC-01 remains **In progress / Owner review required**; do not mark complete or treat as implementation approval.
