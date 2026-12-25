@@ -1,4 +1,4 @@
-> **Scope correction — 2026-12-25:** The current Hamper release is one internal store, one custom Hamper workflow, and no Customer capability. Customer is a possible future extension only. Branch/site partitioning is not required. Existing Display runtime is the foundation being reconciled; current Review has no Hamper-count aggregate stock validation and Commit remains unavailable. HMP-SPEC-05 is the target plan, not implemented functionality.
+ > **Scope correction — 2026-12-25:** The current Hamper release is one internal store and one custom Hamper workflow with an optional Customer association resolved at Review. Empty Customer information yields an anonymous/display-style Context; an identified Customer may have multiple Hamper configurations in the same Context. Customer is not a separate workflow or cache. Branch/site partitioning is not required. Existing Display runtime is the foundation being reconciled; current Review has no Hamper-count aggregate stock validation and Commit remains unavailable. HMP-SPEC-05 is the target plan, not implemented functionality.
 
 > **Current status authority — 2026-12-25:** Historical phase/status entries below are point-in-time records. The current single-store, no-Customer scope and specification state are summarized in §32; use that section together with HMP-RD-04 §14–15 and HMP-SPEC-05 for current decisions.
 
@@ -803,7 +803,7 @@ A working contract has been added to HAMPER_SELF_SELECTED_FOUNDATION.md §12. It
 ## 31. SPEC-05 scope correction and implementation status — 2026-12-25
 
 - Current Hamper scope is one internal store. Branch/site partitioning is not required; employee authentication/operation authorization remains.
-- Customer is deferred as a possible future extension and is not implemented or required by the current workflow. Customer fields, PII, matching, deletion and Customer UI/cache are not current blockers.
+- Customer is an optional association in the current unified workflow, not a separate capability. Customer field requirements, PII, matching, deletion and persistence remain specification gates; the anonymous path must remain usable without Customer information.
 - Quantity-aware stock feasibility is now a required Review/confirmation contract: aggregate demand = Σ(per-Hamper product quantity × configured Hamper count), aggregated by stable product identity across configurations. Insufficient/unknown/stale stock requires explicit acknowledgement and persistent committed exception evidence; it does not by itself block confirmation. Ambiguous product identity and invalid composition remain blockers.
 - No stock reservation, decrement or POS side effect is introduced.
 - SPEC-05 plan is documented in ROADMAP §12. Runtime, IndexedDB schema, Supabase/database, Realtime and Production work remain unimplemented and unauthorized pending explicit approval.
@@ -818,7 +818,7 @@ A working contract has been added to HAMPER_SELF_SELECTED_FOUNDATION.md §12. It
 
 | Workstream | Current state | Remaining gate |
 |---|---|---|
-| Business scope | Owner-confirmed: one store, one custom Hamper workflow, no Customer capability | No Customer or branch/site dependency may be reintroduced |
+| Business scope | Owner-confirmed: one store, one custom Hamper workflow, optional Customer association at Review | Do not split Display and Customer into separate workflows/caches; no branch/site partitioning |
 | Shared permissions | Owner-confirmed: all active employees view/create/edit; Owner only Archive/Restore | Verify actual DEV AUTH identity/role source and server-side enforcement |
 | Context/save model | Documented: Context is transaction/revision unit; atomic Save covers all Hamper configurations and Product Lines | Verify server transaction and expected-revision enforcement |
 | Multi-employee editing | Owner-confirmed target: Realtime notice, preserve local edits, reconcile non-overlap, employee resolves conflicts | Implementation and two-device acceptance not started |
@@ -830,3 +830,32 @@ A working contract has been added to HAMPER_SELF_SELECTED_FOUNDATION.md §12. It
 | SPEC-05 | Draft implementation plan documented | Complete ED/PCR-01 alignment and explicit Owner approval |
 
 **Implementation boundary:** documentation only. No runtime, IndexedDB, Supabase, Worker, Realtime or Production changes. PR merge and implementation remain separate approval gates. Exact-head CI status must be checked from the current PR head; a prior run is not evidence for later commits.
+
+
+## Owner correction — unified Customer-first Hamper Context with optional Customer identity (2026-12-25)
+
+This decision supersedes every conflicting 2026-12-25 statement that Customer is excluded, deferred, future-only, or not part of the current Hamper workflow. It also supersedes any interpretation that Display and Customer are two separate creation workflows.
+
+**Binding business interpretation**
+
+1. There is one Hamper workflow and one Context aggregate. Customer is the primary/generalized business model, but Customer identification is optional at Review; it is not a separate workflow selector or a prerequisite for composing a Hamper.
+2. The employee always composes Hamper(s) in the same workspace. At Review, the system derives the presentation and association from the Customer information actually supplied/selected:
+   - **No Customer identified:** Customer fields remain empty/null. The Context is a valid anonymous/display-style Hamper record. The normal case is one Hamper configuration; do not create a fake Customer or require Customer data.
+   - **Customer identified:** associate the Context with that Customer. The Customer Context can contain multiple Hamper configurations, because one Customer may pick multiple baskets. Present and manage the result in the Customer context.
+3. The two cases are one data model, not two capabilities, caches, workflows, commit paths or Picked List systems. Use one Context → zero-or-one Customer association → one-or-more Hamper configurations → Product Lines. Customer association is nullable; the Context and Hamper identity remain valid without it.
+4. The generalized model must support the more expressive Customer case (one Customer Context with multiple Hampers) without making the common anonymous/display case cumbersome. A no-Customer Context normally contains one Hamper, but this is a UI/business default, not a schema cardinality restriction.
+5. Review must not ask the employee to choose “Display” versus “Customer”. It determines the case from the resolved Customer state. If all Customer-identifying fields are empty and no existing Customer is selected, treat it as no Customer. If Customer details are partially entered or ambiguous, do not silently create/match a Customer or misclassify the data; show a clear completion/resolve path and preserve the composition.
+6. Do not invent mandatory Customer fields. Existing Customer data and the already recorded phone-primary matching decision must be audited/reconciled before specifying required fields, normalization, duplicate resolution, privacy, visibility, retention or persistence. An empty Customer is not a Customer record.
+7. Both cases use the same explicit Context Save, revision, local Working State/Edit Working State, shared Picked Hamper List, concurrency, Archive/Restore and authoritative read-back contracts. Customer association and its authorized fields are included in the same atomic Context aggregate when present.
+8. No Customer-specific second cache is required. Keep one Hamper feature cache boundary and the shared committed Picked List replica. Customer association and Customer presentation are projections/relationships within the unified model, not a separate writable cache or workflow.
+9. Ready-made Kit remains separate and deferred. Single internal store remains the current deployment scope. Existing stock acknowledgement, price interpretation and employee/Owner permissions remain unchanged.
+
+**Required specification reconciliation**
+
+- Reopen Customer as an in-scope optional association and Review branch, not a deferred feature.
+- Restore Customer data audit and privacy/security decisions as required specification gates only for the fields actually collected/persisted. Do not block anonymous Hamper composition on Customer fields.
+- Define how the Picked List presents anonymous single-Hamper Contexts versus Customer-associated multi-Hamper Contexts without splitting the underlying aggregate.
+- Reconcile Customer matching/selection, Context creation/continuation and the existing phone-primary decision against actual DEV data before finalizing field requirements.
+- Update ED, PCR-01, RD-04 and SPEC-05 consistently. Do not initialize runtime or change schemas until the complete corrected specification and plan are approved.
+
+This is a binding correction to the business model, not implementation authorization.
