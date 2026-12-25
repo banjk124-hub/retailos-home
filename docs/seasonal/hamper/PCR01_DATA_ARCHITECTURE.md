@@ -585,15 +585,27 @@ Expose one of these Context-level states:
 - `shortage`: one or more product identities have insufficient stock.
 - `unknown`: one or more required product identities have missing, malformed or stale stock evidence.
 
-Each affected product row must expose required quantity, available snapshot quantity, shortage (when calculable), source freshness and a clear resolution path. Shortage/unknown are blocking states for final confirmation. Keep the local Working State and composition intact while the employee adjusts count/composition or refreshes source data.
+Each affected product row must expose required quantity, available snapshot quantity, shortage (when calculable), source freshness and a clear resolution path. Shortage and unknown stock are **acknowledgement-required exceptions, not confirmation blockers**. The employee may confirm the selected composition/count after explicitly acknowledging the exception. Invalid or ambiguous product identity, malformed composition and failed price/business validation remain blockers. Keep the local Working State and composition intact while the employee reviews the exception.
 
 ### 13.5 Acceptance invariants
 
 - One Hamper A×1/B×2/C×3, four Hampers: demand A=4, B=8, C=12.
-- B snapshot=3 means shortage=5 and final confirmation is blocked.
+- B snapshot=3 means shortage=5; explicit acknowledgement is required, after which the employee may confirm.
 - Across multiple configurations, demand for the same stable product identity is summed before comparison.
 - Same label but different product IDs are not combined.
-- Exact availability boundary passes; any positive shortage blocks.
+- Exact availability boundary needs no shortage acknowledgement; any positive shortage requires explicit acknowledgement but does not block confirmation.
 - Snapshot change between Review and confirmation triggers recomputation.
 - Quantity changes update stock demand and monetary totals independently.
 - No stale derived demand, silent quantity clamping, reservation or decrement is permitted.
+
+
+## 12.9 Stock exception acknowledgement and cross-device contract — owner correction 2026-12-25
+
+- A known stock shortage does not stop the Hamper confirmation workflow. It changes the confirmation from a normal confirmation to an **exception-aware confirmation** requiring an explicit employee acknowledgement.
+- Unknown/stale/unusable stock is not classified as sufficient. It is displayed as availability unknown and also requires explicit acknowledgement before confirmation. An unresolved/ambiguous product identity or invalid line composition remains a hard data-integrity blocker because the system cannot safely attribute demand.
+- Confirmation must persist an immutable stock-evaluation record or equivalent revision-bound evidence: stable product identity, per-Hamper quantity, configured Hamper count, aggregate required quantity, evaluated snapshot identity/time, available quantity or unknown reason, shortage quantity when calculable, acknowledgement actor/time and the committed Hamper revision. Do not store only a transient UI boolean.
+- The confirmation record is a statement of selected demand and acknowledged stock exception. It is **not** a stock reservation, inventory decrement, purchase order, supplier request or guarantee of physical availability.
+- If employees intend to order missing goods later, the confirmed shortage must remain visible from the committed Picked Hamper List on every device. A later replenishment workflow may resolve/annotate the shortage; do not imply that a purchase-order workflow already exists.
+- On other devices, the authoritative commit/event invalidates the prior projection; clients fetch the committed revision and render the same confirmed composition, Hamper count and stock-exception record. Realtime event is only an invalidation signal, not the full payload. Missed events are recovered through revision/cursor reconciliation.
+- Two employees confirming/editing concurrently still use expected-revision compare-and-swap and idempotency. Stock acknowledgement does not bypass revision conflict handling or authorize stale overwrite.
+- A newer stock snapshot after confirmation may update the **current availability view**, but must not rewrite the historical snapshot/acknowledgement evidence attached to the committed revision. Show both the confirmed evaluation and latest known availability where useful.
