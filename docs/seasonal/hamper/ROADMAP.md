@@ -119,14 +119,7 @@ A merged PR or green CI alone never means the feature is complete.
 
 ## 7. HMP-RD-04 — current gate disposition (2026-12-17)
 
-The detailed decision authority is [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARCHITECTURE-GATE.md). It supersedes the earlier generic checklist in §2 where a decision is now explicitly closed, deferred or blocked.
-
-**Gate outcome: architecture shape closed; implementation authorization is slice-specific.**
-
-- **Closed:** peer capability boundaries, picked-list inclusion, Seasonal source contract, four cache boundaries, row identity/ambiguity, informational-only stock, transient Working State as a non-business entity, idempotent atomic commit contract, owner-confirmed local-cache edit/revision behavior, no ready-made cross-use, and per-View technology selection. Archive/restore/delete remain separately gated.
-- **Deferred:** ready-made upstream feed to VS-03; archive/restore/delete and other management operations beyond the owner-confirmed edit/revision path remain separately gated.
-- **Blocked:** Customer PII persistence and Customer schema pending field/privacy/retention approval; all Supabase writes (including edit commits) pending trusted site scope, server-side employee authorization and HMP-SPEC-04 atomic commit/security approval. Price-dependent commits retain their own price precision/rounding and source-validity gates.
-- **Can proceed:** VS-00 landing/navigation and truthful picked-list shell; Display catalog discovery and non-monetary composition exploration using exact Seasonal row identity. This does not authorize a priced or committed Hamper.
+Historical gate snapshot from 2026-12-17; superseded by the current owner decisions in §13–14 and HMP-SPEC-05. Do not use its old Display/Customer split, archive/delete deferral, zero-stock Add gate, Customer-out-of-scope rule or branch/site prerequisite as current implementation requirements. Current Runtime work proceeds after this documentation PR merges, exact-head CI is green and merged `main` is re-audited. Remote persistence remains gated by verified server authorization, atomicity, idempotency, recovery and whole-RetailOS provider/capacity decisions.
 
 PR #376 merged into DEV main at `ab843fd9c7a22b5ec5df8394ddda494179669ca6`. Post-merge CI run `49998458861` completed SUCCESS on merge commit `ab843fd9c7a22b5ec5df8394ddda494179669ca6`. A green CI verifies only the checks actually run and does not close owner/security dependencies or imply runtime implementation.
 
@@ -400,7 +393,7 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 4. The generalized model must support the more expressive Customer case (one Customer Context with multiple Hampers) without making the common anonymous/display case cumbersome. A no-Customer Context normally contains one Hamper, but this is a UI/business default, not a schema cardinality restriction.
 5. Review must not ask the employee to choose “Display” versus “Customer”. It determines the case from the resolved Customer state. If all Customer-identifying fields are empty and no existing Customer is selected, treat it as no Customer. If Customer details are partially entered or ambiguous, do not silently create/match a Customer or misclassify the data; show a clear completion/resolve path and preserve the composition.
 6. Do not invent mandatory Customer fields. Existing Customer data and the already recorded phone-primary matching decision must be audited/reconciled before specifying required fields, normalization, duplicate resolution, privacy, visibility, retention or persistence. An empty Customer is not a Customer record.
-7. Both cases use the same explicit Context Save, revision, local Working State/Edit Working State, shared Picked Hamper List, concurrency, Archive/Restore and authoritative read-back contracts. Customer association and its authorized fields are included in the same atomic Context aggregate when present.
+7. Both cases use the same explicit Context Save, revision, local Working State/Edit Working State, shared Picked Hamper List, concurrency, detach/delete and authoritative read-back contracts. Customer association and its authorized fields are included in the same atomic Context aggregate when present.
 8. No Customer-specific second cache is required. Keep one Hamper feature cache boundary and the shared committed Picked List replica. Customer association and Customer presentation are projections/relationships within the unified model, not a separate writable cache or workflow.
 9. Ready-made Kit remains separate and deferred. Single internal store remains the current deployment scope. Existing stock acknowledgement, price interpretation and employee/Owner permissions remain unchanged.
 
