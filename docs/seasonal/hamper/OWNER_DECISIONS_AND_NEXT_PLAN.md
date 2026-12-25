@@ -528,12 +528,12 @@ This correction supersedes any interpretation that Cloudflare must host all back
 
 Budget is normally a **per-Hamper reference**, not a hard validation cap unless the employee or an approved business rule explicitly makes it one. It is contextual planning information. It can be blank for anonymous/display Hamper and must not be treated as a permanent Customer attribute. The employee may revise it in the current Context.
 
-This correction does not authorize runtime, schema, Worker, D1, Supabase, Realtime, production or deployment changes.
+This earlier correction was documentation-only. The current staged Runtime sequence is authorized after documentation merge, green exact-head CI and merged-main re-audit. Production remains excluded and remote persistence remains subject to provider/security gates.
 
 
 ## Context-driven orchestration — lifecycle and runtime continuation
 
-The latest binding routing behavior is specified in [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md). Customer is selected at final Review; preserve the composition when Customer or destination changes. Review offers a new Context or explicit supplement to an eligible Context for the selected Customer. Supplement does not silently merge product lines. Supplement append-as-new-configuration is confirmed. The current lifecycle uses explicit detach/delete rather than Archive/Restore. Conflict reconciliation and final-state synchronization are owner-confirmed target behavior; engineering details and provider/security gates are specified in HMP-SPEC-06 and PCR-01. Runtime source audit confirms these behaviors are not yet implemented.
+The latest binding routing behavior is specified in [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md). Customer is selected at final Review after composition; preserve the exact composition when Customer or destination changes. Review offers a new Context or explicit supplement to an eligible Context for the selected Customer. Supplement does not silently merge product lines. Supplement append-as-new-configuration is confirmed. The current lifecycle uses explicit detach/delete rather than Archive/Restore. Conflict reconciliation and final-state synchronization are owner-confirmed target behavior; engineering details and provider/security gates are specified in HMP-SPEC-06 and PCR-01. Runtime source audit confirms these behaviors are not yet implemented.
 
 
 ## Confirmed owner decision — supplement adds a new configuration (2026-12-25)
