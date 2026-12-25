@@ -41,7 +41,7 @@ VS-01A remains authoritative for product discovery, source fields, applied-price
 - Basket total is `Σ(applied unit price × quantity)`; no fee is added.
 - Ordinary numeric program price: show **Giá chương trình**, strike through valid regular price and show discount only when both values are valid comparable unit prices.
 - Special/non-unit offer: apply only the safe regular unit price and show the source condition as a note. Do not invent unit economics, discount percentage or gift value.
-- Stock zero blocks a new add. Product detail may still explain the stock/offer state; the Add action is unavailable.
+- Stock zero/negative or unknown does not by itself block Add: an employee may select the product as planned demand despite an availability exception. Keep the snapshot state visible in Product Detail/Add feedback and carry it into Review for explicit acknowledgement. Ambiguous identity or a missing/unresolvable source row still blocks selection.
 - Committed Hamper state is outside this prototype. Nothing is committed by opening, adding, resuming or reviewing.
 
 ### 2.3 Display-owned price projection
@@ -455,7 +455,7 @@ Implementation comparison:
 - Zero or negative stock: **Hết hàng**, never bare 0 as employee-facing availability.
 - Null/unknown stock remains a distinct unknown state, never silently available or out of stock.
 - Use semantic color plus readable text/icon, not color alone.
-- Zero/negative blocks new Add. This is snapshot information only; it does not reserve, decrement or guarantee live stock.
+- Zero/negative/unknown is an availability exception, not an Add prohibition. Permit selection as planned demand; Review requires explicit acknowledgement before commit. Add does not imply physical collection, stock reservation, decrement or guarantee of live stock.
 - Current describeStock()/stockTone() helpers and Search/Detail rendering implement this baseline. Owner visual acceptance and device verification remain open.
 
 ### 17.5 Owner review / closure checklist
@@ -494,8 +494,8 @@ This section extends §17 and is binding for the next Display runtime implementa
 #### 18.3 Availability feedback belongs to the Add component
 
 - Do not append separate paragraphs below Add for ordinary persistent product availability states.
-- The Add component owns its semantic states: available, out of stock, identity requires resolution, and source row no longer exists.
-- State is expressed by button availability, icon, semantic surface/color and a concise persistent inline state within the Add component. It must not be a transient toast or layout-breaking system notice.
+- The Add component owns its semantic states: available, availability exception (zero/negative/unknown snapshot), identity requires resolution, and source row no longer exists. Availability exceptions remain selectable as planned demand; unresolved identity/source rows remain unavailable for selection.
+- State is expressed by button availability, icon, semantic surface/color and a concise persistent inline state within the Add component. Availability exception changes the label/feedback but does not disable Add; unresolved identity/source row disables Add. It must not be a transient toast or layout-breaking system notice.
 - Stock remains snapshot-only. Zero/negative blocks Add; null remains unknown and is not treated as zero.
 
 #### 18.4 Linked motion choreography
@@ -621,7 +621,7 @@ Các mục này vẫn là điều kiện nghiệm thu toàn VS-01B, không đư�
 - [ ] Product Detail hiển thị đúng source identity, stock, typed price interpretation, promotion note và Add availability.
 - [ ] Add thành công cập nhật một Working State; sản phẩm trùng tăng quantity, không tạo duplicate line; Add không tự mở Basket.
 - [ ] Basket compact/expanded dùng cùng một nguồn dữ liệu; line count khác unit count; total chỉ hiển thị khi mọi line có applied unit price hợp lệ.
-- [ ] Stock 0 chặn Add; stock null là unknown, không được hiểu thành 0.
+- [ ] Stock 0/âm/null hiển thị đúng ngoại lệ nhưng không chặn Add để lập nhu cầu; identity mơ hồ/source row mất vẫn chặn chọn.
 - [ ] Source refresh/reconciliation không ghi đè employee intent; removed/changed source row được giữ lại dưới trạng thái cần xử lý.
 - [ ] Session Switcher chỉ hiển thị retained non-empty sessions; resume phải do nhân viên chọn rõ ràng; save/migration phải read-back verify.
 - [ ] Xóa một/all retained sessions tuân thủ §18.5: transaction đúng store/scope, xác nhận hủy không thay đổi dữ liệu, không xóa active/interrupted checkpoint; lỗi không được optimistic-clear UI.
