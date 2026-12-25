@@ -222,8 +222,8 @@ Committed records are not edited in place by local cache mutation. Owner-confirm
 
 - Supabase is the intended authoritative store for committed Context aggregates only; it is not the Seasonal catalog store and not a Working State sync service.
 - Do not create feature tables, RPCs, RLS or Realtime channels until trusted employee/Owner permissions, atomic Context payload and exact security contracts are verified and approved. No branch/site partition or Customer PII policy is required for this release.
-- AUTH currently establishes identity/session validity and account lifecycle; it does not provide a complete module permission matrix or a verified Hamper site/branch claim. `EmployeeSession`, department, position and local role are not server authorization.
-- Site/branch scope must come from a trusted server-side assignment/claim or deployment boundary validated by the data service. Never trust a site ID supplied only by the browser.
+- AUTH currently establishes identity/session validity and account lifecycle; it does not by itself prove the Owner/employee Hamper permission matrix. `EmployeeSession`, department, position and local role are not server authorization.
+- The current release has one internal store and no site/branch partition. The data service must still verify the authenticated employee and the requested operation from a trusted server-side source; never trust a role or permission supplied only by the browser.
 - Realtime carries only record identity, capability kind, revision and minimal invalidation metadata; no customer name/phone or full composition payload.
 - Receiving devices fetch/read the authoritative record under server-enforced scope. They do not trust the event body as content.
 - Reconcile by stable record ID + monotonic revision/cursor; reject stale/duplicate replay. Recover missed events on startup/foreground and cursor gaps by authoritative read/snapshot.
@@ -235,9 +235,9 @@ Committed records are not edited in place by local cache mutation. Owner-confirm
 ### 8.1 Page/View boundaries
 
 - Retain the existing Seasonal Tết Journey destination and the single Hamper Kit Page.
-- Keep the three Spotlights as peer entry points on the landing Page.
+- Keep the two Landing entries: Hamper Kit có sẵn (deferred) and Hamper tự chọn (current custom workflow). Do not present Display and Customer as separate peer workflows.
 - Keep the picked list below them as a committed-output section.
-- Each capability opens a feature-owned task View. A View may be a route-level page, nested full-screen workspace, side panel, bottom sheet or another composition only after its task, information density, navigation and device behavior are evaluated.
+- Hamper tự chọn opens the existing Display workspace as its runtime foundation. A View may be a route-level page, nested full-screen workspace, side panel, bottom sheet or another composition only after its task, information density, navigation and device behavior are evaluated. Ready-made remains deferred.
 - Do not force every workflow into a modal or a single generic page. Do not create a competing global Journey controller or duplicate the app destination registry.
 - Use full-screen task workspace when the user needs sustained product discovery/composition and must preserve context. Use a sheet for short, bounded decisions; side panel for inspect/compare on wide layouts; dialog for consequential confirmation; popover for small contextual choices. These are selection heuristics, not mandatory components.
 - Product detail can be an inline expansion, side panel, sheet or dedicated View depending on device and task continuity. The design must preserve the exact catalog query/filter/sort/scroll/focus context when returning.
