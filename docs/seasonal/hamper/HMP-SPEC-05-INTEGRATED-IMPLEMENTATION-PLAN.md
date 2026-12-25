@@ -1,7 +1,7 @@
 # HMP-SPEC-05 — Integrated Implementation Plan
 
 **Status:** Drafted for owner review; not implementation authorization.  
-**Scope:** One internal store, one Hamper workflow, no Customer capability in the current release.  
+**Scope:** One internal store, one Hamper workflow, optional Customer association resolved at Review; no separate Customer workflow or cache.  
 **Authority:** HMP-SPEC-01 business contract, HMP-SPEC-02 ED/View contracts, HMP-SPEC-03 PCR-01 data/cache contract and HMP-SPEC-04 commit/security contract.  
 **Change boundary:** Documentation only. No runtime, IndexedDB, database, Supabase, Realtime, Worker or Production changes.
 
