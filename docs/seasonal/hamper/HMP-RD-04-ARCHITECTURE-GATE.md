@@ -403,3 +403,109 @@ Still open/gated:
 - UI/ED states for conflict, stale, deleted, offline and recovery.
 
 This owner decision does not authorize runtime, IndexedDB, Supabase schema/RPC/RLS/Realtime, Worker, merge, deployment or Production changes.
+
+## 14. HMP-SPEC-04 — authoritative Save, revision and security contract
+
+This section defines the target server contract for initial creation, owner-confirmed edit/revision and destructive aggregate operations. It is a logical contract, not an approved SQL/RPC/RLS/event implementation.
+
+### 14.1 Trust and authorization boundary
+
+Every mutation must derive actor identity from the authenticated server session and site/branch scope from a trusted server-side assignment/deployment boundary. A browser-supplied employee ID, role, department, site ID, capability flag or “can edit” boolean is not authorization.
+
+Before any mutation, the server must validate:
+- authenticated account is active and session is valid;
+- actor is assigned to the target trusted site/branch;
+- actor has the specific Hamper capability and operation permission (create, edit/revise, delete Context, delete Customer aggregate);
+- target record belongs to the authorized site and is in a lifecycle state that permits the operation;
+- payload schema, business invariants, source identity and required fields are valid;
+- Customer PII fields are limited to the approved field dictionary and visible only to authorized actors.
+
+**Open blocker:** the current AUTH contract does not prove a trusted Hamper site claim or a complete module permission matrix. Until those are established and audited, all Hamper writes remain blocked. Do not substitute local EmployeeSession, UI role, email suffix or client-supplied branch value.
+
+### 14.2 Mutation envelope and idempotency
+
+Every explicit Save/Delete request must be bound to:
+- stable request/idempotency key generated once per user-confirmed intent;
+- authenticated actor and trusted site scope (derived/validated server-side);
+- stable aggregate Context ID (or Customer ID for Customer aggregate deletion);
+- operation kind and expected base revision where the target already exists;
+- canonical immutable payload snapshot and server-verifiable payload fingerprint;
+- schema/contract version sufficient to reject incompatible payloads safely.
+
+The same key + same actor/scope/operation/fingerprint returns the original outcome and record/revision identity. The same key reused with a different payload, target or operation is rejected. A retry must reuse the original key and frozen payload. A new employee confirmation after a resolved conflict is a new intent and receives a new key.
+
+### 14.3 Atomic create/update contract
+
+For create or edit/revision:
+1. Validate actor, trusted site, permission and payload.
+2. Begin one authoritative transaction for the complete Context aggregate.
+3. For an update, compare the submitted expected Context revision with the current authoritative revision inside that transaction. If they differ, reject without writing any parent or child row and return a conflict outcome sufficient for the client to fetch the latest Context.
+4. Validate parent Customer association and every child Hamper/Product Line against the same aggregate and site scope.
+5. Persist the parent and complete child composition atomically; no partial parent-only or child-only commit is valid.
+6. Advance the Context revision monotonically exactly once for the accepted mutation.
+7. Record the idempotent request outcome and durable change notification/outbox entry in the same transaction, or an equivalent mechanism that cannot lose a committed change.
+8. Commit transaction and return authoritative identity, revision, timestamp and request receipt.
+9. Client performs scoped authoritative read-back and verifies aggregate identity/revision before changing its committed Picked List replica or reporting shared success.
+
+The revision comparison and write must be atomic (compare-and-swap semantics). A client-side preflight check is not a substitute. First valid commit on the same base revision wins; a later stale request is rejected, never last-write-wins.
+
+### 14.4 Event publication and receiver contract
+
+- The event is created only as a consequence of an accepted authoritative transaction; no client emits a “committed” event directly.
+- A durable outbox/change-feed or equivalent recovery mechanism must ensure a committed mutation can be announced even if immediate Realtime publication fails.
+- Event contains only minimum invalidation metadata: event identity, aggregate ID, capability/operation kind, new revision and commit timestamp. No customer PII, product lines, prices, full payload or access token.
+- Receivers treat it as a signal to fetch the authoritative aggregate under their own authorization. Event receipt is not proof that the receiver has permission to read the record.
+- Duplicate/out-of-order events are harmless through event identity and monotonic revision. Missing events are repaired through durable cursor/snapshot reconciliation on startup, foreground and reconnect.
+- If a device cannot read back due to authorization, deletion or network failure, it must not promote the event payload or an unverified local value to committed truth.
+
+### 14.5 Outcomes and retry semantics
+
+The client must distinguish at least:
+- **Committed and verified:** server accepted, read-back matches; update local committed projection and clean the matching Working State.
+- **Conflict/stale revision:** no write occurred; retain local edits, fetch latest aggregate, reconcile and ask for explicit Save again.
+- **Validation/authorization rejection:** no write occurred; retain local edits and show the actionable reason without leaking protected record details.
+- **Definitive failure before commit:** retain local edits; retry only under the defined retry policy.
+- **Outcome unknown:** request may have committed; freeze the exact request key/payload, query the same request identity and reconcile. Do not report success/failure prematurely or mint a new key for blind retry.
+- **Committed but local read-back/cache update failed:** preserve the server receipt and prior LKG cache; retry read-back/cache reconciliation idempotently. Do not submit a second business mutation.
+
+### 14.6 Customer deletion as an aggregate operation
+
+Owner-confirmed business scope is Customer profile plus all related Contexts. The technical operation must:
+- require explicit destructive confirmation and a separately authorized Customer-delete permission;
+- validate the Customer and all related Contexts under the same trusted site/security boundary;
+- execute as one all-or-nothing aggregate mutation; partial child deletion is not success;
+- reject or serialize against concurrent edits/commits to affected Contexts so no child can be recreated during deletion;
+- advance lifecycle/revision metadata and create durable invalidation/tombstone evidence for the Customer and affected Contexts;
+- invalidate active local editors and stale offline replicas; stale Save cannot resurrect any deleted aggregate;
+- retain only the audit/tombstone/PII data permitted by the approved legal/privacy retention policy, then purge according to a trusted scheduled policy.
+
+**Open blocker:** exact Customer required fields, PII visibility, retention, lawful purge and audit requirements remain unresolved. No Customer deletion UI/API/schema may be implemented until those gates are approved.
+
+### 14.7 Security and failure acceptance matrix
+
+| Test | Required result |
+|---|---|
+| Missing/expired auth | Reject; no data mutation |
+| Wrong site/branch | Reject; no record or child leakage |
+| Unauthorized employee/operation | Reject; UI state is not trusted |
+| Stale expected revision | Atomic conflict; zero partial writes |
+| Same idempotency key + same payload | Return original outcome; no duplicate revision |
+| Same key + changed payload/target | Reject key reuse |
+| Timeout after transaction commit | Resolve same request; no duplicate mutation |
+| Event publish interruption | Durable notification later recoverable |
+| Duplicate/out-of-order event | No rollback or duplicate cache mutation |
+| Offline missed event | Cursor/snapshot repair; stale edit cannot save |
+| Customer deletion concurrent with child edit | Serialize/reject safely; no partial delete or resurrection |
+| Local cache write failure after commit | Keep receipt and LKG; retry read-back, do not re-submit mutation |
+| Cross-account/site read or write | Deny at authoritative boundary |
+
+### 14.8 Approval boundary and remaining inputs
+
+The logical contract is documented. The following remain mandatory before HMP-SPEC-04 can be accepted:
+- trusted site/branch assignment source and exact permission matrix;
+- approved Customer field dictionary, visibility and retention/deletion policy;
+- reconciliation with the actual DEV AUTH/session and existing database contracts;
+- approved authoritative payload semantics and exact price/source freeze rules;
+- selected durable event/cursor mechanism supported by the deployed service.
+
+No physical database objects, RPC names, policies, Realtime channels, Worker, local schema or runtime code are selected or authorized here. HMP-SPEC-05 must translate the accepted specifications into bounded implementation slices. The Owner must approve the complete specification and plan before any runtime/backend work.
