@@ -4,10 +4,13 @@ import ts from 'typescript';
 
 const compositionSource = fs.readFileSync('src/features/seasonal/hamper/compositionModel.ts', 'utf8');
 const reviewSource = fs.readFileSync('src/features/seasonal/hamper/reviewModel.ts', 'utf8');
+const contextReviewSource = fs.readFileSync('src/features/seasonal/hamper/contextReviewModel.ts', 'utf8');
 const compositionJavascript = ts.transpile(compositionSource, { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 });
 const reviewJavascript = ts.transpile(reviewSource, { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 })
   .replace("import { summarizeComposition } from './compositionModel';", '');
-const javascript = compositionJavascript + '\n' + reviewJavascript;
+const contextReviewJavascript = ts.transpile(contextReviewSource, { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 })
+  .replace("import { buildReview } from './reviewModel';", '');
+const javascript = compositionJavascript + '\n' + reviewJavascript + '\n' + contextReviewJavascript;
 const model = await import('data:text/javascript;base64,' + Buffer.from(javascript).toString('base64'));
 
 function line(overrides = {}) {
@@ -73,7 +76,85 @@ assert.equal(empty.summary.total, null);
 assert.equal(empty.issues[0].code, 'COMPOSITION_EMPTY');
 assert.equal(empty.isLocallyReviewable, false);
 
-console.log('HMP-NEXT-02 Review projection and validation matrix passed.');
+
+const contextReview = model.buildHamperWorkingContextReview({
+  id: 'working-context-1',
+  requestedHamperQuantity: 6,
+  budgetPerHamper: 50000,
+  giftSets: [
+    {
+      id: 'gift-set-a', name: 'Set A', physicalQuantity: 3, budgetOverridePerHamper: null,
+      lines: [
+        line({ rowId: 'p1', goldcode: '000101', barcode: '893101', quantity: 2, unitPrice: 10000 }),
+        line({ rowId: 'p2', goldcode: '000202', barcode: '893202', quantity: 1, unitPrice: 5000 }),
+      ],
+    },
+    {
+      id: 'gift-set-b', name: 'Set B', physicalQuantity: 2, budgetOverridePerHamper: 30000,
+      lines: [line({ rowId: 'p1', goldcode: '000101', barcode: '893101', quantity: 1, unitPrice: 10000 })],
+    },
+  ],
+});
+assert.equal(contextReview.summary.giftSetCount, 2);
+assert.equal(contextReview.summary.physicalHamperCount, 5);
+assert.equal(contextReview.summary.requestedHamperQuantity, 6);
+assert.equal(contextReview.summary.quantityVariance, -1);
+assert.equal(contextReview.summary.itemCount, 11);
+assert.equal(contextReview.summary.lineCount, 3);
+assert.equal(contextReview.summary.total, 95000);
+assert.equal(contextReview.giftSets[0].extendedTotal, 75000);
+assert.equal(contextReview.giftSets[1].extendedTotal, 20000);
+assert.equal(contextReview.giftSets[0].effectiveBudgetPerHamper, 50000);
+assert.equal(contextReview.giftSets[1].effectiveBudgetPerHamper, 30000);
+assert.equal(contextReview.productDemand.find((item) => item.rowId === 'p1')?.requiredQuantity, 8);
+assert.equal(contextReview.productDemand.find((item) => item.rowId === 'p2')?.requiredQuantity, 3);
+assert.equal(contextReview.isLocallyReviewable, true);
+assert.equal(contextReview.giftSets.length, 2, 'Gift Sets remain distinct; only product demand aggregates.');
+
+const singleGiftSet = model.buildSingleGiftSetWorkingDraftReview([line()]);
+assert.equal(singleGiftSet.summary.giftSetCount, 1);
+assert.equal(singleGiftSet.summary.physicalHamperCount, 1);
+assert.equal(singleGiftSet.summary.total, 20000);
+assert.equal(singleGiftSet.giftSets[0].lines[0].requiredQuantity, 2);
+
+const invalidGiftSetCount = model.buildHamperWorkingContextReview({
+  id: 'working-context-invalid',
+  requestedHamperQuantity: null,
+  budgetPerHamper: null,
+  giftSets: [{ id: 'bad-set', name: 'Set lỗi', physicalQuantity: 0, budgetOverridePerHamper: null, lines: [line()] }],
+});
+assert.ok(invalidGiftSetCount.issues.some((entry) => entry.code === 'GIFT_SET_QUANTITY_INVALID' && entry.severity === 'blocking'));
+assert.equal(invalidGiftSetCount.isLocallyReviewable, false);
+
+const invalidRequest = model.buildHamperWorkingContextReview({
+  id: 'working-context-invalid-request',
+  requestedHamperQuantity: 1.5,
+  budgetPerHamper: -1,
+  giftSets: [{ id: 'set', name: 'Set', physicalQuantity: 1, budgetOverridePerHamper: null, lines: [line()] }],
+});
+assert.ok(invalidRequest.issues.some((entry) => entry.code === 'REQUESTED_QUANTITY_INVALID'));
+assert.ok(invalidRequest.issues.some((entry) => entry.code === 'BUDGET_INVALID'));
+assert.equal(invalidRequest.isLocallyReviewable, false);
+
+const identityConflict = model.buildHamperWorkingContextReview({
+  id: 'working-context-conflict',
+  requestedHamperQuantity: null,
+  budgetPerHamper: null,
+  giftSets: [
+    { id: 'set-a', name: 'Set A', physicalQuantity: 1, budgetOverridePerHamper: null, lines: [line({ rowId: 'same-row', goldcode: '0001', barcode: '8931' })] },
+    { id: 'set-b', name: 'Set B', physicalQuantity: 1, budgetOverridePerHamper: null, lines: [line({ rowId: 'same-row', goldcode: '0002', barcode: '8932' })] },
+  ],
+});
+assert.ok(identityConflict.issues.some((entry) => entry.code === 'PRODUCT_IDENTITY_CONFLICT' && entry.severity === 'blocking'));
+assert.equal(identityConflict.productDemand.find((item) => item.rowId === 'same-row')?.requiredQuantity, null);
+
+const emptyContext = model.buildHamperWorkingContextReview({
+  id: 'empty-context', requestedHamperQuantity: null, budgetPerHamper: null, giftSets: [],
+});
+assert.ok(emptyContext.issues.some((entry) => entry.code === 'CONTEXT_EMPTY' && entry.severity === 'info'));
+assert.equal(emptyContext.isLocallyReviewable, false);
+
+console.log('HMP-NEXT-02 Review and Context/Gift Set projection matrix passed.');
 
 const presentation = fs.readFileSync('src/features/seasonal/hamper/DisplayHamperPresentation.tsx', 'utf8');
 const workspace = fs.readFileSync('src/features/seasonal/hamper/DisplayHamperWorkspace.tsx', 'utf8');
@@ -81,7 +162,7 @@ assert.match(presentation, /DisplayHamperDecisionPresentation platform=\{platfor
 assert.match(presentation, /reviewProjection\.summary/);
 assert.match(presentation, /reviewProjection\.issues\.map/);
 assert.match(presentation, /onBackdropDismiss=\{\(\) => void closeReview\(\)\}/);
-assert.match(workspace, /buildReview\(adaptDisplayWorkingLines\(lines, productById\)\)/);
+assert.match(workspace, /buildSingleGiftSetWorkingDraftReview\(adaptDisplayWorkingLines\(lines, productById\)\)/);
 assert.match(workspace, /reviewProjection=\{reviewProjection\}/);
 assert.doesNotMatch(presentation.slice(presentation.indexOf('{reviewOpen &&'), presentation.indexOf('{exitPrompt &&')), /fetch\(|supabase|GenUI\./i);
 assert.match(presentation, /disabled>Commit chưa khả dụng/);

@@ -2349,7 +2349,7 @@ test('Hamper Desktop Product Detail keeps one sheet width with and without a Bas
   await basket.getByRole('button', { name: 'Rà soát giỏ' }).click();
   const dockReview = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
   await expect(dockReview).toBeVisible();
-  await expect(dockReview.locator('.display-hamper__review-lines > div')).toHaveCount(8);
+  await expect(dockReview.locator('.display-hamper__review-gift-set-lines > div')).toHaveCount(8);
   await dockReview.getByRole('button', { name: 'Đóng rà soát' }).click();
   await expect(dockReview).toHaveCount(0);
 

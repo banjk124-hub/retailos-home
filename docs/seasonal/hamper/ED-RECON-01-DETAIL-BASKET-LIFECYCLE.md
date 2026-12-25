@@ -186,3 +186,16 @@ Playwright regression coverage verifies that the Basket opening animation has a 
 When Product Detail closes through Escape, restore focus to the current Search Card using its stable product row identity after the Detail sheet has relinquished its modal/inert state. If the row has been removed or is no longer focusable, return focus to the persistent Search input.
 
 The modal-state guard must reflect the **committed** React state. Keep the existing post-close scheduling so the closing sheet has completed its inert/aria-hidden teardown; synchronize `activeModalRef` in the layout-commit phase rather than mutating it during render. The Mobile and Desktop browser acceptance remains strict: the invoking Search Card must regain focus on the supported path. This does not claim complete keyboard or assistive-technology acceptance for every nested surface.
+
+
+## Context Review — Gift Set and physical quantity hierarchy
+
+The Review surface is Context-oriented, not merely a flat Basket total.
+
+- Show the number of distinct Gift Set configurations and the total number of physical Hampers.
+- Keep each Gift Set visually separate. Show its per-Hamper product quantities, per-Hamper subtotal and extended total across its physical quantity.
+- Show Context-wide product units and total value as the sum of the Gift Set extended values.
+- If a requested Hamper quantity exists, show configured physical quantity and the variance. Variance is informational and must not silently block Review.
+- Product demand is the sum of per-Hamper Product Line quantity multiplied by each Gift Set's physical quantity. Do not merge Gift Set compositions to produce this aggregate.
+- Customer and destination selection remain at final Review, after composition; they are not fields in the local composition Working Session.
+- Current implementation adapter presents the existing single Basket as one draft Gift Set. Do not imply that the multi-Gift-Set editor or persistence is complete until its own ED/PCR acceptance passes.

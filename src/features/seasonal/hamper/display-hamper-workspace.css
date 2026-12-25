@@ -1285,3 +1285,13 @@
  .display-hamper__result { grid-template-columns:18px minmax(0,1fr) minmax(104px,43%) 12px; gap:6px; padding-inline:7px; }
  .display-hamper__result-meta { gap:3px; }
 }
+
+.display-hamper__review-gift-set{display:grid;gap:7px;padding:8px 0;border-bottom:1px solid #eee3d8}
+.display-hamper__review-gift-set:last-child{border-bottom:0}
+.display-hamper__review-gift-set-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#71323a;font-size:10px}
+.display-hamper__review-gift-set-heading small{color:#827268;font-size:9px;font-weight:650}
+.display-hamper__review-gift-set-meta{margin:0;color:#827268;font-size:9px;line-height:1.45}
+.display-hamper__review-gift-set-lines{display:grid;gap:6px}
+.display-hamper__review-gift-set-lines>div{display:flex;justify-content:space-between;gap:12px;color:#79675e;font-size:9px}
+.display-hamper__review-gift-set-lines b{color:#71323a;white-space:nowrap}
+.display-hamper__review-gift-set-lines>small{color:#9a8a7f;font-size:9px}

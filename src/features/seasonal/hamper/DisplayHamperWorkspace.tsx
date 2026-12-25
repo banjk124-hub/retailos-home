@@ -26,9 +26,9 @@ import { CAMERA_SCANNER_PLATFORM_AVAILABILITY, isScannerSupportedDevice } from '
 import { useRetailPlatform } from '../../../shared/platform/platformContext';
 import { DisplayHamperBasket } from './DisplayHamperBasket';
 import { DisplayHamperPresentationRoot } from './DisplayHamperPresentation';
-import { calculateDisplayComposition, reconcileWorkingLine } from './displayWorkingState';
+import { reconcileWorkingLine } from './displayWorkingState';
 import { adaptDisplayWorkingLines } from './compositionModel';
-import { buildReview } from './reviewModel';
+import { buildSingleGiftSetWorkingDraftReview } from './contextReviewModel';
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
 import { useMotionState } from '../../../shared/motion';
 import { notifyPwaUpdateSafetyChanged, registerPwaUpdateBlocker } from '../../../shared/pwa/updateSafety';
@@ -293,13 +293,12 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     }
     detailMotionRef.current = current;
   }, [detail, prefersReducedMotion]);
-  const { itemCount, total, unresolvedCount } = useMemo(() => calculateDisplayComposition(lines), [lines]);
-  const issueCount = useMemo(() => lines.filter((line) => line.appliedUnitPrice === null
-    || line.sourceMissing || line.collectionState === 'needs-resolution').length, [lines]);
   const reviewProjection = useMemo(
-    () => buildReview(adaptDisplayWorkingLines(lines, productById)),
+    () => buildSingleGiftSetWorkingDraftReview(adaptDisplayWorkingLines(lines, productById)),
     [lines, productById],
   );
+  const { itemCount, total, unresolvedCount } = reviewProjection.summary;
+  const issueCount = reviewProjection.blockingCount + reviewProjection.warningCount;
   const detailUnavailable = Boolean(detail && !productById.has(detail.rowId));
   const activeModal = exitPrompt ? 'exit'
     : sessionSwitcherOpen ? 'sessions'

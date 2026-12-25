@@ -12,7 +12,7 @@ import { DisplaySearchDesktopResult, DisplaySearchMobileResult } from './Display
 import { DisplayHamperSessionPresentation } from './DisplayHamperSessionPresentation';
 import { DisplayHamperDecisionPresentation } from './DisplayHamperDecisionPresentation';
 import { calculateDisplayComposition } from './displayWorkingState';
-import type { ReviewProjection } from './reviewModel';
+import type { ContextReviewProjection } from './contextReviewModel';
 import type {
   DisplayProduct,
   DisplayWorkingLine,
@@ -73,7 +73,7 @@ export interface DisplayHamperPresentationProps {
   detailUnavailable: boolean;
   addToHamper: () => void | Promise<void>;
   reviewOpen: boolean;
-  reviewProjection: ReviewProjection;
+  reviewProjection: ContextReviewProjection;
   closeReview: () => void | Promise<void>;
   exitPrompt: boolean;
   exitPromptMode: 'exit' | 'switch';
@@ -268,11 +268,30 @@ function DisplayHamperExperienceView({
       {reviewOpen && <DisplayHamperDecisionPresentation platform={platform} kind="review" dialogRef={reviewDialogRef} labelledBy="display-review-title" onBackdropDismiss={() => void closeReview()}>
           <button type="button" className="display-hamper__sheet-close" onClick={() => void closeReview()} aria-label="Đóng rà soát"><X size={18} /></button>
           <span>WORKING SESSION · REVIEW</span><h2 id="display-review-title">Rà soát Giỏ Hamper</h2>
-          <p>{reviewProjection.summary.itemCount} đơn vị · {reviewProjection.summary.lineCount} mặt hàng · {reviewProjection.summary.total === null ? 'Tổng chưa thể xác định' : money(reviewProjection.summary.total)}.</p>
+          <p>{reviewProjection.summary.giftSetCount} cấu hình · {reviewProjection.summary.physicalHamperCount} Hamper · {reviewProjection.summary.itemCount} đơn vị · {reviewProjection.summary.total === null ? 'Tổng chưa thể xác định' : money(reviewProjection.summary.total)}.</p>
+          {reviewProjection.summary.requestedHamperQuantity !== null && reviewProjection.summary.quantityVariance !== null && <p>
+            Yêu cầu {reviewProjection.summary.requestedHamperQuantity} Hamper · Đang cấu hình {reviewProjection.summary.physicalHamperCount} · {reviewProjection.summary.quantityVariance < 0 ? 'Thiếu ' + Math.abs(reviewProjection.summary.quantityVariance) : reviewProjection.summary.quantityVariance > 0 ? 'Vượt ' + reviewProjection.summary.quantityVariance : 'Đúng số lượng yêu cầu'}.
+          </p>}
           <p>{reviewProjection.blockingCount} vấn đề cần xử lý · {reviewProjection.warningCount} cảnh báo.</p>
-          <div className="display-hamper__review-lines">{reviewProjection.lines.map((line) => <div key={line.rowId}><span>{line.name} × {line.quantity}</span><b>{line.lineTotal === null ? 'Chưa thể tính' : money(line.lineTotal)}</b></div>)}</div>
+          <div className="display-hamper__review-lines">
+            {reviewProjection.giftSets.map((giftSet) => <section className="display-hamper__review-gift-set" key={giftSet.id}>
+              <header className="display-hamper__review-gift-set-heading">
+                <strong>{giftSet.name}</strong><small>{giftSet.physicalQuantity} Hamper</small>
+              </header>
+              <p className="display-hamper__review-gift-set-meta">
+                {giftSet.perHamperSummary.itemCount} đơn vị/Hamper · {giftSet.perHamperSummary.total === null ? 'Giá/Hamper chưa thể xác định' : money(giftSet.perHamperSummary.total) + ' / Hamper'} · {giftSet.extendedTotal === null ? 'Tổng cấu hình chưa thể xác định' : money(giftSet.extendedTotal) + ' tổng'}
+              </p>
+              <div className="display-hamper__review-gift-set-lines">
+                {giftSet.lines.map((line) => <div key={line.rowId}>
+                  <span>{line.name} × {line.quantity}/Hamper{giftSet.physicalQuantity > 1 && line.requiredQuantity !== null ? ' · ' + line.requiredQuantity + ' tổng' : ''}</span>
+                  <b>{line.extendedLineTotal === null ? 'Chưa thể tính' : money(line.extendedLineTotal)}</b>
+                </div>)}
+                {giftSet.lines.length === 0 && <small>Chưa có sản phẩm trong cấu hình này.</small>}
+              </div>
+            </section>)}
+          </div>
           {reviewProjection.issues.length > 0 && <div className="display-hamper__review-issues" aria-label="Kết quả kiểm tra">
-            {reviewProjection.issues.map((entry, index) => <p key={entry.code + ':' + (entry.rowId ?? 'composition') + ':' + index} data-review-severity={entry.severity}>
+            {reviewProjection.issues.map((entry, index) => <p key={entry.code + ':' + (entry.giftSetId ?? 'context') + ':' + (entry.rowId ?? 'composition') + ':' + index} data-review-severity={entry.severity}>
               <strong>{entry.severity === 'blocking' ? 'Cần xử lý' : entry.severity === 'warning' ? 'Cảnh báo' : 'Thông tin'}</strong>
               <span>{entry.message}</span><small>{entry.actionHint}</small>
             </p>)}
