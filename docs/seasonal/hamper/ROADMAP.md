@@ -13,11 +13,11 @@
 | Phase | Status | Evidence / interpretation |
 |---|---|---|
 | HMP-RD-00 — Clean-slate reset and entry shell | Complete for stated scope | PR #371 retired legacy source/schema in DEV; PR #372 reconciled handoff; PR #375 restored only the static Hamper Kit entry Spotlight and merged. No inner workflow exists. |
-| HMP-RD-01 — Business model reframe | Capability model closed; selected inherited details remain open | Three peer capabilities and picked-list output are owner-confirmed. Customer fields, Gift Set controls and other inherited details remain explicitly subject to owner validation in RD-04. |
-| HMP-RD-02 — ED Experience Architecture | Documented proposal | [Feature Experience Record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md). Business structure is confirmed; visual direction, exact composition and runtime choreography require prototype/acceptance. |
-| HMP-RD-03 — PCR-01 Data Architecture | Documented proposal | [Data Architecture](./PCR01_DATA_ARCHITECTURE.md). No Hamper cache, schema, RPC or sync implementation is claimed. |
-| HMP-RD-04 — Integrated architecture gate | Architecture closed with explicit slice-specific blockers | See [gate decision record](./HMP-RD-04-ARCHITECTURE-GATE.md). VS-00 and safe non-monetary Display discovery may proceed; price-dependent commit, Customer PII persistence and Supabase writes remain blocked. |
-| HMP-RD-05 — Foundation and vertical-slice delivery | Active — VS-00 closed; VS-01A next | VS-00 landing/workspace closed after PR #377/#379 merge, owner visual acceptance and post-merge CI #4201. Capability workflows remain unimplemented. Next: VS-01A Display non-monetary discovery/composition foundation, subject to RD-04 and PCR-01 source audit. Price-dependent commit, Customer PII persistence and Supabase writes remain blocked. |
+| HMP-RD-01 — Business model reframe | Unified single-workflow model confirmed | One optional-Customer Context model, multi-configuration aggregate, Review-time routing, Picked List hierarchy, detach/delete and budget inheritance/override are owner-confirmed. |
+| HMP-RD-02 — ED Experience Architecture | ED contract aligned; detailed Runtime slices remain to implement | [Feature Experience Record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md) defines progressive Picked List hierarchy, separate Gỡ/Xóa actions, save batching, conflict and session-resume behavior. |
+| HMP-RD-03 — PCR-01 Data Architecture | Logical contract aligned; physical implementation gates remain | [Data Architecture](./PCR01_DATA_ARCHITECTURE.md) defines local/committed state separation, final-state event sync, no-polling recovery, revision conflict and delete safety. |
+| HMP-RD-04 — Integrated architecture gate | Business/experience decisions closed; technical gates remain | See [gate decision record](./HMP-RD-04-ARCHITECTURE-GATE.md). Remaining gates are server authorization, actual DEV data/source audit, provider/capacity choice, atomic writes, cursor retention and recovery tests. |
+| HMP-RD-05 — Foundation and vertical-slice delivery | Ready to begin after documentation merge and main audit | Preserve existing Hamper workspace foundations. Reconcile source, domain, Working Session, Review, authoritative write and Picked List Runtime in coordinated ED/PCR-01 slices. |
 | HMP-RD-06 — Whole-product ED and integrated acceptance | Not started | Final audit after all required journeys are end-to-end; includes physical-device, offline/recovery and cross-device evidence. |
 
 The old RD-05 VS-01/VS-02 sequence, Draft Library scope and implementation phase numbers are superseded by the clean-slate reset. Historical PRs remain evidence, not current implementation instructions. Do not continue old branches or restore old code/stores/RPCs.
@@ -164,7 +164,7 @@ HMP-VS-00 is **closed for its defined landing/workspace scope**. See the closure
 4. Keep this first slice non-monetary: no price totals, price-dependent validation, commit, stock reservation or POS integration until the applied-price/promotion/rounding contract is verified.
 5. Run exact-head CI and DEV runtime acceptance before advancing to a commit-capable Display slice.
 
-Customer PII persistence/commit remains blocked pending privacy/retention and trusted site authorization decisions. Ready-made remains deferred to VS-03 until its upstream feed is available.
+Customer association is part of the current unified workflow and is entered at Review. Customer persistence/matching and remote writes require source/privacy/authorization/provider audit. Ready-made remains deferred to VS-03 until its upstream feed is available.
 
 
 ## 9. Owner-directed roadmap correction — 2026-12-18
