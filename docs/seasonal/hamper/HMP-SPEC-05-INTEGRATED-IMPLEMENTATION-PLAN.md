@@ -82,12 +82,12 @@ Each slice must be independently reviewable. Do not combine unrelated refactors 
 ### Domain
 - A×1/B×2/C×3 at count 1 and count 4.
 - B×2 × 4 with stock 3 → required 8, shortage 5, acknowledgement required; confirmation remains possible.
-- Exact stock boundary passes; one below fails.
+- Exact stock boundary has no shortage exception; one unit below requires acknowledgement and remains confirmable after acknowledgement.
 - Multiple configurations aggregate same product ID.
 - Similar labels with different product IDs remain separate.
 - Duplicate lines with same product ID aggregate demand deterministically.
 - Increase/decrease count, line quantity, remove/replace and snapshot refresh.
-- Unknown, malformed, negative and stale stock block.
+- Unknown, malformed, negative and stale stock require acknowledgement when the source/identity is otherwise usable; they do not hard-block confirmation by themselves. Invalid product identity, invalid composition and unsafe arithmetic remain blockers.
 - Snapshot change between Review and confirmation forces recalculation.
 - Price unresolved and stock unresolved remain separate blockers.
 - No double multiplication and no hidden quantity clamping.
@@ -95,7 +95,7 @@ Each slice must be independently reviewable. Do not combine unrelated refactors 
 ### UI/UX
 - Desktop dense review remains scannable and totals are not duplicated.
 - Mobile demand rows keep required/available/shortage together; no horizontal overflow.
-- Primary confirmation remains visible/reachable and disabled during blocking states.
+- Primary confirmation remains visible/reachable; it is disabled for hard data-integrity blockers and remains gated by explicit acknowledgement for stock exceptions.
 - Count changes update demand and extended totals without View reset.
 - Focus, scroll, keyboard, screen-reader announcements and Reduced Motion.
 - No success motion or Saved state before authoritative success.
@@ -129,7 +129,7 @@ Each slice must be independently reviewable. Do not combine unrelated refactors 
 
 ## 9. Open audit items before implementation
 
-- Confirm stock field semantics, snapshot freshness/LKG and update cadence from actual Seasonal source code/contracts.
+- Confirm stock field semantics and source identity from Seasonal code. **Open blocker:** define publisher update cadence and owner-approved maximum stock age; current code has no age-based freshness threshold, so it cannot independently classify an old-but-successfully-reconciled source snapshot as stale.
 - Confirm trusted employee identity and operation roles from current DEV AUTH; no branch/site claim is needed.
 - Confirm applied-price parser fixtures, numeric representation and rounding policy from actual source data.
 - Confirm current IndexedDB/runtime contracts and migration hazards.
@@ -196,6 +196,7 @@ The sum is across all configurations in the current Context. Reject invalid coun
 - If required exceeds snapshot stock, show required, snapshot stock and shortage; require an explicit employee acknowledgement. The employee may still confirm the selected composition and Hamper count, including the intent to arrange replenishment later. Do not silently reduce quantities or imply that stock has been reserved.
 - Never silently reduce Hamper count or line quantity. Preserve the employee's Working State, Review position, focus and scroll while they resolve the issue.
 - The source's actual freshness/LKG policy must be audited and referenced. Do not introduce a guessed fixed TTL or claim snapshot feasibility guarantees live physical availability.
+- Current source implementation has no age-based freshness threshold: Seasonal sync marks the projection ready when it reconciles the currently committed Shared Cache dataset, while missing source or processing failure may mark the retained last-known-good projection stale/degraded. Therefore `ready` means processor reconciliation succeeded for that committed source identity; it does not prove that the business snapshot itself is recent enough. No fixed maximum age may be assumed until the publisher cadence and acceptable stock-age policy are explicitly specified.
 
 ### 12.4 Test invariants
 
