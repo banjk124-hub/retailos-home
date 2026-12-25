@@ -137,7 +137,7 @@ The lifecycle is capability-owned and local-only:
 - Display normal entry opens an empty workspace; retained sessions are shown only in the explicit Session Switcher and loaded only after employee selection. Never auto-resume. Any separately designed interrupted-work recovery must also require an explicit employee choice.
 - A different account must never see or resume another account's Working State.
 - On account switch/logout, lock the prior account's transient state from the new session; do not automatically copy it to the new identity. Cleanup follows the approved local retention policy.
-- No Customer PII is collected or persisted in this release. Browser storage is not a secure vault; IndexedDB namespacing is isolation hygiene, not encryption or authorization.
+- Customer name/phone may be collected at final Review when the employee chooses a Customer association. Do not persist Customer PII in transient Working State or Realtime payloads. Browser storage is not a secure vault; IndexedDB namespacing is isolation hygiene, not encryption or authorization.
 - Browser storage is not a secure vault. IndexedDB namespacing is isolation hygiene, not encryption or authorization.
 
 ## 4. Pricing, promotion and monetary calculations
