@@ -420,7 +420,7 @@ This is a binding correction to the business model, not implementation authoriza
 
 ## Context lifecycle and runtime alignment — next specification gate
 
-[HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) defines the Local Working Context versus Committed Context boundary, Customer-preserving Review routing, confirmed supplement eligibility, atomic append/revision semantics and final-state synchronization and the source-backed runtime gap assessment. It is a draft requiring owner confirmation; no runtime implementation is authorized. Delivery cannot proceed to Context routing/backend implementation until the Customer source, lifecycle/supplement decisions, privacy rules and whole-RetailOS provider allocation are closed.
+[HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) defines the Local Working Context versus Committed Context boundary, Customer-preserving Review routing, confirmed supplement eligibility, atomic append/revision semantics and final-state synchronization and the source-backed runtime gap assessment. Owner-confirmed business behavior is now recorded in SPEC-06. The documentation PR must be merged after exact-head CI passes, then merged main must be re-audited before DEV Runtime implementation. Remote persistence still requires the technical authorization/provider gates in SPEC-06.
 
 
 ## Roadmap decision closure — supplement semantics confirmed (2026-12-25)
