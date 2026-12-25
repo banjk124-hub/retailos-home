@@ -1,3 +1,5 @@
+> **Scope correction — 2026-12-25:** The current Hamper release is one internal store, one custom Hamper workflow, and no Customer capability. Customer is a possible future extension only. Branch/site partitioning is not required. Existing Display runtime is the foundation being reconciled; current Review has no Hamper-count aggregate stock validation and Commit remains unavailable. HMP-SPEC-05 is the target plan, not implemented functionality.
+
 # Hamper Kit — Implementation Status
 
 **Status date:** 2026-12-23  
