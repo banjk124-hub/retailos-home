@@ -89,7 +89,7 @@ Each slice must be independently reviewable. Do not combine unrelated refactors 
 - Increase/decrease count, line quantity, remove/replace and snapshot refresh.
 - Unknown, malformed, negative and stale stock require acknowledgement when the source/identity is otherwise usable; they do not hard-block Add or final confirmation by themselves. Invalid product identity, missing source row, invalid composition and unsafe arithmetic remain blockers.
 - Snapshot change between Review and confirmation forces recalculation.
-- Price unresolved and stock unresolved remain separate blockers.
+- Unresolved price prevents a valid complete monetary total and blocks any commit that requires a valid applied price under the existing approved price contract. Stock shortage/unknown/stale is a separate acknowledgement-required exception, not a confirmation blocker after explicit acknowledgement. Invalid product identity, missing source row, invalid composition and unsafe calculations remain blockers.
 - No double multiplication and no hidden quantity clamping.
 
 ### UI/UX
@@ -131,7 +131,7 @@ Each slice must be independently reviewable. Do not combine unrelated refactors 
 
 - Confirm stock field semantics and source identity from Seasonal code. Owner confirms the stock snapshot is updated daily. Implementation must use the actual snapshot date/publish identity and expose missing, failed or older cached snapshots honestly; do not reopen the daily cadence or invent a fixed TTL. The source processor's `ready` state alone does not prove that the snapshot is today's publication.
 - Confirm trusted employee identity and server-side Owner/employee operation checks from current DEV AUTH. Current business permission decision: all active employees may view/create/edit; only Owner may Archive/Restore. No branch/site claim is needed.
-- Confirm applied-price parser fixtures, numeric representation and rounding policy from actual source data.
+- Verify the Hamper-owned parser against the already approved rules in `OWNER_DECISIONS_AND_NEXT_PLAN.md` §2.2 using real source fixtures. Do not reopen or reinterpret the price policy. If a source example cannot be classified by that contract, record the exact example and raise only that uncovered case for Owner decision; do not invent a price. Keep implementation precision/rounding consistent with the already accepted contract and identify any genuinely unspecified technical representation separately.
 - Confirm current IndexedDB/runtime contracts and migration hazards.
 - Confirm exact Review and confirmation surfaces/prototype acceptance.
 - Close SPEC-04 atomic commit/security contract without Customer or branch dependencies. It must support shared Picked Hamper List, revision checks at the authoritative write boundary, preserving a second employee's unsaved work, overlap conflict resolution, recalculation after remote changes, Owner-only Archive/Restore and low-maintenance expiry cleanup.
