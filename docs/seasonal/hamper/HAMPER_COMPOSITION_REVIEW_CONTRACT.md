@@ -1,5 +1,7 @@
 # Hamper tự chọn — Composition, Working State và Review Contract
 
+> **Binding scope correction — 2026-12-25:** Current release is one internal store and one employee-led Hamper workflow with no Customer capability. Customer optionality/selection/matching/deletion language in historical sections is superseded and must not be implemented in this release. No branch/site partitioning is required. Stock shortage/unknown is acknowledgement-required, not a hard confirmation block; the current owner clarification in §13 controls over earlier validation language.
+
 > Trạng thái: technical design / AS-IS audit, chưa phải business contract đã được Owner chốt.
 > Phạm vi: DEV, nối tiếp PR #425. Không tạo Hamper record, không thêm Supabase schema/RPC/Realtime.
 
@@ -258,7 +260,7 @@ For each stable product identity, total demand is the sum of `line quantity per 
 Review must:
 - show per-Hamper quantity separately from aggregate store demand;
 - show required, available snapshot quantity and shortage per affected product;
-- treat unknown/stale/malformed stock as unresolved and blocking, not as available;
+- treat unknown/stale/malformed stock as an availability exception requiring explicit acknowledgement before commit, not as available and not as a hard confirmation blocker by itself;
 - recompute on Hamper count, line quantity, composition or relevant snapshot changes;
 - preserve the employee's local work while the employee reduces count, adjusts composition or refreshes source data;
 - revalidate immediately before confirmation;
