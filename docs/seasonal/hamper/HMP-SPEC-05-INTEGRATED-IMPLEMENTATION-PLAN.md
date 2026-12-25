@@ -87,7 +87,7 @@ Each slice must be independently reviewable. Do not combine unrelated refactors 
 - Similar labels with different product IDs remain separate.
 - Duplicate lines with same product ID aggregate demand deterministically.
 - Increase/decrease count, line quantity, remove/replace and snapshot refresh.
-- Unknown, malformed, negative and stale stock require acknowledgement when the source/identity is otherwise usable; they do not hard-block confirmation by themselves. Invalid product identity, invalid composition and unsafe arithmetic remain blockers.
+- Unknown, malformed, negative and stale stock require acknowledgement when the source/identity is otherwise usable; they do not hard-block Add or final confirmation by themselves. Invalid product identity, missing source row, invalid composition and unsafe arithmetic remain blockers.
 - Snapshot change between Review and confirmation forces recalculation.
 - Price unresolved and stock unresolved remain separate blockers.
 - No double multiplication and no hidden quantity clamping.
@@ -150,13 +150,13 @@ Audit performed against DEV default-branch source during this SPEC-05 pass. This
 - `displayHamperData.ts` projects the existing Seasonal Derived Cache into `DisplayProduct`; product projection includes stable `rowId`, `stockRaw`, parsed `stock: number | null`, source fingerprint and typed price.
 - `DisplayCatalogMeta` already tracks `sourceReleaseId`, `sourceSnapshotDate`, `sourceCommitId`, source schema/processor identity and row-set fingerprint.
 - `DisplayWorkingLine` stores `stockAtSelection` and collection state. `DisplayWorkingState` currently stores source release ID and snapshot date, but not the full source commit/schema identity available in the catalog metadata. SPEC-03 must decide how the Review decision records exact source provenance without bloating each line or duplicating authority.
-- `DisplayHamperWorkspace.tsx` revalidates the selected product row against Seasonal before Add and blocks a selected row when its current stock is non-positive. This is a per-product Add gate, not a whole-order quantity feasibility check.
+- `DisplayHamperWorkspace.tsx` currently revalidates the selected product row against Seasonal before Add and blocks a selected row when its current stock is non-positive. This is a legacy runtime gate that conflicts with the latest owner decision: implementation must allow zero/negative/unknown-stock products to be selected as planned demand, retain availability feedback, and defer acknowledgement to Review. Add does not mean physical collection. Ambiguous identity or missing/unresolvable source rows remain selection blockers. This is not implemented yet.
 - Current Working State is local IndexedDB; the current source uses Supabase Auth session to obtain the user ID for local scope. That fact alone does not establish an employee role/permission contract and does not imply Hamper business writes.
 
 ### 11.2 Existing Review and UI gap
 
 - `reviewModel.ts` currently validates composition emptiness, source missing/ambiguous/changed/unverified, unresolved price, invalid line quantity, collection resolution and total overflow.
-- It does not currently accept a Hamper-count/configuration model, aggregate demand by product identity, compare required demand with available stock, or produce shortage/unknown-stock issues.
+- It does not currently accept a Hamper-count/configuration model, aggregate demand by product identity, compare required demand with available stock, or produce shortage/unknown-stock issues. The current Add gate also needs to be changed so a stock exception does not prevent the employee from composing the demand that Review must evaluate.
 - `DisplayHamperPresentation.tsx` currently shows line count, unit count, monetary total, blocking/warning counts and line totals. Its Commit control is explicitly disabled as “Commit chưa khả dụng”.
 - Therefore quantity-aware Review is a **new domain/UI capability**, not an already-implemented behavior to be assumed. The current UI must not be described as supporting multi-Hamper count confirmation or stock sufficiency.
 
