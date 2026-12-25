@@ -381,3 +381,21 @@ The Owner has resolved seven of the nine HMP-SPEC-01 decision points. The canoni
 - Numeric limits (configurations, physical quantity, product quantity) and monetary precision/rounding: decide only after auditing actual operational data.
 
 These open items are deliberate gates, not omissions to be filled by implementation assumptions. Customer deletion's technical cascade, authorization, audit and retention behavior also remains subject to HMP-SPEC-03/04. No runtime, IndexedDB, Supabase or Production implementation is authorized.
+
+## Owner decision — editing an already committed Hamper (2026-12-25)
+
+**Confirmed: Option B — edit the existing Hamper directly, with local-cache isolation.**
+
+Operational meaning:
+- Open the Hamper from Picked Hamper List into the current device's local working cache.
+- Make changes locally; do not update the authoritative system record while editing.
+- Only the employee's explicit Save can update the committed Hamper.
+- Realtime only announces that another employee has changed the committed record; it does not carry the business payload or write data.
+- If another employee saves first, notify the current employee, fetch the latest committed revision, and reconcile it with the current local edits.
+- Preserve non-conflicting local work; flag overlapping or structurally incompatible changes for employee review.
+- Recalculate affected Hamper/Context totals and re-check the expected revision immediately before Save. If the revision changed again, reconcile again rather than overwriting.
+- No silent loss of local edits and no stale overwrite.
+
+**Still to specify in HMP-SPEC-03/04:** exact field/line conflict scopes and merge keys, durable event replay/cursor and missed-event recovery, local cache representation, atomic server-side expected-revision enforcement, authorization and uncertain-save recovery.
+
+This decision closes the business choice between copy/direct/history options. It does not close the technical contract and does not authorize runtime/backend implementation.
