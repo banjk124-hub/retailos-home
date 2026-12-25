@@ -1,7 +1,7 @@
 # Feature Experience Record — Hamper Kit
 
-**Status:** VS-00 landing/workspace experience remains CLOSED for its defined scope. Display VS-01 runtime is present through PR #390/#391 but its full ED audit, platform presentation reconciliation and owner/device acceptance remain open.  
-**Owner approval scope:** Three peer capabilities, their purpose and the picked-list output structure. This does not imply approval of every child View or runtime interaction.  
+**Status:** Existing Hamper Kit landing/runtime remains the foundation. Current custom workflow is one Hamper tự chọn journey; Customer is an optional association resolved at Review, not a separate entry or workflow. Display workspace is the runtime foundation; its full ED audit, platform presentation reconciliation and owner/device acceptance remain open.  
+**Owner approval scope:** One custom Hamper workflow with optional Customer association, a separate deferred Ready-made entry, and one shared Picked List. This does not imply approval of every child View or runtime interaction.  
 **Last verified source commit:** `b589434efea7dbcbd5f7303347c3936d5187a82e` (PR #391 merge; restored pre-PR #392 baseline).  
 **Related domain contract:** [Hamper business model](../../../seasonal/hamper/BUSINESS_MODEL.md)  
 **Data contract:** [Hamper PCR-01 Data Architecture](../../../seasonal/hamper/PCR01_DATA_ARCHITECTURE.md)
@@ -14,7 +14,7 @@
 
 - Discover and inspect ready-made kits supplied to the store.
 - Independently compose a display Hamper from loose Seasonal products.
-- Prepare a customer-specific Hamper/basket with customer planning context.
+- Optionally associate the current Hamper Context with a Customer at Review; one Customer Context may contain multiple Hampers.
 - Review committed Hampers from both custom-pick workflows in one shared list.
 
 ### Intended outcome
@@ -25,10 +25,9 @@ A staff member can enter the correct Hamper workflow immediately, work without l
 
 | Entry | Employee intent | Output |
 |---|---|---|
-| Hamper Kit có sẵn | Browse supplied kits | Read-only supplied-kit presentation until further rules are confirmed |
-| Hamper trưng bày | Compose a display Hamper from loose products | Committed Display Hamper |
-| Hamper khách đặt | Compose for a customer | Committed Customer Hamper |
-| Danh sách Hamper đã pick | Inspect committed output | Read-only list of Display + Customer committed records |
+| Hamper Kit có sẵn | Browse supplied kits | Separate deferred read-only supplied-kit capability |
+| Hamper tự chọn | Compose one or more Hampers from loose products; optionally identify a Customer at Review | One committed Context with nullable Customer association and one-or-more Hamper configurations |
+| Danh sách Hamper đã pick | Inspect committed output | Read-only projection of all committed Contexts; presentation derives from Customer association |
 
 ## 2. User and operating context
 
@@ -47,12 +46,11 @@ A staff member can enter the correct Hamper workflow immediately, work without l
 |---|---|---|
 | Seasonal Tết Page | Existing Seasonal Tết destination | Parent context and entry |
 | Hamper Kit Page | `seasonal.tet.hamper-kit` | Landing, three peer Spotlights and picked-list section |
-| Ready-made View | `hamper-kit.ready-made` | Browse supplied kits |
-| Display View | `hamper-kit.display` | Compose/review/commit display Hamper |
-| Customer View | `hamper-kit.customer` | Customer context and compose/review/commit |
-| Picked-list section | `hamper-kit.picked-list` | Read committed Display + Customer Hampers |
+| Ready-made View | `hamper-kit.ready-made` | Deferred browse of supplied kits |
+| Hamper tự chọn View | `hamper-kit.display` (existing runtime identity retained) | Unified compose/review/commit; Customer is optional Review association |
+| Picked-list section | `hamper-kit.picked-list` | Read committed Contexts regardless of Customer association |
 
-The three Spotlights are equal peer launchers into three task Views. The picked list is a persistent lower section of the landing Page, not a fourth Spotlight and not a new creation mode.
+The Landing has two entries: Ready-made (deferred) and Hamper tự chọn (current custom workflow). Customer is not a Spotlight or separate task View; it is resolved within Review. The picked list is a persistent lower section, not another creation mode.
 
 Recommended navigation model: one Hamper Kit Page inside the existing Seasonal Tết Journey, with feature-local Views and owned overlays. Do not create a competing global Journey controller or duplicate the application destination registry. Reassess Page versus View only if source/runtime evidence proves that a workflow requires an independently addressable destination, independent lifecycle or separate resource ownership.
 
@@ -103,11 +101,9 @@ Entry Spotlight → establish transient working context only when an actual empl
 
 Exit before confirmation preserves only transient local Working State under the approved recovery/retention policy. It must never appear in the shared picked list.
 
-### 4.3 Customer Hamper
+### 4.3 Optional Customer identification at Review
 
-Entry Spotlight → customer planning context → browse/search/filter → product detail → explicit add → Gift Set composition → review planned/actual count and budget/actual values where supported → explicit confirmation → authoritative commit → committed local cache → picked-list row → post-commit cross-device invalidation/reconciliation.
-
-Historical customer fields are name, phone, planned set count and budget per set; these require revalidation in HMP-RD-04 before UI/schema implementation. Do not add extra customer fields without owner confirmation.
+The employee follows the same Hamper tự chọn journey regardless of Customer status: product discovery → detail → explicit add → one-or-more Hamper configurations → Review. At Review, empty Customer fields/no selected Customer yields an anonymous/display-style Context; a resolved Customer associates the same Context and allows multiple Hampers for that Customer. There is no separate Customer entry, duplicate composition workflow or display-to-customer conversion. Customer fields and matching rules require audit against the actual Customer dataset before UI/schema implementation.
 
 ### 4.4 Picked-list reading
 
@@ -138,7 +134,7 @@ The cards must be equal in interaction priority, visual weight, hit-target quali
 
 ### Picked-list row anatomy
 
-At minimum, the row must support a stable Hamper identity, type (display/customer), human-readable name/summary, item/set count and committed time/revision context where available. Do not expose customer phone in the list row by default. Additional fields and filters require evidence from the actual staff task.
+At minimum, the row must support stable Context/Hamper identity, a human-readable summary, Hamper/configuration count, optional Customer presentation when associated, and committed time/revision context where available. Do not expose customer phone in the list row by default. Do not expose customer phone in the list row by default. Additional fields and filters require evidence from the actual staff task.
 
 ## 6. Visual language and craft direction
 
@@ -375,7 +371,7 @@ The owner accepted the final integrated landing/workspace experience after the f
 
 Implementation/CI evidence is recorded in the canonical [HMP-VS-00 closure record](../../../seasonal/hamper/IMPLEMENTATION_STATUS.md). The final merge is `efc4058eccb909e7d14da81422db65f526c292b7`; post-merge CI #4201 / run `50023878977` passed. Physical iOS/Android, Tablet, screen-reader and full WCAG verification remain open under RD-06/platform acceptance and are not implied by the owner visual acceptance.
 
-The next experience design task is HMP-VS-01A: define the Display Hamper non-monetary product discovery/composition journey. Preserve the three-capability ED model and PCR-01 boundaries; do not design price totals, commit success or Customer PII persistence ahead of RD-04 closure.
+The next experience design task is to complete the unified Hamper tự chọn journey, including optional Customer identification and Review presentation. Preserve one Context model and PCR-01 boundaries; do not design Customer PII persistence ahead of the data/privacy audit.
 
 
 ## 17. Owner direction for VS-01 and VS-02 — 2026-12-18
@@ -556,3 +552,32 @@ Owner recordings identified two independent presentation defects. The active Bas
 Mobile Detail disclosure expansion also promoted its flex allocation immediately while the reverse motion was largely driven by the disclosure content collapsing. The Mobile Detail content, Sheet and scroll region now transition their `flex-grow` allocation over the same 300ms easing in both directions. Collapsed intrinsic sizing, expanded viewport allocation, independent scroll ownership and the fixed primary action remain unchanged.
 
 Playwright regression coverage verifies that the Basket opening animation has a non-zero target immediately after activation, and that both opening and closing Detail create matching `flex-grow` transitions. Exact-head CI and screenshot/trace review remain required before merge.
+
+
+## Owner correction — unified Customer-first Hamper Context with optional Customer identity (2026-12-25)
+
+This decision supersedes every conflicting 2026-12-25 statement that Customer is excluded, deferred, future-only, or not part of the current Hamper workflow. It also supersedes any interpretation that Display and Customer are two separate creation workflows.
+
+**Binding business interpretation**
+
+1. There is one Hamper workflow and one Context aggregate. Customer is the primary/generalized business model, but Customer identification is optional at Review; it is not a separate workflow selector or a prerequisite for composing a Hamper.
+2. The employee always composes Hamper(s) in the same workspace. At Review, the system derives the presentation and association from the Customer information actually supplied/selected:
+   - **No Customer identified:** Customer fields remain empty/null. The Context is a valid anonymous/display-style Hamper record. The normal case is one Hamper configuration; do not create a fake Customer or require Customer data.
+   - **Customer identified:** associate the Context with that Customer. The Customer Context can contain multiple Hamper configurations, because one Customer may pick multiple baskets. Present and manage the result in the Customer context.
+3. The two cases are one data model, not two capabilities, caches, workflows, commit paths or Picked List systems. Use one Context → zero-or-one Customer association → one-or-more Hamper configurations → Product Lines. Customer association is nullable; the Context and Hamper identity remain valid without it.
+4. The generalized model must support the more expressive Customer case (one Customer Context with multiple Hampers) without making the common anonymous/display case cumbersome. A no-Customer Context normally contains one Hamper, but this is a UI/business default, not a schema cardinality restriction.
+5. Review must not ask the employee to choose “Display” versus “Customer”. It determines the case from the resolved Customer state. If all Customer-identifying fields are empty and no existing Customer is selected, treat it as no Customer. If Customer details are partially entered or ambiguous, do not silently create/match a Customer or misclassify the data; show a clear completion/resolve path and preserve the composition.
+6. Do not invent mandatory Customer fields. Existing Customer data and the already recorded phone-primary matching decision must be audited/reconciled before specifying required fields, normalization, duplicate resolution, privacy, visibility, retention or persistence. An empty Customer is not a Customer record.
+7. Both cases use the same explicit Context Save, revision, local Working State/Edit Working State, shared Picked Hamper List, concurrency, Archive/Restore and authoritative read-back contracts. Customer association and its authorized fields are included in the same atomic Context aggregate when present.
+8. No Customer-specific second cache is required. Keep one Hamper feature cache boundary and the shared committed Picked List replica. Customer association and Customer presentation are projections/relationships within the unified model, not a separate writable cache or workflow.
+9. Ready-made Kit remains separate and deferred. Single internal store remains the current deployment scope. Existing stock acknowledgement, price interpretation and employee/Owner permissions remain unchanged.
+
+**Required specification reconciliation**
+
+- Reopen Customer as an in-scope optional association and Review branch, not a deferred feature.
+- Restore Customer data audit and privacy/security decisions as required specification gates only for the fields actually collected/persisted. Do not block anonymous Hamper composition on Customer fields.
+- Define how the Picked List presents anonymous single-Hamper Contexts versus Customer-associated multi-Hamper Contexts without splitting the underlying aggregate.
+- Reconcile Customer matching/selection, Context creation/continuation and the existing phone-primary decision against actual DEV data before finalizing field requirements.
+- Update ED, PCR-01, RD-04 and SPEC-05 consistently. Do not initialize runtime or change schemas until the complete corrected specification and plan are approved.
+
+This is a binding correction to the business model, not implementation authorization.
