@@ -306,6 +306,9 @@ After this specification set is cross-aligned, CI is green and the documentation
 - Keep Customer association and destination intent separate from the composition.
 - Preserve selected Customer in the active working state in memory; persist only after privacy/retention approval.
 - Preserve local Edit Working State + explicit Save for committed-record editing; do not mix it with supplement routing.
+- A normal entry to Hamper tự chọn starts a new Working Session. Previously retained unfinished sessions remain available from the existing resume/session area and are resumed only when the employee explicitly selects one.
+- Upgrade the current resume capability so it restores the exact recoverable work checkpoint (composition, quantities, source identity/provenance, unresolved source/stock states and relevant workflow position) rather than merely reopening a generic workspace. Audit which UI navigation details are currently persisted; do not claim focus/scroll restoration unless implemented and tested.
+- On resume, revalidate source data against the latest Seasonal projection without silently replacing or deleting the employee's selected lines. Preserve work and surface changed/missing/ambiguous source states for resolution.
 
 ### Stage C — Review orchestration
 - Decompose Review into composition validation, optional Customer identity, request planning and explicit destination selection.
@@ -332,7 +335,7 @@ After this specification set is cross-aligned, CI is green and the documentation
 - multiple eligible Contexts for one Customer;
 - append semantics without overwriting existing configurations;
 - stale revision, concurrent Save, Customer detach, cascading Customer deletion, Hamper deletion, target deletion during edit, lost response and idempotent retry;
-- account switch, multiple tabs, storage eviction/quota and app update;
+- account switch, multiple tabs, storage eviction/quota, app update and exact Working Session resume/recovery;
 - cross-device duplicate/missed events, multi-day offline recovery, final-state coalescing, no-polling behavior, and authoritative reconciliation;
 - responsive UI, physical iOS Safari/Android Chrome, keyboard/focus and assistive technology.
 
