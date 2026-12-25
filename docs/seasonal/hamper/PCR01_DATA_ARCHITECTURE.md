@@ -724,3 +724,63 @@ Binding invariants:
 6. Editing an existing committed configuration remains a separate Option B local Edit Working State + explicit Save flow. Any three-way merge used to reconcile concurrent edits is not supplement semantics and must not be reused to merge a new composition into an existing configuration.
 
 This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not approve implementation, schema, provider, authorization, archive-target or deployment choices. Those remain governed by the full specification and owner approval gate.
+
+
+## Owner-confirmed Picked List cache and final-state synchronization contract — 2026-12-25
+
+This section defines the target data/cache behavior for the unified Hamper workflow. It does not assert that remote persistence or Realtime currently exists in DEV.
+
+### Cache ownership and display hierarchy
+- Keep one Hamper feature cache boundary and one committed Picked Hamper List projection. Do not split anonymous and Customer-associated records into separate caches or commit paths.
+- Keep committed projection separate from local Composition, Working Session and Edit Working State. Remote reconciliation must never overwrite uncommitted local intent.
+- Anonymous records are projected as direct Hamper entries. Customer-associated Contexts are projected as Customer/pick groups showing name, phone, Pick date and Hamper count; group expansion reveals Hampers, then Product Lines.
+- Multiple Contexts for the same Customer remain separate request aggregates.
+
+### Commit granularity
+- Micro-edits to Product Lines or a Hamper are staged in local Edit Working State. One explicit Save submits one final aggregate mutation. No remote write or Realtime event is generated for intermediate UI changes.
+- Customer detach, cascading Customer delete and one-Hamper delete are separate top-level transactions executed immediately after confirmation.
+- Every mutation is atomic at its defined aggregate boundary, revision-checked and idempotent. Customer deletion must atomically remove the Customer and all dependent committed Hamper data. Hamper deletion must not affect sibling Hampers. Detach removes only the selected Customer relationship and preserves dependent Hamper content.
+- A successful operation emits one final-state invalidation after commit. Failed/rolled-back writes emit no success event.
+
+### Event envelope and receiver behavior
+The event is a small invalidation envelope, not a business payload. It should carry only the identifiers, affected scope, authoritative revision/change cursor and event identity required to reconcile; never Customer phone, MST or Product Line business payload.
+
+Receivers:
+1. deduplicate event identity and ignore revisions already applied;
+2. compare event revision/cursor to the local committed projection;
+3. obtain the latest authoritative state for the affected scope;
+4. coalesce multiple notifications and reconcile to the newest state rather than replaying intermediate event history;
+5. apply an incremental subtree update only when identity, revision, parent-child scope and cursor continuity are proven;
+6. otherwise refresh the smallest parent aggregate needed for correctness, falling back to a full Picked List snapshot only when necessary;
+7. commit the new projection and cursor atomically in local storage before presenting it as synchronized.
+
+### No-polling and catch-up triggers
+Do not poll continuously. Use Realtime invalidation while the app is active and connected. Perform one authoritative catch-up when the Picked List is opened, the app returns to foreground, connectivity returns or the Realtime connection is re-established after a gap.
+
+When online, finish the required catch-up before presenting Picked List. Never paint a stale cached list and then visibly replace it with a different current list. When offline, cache may be shown only with an explicit unverified/offline state.
+
+Persist a durable cursor/revision watermark. If change history no longer covers that cursor, or event order/scope cannot be proven, fetch a fresh authoritative snapshot for the affected Picked List scope and atomically reconcile it. Multiple missed events collapse into the latest authoritative state; event history is not replayed action-by-action.
+
+### Concurrent edit reconciliation
+If the affected Context is also open in a local Edit Working State, do not mutate that buffer directly. Compare base state, local intent and authoritative latest state:
+- retain non-conflicting changes;
+- recalculate dependent quantities/totals/summaries;
+- require employee resolution for conflicting changes using the latest state;
+- recheck the latest revision immediately before Save.
+
+If the Context, Customer or Hamper target was deleted, invalidate the stale target and block Commit. An old Working State must never resurrect a deleted business record.
+
+### Deletion and synchronization markers
+Business deletion removes the Customer/Context/Hamper/Product Line payload from the active authoritative business model and Picked List. A non-PII tombstone/change-feed marker may be needed temporarily for offline cache invalidation and stale-write prevention. It is not an archived business record, cannot be restored through the UI, must not retain deleted business payload/PII and requires explicit retention/expiry rules.
+
+### Recovery and verification requirements
+Tests must prove:
+- one event after one successful final Commit, none for intermediate local edits or failed transactions;
+- multiple missed events coalesce to the latest state;
+- no continuous polling;
+- open/foreground/reconnect catch-up completes before online Picked List display;
+- multi-day offline cursor recovery and full-snapshot fallback after cursor expiry;
+- incremental update changes only the correct subtree;
+- uncertain scope or cursor gap triggers a safe parent/full refresh;
+- active Edit Working State is preserved and reconciled rather than overwritten;
+- deleted targets cannot be recreated by stale local data.
