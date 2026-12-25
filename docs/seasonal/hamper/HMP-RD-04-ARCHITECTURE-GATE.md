@@ -642,3 +642,20 @@ Binding invariants:
 6. Editing an existing committed configuration remains a separate Option B local Edit Working State + explicit Save flow. Any three-way merge used to reconcile concurrent edits is not supplement semantics and must not be reused to merge a new composition into an existing configuration.
 
 This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not approve implementation, schema, provider, authorization, archive-target or deployment choices. Those remain governed by the full specification and owner approval gate.
+
+
+## Owner-confirmed deletion, commit batching and final-state sync — 2026-12-25
+
+This contract supersedes earlier Archive/Restore lifecycle proposals for the current Picked Hamper workflow.
+
+- A record present in Picked Hamper List remains an existing business record and is available for permitted employee operations. Do not use Archive to hide a still-existing Picked record.
+- Gỡ Customer removes the selected Customer association and preserves all Hamper configurations/Product Lines as anonymous entries.
+- Xóa Customer deletes the Customer and all Hamper data belonging to that Customer. Require explicit confirmation of the complete cascade.
+- Xóa Hamper deletes only the selected Hamper and its Product Lines. Product Line deletion is a local micro-edit staged until Save.
+- Micro-edits are batched into one explicit aggregate Save. Confirmed top-level detach/delete operations execute immediately as separate atomic transactions.
+- One successful transaction emits one final-state invalidation after commit. No event per UI edit.
+- Receivers coalesce missed events, fetch the latest authoritative state, and update the proven affected scope. No continuous polling. Open/foreground/reconnect triggers one catch-up before online Picked List display.
+- Concurrent edits are reconciled against the latest authoritative state. Keep non-conflicting changes, recalculate dependent values and require employee resolution for conflicts. Deleted targets block stale Commit and cannot be recreated from cache.
+- Any temporary non-PII tombstone needed for offline synchronization is technical deletion metadata, not an archived business record, and requires explicit retention.
+
+See [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) §§5–7 and [PCR-01](./PCR01_DATA_ARCHITECTURE.md) for detailed invariants and acceptance tests.
