@@ -543,8 +543,6 @@ The latest binding routing behavior is specified in [HMP-SPEC-06](./HMP-SPEC-06-
 
 ## Confirmed owner decision — supplement adds a new configuration (2026-12-25)
 
-## Owner-confirmed rule — supplement appends new Hamper configuration(s) (2026-12-25)
-
 **Decision status: CONFIRMED by the owner.** When an employee explicitly chooses to supplement an eligible existing Context, the incoming composition is appended as one or more new Hamper configurations within that Context.
 
 Binding invariants:
