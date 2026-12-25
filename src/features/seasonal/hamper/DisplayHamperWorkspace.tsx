@@ -316,50 +316,29 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     if (previousModal === 'detail' && activeModal === null) {
       const returnFocus = modalReturnFocusRef.current.get('detail');
       const rowId = modalReturnFocusRowIdRef.current.get('detail');
-      let attempts = 0;
       const clearReturnFocus = () => {
         modalFocusInitializedRef.current.delete('detail');
         modalReturnFocusRef.current.delete('detail');
         modalReturnFocusRowIdRef.current.delete('detail');
       };
-      const restoreFocus = () => {
-        requestAnimationFrame(() => {
-          if (activeModalRef.current !== null) {
-            clearReturnFocus();
-            return;
-          }
-          const latestResult = rowId
-            ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
-              .find((row) => row.dataset.displayResultId === rowId)
-            : null;
-          const target = latestResult ?? returnFocus;
-          const canRestoreTarget = target?.isConnected
-            && !target.closest('[inert], [hidden]')
-            && !(target instanceof HTMLButtonElement && target.disabled)
-            && target.tabIndex >= 0;
-          if (canRestoreTarget) {
-            // Do not suppress the browser's normal focus/scroll hand-off on
-            // touch layouts. The result is already the semantic return target;
-            // preventScroll can leave Mobile Chromium's focus owner unchanged
-            // while the closing sheet has just been detached.
-            target.focus();
-            if (document.activeElement === target) {
-              clearReturnFocus();
-              return;
-            }
-          }
-          // Keep retrying while the browser releases the closing Mobile sheet.
-          // The retry is condition-based: it exits immediately once focus lands.
-          if (attempts < 18) {
-            attempts += 1;
-            restoreFocus();
-            return;
-          }
-          searchInputRef.current?.focus();
-          clearReturnFocus();
-        });
-      };
-      restoreFocus();
+      // Mobile Search is touch-first: return keyboard focus to its persistent
+      // search field rather than the non-interactive result article. Desktop
+      // returns to the exact result card that opened Detail.
+      if (activeModalRef.current === null) {
+        const latestResult = rowId
+          ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
+            .find((row) => row.dataset.displayResultId === rowId)
+          : null;
+        const target = platform === 'mobile'
+          ? searchInputRef.current
+          : latestResult ?? returnFocus;
+        const canRestoreTarget = target?.isConnected
+          && !target.closest('[inert], [hidden]')
+          && !(target instanceof HTMLButtonElement && target.disabled)
+          && target.tabIndex >= 0;
+        if (canRestoreTarget) target.focus();
+      }
+      clearReturnFocus();
     }
     previousActiveModalRef.current = activeModal;
   }, [activeModal]);
