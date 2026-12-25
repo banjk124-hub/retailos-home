@@ -431,3 +431,83 @@ A numeric total is complete only if every selected line has a safe applied unit 
 - Motion is a presentation response to a completed source/state transition; it never implies persistence, stock reservation or commit success.
 
 PR #390 supplies the current implementation baseline and test evidence. It does not close actual-source fixture verification, physical-device review, Mobile Dock behavior or owner acceptance. See [VS-01B-02 §17](./view-specs/VS-01B-02-DISPLAY-WORKSPACE.md) and [Implementation Status §24](./IMPLEMENTATION_STATUS.md).
+
+## 12. Owner-confirmed committed Hamper edit — PCR-01 reconciliation contract
+
+**Decision authority:** Owner selected direct editing (Option B) on 2026-12-25. “Direct” describes the employee experience (open the existing Picked Hamper and edit it), not an in-place write to the committed record. The employee edits a separate local Working State based on a verified committed revision. The committed Picked List projection remains read-only and unchanged until a new revision is authoritatively committed and read back.
+
+### 12.1 Three separate data objects
+
+1. **Committed authoritative Context:** server-owned record and current monotonic revision. Only accepted Save/Commit changes it.
+2. **Picked List replica:** read-only local projection of the last verified committed revision. It is never the editing buffer and never receives uncommitted values.
+3. **Edit Working State:** local, employee-scoped working copy containing the target Context ID, captured base revision, base snapshot/reference, local composition, dirty-scope metadata and recovery/submission state. It is not a shared Draft entity and is not Realtime-synchronized.
+
+Opening an existing Picked item creates/opens an Edit Working State from the latest verified committed snapshot. It does not mutate the Picked List row. The previous committed projection remains available while the employee edits, reconciles or abandons the work.
+
+### 12.2 Three-way reconciliation model
+
+Use three inputs:
+- **Base (B):** exact committed snapshot/revision from which this edit began, or the last base accepted by a completed reconciliation.
+- **Local (L):** employee's current Working State.
+- **Remote (R):** latest authoritative committed snapshot fetched after a change notification or stale-revision rejection.
+
+Compare changes from B to L and B to R by stable field/child identity. Never merge by array index, display label, product name or GOLDCODE alone.
+
+| Local change | Remote change | Required result |
+|---|---|---|
+| No change | Changed | Accept remote value into working state |
+| Changed | No change | Preserve local value |
+| Both changed to same normalized value | Same change | Treat as converged; no conflict |
+| Both changed same field/scope to different values | Different change | Explicit conflict; employee resolves |
+| Local changes one stable line; remote changes another stable line | Disjoint | Merge, then recalculate affected totals |
+| One side deletes a line while the other edits that line | Delete vs edit | Conflict; never silently resurrect or discard |
+| Both add distinct stable line IDs | Independent additions | Merge if all invariants hold |
+| Same stable ID added with different content | Identity collision | Block and require resolution |
+| Parent/Context deleted remotely | Any local edit | Mark edit invalid/deleted; preserve local work for inspection/export only if permitted; never recreate by stale Save |
+
+After a successful merge, the new Remote snapshot becomes the new base and the merged result remains the employee's local Working State. Preserve provenance of unresolved conflicts and the employee's selected resolution. A conflict is not resolved merely because the UI hid its warning.
+
+### 12.3 Conflict scope and invariants
+
+- Aggregate concurrency boundary is the **Context**, because a Context Save may affect Customer association, multiple Hampers, their lines and Context totals. Every accepted Context mutation advances the Context revision.
+- Stable Context ID, Hamper ID and Hamper Line ID are required. A line ID represents the logical line; product identity is a separate source reference. Do not use product identity as the line's edit identity.
+- Scalar fields (e.g. Hamper name, quantity, Customer association) conflict when both sides changed the same field differently.
+- Product Line quantity, applied-price snapshot/provenance and product source identity are separate scopes. If both sides change any one scope, compare that scope independently; price/source changes that invalidate the other side's assumptions require review even when quantity is disjoint.
+- Add/remove/replace of a Hamper or line is structural. Delete-vs-edit, parent deletion, Customer reassignment/deletion, or a change that invalidates a dependent local operation is blocking.
+- Ordering/reordering is not assumed to be semantically irrelevant. Until ED/business confirms whether order is meaningful, concurrent reorder against edits to the same collection is a conflict; do not silently reorder.
+- Recalculate per-line totals, per-Hamper totals, extended totals and Context aggregates from the reconciled composition using the approved calculation/price contract. Persisted/displayed derived totals are not merge authorities.
+- Do not merge across different Context IDs, different employee/site scopes or incompatible schema/processor versions.
+
+### 12.4 Event, cursor and recovery contract
+
+Realtime is a prompt to check for change, not a durable queue and not authoritative content.
+
+- A committed mutation must have a durable authoritative revision/change position. Event publication must occur after transaction success and must be recoverable if publication is interrupted (e.g. transactional outbox or an equivalent durable change feed; exact mechanism is an implementation decision).
+- Event payload is minimal: event identity, Context ID, capability kind, new revision, mutation kind and committed timestamp. No customer name/phone, product composition, prices or full business payload.
+- Receiving client deduplicates event identity and compares monotonic revision. Older/equal revisions are ignored; a gap triggers authoritative Context read, not blind event application.
+- On startup, foreground, reconnect and detected cursor gap, reconcile from the last durable cursor/revision. Realtime subscription alone cannot prove no event was missed.
+- If a Context read is unauthorized, deleted or unavailable, do not retain it as current/verified. Show the correct access/deleted/stale state without exposing data from another scope.
+- Update the committed Picked List replica atomically only after authoritative read-back validates identity, revision and content. Preserve the prior LKG replica if the read/cache transaction fails and mark it stale.
+- For an active Edit Working State, do not replace the screen or local data when an event arrives. Fetch R, run three-way reconciliation and notify the employee. The employee's local intent remains available through interruption/reload according to the approved local retention policy.
+
+### 12.5 Save, offline and multi-tab behavior
+
+- Local editing and local checkpointing may continue offline. A new authoritative Save cannot be reported as successful while offline; the UI must distinguish “local changes saved on this device” from “Hamper updated for everyone”.
+- On reconnect, refresh the target Context before Save. If the base revision is stale, reconcile before enabling final confirmation.
+- The final Save carries expected/base revision and one idempotency key bound to the immutable submission snapshot. A server-side atomic compare-and-swap is mandatory.
+- If another employee commits after the client read but before Save, server rejects the stale revision and returns a conflict outcome; client fetches R and repeats reconciliation. Client-side preflight alone is insufficient.
+- If the request outcome is unknown, retain the frozen request identity/payload and query that same request. Never mint a new key for blind retry.
+- Two tabs/devices for the same employee are separate local editors. They follow the same revision contract; local tab state is not assumed shared or mutually exclusive. A stale tab must reconcile.
+- If the user changes account or loses authorization, lock the Working State from the new identity. Never submit it under another employee's credentials.
+
+### 12.6 Deletion and tombstone safety
+
+- A committed Context deletion is a distinct authorized mutation with its own expected revision, idempotency and audit contract.
+- Customer deletion has the owner-confirmed aggregate business scope: Customer profile plus all related Contexts. It must be all-or-nothing from the business perspective; no client-side best-effort child loop or partial success.
+- Deletion advances a durable lifecycle revision/change position and leaves sufficient tombstone/retention metadata to prevent an offline replica or stale Edit Working State from resurrecting the record.
+- Any editor of the deleted Context receives a clear deleted/access-changed outcome. It may not Save a stale revision or silently recreate the Context. A separate explicit copy/new-Context action is required if business later authorizes it.
+- Physical purge timing, legal retention, audit fields and recovery policy remain privacy/legal/security gates; a tombstone is not permission to retain PII indefinitely.
+
+### 12.7 Explicitly unresolved implementation decisions
+
+This contract does not select physical IndexedDB stores, SQL table names, RPC names, event provider, cursor storage format or retention duration. HMP-SPEC-04 must close trusted site/employee authorization, atomic revision enforcement, idempotency, transactional event publication, Customer PII access/retention, deletion audit and uncertain-outcome recovery. HMP-SPEC-05 must turn the accepted contract into implementation slices and tests. No runtime or backend changes are authorized.
