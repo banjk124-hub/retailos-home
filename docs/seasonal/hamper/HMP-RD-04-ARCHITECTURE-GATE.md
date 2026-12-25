@@ -598,3 +598,27 @@ Required proof before implementation:
 Supabase remains conditional: retain only an existing or required capability after auditing it. The free tier's smaller DB/egress/storage and inactivity pause behavior must be compared against the actual operational requirement; it is not automatically the primary database.
 
 No infrastructure provisioning, schema migration, runtime code, Supabase mutation or Production change is authorized by this gate.
+
+## Owner correction — multi-provider Free-tier architecture and Context routing (2026-12-25)
+
+The target is a **shared Cloudflare + Supabase Free-tier portfolio** for all RetailOS modules, not a Cloudflare-only backend. Hamper may use either provider for suitable capabilities. Do not preselect D1 as Hamper's authority or treat Supabase as excluded/merely conditional.
+
+Architecture gate requirements:
+1. Build a RetailOS-wide capability and quota matrix across Cloudflare and Supabase, including current and planned modules—not a Hamper-only workload.
+2. Allocate API execution, relational data, Auth, Realtime, object storage, cache and background work according to measured fit and Free-tier limits.
+3. No planned paid upgrade. Track headroom, avoid quota concentration, and define safe degraded behavior/recovery; never assume quotas are unlimited.
+4. Keep one authoritative write owner per data domain; no dual-write of the same business record across providers.
+5. Compare D1 and Supabase Postgres for Hamper transaction, concurrency/CAS, query and backup requirements before selecting the owner.
+6. Use cross-provider events as invalidation/coordination signals, with idempotency and recovery. Event payloads are not authoritative business state.
+7. Preserve current PWA hosting unless a separate platform decision is approved.
+
+Context routing gate:
+- Preserve selected Customer in the active working Context.
+- Review offers new request vs supplement an existing eligible request for that Customer, with existing targets visible for selection.
+- Do not repeatedly ask which Customer when the selection is unchanged.
+- Do not auto-append or merge solely on Customer match.
+- Changing Customer or destination is explicit and must preserve the composition.
+
+Budget is normally a per-Hamper reference value, not a permanent Customer field or hard price cap by default. Anonymous/display Context remains valid with no Customer identity.
+
+No infrastructure provisioning, schema migration, runtime or provider mutation is authorized.
