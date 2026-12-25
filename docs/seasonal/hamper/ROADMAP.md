@@ -156,7 +156,7 @@ HMP-VS-00 is **closed for its defined landing/workspace scope**. See the closure
 - Owner visual acceptance: confirmed. No new Journey/Shell owner, business workflow, Hamper cache, DB schema/RPC/RLS, Realtime or Production work was part of this slice.
 - Physical iOS/Android, Tablet, screen-reader and full WCAG checks remain explicitly unclaimed and carry into RD-06/platform acceptance.
 
-### Next: HMP-VS-01A — Display non-monetary discovery/composition foundation
+### Next: unified Hamper Runtime on verified merged main
 
 1. Audit the current Seasonal normalized product projection, exact row identity, provenance, freshness/LKG and existing Shared Cache consumer lifecycle. Do not add a second product-data source.
 2. Reconcile the audit against [RD-04](./HMP-RD-04-ARCHITECTURE-GATE.md) and [PCR-01 Data Architecture](./PCR01_DATA_ARCHITECTURE.md); record any changed source contract as a gate change, not an assumption.
@@ -193,9 +193,9 @@ The former shorthand “non-monetary discovery/composition” is superseded. Dis
 | ED journey, opportunities and problem statements | Documented in VS-01A | Owner acceptance |
 | Exact View architecture, motion choreography and interactive prototype | Not started | VS-01B → VS-01D |
 | Detailed data/state/test contracts | Partially specified | VS-01E |
-| Runtime implementation | Not authorized | After prototype + ED + PCR-01 acceptance |
+| Runtime implementation | Ready after docs merge and main audit | Begin from verified merged main; every slice must satisfy ED + PCR-01 and technical gates |
 
-VS-01A is ready for owner review, not formally closed until accepted. After acceptance, VS-01B begins with product discovery and selection as the first journey slice. No runtime UI or Supabase write implementation is authorized by this discovery document.
+Historical status; VS-01A was subsequently accepted. Current delivery follows the unified Hamper Runtime sequence in HMP-SPEC-05/06 after exact-head CI, documentation merge and merged-main re-audit.
 
 ## VS-01B progress — Product Discovery exploration
 
@@ -204,7 +204,7 @@ VS-01A is ready for owner review, not formally closed until accepted. After acce
 - The exploration compares three materially different discovery models and audits the existing scanner engine versus Home-specific presentation.
 - Preliminary recommendation: prototype Search-led Catalog first, compare against a Persistent Workbench Desktop variant, and design scanner as a Seasonal-owned presentation over the existing scanner engine.
 - Owner direction is pending. The next artifact is a focused interaction prototype for Search Results → Bottom Sheet → Add, followed by scan convergence.
-- No runtime UI, dependency, scanner engine or data architecture change is authorized.
+- This was the scope of the historical exploration PR, not the current Runtime authorization. Current Runtime starts only after the documentation merge and merged-main audit.
 
 
 ## VS-01B direction update — Hybrid Experience
