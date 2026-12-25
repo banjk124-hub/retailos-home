@@ -309,11 +309,11 @@ Do not implement until HMP-SPEC-05, this specification, the actual Customer sour
 **Resolved:** Supplementing an existing Context appends one or more new Hamper configurations. Existing configurations and Product Lines are immutable within this operation; no Product Line merge or overwrite is allowed. This is not the Option B edit flow.
 
 1. **Initial lifecycle:** confirm Open is the only normal supplement-eligible state in the first release; Archived is ineligible until Owner Restore; defer Closed/Completed until a real business event is defined.
-3. **Archive target:** whole Context or individual Hamper configuration remains unresolved. The existing architecture recommendation is whole Context because it is the transaction/revision aggregate.
-4. **Context candidate summary:** confirm whether requested quantity, per-Hamper budget, configuration count, composition line count and creator/last editor are sufficient to distinguish several requests without showing phone/MST.
-5. **Local Customer continuity:** approve whether an opaque Customer reference may be persisted in device-local Working State, and under what retention/account-switch rules. Until then, do not persist Customer PII or identifiers.
-6. **Customer source:** provide the actual Customer dataset/source so field mapping, phone normalization, duplicate handling and privacy rules can be evidence-based.
-7. **Budget across multiple configurations:** clarify whether the request's per-Hamper reference applies uniformly to every configuration in the Context or whether configuration-level references are required.
+2. **Archive target:**** whole Context or individual Hamper configuration remains unresolved. The existing architecture recommendation is whole Context because it is the transaction/revision aggregate.
+3. **Context candidate summary:**** confirm whether requested quantity, per-Hamper budget, configuration count, composition line count and creator/last editor are sufficient to distinguish several requests without showing phone/MST.
+4. **Local Customer continuity:**** approve whether an opaque Customer reference may be persisted in device-local Working State, and under what retention/account-switch rules. Until then, do not persist Customer PII or identifiers.
+5. **Customer source:**** provide the actual Customer dataset/source so field mapping, phone normalization, duplicate handling and privacy rules can be evidence-based.
+6. **Budget across multiple configurations:**** clarify whether the request's per-Hamper reference applies uniformly to every configuration in the Context or whether configuration-level references are required.
 
 ## 11. Exit criteria for this specification phase
 
