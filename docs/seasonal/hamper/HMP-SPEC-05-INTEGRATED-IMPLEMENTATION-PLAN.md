@@ -300,7 +300,7 @@ The design target remains one internal store and approximately 60 employees. Clo
 
 ### Implementation order after owner approval
 
-No stage may begin until the complete specification and implementation plan are approved. After approval, infrastructure validation should precede schema/runtime work; do not provision Cloudflare resources or alter Supabase during the current documentation-only stage.
+Owner has directed this sequence: exact-head CI green → merge this documentation PR → re-audit merged DEV `main`, source, active migrations and tests → begin DEV Runtime implementation on that verified `main`. Remote persistence/schema/provider work remains gated by source-backed server authorization, atomicity, idempotency, recovery and whole-RetailOS provider/capacity validation. Do not provision Cloudflare resources or alter Supabase before those gates close.
 
 ## Owner correction — whole-RetailOS Free-tier strategy and context routing (2026-12-25)
 
@@ -321,12 +321,12 @@ Before selecting the Hamper database, compare D1 and Supabase Postgres using act
 
 ### Approval sequence
 
-After the full specification is approved, platform proof must evaluate both providers and the whole-RetailOS Free-tier allocation before selecting data authority or beginning implementation. No current provisioning, schema/runtime work or deployment is authorized.
+Before remote persistence/schema/provider work, platform proof must evaluate both providers and the whole-RetailOS Free-tier allocation before selecting data authority. This does not block the owner-approved DEV Runtime audit and implementation sequence after documentation merge; no Production deployment is authorized.
 
 
 ## Successor specification — Context lifecycle and runtime alignment
 
-[HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) continues this integrated plan by defining Context lifecycle, Customer-preserving request routing, supplement eligibility, aggregate revision/conflict behavior and the verified current runtime gaps. SPEC-05 and SPEC-06 remain drafts. No runtime or infrastructure work may begin until the complete specification and plan are approved by the owner.
+[HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) continues this integrated plan by defining Context lifecycle, Customer-preserving request routing, supplement eligibility, aggregate revision/conflict behavior and the verified current runtime gaps. SPEC-05 and SPEC-06 form the integrated specification baseline for the approved next step: merge after exact-head CI, re-audit merged DEV `main`, then begin DEV Runtime. Remote infrastructure/schema/provider work remains separately gated.
 
 
 ## Implementation plan invariant — supplement append (owner-confirmed 2026-12-25)
