@@ -785,7 +785,7 @@ A working contract has been added to HAMPER_SELF_SELECTED_FOUNDATION.md §12. It
 
 **Target behavior documented, not implemented:** Realtime announces another employee's commit; the receiving device fetches the latest affected Context and reconciles it with local edits. Non-conflicting changes are preserved/merged, overlapping or structurally incompatible changes require employee review, affected totals are recalculated, and Save performs a final expected-revision check. Stale commits must be rejected, never overwrite newer data.
 
-**Status impact:** HMP-SPEC-01 records the owner decision. HMP-SPEC-03/04 remain responsible for exact merge scopes, durable event replay/offline recovery, cache representation, server-side atomic revision enforcement, authorization and uncertain-save handling. No runtime, IndexedDB, Supabase or Production implementation is included or authorized.
+**Status impact:** HMP-SPEC-01 records the owner decision. PCR-01 §12 now documents logical cache separation, three-way merge/conflict scopes, event/cursor recovery, offline/multi-tab and deletion safety. HMP-RD-04 §14 documents the logical atomic Save/security, idempotency, event publication, Customer aggregate deletion and uncertain-outcome contract. Physical schema, trusted site/permission mapping, Customer PII/retention and actual DEV contract reconciliation remain open. No runtime, IndexedDB, Supabase or Production implementation is included or authorized.
 
 ## 25. Committed Hamper edit/reconciliation contract — documentation status (2026-12-25)
 
