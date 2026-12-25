@@ -72,7 +72,7 @@ No customer identity is required. Product inspection or browsing does not create
 
 ### 3.3 Hamper khách đặt
 
-1. Enter the customer-order workflow.
+1. At final Review, optionally enter/select Customer and choose a new Context or supplement destination.
 2. Establish the customer planning context.
 3. Browse/select Seasonal products and compose the customer's hamper/basket(s).
 4. Keep customer-entered planning values distinct from calculated composition totals.
@@ -125,7 +125,7 @@ The current Seasonal normalized cache exposes raw display price and raw source c
 - Post-commit invalidation is emitted only after authoritative success.
 - Receiving devices reconcile by record identity and revision from the authoritative source.
 - Stale/duplicate revisions cannot overwrite newer committed state.
-- Archive/tombstone behavior must be defined before archive UI or destructive operations are implemented.
+- Delete cascade, server authorization and any non-PII synchronization marker must be defined before destructive operations are implemented; no user-facing Archive/Restore lifecycle applies.
 - Transient Working State cleanup must not remove a committed record or unrelated work.
 
 The policy for editing, concurrent reconciliation, Customer detach/delete, Hamper deletion and uncertain-commit recovery is governed by the current owner-confirmed contracts in HMP-SPEC-06 and PCR-01.
