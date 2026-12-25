@@ -29,6 +29,7 @@ import { DisplayHamperPresentationRoot } from './DisplayHamperPresentation';
 import { reconcileWorkingLine } from './displayWorkingState';
 import { adaptDisplayWorkingLines } from './compositionModel';
 import { buildSingleGiftSetWorkingDraftReview } from './contextReviewModel';
+import { assessContextStock, type ContextStockSnapshot } from './contextStockReviewModel';
 import { useBodyScrollLock } from '../../../shared/hooks/useBodyScrollLock';
 import { useMotionState } from '../../../shared/motion';
 import { notifyPwaUpdateSafetyChanged, registerPwaUpdateBlocker } from '../../../shared/pwa/updateSafety';
@@ -72,6 +73,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   const [exitPrompt, setExitPrompt] = useState(false);
   const [exitPromptMode, setExitPromptMode] = useState<ExitPromptMode>('exit');
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [stockAcknowledgementKeys, setStockAcknowledgementKeys] = useState<string[]>([]);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scannerNotice, setScannerNotice] = useState('');
   const [cameraLeaseRequest, setCameraLeaseRequest] = useState<CameraLeaseRequest | null>(null);
@@ -297,6 +299,44 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     () => buildSingleGiftSetWorkingDraftReview(adaptDisplayWorkingLines(lines, productById)),
     [lines, productById],
   );
+  // Evaluate only against the ready feature-owned projection of one Seasonal release.
+  // Selection-time stock is provenance and is deliberately never consulted here.
+  const stockSnapshot = useMemo<ContextStockSnapshot | null>(() => {
+    if (!catalogMeta || catalogState !== 'ready') return null;
+    return {
+      releaseId: catalogMeta.releaseId,
+      snapshotDate: catalogMeta.snapshotDate,
+      rows: products.map((product) => ({
+        rowId: product.rowId,
+        sourceFingerprint: product.sourceFingerprint,
+        stock: product.stock,
+      })),
+    };
+  }, [catalogMeta, catalogState, products]);
+  const stockReview = useMemo(
+    () => assessContextStock(
+      reviewProjection.productDemand,
+      stockSnapshot,
+      stockAcknowledgementKeys.map((assessmentKey) => ({ assessmentKey })),
+    ),
+    [reviewProjection.productDemand, stockSnapshot, stockAcknowledgementKeys],
+  );
+  const stockAssessmentIdentity = useMemo(
+    () => JSON.stringify(stockReview.assessments.map((entry) => [
+      entry.rowId, entry.sourceFingerprint, entry.snapshotReleaseId, entry.snapshotDate,
+      entry.requiredQuantity, entry.availableStock, entry.state, entry.assessmentKey,
+    ])),
+    [stockReview.assessments],
+  );
+  useEffect(() => {
+    // Any source, stock, demand or release change starts a new acknowledgement cycle.
+    setStockAcknowledgementKeys([]);
+  }, [stockAssessmentIdentity]);
+  const acknowledgeStockException = (assessmentKey: string, acknowledged: boolean) => {
+    setStockAcknowledgementKeys((current) => acknowledged
+      ? (current.includes(assessmentKey) ? current : [...current, assessmentKey])
+      : current.filter((key) => key !== assessmentKey));
+  };
   const { itemCount, total, unresolvedCount } = reviewProjection.summary;
   const issueCount = reviewProjection.blockingCount + reviewProjection.warningCount;
   const detailUnavailable = Boolean(detail && !productById.has(detail.rowId));
@@ -429,7 +469,10 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
   };
 
   const closeSessionSwitcher = () => closeDisplayOverlay('sessions', sessionSwitcherRef, () => setSessionSwitcherOpen(false));
-  const closeReview = () => closeDisplayOverlay('review', reviewDialogRef, () => setReviewOpen(false));
+  const closeReview = () => closeDisplayOverlay('review', reviewDialogRef, () => {
+    setReviewOpen(false);
+    setStockAcknowledgementKeys([]);
+  });
   const closeExitPrompt = () => closeDisplayOverlay('exit', exitDialogRef, () => setExitPrompt(false));
 
   const openProductDetail = (product: DisplayProduct) => {
@@ -971,7 +1014,7 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       onQuantityChange={changeQuantity}
       onRemove={removeLine}
       onResolveCollection={resolveCollection}
-      onReview={() => { captureModalReturnFocus('review'); setReviewOpen(true); }}
+      onReview={() => { captureModalReturnFocus('review'); setStockAcknowledgementKeys([]); setReviewOpen(true); }}
     />
   ) : null;
 
@@ -1024,6 +1067,8 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       addToHamper={addToHamper}
       reviewOpen={reviewOpen}
       reviewProjection={reviewProjection}
+      stockReview={stockReview}
+      onAcknowledgeStockException={acknowledgeStockException}
       closeReview={closeReview}
       exitPrompt={exitPrompt}
       exitPromptMode={exitPromptMode}

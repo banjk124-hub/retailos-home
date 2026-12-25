@@ -46,7 +46,8 @@ export type ContextStockReview = {
 function validSnapshot(snapshot: ContextStockSnapshot | null | undefined): snapshot is ContextStockSnapshot {
   return Boolean(snapshot
     && typeof snapshot.releaseId === 'string' && snapshot.releaseId.trim()
-    && typeof snapshot.snapshotDate === 'string' && snapshot.snapshotDate.trim());
+    && typeof snapshot.snapshotDate === 'string' && snapshot.snapshotDate.trim()
+    && Array.isArray(snapshot.rows));
 }
 
 function makeAssessmentKey(input: {
@@ -80,9 +81,15 @@ export function assessContextStock(
 ): ContextStockReview {
   const snapshotValid = validSnapshot(snapshot);
   const rowsById = new Map<string, ContextStockSnapshotRow>();
+  const duplicateRowIds = new Set<string>();
   if (snapshotValid) {
     for (const row of snapshot.rows) {
-      if (!rowsById.has(row.rowId)) rowsById.set(row.rowId, row);
+      if (typeof row.rowId !== 'string' || !row.rowId.trim()) continue;
+      if (rowsById.has(row.rowId)) {
+        duplicateRowIds.add(row.rowId);
+        continue;
+      }
+      rowsById.set(row.rowId, row);
     }
   }
   const accepted = new Set(acknowledgements.map((entry) => entry.assessmentKey));
@@ -101,7 +108,9 @@ export function assessContextStock(
       acknowledged: false,
       giftSetIds: [...item.giftSetIds],
     };
-    if (!item.sourceResolved || item.identityConflict || !Number.isSafeInteger(item.requiredQuantity) || (item.requiredQuantity ?? 0) <= 0) {
+    if (!item.sourceResolved || item.identityConflict || duplicateRowIds.has(item.rowId)
+      || typeof item.sourceFingerprint !== 'string' || !item.sourceFingerprint.trim()
+      || !Number.isSafeInteger(item.requiredQuantity) || (item.requiredQuantity ?? 0) <= 0) {
       return { ...base, state: 'not-attributable' as const };
     }
     if (!snapshotValid) return { ...base, state: 'unknown' as const };

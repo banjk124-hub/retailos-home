@@ -163,6 +163,10 @@ const workspace = fs.readFileSync('src/features/seasonal/hamper/DisplayHamperWor
 assert.match(presentation, /DisplayHamperDecisionPresentation platform=\{platform\} kind="review"/);
 assert.match(presentation, /reviewProjection\.summary/);
 assert.match(presentation, /reviewProjection\.issues\.map/);
+assert.match(presentation, /stockReview\.assessments\.map/);
+assert.match(presentation, /onAcknowledgeStockException/);
+assert.match(workspace, /assessContextStock/);
+
 assert.match(presentation, /onBackdropDismiss=\{\(\) => void closeReview\(\)\}/);
 assert.match(workspace, /buildSingleGiftSetWorkingDraftReview\(adaptDisplayWorkingLines\(lines, productById\)\)/);
 assert.match(workspace, /reviewProjection=\{reviewProjection\}/);
@@ -210,5 +214,14 @@ const noSnapshot = model.assessContextStock(demand, null);
 assert.equal(noSnapshot.canProceed, false, 'No exact snapshot means no acknowledgement can be accepted.');
 assert.equal(noSnapshot.assessments.find((item) => item.rowId === 'p2')?.acknowledgeable, false);
 const identityConflictDemand = identityConflict.productDemand;
+const duplicateIdentitySnapshot = {
+  ...stockSnapshot,
+  rows: [...stockSnapshot.rows, { ...stockSnapshot.rows[0] }],
+};
+const duplicateIdentityReview = model.assessContextStock(demand, duplicateIdentitySnapshot);
+assert.equal(duplicateIdentityReview.assessments.find((item) => item.rowId === 'p1')?.state, 'not-attributable');
+assert.equal(duplicateIdentityReview.assessments.find((item) => item.rowId === 'p1')?.acknowledgeable, false);
+assert.equal(duplicateIdentityReview.canProceed, false, 'Duplicate source row identity cannot be acknowledged as a stock exception.');
+
 assert.equal(model.assessContextStock(identityConflictDemand, stockSnapshot).canProceed, false);
 console.log('HMP Context stock assessment and exact-snapshot acknowledgement matrix passed.');
