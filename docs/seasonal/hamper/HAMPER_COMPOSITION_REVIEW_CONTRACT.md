@@ -4,7 +4,7 @@
 >
 > **Section authority:** §§10–11 contain earlier optional-Customer exploration; apply them only where consistent with the latest binding correction at the end of this document. §§12–13 remain applicable to local committed editing, Context-level reconciliation and quantity-aware stock acknowledgement. Customer fields and PII require the current data/privacy audit.
 
-> Trạng thái: technical design / AS-IS audit, chưa phải business contract đã được Owner chốt.
+> Trạng thái: owner-confirmed business rules with source-backed runtime alignment; implementation status is tracked separately in Implementation Status and the Runtime Plan.
 > Phạm vi: DEV, nối tiếp PR #425. Không tạo Hamper record, không thêm Supabase schema/RPC/Realtime.
 
 ## 1. Mục tiêu
@@ -375,3 +375,12 @@ When a newer committed state arrives for the Context being edited, reconcile the
 Each successful Commit emits one final-state invalidation, never one event per local edit. Receivers coalesce missed notifications and fetch the latest authoritative state, applying only a proven affected scope. No continuous polling. On open, foreground return or network recovery, catch up before showing Picked List; if offline, identify cached data as unverified. Do not show stale online data and then visibly replace it.
 
 See [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) §5–7 for the authoritative technical contract.
+
+
+## R1 — Runtime Review stock exception surface (2026-12-26)
+
+At the post-PR #428 main baseline, the stock assessment model existed but was not consumed by Review. R1 connects current Review demand to the exact ready Display projection of the Seasonal release/date and each source row's stable identity, fingerprint and parsed stock.
+
+The Review surface displays sufficient, shortage, unknown and not-attributable states. Shortage and identified unknown stock expose per-product acknowledgement. Missing snapshot and non-attributable/duplicate identity remain unacknowledgeable. Any change in demand, source fingerprint, stock, release or date invalidates the previous assessment key.
+
+**Boundary:** acknowledgement remains local to the open Review and is cleared on close/reopen or evidence change. It is not saved as a Context fact and cannot enable Commit. Future authoritative Save must persist immutable evaluation evidence, acknowledgement actor/time and committed revision under PCR-01 §12.9. No stock reservation/decrement or physical collection is implied.
