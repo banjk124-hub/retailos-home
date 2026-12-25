@@ -677,3 +677,35 @@ The Cloudflare Free tier has explicit limits (including Workers request/CPU limi
 Reference: [Workers limits](https://developers.cloudflare.com/workers/platform/limits/), [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/), [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), [Durable Objects limits](https://developers.cloudflare.com/durable-objects/platform/limits/), [Supabase pricing](https://supabase.com/pricing/).
 
 No schema, migration, API, Worker, Realtime or Supabase implementation is authorized.
+
+## Owner correction — provider portfolio and Context orchestration (2026-12-25)
+
+This correction supersedes the earlier Cloudflare-primary/Supabase-conditional-only interpretation.
+
+### Provider allocation
+
+Cloudflare and Supabase are a shared RetailOS platform portfolio. Do not assign all backend functions to Cloudflare by default, and do not exclude Hamper from Supabase. Evaluate Workers, D1, Durable Objects, R2, KV and Supabase Postgres/Auth/Realtime/Storage by actual capability and whole-product Free-tier budget. The target is no planned paid-tier dependency; account for quota headroom across every RetailOS module and future shared services.
+
+A domain may use one provider while another domain uses the other. Each authoritative data domain has exactly one write owner. Cross-provider event delivery is an integration boundary, not a second source of truth. Avoid synchronous cross-vendor fan-out in the critical commit path unless necessary. Require idempotency, retry/recovery and observable degradation when a provider quota is exhausted.
+
+Do not finalize D1 vs Supabase Postgres for Hamper until testing:
+- Context aggregate atomicity and revision compare-and-swap under concurrent saves.
+- Query/index patterns and expected reads/writes at whole-RetailOS scale.
+- Realtime invalidation, reconnect and missed-event recovery.
+- Auth identity mapping and server-side employee/Owner authorization.
+- Backup/restore, export, retention and data portability.
+- Free quota headroom after allocating capacity to all existing and planned modules.
+
+### Context-driven request routing
+
+Logical model:
+- Customer profile: identity and optional company/MST.
+- Customer association on a working Context: nullable and retained while composing.
+- Request destination: new Context/request or an existing eligible Context belonging to the selected Customer.
+- Hamper configurations and Product Lines: composition being reviewed and committed to the chosen destination.
+
+When an existing Customer is selected, preserve that selection as Context state. Review must show the employee both relevant routes—new request or supplement an existing request—and the available eligible existing requests. It must not ask the employee to identify the Customer again unless the employee explicitly changes it. Customer equality alone never authorizes automatic append/merge.
+
+Budget is normally per-Hamper reference and belongs to the current Context/request. It is not a Customer profile field and should not be a hard price cap by default. It may be blank in the anonymous/display path.
+
+No physical schema, API, cache, Worker, D1, Supabase or Realtime implementation is authorized.
