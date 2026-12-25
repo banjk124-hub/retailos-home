@@ -1,5 +1,8 @@
 # Hamper tự chọn — Unified Workflow & Business Expansion Specification
 
+> **Binding scope correction — 2026-12-25:** Customer is NOT part of the current release. It is a possible future extension only. The phrase “Customer optional” in older decisions means only that the business model was explored as optional; it does not authorize Customer fields, PII, matching, Context selection, conversion, cache, UI, deletion or runtime dependencies in this release. Current delivery is the one-store custom Hamper workflow without Customer capability. This correction supersedes older optional-Customer workflow descriptions below until a new explicit owner decision.
+
+
 **Status:** Owner-confirmed workflow direction; unified business/data specification in progress.  
 **Decision date:** 2026-12-24  
 **Scope:** DEV specification and planning. This document does not authorize runtime implementation, Supabase schema/RPC/RLS/Realtime changes, or Production changes.  
