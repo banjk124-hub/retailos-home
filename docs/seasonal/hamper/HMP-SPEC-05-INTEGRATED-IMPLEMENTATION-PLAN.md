@@ -3,7 +3,7 @@
 **Status:** Drafted for owner review; not implementation authorization.  
 **Scope:** One internal store, one Hamper workflow, optional Customer association resolved at Review; no separate Customer workflow or cache.  
 **Authority:** HMP-SPEC-01 business contract, HMP-SPEC-02 ED/View contracts, HMP-SPEC-03 PCR-01 data/cache contract and HMP-SPEC-04 commit/security contract.  
-**Change boundary:** Documentation only. No runtime, IndexedDB, database, Supabase, Realtime, Worker or Production changes.
+**PR change boundary:** This pull request changes documentation only. After it is merged and main is re-audited, DEV Runtime implementation proceeds under the staged plan below; Production remains excluded.
 
 ## 1. Delivery objective
 
@@ -341,7 +341,7 @@ Binding invariants:
 5. A stale revision, changed lifecycle state, failed eligibility read or unknown Save outcome preserves the exact local composition and requires reconciliation; never redirect or retry as a second logical append.
 6. Editing an existing committed configuration remains a separate Option B local Edit Working State + explicit Save flow. Any three-way merge used to reconcile concurrent edits is not supplement semantics and must not be reused to merge a new composition into an existing configuration.
 
-This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not approve implementation, schema, provider, authorization, archive-target or deployment choices. Those remain governed by the full specification and owner approval gate.
+This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not approve implementation, schema, provider, authorization, delete permission, provider or deployment choices. Those remain governed by the full specification and owner approval gate.
 
 
 ## Integrated Runtime execution correction — 2026-12-25
