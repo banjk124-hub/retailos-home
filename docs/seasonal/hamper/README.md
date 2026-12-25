@@ -1,20 +1,21 @@
 # Seasonal Tết — Hamper Kit
 
-**Status:** HMP-VS-00 landing/workspace is CLOSED for its defined scope. Display, Customer and Ready-made capability workflows, feature caches and committed Hamper data remain unimplemented.  
-**Current source baseline:** DEV main `efc4058eccb909e7d14da81422db65f526c292b7` (2026-12-17; PR #379 merge). Post-merge CI #4201 / run `50023878977` passed.  
-**Scope:** Three peer Hamper capabilities, their local caches and the committed cross-device picked list.  
+**Current status:** HMP-VS-00 landing/workspace is closed for its defined scope. The current custom Hamper direction is one unified employee-led workflow with optional Customer association. The existing Display-named workspace is the local runtime foundation; Context routing, authoritative Save and shared committed Picked Hamper List are not implemented in the inspected baseline.
+**Current specification:** HMP-SPEC-05 plus [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md), both drafts pending owner approval.
+**Scope:** One internal store; one Context aggregate; zero-or-one Customer association; one-or-more Hamper configurations; Ready-made Kit deferred.
 **Production boundary:** No Production database, data, deployment or rollout action is authorized.
 
 ## Start here
 
-1. [HMP-SPEC-06 — Context Lifecycle & Runtime Alignment](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) — current next specification and source-backed runtime audit.\n2. [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md) — latest binding owner decisions, supersession rules, data/price projection, revision, 3-day archive lifecycle and delivery plan.
-3. [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARCHITECTURE-GATE.md) — integrated decisions, blockers, implementation boundaries and exit criteria.
-4. [HMP-VS-00 Workspace Specification](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md) — landing View, navigation, three peer Spotlights, Picked List, data truth, visual direction, motion and acceptance.
-5. [Business model](./BUSINESS_MODEL.md) — the three capabilities, business objects, confirmed rules and unresolved decisions.
-6. [Experience Design record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md) — the complete ED architecture, journeys, surfaces, layout, visual language, interaction and motion choreography.
-7. [PCR-01 Data Architecture](./PCR01_DATA_ARCHITECTURE.md) — Seasonal inputs, feature-owned caches, transient Working State, commit, Supabase and reconciliation.
-8. [Roadmap](./ROADMAP.md) — restructured phases, dependencies, vertical slices and acceptance gates.
-9. [Implementation Status](./IMPLEMENTATION_STATUS.md) — current verified source, data and delivery state.
+1. [HMP-SPEC-06 — Context Lifecycle & Runtime Alignment](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) — current next specification and source-backed runtime audit.
+2. [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md) — latest binding owner decisions and delivery plan.
+3. [HMP-RD-04 Architecture Gate](./HMP-RD-04-ARCHITECTURE-GATE.md) — integrated decisions, blockers and architecture gates.
+4. [HMP-VS-00 Workspace Specification](./view-specs/VS-00-HAMPER-KIT-WORKSPACE.md) — landing View and experience boundary.
+5. [Business model](./BUSINESS_MODEL.md) — unified Context model and confirmed rules.
+6. [Experience Design record](../../experience-design/features/hamper-kit/FEATURE-EXPERIENCE.md) — journeys, surfaces, interaction and motion.
+7. [PCR-01 Data Architecture](./PCR01_DATA_ARCHITECTURE.md) — source, cache, Working State and persistence boundaries.
+8. [Roadmap](./ROADMAP.md) — delivery sequence and acceptance gates.
+9. [Implementation Status](./IMPLEMENTATION_STATUS.md) — verified runtime and implementation state.
 
 ## Owner-confirmed capability model
 
