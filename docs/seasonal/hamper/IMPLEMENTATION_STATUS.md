@@ -778,3 +778,11 @@ A working contract has been added to HAMPER_SELF_SELECTED_FOUNDATION.md §12. It
 **Owner decision update — 2026-12-25:** Seven decisions are confirmed: (1) generated/editable Hamper name; (2) display Context name from Hamper name; (3) no-Customer Context normally one Hamper, without model lock; (4) employee chooses an existing Customer Context or creates a new Context; (5) phone is the primary Customer matching key; (6) employee confirms quantity when converting a display Hamper to a Customer copy; (7) deleting a Customer covers the profile and all related Contexts.
 
 **Still open:** required/optional fields for new Customer pending audit of existing Customer data; numeric limits and monetary precision/rounding pending audit of actual operational data. The technical deletion cascade, authorization, audit and retention rules remain HMP-SPEC-03/04 gates. HMP-SPEC-01 remains **In progress / Owner review required**; do not mark complete or treat as implementation approval.
+
+## HMP-SPEC-01 owner decision update — committed Hamper editing (2026-12-25)
+
+**Owner-confirmed:** Option B, direct editing of an existing Picked Hamper with local-cache isolation. The employee edits a local working copy; the authoritative record changes only after explicit Save.
+
+**Target behavior documented, not implemented:** Realtime announces another employee's commit; the receiving device fetches the latest affected Context and reconciles it with local edits. Non-conflicting changes are preserved/merged, overlapping or structurally incompatible changes require employee review, affected totals are recalculated, and Save performs a final expected-revision check. Stale commits must be rejected, never overwrite newer data.
+
+**Status impact:** HMP-SPEC-01 records the owner decision. HMP-SPEC-03/04 remain responsible for exact merge scopes, durable event replay/offline recovery, cache representation, server-side atomic revision enforcement, authorization and uncertain-save handling. No runtime, IndexedDB, Supabase or Production implementation is included or authorized.
