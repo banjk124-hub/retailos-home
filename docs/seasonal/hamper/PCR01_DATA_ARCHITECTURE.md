@@ -784,3 +784,19 @@ Tests must prove:
 - uncertain scope or cursor gap triggers a safe parent/full refresh;
 - active Edit Working State is preserved and reconciled rather than overwritten;
 - deleted targets cannot be recreated by stale local data.
+
+
+## Working Session resume and checkpoint integrity — owner-confirmed direction
+
+Entering Hamper tự chọn normally creates a new Working Session. A previously retained unfinished session is resumed only through the existing session/resume area and only after the employee explicitly chooses it. Do not auto-resume an old session over a new entry.
+
+Upgrade the current session checkpoint so it restores the exact recoverable work state, not merely a flat Product Line array:
+- composition/configuration structure and stable local identities;
+- selected Product Lines and quantities;
+- source release/row identity and captured provenance;
+- source/stock/price resolution states and employee acknowledgements where applicable;
+- the current workflow step and only those navigation details that are deliberately included in the checkpoint contract.
+
+The implementation audit must identify which current UI state (search/filter, selected product, detail/basket state, scroll/focus) is persisted today. Do not claim exact restoration for fields not stored and tested. On resume, reconcile source-derived data against the latest Seasonal projection, but never silently replace or discard employee intent. If source identity is missing, changed or ambiguous, restore the session and present a resolution state.
+
+A Working Session is still local unfinished work, not a committed Context, not a Customer record and not a shared Picked List entry. Session recovery must remain isolated from committed Picked List synchronization and from Realtime events.
