@@ -1,9 +1,9 @@
 # HMP Runtime Implementation Plan
 
-**Status:** Execution plan opened from the verified DEV `main`; initial source scan completed, full forensic audit and implementation remain in progress.  
-**Baseline:** `a79b601440e411267402ea21d31bb331239633e7` (merge of PR #426).  
-**Baseline CI:** RetailOS CI run `51735476889` — SUCCESS on the exact main commit.  
-**Execution branch:** `feat/hamper-context-runtime-foundation`.  
+**Status:** DEV Runtime is being delivered in dependency-ordered vertical slices from the audited post-PR #428 main. R1 is implemented on an isolated branch; exact-head CI and source review are pending.  
+**Baseline:** `385c0abb7311d5b71f1c0f819bfee444796463bf` (PR #428 merge).  
+**Baseline CI:** RetailOS CI run #4960 (`51861712666`) — SUCCESS on the exact main commit.  
+**Execution branch:** `feat/hamper-r1-review-stock-ack`.  
 **Environment boundary:** DEV only. No Production deployment, data, schema or configuration changes.
 
 ## 1. Objective and governing decisions
@@ -308,3 +308,25 @@ The roadmap is dependency ordered. Each slice must update domain model, runtime/
 ## 7.17 Detail focus restoration after source-row removal
 
 A catalog refresh may remove the result row that originally opened Product Detail while the dialog remains open. On Desktop, closing Detail must restore focus to the exact invoking result when that result still exists; if the refreshed catalog removed it, fall back to the persistent Search input. Mobile continues to return focus to Search. This keeps normal Desktop return behavior while preventing focus from being lost when source reconciliation removes the trigger node.
+
+
+## 9. Post-merge main re-audit and R1 execution — 2026-12-26
+
+### Verified baseline
+
+DEV `main` is `385c0abb7311d5b71f1c0f819bfee444796463bf`, PR #428 merge. Exact post-merge CI #4960 (`51861712666`) passed.
+
+### R1 — Review stock exception acknowledgement
+
+Source implementation is on `feat/hamper-r1-review-stock-ack`; CI/source review are pending.
+
+- Connect current Context demand to one ready Display projection of exact Seasonal release/date.
+- Show sufficient, shortage, unknown and not-attributable for every demanded source product.
+- Require per-product acknowledgement for shortage and identified unknown; missing snapshot, duplicate row identity, invalid demand and non-attributable identity cannot be acknowledged.
+- Key acknowledgement to rowId, source fingerprint, release/date, aggregate demand, observed stock and state. Reset acknowledgement when evidence changes and on Review close/reopen.
+- Keep acknowledgement ephemeral until authoritative Context Save can store immutable stock evidence, acknowledgement actor/time and committed revision.
+- Preserve Commit disabled. No stock reservation/decrement, collection migration, IndexedDB version change, remote schema/provider mutation or Production change.
+
+### Next dependency slices
+
+R2 replaces flat-only state ownership with a Context/Gift Set working aggregate and a loss-safe IndexedDB migration. R3 adds Customer/destination Review routing while preserving composition. R4 proves single provider/transaction/security/free-quota design. R5 implements authoritative Save and Picked List. R6 implements final-state synchronization and catch-up. R7 implements authorized detach/delete lifecycle. R8 performs physical-device acceptance. R9 is a separately gated Production-readiness decision.
