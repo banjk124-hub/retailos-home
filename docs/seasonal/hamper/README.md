@@ -69,7 +69,7 @@ VS-01A is closed. The active exploration starts with [VS-01B-01 — Product Disc
 
 ## VS-01B owner direction update
 
-The active exploration includes Seasonal-origin Hamper and Self-selected Hamper as distinct entry contexts. Preserve Seasonal art/entry continuity for the former; give the latter its own art direction, background and interior layout while reusing shared business contracts where appropriate. Search-led and Workbench patterns remain responsive design candidates, not fixed Mobile/Desktop assignments. ED and PCR-01 jointly shape the design and evaluation. See [VS-01B-01 §14](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). No runtime implementation is authorized by this exploration.
+Superseded exploration note: the current scope is one Hamper tự chọn workflow entered from the Hamper Kit within Seasonal Tết. Do not create separate Seasonal-origin and Self-selected business workflows, caches or commit paths. Preserve the established Seasonal entry continuity and follow the current unified ED contract. Search-led and Workbench patterns remain responsive design candidates, not fixed Mobile/Desktop assignments. ED and PCR-01 jointly shape the design and evaluation. See [VS-01B-01 §14](./view-specs/VS-01B-01-PRODUCT-DISCOVERY-EXPLORATION.md). No runtime implementation is authorized by this exploration.
 
 
 
