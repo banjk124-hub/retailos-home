@@ -115,18 +115,18 @@ A new Seasonal snapshot may change any Hamper-relevant source-derived product fi
 
 ### 7.1 Selection gate
 
-- Source stock (`TỒN`) equal to zero means out of stock and the product cannot be newly picked.
+- Source stock (`TỒN`) equal to zero means the snapshot reports out of stock. It does not prohibit adding the product to the planned Hamper composition. Selection records demand; it does not claim the item has been physically collected. Physical collection confirmation remains a separate employee decision.
 - No stock reservation or stock decrement is performed by Hamper.
 
 ### 7.2 Snapshot changes while composing
 
 A selected product may have been physically picked after selection. Therefore a later Seasonal snapshot reporting stock zero cannot automatically be interpreted as “remove it”.
 
-When a relevant new snapshot reports stock zero for a product already in an uncommitted Working Hamper:
+When a relevant new snapshot reports stock zero for a product already in an uncommitted Working Hamper, or an employee adds a product whose current snapshot stock is zero/unknown:
 1. Surface a clear request for the employee to resolve the physical collection condition (“gom hàng”).
 2. If the employee confirms it was only a reference pick and has not been collected, remove it from the basket and communicate the removal through localized animation/feedback.
-3. If the employee confirms it has physically been collected, preserve it in the composition despite source stock now being zero.
-4. Do not silently remove, silently retain as collected, reserve or decrement stock.
+3. If the employee confirms it has physically been collected, preserve that explicit collection decision in the composition despite source stock now being zero. This confirmation is employee-reported physical handling, not a stock reservation.
+4. If it has not been collected, retain it as planned demand/not-collected; show the stock exception for Review acknowledgement. Do not silently remove, silently mark it collected, reserve or decrement stock.
 
 The precise wording and state presentation for this decision must be explored in VS-01B/01C. The business distinction is confirmed; the final state labels and control design are not yet locked.
 
@@ -231,7 +231,7 @@ Presentation rules:
 - A source refresh must not silently rewrite employee-entered quantity, selected composition, collection confirmation or edit intent.
 - Reconcile source-derived fields into the feature projection, then identify affected selected lines and surface only business-relevant differences.
 - Price changes in Working State update effective price and total with explicit feedback.
-- Stock-zero changes invoke the collection-resolution rule in §7.
+- Stock-zero changes invoke the collection-resolution rule in §7 and refresh Review availability; they do not prohibit selecting the product as planned demand.
 - After commit, source refreshes do not mutate committed composition/prices/collection confirmations.
 
 ### 14.3 Commit and shared lifecycle
@@ -328,7 +328,7 @@ The current Hamper workflow is for one internal store. Customer is not part of t
 
 ### 13.1 Product selection versus final Hamper-count validation
 
-The existing zero-stock Add gate remains: a product with zero stock cannot be newly added. However, a positive stock label at product discovery is not sufficient to validate a completed multi-Hamper order.
+The prior zero-stock Add gate is superseded: zero/negative/unknown snapshot stock does not prohibit adding a product as planned demand. Add/selection is not physical collection. Review requires explicit acknowledgement of stock exceptions before commit; collection confirmation remains a separate employee-reported state.
 
 At Review, after the employee chooses the number of identical Hampers, calculate the aggregate product demand across the Context. For each product, `required = per-Hamper line quantity × Hamper count`, summed across configurations sharing the same stable source product identity.
 
