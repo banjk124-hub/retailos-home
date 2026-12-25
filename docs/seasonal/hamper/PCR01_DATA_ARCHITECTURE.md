@@ -341,7 +341,7 @@ Do not ask the owner to choose a library, cache engine, database object name or 
 ## 12. PCR-01 acceptance criteria for Hamper
 
 - One custom Hamper feature cache boundary records the Seasonal input identity and Hamper projection/schema version; Picked List is a separate committed Context replica. Ready-made has a separate future feed/cache boundary only if approved.
-- Picked-list committed replica is separate from all three feature caches.
+- Picked-list committed replica is separate from the single custom Hamper feature cache.
 - Seasonal cache remains the normalized projection for loose products and referenced Seasonal items; Ready-made supplied-kit records retain their distinct upstream source. No duplicate Seasonal parser or Supabase product lookup.
 - Feature consumers reconcile independent of route mounting and skip unchanged inputs.
 - LKG remains usable during refresh/recompute/failure.
@@ -366,7 +366,7 @@ The Seasonal projection preserves `displayPriceRaw` and raw source columns; it d
 
 AUTH establishes employee identity and live session, but does not provide a complete module permission matrix or a verified Hamper site/branch authorization claim. Client `EmployeeSession` fields are presentation context, not server authorization. Supabase Hamper schema/RLS/RPC/Realtime writes remain blocked until trusted scope, customer PII policy and server-side permissions are approved.
 
-The first-release Working State is local-only and distinct from any business Draft. Customer PII persistence, expiry and at-rest protection are not specified by the current AUTH contract and must be approved before Customer recovery is implemented. See the gate for the full commit, ambiguity, stock, retry and reconciliation contracts.
+The first-release Working State is local-only and distinct from any business Draft. It is scoped to the authenticated employee/device and is not synchronized across devices. No Customer PII or Customer recovery is part of this release. See the gate for the current commit, ambiguity, stock, retry and reconciliation contracts.
 
 
 ## 14. Owner decision reconciliation — 2026-12-18
