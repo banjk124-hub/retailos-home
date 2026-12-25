@@ -786,3 +786,11 @@ A working contract has been added to HAMPER_SELF_SELECTED_FOUNDATION.md §12. It
 **Target behavior documented, not implemented:** Realtime announces another employee's commit; the receiving device fetches the latest affected Context and reconciles it with local edits. Non-conflicting changes are preserved/merged, overlapping or structurally incompatible changes require employee review, affected totals are recalculated, and Save performs a final expected-revision check. Stale commits must be rejected, never overwrite newer data.
 
 **Status impact:** HMP-SPEC-01 records the owner decision. HMP-SPEC-03/04 remain responsible for exact merge scopes, durable event replay/offline recovery, cache representation, server-side atomic revision enforcement, authorization and uncertain-save handling. No runtime, IndexedDB, Supabase or Production implementation is included or authorized.
+
+## 25. Committed Hamper edit/reconciliation contract — documentation status (2026-12-25)
+
+**Documented target behavior:** direct editing of an existing Picked Hamper uses a separate local Edit Working State; Picked List remains a read-only committed projection. Explicit Save creates a new authoritative Context revision. Concurrent edits use base/local/remote reconciliation with stable identities, scoped conflicts, authoritative revision enforcement, minimal Realtime invalidation and offline cursor recovery.
+
+**Not implemented:** remote committed edit, three-way merge engine, durable event cursor/replay, tombstone propagation for this edit path, atomic server-side compare-and-swap or any new schema/RPC/RLS/Realtime. Existing historical migrations/code must not be treated as proof that this new contract is implemented.
+
+**Release gates remain:** trusted site/employee authorization; Customer PII and deletion retention policy; exact business field/numeric decisions; ED conflict/offline/deleted states; accepted HMP-SPEC-03/04; HMP-SPEC-05 implementation plan; explicit owner approval before runtime/backend work.
