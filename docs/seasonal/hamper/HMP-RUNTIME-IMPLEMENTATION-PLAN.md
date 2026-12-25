@@ -247,3 +247,11 @@ Authorization does not waive engineering gates: provider allocation, trusted emp
 - This source slice removes the legacy stock gate from Workspace Add, Search Quick Add and Detail Add together. Zero/negative/unknown stock remains visibly classified, but does not block planned-demand selection. Missing source and ambiguous identity remain hard Add blockers.
 - Add-time source revalidation remains mandatory. If stock changes after Search render, the click uses the latest exact Seasonal source row and records its current stock as selection provenance; it does not reject solely because the latest stock is zero/negative/unknown. Exact-head CI for this correction is pending.
 - Do not replace legacy collectionState with the new stock-acknowledgement model in this slice. That replacement must occur only when snapshot-bound Review acknowledgement is implemented and all consumers/tests are migrated.
+
+
+### 7.12 CI #4947: stale Search DOM assertion, not runtime eligibility failure
+
+- CI #4947 reached and passed preflight, TypeScript/production build, Cloudflare Auth/Data contract tests and responsive/runtime evidence.
+- IndexedDB/recovery job failed in desktop and mobile copies of the same browser test after a successful stale-source Add. The test expected the old Search button to remain mounted and disabled; successful Workspace Add reconciles the catalog, so that DOM node is not guaranteed to survive.
+- The test already verifies the actual business contract after the click: latest source stock is zero, the Working Line exists, and `stockAtSelection=0`. Remove only the invalid stale-DOM retention assertion; retain the before-click enabled assertion and persisted state assertions.
+- Re-run exact-head CI. Do not weaken the business assertions or alter runtime behavior to satisfy an obsolete locator expectation.

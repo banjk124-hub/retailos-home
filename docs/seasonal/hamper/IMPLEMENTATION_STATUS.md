@@ -941,3 +941,10 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - Context Review drives active Basket totals and issue counts from the same latest-source projection and renders Review grouped by Gift Set. Multi-Gift-Set persistence/editor remains pending.
 - Current source slice removes the legacy stock-based Add gate from Workspace, Search Quick Add and Detail Add. Zero/negative/unknown stock remains truthfully displayed and selectable as planned demand; exact source identity is revalidated at click time. PCR-01, ED and historical view-spec notes are synchronized in this slice.
 - Exact-head CI for the stock eligibility correction is pending. No Supabase schema, D1, Worker, secret, Production resource or remote Hamper record was changed.
+
+
+## 2026-12-25 — CI #4947 review and browser contract correction
+
+- Exact-head CI #4947 failed only in the IndexedDB/recovery runtime job's Hamper Search browser test on desktop and mobile. The failure was an obsolete post-success assertion expecting the stale Search button to remain present and disabled after Add. In the real flow, successful Add reconciles the catalog; the stale Search row may be removed/re-rendered. The meaningful contract is already asserted by reading the persisted Working Line and verifying `stockAtSelection=0` from the latest Seasonal source.
+- Correct the browser test to stop asserting stale DOM retention after a successful Add. Keep assertions for stale row enabled before click, successful Add, latest source stock captured, zero/negative/unknown planned-demand Add, and ambiguous identity blocked.
+- CI #4947 had preflight, TypeScript/build, Cloudflare contracts, responsive/runtime evidence passing; IndexedDB job failed only at the two desktop/mobile instances of this stale-DOM assertion. Re-run exact-head CI after correction.
