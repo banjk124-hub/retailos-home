@@ -1242,11 +1242,11 @@ test('Hamper Review binds shortage acknowledgement to the exact Seasonal snapsho
   await page.evaluate(async () => {
     const seasonal = await import(/* @vite-ignore */ '/src/features/seasonal/data/seasonalCatalogCache.ts');
     const display = await import(/* @vite-ignore */ '/src/features/seasonal/hamper/displayHamperData.ts');
-    const rows = seasonal.parseSeasonalCatalogRows([
-      ['NGUỒN', 'GOLDCODE', 'TÊN SẢN PHẨM', 'BARCODE', 'TỒN', 'GIÁ BÁN', 'NGÀY CẬP NHẬT', 'THÔNG TIN', 'ẢNH BARCODE', 'BANNER', 'GIÁ BÁN HIỂN THỊ'],
-      ['FIXTURE', '00012345', 'HMP PHASE 2B PRODUCT', '8931234567890', '0', '100000', '2026-12-19', 'Updated exact snapshot while Review remains open', '', '', 'SPOT: 80.000'],
-      ['FIXTURE', '00012346', 'HMP PHASE 2B SECOND PRODUCT', '8931234567891', '7', '50000', '2026-12-19', 'Second fixture row retained', '', '', 'THƯỜNG: 50.000'],
-    ]);
+    // Keep every source row byte-for-byte identical. Only the release identity changes,
+    // so this test proves snapshot-bound acknowledgement invalidation rather than a
+    // simultaneous source-fingerprint mismatch.
+    const currentSnapshot = await seasonal.getSeasonalCatalogSnapshot();
+    if (!currentSnapshot) throw new Error('Seasonal fixture snapshot is missing before release rollover.');
     await seasonal.commitSeasonalCatalogCache({
       source: {
         moduleId: 'dataset:ton-gia', datasetId: 'ton-gia',
@@ -1255,9 +1255,13 @@ test('Hamper Review binds shortage acknowledgement to the exact Seasonal snapsho
         commitId: 'hmp-r1-review-fixture-commit-r2', schemaVersion: '1',
         data: { fixture: 'hamper-review-stock-r2' },
       },
-      products: rows,
+      products: currentSnapshot.products,
     });
-    await display.reconcileDisplayCatalog();
+    const reconciled = await display.reconcileDisplayCatalog();
+    const displaySnapshot = await display.getDisplayCatalogSnapshot();
+    if (!reconciled || displaySnapshot?.meta.sourceReleaseId !== 'hmp-r1-review-fixture-r2') {
+      throw new Error('Display projection did not verify the new Seasonal release before Review assertion.');
+    }
   });
   await expect.poll(() => shortage.getAttribute('data-review-stock-release')).toBe('hmp-r1-review-fixture-r2');
   await expect(shortage).toContainText('Có 0 · Cần 1 · Thiếu 1');
@@ -1292,6 +1296,40 @@ test('Hamper Review allows explicit acknowledgement of identified unknown stock'
   await expect(acknowledgement).toBeEnabled();
   await acknowledgement.check();
   await expect(acknowledgement).toBeChecked();
+});
+
+test('Hamper Review exposes shortage acknowledgement on Mobile', async ({ page }) => {
+  test.setTimeout(120_000);
+  await emulatePlatform(page, 'mobile', 390, 844);
+  await seedAuthenticatedSession(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.home-main')).toBeVisible();
+
+  await seedHamperFixture(page, 2, { primary: '0' });
+  await page.locator('.seasonal-launcher--tet').click();
+  await expect(page.locator('.seasonal-page--tet')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở không gian Hamper Kit' }).click();
+  await page.locator('.hamper-capability--display').click();
+  await expect(page.locator('.display-hamper')).toBeVisible();
+  await page.getByRole('button', { name: 'Mở các phiên làm việc' }).click();
+  const sessions = page.getByRole('dialog', { name: 'Phiên làm việc', exact: true });
+  await sessions.getByRole('button', { name: /Tiếp tục phiên này/ }).click();
+
+  const basket = page.locator('.display-hamper-basket');
+  await expect(basket).toBeVisible();
+  await basket.locator('.display-hamper-basket__summary').click();
+  await basket.getByRole('button', { name: 'Rà soát giỏ' }).click();
+  const review = page.getByRole('dialog', { name: 'Rà soát Giỏ Hamper' });
+  await expect(review).toBeVisible();
+  const shortage = review.locator('[data-review-stock-state="shortage"]');
+  await expect(shortage).toBeVisible();
+  await expect(shortage).toContainText('Có 0 · Cần 1 · Thiếu 1');
+  const acknowledgement = shortage.getByRole('checkbox');
+  await expect(acknowledgement).not.toBeChecked();
+  await acknowledgement.check();
+  await expect(acknowledgement).toBeChecked();
+  await expect(review.getByRole('button', { name: 'Commit chưa khả dụng' })).toBeDisabled();
 });
 
 test('Hamper Mobile Detail separates a never-started session from an active Basket session', async ({ page }) => {

@@ -223,5 +223,35 @@ assert.equal(duplicateIdentityReview.assessments.find((item) => item.rowId === '
 assert.equal(duplicateIdentityReview.assessments.find((item) => item.rowId === 'p1')?.acknowledgeable, false);
 assert.equal(duplicateIdentityReview.canProceed, false, 'Duplicate source row identity cannot be acknowledged as a stock exception.');
 
+// The actual source fingerprint in the evaluated snapshot is part of the acknowledgement identity.
+const mismatchA = { ...stockSnapshot, rows: stockSnapshot.rows.map((row) => row.rowId === 'p2'
+  ? { ...row, sourceFingerprint: 'fp-observed-A', stock: null } : row) };
+const mismatchAssessmentA = model.assessContextStock(demand, mismatchA).assessments.find((item) => item.rowId === 'p2');
+assert.equal(mismatchAssessmentA?.state, 'unknown');
+assert.ok(mismatchAssessmentA?.assessmentKey);
+const mismatchAccepted = [{ assessmentKey: mismatchAssessmentA!.assessmentKey! }];
+assert.equal(model.assessContextStock(demand, mismatchA, mismatchAccepted).assessments.find((item) => item.rowId === 'p2')?.acknowledged, true);
+const mismatchB = { ...mismatchA, rows: mismatchA.rows.map((row) => row.rowId === 'p2'
+  ? { ...row, sourceFingerprint: 'fp-observed-B' } : row) };
+const mismatchAssessmentB = model.assessContextStock(demand, mismatchB, mismatchAccepted).assessments.find((item) => item.rowId === 'p2');
+assert.notEqual(mismatchAssessmentB?.assessmentKey, mismatchAssessmentA?.assessmentKey);
+assert.equal(mismatchAssessmentB?.acknowledged, false);
+
+// Null and negative stock are distinct pieces of evidence, not one generic unknown.
+const nullStockSnapshot = { ...stockSnapshot, rows: stockSnapshot.rows.map((row) => row.rowId === 'p2' ? { ...row, stock: null } : row) };
+const nullStockAssessment = model.assessContextStock(demand, nullStockSnapshot).assessments.find((item) => item.rowId === 'p2');
+const nullStockAccepted = [{ assessmentKey: nullStockAssessment!.assessmentKey! }];
+assert.equal(model.assessContextStock(demand, nullStockSnapshot, nullStockAccepted).assessments.find((item) => item.rowId === 'p2')?.acknowledged, true);
+const negativeStockSnapshot = { ...stockSnapshot, rows: stockSnapshot.rows.map((row) => row.rowId === 'p2' ? { ...row, stock: -1 } : row) };
+const negativeStockAssessment = model.assessContextStock(demand, negativeStockSnapshot, nullStockAccepted).assessments.find((item) => item.rowId === 'p2');
+assert.notEqual(negativeStockAssessment?.assessmentKey, nullStockAssessment?.assessmentKey);
+assert.equal(negativeStockAssessment?.acknowledged, false);
+
+// An identified row with no usable snapshot fingerprint cannot be acknowledged.
+const blankFingerprintSnapshot = { ...stockSnapshot, rows: stockSnapshot.rows.map((row) => row.rowId === 'p2' ? { ...row, sourceFingerprint: '   ' } : row) };
+const blankFingerprintAssessment = model.assessContextStock(demand, blankFingerprintSnapshot).assessments.find((item) => item.rowId === 'p2');
+assert.equal(blankFingerprintAssessment?.state, 'not-attributable');
+assert.equal(blankFingerprintAssessment?.acknowledgeable, false);
+
 assert.equal(model.assessContextStock(identityConflictDemand, stockSnapshot).canProceed, false);
 console.log('HMP Context stock assessment and exact-snapshot acknowledgement matrix passed.');
