@@ -1,6 +1,6 @@
 > **Superseding owner clarification (2026-12-24):** See [Hamper tự chọn — Foundation & Business Expansion Specification](./HAMPER_SELF_SELECTED_FOUNDATION.md). The previous Display/Customer split is no longer the Landing/runtime capability model. Keep the existing Display runtime as the local-first foundation and expand it incrementally. All product lookup, selection, composition, calculations, Working State and Review remain local. Supabase is used only after an explicit save/share decision for authoritative persistence and post-success Realtime invalidation; Realtime is a hint, not business data or a calculation service. The older decisions below remain historical evidence and are superseded where inconsistent with this clarification. This note does not authorize schema, RPC, RLS, Realtime or Production changes.
 >
-> **Binding scope correction — 2026-12-25 (superseded by the later unified Customer-first correction at the end of this file):** Current release is one internal store and one custom Hamper workflow. Customer is an optional association resolved at Review, not a separate workflow. No branch/site partitioning is required. All active employees may view/create/edit the shared Picked Hamper List; only Owner may Archive/Restore. Context is the Save/revision aggregate and contains one or more Hamper configurations. Stock shortage/unknown/stale requires explicit acknowledgement, not a hard confirmation block. The existing Hamper price interpretation in §2.2 remains the approved contract and must not be reopened or reinterpreted.
+> **Binding scope correction — 2026-12-25 (superseded by the later unified Customer-first correction at the end of this file):** Current release is one internal store and one custom Hamper workflow. Customer is an optional association resolved at Review, not a separate workflow. No branch/site partitioning is required. All active employees may view/create/edit the shared Picked Hamper List. Delete-operation permissions are a separate server-side authorization decision; no Owner-only Archive/Restore rule applies. Context is the Save/revision aggregate and contains one or more Hamper configurations. Stock shortage/unknown/stale requires explicit acknowledgement, not a hard confirmation block. The existing Hamper price interpretation in §2.2 remains the approved contract and must not be reopened or reinterpreted.
 
 
 ## 0. Unified workflow decision — 2026-12-24 (binding)
@@ -186,7 +186,7 @@ Only after design acceptance:
 
 ### Stage 3 — VS-02 Customer discovery and architecture
 Start after VS-01 direction and shared foundations are stable, but do not clone Display:
-1. Discover Customer workflow and customer planning context independently.
+1. Customer is part of the unified Hamper workflow as an optional association selected at final Review; do not create a separate Customer workflow.
 2. Revalidate minimal customer fields, PII visibility and retention.
 3. Explore customer-specific composition, planning, review and edit journeys.
 4. Specify each View/flow/state independently.
