@@ -329,9 +329,12 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
           ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
             .find((row) => row.dataset.displayResultId === rowId)
           : null;
-        const target = platform === 'mobile'
-          ? searchInputRef.current
-          : latestResult ?? returnFocus;
+        // Prefer the exact invoking result on Desktop while it still exists.
+      // A catalog refresh can remove that row before Detail closes; in that case
+      // the persistent Search field is the stable, connected fallback on both platforms.
+      const target = platform === 'mobile'
+        ? searchInputRef.current
+        : latestResult ?? (returnFocus?.isConnected ? returnFocus : searchInputRef.current);
         const canRestoreTarget = target?.isConnected
           && !target.closest('[inert], [hidden]')
           && !(target instanceof HTMLButtonElement && target.disabled)

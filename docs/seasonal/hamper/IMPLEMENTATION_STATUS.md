@@ -978,3 +978,10 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - The first source attempt to retry result-card focus for 18 animation frames did not solve the issue and is superseded. The failure evidence showed the Search surface had returned and remained usable; the Mobile result article did not become the active element.
 - Adopted an explicit platform-specific keyboard focus contract: Mobile returns to the persistent Search input; Desktop returns to the exact result card. Removed arbitrary RAF retries. Updated the browser test to assert the respective return target while retaining keyboard-open, modal initial-focus and Escape-close assertions.
 - This is not a skipped or non-blocking test. Exact-head CI must verify the updated behavior. Do not spend further cycles increasing retries; if it fails again, inspect the actual active element and focusability/ancestor state before modifying source.
+
+### CI #4958 — Detail focus after snapshot reconciliation
+
+- Exact tested head: `fd36c2c3c1970c5e977f34b54b296b26e1128040`; CI failed 30/31 Data Platform tests.
+- Failure: Desktop snapshot-refresh test removed the selected source row, then Escape closed Detail. The Desktop focus-restoration path still preferred the disconnected original result reference when no refreshed result with the same rowId existed, so no connected target received focus.
+- Correction: retain exact-result restoration on Desktop when the row survives; otherwise fall back to the persistent Search input. Mobile continues to focus Search. This is a runtime edge case, not a reason to weaken the assertion.
+- Validation pending on the next exact-head CI run. PR #428 remains unmerged.

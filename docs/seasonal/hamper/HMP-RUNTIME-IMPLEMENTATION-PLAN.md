@@ -304,3 +304,7 @@ The roadmap is dependency ordered. Each slice must update domain model, runtime/
 - CI #4955 showed that the Mobile failure is isolated to the final exact-card focus assertion; the Detail opens, its initial focus is correct, Escape closes it, and all other 30 Data Platform tests pass. The failure screenshot shows Search restored and usable, while the result article remains inactive.
 - Stop retrying a non-interactive result article on touch-first Mobile. Mobile focus returns directly to the persistent Search input; Desktop retains exact trigger-card restoration. The dedicated keyboard test checks this explicit platform contract. This is not a skip/quarantine: keyboard open, dialog initial focus, Escape close and correct return target remain asserted.
 - Avoid changing this contract or broadening unrelated CI gates unless new evidence demonstrates a real regression. If this test fails again, inspect actual `document.activeElement` and focusability/ancestor state first; do not increase arbitrary retry counts.
+
+## 7.17 Detail focus restoration after source-row removal
+
+A catalog refresh may remove the result row that originally opened Product Detail while the dialog remains open. On Desktop, closing Detail must restore focus to the exact invoking result when that result still exists; if the refreshed catalog removed it, fall back to the persistent Search input. Mobile continues to return focus to Search. This keeps normal Desktop return behavior while preventing focus from being lost when source reconciliation removes the trigger node.
