@@ -372,11 +372,11 @@ Customer-data audit, Customer PII, Customer deletion and Customer-specific UI/ca
 | SPEC-03 PCR-01 | Single custom Hamper cache, employee Working State, committed Context replica and reconciliation contract documented | Finish source/cache compatibility and implementation-level failure matrix |
 | SPEC-04 security/commit | Context-level Save, permissions, idempotency, revision and multi-employee behavior documented | Verify DEV AUTH, server-side permission enforcement, atomic write/read-back and event recovery |
 | SPEC-05 plan | Drafted on PR #426 | Owner review/approval after all specification and source audits |
-| Runtime/backend | Not started under this authorization | Requires explicit approval of complete SPEC-01…05 and implementation plan |
+| Runtime/backend | Not started; next step owner-approved after this documentation PR merges and merged-main audit passes | Remote persistence/schema/provider and Production remain separately gated |
 
-**Known current behavior gap:** runtime Add still blocks zero/negative stock, while the approved target allows planned demand selection and moves the acknowledgement to Review. This is not implemented and must be handled only after specification approval.
+**Known current behavior gap:** runtime Add still blocks zero/negative stock, while the approved target allows planned-demand selection and moves acknowledgement to Review. Verify on merged `main`; implement as part of the approved DEV Runtime sequence after the source/migration/test audit.
 
-**No implementation authorization:** do not create runtime branches/PRs, IndexedDB migrations, Supabase schema/RPC/RLS/Realtime, Worker changes or Production deployment until the complete specification and plan are explicitly approved.
+**Current authorization:** after exact-head CI passes and this documentation PR merges, re-audit merged DEV `main`, source, active migrations and tests, then begin DEV Runtime on that verified `main`. Remote persistence/schema/provider/Worker changes remain gated by source-backed security, atomicity, recovery and whole-RetailOS capacity decisions. Production remains excluded.
 
 
 ## Owner correction — unified Customer-first Hamper Context with optional Customer identity (2026-12-25)
