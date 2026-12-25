@@ -329,3 +329,8 @@ Review must distinguish **who the Customer is** from **where this composition sh
 - Budget is normally per-Hamper reference data on the current request Context; not a Customer profile field and not a hard price cap by default.
 
 This is the single Review path of the unified Hamper workflow. It does not introduce separate Customer and Display flows.
+
+
+## Context-driven Review routing — runtime alignment
+
+The current runtime remains local-only: Review is a pure composition summary/validation projection and Commit is unavailable. The target now requires Customer-preserving routing and explicit destination selection, but this must not be represented as already implemented. The authoritative target and source-backed gaps are in [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md). In particular, distinguish adding new Hamper configuration(s) to an existing Context from editing an existing committed configuration under Option B.
