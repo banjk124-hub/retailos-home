@@ -313,7 +313,7 @@ The approved Hamper price interpretation in Owner Decisions §2.2 is not reopene
 - Product ambiguity, daily snapshot identity, stock acknowledgement and source-refresh behavior are explicit.
 - Context-level atomic Save, idempotency, authoritative read-back and uncertain-outcome handling are explicit.
 - Trusted employee/Owner authorization is enforced server-side; no client identity is treated as permission.
-- Customer and branch/site partitioning are excluded from current release.
+- Customer is an optional association within the unified Context and is in current business scope. Branch/site partitioning and cross-branch data segmentation are excluded from the single-store release.
 - Ready-made feed remains a separate deferred scope.
 - ED has per-View specification requirements and a technology-selection framework that preserves creative latitude.
 - Roadmap maps each blocker to the affected slice and acceptance evidence.
@@ -333,7 +333,7 @@ The approved Hamper price interpretation in Owner Decisions §2.2 is not reopene
 | HMP-ADR-001 | One custom Hamper workflow, optional Customer association and shared committed Picked List; Ready-made deferred | Closed |
 | HMP-ADR-002 | Working State is transient local intent, not Draft business entity | Closed |
 | HMP-ADR-003 | Seasonal normalized projection is the only product source | Closed |
-| HMP-ADR-004 | Four independent cache boundaries | Closed |
+| HMP-ADR-004 | One Hamper feature cache, one committed Picked List projection, and employee-local Working State/Session isolation; Ready-made remains deferred | Closed |
 | HMP-ADR-005 | Exact row identity; ambiguous identity blocks commit | Closed |
 | HMP-ADR-006 | Stock is informational; no reservation/decrement | Closed |
 | HMP-ADR-007 | Owner-approved Display applied-price interpretation; typed projection and safe local totals | Business meaning closed for Display; typed projection/fixtures/rounding remain implementation evidence; authoritative commit remains security-gated |
