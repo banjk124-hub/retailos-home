@@ -129,12 +129,12 @@ Each slice must be independently reviewable. Do not combine unrelated refactors 
 
 ## 9. Open audit items before implementation
 
-- Confirm stock field semantics and source identity from Seasonal code. **Open blocker:** define publisher update cadence and owner-approved maximum stock age; current code has no age-based freshness threshold, so it cannot independently classify an old-but-successfully-reconciled source snapshot as stale.
-- Confirm trusted employee identity and operation roles from current DEV AUTH; no branch/site claim is needed.
+- Confirm stock field semantics and source identity from Seasonal code. Owner confirms the stock snapshot is updated daily. Implementation must use the actual snapshot date/publish identity and expose missing, failed or older cached snapshots honestly; do not reopen the daily cadence or invent a fixed TTL. The source processor's `ready` state alone does not prove that the snapshot is today's publication.
+- Confirm trusted employee identity and server-side Owner/employee operation checks from current DEV AUTH. Current business permission decision: all active employees may view/create/edit; only Owner may Archive/Restore. No branch/site claim is needed.
 - Confirm applied-price parser fixtures, numeric representation and rounding policy from actual source data.
 - Confirm current IndexedDB/runtime contracts and migration hazards.
 - Confirm exact Review and confirmation surfaces/prototype acceptance.
-- Close SPEC-04 atomic commit/security contract without Customer or branch dependencies.
+- Close SPEC-04 atomic commit/security contract without Customer or branch dependencies. It must support shared Picked Hamper List, revision checks at the authoritative write boundary, preserving a second employee's unsaved work, overlap conflict resolution, recalculation after remote changes, Owner-only Archive/Restore and low-maintenance expiry cleanup.
 
 ## 10. Approval gate
 
@@ -206,3 +206,47 @@ The sum is across all configurations in the current Context. Reject invalid coun
 - Large values that exceed safe integer multiplication or addition block.
 - Quantity and snapshot changes invalidate the prior Review result; final confirmation revalidates and captures any acknowledgement against the exact evaluated snapshot.
 - No double multiplication, hidden quantity clamping, stock reservation, decrement or POS side effect.
+
+## 13. Owner-confirmed shared access, concurrent editing and retention
+
+### 13.1 Shared list and permissions
+
+- Picked Hamper List is shared across the one internal store. It is not partitioned by creator, employee, device or department.
+- Every active authenticated employee may view the shared list, create a Hamper and edit a committed Hamper.
+- Only Owner may Archive or Restore.
+- Creator/editor identity and timestamps are audit information, not ownership restrictions.
+- Server-side authorization must enforce these rules. Hiding a button in the PWA is not sufficient.
+
+### 13.2 Save and simultaneous work
+
+- Only an explicit employee Save changes the shared committed record.
+- A successful Save creates one new authoritative Context revision. The client reports shared success only after the committed revision has been read back and verified.
+- When another employee saves, the system signals other devices. A receiver that is currently editing must preserve its unsaved Working State and inform the employee; it must not close, overwrite or silently save that work.
+- The receiver fetches the newest committed Context and compares the version it originally opened, its current local edits and the remote version.
+- Non-overlapping edits may be combined while retaining the receiver's edits as unsaved work. Overlapping or structurally dependent edits require explicit employee resolution.
+- Any affected derived values (quantities, totals, aggregate stock demand and stock acknowledgement summary) are recalculated after reconciliation. Previous Review/acknowledgement results are invalid if their input composition, count or snapshot identity changed.
+- The receiver must explicitly Save again against the new base revision.
+- The authoritative write must reject stale revisions atomically, even if the Realtime notification has not arrived. Realtime latency is not a data-integrity control.
+- On focus, reconnect and before Save, the client must repair missed notifications by checking the latest revision. Offline work remains local and is never reported as shared success.
+
+### 13.3 Archive, Restore and cleanup
+
+- Archive is a status change, not immediate deletion; only Owner may Archive or Restore.
+- Restore is available for 3 days from Archive. Restore creates a new lifecycle revision and is announced to other devices.
+- After 3 days the record is no longer restorable and becomes eligible for permanent cleanup.
+- Prefer bounded cleanup during suitable management operations over a continuously running scheduler or a separate maintenance service. Cleanup must include child rows and prevent stale clients from recreating an expired record.
+- Keep only the minimum audit/expiry information required. Do not create a large event-history table or retain full old payload copies solely for synchronization.
+- Validate actual Supabase Free limits and deletion/vacuum behavior before implementation. Row deletion does not guarantee immediate physical storage reclamation; do not promise an instant reduction in billed/used storage.
+- The implementation plan must include tests for Owner-only lifecycle actions, expiry boundary, bounded cleanup, orphan prevention and stale-client rejection.
+
+### 13.4 Required two-employee acceptance scenarios
+
+1. A saves while B is editing a disjoint field: B is notified, keeps local edits, receives A's change, sees recalculated values and can explicitly save against the new revision.
+2. A and B change the same field: B receives a visible conflict and chooses the final value; neither edit disappears silently.
+3. A saves while B is offline or Realtime is delayed: B's local work remains; on reconnect/focus/pre-save, B fetches the latest revision and reconciles before saving.
+4. Both submit Save from the same base revision: only the first accepted revision commits; the other receives a stale-revision result and retains its Working State.
+5. A Save succeeds but the response is lost: retry resolves the same request and does not create a second revision.
+6. Owner archives while an employee is editing: the employee is informed and cannot save against the pre-Archive state.
+7. Owner restores within 3 days: all devices converge on the restored lifecycle state.
+8. Expired records are cleaned in bounded batches without orphan rows or stale-client resurrection.
+
