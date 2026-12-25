@@ -305,13 +305,15 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     : sessionSwitcherOpen ? 'sessions'
       : reviewOpen ? 'review'
         : detail ? 'detail' : null;
-  activeModalRef.current = activeModal;
 
   // Restore Detail focus in the layout phase: React has already committed the
   // non-modal Search surface, but passive-effect cleanup has not yet run.
   // Resolve the current action by product identity because Mobile result rows
   // may be reconciled while the Detail sheet is mounted.
   useLayoutEffect(() => {
+    // Keep the ref aligned with committed modal state. Mutating it during render
+    // can leave an abandoned render's value visible to the delayed focus guard.
+    activeModalRef.current = activeModal;
     const previousModal = previousActiveModalRef.current;
     if (previousModal === 'detail' && activeModal === null) {
       const returnFocus = modalReturnFocusRef.current.get('detail');

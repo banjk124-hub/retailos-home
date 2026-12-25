@@ -21,7 +21,7 @@ Context
 ```
 
 Binding behavior:
-- One custom Hamper workflow; Customer and destination are resolved at final Review after composition. Customer may be skipped. Customer PII is not persisted in local IndexedDB Working Sessions; any Review-time Customer selection remains transient until authoritative Commit.
+- One custom Hamper workflow; Customer and destination are resolved at final Review after composition. Customer may be skipped. Do not persist Customer PII in local IndexedDB Working Sessions until the privacy/retention audit explicitly approves it; Review-time Customer selection remains transient in memory until authoritative Commit unless a later approved contract says otherwise.
 - One Context may contain multiple Hamper configurations (Gift Sets). Each configuration has its own physical set count and Product Lines; Product Line quantity is per physical Hamper. A supplement appends new configurations and never merges incoming Product Lines into an existing configuration.
 - Product-level micro-edits are staged and submitted by one explicit aggregate Save.
 - Confirmed top-level Customer detach, Customer cascade delete and Hamper delete are separate immediate atomic operations.
@@ -203,8 +203,8 @@ The owner-confirmed architecture preference is Cloudflare-first **where technica
 ### 7.6 CI stability finding
 
 - Baseline main CI #4938 on `a79b601` passed.
-- Initial PR #427 CI #4939 failed one existing Mobile keyboard-focus restoration assertion (30/31 Data Platform tests passed). Re-running the exact failed job passed 31/31.
-- This is currently classified as a reproducibility/stability defect, not a proven deterministic regression. Stabilize the Detail-to-Search focus lifecycle without adding arbitrary waits or weakening the assertion before treating the baseline as clean.
+- PR #427 CI #4939 and #4940 both failed the same Mobile keyboard-focus restoration assertion (30/31 Data Platform tests passed); rerunning the failed #4939 job passed 31/31. The failure is intermittent but reproducible.
+- Source review found `activeModalRef.current` was mutated during render while the delayed focus callback used it as a guard. Move that synchronization into `useLayoutEffect` so the guard reads committed modal state. Preserve the existing post-close scheduling and strict Playwright assertion; no arbitrary waits or weakened assertions.
 
 ## 8. Execution authorization and current boundary
 
