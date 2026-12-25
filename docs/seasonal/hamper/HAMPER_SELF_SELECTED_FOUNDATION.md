@@ -1,6 +1,8 @@
 # Hamper tự chọn — Unified Workflow & Business Expansion Specification
 
 > **Binding scope correction — 2026-12-25:** Customer is NOT part of the current release. It is a possible future extension only. The phrase “Customer optional” in older decisions means only that the business model was explored as optional; it does not authorize Customer fields, PII, matching, Context selection, conversion, cache, UI, deletion or runtime dependencies in this release. Current delivery is the one-store custom Hamper workflow without Customer capability. This correction supersedes older optional-Customer workflow descriptions below until a new explicit owner decision.
+>
+> **Document authority:** Sections 1–18 below are retained as historical/inherited design context and are superseded wherever they describe Customer as part of the current workflow. Sections 19–20 are the current binding contracts for committed editing, single-store scope and stock acknowledgement. Do not use historical Customer states, fields, conversion or deletion rules as current-release requirements.
 
 
 **Status:** Owner-confirmed workflow direction; unified business/data specification in progress.  
@@ -470,12 +472,12 @@ Aggregate demand by stable source product identity across all configurations in 
 
 `shortage(p) = max(0, required(p) - availableSnapshot(p))`
 
-Example: one Hamper contains A×1, B×2, C×3. Employee confirms 4 identical Hampers. Required demand is A=4, B=8, C=12. If B snapshot stock is 3, the Context is short by 5 units of B. The employee must be shown the shortage and cannot confirm 4 Hampers unchanged.
+Example: one Hamper contains A×1, B×2, C×3. Employee confirms 4 identical Hampers. Required demand is A=4, B=8, C=12. If B snapshot stock is 3, the Context is short by 5 units of B. The employee must be shown the shortage and explicitly acknowledge it. After acknowledgement, the employee may confirm the requested 4 Hampers unchanged; acknowledgement records awareness and demand, not stock reservation.
 
 Rules:
 - Evaluate at Review whenever the employee changes a Hamper count, a line quantity, composition, or relevant stock snapshot; always re-evaluate immediately before the final confirmation action.
 - Aggregate same product across multiple Hamper configurations. Do not compare each configuration independently if the configurations draw from the same store stock.
-- Compare against a fresh, valid, non-negative snapshot quantity. Unknown, stale beyond the accepted freshness policy, missing identity or unparseable stock is **not** sufficient evidence to pass the check; show an explicit unresolved availability state and block final confirmation until refreshed or resolved under an approved policy.
+- Compare against the latest valid published snapshot. Unknown, stale, missing or unparseable stock is **not** evidence that stock is sufficient; show an explicit unresolved availability state and require employee acknowledgement before confirmation. It does not by itself block confirmation after acknowledgement. Snapshot freshness must use the actual daily publication identity/date; do not invent a fixed TTL.
 - For a shortage, show product identity, per-Hamper quantity, number of Hampers, total required, available snapshot quantity and shortage. Offer only valid employee actions: reduce the number of Hampers, reduce line quantity where business-allowed, replace/remove the product, or refresh stock. Never silently clamp quantities or alter composition.
 - Recalculate all affected Hamper totals and Context totals after a quantity adjustment. Inventory demand and monetary totals are separate calculations.
 - Existing committed lines whose collection was already confirmed are not re-collected merely because a later snapshot is zero. In edit mode, apply this feasibility gate to newly added/changed demand and any line whose collection status is not already confirmed; preserve the existing collection contract. A change in requested Hamper count changes physical demand and must be checked against the current stock evidence.
@@ -487,7 +489,7 @@ Rules:
 - Place a persistent, readable Hamper-count control beside the relevant Hamper configuration summary; show both count of identical Hampers and the per-Hamper composition.
 - Review must distinguish **per-Hamper quantity** from **total store demand**. Do not label the per-Hamper line quantity as total stock demand.
 - Provide a context-level availability summary (for example: đủ tồn theo snapshot / thiếu hàng / chưa xác định được tồn) and line-level detail for every affected product.
-- Shortage is a blocking business state, not a transient toast. Keep the primary confirmation disabled while any blocking shortage or unresolved stock state remains; explain exactly what needs adjustment.
+- Shortage and unknown stock are persistent acknowledgement-required states, not transient toasts. Keep the primary confirmation available after explicit acknowledgement; before acknowledgement, clearly explain the affected products and quantities. Disable confirmation only for hard data-integrity or other genuinely blocking validation failures.
 - When the count changes, update demand, shortage and monetary extended totals in place with localized feedback. Do not reset the View, close Review or replay page entrance.
 - Desktop and Mobile share the same validation rules but may use different composition: Desktop can expose a compact demand table; Mobile should use stacked product rows/cards with required, available and shortage values kept together. Avoid horizontal overflow and avoid hiding the primary action below the fold.
 - Accessibility: expose the validation state in text, associate each shortage with its product and controls, announce material changes through the established live region, and do not rely on color/motion alone.
@@ -499,6 +501,6 @@ Rules:
 - Context bill total = sum(extended totals across configurations).
 - Inventory required quantity = sum(line quantity × Hamper count) by product identity across configurations.
 - Never multiply a line quantity by Hamper count twice. Never use a monetary total as a proxy for stock demand.
-- Unresolved price blocks a complete monetary total under the existing price contract; unresolved stock blocks final quantity confirmation under this section. These are separate blocking reasons and must be presented separately.
+- Unresolved price prevents a complete monetary total under the existing approved price contract. Stock shortage/unknown/stale requires explicit acknowledgement but does not block final confirmation after acknowledgement. These are separate states and must be presented separately.
 
 This is a binding business/ED/PCR-01 requirement. It does not authorize runtime, IndexedDB, database, Supabase, stock reservation, stock decrement or POS changes.
