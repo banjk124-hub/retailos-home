@@ -321,3 +321,8 @@ Before selecting the Hamper database, compare D1 and Supabase Postgres using act
 ### Approval sequence
 
 After the full specification is approved, platform proof must evaluate both providers and the whole-RetailOS Free-tier allocation before selecting data authority or beginning implementation. No current provisioning, schema/runtime work or deployment is authorized.
+
+
+## Successor specification — Context lifecycle and runtime alignment
+
+[HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) continues this integrated plan by defining Context lifecycle, Customer-preserving request routing, supplement eligibility, aggregate revision/conflict behavior and the verified current runtime gaps. SPEC-05 and SPEC-06 remain drafts. No runtime or infrastructure work may begin until the complete specification and plan are approved by the owner.
