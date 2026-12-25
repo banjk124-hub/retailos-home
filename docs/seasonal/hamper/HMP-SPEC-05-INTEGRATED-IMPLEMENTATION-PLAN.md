@@ -138,7 +138,7 @@ Each slice must be independently reviewable. Do not combine unrelated refactors 
 
 ## 10. Approval gate
 
-This plan is drafted, not approved. Before implementation, review the complete SPEC-01…05 package and explicitly approve the bounded slices. Until then, no runtime code, IndexedDB schema, Supabase/database/RPC/RLS/Realtime, Worker, Production or deployment changes are authorized.
+This plan is the implementation sequence to execute after the documentation PR is merged and the exact merged main has been re-audited. Runtime implementation is DEV-only and must start from verified main. Production remains excluded. Remote persistence remains gated by the source-backed authorization and whole-RetailOS provider/capacity decision.
 
 
 ## 11. DEV source audit — current implementation baseline
