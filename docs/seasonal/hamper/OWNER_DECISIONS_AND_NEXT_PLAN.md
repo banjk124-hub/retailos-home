@@ -374,7 +374,7 @@ The Owner has resolved seven of the nine HMP-SPEC-01 decision points. The canoni
 7. Deleting a Customer means deleting the Customer profile and all related Contexts.
 
 **Still open:**
-- Required/optional fields for a new Customer: decide only after auditing the existing Customer dataset.
+- Required/optional fields for a new Customer: derive from employee-entered consultation needs. Audit existing committed Customer-associated Picked List records, if any, and the previously selected phone-primary rule; do not assume an external Customer master/feed.
 - Numeric limits (configurations, physical quantity, product quantity) and monetary precision/rounding: decide only after auditing actual operational data.
 
 These open items are technical gates, not omissions to be filled by implementation assumptions. Customer cascade deletion business scope is confirmed; transaction atomicity, server authorization, audit and non-PII sync-marker retention remain engineering requirements. Runtime proceeds after documentation merge, green exact-head CI and merged-main re-audit; Production remains excluded.
