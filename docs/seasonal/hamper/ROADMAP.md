@@ -420,7 +420,7 @@ This is a binding correction to the business model, not implementation authoriza
 
 ## Context lifecycle and runtime alignment — next specification gate
 
-[HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) defines the Local Working Context versus Committed Context boundary, Customer-preserving Review routing, proposed supplement eligibility, atomic append/revision semantics and the source-backed runtime gap assessment. It is a draft requiring owner confirmation; no runtime implementation is authorized. Delivery cannot proceed to Context routing/backend implementation until the Customer source, lifecycle/supplement decisions, privacy rules and whole-RetailOS provider allocation are closed.
+[HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) defines the Local Working Context versus Committed Context boundary, Customer-preserving Review routing, confirmed supplement eligibility, atomic append/revision semantics and final-state synchronization and the source-backed runtime gap assessment. It is a draft requiring owner confirmation; no runtime implementation is authorized. Delivery cannot proceed to Context routing/backend implementation until the Customer source, lifecycle/supplement decisions, privacy rules and whole-RetailOS provider allocation are closed.
 
 
 ## Roadmap decision closure — supplement semantics confirmed (2026-12-25)
@@ -436,3 +436,19 @@ Binding invariants:
 6. Editing an existing committed configuration remains a separate Option B local Edit Working State + explicit Save flow. Any three-way merge used to reconcile concurrent edits is not supplement semantics and must not be reused to merge a new composition into an existing configuration.
 
 This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not approve implementation, schema, provider, authorization, archive-target or deployment choices. Those remain governed by the full specification and owner approval gate.
+
+
+## Runtime roadmap correction — owner-confirmed behavior (2026-12-25)
+
+The previous Archive/Restore proposal is superseded by explicit Gỡ/Xóa semantics. The Picked List hierarchy, micro-edit batching, immediate top-level operations, latest-state conflict reconciliation and final-state synchronization are binding requirements.
+
+Next execution sequence:
+1. Finish cross-document alignment of Business Model, Review contract, PCR-01, ED, RD-04, SPEC-05, SPEC-06, Owner Decisions, DATA_MAP and status.
+2. Run CI on the exact updated PR head; merge only when required checks are green.
+3. Re-audit the exact merged main source and active migrations before Runtime work.
+4. Implement domain/state and local recovery contracts first, preserving current workspace foundations where valid.
+5. Implement authoritative transaction/security and provider allocation only after the whole-RetailOS Cloudflare/Supabase capacity and ownership review.
+6. Implement Picked List projection, final-state invalidation, scoped reconciliation, cursor recovery and concurrent edit resolution.
+7. Validate with automated failure/concurrency/offline tests and physical iOS/Android acceptance.
+
+Each Runtime slice must be planned and reviewed jointly through business rules, PCR-01 data/cache behavior and ED experience/state behavior. Runtime must not be built as isolated UI followed by data retrofit. Production and paid-tier dependencies remain excluded.
