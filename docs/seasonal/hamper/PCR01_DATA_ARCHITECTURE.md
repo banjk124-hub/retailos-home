@@ -700,13 +700,13 @@ Do not finalize D1 vs Supabase Postgres for Hamper until testing:
 
 Logical model:
 - Customer profile: identity and optional company/MST.
-- Customer association on a working Context: nullable and retained while composing.
+- Customer association: nullable; selected/entered at final Review after composition, then retained within that Review flow unless explicitly changed.
 - Request destination: new Context/request or an existing eligible Context belonging to the selected Customer.
 - Hamper configurations and Product Lines: composition being reviewed and committed to the chosen destination.
 
-When an existing Customer is selected, preserve that selection as Context state. Review must show the employee both relevant routes—new request or supplement an existing request—and the available eligible existing requests. It must not ask the employee to identify the Customer again unless the employee explicitly changes it. Customer equality alone never authorizes automatic append/merge.
+Customer selection occurs at final Review, not before product composition. Review shows the employee both relevant routes—new Context or supplement an eligible existing Context for that Customer—and the available eligible targets. Changing Customer/destination preserves the exact composition. Customer equality alone never authorizes automatic append/merge.
 
-Budget is normally per-Hamper reference and belongs to the current Context/request. It is not a Customer profile field and should not be a hard price cap by default. It may be blank in the anonymous/display path.
+The common reference budget belongs to the Context/request. A Hamper configuration may override it; configurations without an override inherit the Context value. It is not a Customer profile field or a hard price cap by default, and may be blank.
 
 No physical schema, API, cache, Worker, D1, Supabase or Realtime implementation is authorized.
 
