@@ -305,10 +305,9 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
       : reviewOpen ? 'review'
         : detail ? 'detail' : null;
 
-  // Restore Detail focus in the layout phase: React has already committed the
-  // non-modal Search surface, but passive-effect cleanup has not yet run.
-  // Resolve the current action by product identity because Mobile result rows
-  // may be reconciled while the Detail sheet is mounted.
+  // Restore Detail focus only after React has committed the Search surface.
+  // Search results can be reconciled while Detail is open, so resolve by stable
+  // rowId and retry across frames while the closing sheet releases its modal state.
   useLayoutEffect(() => {
     // Keep the ref aligned with committed modal state. Mutating it during render
     // can leave an abandoned render's value visible to the delayed focus guard.
@@ -317,34 +316,46 @@ export function DisplayHamperWorkspace({ onBack }: Props) {
     if (previousModal === 'detail' && activeModal === null) {
       const returnFocus = modalReturnFocusRef.current.get('detail');
       const rowId = modalReturnFocusRowIdRef.current.get('detail');
-      const currentResult = rowId
-        ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
-          .find((row) => row.dataset.displayResultId === rowId)
-        : null;
-      // The whole Search Card is now the Detail trigger (there is no nested
-      // ".display-search-result__detail" button). Restore focus to the current
-      // card by stable product identity, not to a stale child-control selector.
-      // Wait until the closing sheet has relinquished inert/aria-hidden state.
-      requestAnimationFrame(() => {
+      let attempts = 0;
+      const clearReturnFocus = () => {
+        modalFocusInitializedRef.current.delete('detail');
+        modalReturnFocusRef.current.delete('detail');
+        modalReturnFocusRowIdRef.current.delete('detail');
+      };
+      const restoreFocus = () => {
         requestAnimationFrame(() => {
-          if (activeModalRef.current !== null) return;
+          if (activeModalRef.current !== null) {
+            clearReturnFocus();
+            return;
+          }
           const latestResult = rowId
             ? Array.from(document.querySelectorAll<HTMLElement>('[data-display-result-id]'))
               .find((row) => row.dataset.displayResultId === rowId)
             : null;
           const target = latestResult ?? returnFocus;
           const canRestoreTarget = target?.isConnected
-            && !target.closest('[inert], [aria-hidden="true"]')
-            && (!(target instanceof HTMLButtonElement) || !target.disabled)
+            && !target.closest('[inert], [aria-hidden="true"], [hidden]')
+            && !(target instanceof HTMLButtonElement && target.disabled)
             && target.tabIndex >= 0;
-          // A source refresh can remove the product row while its Detail is open.
-          // Fall back to the persistent Search field instead of losing keyboard focus.
-          (canRestoreTarget ? target : searchInputRef.current)?.focus({ preventScroll: true });
+          if (canRestoreTarget) {
+            target.focus({ preventScroll: true });
+            if (document.activeElement === target) {
+              clearReturnFocus();
+              return;
+            }
+          }
+          // Mobile sheet transitions can retain focus ownership for an extra
+          // frame. Retry the same semantic target; never silently accept body focus.
+          if (attempts < 6) {
+            attempts += 1;
+            restoreFocus();
+            return;
+          }
+          searchInputRef.current?.focus({ preventScroll: true });
+          clearReturnFocus();
         });
-      });
-      modalFocusInitializedRef.current.delete('detail');
-      modalReturnFocusRef.current.delete('detail');
-      modalReturnFocusRowIdRef.current.delete('detail');
+      };
+      restoreFocus();
     }
     previousActiveModalRef.current = activeModal;
   }, [activeModal]);

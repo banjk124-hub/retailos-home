@@ -948,3 +948,11 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - Exact-head CI #4947 failed only in the IndexedDB/recovery runtime job's Hamper Search browser test on desktop and mobile. The failure was an obsolete post-success assertion expecting the stale Search button to remain present and disabled after Add. In the real flow, successful Add reconciles the catalog; the stale Search row may be removed/re-rendered. The meaningful contract is already asserted by reading the persisted Working Line and verifying `stockAtSelection=0` from the latest Seasonal source.
 - Correct the browser test to stop asserting stale DOM retention after a successful Add. Keep assertions for stale row enabled before click, successful Add, latest source stock captured, zero/negative/unknown planned-demand Add, and ambiguous identity blocked.
 - CI #4947 had preflight, TypeScript/build, Cloudflare contracts, responsive/runtime evidence passing; IndexedDB job failed only at the two desktop/mobile instances of this stale-DOM assertion. Re-run exact-head CI after correction.
+
+
+## 2026-12-25 — CI #4948: Mobile Detail focus restoration
+
+- Exact-head CI #4948 on `79904bf9097bf79d874d7540e2ffcfe475433aeb` completed with 30/31 browser tests passing. The sole failure is Mobile keyboard focus restoration after closing Product Detail with Escape; Desktop passes.
+- Trace and failure context confirm the Detail dialog is removed, the Search result card remains mounted and focusable, and the failure is specifically that the card never becomes `document.activeElement`. The stock/Add tests all pass in this run.
+- The runtime correction keeps the focus contract and makes restoration resilient to Mobile sheet teardown: resolve the latest card by `rowId`, retry focus across animation frames while the modal releases ownership, and use Search input only when the result no longer qualifies.
+- The keyboard test now explicitly verifies the result card is focused before Enter opens Detail, separating the trigger precondition from the return-focus assertion. Exact-head CI is required before further runtime work.

@@ -2658,6 +2658,7 @@ for (const platform of ['desktop', 'mobile'] as const) {
     await expect(page.locator('.display-hamper-basket')).toContainText('1 mặt hàng · 1 đơn vị');
 
     await result.focus();
+    await expect(result).toBeFocused();
     await page.keyboard.press('Enter');
     const detail = page.getByRole('dialog', { name: 'HMP PHASE 2B SECOND PRODUCT' });
     await expect(detail).toBeVisible();

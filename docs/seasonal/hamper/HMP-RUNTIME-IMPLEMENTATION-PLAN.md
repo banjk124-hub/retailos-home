@@ -255,3 +255,11 @@ Authorization does not waive engineering gates: provider allocation, trusted emp
 - IndexedDB/recovery job failed in desktop and mobile copies of the same browser test after a successful stale-source Add. The test expected the old Search button to remain mounted and disabled; successful Workspace Add reconciles the catalog, so that DOM node is not guaranteed to survive.
 - The test already verifies the actual business contract after the click: latest source stock is zero, the Working Line exists, and `stockAtSelection=0`. Remove only the invalid stale-DOM retention assertion; retain the before-click enabled assertion and persisted state assertions.
 - Re-run exact-head CI. Do not weaken the business assertions or alter runtime behavior to satisfy an obsolete locator expectation.
+
+
+### 7.13 CI #4948: Mobile Detail focus restoration
+
+- Exact-head CI #4948 on `79904bf9097bf79d874d7540e2ffcfe475433aeb` completed with 30/31 browser tests passing. The only failure is the Mobile keyboard path: after Escape removes Product Detail, focus is not restored to the invoking Search result card. The equivalent Desktop test passes.
+- This is a runtime focus-lifecycle defect, not a stock/Add eligibility failure. The test reaches Detail, confirms initial dialog focus, closes it with Escape and confirms the result card remains mounted; only focus restoration fails.
+- Correct the Workspace restoration path to resolve the current card by stable `rowId`, retry after the closing sheet releases focus ownership, and fall back to persistent Search only if the card is no longer focusable. Keep the Desktop/Mobile assertions; do not remove or weaken the focus contract.
+- The next exact-head CI must verify this correction alongside the stock-exception Add tests. No backend, provider or Production resource changes are in scope.
