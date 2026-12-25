@@ -25,7 +25,7 @@ HMP-RD-04 is not a blanket approval to implement every capability. It closes the
 | Branch/site partitioning | **NOT REQUIRED — single internal store** | No branch selector, branch partition or cross-branch inventory; employee identity and operation authorization still required |
 | Concurrent Working State and retention | **PARTIALLY CLOSED — Display lifecycle specified** | Display supports one active session with multiple explicitly retained local sessions; keep/discard/stay and explicit resume are defined. IndexedDB migration/schema and retention horizon remain implementation gates; Customer PII-specific recovery remains security-gated |
 | Committed edit | **OWNER-CONFIRMED — Option B, local Edit Working State** | New revision only on explicit Save; details in PCR-01 §12; implementation remains security/plan-gated |
-| Archive/restore | **SEPARATE LIFECYCLE** | Not implied by edit permission; follow current owner decision and dedicated retention/purge gate |
+| Customer detach / Customer cascade delete / Hamper delete | **OWNER-CONFIRMED OPERATIONS** | Distinct operations with different data scope; see HMP-SPEC-06 and §14.6 |
 | Ready-made-to-custom copy | **CLOSED: disabled** | No cross-capability copy action |
 | ED / implementation technology policy | **CLOSED as a decision framework** | Per-View composition and technology selected by evidence, not one mandated UI stack |
 
@@ -216,7 +216,7 @@ If the request times out or the connection drops after sending:
 
 ### 6.4 Committed-record lifecycle
 
-Committed records are not edited in place by local cache mutation. Owner-confirmed Option B permits opening an existing Picked Hamper into a separate local Edit Working State and creating a new authoritative revision only after explicit Save. Archive/restore/delete are separate lifecycle operations and are not implied by this edit decision. See §13 for the binding supersession and PCR-01 §12 for reconciliation.
+Committed records are not edited in place by local cache mutation. Owner-confirmed Option B permits opening an existing Picked Hamper into a separate local Edit Working State and creating a new authoritative revision only after explicit Save. Customer detach and destructive delete are separate operations and are not implied by this edit decision. See §13 for the binding supersession and PCR-01 §12 for reconciliation.
 
 ## 7. Supabase, Realtime and cross-device authority
 
@@ -294,14 +294,13 @@ These are candidates, not a dependency approval list. Before adding a dependency
 | Hamper tự chọn | Seasonal browse/search/filter, Product Detail, approved typed price projection, local totals, quantity-aware Review and employee-scoped Working State | Authoritative commit until trusted employee authorization and atomic Context Save/security contract are approved; ambiguous product identity; invalid composition; any stock reservation |
 | Ready-made (deferred) | Upstream feed discovery only | Feed integration, catalog cache and runtime until the feed contract is approved |
 | Picked list | Layout and empty/loading/LKG states; read-model contract | Supabase source, real cross-device records until security and server contract approved |
-| Management / VS-04 | Discovery only | Edit/archive/restore/delete/revision UI and APIs |
+| Management / VS-04 | Edit/revision plus owner-confirmed detach/delete behavior | Runtime UI and APIs remain gated by authorization and transaction design |
 
 ## 10. Required owner decisions (only decisions that cannot be safely inferred)
 
 The engineering team must not ask the owner to choose framework, component library, SQL object names, cache engine or animation API. Those are engineering choices supported by evidence.
 
-The following is the one remaining business decision that cannot be safely inferred:
-1. **Archive target:** when a Context contains multiple Hamper configurations, confirm whether Owner Archive/Restore applies to the entire Context or one configuration. Engineering recommendation is whole-Context lifecycle because Context is the transaction/revision aggregate.
+The business deletion semantics are owner-confirmed in HMP-SPEC-06. Remaining decisions in this gate are technical: server-side authorization for each operation, atomic cascade behavior, idempotency, cursor/tombstone retention and recovery.
 
 The approved Hamper price interpretation in Owner Decisions §2.2 is not reopened here. Engineering must implement and test that existing contract; any source example not covered by it must be surfaced rather than interpreted by guesswork. Stock shortage/unknown acknowledgement, single-store scope and employee permissions are already owner-confirmed. No silent inference.
 
@@ -341,7 +340,7 @@ The approved Hamper price interpretation in Owner Decisions §2.2 is not reopene
 | HMP-ADR-008 | Ready-made feed deferred to VS-03 | Closed as sequencing decision |
 | HMP-ADR-009 | Customer PII persistence | Deferred outside current release; not a current blocker |
 | HMP-ADR-010 | Trusted site/module authorization required server-side | Open dependency |
-| HMP-ADR-011 | Committed Hamper edit via local Working State and explicit new revision; archive/restore/delete remain separate | Edit owner-confirmed; management lifecycle separately gated |
+| HMP-ADR-011 | Committed Hamper edit via local Working State and explicit new revision; Customer detach and destructive delete semantics are owner-confirmed | Edit owner-confirmed; management lifecycle separately gated |
 | HMP-ADR-012 | Ready-made cross-use disabled | Closed |
 | HMP-ADR-013 | Per-View technology chosen by ED/runtime evidence; no single-stack mandate | Closed |
 | HMP-ADR-014 | Display: one active Working Session with multiple explicitly retained local sessions; Customer: one active planning context whose parent contains multiple Gift Sets | Display lifecycle specified in VS-01B-02; Customer concurrency remains subject to VS-02 ED |
@@ -351,7 +350,7 @@ The approved Hamper price interpretation in Owner Decisions §2.2 is not reopene
 
 ## 10. Owner decision supersession — 2026-12-18
 
-Use [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md) and HMP-SPEC-05 as the current binding owner decision records. Older Display/Customer capability splits, Customer PII gates, branch/site authorization and immutability assumptions are historical and superseded. The current custom workflow is Hamper tự chọn, using the existing Display workspace as its runtime foundation. Context is the transaction/revision aggregate; Save is explicit and all-or-nothing. The approved Hamper-owned price interpretation remains in force and must not be reopened. Daily stock publication identity is used for Review; shortage/unknown requires acknowledgement but does not block confirmation after acknowledgement. All active employees may view/create/edit; only Owner may Archive/Restore. Restore is available for 3 days from the authoritative timestamp, followed by bounded opportunistic cleanup. Realtime is an invalidation hint; receivers reconcile record existence, Context revision and lifecycle against authoritative storage.
+Use [Owner Decisions & Next Plan](./OWNER_DECISIONS_AND_NEXT_PLAN.md) and HMP-SPEC-05 as the current binding owner decision records. Older Display/Customer capability splits, Customer PII gates, branch/site authorization and immutability assumptions are historical and superseded. The current custom workflow is Hamper tự chọn, using the existing Display workspace as its runtime foundation. Context is the transaction/revision aggregate; Save is explicit and all-or-nothing. The approved Hamper-owned price interpretation remains in force and must not be reopened. Daily stock publication identity is used for Review; shortage/unknown requires acknowledgement but does not block confirmation after acknowledgement. All active employees may view/create/edit. Delete-operation permissions must be verified against the server-side authorization contract; do not inherit the retired Owner-only Archive/Restore rule. Gỡ and Xóa are distinct business operations. Realtime is an invalidation hint; receivers reconcile the latest final state. Realtime is an invalidation hint; receivers reconcile record existence, Context revision and lifecycle against authoritative storage.
 
 
 ## 11. Display runtime implementation authorization — owner supersession — 2026-12-18
@@ -461,19 +460,16 @@ Hệ thống phải phân biệt rõ các trường hợp:
 - **Đã lưu trên máy chủ nhưng thiết bị chưa cập nhật được:** không gửi thêm lần lưu mới; giữ thông tin xác nhận, thử lấy lại bản chính thức và cập nhật cache sau.
 - **Không thể lấy dữ liệu mới:** giữ bản cũ như dữ liệu tham khảo, đánh dấu chưa cập nhật; không coi nó là phiên bản mới nhất.
 
-### 14.6 Archive, Restore và dọn dữ liệu hết hạn
+### 14.6 Gỡ Customer, Xóa Customer và Xóa Hamper
 
-- Archive là thao tác đổi trạng thái, không phải xóa ngay. Chỉ Owner được thực hiện.
-- Archive làm tăng phiên bản/trạng thái của Hamper. Các thiết bị khác nhận thông báo và lấy lại trạng thái chính thức.
-- Nhân viên đang sửa một Hamper vừa bị Archive phải được báo. Lần Lưu tiếp theo dựa trên trạng thái cũ phải bị từ chối; không được tự khôi phục hoặc làm Hamper xuất hiện lại.
-- Owner có thể Restore trong vòng **3 ngày** kể từ khi Archive. Restore tạo một thay đổi trạng thái mới và được thông báo đến các thiết bị.
-- Sau thời hạn 3 ngày, Hamper hết hạn khôi phục và đủ điều kiện dọn vĩnh viễn. Không cần tạo một dịch vụ chạy nền liên tục chỉ để đếm thời gian.
-- Để giữ Supabase gọn nhẹ, ưu tiên dọn theo đợt nhỏ khi có thao tác phù hợp (ví dụ Owner mở danh sách quản lý hoặc thực hiện Archive/Restore), thay vì tạo bảng lịch sử sự kiện lớn, tác vụ nền riêng hoặc quét dữ liệu liên tục. Phải có giới hạn số bản ghi mỗi đợt để tránh làm chậm thao tác chính.
-- Dọn phải xử lý đầy đủ dữ liệu con và dấu tham chiếu liên quan trong một quy trình an toàn; không để dữ liệu con mồ côi hoặc cho phép bản lưu cũ khôi phục dữ liệu đã hết hạn. Lượt dọn phải có giới hạn rõ ràng, không quét toàn bộ bảng mỗi lần tải danh sách.
-- Giữ lại thông tin truy vết tối thiểu nếu cần cho vận hành; không lưu toàn bộ bản sao nội dung cũ nếu không có yêu cầu nghiệp vụ.
-- Xóa bản ghi không đồng nghĩa dung lượng vật lý được thu hồi tức thì. Không cam kết chi phí hoặc dung lượng giảm ngay sau mỗi lần xóa; cần kiểm tra giới hạn và mức sử dụng thực tế của gói Supabase trước khi chốt triển khai.
-
-**Điểm cần Owner xác nhận trước khi thiết kế Archive/Restore:** Context có thể chứa nhiều cấu hình Hamper nhưng revision được quản lý ở cấp Context. Vì vậy cần xác định Archive áp dụng cho toàn bộ Context hay chỉ một cấu hình Hamper. Đề xuất kỹ thuật mặc định là Archive/Restore toàn Context để không tạo trạng thái con bị tách khỏi revision aggregate; chưa được coi là quyết định nghiệp vụ cho đến khi Owner xác nhận.
+- **Gỡ Customer:** remove the Customer association from the selected Context/group. Preserve all Hamper configurations, Product Lines and quantities; the Hampers become anonymous entries.
+- **Xóa Customer:** delete the Customer and every Hamper Context/configuration/Product Line belonging to that Customer. This is a cascade and requires explicit confirmation showing its full scope.
+- **Xóa Hamper:** delete only the selected Hamper and its Product Lines. Sibling Hampers and Customer data remain.
+- Product Line removal is a micro-edit, staged locally until the employee explicitly Saves.
+- Customer detach, Customer cascade delete and one-Hamper delete are separate immediate transactions after confirmation. Each must be atomic, idempotent, permission-checked and revision-safe.
+- Business deletion removes the record from the authoritative active model and Picked List. No user-facing Archive/Restore or 3-day restore window applies.
+- A short-lived non-PII deletion marker/change-feed entry may be retained only if needed to invalidate offline caches and prevent stale resurrection. It is synchronization metadata, not an archived record, must not retain deleted Customer/Hamper payload or PII, and needs an explicit retention/expiry policy.
+- Physical storage reclamation may not occur immediately after a logical delete. Do not promise instant quota reduction; verify provider-specific behavior during the provider/capacity design.
 
 ### 14.7 Các kiểm tra bắt buộc
 
@@ -482,31 +478,33 @@ Hệ thống phải phân biệt rõ các trường hợp:
 | Tài khoản hết hiệu lực | Từ chối; không thay đổi dữ liệu |
 | Nhân viên xem danh sách chung | Được xem nếu tài khoản hợp lệ |
 | Nhân viên tạo/chỉnh sửa | Được phép nếu dữ liệu hợp lệ |
-| Nhân viên Archive/Restore | Từ chối |
-| Owner Archive/Restore | Cho phép và ghi nhận trạng thái mới |
+| Nhân viên Gỡ Customer | Theo server-side permission contract; preserves Hamper data |
+| Nhân viên Xóa Customer | Requires explicit cascade confirmation and server-side permission |
+| Nhân viên Xóa Hamper | Deletes only selected Hamper and its Product Lines, subject to permission |
 | Hai người sửa hai phần độc lập | Giữ cả hai phần; yêu cầu người lưu sau xác nhận lại |
 | Hai người sửa cùng một phần | Báo xung đột; không tự ghi đè |
 | B lưu sau khi A đã lưu nhưng chưa nhận thông báo | Kiểm tra phiên bản tại nơi lưu và từ chối bản cũ |
 | Thông báo trùng/sai thứ tự | Không lùi phiên bản hoặc nhân đôi thay đổi |
 | Mất thông báo | Kiểm tra lại và lấy phiên bản chính thức mới nhất |
 | Lỗi mạng sau khi gửi Lưu | Tra cứu cùng mã yêu cầu; không tạo lần lưu trùng |
-| Archive trong lúc nhân viên khác sửa | Báo trạng thái; từ chối lưu dựa trên trạng thái cũ |
-| Restore trong 3 ngày | Owner được khôi phục; tăng phiên bản |
-| Restore sau 3 ngày | Từ chối; bản ghi thuộc diện dọn |
-| Dọn dữ liệu | Không còn dữ liệu con mồ côi hoặc khả năng hồi sinh từ bản cũ |
+| Customer/Hamper bị xóa khi nhân viên khác đang sửa | Invalidate target; block stale Commit and prevent resurrection |
+| Gỡ Customer | Preserve all Hamper/Product Line data and reproject as anonymous |
+| Xóa Customer | Cascade all dependent Hamper data atomically after confirmation |
+| Xóa một Hamper | Remove only selected Hamper and its Product Lines |
+| Offline device returns after deletion | Reconcile latest state and remove deleted data; stale cache cannot recreate it |
 
 ### 14.8 Ranh giới phê duyệt
 
-Đã chốt ở cấp nghiệp vụ: một cửa hàng, danh sách chung, nhân viên được xem/tạo/sửa, Owner quản lý Archive/Restore, lưu tường minh, đối chiếu khi nhiều người cùng sửa và thời gian khôi phục 3 ngày.
+Đã chốt ở cấp nghiệp vụ: một cửa hàng, danh sách chung, nhân viên được xem/tạo/sửa; Gỡ và Xóa là hai thao tác khác nhau; Xóa Customer cascade toàn bộ Hamper thuộc Customer đó; micro-edit được gom vào một lần Lưu; thao tác cấp tổng thể thực hiện ngay sau xác nhận; xung đột được giải quyết trên trạng thái mới nhất.
 
 Phần kỹ thuật còn phải kiểm chứng trước khi triển khai:
 - Đối chiếu phiên đăng nhập và vai trò Owner/employee trong DEV AUTH với kiểm tra quyền thực tế tại máy chủ.
 - Xác minh nơi lưu dữ liệu có thể ghi toàn bộ Hamper và tăng phiên bản trong một thao tác nguyên tử.
 - Chọn cách phát thông báo và cách kiểm tra lại khi bỏ lỡ, ưu tiên cơ chế sẵn có và ít dữ liệu phụ.
 - Xác minh cách dọn dữ liệu hết hạn phù hợp giới hạn gói Supabase Free, không tạo tác vụ nền hoặc bảng phụ không cần thiết.
-- Kiểm thử hai nhân viên, mạng chập chờn, thông báo trễ, thao tác lưu đồng thời, Archive/Restore và khôi phục sau lỗi.
+- Kiểm thử hai nhân viên, mạng chập chờn, thông báo trễ, thao tác lưu đồng thời, Customer detach/delete, Hamper delete, multi-employee conflict, offline reconnect and recovery after failure.
 
-Không có thay đổi runtime, IndexedDB, Supabase schema/RPC/RLS/Realtime, Worker hoặc Production nào được cấp phép bởi phần đặc tả này. Chỉ triển khai sau khi toàn bộ SPEC và kế hoạch được Owner duyệt rõ ràng.
+Runtime delivery follows the merged-main execution gate in HMP-SPEC-05: finish documentation alignment, obtain green CI on the exact PR head, merge the DEV documentation PR, re-audit merged main, then implement on verified main. Production remains excluded.
 
 ## 15. Historical scope correction — Customer excluded (superseded 2026-12-25)
 
