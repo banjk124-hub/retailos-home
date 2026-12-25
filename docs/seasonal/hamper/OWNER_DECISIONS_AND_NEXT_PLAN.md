@@ -125,26 +125,26 @@ Archive and purge must both invalidate other devices. Offline clients may tempor
 
 `committed → archived (restore available for 3 days) → purged`
 
-- The 3-day restore window begins from the authoritative archive timestamp, not a client clock.
+- This 3-day archive/restore policy is superseded by the owner-confirmed detach/delete lifecycle dated 2026-12-25. No user-facing Restore window applies.
 - Restore during the window returns the record to its prior active lifecycle with a new authoritative revision/state transition and synchronized invalidation.
 - At expiry, a trusted server-side process purges the record and its child composition from the authoritative database according to the approved retention contract.
 - Purge is irreversible in the application lifecycle. Clients must remove the record on the next authoritative reconciliation.
 - Realtime is not a durable queue; missed purge events must be repaired by cursor/snapshot reconciliation.
 - Do not keep an indefinite client-side tombstone that contradicts the requirement to keep the authoritative database clean. A compact sync cursor/change watermark may be retained if required for offline correctness, subject to security and retention review.
 
-The 3-day business restore window is confirmed. The implementation mechanism (scheduled database job/Edge Function/other trusted server process), exact schema and deletion semantics must be chosen during the Supabase technical design; never rely on a browser timer or client clock to purge.
+The former 3-day restore/purge policy is superseded. Any non-PII deletion marker retained for offline synchronization is technical metadata, not an archived business record; retention must be explicitly defined.
 
 ## 4. Security and Supabase gate
 
 One shared committed Hamper database boundary and one Realtime invalidation mechanism are intended. Before any schema/RPC/RLS/Realtime write implementation:
 - verify trusted site/branch scope from server-controlled claims or membership data;
 - define server-side employee permissions for Display/Customer create, read, edit, archive and restore;
-- define customer PII field necessity, access and retention separately from the 3-day archive restore window;
+- define Customer PII field necessity, access and retention independently from technical deletion-marker retention;
 - validate capability kind, record ownership/scope, expected revision and payload server-side;
 - keep PII out of Realtime events, broad Picked List summaries, logs and diagnostics;
 - define idempotency, atomic parent/child writes, authoritative read-back and cursor/bootstrap behavior.
 
-Do not treat client EmployeeSession, department, position or local role as authorization. Do not implement Supabase writes merely because the conceptual architecture is agreed. The archive restore window is not a blanket customer-PII retention policy.
+Do not treat client EmployeeSession, department, position or local role as authorization. Do not implement Supabase writes merely because the conceptual architecture is agreed. Technical deletion-marker retention is not a Customer-PII retention policy.
 
 ## 5. ED and PCR-01 operating standard for VS-01/VS-02
 
@@ -433,7 +433,7 @@ The worked example and binding UI/data rules are in [HAMPER_SELF_SELECTED_FOUNDA
 - Stock shortage/unknown/stale is acknowledgement-required, not a hard confirmation block after acknowledgement.
 - Existing §2.2 price interpretation remains the approved business contract. Engineering must implement and test that contract, not reopen pricing policy.
 
-**Archive target:** whole Context is the recommended lifecycle boundary because Context is the transaction/revision aggregate. Confirm this as an explicit owner decision before implementing partial or whole-context Archive/Restore.
+**Archive target:** retired. The owner rejected Archive/Restore as the user-facing lifecycle. Implement distinct Customer detach, cascading Customer delete and one-Hamper delete operations.
 
 **Technical gates (not additional business choices):** verify the DEV AUTH source for Owner/employee identity and server-side permissions; verify the atomic Context write boundary and idempotent request recovery; prove Realtime invalidation plus authoritative read-back/cursor repair; and validate bounded opportunistic expiry cleanup against Supabase Free limits. These are source/architecture verification tasks, not requests to revisit the confirmed business rules.
 
