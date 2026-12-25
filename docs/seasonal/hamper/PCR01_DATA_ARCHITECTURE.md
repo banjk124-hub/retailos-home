@@ -713,8 +713,6 @@ No physical schema, API, cache, Worker, D1, Supabase or Realtime implementation 
 
 ## Owner-confirmed Context supplement data contract — 2026-12-25
 
-## Owner-confirmed rule — supplement appends new Hamper configuration(s) (2026-12-25)
-
 **Decision status: CONFIRMED by the owner.** When an employee explicitly chooses to supplement an eligible existing Context, the incoming composition is appended as one or more new Hamper configurations within that Context.
 
 Binding invariants:
