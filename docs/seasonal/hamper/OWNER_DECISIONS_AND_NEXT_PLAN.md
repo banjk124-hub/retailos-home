@@ -399,3 +399,9 @@ Operational meaning:
 **Still to specify in HMP-SPEC-03/04:** exact field/line conflict scopes and merge keys, durable event replay/cursor and missed-event recovery, local cache representation, atomic server-side expected-revision enforcement, authorization and uncertain-save recovery.
 
 This decision closes the business choice between copy/direct/history options. It does not close the technical contract and does not authorize runtime/backend implementation.
+
+### Follow-through — Option B technical interpretation (2026-12-25)
+
+Option B is an employee-facing direct-edit experience, not an in-place mutation of the committed record or Picked List cache. The Picked List remains a read-only committed projection. Opening an item creates a separate local Edit Working State with a captured base revision. Only explicit Save creates a new authoritative revision.
+
+PCR-01 §12 now defines the binding three-way reconciliation (base/local/remote), stable identity and conflict scopes, event/cursor recovery, offline/multi-tab behavior and deletion safety. HMP-RD-04 §13 records the supersession of the older immutable-first-release language. HMP-SPEC-04 and HMP-SPEC-05 remain required before implementation authorization.
