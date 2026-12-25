@@ -279,3 +279,24 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 - Update ED, PCR-01, RD-04 and SPEC-05 consistently. Do not initialize runtime or change schemas until the complete corrected specification and plan are approved.
 
 This is a binding correction to the business model, not implementation authorization.
+
+## Planning correction — Customer intake and Cloudflare-first platform (2026-12-25)
+
+This planning correction adds owner-supplied Customer fields and a Cloudflare-first platform preference. It does not authorize execution of implementation stages.
+
+### Specification work sequence
+
+1. **Customer intake contract:** name + phone as core identity; company name + MST optional; requested Hamper quantity + budget stored against the Context/request, not the permanent Customer profile.
+2. **Resolve semantics:** budget basis (per Hamper vs total Context), requested-vs-actual quantity, phone normalization/duplicates, Customer create/select timing, PII access/retention/deletion and MST validation.
+3. **Review ED:** preserve the same composition and Review; resolve anonymous vs Customer-associated presentation from actual Customer state. Partial identity remains unresolved without losing work.
+4. **Quote/export boundary:** record the supplied workbook as a later local quote-output reference. Define pricing, VAT, discounts, quote numbering, validity, file mapping and local generation in a separate future specification. Do not calculate or export now.
+5. **Platform architecture:** validate Workers + D1 as preferred API/data plane; evaluate Durable Objects only for required realtime coordination; use R2 only for retained objects, and KV only for non-authoritative data. Audit existing Supabase Auth/Realtime usage before retaining any Supabase capability.
+6. **Operational proof:** concurrency/CAS, atomic Context aggregate save, idempotency, recovery, backups, quota monitoring and a paid-tier escape hatch must be demonstrated before implementation approval.
+
+### Cost and capacity principle
+
+The design target remains one internal store and approximately 60 employees. Cloudflare Free is preferred as the starting tier, not treated as unlimited capacity. D1's daily read/write quotas and storage cap, Workers' request/CPU limits and any Durable Objects/Queues limits must be instrumented. Optimize for indexed reads, batched writes and snapshot/local-cache reads. Supabase is used only where a concrete audited need remains and must not become a second source of truth.
+
+### Implementation order after owner approval
+
+No stage may begin until the complete specification and implementation plan are approved. After approval, infrastructure validation should precede schema/runtime work; do not provision Cloudflare resources or alter Supabase during the current documentation-only stage.
