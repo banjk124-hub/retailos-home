@@ -253,7 +253,7 @@ If a newer commit arrives during editing, preserve the active Working State, fet
 
 Review must validate the quantity of physical Hampers being confirmed, not only the number of units inside one Hamper.
 
-For each stable product identity, total demand is the sum of `line quantity per Hamper × number of identical Hampers` across every configuration in the current Context. Example: B×2 in each Hamper × 4 Hampers = 8 required units. If the valid stock snapshot contains 3, show shortage 5 and block final confirmation.
+For each stable product identity, total demand is the sum of `line quantity per Hamper × number of identical Hampers` across every configuration in the current Context. Example: B×2 in each Hamper × 4 Hampers = 8 required units. If the valid stock snapshot contains 3, show shortage 5 and require explicit employee acknowledgement; confirmation remains available.
 
 Review must:
 - show per-Hamper quantity separately from aggregate store demand;
@@ -270,6 +270,16 @@ A passing check does not reserve/decrement stock or guarantee live shelf availab
 
 - Desktop: a compact, scannable demand/availability breakdown can sit beside the configuration and total summary.
 - Mobile: keep each product's required, available and shortage values together in a stacked row/card; no horizontal scrolling for core validation.
-- Shortage/unknown state remains visible and actionable; primary confirmation stays disabled until resolved.
+- Shortage/unknown state remains visible and actionable; primary confirmation requires explicit acknowledgement, not stock replenishment. Keep it available after acknowledgement. Invalid identity/composition remains blocking.
 - Quantity changes update only affected values and the Context summary in place. Preserve focus, scroll and active Review state.
 - Do not communicate a blocked state using color or animation alone; expose text and accessible announcements.
+
+
+### 13.1 Confirmation behavior when stock is insufficient
+
+- Review must distinguish **Can confirm**, **Can confirm with acknowledgement**, and **Cannot confirm**. Known shortage and unknown/stale stock belong to the second state; invalid/ambiguous product identity, invalid quantities and other hard business validation failures belong to the third.
+- The acknowledgement must be an intentional control/action, not implied by opening Review, seeing a warning, scrolling past it or pressing a generic Save button without clear disclosure.
+- Show per affected product: per-Hamper quantity, configured Hamper count, aggregate required, snapshot quantity or Unknown, shortage quantity where calculable, and source snapshot/freshness. Summarize the number of affected products.
+- Primary action copy must disclose the exception, e.g. **Confirm Hamper with stock shortage**. Before commit, the employee must affirm that the selected composition/count is intentional and the shortage may require later replenishment.
+- Desktop: use a clear Review exception panel with affected rows and an explicit acknowledgement control adjacent to the primary action. Mobile: use a compact stacked exception summary and a reachable acknowledgement/action area; do not hide shortage details in a tooltip or overflow sheet.
+- After successful authoritative commit, Picked Hamper List on all devices shows the confirmed Hamper and its acknowledged stock exception. Do not show “stock reserved”, “ordered” or “ready to fulfil” unless a separate system confirms those facts.
