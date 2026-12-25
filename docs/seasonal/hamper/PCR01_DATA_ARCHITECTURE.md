@@ -332,7 +332,8 @@ Customer name/phone and any additional approved customer data require minimal co
 | Gift Set adjustment/discount policy | Open | Blocks adjustment UI/calculation |
 | Ambiguous product identity resolution | Open; safe default is commit-blocking | Blocks ambiguous Product Line commit |
 | Stock unknown/insufficient validation | Informational baseline; policy open | Blocks hard stock validation |
-| Committed Hamper edit/revision/archive/restore | Open | Blocks those management actions |
+| Committed Hamper edit/revision | Owner-confirmed Option B; logical reconciliation contract documented in §12 | Runtime/backend remains blocked pending HMP-SPEC-04 security/atomicity approval and HMP-SPEC-05 plan |
+| Archive/restore | Separate owner-confirmed lifecycle decision; not part of Option B edit | Requires its own ED/PCR-01 authorization and retention/purge contract |
 | Branch/site authorization scope and customer-data visibility | Must be reconciled with AUTH and actual store scope | Blocks Supabase/RLS implementation |
 | Ready-made kit use inside customer/display flow | Not confirmed | No cross-flow action until confirmed |
 
