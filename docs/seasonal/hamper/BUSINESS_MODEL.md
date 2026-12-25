@@ -243,3 +243,22 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 - Update ED, PCR-01, RD-04 and SPEC-05 consistently. Do not initialize runtime or change schemas until the complete corrected specification and plan are approved.
 
 This is a binding correction to the business model, not implementation authorization.
+
+## Owner clarification — Customer request fields and Cloudflare-first platform (2026-12-25)
+
+The current unified workflow uses Customer as the generalized model with optional identification at Review.
+
+**Customer profile**
+- Name and phone are the core identity fields when a Customer is identified.
+- Company/business name and MST are optional.
+- Phone remains the primary matching candidate, subject to canonicalization and duplicate-resolution audit.
+
+**Context/request**
+- Requested Hamper quantity and budget belong to the request Context, not the permanent Customer profile.
+- Budget basis (per Hamper or total Context) is not yet confirmed.
+- Requested quantity must not be silently conflated with the actual sum of configured Hamper quantities.
+- Anonymous Context remains valid. Incomplete or ambiguous Customer identity must be resolved before Customer association is committed.
+
+The uploaded quote workbook is a later local quote-export reference only. It does not approve additional Customer fields, quote calculations, VAT/discount rules or export behavior in this release.
+
+Cloudflare is the preferred infrastructure direction (Workers API, D1 candidate authority, optional Durable Objects for coordination, R2 only for retained files, KV only for non-authoritative values). Supabase remains conditional on an audited need. Existing PWA hosting remains unchanged. See the corresponding Cloudflare-first gates in PCR-01, HMP-RD-04 and SPEC-05. This direction does not authorize implementation or schema changes.
