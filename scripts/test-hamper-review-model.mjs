@@ -229,7 +229,9 @@ const mismatchA = { ...stockSnapshot, rows: stockSnapshot.rows.map((row) => row.
 const mismatchAssessmentA = model.assessContextStock(demand, mismatchA).assessments.find((item) => item.rowId === 'p2');
 assert.equal(mismatchAssessmentA?.state, 'unknown');
 assert.ok(mismatchAssessmentA?.assessmentKey);
-const mismatchAccepted = [{ assessmentKey: mismatchAssessmentA!.assessmentKey! }];
+const mismatchAcceptedKey = mismatchAssessmentA?.assessmentKey;
+assert.ok(mismatchAcceptedKey);
+const mismatchAccepted = [{ assessmentKey: mismatchAcceptedKey }];
 assert.equal(model.assessContextStock(demand, mismatchA, mismatchAccepted).assessments.find((item) => item.rowId === 'p2')?.acknowledged, true);
 const mismatchB = { ...mismatchA, rows: mismatchA.rows.map((row) => row.rowId === 'p2'
   ? { ...row, sourceFingerprint: 'fp-observed-B' } : row) };
@@ -240,7 +242,9 @@ assert.equal(mismatchAssessmentB?.acknowledged, false);
 // Null and negative stock are distinct pieces of evidence, not one generic unknown.
 const nullStockSnapshot = { ...stockSnapshot, rows: stockSnapshot.rows.map((row) => row.rowId === 'p2' ? { ...row, stock: null } : row) };
 const nullStockAssessment = model.assessContextStock(demand, nullStockSnapshot).assessments.find((item) => item.rowId === 'p2');
-const nullStockAccepted = [{ assessmentKey: nullStockAssessment!.assessmentKey! }];
+const nullStockAcceptedKey = nullStockAssessment?.assessmentKey;
+assert.ok(nullStockAcceptedKey);
+const nullStockAccepted = [{ assessmentKey: nullStockAcceptedKey }];
 assert.equal(model.assessContextStock(demand, nullStockSnapshot, nullStockAccepted).assessments.find((item) => item.rowId === 'p2')?.acknowledged, true);
 const negativeStockSnapshot = { ...stockSnapshot, rows: stockSnapshot.rows.map((row) => row.rowId === 'p2' ? { ...row, stock: -1 } : row) };
 const negativeStockAssessment = model.assessContextStock(demand, negativeStockSnapshot, nullStockAccepted).assessments.find((item) => item.rowId === 'p2');
