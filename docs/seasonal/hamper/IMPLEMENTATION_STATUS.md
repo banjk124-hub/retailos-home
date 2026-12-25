@@ -918,3 +918,10 @@ Do not mark Runtime accepted from UI appearance alone. Evidence must cover domai
 - Context/Gift Set source commit: 571bc47c882dc36c580db02f507d6ce267386eff.
 - CI #4942 failed in preflight on an outdated static assertion that expected the legacy needs-resolution token in the Workspace controller. The implementation intentionally moved issue derivation to the Review projection; the assertion is being corrected to verify the rule in the model and the projection binding in the controller.
 - No TypeScript error or browser assertion was reported before this preflight stop; exact-head CI must be rerun after the test correction before proceeding.
+
+
+## 2026-12-25 — CI #4943 preflight result
+
+- CI #4943 on acec394 failed in HMP-VS-00 because three new static assertions used double-escaped regex metacharacters. The first failing assertion could not match the actual projection expression in DisplayHamperWorkspace.
+- The test contract is being corrected to match the real source expression and to check absence of Customer/destination fields as object properties rather than matching explanatory comments.
+- No production Runtime failure was reported before the preflight stop. A fresh exact-head CI run is required after this test-only correction.

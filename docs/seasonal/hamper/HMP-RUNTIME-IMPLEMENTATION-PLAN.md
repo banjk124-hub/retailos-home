@@ -226,3 +226,9 @@ Authorization does not waive engineering gates: provider allocation, trusted emp
 - Commit 571bc47 adds a pure Context/Gift Set Review projection, physical set multiplication, aggregate product demand by stable source rowId, per-Hamper and extended totals, and grouped Review rendering. PCR-01 and ED were updated in the same commit.
 - Exact-head CI #4942 stopped at the HMP-VS-00 static contract test because it still expected the legacy needs-resolution string inside the Workspace controller after issue derivation moved to ReviewModel. The assertion is being moved to the model contract; do not restore duplicate controller logic just to satisfy the stale assertion.
 - CI has not yet validated the Context Review slice. No database schema, D1, Worker, Supabase, secret or Production resource was changed.
+
+
+### 7.9 Exact-head preflight corrections
+
+- CI #4942 identified the stale legacy needs-resolution assertion; commit acec394 moved that assertion to the Review model contract and added Context projection checks.
+- CI #4943 then stopped on the newly added static assertions because their regular-expression metacharacters were double-escaped. This is a test-authoring defect, not a Runtime failure. Correct the regex literals and rerun exact-head CI; do not reintroduce duplicated issue logic in the controller.
