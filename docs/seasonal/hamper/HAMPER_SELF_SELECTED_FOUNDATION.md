@@ -1,8 +1,8 @@
 # Hamper tự chọn — Unified Workflow & Business Expansion Specification
 
-> **Binding scope correction — 2026-12-25:** Customer is NOT part of the current release. It is a possible future extension only. The phrase “Customer optional” in older decisions means only that the business model was explored as optional; it does not authorize Customer fields, PII, matching, Context selection, conversion, cache, UI, deletion or runtime dependencies in this release. Current delivery is the one-store custom Hamper workflow without Customer capability. This correction supersedes older optional-Customer workflow descriptions below until a new explicit owner decision.
+> **Binding scope correction — 2026-12-25 (superseded by the later Customer-first correction in §21):** One internal store, one Hamper workflow and one Context model. Customer is an optional association resolved at Review; empty Customer information yields a valid anonymous/display-style Context, while an identified Customer may have multiple Hampers in the same Context. Customer fields and PII remain subject to data/privacy audit.
 >
-> **Document authority:** Sections 1–18 below are retained as historical/inherited design context and are superseded wherever they describe Customer as part of the current workflow. Sections 19–20 are the current binding contracts for committed editing, single-store scope and stock acknowledgement. Do not use historical Customer states, fields, conversion or deletion rules as current-release requirements.
+> **Document authority:** Sections 1–18 contain inherited business rules that remain applicable unless explicitly superseded by later owner corrections. Sections 19–21 contain current binding contracts for committed editing, single-store scope, stock acknowledgement and optional Customer association. Do not treat Display and Customer as separate workflows or require a conversion/copy step.
 
 
 **Status:** Owner-confirmed workflow direction; unified business/data specification in progress.  
