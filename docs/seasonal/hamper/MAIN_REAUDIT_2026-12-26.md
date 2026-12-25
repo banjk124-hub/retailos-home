@@ -45,7 +45,7 @@ At the exact post-merge main baseline:
 9. Micro-edits batch into one explicit aggregate Save. Confirmed top-level detach/delete operations remain distinct immediate authorized atomic operations.
 10. One final-state invalidation follows successful aggregate commit. Events carry revision/scope hints, not business truth. Receivers fetch authoritative data; no continuous polling.
 11. Working/Edit State is isolated from committed Picked List projection and from another employee's uncommitted work.
-12. No dual-write. Cloudflare-first is a candidate provider direction, not proof of selection. Compare whole-RetailOS Free headroom, authorization, transaction, recovery and ownership before remote implementation.
+12. No dual-write. Cloudflare and Supabase are both approved candidates in the shared RetailOS platform portfolio; neither is preselected as the Hamper business writer. Compare whole-RetailOS Free headroom, authorization, transaction, recovery and operating ownership before remote implementation.
 
 ## 4. KEEP / UPGRADE / REPLACE / ADD / DEFER
 

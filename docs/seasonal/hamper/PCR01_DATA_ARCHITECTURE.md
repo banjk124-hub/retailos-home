@@ -18,7 +18,7 @@ The architecture must preserve:
 - Ready-made's distinct upstream supplied-kit source only if/when that deferred capability is separately approved;
 - transient uncommitted work distinct from committed business records;
 - one committed-record replica for the picked list;
-- one authoritative provider commit and post-commit cross-device invalidation/reconciliation; Cloudflare-first is the current candidate direction subject to whole-RetailOS Free-tier, transaction, authorization and recovery proof. Supabase is not a parallel Hamper business store; no dual-write;
+- one authoritative provider commit and post-commit cross-device invalidation/reconciliation. Compare Cloudflare Workers/D1 and Supabase Postgres/Auth/Realtime/Storage by capability and whole-RetailOS Free-tier headroom; no vendor is preselected for the Hamper business store. One authoritative writer per domain; no dual-write;
 - PCR-01 LKG, idempotency, silent background processing and localized content updates.
 
 This document defines logical contracts, not SQL table names, IndexedDB store names, RPC names, API endpoints or an approved migration.
