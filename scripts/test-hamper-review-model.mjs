@@ -190,6 +190,7 @@ const stockSnapshot = {
 };
 const stockBeforeAck = model.assessContextStock(demand, stockSnapshot);
 assert.equal(stockBeforeAck.assessments.find((item) => item.rowId === 'p1')?.state, 'sufficient');
+assert.equal(stockBeforeAck.assessments.find((item) => item.rowId === 'p1')?.snapshotSourceFingerprint, 'fp-1');
 assert.equal(stockBeforeAck.assessments.find((item) => item.rowId === 'p2')?.state, 'shortage');
 assert.equal(stockBeforeAck.assessments.find((item) => item.rowId === 'p2')?.shortageQuantity, 3);
 assert.equal(stockBeforeAck.acknowledgementMissingCount, 1);

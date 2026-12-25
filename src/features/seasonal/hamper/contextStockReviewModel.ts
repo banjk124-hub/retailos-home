@@ -189,7 +189,7 @@ export function assessContextStock(
       };
     }
     if (stock! >= item.requiredQuantity!) {
-      return { ...base, availableStock: stock, state: 'sufficient' as const };
+      return { ...base, snapshotSourceFingerprint: observedFingerprint, availableStock: stock, state: 'sufficient' as const };
     }
     const key = makeAssessmentKey({
       rowId: item.rowId,
