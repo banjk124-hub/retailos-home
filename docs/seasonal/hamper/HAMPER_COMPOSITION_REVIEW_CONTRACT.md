@@ -349,3 +349,29 @@ Binding invariants:
 6. Editing an existing committed configuration remains a separate Option B local Edit Working State + explicit Save flow. Any three-way merge used to reconcile concurrent edits is not supplement semantics and must not be reused to merge a new composition into an existing configuration.
 
 This decision resolves the supplement semantics gate in HMP-SPEC-06. It does not approve implementation, schema, provider, authorization, archive-target or deployment choices. Those remain governed by the full specification and owner approval gate.
+
+
+## Owner-confirmed Review, Picked List and operation hierarchy — 2026-12-25
+
+### Customer and destination are Review-time decisions
+Customer is not selected before product composition. At final Review, the employee may skip Customer, enter a new Customer, or select an existing Customer already known to the Hamper system. If Customer is selected, Review separately asks whether to create a new Context or supplement an existing Context belonging to that same Customer. Customer equality never silently chooses a destination. Changing or clearing Customer/destination must preserve the exact composition.
+
+A fully skipped Customer creates a valid anonymous Context. Partial or ambiguous Customer input must be resolved or explicitly cleared; it must not silently become anonymous or be matched by guesswork.
+
+### Picked List hierarchy
+- Anonymous Hamper: show the Hamper directly in the top-level list.
+- Customer-associated Context: show a group summary with Customer name, phone, Pick date and number of Hampers.
+- Open the group to see its Hamper configurations; open a Hamper to see Product Lines and make detailed edits.
+- Keep multiple Contexts for the same Customer independently distinguishable.
+
+### Two different levels of operations
+Micro-edits (add/remove Product Line, quantity change and supported within-Hamper changes) are staged in local Edit Working State and submitted in one explicit Save. Intermediate edits do not write remotely and do not emit Realtime events.
+
+Top-level management actions (Gỡ Customer, Xóa Customer with all dependent Hamper data, or delete one Hamper) are separate immediate operations after explicit confirmation. Gỡ preserves all Hamper data and makes it anonymous; Xóa cascades through all Hamper data owned by that Customer. UI controls must make these consequences unambiguous.
+
+### Concurrency and final-state synchronization
+When a newer committed state arrives for the Context being edited, reconcile the employee's original base, local intent and authoritative latest state. Keep non-conflicting changes, recalculate dependent summaries and require employee resolution for every conflict using the latest data. Recheck revision before Save. If the edited target has been deleted, block stale Save and do not recreate it.
+
+Each successful Commit emits one final-state invalidation, never one event per local edit. Receivers coalesce missed notifications and fetch the latest authoritative state, applying only a proven affected scope. No continuous polling. On open, foreground return or network recovery, catch up before showing Picked List; if offline, identify cached data as unverified. Do not show stale online data and then visibly replace it.
+
+See [HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) §5–7 for the authoritative technical contract.
