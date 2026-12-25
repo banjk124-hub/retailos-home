@@ -532,3 +532,18 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 - Update ED, PCR-01, RD-04 and SPEC-05 consistently. Do not initialize runtime or change schemas until the complete corrected specification and plan are approved.
 
 This is a binding correction to the business model, not implementation authorization.
+
+## Owner-supplied Customer intake and platform direction (2026-12-25)
+
+The employee-led Hamper flow remains one unified workflow. Customer details are resolved at Review within the same Context.
+
+- Customer profile core identity: **name** and **phone**.
+- Optional Customer profile metadata: **company name** and **MST**.
+- Context/request planning data: **requested Hamper quantity** and **budget**. These are not permanent Customer attributes.
+- Budget basis (per Hamper or total Context) remains open; do not inherit “budget per set” from historical documentation without confirmation.
+- Anonymous Context remains valid when Customer is not identified. Incomplete or ambiguous Customer identity cannot silently be saved as a Customer or reclassified as anonymous.
+- The attached quote workbook is a later local-export reference, not a current calculation or export requirement. Do not infer additional Customer fields from the template.
+
+Cloudflare is the preferred platform direction: Workers for trusted APIs, D1 as the candidate authoritative relational store, Durable Objects only if coordination/realtime needs justify them, R2 for retained files only when required, KV for non-authoritative cache/configuration, and Queues/Workflows/Cron only for concrete background workloads. Supabase remains conditional after auditing existing Auth/Realtime dependencies. Existing PWA hosting is not migrated as part of this decision.
+
+The technical target must be proven against concurrency, idempotency, recovery, backups, quota behavior and actual employee identity/permissions before implementation. No runtime/schema/infrastructure change is authorized.
