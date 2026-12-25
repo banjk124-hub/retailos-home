@@ -167,3 +167,41 @@ Audit performed against DEV default-branch source during this SPEC-05 pass. This
 - The Working State must preserve employee composition/count intent across source refresh. A refreshed stock value invalidates only the affected feasibility result; it must not overwrite the employee's quantities.
 - The exact source commit identity should be available to Review/confirmation so the UI can say which snapshot was evaluated. Define a minimal representation in PCR-01 before implementing it.
 - Do not treat an Auth user ID as trusted employee role. Verify the actual AUTH/role contract before any authoritative Save implementation.
+
+
+## 12. Stock snapshot semantics and quantity confirmation — binding implementation detail
+
+### 12.1 Source facts and terminology
+
+- The current Seasonal ton-gia projection exposes stockRaw and parsed integer stock or null; the Hamper projection carries the source snapshot identity (release, snapshot date, source commit, schema/processor identity).
+- Treat this value as the **stock quantity reported by the selected Seasonal snapshot**, not as a live counter, reservation-aware available-to-promise quantity or guaranteed shelf quantity. No reservation/decrement behavior exists in this specification.
+- stockAtSelection is historical line provenance only. It must not be used as the current comparison value after a source refresh.
+- Keep product identity ambiguity and source-row identity explicit. Do not merge products by display name, barcode alone, array position or a lossy normalized label. If the source cannot establish an unambiguous stable identity, block the affected demand calculation.
+
+### 12.2 Aggregate demand invariant
+
+For every configuration and stable product identity:
+
+required(p) = Σ(configuration Hamper count × per-Hamper line quantity)
+
+shortage(p) = max(0, required(p) − snapshotStock(p))
+
+The sum is across all configurations in the current Context. Reject invalid counts/quantities, unsafe integer multiplication/addition and duplicate/ambiguous identity conditions rather than silently rounding, clamping or omitting demand.
+
+### 12.3 Confirmation protocol
+
+- Recompute when Hamper count, line quantity, composition, source identity or source snapshot changes.
+- Re-read the latest valid local Seasonal Derived Cache and revalidate immediately before the final confirmation action. If the source changed, recalculate against the new snapshot before proceeding.
+- If stock is null, malformed, negative, stale under the approved source policy, or identity is unresolved, mark the product **unknown/unresolved** and block confirmation. Do not coerce null to zero or treat it as available.
+- If required exceeds snapshot stock, show required, snapshot stock and shortage; block confirmation until the employee changes the count/composition or obtains a valid source update.
+- Never silently reduce Hamper count or line quantity. Preserve the employee's Working State, Review position, focus and scroll while they resolve the issue.
+- The source's actual freshness/LKG policy must be audited and referenced. Do not introduce a guessed fixed TTL or claim snapshot feasibility guarantees live physical availability.
+
+### 12.4 Test invariants
+
+- Count 1 and count N; exact-stock boundary; one-unit shortage; stock zero; null/malformed/negative/stale.
+- Multiple configurations containing the same product identity aggregate before comparison.
+- Same display name with different identities never merges; ambiguous identity blocks.
+- Large values that exceed safe integer multiplication or addition block.
+- Quantity and snapshot changes invalidate the prior Review result; final confirmation revalidates.
+- No double multiplication, hidden quantity clamping, stock reservation, decrement or POS side effect.
