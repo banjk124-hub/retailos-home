@@ -416,3 +416,8 @@ This decision supersedes every conflicting 2026-12-25 statement that Customer is
 - Update ED, PCR-01, RD-04 and SPEC-05 consistently. Do not initialize runtime or change schemas until the complete corrected specification and plan are approved.
 
 This is a binding correction to the business model, not implementation authorization.
+
+
+## Context lifecycle and runtime alignment — next specification gate
+
+[HMP-SPEC-06](./HMP-SPEC-06-CONTEXT-LIFECYCLE-AND-RUNTIME-ALIGNMENT.md) defines the Local Working Context versus Committed Context boundary, Customer-preserving Review routing, proposed supplement eligibility, atomic append/revision semantics and the source-backed runtime gap assessment. It is a draft requiring owner confirmation; no runtime implementation is authorized. Delivery cannot proceed to Context routing/backend implementation until the Customer source, lifecycle/supplement decisions, privacy rules and whole-RetailOS provider allocation are closed.
