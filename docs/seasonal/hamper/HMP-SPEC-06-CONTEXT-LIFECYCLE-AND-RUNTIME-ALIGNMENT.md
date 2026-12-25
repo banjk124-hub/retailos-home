@@ -1,9 +1,9 @@
 # HMP-SPEC-06 — Context Lifecycle, Request Routing & Runtime Alignment
 
 **Status:** Owner-confirmed business and interaction rules for Context presentation, deletion, commit batching, conflict reconciliation and final-state synchronization; technical contracts and provider/security decisions remain subject to source audit and implementation design.  
-**Baseline audited:** DEV `main` source at base `a3923dd13c77cf410b0e0f587d56d984c46cf9ba`; documentation branch `docs/hamper-unified-workflow-spec` at PR #426 head `7f18499ab52399dc4922cacac289645a30255a00`.  
+**Baseline audited:** PR #426 is merged; DEV `main` source re-audited at `a79b601440e411267402ea21d31bb331239633e7` (exact-main CI #4938 SUCCESS). Documentation branch head `7f18499ab52399dc4922cacac289645a30255a00` is historical.  
 **Scope:** One internal store, one employee-led Hamper workflow, optional Customer association, Context lifecycle and routing, and current runtime alignment.  
-**Delivery boundary:** Complete this specification and its cross-document alignment on the DEV documentation branch, merge only after CI is green, then re-audit the merged `main` before Runtime work. Runtime work is DEV-only and must start from the verified merged `main`; Production remains out of scope.
+**Delivery boundary:** PR #426 is merged and its exact merged DEV `main` has been re-audited. The Owner explicitly authorized DEV Runtime implementation on 2026-12-25. Runtime work must start from the verified merged `main`; Production remains out of scope. Provider/security/transaction gates still apply before authoritative remote writes.
 
 ## 1. Purpose and authority
 
@@ -377,3 +377,17 @@ Before remote Runtime implementation, the engineering audit must still close and
 - IndexedDB compatibility, local session recovery, shared-device privacy and storage failure behavior.
 
 ED and PCR-01 must be updated together with Business Model, Review contract, RD-04, SPEC-05, Owner Decisions, Roadmap and Implementation Status. Runtime AS-IS findings must be refreshed from merged `main`, not copied forward without verification. Tests must cover domain, persistence, concurrency, event/recovery and device-level behavior; a visually correct screen alone is not acceptance.
+
+
+## 12. Owner execution authorization — 2026-12-25
+
+The Owner has explicitly moved the project from specification-only work into DEV Runtime source implementation. This authorization follows PR #426 merge, exact-main verification and the Owner's direction to build an operational source implementation rather than continue producing planning-only documents.
+
+Execution requirements:
+- Start from verified DEV main `a79b601440e411267402ea21d31bb331239633e7` and use isolated implementation PRs.
+- Work in dependency-ordered vertical slices. Review the exact source diff and all callers/readers/writers after every commit.
+- Synchronize Business Model/Owner Decisions, PCR-01, ED, SPEC-05/06, RD-04, Roadmap and Implementation Status whenever their contracts or delivery state are affected.
+- Do not treat a passing UI test as proof of persistence, concurrency, offline recovery or authorization.
+- Provider/schema/RPC/RLS/Realtime changes remain gated by the read-only source/provider audit and approved technical contracts. No Production changes.
+
+This authorization supersedes historical stop wording that prohibited all Runtime implementation before the documentation branch was merged. It does not waive the remaining technical gates in §§10–11.

@@ -898,3 +898,16 @@ PR #426's earlier CI success applied to its then-current head only. The newly al
 
 ### Required engineering proof
 Do not mark Runtime accepted from UI appearance alone. Evidence must cover domain invariants, IndexedDB compatibility, atomic transaction and idempotency, authorization, revision/CAS, conflict resolution, delete cascades, event emission after commit, event coalescing, no-polling, cursor expiry, offline/multi-day recovery, stale-target protection and physical-device behavior. Every technical change must state whether existing code was retained, upgraded, replaced or removed and why.
+
+
+## 2026-12-25 — Runtime implementation execution opened
+
+- DEV baseline: `a79b601440e411267402ea21d31bb331239633e7`; exact-main CI #4938 SUCCESS.
+- Implementation branch: `feat/hamper-context-runtime-foundation`.
+- Draft PR #427: https://github.com/banjk124-hub/retailos-home/pull/427.
+- Plan commit: `25aaf752d2bf991f959664c6a44c8ec8e21a6fc5` (plan only; no Runtime source changed).
+- PR CI #4939 initially exposed one intermittent Mobile focus restoration failure; exact failed job rerun passed all 31 Data Platform tests. The focus lifecycle remains a stability item to fix, not to suppress.
+- Source audit confirms current Display Runtime is local-only: IndexedDB v2, flat Working Lines, local Review with Commit disabled, no authoritative Hamper write or cross-device Picked List synchronization.
+- Read-only DEV provider audit: Supabase has no current Hamper tables/functions/triggers/Edge Functions; two old Realtime policies remain for retired topics. Cloudflare DEV has Auth and Data Workers but zero D1 databases and no dedicated Hamper API Worker.
+- No Supabase schema, D1 database, Worker, secret, Production resource or business data was changed.
+- Current phase: Phase 0 forensic source/provider audit and exact dependency mapping. Next code slice will stabilize the existing Detail-to-Search focus return, then proceed to the first domain/stock vertical slice.

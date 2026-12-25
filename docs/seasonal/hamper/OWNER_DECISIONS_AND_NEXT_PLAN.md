@@ -598,3 +598,15 @@ Archive/Restore is not the user-facing lifecycle for the current Picked Hamper w
 
 ### Remaining engineering gates (not business questions)
 The technical owner must source-audit and specify server-side authorization, actual DEV Customer persistence/matching behavior, provider allocation across RetailOS, atomic aggregate writes, revision/CAS, idempotency, event/change-feed retention, cursor expiry, deletion marker retention, IndexedDB compatibility, shared-device privacy and recovery. These are engineering deliverables to document and test, not assumptions to hide in implementation.
+
+
+## 2026-12-25 — Owner authorization to begin DEV Runtime implementation
+
+The Owner explicitly authorizes moving from specification work into source-code implementation and operational Runtime work on DEV. PR #426 is merged and the exact merged main was re-audited at `a79b601440e411267402ea21d31bb331239633e7`.
+
+Binding execution instructions:
+- Create an isolated implementation branch/PR from verified DEV main; do not commit directly to main.
+- Plan the exact intervention points before changing code. Classify existing components as KEEP, UPGRADE, REPLACE, REMOVE or ADD, with consumer/dependency evidence.
+- Implement in bounded vertical slices. After every commit, re-review the changed source, all related callers/readers/writers, data contracts, ED, PCR-01, tests and status documents; synchronize anything affected.
+- The technical implementation owner must identify hidden failure modes that ordinary device acceptance may not expose, especially transaction atomicity, concurrency, stale writes, deletion races, lost responses, duplicate/out-of-order events and multi-day offline recovery.
+- No Production changes. Provider allocation and remote schema/write changes still require the technical security, transaction, backup/recovery and quota gates in HMP-SPEC-06.
